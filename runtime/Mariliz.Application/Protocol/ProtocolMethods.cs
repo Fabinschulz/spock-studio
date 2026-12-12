@@ -64,6 +64,7 @@ public static class ProtocolMethods
     public const string ManagementWorkItems = "management.workitems";
     public const string ManagementTaskDelivery = "management.taskdelivery";
     public const string ManagementRiskHistory = "management.riskhistory";
+    public const string ManagementPullRequestDetail = "management.pullrequest.detail";
     public const string ManagementReport = "management.report";
     public const string ManagementEvidence = "management.evidence";
     public const string ManagementAsk = "management.ask";
@@ -129,6 +130,7 @@ public static class ProtocolMethods
     public const string ContextPromptBrief = "context.promptBrief";
     public const string ContextDeliveriesList = "context.deliveries.list";
     public const string ContextDeliveriesGet = "context.deliveries.get";
+    public const string ContextTaskContext = "context.taskContext";
     public const string SearchExecutionsList = "search.executions.list";
     public const string SearchExecutionsGet = "search.executions.get";
     public const string SearchExecutionsSummary = "search.executions.summary";
@@ -202,6 +204,7 @@ public static class ProtocolMethods
     public const string QualityDeliveryDecide = "quality.delivery.decide";
     public const string QualityItemList = "quality.item.list";
     public const string QualityItemCriteria = "quality.item.criteria";
+    public const string QualityDeliveryEvaluate = "quality.delivery.evaluate";
     public const string QualityAssessmentCreate = "quality.assessment.create";
     public const string QualityAssessmentCheck = "quality.assessment.check";
     public const string QualityAssessmentList = "quality.assessment.list";
@@ -216,6 +219,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentRun = "quality.assessment.run";
     public const string QualityAssessmentExecution = "quality.assessment.execution";
     public const string QualityAssessmentFrame = "quality.assessment.frame";
+    public const string QualityAssessmentPause = "quality.assessment.pause";
     public const string QualityAssessmentReport = "quality.assessment.report";
     public const string QualityAssessmentHistory = "quality.assessment.history";
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
@@ -291,6 +295,9 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Management = [ManagementPortfolio, ManagementMetrics, ManagementForecast, ManagementRisks, ManagementRiskHistory, ManagementMilestones, ManagementWorkItems, ManagementTaskDelivery, ManagementReport, ManagementEvidence, ManagementAsk, ManagementInvestigate, ManagementPortfolioEvidence, ManagementPortfolioAsk];
 
+    // Lê o pull request no provedor, ao vivo e só leitura: fica fora de Management porque quem responde é o hub de integrações, não o ManagementService.
+    public static readonly IReadOnlyList<string> PullRequest = [ManagementPullRequestDetail];
+
     // O laço da sessão despacha estes pedidos sem esperar por eles: enquanto um roda, o motor segue respondendo e consegue cancelar, aprovar ou encerrar.
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -301,7 +308,7 @@ public static class ProtocolMethods
         // Descoberta e registro no servidor de autorização; desconectar e remover revogam a autorização no provedor.
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
-        AiToolList, ContextReview, ContextPromptBrief,
+        AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
         // Os três leem o projeto inteiro antes de responder.
@@ -327,6 +334,8 @@ public static class ProtocolMethods
         BootStart, BootProject, BootResume,
         // Lê o diff do git e roda a análise de arquitetura do projeto inteiro.
         QualityReviewStart,
+        // Lê o diff do git (pasta de trabalho, ramo ou commit) para conferir o frescor da revisão.
+        QualityDeliveryEvaluate,
         // Resolvem nomes (no máximo 15 s) e abrem conexões à aplicação em teste (no máximo 45 s).
         QualityAssessmentCreate, QualityAssessmentCheck,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
@@ -337,6 +346,8 @@ public static class ProtocolMethods
         RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup,
         // Consulta a API do GitHub (até três páginas).
         RepositoryCatalog,
+        // Sete leituras na API do GitHub, em sequência.
+        ManagementPullRequestDetail,
         // Consultam o índice do projeto (uma busca por item) e o mapa de dependências antes de calcular o plano.
         PlanningAnalyze, PlanningAdjust
     };
@@ -383,7 +394,7 @@ public static class ProtocolMethods
     // Só a interface chama: registrar o Spock numa ferramenta é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> IdeSetup = [IdeConfigure];
 
-    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet];
+    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet, ContextTaskContext];
 
     public static readonly IReadOnlyList<string> Search =
         [SearchExecutionsList, SearchExecutionsGet, SearchExecutionsSummary, SearchExecutionsClear, SearchPreferencesGet, SearchPreferencesSet];
@@ -411,13 +422,16 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
 
+    // Só lê: o diff pelo git e a revisão gravada. Nenhum destes roda revisão, modelo, build nem testes.
+    public static readonly IReadOnlyList<string> QualityDelivery = [QualityDeliveryEvaluate];
+
     // Só a interface chama: a avaliação recebe credenciais de teste e define para onde o Spock pode navegar, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum crie ou amplie um ambiente.
     public static readonly IReadOnlyList<string> QualityAssessment =
     [
         QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
-        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause,
         QualityAssessmentReport, QualityAssessmentHistory,
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
         QualityAssessmentRegression

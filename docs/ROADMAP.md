@@ -192,6 +192,17 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 - **Ajuste na biblioteca para limpar o app (2026-12-09):** a UI ganhou skeleton na carga e tinta seletiva nos ícones de conteúdo (métricas com `iconTone`, tile por tipo na biblioteca de capacidades, categorias de Rotinas, tile teal no `ActionCard`), sem mexer nos ícones do menu. Parte disso ficou no Spock (`MetricItem.iconTone`, `CatalogCard.iconTone`, SCSS por `data-kind`) porque a ui-kit ainda não oferece o vocabulário canônico. **Pendente na lib:** ícone com tom (`Tone`) e tile opcional; `EmptyState` com slot de ícone; alinhar `LoadingState` vs skeleton de carga inicial (REF-R10); rever a cor da ajuda do `TextField` (já citada em Configurações). Depois disso, o app só consome a API da lib e remove o SCSS/props locais equivalentes. Fonte: [workspace-unificado.md §10](redesign/workspace-unificado.md).
 
+### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
+
+- **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,
+  checks, revisões, comentários, tarefa ligada só com prova), com lacunas e limites ditos em vez de silêncio; painel "Ver o PR no
+  Spock" na execução; hook `mariliz-policy.py` recusa `gh pr merge`, merge pela API, push para branch protegido e push forçado
+  para ele (Bash e PowerShell). Detalhe e limites em [pull-request-intelligence.md](engineering-pipeline/pull-request-intelligence.md).
+- **Provado com o script real:** o hook (mais de 70 variações). **Só com dublê:** o conector (GitHub simulado) e a tela.
+- **Falta:** ver o painel no aplicativo real; ler um PR do GitHub real (privado, token sem permissão nos checks); a lista de
+  branches protegidos é fixa; Cursor e Codex não têm o hook, só o texto "não faça merge" no pedido; escrita no provedor
+  (criar/comentar/aprovar/mesclar) é a EP-12 e depende da decisão DD-EP-1.
+
 ### Nuvem
 
 - Login por código de dispositivo; `tools/list` dinâmico.
@@ -278,6 +289,19 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **RW-13b (submódulos e LFS sob pedido):** `repo.prepare` com `submodules` e `lfs` (desligados por padrão, caixas na confirmação); só github.com, limite de 500 MB no LFS, descarte seguro de ambiente com submódulos (detalhe no roadmap do módulo).
 - **Falta:** a validação com GitHub real, repositório privado, macOS/Linux
   (RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+
+### Ciclo de engenharia tarefa → PR (EP-*; roadmap em `docs/engineering-pipeline/`)
+
+- **EP-4 (contexto por tarefa no pedido ao agente), feito no código, a conferir (2026-12-12):** o pedido ao agente leva o foco (chave do
+  ticket), a evidência do índice, quem usa os arquivos e os testes (`context.taskContext`, sem modelo) e manda chamar `spock_boot` e
+  `spock_impact` antes de editar; o registro de entregas ganhou `runId`, `taskKey`, `role` e o motivo de cada item que ficou de fora
+  (`omittedItems`), com registros antigos ainda legíveis; `ContextRole` (implementador, planejador, revisor) separa o que cada um
+  recebe, sem mexer em `ContextConsumer`. Detalhe e limites em
+  [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md).
+  Provado com índice e git de verdade no motor e com cliente simulado na tela.
+- **EP-4, falta provar (INT-00):** com um agente real, se o recorte melhora o trabalho e se o agente chama `spock_boot`/`spock_impact`; ver a tela
+  de Execução no aplicativo. **Falta ligar:** o papel `reviewer` não tem chamador (a revisão só lê a versão; `spock_context_bootstrap` não tem
+  `role`), o juiz em Python não tem papel próprio e a descrição/anexos do ticket ficam com o EP-1.
 
 ### Licenças
 
@@ -595,6 +619,7 @@ navegador e fases em [AVALIACAO_DO_SISTEMA.md](quality/AVALIACAO_DO_SISTEMA.md);
 | T6 Dados de teste | **Feita no motor e na tela (2026-12-08), não vista ao vivo.** Marcar a conexão como de teste com o isolamento dito, credencial de escrita separada só na memória, schema ampliado, plano de dados de operações `insert` tipadas (sem SQL livre) aprovado por hash junto do plano de testes, inventário gravado antes de escrever e limpeza só do que o inventário tem, na ordem inversa; relatório e auditoria sem valor de coluna; nove métodos `quality.assessment.data.*`; aba "Dados de teste". **Medido contra SQLite de verdade; o caminho de rede (PostgreSQL) só com dublê, nunca contra um servidor.** MySQL e SQL Server não escrevem. Falta o aceite (critérios 16 a 22 num banco de teste real, QD-11), a ferramenta MCP e a ficha do Boot para o plano de dados e um editor guiado. Detalhe e pendências na seção 8.9 do documento |
 | T7 Avançado (API, regressão, exploratório, acessibilidade, visual, cobertura, risco, evals) | **Em andamento (2026-12-08), não visto ao vivo.** Os três itens que não dependem de chave nem de definição nova, um por commit: testes de API (feito: passo `request`, mesma guarda de rede, resumo sem o corpo da resposta); regressão pelo diff (feita: `quality.assessment.regression`, só leitura; medida contra um projeto de exemplo com gabarito: 5 de 6 cenários obrigatórios achados e 9 sugeridos em vez de 48 execuções, com o limite de não seguir importações); acessibilidade (feita: passo `a11y` com nove regras decididas pelo motor sobre o retrato de acessibilidade, sem axe e sem modelo; medida com gabarito, e "nenhuma violação" não prova que a página é acessível). Detalhe, medição e limites na seção 8.10 do documento. Ficam de fora: modo Chave e evals dos agentes (precisam de chave oficial), exploratório (modelo no laço; depende de BP-15 e da QD-5), regressão visual (captura de tela e máscara, que o documento deixou fora), mapa de cobertura e risco (a seção 7 pede definição escrita antes) |
 | T7b Navegador ao vivo na execução (quadro por passo, métricas) | **Primeira fatia feita (2026-12-11), não vista ao vivo.** Quadro JPEG em memória com campos de texto cobertos, nunca gravado, opcional na execução (ligado por padrão só no ambiente local); painéis "Navegador ao vivo" e "Métricas" na aba Execução. Fora: navegador interativo, vídeo, métricas de resposta da aplicação e plano E2E gerado a partir do que a tarefa alterou. Ver [seção 8.11](quality/AVALIACAO_DO_SISTEMA.md) |
+| T7c Navegador ao vivo, segunda fatia (palco em largura total, histórico de quadros, endereço, pausa entre passos, tamanho da janela) e redesenho QA Intelligence | **Navegador feito no motor e na tela (2026-12-12), não visto no app real.** O resto do redesenho (impacto em tela, versões do plano, central de evidências, classificação de falha, relatório de 15 seções, publicação) é proposta em fases, **não iniciada**. Ver [seção 8.12](quality/AVALIACAO_DO_SISTEMA.md) e [qa-implementation-roadmap.md](quality/qa-implementation-roadmap.md). **Fase 2 parcial (2026-12-12):** andamento da avaliação e próximo passo no alto das abas, só tela ([seção 8.13](quality/AVALIACAO_DO_SISTEMA.md)) |
 
 **Já existe no motor (T1 e T2a):** guarda de rede (endereço interno, metadados de nuvem, redirecionamento), segredo só em
 memória com redação por valor, a pasta da avaliação com retenção, o plano de testes com validador e hash, o executor e o
@@ -656,3 +681,23 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
   para não perder sigla; "Se", "Em" e "Na" no início da pergunta passam pelo mesmo critério e vão para o `OR` do FTS.
 - **O desempate por cobertura casa pedaço de palavra** (`termo in texto`, em `retrieval._matched`): `se` conta como
   presente em "service". Efeito de no máximo `0,0002` na nota.
+
+## 11. Ciclo de engenharia tarefa→PR (EP-*)
+
+### EP-6 — Avaliação final da entrega (indicadores e gates)
+
+> Feito em 2026-12-12 no motor, **sem tela**. Detalhe, métodos e limites em
+> [engineering-quality-gates.md](engineering-pipeline/engineering-quality-gates.md) e
+> [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| Sete indicadores separados (cobertura de requisitos, aderência ao plano, qualidade dos testes, qualidade do código, risco residual, confiança da avaliação, similaridade semântica), sem modelo e sem nota única, com método versionado, fontes e limites | **Feito.** Reprodutível (mesmos insumos, mesmo resultado, qualquer ordem). Testado com git e revisão reais e com insumos sintéticos. Estimativa derivada de regras, sem precisão estatística | `runtime/Mariliz.Application/Quality/Delivery/` |
+| Gates DG-001 a DG-006 com política em `deliveryGates:` do `spock.yaml` e piso que não cede (DG-002, DG-003, DG-004) | **Feito.** Todo resultado traz o porquê. `blocked` impede só a **conclusão automática** da tarefa | mesma pasta |
+| `quality.delivery.evaluate` e o campo opcional `evaluation` de `spock_delivery_check` | **Feito**, aditivo (fixture golden, schema do cliente, contrato antigo válido) | `contracts/`, `desktop/ui/src/shared/schema/quality-delivery.ts` |
+| Similaridade semântica | **`not_implemented` de propósito**: o produto não tem vetor (decisão da PB-8) | seção 9 |
+| Bloquear PR e merge no provedor pelo resultado | **Não é desta entrega**: EP-5 e EP-12 | |
+| Tela para a avaliação | Não existe | |
+| Calibrar contra tarefas reais | **Nunca feito.** Não se sabe quanto a cobertura "por regra" subestima nem quanto o risco residual deixa passar. Pede entregas reais com resultado conhecido | |
+| Plano de verdade (a partir do brief ou do fluxo de trabalho) | Hoje o plano só vem no pedido, com caminhos por passo; passo sem caminho não é conferível | `plan-adherence/1` |
+| Juiz por modelo, independente do agente (**DD-EP-5, do dono**) | **Não decidido.** Existe só o ponto de extensão `IDeliveryJudge`, sem implementação. O stub `ModelJudgeCheck` já havia sido removido pela INT-18 e não foi recriado | [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md) |

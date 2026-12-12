@@ -1133,6 +1133,61 @@ app real (2026-12-12): um plano de sete passos sobre a tela de login de uma apli
 página com os dois campos cobertos e as métricas bateram com a tabela de passos. Um plano tão curto termina antes de a pessoa
 acompanhar passo a passo; o valor aparece nos planos longos e nos que falham.
 
+### 8.12 Navegador ao vivo, segunda fatia: palco, histórico de quadros, pausa e tamanho da janela (2026-12-12)
+
+Resposta ao redesenho pedido em [qa-intelligence-audit.md](qa-intelligence-audit.md): o navegador era a parte que mais pesava e
+a que menos ocupava a tela. Esta fatia mexe só em como se **vê** e em como se **controla** a execução; o que o executor decide e
+o que grava continuam como em 8.11.
+
+- **Palco.** O painel ocupa a largura inteira da aba (antes tinha teto de 64 rem), com a imagem em `object-fit: contain`, sem
+  filtro, sem desfoque e sem máscara decorativa. Botões Expandir/Recolher e Tela cheia (API de tela cheia do navegador; fica
+  desligado onde ela não existe). A única tarja que continua é a de campo de texto, da seção 8.11.
+- **Histórico.** O motor guarda os 12 quadros mais novos por avaliação (anel em memória, cada um com o limite de 1,5 MB); a tela
+  puxa os novos a cada segundo e guarda até 40. "Quadro anterior", "Próximo quadro", "N de M" e "Voltar ao vivo", também pelas
+  setas, Home e End. Os botões desabilitados usam `aria-disabled`, para o foco do teclado não se perder.
+- **Endereço.** O quadro traz a URL de onde saiu: só origem e caminho (sem consulta nem fragmento, que costumam levar token),
+  e ainda passa pelo redator de segredos do motor.
+- **Pausa.** `quality.assessment.pause` (`{assessmentId, paused}`). A pausa vale **entre passos**: o passo em andamento termina, o
+  seguinte espera. Os prazos do cenário e da execução ficam suspensos enquanto está pausada e voltam com o tempo que restava;
+  só cancelar a execução interrompe a espera. A leitura da execução passou a devolver `{execution, paused}`. Pausar sem execução
+  no projeto dá `ASSESSMENT_NOT_RUNNING`. A pausa **não tem ação própria na auditoria** (limite conhecido).
+- **Tamanho da janela.** Quatro opções fechadas na aba Plano: desktop 1440×900, notebook 1280×720 (o padrão, o tamanho de antes),
+  tablet 768×1024 e celular 390×844. Vale para a execução inteira; não muda no meio. Fora do padrão, o relatório registra o limite
+  "Janela do navegador: L×A". Opção desconhecida dá `ASSESSMENT_VIEWPORT_UNKNOWN`.
+- **Fidelidade.** Qualidade do JPEG de 55 para 82.
+
+**Medido.** Motor: 13 testes novos em `AssessmentLiveViewTests` (ordem dos quadros, redação da URL, teto do anel, pausa que segura o
+passo seguinte e retoma, tempo parado que não conta no prazo (conferido por mutação), cancelar pausado, tamanho até o
+adaptador, protocolo) e um com o Edge de verdade (celular dá JPEG 390×844 e a URL sai sem consulta). Tela: 6 testes novos mais os
+dados de quadro. O painel foi visto só num ambiente temporário com o motor simulado; **não foi visto no app com o motor real**, e a
+tela cheia não foi acionada num navegador de verdade (no jsdom ela fica desligada).
+
+### 8.13 Andamento da avaliação no alto de todas as abas (2026-12-12)
+
+Primeira entrega da fase 2 do redesenho ([qa-implementation-roadmap.md](qa-implementation-roadmap.md)). Só tela: nenhum método do
+protocolo, nenhuma fixture e nenhum código do motor mudaram.
+
+- **O que a pessoa vê.** Acima das abas, em qualquer uma delas, as oito etapas que o motor já grava (Ambiente, Conhecer o
+  sistema, Planejar, Aprovar o plano, Dados de teste, Executar, Julgar, Relatar), cada uma com o estado em texto (Pendente,
+  Em execução, Concluída, Bloqueada, Falhou, Pulada), nunca só por cor. Abaixo, "Próximo passo: ..." e o botão "Ir para a
+  etapa", que abre a aba onde a etapa se resolve. A etapa a que o passo se refere leva `aria-current="step"` e o contorno mais
+  grosso.
+- **Como o próximo passo é escolhido** (`domain/stages.ts`, só leitura das etapas): ambiente não conferido, depois plano não
+  gravado, depois execução em andamento, depois aprovação pendente, depois execução que não terminou, depois relatório pronto.
+  Conhecer o sistema, dados de teste e julgamento não seguram o caminho. Avaliação cancelada não tem próximo passo. Quem decide
+  continua sendo o motor; a tela só aponta.
+- **A lista "Etapas" da aba Resumo continua**, com o motivo de cada uma; o andamento do alto é a versão compacta, sem motivo
+  (o motivo aparece como dica ao passar o mouse).
+
+**Fora desta entrega, de propósito.** A faixa de aprovação fixa (estado, impressão e "Aprovar" visíveis também na Execução)
+exige tirar a aprovação do estado local do Plano (hoje ela vive na tela, presa à impressão do plano salvo) e fica para a fase 4,
+junto das versões do plano. A aba Evidências vazia também fica para a fase 5: sem leitura de evidência no protocolo, ela só
+repetiria uma contagem.
+
+**Medido.** `stages.test.ts` (8 testes: cada caminho do próximo passo, cancelada, mapa etapa para aba) e um teste de página
+(oito itens, estado em texto, a etapa atual marcada, o botão leva ao Plano, sem violação de acessibilidade). Não visto no app
+real nem em preview.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

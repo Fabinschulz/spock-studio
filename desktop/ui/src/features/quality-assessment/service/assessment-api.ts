@@ -8,6 +8,7 @@ import {
   executionResultSchema,
   frameResultSchema,
   historyResultSchema,
+  pauseResultSchema,
   planProposalResultSchema,
   planResultSchema,
   planSubmissionSchema,
@@ -172,8 +173,10 @@ export async function startRun(
   planHash: string,
   confirmedScenarios: string[],
   data?: { planHash: string; acceptShared: boolean } | null,
-  /** Acompanhar a página enquanto o plano roda: o motor guarda o último quadro na memória, e só lá. */
-  liveView = false
+  /** Acompanhar a página enquanto o plano roda: o motor guarda os últimos quadros na memória, e só lá. */
+  liveView = false,
+  /** Um tamanho de janela do navegador (`BROWSER_VIEWPORTS`); sem ele, vale o padrão do motor. */
+  viewport?: string | null
 ): Promise<string> {
   // A aprovação do plano de dados vai separada: outra impressão, outra decisão da pessoa. Sem plano de dados, o pedido é o de sempre.
   const params = data
@@ -189,13 +192,16 @@ export async function startRun(
   return (
     await client.request(
       'quality.assessment.run',
-      liveView ? { ...params, liveView: true } : params,
+      { ...params, ...(liveView ? { liveView: true } : {}), ...(viewport ? { viewport } : {}) },
       assessmentRunStartedSchema
     )
   ).runId;
 }
 
-/** O quadro mais novo da execução, ou nulo quando não há um mais novo que `afterSeq`. Só a memória do motor: nada vem do disco. */
+/**
+ * Sem `afterSeq`, o quadro mais novo; com ele, o próximo que ainda não se tem (os quadros saem na ordem, sem pular um), ou nulo.
+ * Só a memória do motor: nada vem do disco.
+ */
 export async function readFrame(
   client: EngineClient,
   projectId: string,
@@ -206,13 +212,29 @@ export async function readFrame(
   return (await client.request('quality.assessment.frame', params, frameResultSchema)).frame;
 }
 
+export interface ExecutionReading {
+  execution: AssessmentExecution | null;
+  /** A pessoa pausou a execução em curso. */
+  paused: boolean;
+}
+
 export async function readExecution(
   client: EngineClient,
   projectId: string,
   assessmentId: string
-): Promise<AssessmentExecution | null> {
-  return (await client.request('quality.assessment.execution', { projectId, assessmentId }, executionResultSchema))
-    .execution;
+): Promise<ExecutionReading> {
+  return client.request('quality.assessment.execution', { projectId, assessmentId }, executionResultSchema);
+}
+
+/** Pausa ou retoma a execução em curso. O passo que roda termina; o seguinte espera, e o tempo parado não conta nos prazos. */
+export async function setRunPaused(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  paused: boolean
+): Promise<boolean> {
+  return (await client.request('quality.assessment.pause', { projectId, assessmentId, paused }, pauseResultSchema))
+    .paused;
 }
 
 /** O relatório da última execução, lido do que está gravado; nulo até a execução terminar. Não traz segredo. */

@@ -202,7 +202,9 @@ internal static class DeliveryCheckSchema
                 },
                 ["additionalProperties"] = false
             }, "Se a pasta de trabalho ainda é a que a revisão leu; nulo quando não há revisão."),
-            ["limitations"] = Strings("O que esta resposta não cobre.")
+            ["limitations"] = Strings("O que esta resposta não cobre."),
+            // Opcional: o contrato anterior a ele segue válido.
+            ["evaluation"] = DeliveryEvaluationSummary.Schema()
         },
         ["additionalProperties"] = false
     };

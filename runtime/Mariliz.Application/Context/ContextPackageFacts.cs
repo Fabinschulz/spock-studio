@@ -8,7 +8,8 @@ namespace Mariliz.Application.Context;
 /// <summary>
 /// O pacote do ContextEngine para o fluxo de engenharia: o mesmo conteúdo que uma IDE recebe pelo MCP (identidade, mapa do módulo,
 /// conhecimento aprovado, referências de outros projetos), com o orçamento do canal interno e a pergunta do pedido. Vai ao runtime como
-/// fatos do projeto e entra no prompt como conteúdo, nunca como instrução.
+/// fatos do projeto e entra no prompt como conteúdo, nunca como instrução. Quem consome é o planejamento: o recorte é o do papel
+/// <see cref="ContextRole.Planner"/> (sem o histórico de commits, os comandos e o estado do harness), que não edita nem roda nada.
 /// </summary>
 public sealed partial class ContextPackageFacts(ContextEngine engine, ModelGateway? models = null) : IWorkflowProjectFacts
 {
@@ -26,7 +27,7 @@ public sealed partial class ContextPackageFacts(ContextEngine engine, ModelGatew
         try
         {
             package = await engine.ComposeAsync(projectId, ContextIntents.Development, ContextBudgets.ForInternal(purposeBudget), null, ct,
-                ContextConsumer.Ide, new ContextDestination(ContextChannels.Internal, Client), Question(goal));
+                ContextConsumer.Ide, new ContextDestination(ContextChannels.Internal, Client), Question(goal), ContextRole.Planner);
         }
         catch (EngineException)
         {

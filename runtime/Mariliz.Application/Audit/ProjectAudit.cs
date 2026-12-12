@@ -133,6 +133,10 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IntegrationSynced:
                 yield return Entry("", AuditCategories.Read, $"Leitura de {names.GetValueOrDefault(integrationId) ?? "uma fonte vinculada"}", $"{SyncStatus(Text(d, "status"))}; {Count(Count(d, "fetched"), "item lido", "itens lidos")}.");
                 break;
+            case AuditActions.IntegrationPullRequestRead:
+                yield return Entry("", AuditCategories.Read, $"Leitura do pull request {Text(d, "number")} de {names.GetValueOrDefault(integrationId) ?? "uma fonte vinculada"}",
+                    $"Só leitura, a pedido da pessoa; nada foi gravado no provedor. {Count(Count(d, "gaps"), "parte não lida", "partes não lidas")}.");
+                break;
             case AuditActions.IntegrationSyncListenerFailed:
                 yield return Entry("", AuditCategories.Read, "Um ouvinte do fim da sincronização falhou", "A sincronização foi gravada; o erro ficou no tipo registrado.");
                 break;

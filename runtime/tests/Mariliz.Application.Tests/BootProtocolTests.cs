@@ -190,7 +190,7 @@ public sealed class BootProtocolTests : IDisposable
         (string Text, string Capability, string Starts)[] flows =
         [
             ("O projeto respeita Clean Architecture?", "standards.architecture", "2 projetos .NET"),
-            ("O que os agentes podem fazer no meu projeto?", "standards.agent_policy", "18 regras de política"),
+            ("O que os agentes podem fazer no meu projeto?", "standards.agent_policy", "22 regras de política"),
             ("Quero ver o catálogo de skills", "engineering.catalog", "37 componentes na biblioteca de capacidades")
         ];
 

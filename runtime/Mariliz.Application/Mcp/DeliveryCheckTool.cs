@@ -5,7 +5,9 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
@@ -17,7 +19,7 @@ namespace Mariliz.Application.Mcp;
 // O JSON segue contracts/schemas/mcp/spock_delivery_check.output.schema.json; um teste confere.
 public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs, IReviewStore store,
     Func<WorkspaceAuthorizer, ReviewDecisionService> decisions, string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null,
-    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null)
+    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null)
 {
     public const string Name = "spock_delivery_check";
 
@@ -71,14 +73,16 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var view = decisions(authorizer).View(project.ProjectId, review);
         var release = DeliveryRelease.Of(review, links);
         var lists = DeliveryLists.Build(view, release.CriteriaText);
-        var freshness = await FreshnessAsync(authorizer, project.ProjectId, review, call.Ct);
+        var reading = await DeliveryFreshnessReader.ReadAsync(authorizer.TryGetRoot(project.ProjectId, out var root) ? root : null, review, readWorkingTree, call.Ct);
+        var freshness = reading.Freshness;
+        var evaluation = Evaluate(view, reading, root);
         var limitations = Limitations(review, release, lists, freshness);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
             limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
-        var structured = Structure(project.ProjectId, view, selection, release, lists, limitations, freshness);
+        var structured = Structure(project.ProjectId, view, selection, release, lists, limitations, freshness, evaluation);
         Audit(project.ProjectId, Math.Min(lists.Pending.Count, DeliveryLists.MaxListed) + Math.Min(lists.Verified.Count, DeliveryLists.MaxListed)
             + Math.Min(lists.Unverifiable.Count, DeliveryLists.MaxListed), call.Client);
-        return new McpReply(Text(view, release, lists, limitations, freshness), structured);
+        return new McpReply(Text(view, release, lists, limitations, freshness, evaluation), structured);
     }
 
     private (ReviewRecord? Review, string Selection) Select(string projectId, string? reviewId, string? item, IReadOnlyList<ProjectIntegration> links, string? client)
@@ -109,30 +113,14 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             McpErrorCodes.ItemNotFound);
     }
 
-    // A pasta de trabalho de agora contra a que a revisão leu. Falha de leitura ou revisão sem identidade nunca viram "fresca".
-    private async Task<DeliveryFreshness> FreshnessAsync(WorkspaceAuthorizer authorizer, string projectId, ReviewRecord review, CancellationToken ct)
+    // A avaliação final sobre o que o Spock já gravou e leu nesta chamada: a revisão, as decisões, os critérios que a revisão recebeu e o diff
+    // (só quando ainda é o que ela leu). Não há plano nesta ferramenta: aderência ao plano fica "não mensurável".
+    private DeliveryEvaluation Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root)
     {
-        if (review.Mode != ReviewModes.WorkingTree)
-            return new(DeliveryFreshnessStates.NotApplicable, review.TreeId, null, "A revisão é de ramo ou de commit: não se compara com a pasta de trabalho de agora.");
-        if (review.TreeId is null)
-            return new(DeliveryFreshnessStates.Unknown, null, null, "Esta revisão não guardou a identidade da pasta de trabalho (é anterior a esse registro): não dá para saber se ela mudou. Chame spock_review_changes para renovar.");
-        if (readWorkingTree is null || !authorizer.TryGetRoot(projectId, out var root))
-            return new(DeliveryFreshnessStates.Unknown, review.TreeId, null, "Não foi possível ler a pasta de trabalho agora: não dá para saber se ela mudou depois da revisão.");
-
-        string current;
-        try
-        {
-            current = TreeIdentity.Of(await readWorkingTree(root, ct));
-        }
-        catch (EngineException ex)
-        {
-            return new(DeliveryFreshnessStates.Unknown, review.TreeId, null, $"Não foi possível ler a pasta de trabalho agora ({ex.Message}): não dá para saber se ela mudou depois da revisão.");
-        }
-
-        return current == review.TreeId
-            ? new(DeliveryFreshnessStates.Fresh, review.TreeId, current, "A pasta de trabalho é a mesma que a revisão leu.")
-            : new(DeliveryFreshnessStates.Stale, review.TreeId, current,
-                "A pasta de trabalho mudou depois desta revisão: o que está abaixo não vale para o código de agora. Chame spock_review_changes e confira de novo antes de dizer que terminou.");
+        var criteria = view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
+        var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files);
+        var declared = filesFactory is not null && root is not null ? DeliveryGatePolicyReader.Read(filesFactory.Open(root)) : ProjectGateDeclarations.None;
+        return DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared));
     }
 
     private static List<string> Limitations(ReviewRecord review, DeliveryRelease release, DeliveryLists lists, DeliveryFreshness freshness)
@@ -168,7 +156,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
     }).ToArray());
 
     private static JsonObject Structure(string projectId, ReviewView? view, string selection, DeliveryRelease? release, DeliveryLists? lists, IReadOnlyList<string> limitations,
-        DeliveryFreshness? freshness = null)
+        DeliveryFreshness? freshness = null, DeliveryEvaluation? evaluation = null)
     {
         var structured = new JsonObject { ["projectId"] = projectId, ["selection"] = selection };
         if (view is null || release is null || lists is null)
@@ -243,6 +231,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             ["state"] = freshness.State, ["reviewedTree"] = freshness.ReviewedTree, ["currentTree"] = freshness.CurrentTree, ["message"] = freshness.Message
         };
         structured["limitations"] = Strings(limitations);
+        if (evaluation is not null) structured["evaluation"] = DeliveryEvaluationSummary.Of(evaluation);
         return structured;
     }
 
@@ -250,7 +239,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         $"# Estado da entrega · {projectName}\n\nAinda não há revisão da Qualidade neste projeto: nada foi apurado sobre a entrega. " +
         "Peça à pessoa que rode a revisão na tela Qualidade; depois chame esta ferramenta de novo.\n\n- " + string.Join("\n- ", NoReviewLimitations());
 
-    private static string Text(ReviewView view, DeliveryRelease release, DeliveryLists lists, IReadOnlyList<string> limitations, DeliveryFreshness freshness)
+    private static string Text(ReviewView view, DeliveryRelease release, DeliveryLists lists, IReadOnlyList<string> limitations, DeliveryFreshness freshness, DeliveryEvaluation evaluation)
     {
         var review = view.Review;
         var status = view.Status;
@@ -280,6 +269,8 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         if (status.Delivery is { } delivery)
             text.AppendLine($"- entrega: {delivery.Decision} em {At(delivery.DecidedAt)}, justificativa (texto da pessoa): {DeliveryLists.Clip(delivery.Justification, DeliveryLists.MaxDetail)}");
         text.AppendLine();
+
+        DeliveryEvaluationSummary.Append(text, evaluation);
 
         text.AppendLine("## Limites");
         foreach (var limitation in limitations) text.AppendLine($"- {limitation}");

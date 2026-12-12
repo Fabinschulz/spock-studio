@@ -349,7 +349,10 @@ describe('Catálogo do Harness', () => {
 
       const blocks = await screen.findByRole('list', { name: 'Bloqueia' });
       expect(blocks).toHaveTextContent('Formatar um disco (mkfs).');
-      expect(blocks).toHaveTextContent('Forçar o envio (git push --force) para main ou master.');
+      expect(blocks).toHaveTextContent(
+        'Forçar o envio (git push --force, --force-with-lease ou um refspec com +) para um branch protegido'
+      );
+      expect(blocks).toHaveTextContent('Mesclar um pull request com gh pr merge');
       expect(screen.getByRole('list', { name: 'Pergunta a você antes' })).toHaveTextContent('git reset --hard');
       expect(screen.getByRole('list', { name: 'Libera, como exceção' })).toHaveTextContent('.mariliz/proposal.json');
     });
@@ -360,7 +363,7 @@ describe('Catálogo do Harness', () => {
 
       const intro = await screen.findByText(/confere o que o Claude Code vai fazer, antes de acontecer/);
       expect(intro).toHaveTextContent(
-        'rodar comandos no terminal, gravar arquivos, editar arquivos e editar cadernos de notebook.'
+        'rodar comandos no terminal, rodar comandos no PowerShell, gravar arquivos, editar arquivos e editar cadernos de notebook.'
       );
       expect(intro).toHaveTextContent('Ele só lê');
     });

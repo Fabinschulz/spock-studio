@@ -31,6 +31,7 @@ export type GuideActionId =
   | 'check-delivery'
   | 'find-pr'
   | 'open-pr'
+  | 'see-pr'
   | 'configure-model'
   | 'retry-with-model'
   | 'retry'
@@ -181,8 +182,8 @@ type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'
 
 function deliveryActions({ handedOff, pr }: Delivery): GuideActionId[] {
   if (pr) {
-    if (pr.state === 'merged') return ['open-pr'];
-    return pr.state === 'closed' ? ['open-pr', 'show-handoff'] : ['check-delivery', 'open-pr'];
+    if (pr.state === 'merged') return ['open-pr', 'see-pr'];
+    return pr.state === 'closed' ? ['open-pr', 'show-handoff', 'see-pr'] : ['check-delivery', 'open-pr', 'see-pr'];
   }
   return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];
 }
