@@ -9,6 +9,7 @@ using Mariliz.Application.Quality.Conformance;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
@@ -51,7 +52,7 @@ public sealed class DeliveryCheckTests : IDisposable
 
     private static string TextOf(JsonObject result) => result["content"]![0]!["text"]!.GetValue<string>();
 
-    private static string ErrorCode(JsonObject result) => result["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>();
+    private static string ErrorCode(JsonObject result) => result["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>();
 
     private static JsonNode Structured(JsonObject result)
     {

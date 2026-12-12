@@ -24,7 +24,7 @@
     {
       "id": "ferramentas-do-servidor-mcp",
       "query": "Quais ferramentas o servidor MCP expõe para a IDE?",
-      "expect": ["runtime/Mariliz.Application/Mcp/ProjectContextTools.cs", "runtime/Mariliz.Application/Mcp/McpServer.cs"]
+      "expect": ["runtime/Mariliz.Application/Mcp/ProjectContextTools.cs", "runtime/Mariliz.Application/Mcp/McpDispatcher.cs"]
     },
     {
       "id": "jira-pagina-e-retoma",

@@ -3,6 +3,7 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Registry;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Integrations;
 

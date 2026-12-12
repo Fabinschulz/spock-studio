@@ -21,7 +21,16 @@ O SDK oficial (`ModelContextProtocol`, organização modelcontextprotocol, manti
 2. O que é do Spock não muda e não depende do SDK: escopo obrigatório e resolução de projeto (`McpOptions`,
    `McpProjectResolver`), as ferramentas (`McpTool`, `ProjectContextTools`, `CloudMcpTools`, `IacMcpTools`), a trilha de
    auditoria por chamada, a redação de linhas com cara de segredo (`SecretScanner.RedactLines`) e o texto das instruções.
-3. O servidor próprio fica registrado aqui para ser restaurado se o SDK deixar de servir (licença, quebra de
+3. O SDK fica na infraestrutura, não na aplicação (INT-16, 2026-12-11). Quando esta ADR foi aceita, o `PackageReference` estava
+   em `Mariliz.Application`, o que o próprio Spock aponta ao avaliar a si mesmo (`infrastructure-in-application`, achado
+   R13 da auditoria de integração). Hoje o `ModelContextProtocol.Core` é referência de `Mariliz.Infrastructure`, onde está
+   o adaptador `Mariliz.Infrastructure.Mcp.McpServer` (opções do servidor, transporte stdio, `LeadingBomSkipStream`, vigia
+   que manda as notificações de lista alterada). O que é do Spock, sem tipo do SDK, está no `McpDispatcher` e em
+   `IMcpResources`, em `Mariliz.Application.Mcp`: lista de ferramentas fixa e viva, chamada, redação de segredos, auditoria,
+   nome do cliente e as assinaturas que dizem quando a lista mudou. Nenhum contrato do MCP mudou (nomes, esquemas e
+   fixtures são os mesmos); um teste em `ArchitectureAnalysisTests` avalia a pasta `runtime/` do repositório e falha se o
+   achado voltar.
+4. O servidor próprio fica registrado aqui para ser restaurado se o SDK deixar de servir (licença, quebra de
    compatibilidade, abandono, cliente que só funcione com o comportamento antigo).
 
 ## O servidor próprio, para restaurar
@@ -39,7 +48,8 @@ git show 87ba3b6:runtime/Mariliz.Application/Mcp/McpServer.cs > runtime/Mariliz.
 git show 87ba3b6:runtime/tests/Mariliz.Application.Tests/McpServerTests.cs > runtime/tests/Mariliz.Application.Tests/McpServerTests.cs
 ```
 
-Depois: remover o `PackageReference` de `ModelContextProtocol.Core` do `Mariliz.Application.csproj`, voltar a
+Depois: remover o `PackageReference` de `ModelContextProtocol.Core` do `Mariliz.Infrastructure.csproj` (e apagar o adaptador
+`Mariliz.Infrastructure.Mcp.McpServer`, que o `McpDispatcher` alimenta), voltar a
 `McpEntry` para a chamada acima, ajustar os testes que passaram a usar o cliente do SDK e tirar o pacote do inventário de
 licenças.
 

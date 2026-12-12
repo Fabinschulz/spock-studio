@@ -13,6 +13,7 @@ using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Discovery;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;

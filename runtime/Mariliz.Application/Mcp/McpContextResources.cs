@@ -3,19 +3,23 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
-using ModelContextProtocol.Protocol;
 
 namespace Mariliz.Application.Mcp;
 
 // Contrato mínimo do servidor MCP com resources: listar, ler e assinar (para notifications/resources/list_changed).
+// Os tipos são do Spock; o adaptador do protocolo os converte para os do SDK.
 public interface IMcpResources
 {
-    IReadOnlyList<Resource> List();
+    IReadOnlyList<McpResourceEntry> List();
     string Signature();
     Task<McpResourceRead> ReadAsync(string? uri, CancellationToken ct);
 }
 
-public sealed record McpResourceRead(string ProjectId, string ContextVersion, ReadResourceResult Result);
+public sealed record McpResourceEntry(string Uri, string Name, string Title, string Description, string MimeType, JsonObject? Meta);
+
+public sealed record McpResourceContent(string Uri, string MimeType, string Text, JsonObject? Meta);
+
+public sealed record McpResourceRead(string ProjectId, string ContextVersion, McpResourceContent Content);
 
 // Pacote bootstrap do Context Engine como resource MCP: mesma fonte da ferramenta, URI estável e invalidação por contextVersion.
 public sealed class McpContextResources(
@@ -42,7 +46,7 @@ public sealed class McpContextResources(
     }
 
     // Lista os projetos do escopo; a versão entra em _meta para a IDE saber se o anexo envelheceu.
-    public IReadOnlyList<Resource> List()
+    public IReadOnlyList<McpResourceEntry> List()
     {
         var workspace = workspaces();
         return Projects(workspace).Select(project => Describe(project, VersionOf(workspace, project.ProjectId))).ToList();
@@ -69,19 +73,8 @@ public sealed class McpContextResources(
         var package = await context(workspace).ComposeAsync(project.ProjectId, ContextIntents.Bootstrap,
             ContextIntents.DefaultBudget(ContextIntents.Bootstrap), focus: null, ct, destination: new ContextDestination(ContextChannels.McpResource));
         var body = SecretScanner.RedactLines(package.Text);
-        return new McpResourceRead(project.ProjectId, package.ContextVersion, new ReadResourceResult
-        {
-            Contents =
-            [
-                new TextResourceContents
-                {
-                    Uri = UriFor(project.ProjectId),
-                    MimeType = MimeType,
-                    Text = body,
-                    Meta = Meta(package.ContextVersion, package.ComposedAt)
-                }
-            ]
-        });
+        return new McpResourceRead(project.ProjectId, package.ContextVersion,
+            new McpResourceContent(UriFor(project.ProjectId), MimeType, body, Meta(package.ContextVersion, package.ComposedAt)));
     }
 
     private IReadOnlyList<AuthorizedProject> Projects(WorkspaceAuthorizer workspace)
@@ -106,17 +99,14 @@ public sealed class McpContextResources(
         }
     }
 
-    private static Resource Describe(AuthorizedProject project, string? contextVersion) => new()
-    {
-        Uri = UriFor(project.ProjectId),
-        Name = "context",
-        Title = $"Contexto de {project.DisplayName}",
-        Description =
-            "Pacote de abertura do Spock (identidade, vínculos, Harness e avisos), o mesmo de spock_context_bootstrap. " +
-            "A IDE deve reler quando contextVersion em _meta mudar ou chegar notifications/resources/list_changed.",
-        MimeType = MimeType,
-        Meta = contextVersion is null ? null : Meta(contextVersion, composedAt: null)
-    };
+    private static McpResourceEntry Describe(AuthorizedProject project, string? contextVersion) => new(
+        UriFor(project.ProjectId),
+        "context",
+        $"Contexto de {project.DisplayName}",
+        "Pacote de abertura do Spock (identidade, vínculos, Harness e avisos), o mesmo de spock_context_bootstrap. " +
+        "A IDE deve reler quando contextVersion em _meta mudar ou chegar notifications/resources/list_changed.",
+        MimeType,
+        contextVersion is null ? null : Meta(contextVersion, composedAt: null));
 
     private static JsonObject Meta(string contextVersion, DateTimeOffset? composedAt)
     {

@@ -6,6 +6,7 @@ using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Discovery;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;

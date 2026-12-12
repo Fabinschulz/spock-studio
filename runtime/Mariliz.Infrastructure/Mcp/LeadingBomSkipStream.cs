@@ -1,4 +1,4 @@
-namespace Mariliz.Application.Mcp;
+namespace Mariliz.Infrastructure.Mcp;
 
 // Cliente no Windows (o PowerShell, por exemplo) abre a entrada com o BOM do UTF-8. O SDK não reconhece a primeira mensagem
 // com ele grudado e não responde; o servidor anterior aceitava (ADR-0009). Só o começo da entrada: é quando o BOM aparece.
