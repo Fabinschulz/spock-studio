@@ -20,11 +20,16 @@ public class OpenItemsTests
         var h = new IntegrationHarness();
         h.Clock.UtcNow = Now;
         var integration = await h.LinkGitHubAsync();
+        Write(h, integration, items, status);
+        return h;
+    }
+
+    private static void Write(IntegrationHarness h, ProjectIntegration integration, IEnumerable<WorkItem> items, SyncStatus status = SyncStatus.Succeeded)
+    {
         var data = new SyncedData();
         foreach (var item in items) data.Upsert(item, Now);
         data.Record(new SyncExecution("sync-0000000000aa", Now, Now, status, false, 1, data.Items.Count, data.Items.Count, 0, 0, null));
         new FileSyncedDataStore(h.DataDir).Write(h.ProjectId, integration.Id, data);
-        return h;
     }
 
     private static JsonObject Request(IntegrationHarness h) => h.Request("management.workitems", new JsonObject { ["projectId"] = h.ProjectId });
@@ -71,12 +76,110 @@ public class OpenItemsTests
         Assert.Contains("desatualizada", result["limitations"]!.AsArray().Single()!.GetValue<string>());
     }
 
+    private static WorkItem Ticket(string id) =>
+        Item(id, DataKinds.Issues, StatusCategories.Todo, 2, priority: "Alta") with
+        {
+            Description = "Corrige o total da nota.\nMexe em src/Billing/Invoice.cs.",
+            Parent = "APP-1",
+            Labels = ["billing"],
+            BlockedBy = ["APP-3"],
+            Detail = new WorkItemDetail(
+                Subtasks: [new WorkItemSubtask("APP-20", "Testar", "To Do", StatusCategories.Todo)],
+                Components: ["faturamento"],
+                Links: [new WorkItemLink("Blocks", WorkItemDirections.Inward, "is blocked by", "APP-3", "Migrar tabela", "In Progress")],
+                AcceptanceCriteriaField: new WorkItemCustomField("customfield_10100", "- a nota sai com o total certo"))
+        };
+
+    [Fact]
+    public async Task Traz_o_ticket_que_o_planejamento_precisa_sem_chamar_o_provedor()
+    {
+        using var h = await Seed([Ticket("APP-2"), Item("APP-5", DataKinds.Issues, StatusCategories.Todo, 3)]);
+
+        var items = Request(h)["result"]!["items"]!.AsArray();
+        var ticket = items.Single(item => item!["key"]!.GetValue<string>() == "APP-2")!;
+        var plain = items.Single(item => item!["key"]!.GetValue<string>() == "APP-5")!;
+
+        Assert.Contains("src/Billing/Invoice.cs", ticket["description"]!.GetValue<string>());
+        Assert.Equal("- a nota sai com o total certo", ticket["criteria"]!.GetValue<string>());
+        Assert.Equal("APP-1", ticket["parentKey"]!.GetValue<string>());
+        Assert.Equal(["billing"], ticket["labels"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Equal(["faturamento"], ticket["components"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Equal(["APP-20"], ticket["subtasks"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Equal(["APP-3"], ticket["blockedBy"]!.AsArray().Select(node => node!.GetValue<string>()));
+        var link = ticket["links"]!.AsArray().Single()!;
+        Assert.Equal("Blocks", link["type"]!.GetValue<string>());
+        Assert.Equal("inward", link["direction"]!.GetValue<string>());
+        Assert.Equal("APP-3", link["key"]!.GetValue<string>());
+        Assert.Equal("In Progress", link["status"]!.GetValue<string>());
+
+        // Item sincronizado antes de o ticket ser lido: nada é inventado, e "bloqueado por" fica como "não lido".
+        Assert.Null(plain["description"]);
+        Assert.Null(plain["blockedBy"]);
+        Assert.Empty(plain["links"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Acha_o_pull_request_pela_chave_na_branch_ou_no_titulo_e_nao_confunde_APP_12_com_APP_123()
+    {
+        var h = new IntegrationHarness();
+        h.Clock.UtcNow = Now;
+        var integration = await h.LinkGitHubAsync();
+        Write(h, integration,
+        [
+            Item("APP-12", DataKinds.Issues, StatusCategories.Todo, 1),
+            Item("APP-7", DataKinds.Issues, StatusCategories.Todo, 2),
+            Item("APP-9", DataKinds.Issues, StatusCategories.Todo, 3),
+            Item("101", DataKinds.PullRequests, StatusCategories.Todo, 1) with { Title = "APP-123: outra coisa" },
+            Item("102", DataKinds.PullRequests, StatusCategories.Done, 1) with { Title = "Ajusta o total", Status = "merged" },
+            Item("103", DataKinds.PullRequests, StatusCategories.Todo, 2) with
+            {
+                Title = "Ajusta o total",
+                PullRequest = new PullRequestDetail("spock/feat/APP-7-total", "main", "abc", null, true, 1, 1, 1, 0, [], [], [], null, 0, null)
+            }
+        ]);
+        using var _ = h;
+
+        var items = Request(h)["result"]!["items"]!.AsArray();
+        JsonNode Of(string key) => items.Single(item => item!["key"]!.GetValue<string>() == key)!;
+
+        Assert.Null(Of("APP-12")["pullRequest"]);
+        Assert.Null(Of("APP-9")["pullRequest"]);
+        var found = Of("APP-7")["pullRequest"]!;
+        Assert.Equal("103", found["number"]!.GetValue<string>());
+        Assert.Equal("draft", found["state"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Limit_pede_mais_tarefas_ate_o_teto_e_o_aviso_acompanha()
+    {
+        using var h = await Seed(Enumerable.Range(1, 50).Select(n => Item("t" + n, DataKinds.Issues, StatusCategories.Todo, n)));
+
+        var asked = h.Request("management.workitems", new JsonObject { ["projectId"] = h.ProjectId, ["limit"] = 45 })["result"]!;
+        var beyond = h.Request("management.workitems", new JsonObject { ["projectId"] = h.ProjectId, ["limit"] = 5000 })["result"]!;
+
+        Assert.Equal(45, asked["items"]!.AsArray().Count);
+        Assert.Contains("45 mais recentes de 50", asked["limitations"]!.AsArray().Single()!.GetValue<string>());
+        Assert.Equal(50, beyond["items"]!.AsArray().Count);
+        Assert.Empty(beyond["limitations"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Diz_quem_e_a_pessoa_conectada_para_filtrar_so_as_minhas()
+    {
+        using var h = await Seed([Item("1", DataKinds.Issues, StatusCategories.Todo, 1)]);
+
+        var viewers = Request(h)["result"]!["viewers"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
+
+        Assert.Equal([h.Hub.Connections.List().Single().Account], viewers);
+        Assert.NotEmpty(viewers[0]);
+    }
+
     [Fact]
     public async Task Fixture_de_contrato_das_tarefas_abertas()
     {
         using var h = await Seed(
         [
-            Item("APP-2", DataKinds.Issues, StatusCategories.InProgress, 1, priority: "Alta"),
+            Ticket("APP-2") with { Status = "In Progress", StatusCategory = StatusCategories.InProgress, UpdatedAt = Now.AddDays(-1) },
             Item("APP-1", DataKinds.Issues, StatusCategories.Todo, 4),
             Item("APP-9", DataKinds.Issues, StatusCategories.Done, 2)
         ]);

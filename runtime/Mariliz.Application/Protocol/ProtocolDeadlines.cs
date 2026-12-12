@@ -49,6 +49,9 @@ public static class ProtocolDeadlines
     // O orçamento da pré-checagem (PreflightBudget.Default.Total) mais a folga de ler o pedido e responder.
     public static readonly TimeSpan PreflightCheck = Mariliz.Application.Preflight.PreflightBudget.Default.Total + InvestigationMargin;
 
+    // O git da worktree (diff contra a base, até 60 s por leitura) e o mapa de rotas, que manda o código ao runtime de IA.
+    public static readonly TimeSpan QualityHandoffPrepare = TimeSpan.FromMinutes(5);
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -75,7 +78,8 @@ public static class ProtocolDeadlines
             [ProtocolMethods.PipelineDecisionRequestChanges] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionReject] = PipelineRegister,
             [ProtocolMethods.LearningLessonEvaluate] = Planning,
-            [ProtocolMethods.IntegrationPreflight] = PreflightCheck
+            [ProtocolMethods.IntegrationPreflight] = PreflightCheck,
+            [ProtocolMethods.QualityHandoffPrepare] = QualityHandoffPrepare
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;
         return waits;

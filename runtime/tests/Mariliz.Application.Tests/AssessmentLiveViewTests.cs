@@ -309,6 +309,36 @@ public sealed class AssessmentLiveViewTests : IDisposable
     }
 
     [Fact]
+    public async Task Pausar_e_retomar_entram_na_linha_do_tempo_e_na_auditoria_uma_vez_cada_com_o_horario_do_pedido()
+    {
+        var (id, plan) = await Prepare();
+        var (started, release) = HoldFirstStep();
+        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: true);
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+        var pausedAt = _clock.UtcNow = _clock.UtcNow.AddSeconds(5);
+
+        _execution.SetPaused(_projectId, id, true);
+        // Pedir de novo a pausa de quem já está pausado não é um fato novo.
+        _execution.SetPaused(_projectId, id, true);
+        release.SetResult();
+        var resumedAt = _clock.UtcNow = _clock.UtcNow.AddSeconds(30);
+        await Task.Delay(300);
+        _execution.SetPaused(_projectId, id, false);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
+
+        var timeline = _execution.GetExecution(_projectId, id)!.Timeline!.ToList();
+        var paused = Assert.Single(timeline, item => item.Kind == TimelineKinds.Paused);
+        var resumed = Assert.Single(timeline, item => item.Kind == TimelineKinds.Resumed);
+        Assert.Equal(pausedAt, paused.At);
+        Assert.True(resumed.At >= resumedAt);
+        Assert.True(timeline.IndexOf(paused) < timeline.IndexOf(resumed));
+        // Entre o pedido e a retomada o passo em curso terminou, e o seguinte só veio depois.
+        Assert.True(timeline.Where(item => item.Kind == TimelineKinds.StepFinished && item.StepIndex == 1).All(item => item.At >= resumed.At));
+        Assert.Equal(1, _audit.Entries.Count(entry => entry.Action == Mariliz.Application.Audit.AuditActions.QualityAssessmentRunPaused));
+        Assert.Equal(1, _audit.Entries.Count(entry => entry.Action == Mariliz.Application.Audit.AuditActions.QualityAssessmentRunResumed));
+    }
+
+    [Fact]
     public async Task O_tempo_parado_nao_conta_no_prazo_do_cenario()
     {
         var (id, plan) = await Prepare();

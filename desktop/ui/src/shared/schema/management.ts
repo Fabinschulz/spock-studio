@@ -184,7 +184,30 @@ export const projectMilestonesSchema = z.object({
   limitations: z.array(z.string())
 });
 
-/** Uma tarefa ainda não concluída, como a fonte a descreve. `key` é o id como a pessoa o escreve (APP-123, #45). */
+/** Um vínculo entre itens como a fonte o devolve. `direction` é do ponto de vista da tarefa que o carrega. */
+export const openItemLinkSchema = z.object({
+  type: z.string(),
+  direction: z.enum(['inward', 'outward']),
+  relation: z.string(),
+  key: z.string(),
+  title: z.string().nullable(),
+  status: z.string().nullable()
+});
+
+/** O pull request sincronizado que cita a chave da tarefa. `state`: draft, open, merged ou closed. */
+export const openItemPullRequestSchema = z.object({
+  source: z.string(),
+  number: z.string(),
+  title: z.string(),
+  state: z.string(),
+  url: z.string()
+});
+
+/**
+ * Uma tarefa ainda não concluída, como a fonte a descreve. `key` é o id como a pessoa o escreve (APP-123, #45).
+ * Os campos do ticket (descrição em diante) são aditivos: ausentes quando o motor é anterior a eles. `blockedBy` nulo é "não foi lido",
+ * lista vazia é "lido e não há"; `pullRequest` nulo não prova que o agente não abriu um, só que a sincronização não achou.
+ */
 export const openWorkItemSchema = z.object({
   source: z.string(),
   key: z.string(),
@@ -195,7 +218,16 @@ export const openWorkItemSchema = z.object({
   priority: z.string().nullable(),
   url: z.string(),
   updatedAt: z.string(),
-  assignees: z.array(z.string())
+  assignees: z.array(z.string()),
+  description: z.string().nullish(),
+  criteria: z.string().nullish(),
+  parentKey: z.string().nullish(),
+  labels: z.array(z.string()).optional(),
+  components: z.array(z.string()).optional(),
+  subtasks: z.array(z.string()).optional(),
+  blockedBy: z.array(z.string()).nullish(),
+  links: z.array(openItemLinkSchema).optional(),
+  pullRequest: openItemPullRequestSchema.nullish()
 });
 
 export const projectOpenItemsSchema = z.object({
@@ -203,10 +235,12 @@ export const projectOpenItemsSchema = z.object({
   generatedAt: z.string(),
   /** Falso quando alguma fonte não terminou a última sincronização: a lista pode estar atrasada. */
   complete: z.boolean(),
-  /** Quantas tarefas abertas existem; `items` traz só as mais recentes. */
+  /** Quantas tarefas abertas existem; `items` traz só as mais recentes (ou as `limit` pedidas). */
   total: z.number(),
   items: z.array(openWorkItemSchema),
-  limitations: z.array(z.string())
+  limitations: z.array(z.string()),
+  /** Como a conta conectada aparece como responsável. Vazio: a fonte não diz quem é a pessoa, então "só minhas" não se afirma. */
+  viewers: z.array(z.string()).optional()
 });
 
 /** Os checks do pull request, contados. `read` falso: a credencial não alcança os checks, o que não é "nenhum check". */

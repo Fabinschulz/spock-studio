@@ -9,14 +9,40 @@
       "key": "APP-2",
       "title": "Tarefa APP-2",
       "type": "Issue",
-      "status": "open",
+      "status": "In Progress",
       "statusCategory": "inProgress",
       "priority": "Alta",
       "url": "https://example.test/APP-2",
       "updatedAt": "2026-11-11T12:00:00+00:00",
       "assignees": [
         "ana"
-      ]
+      ],
+      "description": "Corrige o total da nota.\nMexe em src/Billing/Invoice.cs.",
+      "criteria": "- a nota sai com o total certo",
+      "parentKey": "APP-1",
+      "labels": [
+        "billing"
+      ],
+      "components": [
+        "faturamento"
+      ],
+      "subtasks": [
+        "APP-20"
+      ],
+      "blockedBy": [
+        "APP-3"
+      ],
+      "links": [
+        {
+          "type": "Blocks",
+          "direction": "inward",
+          "relation": "is blocked by",
+          "key": "APP-3",
+          "title": "Migrar tabela",
+          "status": "In Progress"
+        }
+      ],
+      "pullRequest": null
     },
     {
       "source": "github",
@@ -30,8 +56,20 @@
       "updatedAt": "2026-11-08T12:00:00+00:00",
       "assignees": [
         "ana"
-      ]
+      ],
+      "description": null,
+      "criteria": null,
+      "parentKey": null,
+      "labels": [],
+      "components": [],
+      "subtasks": [],
+      "blockedBy": null,
+      "links": [],
+      "pullRequest": null
     }
   ],
-  "limitations": []
+  "limitations": [],
+  "viewers": [
+    "octo"
+  ]
 }

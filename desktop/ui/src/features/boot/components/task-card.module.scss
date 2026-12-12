@@ -30,6 +30,24 @@
   outline-offset: -1px;
 }
 
+.check {
+  display: flex;
+  flex: none;
+  padding: var(--space-2) 0 0 var(--space-2);
+}
+
+// Marcada para o plano: um filete à esquerda, diferente do contorno da tarefa aberta na prévia, para as duas marcas não se confundirem.
+.checked {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+}
+
 .main {
   display: flex;
   flex: 1;

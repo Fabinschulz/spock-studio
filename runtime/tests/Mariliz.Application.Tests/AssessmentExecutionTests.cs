@@ -417,6 +417,99 @@ public sealed class AssessmentExecutionTests : IDisposable
     }
 
     [Fact]
+    public void Todo_codigo_de_motivo_tem_um_tipo_de_problema_ou_esta_na_lista_dos_que_nao_sao_falha()
+    {
+        // Um código novo sem tipo cairia em "sem tipo" sem ninguém notar: este teste obriga a decidir.
+        var notFailures = new[] { ExecutionCodes.RunCancelled, ExecutionCodes.StepsIncomplete };
+        var codes = typeof(ExecutionCodes).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).ToList();
+
+        foreach (var code in codes.Except(notFailures))
+            Assert.True(FailureClassifier.Of(ScenarioStates.Failed, code) is { } failureClass && FailureClasses.All.Contains(failureClass), code);
+        foreach (var code in notFailures)
+            Assert.Null(FailureClassifier.Of(ScenarioStates.Inconclusive, code));
+    }
+
+    [Theory]
+    [InlineData(ExecutionCodes.ExpectationNotMet, FailureClasses.Functional)]
+    [InlineData(ExecutionCodes.LocatorNotFound, FailureClasses.Functional)]
+    [InlineData(ExecutionCodes.A11yViolation, FailureClasses.Functional)]
+    [InlineData(ExecutionCodes.ScenarioTimeout, FailureClasses.Timeout)]
+    [InlineData(ExecutionCodes.TotalTimeout, FailureClasses.Timeout)]
+    [InlineData(ExecutionCodes.ApiTimeout, FailureClasses.Timeout)]
+    [InlineData(ExecutionCodes.CredentialsMissing, FailureClasses.Authentication)]
+    [InlineData(ExecutionCodes.BrowserFailed, FailureClasses.Infrastructure)]
+    [InlineData(ExecutionCodes.ApiUnreachable, FailureClasses.Infrastructure)]
+    [InlineData(ExecutionCodes.EngineRestarted, FailureClasses.Infrastructure)]
+    [InlineData(ExecutionCodes.LocatorAmbiguous, FailureClasses.Plan)]
+    [InlineData(ExecutionCodes.WriteNotConfirmed, FailureClasses.Plan)]
+    [InlineData("DATA_TARGET_UNREACHABLE", FailureClasses.Data)]
+    [InlineData("NETWORK_ORIGIN_DENIED", FailureClasses.Infrastructure)]
+    public void O_tipo_do_problema_sai_do_codigo_e_so_dele(string code, string expected) =>
+        Assert.Equal(expected, FailureClassifier.Of(ScenarioStates.Failed, code));
+
+    [Fact]
+    public void Cenario_que_passou_nao_tem_tipo_de_problema_e_o_tipo_nao_vai_para_o_disco_do_cenario_que_passou()
+    {
+        var passed = new ScenarioResult("home", "Home", ScenarioStates.Passed, null, null, [], [], []);
+        var failed = new ScenarioResult("home", "Home", ScenarioStates.Failed, ExecutionCodes.ExpectationNotMet, "x", [], [], []);
+
+        Assert.Null(passed.FailureClass);
+        Assert.DoesNotContain("failureClass", System.Text.Json.JsonSerializer.Serialize(passed, Mariliz.Application.Integrations.IntegrationJson.Options), StringComparison.Ordinal);
+        Assert.Contains("\"failureClass\":\"functional\"", System.Text.Json.JsonSerializer.Serialize(failed, Mariliz.Application.Integrations.IntegrationJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_execucao_guarda_a_linha_do_tempo_na_ordem_com_o_tipo_do_problema_e_o_relatorio_a_mostra()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home.Replace("""{ "kind": "open", "path": "/" },""", """{ "kind": "open", "path": "/" }, { "kind": "wait_text", "text": "nunca aparece" },"""));
+        _driver.OnStep = (_, step, _) => Task.FromResult(step.Kind == StepKinds.WaitText ? new BrowserStepResult(StepStates.Unmet, ExecutionCodes.ExpectationNotMet) : new BrowserStepResult(StepStates.Done));
+
+        var execution = await Run(id, plan);
+
+        var timeline = execution.Timeline!;
+        Assert.Equal([TimelineKinds.RunStarted, TimelineKinds.ScenarioStarted, TimelineKinds.StepFinished, TimelineKinds.StepFinished, TimelineKinds.ScenarioFinished, TimelineKinds.RunFinished],
+            timeline.Select(item => item.Kind));
+        // O passo que não se cumpriu entra com o estado e o código; o que ficou sem rodar (pulado) não é evento, porque não aconteceu.
+        var unmet = timeline.Single(item => item.State == StepStates.Unmet);
+        Assert.Equal((1, ExecutionCodes.ExpectationNotMet), (unmet.StepIndex, unmet.Code));
+        Assert.Equal((ScenarioStates.Failed, ExecutionCodes.ExpectationNotMet), (timeline[4].State, timeline[4].Code));
+        Assert.Equal(FailureClasses.Functional, Scenario(execution, "home").FailureClass);
+
+        var markdown = _execution.GetReport(_projectId, id)!.Markdown;
+        Assert.Contains("| funcional | 1 |", markdown, StringComparison.Ordinal);
+        Assert.Contains("Tipo do problema: funcional.", markdown, StringComparison.Ordinal);
+        Assert.Contains("## Linha do tempo", markdown, StringComparison.Ordinal);
+        Assert.Contains("Passo 2 do cenário \"Abrir o painel\": não se cumpriu (`EXPECTATION_NOT_MET`).", markdown, StringComparison.Ordinal);
+        // O passo que deu certo fica na tabela do cenário, não na linha do tempo do relatório.
+        Assert.DoesNotContain("Passo 1 do cenário", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Execucao_cancelada_fecha_a_linha_do_tempo_com_o_fim_uma_vez_so()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+        var runId = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _driver.OnStep = async (_, step, _) =>
+        {
+            if (step.Kind == StepKinds.WaitVisible) _tracker.Cancel(await runId.Task);
+            return new BrowserStepResult(StepStates.Done);
+        };
+
+        var run = _execution.Start(_projectId, id, plan.Hash, []);
+        runId.SetResult(run.RunId);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
+        var execution = _execution.GetExecution(_projectId, id)!;
+
+        Assert.Equal(ExecutionStates.Cancelled, execution.State);
+        Assert.Single(execution.Timeline!, item => item.Kind == TimelineKinds.RunFinished);
+        Assert.Equal(TimelineKinds.RunFinished, execution.Timeline![^1].Kind);
+        Assert.Equal(ExecutionStates.Cancelled, execution.Timeline![^1].State);
+    }
+
+    [Fact]
     public async Task Localizador_ambiguo_bloqueia_o_cenario_e_o_motor_nao_escolhe_um_dos_elementos()
     {
         var id = await NewAssessment();

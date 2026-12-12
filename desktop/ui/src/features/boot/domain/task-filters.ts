@@ -39,6 +39,8 @@ export interface TaskFilters {
   priority: PriorityBand | null;
   assignee: string | null;
   stale: boolean;
+  /** Só as tarefas em nome da pessoa conectada; só se oferece quando a fonte diz quem ela é. */
+  mine: boolean;
 }
 
 export const DEFAULT_FILTERS: TaskFilters = {
@@ -47,20 +49,31 @@ export const DEFAULT_FILTERS: TaskFilters = {
   kind: null,
   priority: null,
   assignee: null,
-  stale: false
+  stale: false,
+  mine: false
 };
 
 const matchesAssignee = (item: OpenWorkItem, assignee: string) =>
   assignee === NO_ASSIGNEE ? isUnassigned(item) : item.assignees.includes(assignee);
 
-export function matchesFilters(item: OpenWorkItem, filters: TaskFilters, now: Date): boolean {
+/** `viewers`: como a pessoa conectada aparece como responsável nas fontes (vazio quando não se sabe). */
+export const isMine = (item: Pick<OpenWorkItem, 'assignees'>, viewers: readonly string[]): boolean =>
+  item.assignees.some((name) => viewers.includes(name));
+
+export function matchesFilters(
+  item: OpenWorkItem,
+  filters: TaskFilters,
+  now: Date,
+  viewers: readonly string[] = []
+): boolean {
   return (
     matchesText(`${item.key} ${item.title}`, filters.query) &&
     (filters.status === null || taskGroupOf(item) === filters.status) &&
     (filters.kind === null || taskKindOf(item) === filters.kind) &&
     (filters.priority === null || priorityBandOf(item) === filters.priority) &&
     (filters.assignee === null || matchesAssignee(item, filters.assignee)) &&
-    (!filters.stale || isStale(item, now))
+    (!filters.stale || isStale(item, now)) &&
+    (!filters.mine || isMine(item, viewers))
   );
 }
 

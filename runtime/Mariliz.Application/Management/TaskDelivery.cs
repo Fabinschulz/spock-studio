@@ -45,9 +45,17 @@ public static class TaskDeliveryMatcher
         if (branch is not null && head is not null && string.Equals(head, branch, StringComparison.OrdinalIgnoreCase)) return ByBranch;
         if (key is null) return null;
 
-        // Sem letra ou dígito colado dos lados: APP-12 não é APP-123 nem XAPP-12.
-        var pattern = new Regex($"(?<![A-Za-z0-9]){Regex.Escape(key)}(?![0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
-        return pattern.IsMatch(pullRequest.Title) || (head is not null && pattern.IsMatch(head)) ? ByKey : null;
+        return MatchedByKey(pullRequest, KeyPattern(key)) ? ByKey : null;
+    }
+
+    /// <summary>Sem letra ou dígito colado dos lados: APP-12 não é APP-123 nem XAPP-12.</summary>
+    public static Regex KeyPattern(string key) =>
+        new($"(?<![A-Za-z0-9]){Regex.Escape(key)}(?![0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
+
+    public static bool MatchedByKey(WorkItem pullRequest, Regex pattern)
+    {
+        var head = pullRequest.PullRequest?.HeadBranch;
+        return pattern.IsMatch(pullRequest.Title) || (head is not null && pattern.IsMatch(head));
     }
 
     public static string State(WorkItem item) =>

@@ -37,9 +37,9 @@ retenção, descarte e revisão do que a imagem mostra (ver 3).
 Regras fixas: nada com segredo em captura, vídeo, trace, relatório ou log; descarte pela retenção ou fim da sessão; credencial
 de teste nunca confundida com a de produção. Cada evidência liga a **cenário → passo → hash**.
 
-## 4. Falha classificada e linha do tempo (proposta)
+## 4. Falha classificada e linha do tempo (feitas na fase 6; o que falta está no fim da seção)
 
-Causa da falha por regra determinística a partir dos passos e do juiz:
+Causa da falha por regra determinística a partir do código fechado do cenário (`FailureClassifier`), sem modelo e sem ler texto da página. A tabela abaixo era a proposta; o que ficou no código, com os códigos de cada tipo, está em AVALIACAO_DO_SISTEMA §8.15:
 
 | Classe | Sinal |
 | --- | --- |
@@ -49,8 +49,10 @@ Causa da falha por regra determinística a partir dos passos e do juiz:
 | Autenticação | falha no passo de login ou 401/403 no fluxo |
 | Bloqueado por dados | precondição de dados não satisfeita (cenário `blocked`) |
 
-Linha do tempo: eventos reais com hora (início, passo, pausa, retomada, falha, parada, limpeza de dados), lida do diário já
-gravado; a pausa precisa passar a ter evento próprio (hoje não tem; limite conhecido).
+Linha do tempo: eventos reais com hora (início, passo, cenário, pausa, retomada, fim da execução, que cobre a parada), gravados no
+resultado da execução. A pausa tem evento próprio na linha do tempo e na auditoria. **Falta:** o evento de limpeza de dados de teste
+na linha do tempo (hoje só no inventário de dados) e tratar 401/403 como autenticação (hoje um 401 num passo de API que esperava 200
+é "funcional"; só a credencial ausente é "autenticação").
 
 ## 5. Relatório (proposta; hoje: Resultado, Cenários, Limites)
 

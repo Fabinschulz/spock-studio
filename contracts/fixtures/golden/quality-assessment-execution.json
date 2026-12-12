@@ -57,6 +57,42 @@
     "limitations": [
       "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
       "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
+    ],
+    "timeline": [
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "run_started"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_started",
+        "scenarioId": "home"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "home",
+        "stepIndex": 0,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "home",
+        "stepIndex": 1,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_finished",
+        "scenarioId": "home",
+        "state": "passed"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "run_finished",
+        "state": "finished"
+      }
     ]
   },
   "paused": false

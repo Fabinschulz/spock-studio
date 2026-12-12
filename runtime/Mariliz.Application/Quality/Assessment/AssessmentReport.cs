@@ -60,6 +60,18 @@ public static class AssessmentReportRenderer
         var totals = execution.Totals;
         Line($"| {totals.Passed} | {totals.Failed} | {totals.Blocked} | {totals.Inconclusive} | {totals.NotRun} |");
         Line();
+        var classes = FailureClassifier.Count(execution.Scenarios);
+        if (classes.Count > 0)
+        {
+            Line("Os cenários que não passaram, por tipo de problema:");
+            Line();
+            Line("| Tipo | Cenários | O que fazer |");
+            Line("| --- | --- | --- |");
+            foreach (var (name, count) in classes) Line($"| {FailureClassifier.Label(name)} | {count} | {FailureClassifier.Hint(name)} |");
+            Line();
+            Line("O tipo sai do código de motivo de cada cenário, por uma tabela do Spock. Um problema de infraestrutura não diz nada sobre a aplicação.");
+            Line();
+        }
         Line("O estado de cada cenário vem de uma regra do Spock, que olha o que cada passo devolveu e o que está gravado como evidência. "
             + "\"Passou\" quer dizer que as expectativas do plano se cumpriram. Não quer dizer que o sistema inteiro foi coberto.");
         Line();
@@ -69,6 +81,8 @@ public static class AssessmentReportRenderer
         if (execution.Scenarios.Count == 0) Line("Nenhum cenário chegou a ser executado.");
         for (var index = 0; index < execution.Scenarios.Count; index++)
             Scenario(text, index + 1, execution.Scenarios[index], plan?.Plan.Scenarios.FirstOrDefault(item => item.Id == execution.Scenarios[index].ScenarioId));
+
+        if (execution.Timeline is { Count: > 0 } timeline) Timeline(text, timeline, execution);
 
         // Só aparece quando o plano de dados rodou: sem ele, o relatório é o mesmo de antes.
         if (data is not null) DataReportSection.Write(text, data);
@@ -91,6 +105,11 @@ public static class AssessmentReportRenderer
         Line();
         if (scenario.Reason is { } reason) Line($"{Inline(reason)}" + (scenario.Code is { } code ? $" (`{Code(code)}`)" : ""));
         if (scenario.Reason is not null) Line();
+        if (scenario.FailureClass is { } failureClass)
+        {
+            Line($"Tipo do problema: {FailureClassifier.Label(failureClass)}. {FailureClassifier.Hint(failureClass)}");
+            Line();
+        }
         if (planned?.Writes is { Count: > 0 } writes)
         {
             Line("Alterações declaradas pelo cenário: " + string.Join(", ", writes.Select(write => $"`{Code(write.Method)} {Code(write.Path)}`")) + ".");
@@ -136,6 +155,46 @@ public static class AssessmentReportRenderer
 
         foreach (var note in scenario.Notes) Line($"> {Inline(note)}");
         if (scenario.Notes.Count > 0) Line();
+    }
+
+    // Os fatos da execução na ordem em que o Spock os viu. Passo que deu certo não entra: está na tabela do cenário, e a linha do tempo
+    // fica curta o bastante para mostrar onde a execução parou, falhou ou esperou a pessoa.
+    private static void Timeline(StringBuilder text, IReadOnlyList<TimelineEvent> timeline, ExecutionRecord execution)
+    {
+        void Line(string value = "") => text.Append(value).Append('\n');
+        var shown = timeline.Where(item => !(item.Kind == TimelineKinds.StepFinished && item.State == StepStates.Done)).ToList();
+        Line("## Linha do tempo");
+        Line();
+        Line("O que aconteceu na execução, com o horário em que o Spock viu cada coisa. Os passos que deram certo ficam só na tabela de cada cenário.");
+        Line();
+        Line("| Horário | O que aconteceu |");
+        Line("| --- | --- |");
+        foreach (var item in shown) Line($"| {At(item.At)} | {Describe(item, execution)} |");
+        Line();
+    }
+
+    private static string Describe(TimelineEvent item, ExecutionRecord execution)
+    {
+        var scenario = item.ScenarioId is null ? null : execution.Scenarios.FirstOrDefault(candidate => candidate.ScenarioId == item.ScenarioId);
+        var name = scenario is null ? Inline(item.ScenarioId ?? "") : Inline(scenario.Title);
+        var code = item.Code is { } value ? $" (`{Code(value)}`)" : "";
+        return item.Kind switch
+        {
+            TimelineKinds.RunStarted => "A execução começou.",
+            TimelineKinds.ScenarioStarted => $"O cenário \"{name}\" começou.",
+            TimelineKinds.StepFinished => $"Passo {(item.StepIndex ?? 0) + 1} do cenário \"{name}\": {StepLabel(item.State ?? "")}{code}.",
+            TimelineKinds.ScenarioFinished => $"O cenário \"{name}\" terminou: {ScenarioLabel(item.State ?? "")}{code}.",
+            TimelineKinds.Paused => "A pessoa pausou a execução.",
+            TimelineKinds.Resumed => "A pessoa retomou a execução.",
+            TimelineKinds.RunFinished => (item.State switch
+            {
+                ExecutionStates.Cancelled => "A execução foi cancelada",
+                ExecutionStates.Interrupted => "A execução foi interrompida",
+                ExecutionStates.Failed => "A execução não chegou a rodar cenário",
+                _ => "A execução terminou"
+            }) + code + ".",
+            _ => Inline(item.Kind)
+        };
     }
 
     // O que o passo faz, em palavras, para quem lê o relatório sem o plano. O texto digitado é dado do plano; a senha nunca aparece.

@@ -1,15 +1,20 @@
 import { InlineNotice, SplitView } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
+import { PlanPanel } from '@/features/task-planning';
 import { useRef, useState } from 'react';
 
 import { groupOpenItems, taskGroupOf, taskKeyOf } from '../domain/open-items';
-import { facetsOf, matchesFilters } from '../domain/task-filters';
+import { facetsOf, isMine, matchesFilters } from '../domain/task-filters';
+import { signalsOf, type TaskSignalSources } from '../domain/task-signals';
 import { sortForDecision, summarizeTasks } from '../domain/task-insights';
 import { useTaskFilters } from '../hooks/use-task-filters';
+import { useTaskSelection } from '../hooks/use-task-selection';
+import type { BootApi } from '../service/boot-api';
 import { TaskCard } from './task-card';
 import { NoMatchingTasks } from './task-empty-states';
 import { TaskInsights } from './task-insights';
 import { TaskPreview } from './task-preview';
+import { TaskSelectionBar } from './task-selection-bar';
 import { TaskToolbar } from './task-toolbar';
 import styles from './task-board.module.scss';
 
@@ -17,7 +22,13 @@ import styles from './task-board.module.scss';
 const SPLIT_AT = 52;
 
 interface TaskBoardProps {
+  api: BootApi;
+  projectId: string;
   items: OpenWorkItem[];
+  /** Como a pessoa conectada aparece como responsável; vazio quando a fonte não diz (então não há "só minhas"). */
+  viewers: readonly string[];
+  /** O que o Spock já tem de cada tarefa, para os selos. */
+  signals: TaskSignalSources;
   limitations: string[];
   now: Date;
   onPick: (item: OpenWorkItem) => void;
@@ -25,21 +36,42 @@ interface TaskBoardProps {
 }
 
 /** Resumo, busca e filtros em cima; embaixo a lista por situação e, ao lado, a prévia da tarefa escolhida. */
-export function TaskBoard({ items, limitations, now, onPick, onRemove }: TaskBoardProps) {
+export function TaskBoard({
+  api,
+  projectId,
+  items,
+  viewers,
+  signals,
+  limitations,
+  now,
+  onPick,
+  onRemove
+}: TaskBoardProps) {
   const { filters, update, clear } = useTaskFilters();
+  // A tarefa aberta na prévia e as tarefas marcadas para o plano são coisas separadas: abrir o detalhe não marca nem desmarca.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selection = useTaskSelection(items);
+  const [planOpen, setPlanOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   // A situação não entra nos números dos chips: cada um mostra quanto sobraria ao escolhê-lo.
-  const pool = items.filter((item) => matchesFilters(item, { ...filters, status: null }, now));
-  const matching = sortForDecision(items.filter((item) => matchesFilters(item, filters, now)));
+  const pool = items.filter((item) => matchesFilters(item, { ...filters, status: null }, now, viewers));
+  const matching = sortForDecision(items.filter((item) => matchesFilters(item, filters, now, viewers)));
   const groups = groupOpenItems(matching);
   const statuses = groupOpenItems(items).map(({ id }) => ({
     id,
     count: pool.filter((item) => taskGroupOf(item) === id).length
   }));
   const summary = summarizeTasks(items, now);
+  const mineCount = viewers.length > 0 ? pool.filter((item) => isMine(item, viewers)).length : null;
+  const shownChecked = matching.filter((item) => selection.has(item)).length;
   const selected = items.find((item) => taskKeyOf(item) === selectedKey) ?? null;
+
+  // O plano some junto com a última marca: marcar outras tarefas depois não pode abrir um plano que ninguém pediu.
+  const toggle = (item: OpenWorkItem) => {
+    if (selection.has(item) && selection.items.length === 1) setPlanOpen(false);
+    selection.toggle(item);
+  };
 
   const closePreview = () => {
     // O foco volta para a linha que abriu a prévia, antes que ela saia da tela.
@@ -66,17 +98,55 @@ export function TaskBoard({ items, limitations, now, onPick, onRemove }: TaskBoa
         facets={facetsOf(items)}
         shown={matching.length}
         total={items.length}
+        mineCount={mineCount}
         onFilter={update}
         onClear={clear}
       />
+      <TaskSelectionBar
+        shown={matching.length}
+        shownChecked={shownChecked}
+        checked={selection.items.length}
+        planOpen={planOpen && selection.items.length >= 2}
+        onToggleAll={() => {
+          if (shownChecked < matching.length) return selection.addAll(matching);
+          selection.removeAll(matching);
+          if (selection.items.every((item) => matching.includes(item))) setPlanOpen(false);
+        }}
+        onClear={() => {
+          selection.clear();
+          setPlanOpen(false);
+        }}
+        onPlan={() => setPlanOpen(true)}
+        onOpenOne={() => selection.items[0] && onPick(selection.items[0])}
+      />
+      {planOpen && selection.items.length >= 1 ? (
+        <PlanPanel
+          api={api.planning}
+          projectId={projectId}
+          selected={selection.items}
+          onDeselect={selection.remove}
+          onClose={() => setPlanOpen(false)}
+        />
+      ) : null}
       <SplitView
         title="Prévia da tarefa"
         splitAt={SPLIT_AT}
         onClose={closePreview}
-        detail={selected ? <TaskPreview item={selected} now={now} onPick={() => onPick(selected)} /> : null}
+        detail={
+          selected ? (
+            <TaskPreview
+              item={selected}
+              now={now}
+              signals={signalsOf(selected, signals)}
+              onPick={() => onPick(selected)}
+            />
+          ) : null
+        }
       >
         <div ref={listRef} className={styles.list}>
-          {selected ? null : <p className={styles.hint}>Selecione uma tarefa para ver a prévia e abrir o pedido.</p>}
+          {selected ? null : (
+            <p className={styles.hint}>Marque as tarefas para planejar, ou abra uma para ver o detalhe.</p>
+          )}
           {groups.length === 0 ? <NoMatchingTasks total={items.length} onClear={clear} /> : null}
           {groups.map((group) => (
             <div key={group.id} className={styles.group}>
@@ -91,6 +161,9 @@ export function TaskBoard({ items, limitations, now, onPick, onRemove }: TaskBoa
                     now={now}
                     selected={taskKeyOf(item) === selectedKey}
                     onSelect={(picked) => setSelectedKey(taskKeyOf(picked))}
+                    checked={selection.has(item)}
+                    onToggle={toggle}
+                    signals={signalsOf(item, signals)}
                     onRemove={onRemove}
                   />
                 ))}
