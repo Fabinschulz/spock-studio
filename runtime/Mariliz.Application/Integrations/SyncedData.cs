@@ -23,6 +23,7 @@ public sealed class SyncedData
         Items.TryGetValue(key, out var stored);
         // A lista de issues não traz o detalhe do pull request: reler o item não pode apagar o que a sincronização já leu dele.
         if (item.PullRequest is null && stored?.Item.PullRequest is { } kept) item = item with { PullRequest = kept };
+        if (item.Detail is { } detail && stored?.Item.Detail is not null) item = item with { Detail = detail.Preserving(stored.Item.Detail) };
         var hash = Hashing.Sha256(JsonSerializer.Serialize(item, IntegrationJson.Options));
         if (stored is null)
         {

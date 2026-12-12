@@ -9,7 +9,14 @@ public static class WorkItemText
     public const string TruncationMark = "\n[… descrição cortada pelo Spock]";
 
     /// <summary>Tira espaços e linhas em branco de sobra e corta no teto; texto vazio vira nulo ("sem descrição").</summary>
-    public static string? Clip(string? text)
+    public static string? Clip(string? text) => ClipWith(text, MaxDescriptionChars, TruncationMark);
+
+    public const string BlockTruncationMark = "\n[… cortado pelo Spock]";
+
+    /// <summary>Como <see cref="Clip"/>, para outros textos livres do item (comentário, campo de critérios), com o teto pedido.</summary>
+    public static string? ClipBlock(string? text, int max) => ClipWith(text, max, BlockTruncationMark);
+
+    private static string? ClipWith(string? text, int max, string mark)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var lines = text.ReplaceLineEndings("\n").Split('\n').Select(line => line.TrimEnd());
@@ -24,7 +31,7 @@ public static class WorkItemText
 
         var clean = normalized.ToString().Trim();
         if (clean.Length == 0) return null;
-        return clean.Length <= MaxDescriptionChars ? clean : clean[..MaxDescriptionChars].TrimEnd() + TruncationMark;
+        return clean.Length <= max ? clean : clean[..max].TrimEnd() + mark;
     }
 
     public const int MaxLineChars = 200;

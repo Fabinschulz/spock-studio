@@ -39,6 +39,11 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
         {
             ["syncs"] = Array(hub.Sync.History(p.Str("projectId"), p.Str("integrationId")).Select(e => IntegrationJson.Node(e)))
         },
+        ProtocolMethods.IntegrationWorkItemPrepare => new JsonObject
+        {
+            ["ticket"] = IntegrationJson.Node(await hub.Tickets.PrepareAsync(
+                p.Str("projectId"), p.Str("integrationId"), p.Str("key"), p.OptionalFlag("downloadAttachments") ?? true, ct))
+        },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

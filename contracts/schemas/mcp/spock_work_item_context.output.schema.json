@@ -36,7 +36,8 @@
           "description",
           "descriptionNote",
           "acceptanceCriteria",
-          "acceptanceCriteriaNote"
+          "acceptanceCriteriaNote",
+          "ticket"
         ],
         "properties": {
           "key": {
@@ -237,6 +238,314 @@
               "null"
             ],
             "description": "Por que não há critérios estruturados, quando não há."
+          },
+          "ticket": {
+            "type": "object",
+            "description": "O ticket além do resumo. Cada parte é nula quando não há dado (a razão está em notes) e traz a origem em sources.",
+            "required": [
+              "components",
+              "subtasks",
+              "links",
+              "comments",
+              "remoteLinks",
+              "attachments",
+              "acceptanceCriteriaField",
+              "sources",
+              "notes"
+            ],
+            "properties": {
+              "components": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "subtasks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "title",
+                    "status",
+                    "statusCategory"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "statusCategory": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "links": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "direction",
+                    "relation",
+                    "key",
+                    "title",
+                    "status"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "inward",
+                        "outward"
+                      ]
+                    },
+                    "relation": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "comments": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "items",
+                  "total",
+                  "truncated",
+                  "untrusted"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "author",
+                        "createdAt",
+                        "text"
+                      ],
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  },
+                  "untrusted": {
+                    "const": true
+                  }
+                },
+                "additionalProperties": false
+              },
+              "remoteLinks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "url",
+                    "relationship"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "relationship": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "attachments": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "mimeType",
+                    "size",
+                    "author",
+                    "createdAt",
+                    "state",
+                    "code",
+                    "reason",
+                    "localPath",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "author": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "not_downloaded",
+                        "downloaded",
+                        "refused",
+                        "failed"
+                      ]
+                    },
+                    "code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "localPath": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sha256": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "acceptanceCriteriaField": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "fieldId",
+                  "text",
+                  "untrusted"
+                ],
+                "properties": {
+                  "fieldId": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "untrusted": {
+                    "const": true
+                  }
+                },
+                "additionalProperties": false
+              },
+              "sources": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "De onde veio cada parte (campo ou endpoint do provedor)."
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Por que uma parte está nula, quando está."
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

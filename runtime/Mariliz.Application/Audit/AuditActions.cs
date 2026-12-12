@@ -10,6 +10,7 @@ public static class AuditActions
     public const string IntegrationSynced = "integration.synced";
     public const string IntegrationSyncListenerFailed = "integration.sync_listener_failed";
     public const string IntegrationSyncBookkeepingFailed = "integration.sync_bookkeeping_failed";
+    public const string IntegrationWorkItemPrepared = "integration.work_item_prepared";
 
     public const string ConnectionCreated = "connection.created";
     public const string ConnectionCredentialUpdated = "connection.credential_updated";

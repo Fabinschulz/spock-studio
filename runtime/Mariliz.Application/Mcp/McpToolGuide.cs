@@ -50,7 +50,7 @@ public static class McpToolGuide
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
         new("spock_work_item_context", McpGuideTier.Situational,
-            "a descrição e os metadados de uma tarefa do Jira ou do GitHub pelo id (só o que a política do projeto libera para a IDE)."),
+            "a descrição, os metadados e o ticket inteiro (comentários, subtarefas, vínculos, anexos) de uma tarefa do Jira ou do GitHub pelo id (só o que a política do projeto libera para a IDE)."),
         new("spock_design_theme_read", McpGuideTier.Situational, "a identidade visual de um projeto de referência já autorizado, como theme.css."),
         new("cloud_connections", McpGuideTier.Situational,
             "quando o projeto liberou conexões cloud para agentes: quais existem. Depois delas, as ferramentas aws_*, azure_* e gcp_* leem a infraestrutura, também só leitura."),
