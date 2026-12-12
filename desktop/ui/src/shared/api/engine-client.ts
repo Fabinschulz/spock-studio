@@ -229,6 +229,7 @@ export const ENGINE_METHODS = [
   'quality.assessment.history',
   'quality.assessment.run',
   'quality.assessment.execution',
+  'quality.assessment.frame',
   'quality.assessment.map.scan',
   'quality.assessment.map.get',
   'quality.assessment.map.observe',

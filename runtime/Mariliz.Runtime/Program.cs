@@ -202,7 +202,7 @@ var assessmentData = new Mariliz.Application.Quality.Assessment.Data.TestDataSer
     new Mariliz.Infrastructure.Databases.TestDataDatabase(), assessmentDataStore, assessmentSecrets,
     new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit).Protect();
 var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
-    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData);
+    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData, new Mariliz.Application.Quality.Assessment.LiveFrameStore(engine.Clock));
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);

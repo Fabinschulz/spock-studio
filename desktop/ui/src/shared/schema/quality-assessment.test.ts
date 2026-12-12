@@ -1,5 +1,6 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
+import frameFixture from '@contracts/fixtures/golden/quality-assessment-frame.json';
 import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import mapFixture from '@contracts/fixtures/golden/quality-assessment-map.json';
@@ -14,6 +15,7 @@ import {
   assessmentListSchema,
   assessmentViewSchema,
   executionResultSchema,
+  frameResultSchema,
   historyResultSchema,
   planProposalResultSchema,
   planSubmissionSchema,
@@ -29,6 +31,13 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(view.assessment.stages.map((stage) => stage.name)).toContain('planning');
     expect(view.credentials).toEqual({ provided: true, expiresAt: expect.any(String) });
     expect(Object.keys(view.credentials).sort()).toEqual(['expiresAt', 'provided']);
+  });
+
+  it('o quadro ao vivo traz a imagem em base64 e de que passo ela é; sem quadro, nulo', () => {
+    const { frame } = frameResultSchema.parse(frameFixture);
+    expect(frame).toMatchObject({ mime: 'image/jpeg', scenarioId: 'home', stepIndex: 2 });
+    expect(frame?.seq).toBeGreaterThan(0);
+    expect(frameResultSchema.parse({ frame: null }).frame).toBeNull();
   });
 
   it('a lista traz o resumo de cada avaliação', () => {

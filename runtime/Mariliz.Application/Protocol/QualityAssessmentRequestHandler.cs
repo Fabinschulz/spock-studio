@@ -33,8 +33,9 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         {
             // A aprovação do plano de dados de teste (se há um) vem separada: outra impressão, outra decisão da pessoa.
             ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios"),
-                p.OptionalStr("dataPlanHash") is { } dataHash ? new Quality.Assessment.Data.DataApproval(dataHash, p.Flag("acceptSharedData")) : null).RunId
+                p.OptionalStr("dataPlanHash") is { } dataHash ? new Quality.Assessment.Data.DataApproval(dataHash, p.Flag("acceptSharedData")) : null, p.Flag("liveView")).RunId
         },
+        ProtocolMethods.QualityAssessmentFrame => new JsonObject { ["frame"] = Frame(execution.GetFrame(p.Str("projectId"), p.Str("assessmentId"), p.OptionalInt("afterSeq"))) },
         ProtocolMethods.QualityAssessmentExecution => new JsonObject { ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))) },
         ProtocolMethods.QualityAssessmentReport => new JsonObject { ["report"] = IntegrationJson.Node(execution.GetReport(p.Str("projectId"), p.Str("assessmentId"))) },
         ProtocolMethods.QualityAssessmentHistory => new JsonObject { ["history"] = IntegrationJson.Node(execution.History(p.Str("projectId"))) },
@@ -47,6 +48,12 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
                 .SuggestAsync(p.Str("projectId"), p.Str("assessmentId"), p.OptionalStr("baseRef"), ct))
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private static JsonNode? Frame(LiveFrame? frame) => frame is null ? null : new JsonObject
+    {
+        ["seq"] = frame.Seq, ["scenarioId"] = frame.ScenarioId, ["scenarioIndex"] = frame.ScenarioIndex, ["stepIndex"] = frame.StepIndex,
+        ["stepKind"] = frame.StepKind, ["at"] = frame.At, ["mime"] = "image/jpeg", ["data"] = Convert.ToBase64String(frame.Jpeg)
     };
 
     private AssessmentSurfaceService Surface() =>

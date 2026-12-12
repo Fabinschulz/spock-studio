@@ -40,6 +40,7 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
   const resource = useAssessment(client, projectId, assessmentId);
   // O id da execução que esta tela começou, para acompanhá-la; ao reabrir a avaliação ele não existe e só o resultado aparece.
   const [runId, setRunId] = useState<string | null>(null);
+  const [liveView, setLiveView] = useState(false);
   const reload = resource.reload;
   const onFinished = useCallback(() => {
     reload();
@@ -86,8 +87,9 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                 client={client}
                 projectId={projectId}
                 view={view}
-                onStarted={(id) => {
+                onStarted={(id, live) => {
                   setRunId(id);
+                  setLiveView(live);
                   setTab('execution');
                 }}
                 onChanged={() => {
@@ -114,6 +116,7 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                 projectId={projectId}
                 assessmentId={assessmentId}
                 runId={runId}
+                liveView={liveView}
                 onFinished={onFinished}
               />
             )}

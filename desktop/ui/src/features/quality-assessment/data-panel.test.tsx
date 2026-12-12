@@ -372,7 +372,8 @@ describe('Qualidade · Aprovar o plano de dados junto do plano de testes', () =>
       projectId: project.projectId,
       assessmentId: ID,
       planHash: planFixture.plan.hash,
-      confirmedScenarios: []
+      confirmedScenarios: [],
+      liveView: true
     });
   });
 
@@ -399,6 +400,7 @@ describe('Qualidade · Aprovar o plano de dados junto do plano de testes', () =>
       assessmentId: ID,
       planHash: planFixture.plan.hash,
       confirmedScenarios: [],
+      liveView: true,
       dataPlanHash: DATA_HASH,
       acceptSharedData: false
     });

@@ -89,6 +89,12 @@ public sealed class ProcessBrowserDriver(string adapterPath) : IBrowserDriver
                 : throw new BrowserDriverException(ExecutionCodes.StepError);
         }
 
+        public async Task<byte[]?> CaptureFrameAsync(CancellationToken ct)
+        {
+            var response = await channel.CallAsync(new WireRequest(channel.NextId(), BrowserCommands.Frame), ct);
+            return response.Ok && response.Image is { Length: > 0 } image ? Convert.FromBase64String(image) : null;
+        }
+
         public IReadOnlyList<RequestViolation> TakeViolations()
         {
             try

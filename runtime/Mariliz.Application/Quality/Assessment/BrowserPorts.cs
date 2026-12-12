@@ -94,6 +94,10 @@ public interface IBrowserScenario : IAsyncDisposable
     // seletor ou texto de fora entra nele.
     Task<PageObservation> ObserveAsync(int maxLinks, CancellationToken ct);
 
+    // Um quadro da página para a visualização ao vivo: JPEG, com todo campo de texto coberto antes de a imagem sair do navegador.
+    // Nulo quando o quadro não pôde ser tirado: a visualização perde um quadro e o passo não muda. O quadro nunca vira evidência.
+    Task<byte[]?> CaptureFrameAsync(CancellationToken ct);
+
     // As requisições que o adaptador barrou desde a última chamada.
     IReadOnlyList<RequestViolation> TakeViolations();
 }

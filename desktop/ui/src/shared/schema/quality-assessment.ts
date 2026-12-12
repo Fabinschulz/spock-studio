@@ -286,6 +286,24 @@ export const executionResultSchema = z.object({ execution: executionSchema.nulla
 
 export const assessmentRunStartedSchema = z.object({ runId: z.string() });
 
+/**
+ * Um quadro da página que o motor tirou depois de um passo, para quem acompanha a execução. Vem só da memória do motor, com os
+ * campos de texto cobertos; nunca é gravado nem entra no relatório. `seq` só cresce: serve para não pedir o mesmo quadro de novo.
+ */
+export const liveFrameSchema = z.object({
+  seq: z.number(),
+  scenarioId: z.string(),
+  scenarioIndex: z.number(),
+  stepIndex: z.number(),
+  stepKind: z.string(),
+  at: z.string(),
+  mime: z.string(),
+  /** A imagem em base64. */
+  data: z.string()
+});
+
+export const frameResultSchema = z.object({ frame: liveFrameSchema.nullable() });
+
 // ---- o relatório e o histórico ----
 
 const totalsSchema = executionSchema.shape.totals;
@@ -494,6 +512,7 @@ export type PlanProposal = z.infer<typeof planProposalSchema>;
 export type PlanSubmission = z.infer<typeof planSubmissionSchema>;
 export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
+export type LiveFrame = z.infer<typeof liveFrameSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;

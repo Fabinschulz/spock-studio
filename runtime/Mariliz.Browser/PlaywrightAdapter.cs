@@ -46,6 +46,8 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
                     _violations.Clear();
                     return new WireResponse(request.Id, true, Violations: taken);
                 }
+            case BrowserCommands.Frame:
+                return await FrameAsync(request);
             case BrowserCommands.End:
                 await EndScenarioAsync();
                 return new WireResponse(request.Id, true);
@@ -84,6 +86,27 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
         return _browser is null
             ? new WireResponse(request.Id, false, Error: "BROWSER_LAUNCH_FAILED")
             : new WireResponse(request.Id, true);
+    }
+
+    // Todo campo de texto sai coberto da imagem, tenha ou não passado pela credencial: a imagem não passa pelo redator do motor.
+    private const string TextFields = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([type=image]), textarea";
+
+    private async Task<WireResponse> FrameAsync(WireRequest request)
+    {
+        if (_page is null) return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
+        try
+        {
+            var image = await _page.ScreenshotAsync(new PageScreenshotOptions
+            {
+                Type = ScreenshotType.Jpeg, Quality = 55, Timeout = 3000, Caret = ScreenshotCaret.Hide,
+                Mask = [_page.Locator(TextFields)], MaskColor = "#334155"
+            });
+            return new WireResponse(request.Id, true, Image: Convert.ToBase64String(image));
+        }
+        catch (PlaywrightException)
+        {
+            return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
+        }
     }
 
     private async Task<WireResponse> BeginAsync(WireRequest request)

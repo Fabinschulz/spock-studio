@@ -76,7 +76,7 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         _service = new QualityAssessmentService(workspace, new GitRepositoryReader(new InterceptingRunner()), _store, new EnvironmentPolicy(resolver),
             new EnvironmentChecker(new NetworkScopeGuard(resolver), new FakeProbe(), _clock), _secrets, _clock, _audit);
         var executor = new ScenarioExecutor(new ProcessBrowserDriver(AdapterPath()), new NetworkScopeGuard(resolver), _store, _secrets, _clock);
-        _execution = new AssessmentExecutionService(_service, _store, executor, new RunTracker(), _runs, _secrets, _clock, _audit);
+        _execution = new AssessmentExecutionService(_service, _store, executor, new RunTracker(), _runs, _secrets, _clock, _audit, frames: new LiveFrameStore(_clock));
         _surface = new AssessmentSurfaceService(_service, workspace, new LocalProjectFilesFactory(), new LoopbackAiRuntime(), _store, _clock, _audit, executor);
     }
 
@@ -94,6 +94,35 @@ public sealed class AssessmentRealBrowserTests : IDisposable
             if (File.Exists(candidate)) return candidate;
         }
         return "";
+    }
+
+    // O quadro da visualização ao vivo com o navegador de verdade: sai uma imagem JPEG depois de cada passo, e só na memória.
+    [Fact]
+    public async Task A_visualizacao_ao_vivo_entrega_um_quadro_jpeg_do_navegador_de_verdade()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        const string plan = """
+            { "contract": "quality.plan.v1", "scenarios": [
+              { "id": "pedidos", "title": "Ver a lista de pedidos", "steps": [
+                  { "kind": "open", "path": "/pedidos" },
+                  { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Pedidos" } } ] } ] }
+            """;
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+        var submission = _execution.SetPlan(_projectId, id, JsonNode.Parse(plan));
+        Assert.True(submission.Accepted);
+
+        var run = _execution.Start(_projectId, id, submission.Stored!.Hash, [], liveView: true);
+        await run.Completion!.WaitAsync(TimeSpan.FromMinutes(3));
+        var execution = _execution.GetExecution(_projectId, id)!;
+
+        if (execution.Code == "BROWSER_LAUNCH_FAILED") Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+        Assert.Equal(ScenarioStates.Passed, execution.Scenarios.Single().State);
+        var frame = _execution.GetFrame(_projectId, id, null);
+        Assert.NotNull(frame);
+        Assert.Equal([0xFF, 0xD8], frame.Jpeg[..2]);
+        Assert.True(frame.Jpeg.Length > 1000, $"quadro de {frame.Jpeg.Length} bytes");
+        Assert.Equal(1, frame.StepIndex);
     }
 
     // A medição da acessibilidade com o retrato de verdade do navegador: o gabarito está escrito no HTML das duas páginas de exemplo.

@@ -29,7 +29,8 @@ public sealed class AssessmentExecutionService(
     AssessmentSecrets secrets,
     IClock clock,
     IAuditLog audit,
-    TestDataService? data = null)
+    TestDataService? data = null,
+    LiveFrameStore? frames = null)
 {
     private ConcurrentDictionary<string, (string ProjectId, string RunId)> _running => assessments.Running;
 
@@ -105,7 +106,8 @@ public sealed class AssessmentExecutionService(
     }
 
     /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
-    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null)
+    /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda o último quadro na memória, e só lá.</param>
+    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null, bool liveView = false)
     {
         var record = assessments.RequireOpen(projectId, assessmentId);
         var plan = artifacts.FindPlan(projectId, record.Id)
@@ -155,7 +157,7 @@ public sealed class AssessmentExecutionService(
             audit.Record(AuditActions.QualityAssessmentRunStarted, new JsonObject
             {
                 ["projectId"] = projectId, ["assessmentId"] = record.Id, ["runId"] = run.RunId, ["planHash"] = plan.Hash,
-                ["environmentKind"] = record.Environment.Kind, ["confirmedScenarios"] = new JsonArray([.. confirmed.Order(StringComparer.Ordinal).Select(id => (JsonNode?)id)])
+                ["environmentKind"] = record.Environment.Kind, ["liveView"] = liveView && frames is not null, ["confirmedScenarios"] = new JsonArray([.. confirmed.Order(StringComparer.Ordinal).Select(id => (JsonNode?)id)])
             });
             run.SetState(RunStates.Running, "Executando o plano no navegador.");
             // Tudo o que depende do fim da execução acontece antes de run.completed: quem recebe o evento já encontra as
@@ -216,7 +218,9 @@ public sealed class AssessmentExecutionService(
                     }
                     run.SetState(RunStates.Running, "Executando o plano no navegador.");
                 }
-                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials), run.Cancellation.Token);
+                // O quadro de uma execução anterior sai em toda execução nova, peça ou não a visualização.
+                var sink = frames?.Begin(record.Id);
+                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null), run.Cancellation.Token);
                 await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
@@ -252,6 +256,14 @@ public sealed class AssessmentExecutionService(
     {
         CancelRun(projectId, assessmentId);
         assessments.Remove(projectId, assessmentId);
+        frames?.Clear(assessmentId);
+    }
+
+    // O quadro mais novo da execução em curso, lido da memória. Quem lê precisa ser do projeto da avaliação.
+    public LiveFrame? GetFrame(string projectId, string assessmentId, long? afterSeq)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        return frames?.Latest(view.Assessment.Id, afterSeq);
     }
 
     private void CancelRun(string projectId, string assessmentId)

@@ -6,6 +6,7 @@ import {
   assessmentViewSchema,
   cancelSchema,
   executionResultSchema,
+  frameResultSchema,
   historyResultSchema,
   planProposalResultSchema,
   planResultSchema,
@@ -18,6 +19,7 @@ import {
   type AssessmentReport,
   type AssessmentSummary,
   type AssessmentView,
+  type LiveFrame,
   type PlanDocument,
   type PlanProposal,
   type PlanSubmission,
@@ -169,7 +171,9 @@ export async function startRun(
   assessmentId: string,
   planHash: string,
   confirmedScenarios: string[],
-  data?: { planHash: string; acceptShared: boolean } | null
+  data?: { planHash: string; acceptShared: boolean } | null,
+  /** Acompanhar a página enquanto o plano roda: o motor guarda o último quadro na memória, e só lá. */
+  liveView = false
 ): Promise<string> {
   // A aprovação do plano de dados vai separada: outra impressão, outra decisão da pessoa. Sem plano de dados, o pedido é o de sempre.
   const params = data
@@ -182,7 +186,24 @@ export async function startRun(
         acceptSharedData: data.acceptShared
       }
     : { projectId, assessmentId, planHash, confirmedScenarios };
-  return (await client.request('quality.assessment.run', params, assessmentRunStartedSchema)).runId;
+  return (
+    await client.request(
+      'quality.assessment.run',
+      liveView ? { ...params, liveView: true } : params,
+      assessmentRunStartedSchema
+    )
+  ).runId;
+}
+
+/** O quadro mais novo da execução, ou nulo quando não há um mais novo que `afterSeq`. Só a memória do motor: nada vem do disco. */
+export async function readFrame(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  afterSeq: number | null
+): Promise<LiveFrame | null> {
+  const params = afterSeq === null ? { projectId, assessmentId } : { projectId, assessmentId, afterSeq };
+  return (await client.request('quality.assessment.frame', params, frameResultSchema)).frame;
 }
 
 export async function readExecution(
