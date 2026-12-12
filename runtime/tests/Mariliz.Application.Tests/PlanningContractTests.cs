@@ -154,6 +154,82 @@ public sealed class PlanningContractTests : IDisposable
         { ProtocolMethods.PlanningGet, "{}", "planId" }
     };
 
+    // Parâmetros hostis em todas as rotas: a resposta é um erro de validação ou do motor, nunca uma exceção de outro tipo (que o protocolo
+    // devolveria como INTERNAL_ERROR). Rotas que ignoram os campos estranhos (como a lista de versões) podem responder normalmente.
+    [Theory]
+    [InlineData("{\"items\":null}")]
+    [InlineData("{\"items\":\"texto\"}")]
+    [InlineData("{\"items\":{\"key\":\"ABC-1\"}}")]
+    [InlineData("{\"items\":[null]}")]
+    [InlineData("{\"items\":[1,2,3]}")]
+    [InlineData("{\"items\":[[]]}")]
+    [InlineData("{\"items\":[{\"key\":null,\"title\":null}]}")]
+    [InlineData("{\"items\":[{\"key\":12,\"title\":[]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"links\":\"x\"}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"links\":[null,1,{}]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"subtasks\":{\"a\":1},\"labels\":[{}]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":\"x\"}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":{\"maxParallel\":\"dois\",\"effortHistory\":5}}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":{\"effortHistory\":[null,{\"type\":1,\"hours\":\"x\"}]}}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"planId\":123,\"baseVersion\":\"1\"}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"baseVersion\":-5}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"baseVersion\":99999999999}")]
+    [InlineData("{\"planId\":null,\"version\":null,\"contentHash\":null,\"add\":null,\"remove\":null,\"baseVersion\":null}")]
+    [InlineData("{\"planId\":[],\"version\":{},\"contentHash\":[],\"add\":\"x\",\"remove\":\"x\",\"baseVersion\":[]}")]
+    [InlineData("{\"planId\":\"../../etc\",\"version\":1,\"contentHash\":\"x\",\"add\":[],\"remove\":[\"ABC-1\"],\"baseVersion\":1}")]
+    [InlineData("{\"planId\":\"pln-000000000000\",\"version\":1.5,\"contentHash\":\"x\",\"baseVersion\":1.5,\"remove\":[null,1,{}]}")]
+    public async Task Parametros_hostis_em_qualquer_rota_nunca_derrubam_com_excecao_de_outro_tipo(string json)
+    {
+        foreach (var method in ProtocolMethods.Planning)
+        {
+            var body = JsonNode.Parse(json)!.AsObject();
+            var error = await Record.ExceptionAsync(() => Call(method, body));
+            Assert.True(error is null or ParamException or EngineException, $"{method}: {error?.GetType().Name}: {error?.Message}");
+        }
+    }
+
+    // Na análise, qualquer campo hostil é recusado e nenhum plano chega ao disco.
+    [Theory]
+    [InlineData("{\"items\":null}")]
+    [InlineData("{\"items\":\"texto\"}")]
+    [InlineData("{\"items\":{\"key\":\"ABC-1\"}}")]
+    [InlineData("{\"items\":[null]}")]
+    [InlineData("{\"items\":[1,2,3]}")]
+    [InlineData("{\"items\":[[]]}")]
+    [InlineData("{\"items\":[{\"key\":null,\"title\":null}]}")]
+    [InlineData("{\"items\":[{\"key\":12,\"title\":[]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"links\":\"x\"}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"links\":[null,1,{}]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\",\"subtasks\":{\"a\":1},\"labels\":[{}]}]}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":\"x\"}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":{\"maxParallel\":\"dois\",\"effortHistory\":5}}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"options\":{\"effortHistory\":[null,{\"type\":1,\"hours\":\"x\"}]}}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"planId\":123,\"baseVersion\":\"1\"}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"baseVersion\":-5}")]
+    [InlineData("{\"items\":[{\"key\":\"ABC-1\",\"title\":\"a\"}],\"baseVersion\":99999999999}")]
+    public async Task Analisar_recusa_o_campo_hostil_e_nao_grava_plano(string json)
+    {
+        var body = JsonNode.Parse(json)!.AsObject();
+        var error = await Record.ExceptionAsync(() => Call(ProtocolMethods.PlanningAnalyze, body));
+        Assert.True(error is ParamException or EngineException, $"{error?.GetType().Name ?? "respondeu sem erro"}: {error?.Message}");
+        Assert.False(Directory.Exists(Path.Combine(_project.DataDir, "projects", _projectId, "planning")), "um pedido hostil não pode gravar plano");
+    }
+
+    [Fact]
+    public async Task Texto_enorme_e_listas_acima_do_limite_sao_recusados()
+    {
+        var huge = new JsonObject { ["items"] = new JsonArray(Item("ABC-1", new string('A', 100_000))) };
+        await Assert.ThrowsAsync<ParamException>(() => Call(ProtocolMethods.PlanningAnalyze, huge));
+
+        var many = new JsonArray();
+        for (var number = 1; number <= 101; number++) many.Add(Item($"ABC-{number}"));
+        await Assert.ThrowsAsync<ParamException>(() => Call(ProtocolMethods.PlanningAnalyze, new JsonObject { ["items"] = many }));
+
+        var longKey = new JsonObject { ["items"] = new JsonArray(Item(new string('K', 200))) };
+        await Assert.ThrowsAsync<ParamException>(() => Call(ProtocolMethods.PlanningAnalyze, longKey));
+        Assert.False(Directory.Exists(Path.Combine(_project.DataDir, "projects", _projectId, "planning")));
+    }
+
     [Fact]
     public void Os_metodos_do_planejamento_estao_na_lista_do_protocolo_e_os_lentos_tem_prazo_proprio()
     {

@@ -19,6 +19,7 @@ internal static partial class PlanInputParser
     public static PlanInput Parse(RequestParams p)
     {
         if (p.Values?["items"] is not JsonArray array || array.Count == 0) throw new ParamException("'items' precisa ser uma lista com pelo menos um item.");
+        if (p.Values["options"] is { } options && options is not JsonObject) throw new ParamException("'options' precisa ser um objeto.");
         return new PlanInput(Items(array, "items"), Options(p.Object("options")));
     }
 
