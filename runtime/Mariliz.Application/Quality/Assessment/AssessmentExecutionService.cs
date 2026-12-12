@@ -35,6 +35,9 @@ public sealed class AssessmentExecutionService(
 {
     private ConcurrentDictionary<string, (string ProjectId, string RunId)> _running => assessments.Running;
 
+    // A linha do tempo da execução em andamento, para o pedido de pausa da pessoa entrar nela com o horário em que ela pediu.
+    private readonly ConcurrentDictionary<string, ExecutionTimeline> _timelines = new(StringComparer.Ordinal);
+
     public PlanSubmission SetPlan(string projectId, string assessmentId, JsonNode? planNode)
     {
         var record = assessments.RequireOpen(projectId, assessmentId);
@@ -152,6 +155,8 @@ public sealed class AssessmentExecutionService(
         }
         var confirmed = confirmedScenarios.Where(id => plan.Plan.Scenarios.Any(scenario => scenario.Id == id)).ToHashSet(StringComparer.Ordinal);
         _running[record.Id] = (projectId, run.RunId);
+        var timeline = new ExecutionTimeline(clock);
+        _timelines[record.Id] = timeline;
 
         run.Start(async () =>
         {
@@ -217,7 +222,7 @@ public sealed class AssessmentExecutionService(
                     {
                         // Os cenários dependem dos dados: sem eles, nenhum roda. O resultado anterior sai, para não passar por este.
                         artifacts.ClearExecution(projectId, record.Id);
-                        await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Failed, dataFailure), RunStates.Failed, dataFailure);
+                        await End(FailedRecord(projectId, record.Id, run.RunId, plan, timeline, ExecutionStates.Failed, dataFailure), RunStates.Failed, dataFailure);
                         return;
                     }
                     run.SetState(RunStates.Running, "Executando o plano no navegador.");
@@ -225,27 +230,28 @@ public sealed class AssessmentExecutionService(
                 // O quadro de uma execução anterior sai em toda execução nova, peça ou não a visualização.
                 var sink = frames?.Begin(record.Id);
                 var pause = pauses?.Begin(record.Id);
-                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size), run.Cancellation.Token);
+                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size, timeline), run.Cancellation.Token);
                 await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
             {
-                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, timeline, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
             }
             catch (Exception failure) when (failure is not OutOfMemoryException && run.Cancellation.IsCancellationRequested)
             {
                 // Cancelar ou apagar a avaliação no meio derruba a gravação do executor: isso é cancelamento, não falha.
-                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, timeline, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
             }
             catch (Exception failure) when (failure is not OutOfMemoryException)
             {
                 // Só o código: a mensagem de um erro de navegador pode trazer o que estava na tela.
-                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Failed, ExecutionCodes.InternalError), RunStates.Failed, ExecutionCodes.InternalError);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, timeline, ExecutionStates.Failed, ExecutionCodes.InternalError), RunStates.Failed, ExecutionCodes.InternalError);
             }
             finally
             {
                 // Terminou, de qualquer jeito: a pausa não pode sobrar para a execução seguinte.
                 pauses?.Clear(record.Id);
+                _timelines.TryRemove(record.Id, out _);
                 _running.TryRemove(record.Id, out _);
             }
         });
@@ -281,8 +287,20 @@ public sealed class AssessmentExecutionService(
         // O projeto precisa ser o da execução: o id sozinho não dá a ninguém o direito de pausar a de outro projeto.
         if (!_running.TryGetValue(view.Assessment.Id, out var running) || running.ProjectId != projectId)
             throw new EngineException(ExecutionErrors.NotRunning, "Esta avaliação não tem uma execução em andamento.");
+        var before = pauses?.IsPaused(view.Assessment.Id) ?? false;
         pauses?.Set(view.Assessment.Id, paused);
-        return pauses?.IsPaused(view.Assessment.Id) ?? false;
+        var now = pauses?.IsPaused(view.Assessment.Id) ?? false;
+        // Só uma mudança de estado é um fato: pedir a pausa de quem já está pausado não entra na linha do tempo nem na auditoria.
+        if (now != before)
+        {
+            _timelines.TryGetValue(view.Assessment.Id, out var timeline);
+            timeline?.Add(now ? TimelineKinds.Paused : TimelineKinds.Resumed);
+            audit.Record(now ? AuditActions.QualityAssessmentRunPaused : AuditActions.QualityAssessmentRunResumed, new JsonObject
+            {
+                ["projectId"] = projectId, ["assessmentId"] = view.Assessment.Id, ["runId"] = running.RunId
+            });
+        }
+        return now;
     }
 
     public bool IsPaused(string projectId, string assessmentId)
@@ -349,14 +367,16 @@ public sealed class AssessmentExecutionService(
     }
 
     // Quando o executor não chegou a gravar o fim, o motor grava: um resultado "em andamento" para sempre seria mentira.
-    private ExecutionRecord FailedRecord(string projectId, string assessmentId, string runId, StoredPlan plan, string state, string code)
+    private ExecutionRecord FailedRecord(string projectId, string assessmentId, string runId, StoredPlan plan, ExecutionTimeline timeline, string state, string code)
     {
         var current = artifacts.FindExecution(projectId, assessmentId);
         var done = current?.Scenarios ?? [];
         var scenarios = new List<ScenarioResult>(done);
         scenarios.AddRange(plan.Plan.Scenarios.Skip(done.Count).Select(scenario => new ScenarioResult(scenario.Id, scenario.Title, ScenarioStates.NotRun, code, ScenarioJudge.Reason(code), [], [], [])));
+        // Quando o executor já fechou a linha do tempo, esta chamada não repete o fim.
+        timeline.Finish(state, code);
         var record = new ExecutionRecord(ExecutionContract.Version, assessmentId, runId, plan.Hash, state, current?.StartedAt ?? clock.UtcNow, clock.UtcNow, code,
-            scenarios, ExecutionTotals.Of(scenarios), current?.Limitations ?? []);
+            scenarios, ExecutionTotals.Of(scenarios), current?.Limitations ?? [], timeline.Snapshot());
         try
         {
             artifacts.SaveExecution(projectId, assessmentId, record);

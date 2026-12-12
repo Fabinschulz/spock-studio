@@ -7,8 +7,11 @@ import { Button } from '@mariliz/ui-kit';
 import { useEffect } from 'react';
 
 import {
+  FAILURE_CLASS_ORDER,
   executionStateLabel,
   executionTone,
+  failureClassHint,
+  failureClassLabel,
   scenarioStateLabel,
   scenarioTone,
   shortHash,
@@ -18,6 +21,7 @@ import {
 import { STEP_KIND_LABELS, a11yRuleLabel } from '../domain/plan-draft';
 import { useExecution } from '../hooks/use-assessments';
 import { useLiveFrames } from '../hooks/use-live-frame';
+import { failureCounts, timelineRows } from '../domain/timeline';
 import { setRunPaused, stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
 import { ExecutionMetrics } from './execution-metrics';
@@ -146,6 +150,8 @@ export function ExecutionPanel({
 
 function ExecutionView({ execution }: { execution: AssessmentExecution }) {
   const { totals } = execution;
+  const byClass = failureCounts(execution, FAILURE_CLASS_ORDER);
+  const timeline = timelineRows(execution);
   return (
     <>
       <SectionCard
@@ -170,6 +176,11 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
           ) : null}
           {totals.notRun > 0 ? <StatusChip>{plural(totals.notRun, 'não rodou', 'não rodaram')}</StatusChip> : null}
         </div>
+        {byClass.length > 0 ? (
+          <p className={styles.muted}>
+            {`Por tipo de problema: ${byClass.map((item) => `${failureClassLabel(item.failureClass).toLowerCase()} ${item.count}`).join(', ')}.`}
+          </p>
+        ) : null}
         <p className={styles.muted}>{`Plano de impressão ${shortHash(execution.planHash)}.`}</p>
         {execution.state === 'interrupted' ? (
           <InlineNotice tone="warning">
@@ -194,10 +205,16 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
           <summary className={styles.scenarioSummary}>
             <span className={styles.scenarioTitle}>{scenario.title}</span>
             <StatusChip tone={scenarioTone(scenario.state)}>{scenarioStateLabel(scenario.state)}</StatusChip>
+            {scenario.failureClass ? <StatusChip>{failureClassLabel(scenario.failureClass)}</StatusChip> : null}
             <span className={styles.muted}>{plural(scenario.steps.length, 'passo', 'passos')}</span>
           </summary>
           <div className={styles.scenarioBody}>
             {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
+            {scenario.failureClass ? (
+              <p
+                className={styles.muted}
+              >{`${failureClassLabel(scenario.failureClass)}: ${failureClassHint(scenario.failureClass)}`}</p>
+            ) : null}
             {scenario.steps.length > 0 ? (
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
@@ -279,6 +296,25 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
           </div>
         </details>
       ))}
+
+      {timeline.length > 0 ? (
+        <SectionCard title="Linha do tempo">
+          <p className={styles.muted}>
+            O que aconteceu na execução, com o horário em que o Spock viu cada coisa. Os passos que deram certo ficam só
+            na tabela de cada cenário.
+          </p>
+          <ol className={styles.timeline} aria-label="Linha do tempo da execução">
+            {timeline.map((row) => (
+              <li key={row.key} className={styles.timelineItem} data-tone={row.tone}>
+                <time className={styles.timelineAt} dateTime={row.at}>
+                  {formatEngineDate(row.at)}
+                </time>
+                <span>{row.text}</span>
+              </li>
+            ))}
+          </ol>
+        </SectionCard>
+      ) : null}
 
       {execution.limitations.length > 0 ? (
         <SectionCard title="Limites desta execução">

@@ -23,9 +23,10 @@ public interface IExecutionProgress
 /// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
 /// <param name="Pause">Quando a pessoa pode pausar: antes de cada passo o executor espera aqui, e o tempo parado não conta nos prazos.</param>
 /// <param name="Viewport">O tamanho da janela do navegador nesta execução; nulo vale o padrão.</param>
+/// <param name="Timeline">Onde o executor anota o que acontece; a pausa da pessoa escreve nela por fora. Nulo: o executor cria a sua.</param>
 public sealed record ExecutionRequest(
     AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null,
-    ILiveFrameSink? Frames = null, IExecutionPause? Pause = null, BrowserViewport? Viewport = null);
+    ILiveFrameSink? Frames = null, IExecutionPause? Pause = null, BrowserViewport? Viewport = null, ExecutionTimeline? Timeline = null);
 
 /// <summary>
 /// Executa o plano aprovado, um cenário por vez, cada um num contexto de navegador novo. O motor dirige: nenhum modelo participa,
@@ -66,16 +67,19 @@ public sealed class ScenarioExecutor(
         string Redact(string text) => SecretScanner.Redact(valueRedactor.Redact(text), ValueRedactor.Marker);
 
         artifacts.ClearExecution(assessment.ProjectId, assessment.Id);
+        var timeline = request.Timeline ?? new ExecutionTimeline(clock);
+        timeline.Add(TimelineKinds.RunStarted);
         var results = new List<ScenarioResult>();
         ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
             ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
-            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null, request.Viewport));
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null, request.Viewport), timeline.Snapshot());
         void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
 
         ExecutionRecord Close(string state, string? code, string? notRunCode)
         {
             foreach (var scenario in plan.Scenarios.Skip(results.Count))
                 results.Add(NotRun(scenario, notRunCode));
+            timeline.Finish(state, code);
             var record = Record(state, clock.UtcNow, code);
             Save(record);
             return record;
@@ -114,9 +118,11 @@ public sealed class ScenarioExecutor(
                 }
                 var scenario = plan.Scenarios[index];
                 request.Progress?.ScenarioStarted(index, plan.Scenarios.Count, scenario);
-                var result = await RunScenarioAsync(request, session, scenario, index, Redact, total, totalClock, ct, evidenceBytes);
+                timeline.Add(TimelineKinds.ScenarioStarted, scenario.Id);
+                var result = await RunScenarioAsync(request, session, scenario, index, Redact, total, totalClock, ct, evidenceBytes, timeline);
                 evidenceBytes += result.Evidence.Sum(item => (long)item.Bytes);
                 results.Add(result);
+                timeline.Add(TimelineKinds.ScenarioFinished, scenario.Id, null, result.State, result.Code);
                 request.Progress?.ScenarioFinished(result);
                 Save(Record(ExecutionStates.Running, null, null));
             }
@@ -208,7 +214,8 @@ public sealed class ScenarioExecutor(
         CancellationTokenSource total,
         Stopwatch totalClock,
         CancellationToken ct,
-        long evidenceBytes)
+        long evidenceBytes,
+        ExecutionTimeline timeline)
     {
         var assessment = request.Assessment;
         var steps = new List<StepResult>();
@@ -262,6 +269,7 @@ public sealed class ScenarioExecutor(
                     outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
                 }
                 steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds, accessibility));
+                timeline.Add(TimelineKinds.StepFinished, scenario.Id, index, outcome.State, CodeOf(outcome.State, outcome.Code));
                 if (request.Frames is { } frames && browser is not null && plan.Kind != StepKinds.Request)
                     await PublishFrameAsync(frames, browser, scenario, scenarioIndex, index, plan.Kind, redact, budget.Token);
 

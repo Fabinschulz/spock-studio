@@ -248,7 +248,8 @@
             "at": "2026-11-10T12:00:00+00:00"
           }
         ],
-        "notes": []
+        "notes": [],
+        "failureClass": "functional"
       },
       {
         "scenarioId": "so-botao",
@@ -296,7 +297,8 @@
             "at": "2026-11-10T12:00:00+00:00"
           }
         ],
-        "notes": []
+        "notes": [],
+        "failureClass": "functional"
       }
     ],
     "totals": {
@@ -311,6 +313,103 @@
       "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo.",
       "Acessibilidade: só as regras do plano, sobre o retrato da página. Contraste, teclado, foco e idioma não foram avaliados.",
       "Nenhuma violação achada não quer dizer que a página é acessível."
+    ],
+    "timeline": [
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "run_started"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_started",
+        "scenarioId": "boa"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "boa",
+        "stepIndex": 0,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "boa",
+        "stepIndex": 1,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "boa",
+        "stepIndex": 2,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_finished",
+        "scenarioId": "boa",
+        "state": "passed"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_started",
+        "scenarioId": "ruim"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "ruim",
+        "stepIndex": 0,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "ruim",
+        "stepIndex": 1,
+        "state": "unmet",
+        "code": "A11Y_VIOLATION"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_finished",
+        "scenarioId": "ruim",
+        "state": "failed",
+        "code": "A11Y_VIOLATION"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_started",
+        "scenarioId": "so-botao"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "so-botao",
+        "stepIndex": 0,
+        "state": "done"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "step_finished",
+        "scenarioId": "so-botao",
+        "stepIndex": 1,
+        "state": "unmet",
+        "code": "A11Y_VIOLATION"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "scenario_finished",
+        "scenarioId": "so-botao",
+        "state": "failed",
+        "code": "A11Y_VIOLATION"
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "kind": "run_finished",
+        "state": "finished"
+      }
     ]
   }
 }

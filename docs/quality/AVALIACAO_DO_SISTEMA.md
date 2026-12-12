@@ -1222,6 +1222,51 @@ saem. Visto no app depois da correção. Teste novo cobre o caminho sem a API.
 **Não coberto pela rodada.** Linux e macOS; uma aplicação com login e credenciais; os cenários que escrevem; dados de teste em
 banco; o botão Parar; um projeto real e a QD-11. O navegador era o Edge da máquina, em Windows.
 
+### 8.15 Tipo do problema, linha do tempo e pausa na auditoria (2026-12-12)
+
+Fase 6 do redesenho (qa-implementation-roadmap.md). Motor e tela; **não foi vista no app real**.
+
+**Tipo do problema.** Cada cenário que não passou recebe um tipo, por uma tabela sobre o código de motivo que o motor já gravava
+(`FailureClassifier`): nada de modelo, nada de ler o texto da página. É uma propriedade derivada de `state` e `code`, então
+não é gravada: um resultado antigo também a recebe, e ela não aparece em quem passou.
+
+| Tipo | Códigos |
+| --- | --- |
+| funcional | `EXPECTATION_NOT_MET`, `LOCATOR_NOT_FOUND`, `UNDECLARED_WRITE`, `A11Y_VIOLATION` |
+| infraestrutura | `BROWSER_FAILED`, `BROWSER_UNAVAILABLE`, `INTERNAL_ERROR`, `ENGINE_RESTARTED`, `EVIDENCE_MISSING`, `API_UNREACHABLE`, `API_TLS`, `API_UNAVAILABLE`, `NETWORK_*` |
+| tempo esgotado | `SCENARIO_TIMEOUT`, `RUN_TIMEOUT`, `API_TIMEOUT` |
+| autenticação | `CREDENTIALS_MISSING` |
+| dados de teste | `DATA_*` |
+| plano | `LOCATOR_AMBIGUOUS`, `WRITE_NOT_CONFIRMED`, `STEP_ERROR` |
+
+O tipo **plano** é novo em relação à proposta (eram cinco tipos): um localizador ambíguo ou uma escrita sem confirmação não é defeito
+da aplicação nem falha de infraestrutura, é o plano pedindo ajuste. `RUN_CANCELLED` e `STEPS_INCOMPLETE` não têm tipo: cancelar é
+ato da pessoa. Um teste percorre **todas** as constantes de `ExecutionCodes` e falha quando um código novo não tem tipo nem está na
+lista dos que não são falha.
+
+**Linha do tempo.** O resultado da execução ganhou `timeline`: os fatos na ordem, cada um com o horário em que o Spock o viu
+(`run_started`, `scenario_started`, `step_finished`, `scenario_finished`, `paused`, `resumed`, `run_finished`). O executor escreve
+os seus; o pedido de pausa da pessoa escreve o dele, **com o horário do pedido**, e só quando o estado muda (pedir pausa de quem já
+está pausado não é fato novo). O fim é gravado uma vez só, mesmo quando o executor e o motor chegam os dois. Limite de 2000 eventos
+(um plano aceita 30 cenários de 60 passos). Um resultado gravado antes desta versão não tem linha do tempo, e a tela e o relatório
+simplesmente não a mostram.
+
+**Pausa na auditoria.** `quality.assessment_run_paused` e `quality.assessment_run_resumed`, uma vez por mudança de estado, com
+projeto, avaliação e execução. Aparecem na auditoria do projeto como "Execução de testes pausada/retomada pela pessoa".
+
+**Onde aparece.** Na aba Execução: "Por tipo de problema: ..." no Resultado, um selo do tipo e a frase do que fazer em cada cenário
+que não passou, e a seção "Linha do tempo" (passo que deu certo fica de fora, como no relatório). No relatório em Markdown: tabela
+"por tipo de problema" no Resultado, "Tipo do problema" em cada cenário e a seção "Linha do tempo".
+
+**Medido.** Motor: 600 testes dos conjuntos de avaliação, protocolo, auditoria e tipografia passam. A remoção do evento de pausa no
+motor derrubou o teste dele (mutação), e voltou. Tela: 263 testes de qualidade e esquema. Os goldens `execution`, `report` e
+`accessibility` ganharam os campos novos; o normalizador dos goldens passou a zerar a duração de passo (era o relógio de verdade, 0
+ms com a JIT quente e 10 ms com ela fria).
+
+**Limites.** Um 401 ou 403 num passo de API que esperava 200 sai como funcional, não como autenticação: o motor não olha o status
+da resposta para classificar. A limpeza de dados de teste não entra na linha do tempo (está no inventário de dados). A linha do
+tempo é do que o Spock viu: a hora de uma pausa é a do pedido, e o passo que estava rodando termina depois dela.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

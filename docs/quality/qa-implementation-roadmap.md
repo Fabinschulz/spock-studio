@@ -11,7 +11,7 @@
 | 3. Navegador ao vivo | Palco, histórico, endereço, pausa, tamanho da janela | **Feita e vista no app real em 2026-12-12** (Windows, Edge, aplicação local; AVALIACAO_DO_SISTEMA §8.14). A rodada achou a tela cheia morta no WebView2, corrigida | Falta repetir em Linux/macOS e com uma aplicação de projeto autorizado (QD-11) |
 | 4. Impacto e plano | Tela de impacto (fato/inferência/confiança), campos de risco e critério, versões do plano, ações de ajuste | **Não iniciada** | Plano antigo continua lendo; versão imutável com hash; sem execução sem aprovação |
 | 5. Evidências | Central na tela (snapshots, logs), screenshot sob decisão do dono, pacote exportável | **Não iniciada** | Varredura da pasta de dados sem segredo; retenção e descarte testados |
-| 6. Falha e linha do tempo | Classificação por regra, eventos reais, evento de pausa | **Não iniciada** | Cada classe com teste; tempo de pausa fora do timeout |
+| 6. Falha e linha do tempo | Classificação por regra, eventos reais, evento de pausa | **Feita no motor e na tela (2026-12-12); ainda não vista no app real** (AVALIACAO_DO_SISTEMA §8.15) | Cada classe com teste (feito); tempo de pausa fora do timeout (já era da fase 3). Falta: 401/403 como autenticação, evento de limpeza de dados |
 | 7. Relatório e painel | 15 seções, veredito por regra, fórmula impressa, gráfico só com amostra | **Não iniciada** | Nunca "aprovado" com crítico bloqueado (teste); QD-13 decidida |
 | 8. Publicação | Caminho de escrita nas integrações, prévia, confirmação, histórico | **Não iniciada** | Nenhum envio sem confirmação; credencial e segredos fora do envio |
 | 9. Aceite real | Rodada num projeto autorizado (QD-11), sem etapa simulada | **Não iniciada, depende do dono** | Critérios 1 a 22 do pedido |
@@ -26,7 +26,7 @@
 
 Cobertas hoje por testes automatizados, parcialmente: execução fechada, juiz, aprovação por hash, rede, credencial na memória,
 quadros fora do disco, pausa/retomada, janela, dados (SQLite), relatório básico. **Sem teste** porque a função não existe:
-impacto em tela, versões do plano, evidência persistida de imagem, classificação de falha, publicação, relatório de 15 seções,
+impacto em tela, versões do plano, evidência persistida de imagem, publicação, relatório de 15 seções,
 fórmula do painel. O mapeamento linha a linha deve ser feito na fase 9, contra o app real, não contra dublês.
 
 ## Princípios que não mudam

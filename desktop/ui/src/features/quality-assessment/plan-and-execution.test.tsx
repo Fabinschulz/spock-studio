@@ -414,6 +414,55 @@ describe('Qualidade · Plano de testes', () => {
     await expectNoA11yViolations(document.body);
   });
 
+  it('o cenário que falhou diz de onde veio o problema, e a linha do tempo mostra a pausa da pessoa', async () => {
+    const user = userEvent.setup();
+    const [scenario] = executionFixture.execution.scenarios;
+    const failed = {
+      ...executionFixture.execution,
+      scenarios: [
+        {
+          ...scenario!,
+          state: 'failed',
+          code: 'EXPECTATION_NOT_MET',
+          reason: 'Uma expectativa do cenário não se cumpriu dentro do prazo.',
+          failureClass: 'functional'
+        }
+      ],
+      totals: { passed: 0, failed: 1, blocked: 0, inconclusive: 0, notRun: 0 },
+      timeline: [
+        { at: '2026-11-10T12:00:00+00:00', kind: 'run_started' },
+        { at: '2026-11-10T12:00:03+00:00', kind: 'paused' },
+        { at: '2026-11-10T12:00:33+00:00', kind: 'resumed' },
+        { at: '2026-11-10T12:00:34+00:00', kind: 'run_finished', state: 'finished' }
+      ]
+    };
+    const { client } = clientFor({ stored: planFixture.plan, execution: failed });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    const result = await screen.findByRole('region', { name: 'Resultado' });
+    expect(within(result).getByText('Por tipo de problema: funcional 1.')).toBeVisible();
+    const group = screen.getByRole('group', { name: 'Abrir o painel' });
+    expect(within(group).getByText('Funcional')).toBeVisible();
+    expect(within(group).getByText(/A aplicação se comportou diferente do esperado/)).toBeVisible();
+    const timeline = screen.getByRole('list', { name: 'Linha do tempo da execução' });
+    expect(
+      within(timeline)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      expect.stringContaining('A execução começou.'),
+      expect.stringContaining('A pessoa pausou a execução.'),
+      expect.stringContaining('A pessoa retomou a execução.'),
+      expect.stringContaining('A execução terminou.')
+    ]);
+    await expectNoA11yViolations(document.body);
+  });
+
   it('mudar o plano depois de aprovar tira a aprovação: é preciso salvar e aprovar de novo', async () => {
     const user = userEvent.setup();
     const { client, calls } = clientFor({ stored: planFixture.plan });

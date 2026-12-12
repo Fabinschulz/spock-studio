@@ -35,11 +35,11 @@ padrão do "ao vivo" é ligado só no local).
 **Evidências.** Não há central: nem tela para ver evidência, nem vídeo, nem trace, nem comentário, nem pacote exportável, nem
 vínculo evidência → cenário → passo na tela. O motor guarda hashes; a tela não os abre.
 
-**Falha classificada.** O juiz separa `failed`, `blocked` e `inconclusive`, mas não classifica a **causa** (funcional,
-infraestrutura, timeout, autenticação, bloqueado por dados). Parte da informação existe nos passos; falta a regra que a junta.
+**Falha classificada.** *(Resolvido na fase 6, 2026-12-12: §8.15 de AVALIACAO_DO_SISTEMA.)* Antes, o juiz separava `failed`,
+`blocked` e `inconclusive`, mas não classificava a **causa**. Agora cada cenário que não passou tem um tipo, por tabela sobre o código.
 
-**Linha do tempo.** Existe a lista de passos com tempo medido. Falta uma linha do tempo de eventos reais da execução (início,
-pausa, retomada, falha, limpeza), principalmente agora que há pausa.
+**Linha do tempo.** *(Resolvido na fase 6.)* Antes só havia a lista de passos com tempo medido. Agora a execução guarda os eventos
+reais (início, passo, pausa, retomada, cenário, fim), e a pausa tem evento próprio na linha do tempo e na auditoria.
 
 **Publicação (Jira ou outro).** Procurei caminho de **escrita** (comentário, anexo, criação) no motor e não achei; o Jira do
 Spock é lido pelas integrações. Isto vale como "não existe", mas a conferência foi por busca no código, não por teste.
@@ -59,7 +59,7 @@ cartões de cenário recolhíveis. Mascaramento por segurança **mantido** e pon
 
 ## 4. O que NÃO foi feito (honestidade)
 
-Análise de impacto em tela, versões do plano, central de evidências, vídeo/trace, classificação de falha, linha do tempo,
+Análise de impacto em tela, versões do plano, central de evidências, vídeo/trace,
 publicação no Jira, relatório de 15 seções, fórmula de painel e a rodada real. Estão no
 [roadmap](qa-implementation-roadmap.md), em fases, cada uma com o critério de aceite.
 

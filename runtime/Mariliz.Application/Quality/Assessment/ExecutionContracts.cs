@@ -96,7 +96,12 @@ public sealed record ScenarioResult(
     string? Reason,
     IReadOnlyList<StepResult> Steps,
     IReadOnlyList<EvidenceRef> Evidence,
-    IReadOnlyList<string> Notes);
+    IReadOnlyList<string> Notes)
+{
+    /// <summary>De onde veio o problema, pela regra de <see cref="FailureClassifier"/> sobre o código. Derivado: não é gravado, e quem lê um resultado antigo também recebe.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? FailureClass => FailureClassifier.Of(State, Code);
+}
 
 public sealed record ExecutionTotals(int Passed, int Failed, int Blocked, int Inconclusive, int NotRun)
 {
@@ -119,7 +124,8 @@ public sealed record ExecutionRecord(
     string? Code,
     IReadOnlyList<ScenarioResult> Scenarios,
     ExecutionTotals Totals,
-    IReadOnlyList<string> Limitations);
+    IReadOnlyList<string> Limitations,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<TimelineEvent>? Timeline = null);
 
 public sealed record StoredEvidence(string File, string Sha256, int Bytes);
 
