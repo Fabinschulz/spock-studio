@@ -1,5 +1,6 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { PreflightCard } from '@/features/preflight';
+import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
@@ -291,6 +292,21 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           harness={harness}
           onConfigureHarness={() => leaveAndReturn(pathTo('projectHarness'))}
           onCheckDelivery={() => leaveAndReturn(pathTo('quality'))}
+        />
+      ) : null}
+      {handedOff && analysisFinished ? (
+        <QaHandoffCard
+          client={client}
+          projectId={snapshot.projectId}
+          branch={branch}
+          onOpenQa={(prefill) =>
+            navigate(pathTo('qualityAssessments'), {
+              state: {
+                ...returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) }),
+                ...qaPrefillState(prefill)
+              }
+            })
+          }
         />
       ) : null}
       {result?.summary ? <p>{result.summary}</p> : null}
