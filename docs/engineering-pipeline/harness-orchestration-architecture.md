@@ -1,8 +1,9 @@
 # Orquestração do ciclo com o Harness — arquitetura
 
-> Este documento nasce com a seção **Contexto por papel** (EP-4). O EP-7 completa o resto (estado da tarefa, quem chama quem,
-> o ciclo de ponta a ponta). Tudo aqui descreve o que o código faz hoje; o que só vale depois de provar com um agente de verdade
-> está dito em [O que ainda depende de provar](#o-que-ainda-depende-de-provar-com-um-agente-de-verdade).
+> Este documento tem duas partes: **Contexto por papel** (EP-4) e **Estado da tarefa e contrato dos 16 passos** (EP-7, no fim).
+> Tudo aqui descreve o que o código faz hoje; o que só vale depois de provar com um agente de verdade está dito em
+> [O que ainda depende de provar](#o-que-ainda-depende-de-provar-com-um-agente-de-verdade) e em
+> [O que o EP-7 não prova](#o-que-o-ep-7-não-prova).
 
 ## Contexto por papel
 
@@ -95,3 +96,145 @@ Nada disto foi visto com uma IDE ou um agente reais (INT-00):
   comentários é do EP-1).
 - O juiz de qualidade, em Python, ainda recebe o recorte do planejador, sem papel próprio.
 - Uma tarefa nova no mesmo projeto reaproveita o pacote em cache se nada mudou; o registro marca `reused`.
+
+## Estado da tarefa e contrato dos 16 passos
+
+Código em [`runtime/Mariliz.Application/Pipeline/`](../../runtime/Mariliz.Application/Pipeline/) (regras puras e serviço) e
+[`FilePipelineStore`](../../runtime/Mariliz.Infrastructure/Pipeline/FilePipelineStore.cs) (arquivo). Só o motor; nenhuma tela usa isto
+ainda (EP-2 e EP-8 correm à parte).
+
+### O que é a tarefa do ciclo
+
+`PipelineTask` é o registro de **uma** tarefa andando pelo ciclo. Tem `taskId` estável (`tsk-` + 12 hex; é também o `traceId` do ciclo),
+projeto, chave(s) do item, versão opcional do plano do EP-3, branch, caminho da worktree, número e URL do PR, datas e o histórico de
+transições. Fica em `projects/<id>/pipeline/<taskId>.json`.
+
+- **Idempotência.** `pipeline.task.create` para o mesmo (projeto, chave) devolve **a mesma** tarefa (`created=false`).
+- **Sem duplicata.** Branch, worktree e PR só ficam ligados a uma tarefa: o segundo pedido é recusado com `TASK_BRANCH_DUPLICATE`,
+  `TASK_WORKTREE_DUPLICATE` ou `TASK_PR_DUPLICATE`. Ligar outra coisa a um passo que já tem vínculo é `TASK_BINDING_CONFLICT`.
+- **O texto do pedido não é guardado.** Serve só para classificar (tipo e risco) com o mesmo leitor de sinais do Boot
+  (`TaskBriefComposer`, `TaskKinds`, `TaskRisks`); a classificação explícita vale mais que a derivada, e a derivada mais que o padrão
+  (`other`/`medium`). Cada classificação diz a base (`declared`, `derived`, `default`).
+- **Plano do EP-3.** `planVersion` opcional liga a tarefa à versão do plano; o motor confere que a versão existe e traz a chave
+  (`TASK_PLAN_MISMATCH`). Não há orquestração de várias tarefas além deste vínculo.
+
+### Os 16 passos como dado
+
+O contrato é versionado (`pipeline.task.v1`, catálogo `pipeline.steps.v1`) e está em
+[`PipelineCatalog.cs`](../../runtime/Mariliz.Application/Pipeline/PipelineCatalog.cs). Nenhum passo tem `if` próprio: a guarda só lê estes
+campos. A tarefa guarda uma **cópia** do contrato do momento em que nasceu, então mudar o catálogo depois não reescreve tarefa antiga.
+
+| # | Passo | Dono | Entra | Sai (artefato) | Critério de aprovação |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `intake` | motor | — | `ticket_snapshot` | item lido por inteiro, retrato com hash |
+| 2 | `context` | motor | `ticket_snapshot` | `context_package` | pacote entregue, com o que ficou de fora |
+| 3 | `feasibility` | agente | `context_package` | `feasibility_assessment` | viabilidade dita |
+| 4 | `knowledge` | motor | `context_package` | `knowledge_refs` | conhecimento aprovado consultado |
+| 5 | `impact` | motor | `context_package` | `impact_map` | mapa do que a mudança toca |
+| 6 | `risk` | motor | `ticket_snapshot`, `impact_map` | `risk_assessment` | tipo e risco registrados |
+| 7 | `tech_plan` | agente | `context_package`, `impact_map`, `risk_assessment` | `technical_plan` | plano com passos e arquivos, com hash |
+| 8 | `plan_validation` | pessoa | `technical_plan` | `plan_approval` | `decision=approved` |
+| 9 | `workspace` | motor | `technical_plan`, `plan_approval` | `task_environment` | branch e worktree só desta tarefa |
+| 10 | `implementation` | agente | `task_environment` | `change_set` | mudança na worktree, commit/diff com hash |
+| 11 | `tests` | agente | `change_set` | `test_report` | `result=passed` |
+| 12 | `code_review` | motor | `change_set` | `review_report` | revisão da Qualidade gravada |
+| 13 | `judges` | motor | `review_report` | `judge_verdict` | parecer dos juízes gravado |
+| 14 | `evals` | motor | `change_set` | `eval_report` | `result=passed` |
+| 15 | `evidence` | motor | `review_report`, `test_report`, `judge_verdict`, `eval_report` | `delivery_evaluation` | `gates=passed` |
+| 16 | `pull_request` | agente | `delivery_evaluation` | `pull_request` | PR ligado a esta tarefa e a nenhuma outra |
+
+Cada passo carrega: `owner`, entradas, saída, critério, as **evidências** (referência + hash + origem, **nunca o conteúdo** e nunca
+segredo; o texto passa pelo `SecretScanner` e é recusado se tiver), o estado
+(`pending|running|done|blocked|failed|skipped`, com motivo) e as datas.
+
+### Aplicabilidade adaptativa
+
+Cada passo tem regras (tipo, risco → `required|optional|dismissed`, com motivo); vale a primeira que casa, e sem regra o passo é
+obrigatório. O resumo do que o código faz:
+
+- **Investigação:** do plano técnico em diante tudo é dispensado ("investigação não altera o projeto"); viabilidade, impacto e risco
+  ficam opcionais.
+- **Segurança:** validação do plano, juízes e evals são obrigatórios.
+- **Risco baixo:** validação do plano, juízes e evals são dispensados; risco opcional; correção pequena (`bugfix` + baixo) deixa
+  viabilidade, impacto e plano opcionais.
+- **Risco médio:** validação do plano, juízes e evals são opcionais.
+- **Risco alto:** tudo obrigatório.
+- Testes, revisão de código, consolidação das evidências e preparo do PR são obrigatórios em toda mudança.
+
+Dispensa **sempre** tem motivo (`stateBasis=policy` para a da regra, `declared` para a de quem chamou). Passo obrigatório não pode
+ser dispensado (`TASK_STEP_REQUIRED`); passo dispensado pela política não pode ser reaberto. Mudar o tipo/risco depois
+(registrando o passo `risk` com `kind` e `risk`) recalcula a aplicabilidade e dispensa o que deixou de valer.
+
+### A guarda de transição
+
+`PipelineGuard` é pura (sem relógio, sem arquivo). Um passo só vai a `done` se:
+
+1. todos os passos **obrigatórios anteriores** estão `done` (ordem estrita; `TASK_STEP_ORDER`);
+2. cada tipo de artefato de entrada existe, **quando o passo que o produz é obrigatório** (`TASK_INPUT_MISSING`) — entrada de passo
+   opcional ou dispensado não é cobrada;
+3. a saída exigida foi registrada, com tipo e hash válidos (`TASK_OUTPUT_MISSING`);
+4. o critério verificável foi atendido: `decision=approved`, `result=passed` ou `gates=passed` nos fatos do artefato
+   (`TASK_CRITERION_NOT_MET`; `gates=needs_input` segura o passo, não o aprova);
+5. o dono confere: passo de pessoa só é movido/registrado por ator `person` (`TASK_OWNER_MISMATCH`).
+
+Transições fora da tabela (por exemplo `done` → `running`) são `TASK_TRANSITION_INVALID`. O erro é estruturado: o código diz a
+categoria e a mensagem lista o que falta (`order`, `input`, `output`, `criterion`, `owner`, `state`); `pipeline.task.get` devolve o
+mesmo por passo em `readiness` (`canStart`, `canComplete`, `missing`), para a tela saber o que fazer sem tentar e errar.
+
+**Reabrir** (`pipeline.task.reopen`) volta um passo a `pending` com motivo, em cascata nos passos que dependem dele, marca os
+artefatos como substituídos (o histórico fica) e solta branch/worktree/PR ligados.
+
+O estado da tarefa é **derivado**: `open`, `blocked` (algum passo obrigatório `blocked`/`failed`) ou `done` (todos os obrigatórios
+`done`); `currentStep` é o primeiro obrigatório que ainda não terminou.
+
+### Observado × declarado
+
+Cada artefato diz de onde veio (`source`):
+
+- **Observado** (adaptadores sobre o que o motor já grava): `context_delivery` (registro de entrega de contexto da tarefa), `review`
+  (revisão da Qualidade da chave ou da branch da tarefa), `delivery_evaluation` (avaliação do EP-6, lida de novo, não copiada),
+  `task_environment` (ambiente `ready` da tarefa) e `plan` (plano do EP-3, só se for a versão mais recente, aprovado e com a chave).
+  O motor lê o registro, calcula o hash e anota a versão; o chamador não escolhe o hash.
+- **Declarado:** o chamador manda tipo, hash e referência; o motor só confere formato (hash hex de 16 a 64, referência sem
+  segredo, sem conteúdo). É o caso de viabilidade, impacto, conhecimento, plano técnico, juízes, evals, mudança e testes: nada
+  disso tem um registro do motor para ler ainda.
+
+A tela deve mostrar a diferença; um passo `done` só com artefato declarado **não** é prova de que o trabalho aconteceu.
+
+### Concorrência e persistência
+
+Um arquivo por tarefa, gravado com arquivo temporário + renomeação. Toda escrita roda dentro de `Locked`: trava na memória por pasta
+(o mesmo processo) mais um arquivo `.lock` (outro processo; espera de até 15 s). Arquivo corrompido ou de outra versão do contrato é
+posto em quarentena (`.corrupt-*`) em vez de derrubar a lista. Tudo é recuperado depois de reiniciar o aplicativo, com o histórico.
+
+### Protocolo
+
+`pipeline.task.create|get|list|advance|register|skip|reopen` (contrato em `contracts/`, golden em
+`contracts/fixtures/golden/pipeline-task-*.json`, schema zod em `desktop/ui/src/shared/schema/pipeline.ts`). Resposta de uma tarefa:
+`{task, readiness, created?}`; da lista: `{tasks}` (resumo: status, passo atual, obrigatórios feitos/total, branch, PR). `register`
+é o único método lento (lê índice/git para os adaptadores). Todos exigem projeto autorizado e recusam parâmetros hostis com erro
+estruturado, nunca `INTERNAL_ERROR`.
+
+### O que o EP-7 prova
+
+- 39 testes do serviço e 25 do contrato (xUnit): transições válidas e inválidas, aplicabilidade por tipo e risco, idempotência,
+  duplicatas de branch/worktree/PR entre tarefas, reabertura em cascata, recuperação depois de reiniciar (outra instância do store
+  sobre a mesma pasta), criação em paralelo com instâncias separadas (uma só tarefa por chave) e disputa por um mesmo PR entre 6
+  tarefas (uma só vence), git real nos adaptadores, parâmetros hostis em todas as rotas, texto gigante, projeto não autorizado.
+- Contrato com fixtures golden estáveis em duas execuções e leitura delas pelo schema zod da UI.
+
+### O que o EP-7 não prova
+
+- **Nenhum agente real foi executado.** Os passos de dono `agent` são movidos por quem chama o protocolo; o motor não os dispara.
+- **`actor` é declarado, não autenticado.** A regra "só pessoa valida o plano" impede o engano, não a fraude: quem fala com o motor
+  pode dizer `person`. Autenticar vem com a camada de identidade.
+- **O PR é declarado, não conferido no provedor.** O número e a URL ligados à tarefa não são lidos no GitHub (isso é o
+  `management.pullrequest.detail` do EP-5, que não é chamado aqui).
+- **Viabilidade, impacto, conhecimento, plano técnico, juízes, evals, mudança e testes são só declarados** (ver acima).
+- **Ordem estrita e linear.** Passos opcionais não bloqueiam, mas também não rodam em paralelo; um ciclo que quisesse paralelizar
+  pareceres precisaria afrouxar a regra 1.
+- **`taskId` ainda não é carimbado como `traceId`** na auditoria nem no Execution Trace. Fica como próximo passo (aditivo: campo
+  opcional nos registros), para não mexer em dois formatos de outros módulos nesta entrega.
+- **Os métodos não estão no servidor MCP** (`spock_*`): expor ao agente é uma decisão separada, porque dá ao agente o poder de
+  mover o próprio estado.
+- Nenhuma tela. O vocabulário de `readiness` foi pensado para o EP-2/EP-8, mas não foi usado por eles.

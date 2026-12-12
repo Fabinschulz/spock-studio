@@ -43,6 +43,9 @@ public static class ProtocolDeadlines
     // Até 100 itens, cada um com uma busca no índice e até três consultas ao mapa de dependências.
     public static readonly TimeSpan Planning = TimeSpan.FromMinutes(5);
 
+    // A avaliação da entrega e o ambiente da tarefa leem o git do projeto.
+    public static readonly TimeSpan PipelineRegister = TimeSpan.FromMinutes(3);
+
     // O orçamento da pré-checagem (PreflightBudget.Default.Total) mais a folga de ler o pedido e responder.
     public static readonly TimeSpan PreflightCheck = Mariliz.Application.Preflight.PreflightBudget.Default.Total + InvestigationMargin;
 
@@ -66,6 +69,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.RepositoryCleanup] = RepositoryCleanup,
             [ProtocolMethods.PlanningAnalyze] = Planning,
             [ProtocolMethods.PlanningAdjust] = Planning,
+            [ProtocolMethods.PipelineTaskRegister] = PipelineRegister,
             [ProtocolMethods.IntegrationPreflight] = PreflightCheck
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;
