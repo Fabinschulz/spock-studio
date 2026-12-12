@@ -25,6 +25,7 @@ using Mariliz.Application.Registry;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Runtime;
 using Mariliz.Application.Timeline;
+using Mariliz.Application.Trace;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Routines;
 using Mariliz.Infrastructure;
@@ -145,6 +146,7 @@ var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files
 var harnessEvals = new HarnessEvalService(engine.Workspace, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
+var traces = new ExecutionTraceService(engine.Workspace, engine.Clock, integrations.AuditReader, new FileBootStore(engine.DataRoot), contextDeliveries, reviewStore);
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
 LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,
@@ -229,7 +231,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     harness: harnessStatus,
     revisions: harnessRevisions,
     harnessEvals: harnessEvals,
-    mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,
+    mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, traces: traces, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,
     aiTools: new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner),
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
     taskEnvironments: taskEnvironments,

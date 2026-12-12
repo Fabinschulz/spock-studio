@@ -109,6 +109,7 @@ public static class ProtocolMethods
     public const string EngineeringPolicy = "engineering.policy";
     public const string EngineeringCatalog = "engineering.catalog";
     public const string TimelineRead = "timeline.read";
+    public const string TimelineTraces = "timeline.traces";
     public const string AuditRead = "audit.read";
     public const string AiToolList = "aitool.list";
     public const string AgentRun = "agent.run";
@@ -350,6 +351,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 
     public static readonly IReadOnlyList<string> Timeline = [TimelineRead];
+
+    public static readonly IReadOnlyList<string> Trace = [TimelineTraces];
 
     public static readonly IReadOnlyList<string> Audit = [AuditRead];
 
