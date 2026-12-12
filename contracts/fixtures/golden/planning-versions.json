@@ -1,0 +1,41 @@
+{
+  "versions": [
+    {
+      "planId": "pln-000000000000",
+      "version": 1,
+      "parentVersion": null,
+      "status": "superseded",
+      "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "createdAt": "2026-11-10T12:00:00+00:00",
+      "approvedAt": null,
+      "supersededBy": 2,
+      "selection": [
+        "ABC-1",
+        "ABC-2",
+        "ABC-3",
+        "ABC-4",
+        "ABC-5"
+      ],
+      "blocked": 1,
+      "phases": 2
+    },
+    {
+      "planId": "pln-000000000000",
+      "version": 2,
+      "parentVersion": 1,
+      "status": "proposed",
+      "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "createdAt": "2026-11-10T12:00:00+00:00",
+      "approvedAt": null,
+      "supersededBy": null,
+      "selection": [
+        "ABC-1",
+        "ABC-2",
+        "ABC-3",
+        "ABC-5"
+      ],
+      "blocked": 0,
+      "phases": 2
+    }
+  ]
+}

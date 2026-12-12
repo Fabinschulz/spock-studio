@@ -1,0 +1,491 @@
+{
+  "plan": {
+    "contract": "planning.plan.v1",
+    "planId": "pln-000000000000",
+    "projectId": "p-000000000000",
+    "version": 2,
+    "parentVersion": 1,
+    "status": "approved",
+    "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "createdAt": "2026-11-10T12:00:00+00:00",
+    "approvedAt": "2026-11-10T12:00:00+00:00",
+    "approvedHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "supersededBy": null,
+    "input": {
+      "items": [
+        {
+          "key": "ABC-1",
+          "title": "Tarefa ABC-1",
+          "type": "Task",
+          "priority": "Medium",
+          "status": "To Do",
+          "statusCategory": "todo",
+          "text": "Descrição suficiente para o planejamento.\n\nCritérios de aceite:\n- a nota sai com o total certo\n- o total é conferido\nMexe em src/Billing/Invoice.cs.",
+          "labels": [],
+          "components": [],
+          "parentKey": null,
+          "subtasks": [],
+          "links": [
+            {
+              "type": "blocks",
+              "direction": "outward",
+              "key": "ABC-3",
+              "status": null,
+              "statusCategory": "unknown"
+            }
+          ],
+          "criteria": []
+        },
+        {
+          "key": "ABC-2",
+          "title": "Tarefa ABC-2",
+          "type": "Task",
+          "priority": "Medium",
+          "status": "To Do",
+          "statusCategory": "todo",
+          "text": "Descrição suficiente para o planejamento.\n\nCritérios de aceite:\n- a nota sai com o total certo\n- o total é conferido\nMexe em web/Checkout/Cart.tsx.",
+          "labels": [],
+          "components": [],
+          "parentKey": null,
+          "subtasks": [],
+          "links": [],
+          "criteria": []
+        },
+        {
+          "key": "ABC-3",
+          "title": "Tarefa ABC-3",
+          "type": "Task",
+          "priority": "Medium",
+          "status": "To Do",
+          "statusCategory": "todo",
+          "text": "Descrição suficiente para o planejamento.\n\nCritérios de aceite:\n- a nota sai com o total certo\n- o total é conferido",
+          "labels": [],
+          "components": [],
+          "parentKey": null,
+          "subtasks": [],
+          "links": [
+            {
+              "type": "blocks",
+              "direction": "inward",
+              "key": "ABC-1",
+              "status": null,
+              "statusCategory": "unknown"
+            }
+          ],
+          "criteria": []
+        },
+        {
+          "key": "ABC-5",
+          "title": "Tarefa ABC-5",
+          "type": "Task",
+          "priority": "Medium",
+          "status": "To Do",
+          "statusCategory": "todo",
+          "text": "Descrição suficiente para o planejamento.\n\nCritérios de aceite:\n- a nota sai com o total certo\n- o total é conferido\nTambém em web/Checkout/Cart.tsx.",
+          "labels": [],
+          "components": [],
+          "parentKey": null,
+          "subtasks": [],
+          "links": [],
+          "criteria": []
+        }
+      ],
+      "options": {
+        "maxParallel": 2,
+        "history": []
+      }
+    },
+    "content": {
+      "inputHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "selection": [
+        "ABC-1",
+        "ABC-2",
+        "ABC-3",
+        "ABC-5"
+      ],
+      "items": [
+        {
+          "key": "ABC-1",
+          "title": "Tarefa ABC-1",
+          "type": "Task",
+          "priority": "Medium",
+          "area": "src/Billing",
+          "classification": "independent",
+          "also": [],
+          "reason": "Sem ligação, arquivo, módulo nem contrato em comum com as outras tarefas da seleção.",
+          "evidence": [],
+          "blockers": [],
+          "dependsOn": [],
+          "enables": [
+            "ABC-3"
+          ],
+          "conflictsWith": [],
+          "relatedTo": [],
+          "files": {
+            "cited": [
+              "src/Billing/Invoice.cs"
+            ],
+            "citedMissing": [],
+            "probable": [],
+            "impacted": []
+          },
+          "modules": [
+            "src/Billing"
+          ],
+          "parallel": {
+            "allowed": true,
+            "reason": "Podem andar juntas: sem ligação, arquivo, módulo nem contrato em comum, cada uma na própria worktree (limite de 2 simultâneas)."
+          },
+          "risks": [],
+          "estimate": {
+            "status": "not_estimated",
+            "reason": "Nenhum histórico de esforço foi informado: o Spock não estima sem dado.",
+            "method": null,
+            "samples": 0,
+            "hours": null,
+            "low": null,
+            "high": null
+          }
+        },
+        {
+          "key": "ABC-2",
+          "title": "Tarefa ABC-2",
+          "type": "Task",
+          "priority": "Medium",
+          "area": "web/Checkout",
+          "classification": "conflicting",
+          "also": [],
+          "reason": "Conflita com ABC-5: mexem no mesmo arquivo ou contrato.",
+          "evidence": [
+            {
+              "kind": "cited_file",
+              "basis": "observed",
+              "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+            }
+          ],
+          "blockers": [],
+          "dependsOn": [],
+          "enables": [],
+          "conflictsWith": [
+            "ABC-5"
+          ],
+          "relatedTo": [],
+          "files": {
+            "cited": [
+              "web/Checkout/Cart.tsx"
+            ],
+            "citedMissing": [],
+            "probable": [],
+            "impacted": []
+          },
+          "modules": [
+            "web/Checkout"
+          ],
+          "parallel": {
+            "allowed": true,
+            "reason": "Podem andar juntas: sem ligação, arquivo, módulo nem contrato em comum, cada uma na própria worktree (limite de 2 simultâneas)."
+          },
+          "risks": [
+            {
+              "kind": "shared_file",
+              "level": "high",
+              "detail": "Mexe em arquivo que ABC-5 também toca: o merge pode conflitar.",
+              "evidence": [
+                {
+                  "kind": "cited_file",
+                  "basis": "observed",
+                  "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+                }
+              ]
+            }
+          ],
+          "estimate": {
+            "status": "not_estimated",
+            "reason": "Nenhum histórico de esforço foi informado: o Spock não estima sem dado.",
+            "method": null,
+            "samples": 0,
+            "hours": null,
+            "low": null,
+            "high": null
+          }
+        },
+        {
+          "key": "ABC-3",
+          "title": "Tarefa ABC-3",
+          "type": "Task",
+          "priority": "Medium",
+          "area": "geral",
+          "classification": "dependent",
+          "also": [],
+          "reason": "Depende de ABC-1.",
+          "evidence": [
+            {
+              "kind": "tracker_link",
+              "basis": "declared",
+              "detail": "ABC-3 depende de ABC-1 (ligação no tracker)."
+            }
+          ],
+          "blockers": [],
+          "dependsOn": [
+            "ABC-1"
+          ],
+          "enables": [],
+          "conflictsWith": [],
+          "relatedTo": [],
+          "files": {
+            "cited": [],
+            "citedMissing": [],
+            "probable": [],
+            "impacted": []
+          },
+          "modules": [],
+          "parallel": {
+            "allowed": false,
+            "reason": "Em sequência: nenhum arquivo identificado (nem citado no texto, nem devolvido pelo índice); sem isso não há como provar que a tarefa não mexe no mesmo arquivo de outra."
+          },
+          "risks": [
+            {
+              "kind": "no_code_signal",
+              "level": "low",
+              "detail": "Nenhum arquivo foi identificado para a tarefa (nem citado, nem devolvido pelo índice): o plano não sabe onde ela mexe.",
+              "evidence": []
+            }
+          ],
+          "estimate": {
+            "status": "not_estimated",
+            "reason": "Nenhum histórico de esforço foi informado: o Spock não estima sem dado.",
+            "method": null,
+            "samples": 0,
+            "hours": null,
+            "low": null,
+            "high": null
+          }
+        },
+        {
+          "key": "ABC-5",
+          "title": "Tarefa ABC-5",
+          "type": "Task",
+          "priority": "Medium",
+          "area": "web/Checkout",
+          "classification": "conflicting",
+          "also": [],
+          "reason": "Conflita com ABC-2: mexem no mesmo arquivo ou contrato.",
+          "evidence": [
+            {
+              "kind": "cited_file",
+              "basis": "observed",
+              "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+            }
+          ],
+          "blockers": [],
+          "dependsOn": [],
+          "enables": [],
+          "conflictsWith": [
+            "ABC-2"
+          ],
+          "relatedTo": [],
+          "files": {
+            "cited": [
+              "web/Checkout/Cart.tsx"
+            ],
+            "citedMissing": [],
+            "probable": [],
+            "impacted": []
+          },
+          "modules": [
+            "web/Checkout"
+          ],
+          "parallel": {
+            "allowed": false,
+            "reason": "Em sequência: conflita com ABC-2 (arquivo ou contrato em comum); conflitantes nunca andam juntas, a ordem é por prioridade e chave."
+          },
+          "risks": [
+            {
+              "kind": "shared_file",
+              "level": "high",
+              "detail": "Mexe em arquivo que ABC-2 também toca: o merge pode conflitar.",
+              "evidence": [
+                {
+                  "kind": "cited_file",
+                  "basis": "observed",
+                  "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+                }
+              ]
+            }
+          ],
+          "estimate": {
+            "status": "not_estimated",
+            "reason": "Nenhum histórico de esforço foi informado: o Spock não estima sem dado.",
+            "method": null,
+            "samples": 0,
+            "hours": null,
+            "low": null,
+            "high": null
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "ABC-1",
+          "to": "ABC-3",
+          "kind": "dependency",
+          "ordered": true,
+          "conflict": false,
+          "evidence": [
+            {
+              "kind": "tracker_link",
+              "basis": "declared",
+              "detail": "ABC-3 depende de ABC-1 (ligação no tracker)."
+            }
+          ]
+        },
+        {
+          "from": "ABC-2",
+          "to": "ABC-5",
+          "kind": "shared_file",
+          "ordered": false,
+          "conflict": true,
+          "evidence": [
+            {
+              "kind": "cited_file",
+              "basis": "observed",
+              "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+            }
+          ]
+        }
+      ],
+      "cycles": [],
+      "phases": [
+        {
+          "index": 1,
+          "title": "Fase 1 · src/Billing, web/Checkout",
+          "reason": "Itens que não dependem de nenhum outro item pendente da seleção.",
+          "items": [
+            "ABC-1",
+            "ABC-2",
+            "ABC-5"
+          ],
+          "groups": [
+            {
+              "area": "src/Billing",
+              "items": [
+                "ABC-1"
+              ]
+            },
+            {
+              "area": "web/Checkout",
+              "items": [
+                "ABC-2",
+                "ABC-5"
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "title": "Fase 2 · geral",
+          "reason": "Cada item depende de pelo menos um item de uma fase anterior (por exemplo, ABC-3 depende de ABC-1).",
+          "items": [
+            "ABC-3"
+          ],
+          "groups": [
+            {
+              "area": "geral",
+              "items": [
+                "ABC-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "blocked": [],
+      "done": [],
+      "schedule": {
+        "maxParallel": 2,
+        "isolation": {
+          "available": true,
+          "reason": "O projeto é um repositório git: cada tarefa pode ter a própria worktree."
+        },
+        "steps": [
+          {
+            "index": 1,
+            "phase": 1,
+            "mode": "parallel",
+            "items": [
+              "ABC-1",
+              "ABC-2"
+            ],
+            "reason": "Podem andar juntas: sem ligação, arquivo, módulo nem contrato em comum, cada uma na própria worktree (limite de 2 simultâneas).",
+            "checks": [
+              "O projeto é um repositório git: cada tarefa pode ter a própria worktree.",
+              "ABC-1 × ABC-2: nenhuma aresta no grafo (ligação, arquivo, módulo ou contrato em comum); arquivos identificados: 1 × 1."
+            ],
+            "evidence": []
+          },
+          {
+            "index": 2,
+            "phase": 1,
+            "mode": "sequence",
+            "items": [
+              "ABC-5"
+            ],
+            "reason": "Em sequência: conflita com ABC-2 (arquivo ou contrato em comum); conflitantes nunca andam juntas, a ordem é por prioridade e chave.",
+            "checks": [],
+            "evidence": [
+              {
+                "kind": "cited_file",
+                "basis": "observed",
+                "detail": "ABC-2 e ABC-5 citam web/Checkout/Cart.tsx, que existe no projeto."
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "phase": 2,
+            "mode": "sequence",
+            "items": [
+              "ABC-3"
+            ],
+            "reason": "Em sequência: nenhum arquivo identificado (nem citado no texto, nem devolvido pelo índice); sem isso não há como provar que a tarefa não mexe no mesmo arquivo de outra.",
+            "checks": [],
+            "evidence": []
+          }
+        ]
+      },
+      "risks": [],
+      "estimate": {
+        "status": "not_estimated",
+        "reason": "4 de 4 tarefa(s) sem estimativa: o total não é calculado com parte dos dados.",
+        "method": null,
+        "samples": 0,
+        "hours": null,
+        "low": null,
+        "high": null
+      },
+      "code": {
+        "indexed": false,
+        "limitations": [
+          "O índice do projeto não está disponível neste motor: só valem os caminhos que os textos citam e que existem no projeto."
+        ]
+      },
+      "limitations": [
+        "Ligações, pai e subtarefas do tracker são fatos declarados; caminhos citados são conferidos no projeto. O que vem da busca no índice, do mapa de dependências, de módulo em comum e de palavras do texto é palpite e vem marcado como tal.",
+        "Fases e paralelismo são cálculo sobre o grafo: o plano não lê o código nem prova que duas tarefas não colidem. Sem arquivo identificado para uma tarefa, ela nunca é posta em paralelo.",
+        "O índice do projeto não está disponível neste motor: só valem os caminhos que os textos citam e que existem no projeto.",
+        "1 tarefa(s) sem nenhum arquivo identificado: a ausência de conflito delas não está provada."
+      ]
+    },
+    "events": [
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "status": "proposed",
+        "note": "Seleção mudou a partir da versão 1: saíram ABC-4."
+      },
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "status": "approved",
+        "note": "Aprovado ligado ao hash 423ffd1c69eb."
+      }
+    ]
+  }
+}
