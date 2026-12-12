@@ -113,7 +113,7 @@ A tela de tarefas em aberto (Boot) deixa marcar tarefas e planejar a seleção. 
 
 **Linha e detalhe.** A linha mostra chave, título, tipo, prioridade, status, responsável e origem. O detalhe mostra também pai, componentes, rótulos, subtarefas, vínculos, descrição e a PR, quando há.
 
-**Sinais.** "Ambiente de tarefa criado", "Em execução no Spock" e "PR #N aberto/mesclado" vêm só de dado que o Spock já tem: workspaces `spock/<tipo>/<CHAVE>-slug` (`repo.workspaces`), execuções ligadas ao item (`run.linked`) e PR casada por chave no título ou na branch (lado do motor). Chave só casa com fronteira (`APP-12` não casa com `APP-123`). Sem dado, sem selo; falha ao ler uma fonte some com o selo daquela fonte, não inventa estado.
+**Sinais.** "Em andamento no ciclo: passo (N de M passos)", "Ambiente de tarefa criado", "Execução em andamento" ou "Já executada no Spock" e "PR #N aberto/mesclado" vêm só de dado que o Spock já tem: a tarefa do ciclo do EP-7 (`pipeline.task.list`, casada pela chave; mostra o passo atual e o progresso que o motor guarda), workspaces `spock/<tipo>/<CHAVE>-slug` (`repo.workspaces`), execuções ligadas ao item (`run.linked`) e PR casada por chave no título ou na branch (lado do motor). Chave só casa com fronteira (`APP-12` não casa com `APP-123`). Sem dado, sem selo; falha ao ler uma fonte some com o selo daquela fonte, não inventa estado.
 
 **Filtros e limite.** "Só minhas" só aparece quando o motor devolve `viewers` (conta da conexão por token Jira ou login do GitHub); a conta Atlassian por OAuth não é identidade e o filtro some. Status e tipo continuam. O motor devolve até 30 itens por leitura (`limit` opcional, de 1 a 100); a tela mostra o total real, avisa quando o corte aconteceu e oferece "Carregar mais" (pede 100).
 

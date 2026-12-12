@@ -6,6 +6,7 @@ import {
   bootListSchema,
   bootResponseSchema,
   linkedItemsResultSchema,
+  pipelineListResultSchema,
   projectOpenItemsSchema,
   repositoryWorkspacesResultSchema
 } from '@/shared/schema';
@@ -34,7 +35,9 @@ export function createBootApi(client: EngineClient) {
       workspaces: async (projectId: string) =>
         (await client.request('repo.workspaces', { projectId }, repositoryWorkspacesResultSchema)).workspaces,
       runs: async (projectId: string) =>
-        (await client.request('run.linked', { projectId }, linkedItemsResultSchema)).items
+        (await client.request('run.linked', { projectId }, linkedItemsResultSchema)).items,
+      pipeline: async (projectId: string) =>
+        (await client.request('pipeline.task.list', { projectId }, pipelineListResultSchema)).tasks
     },
     /**
      * As fontes do projeto e o pedido de sincronização delas. A lista de tarefas só lê o que já foi sincronizado, e

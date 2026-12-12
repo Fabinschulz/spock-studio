@@ -378,6 +378,21 @@ describe('OpenItemsPicker · só minhas, truncamento e selos', () => {
               statusCategory: null,
               runs: [{ runId: 'r-1', kind: 'agent', state: 'completed', startedAt: daysAgo(1) }]
             }
+          ]),
+          pipeline: vi.fn().mockResolvedValue([
+            {
+              taskId: 't-1',
+              key: 'ABC-2',
+              kind: 'feature',
+              risk: 'medium',
+              status: 'open',
+              currentStep: 'plan',
+              branch: null,
+              pullRequest: null,
+              requiredDone: 2,
+              requiredTotal: 8,
+              updatedAt: '2026-12-12T10:00:00Z'
+            }
           ])
         }
       }
@@ -390,6 +405,7 @@ describe('OpenItemsPicker · só minhas, truncamento e selos', () => {
       expect(within(await card('ABC-2')).getByText('Ambiente de tarefa criado')).toBeInTheDocument()
     );
     expect(within(await card('ABC-3')).getByText('Já executada no Spock')).toBeInTheDocument();
+    expect(within(await card('ABC-2')).getByText('Em andamento no ciclo: plan (2 de 8 passos)')).toBeInTheDocument();
     expect(within(await card('ABC-4')).queryByText(/PR|Ambiente|executada|Bloqueada/)).not.toBeInTheDocument();
   });
 
@@ -398,13 +414,14 @@ describe('OpenItemsPicker · só minhas, truncamento e selos', () => {
       api: {
         signals: {
           workspaces: vi.fn().mockRejectedValue(new Error('x')),
-          runs: vi.fn().mockRejectedValue(new Error('x'))
+          runs: vi.fn().mockRejectedValue(new Error('x')),
+          pipeline: vi.fn().mockRejectedValue(new Error('x'))
         }
       }
     });
 
     expect(await screen.findByRole('button', { name: /Ver a tarefa ABC-1/ })).toBeInTheDocument();
-    expect(screen.queryByText(/Ambiente de tarefa criado|Já executada/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ambiente de tarefa criado|Já executada|no ciclo/)).not.toBeInTheDocument();
   });
 
   it('a prévia mostra a descrição, o tipo de cada vínculo e os componentes', async () => {

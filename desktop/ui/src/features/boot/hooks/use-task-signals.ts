@@ -20,9 +20,10 @@ export function useTaskSignals(api: BootApi, projectId: string, readAt: unknown)
     let active = true;
     void Promise.all([
       attempt(() => api.signals.workspaces(projectId)),
-      attempt(() => api.signals.runs(projectId))
-    ]).then(([workspaces, runs]) => {
-      if (active) setSources({ workspaces, runs });
+      attempt(() => api.signals.runs(projectId)),
+      attempt(() => api.signals.pipeline(projectId))
+    ]).then(([workspaces, runs, pipeline]) => {
+      if (active) setSources({ workspaces, runs, pipeline });
     });
     return () => {
       active = false;

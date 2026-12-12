@@ -41,6 +41,8 @@ export {
   type PlanVersion,
   type PlanVersionSummary
 } from './planning';
+export { pipelineListResultSchema, pipelineTaskSummarySchema } from './pipeline';
+export type { PipelineTaskSummary } from './pipeline';
 export * from './repository-workspace';
 export * from './timeline';
 export * from './trace';

@@ -1,4 +1,4 @@
-import type { LinkedItem, OpenWorkItem, WorkspaceEntry } from '@/shared/schema';
+import type { LinkedItem, OpenWorkItem, PipelineTaskSummary, WorkspaceEntry } from '@/shared/schema';
 import { describe, expect, it } from 'vitest';
 
 import { mentionsKey, NO_SIGNAL_SOURCES, signalsOf } from './task-signals';
@@ -59,7 +59,9 @@ describe('mentionsKey', () => {
 describe('signalsOf', () => {
   it('sem nenhuma fonte de dado não há selo: ausência de registro não diz que nada foi feito', () => {
     expect(signalsOf(item(), NO_SIGNAL_SOURCES)).toEqual([]);
-    expect(signalsOf(item({ blockedBy: [], pullRequest: null }), { workspaces: [], runs: [] })).toEqual([]);
+    expect(
+      signalsOf(item({ blockedBy: [], pullRequest: null }), { ...NO_SIGNAL_SOURCES, workspaces: [], runs: [] })
+    ).toEqual([]);
   });
 
   it('o pull request, o bloqueio e o ambiente saem do que o Spock já guarda', () => {
@@ -68,7 +70,7 @@ describe('signalsOf', () => {
         blockedBy: ['APP-3', 'APP-4'],
         pullRequest: { source: 'github', number: '7', title: 'APP-12', state: 'draft', url: '' }
       }),
-      { workspaces: [workspace('spock/feat/APP-12-frete')], runs: [] }
+      { ...NO_SIGNAL_SOURCES, workspaces: [workspace('spock/feat/APP-12-frete')], runs: [] }
     );
 
     expect(signals.map((signal) => signal.label)).toEqual([
@@ -79,20 +81,67 @@ describe('signalsOf', () => {
   });
 
   it('ambiente já descartado ou de outra tarefa não conta', () => {
-    expect(signalsOf(item(), { workspaces: [workspace('spock/feat/APP-12-x', 'gone')], runs: [] })).toEqual([]);
-    expect(signalsOf(item(), { workspaces: [workspace('spock/feat/APP-123-x')], runs: [] })).toEqual([]);
+    expect(
+      signalsOf(item(), { ...NO_SIGNAL_SOURCES, workspaces: [workspace('spock/feat/APP-12-x', 'gone')], runs: [] })
+    ).toEqual([]);
+    expect(
+      signalsOf(item(), { ...NO_SIGNAL_SOURCES, workspaces: [workspace('spock/feat/APP-123-x')], runs: [] })
+    ).toEqual([]);
   });
 
   it('a execução vale pelo estado mais relevante e só para a mesma fonte e chave', () => {
     const label = (...states: string[]) =>
-      signalsOf(item(), { workspaces: null, runs: [linked('APP-12', ...states)] })[0]?.label;
+      signalsOf(item(), { ...NO_SIGNAL_SOURCES, workspaces: null, runs: [linked('APP-12', ...states)] })[0]?.label;
 
     expect(label('failed', 'running')).toBe('Execução em andamento');
     expect(label('failed', 'completed')).toBe('Já executada no Spock');
     expect(label('failed')).toBe('Execução sem conclusão');
-    expect(signalsOf(item(), { workspaces: null, runs: [linked('APP-99', 'completed')] })).toEqual([]);
-    expect(signalsOf(item({ source: 'github' }), { workspaces: null, runs: [linked('APP-12', 'completed')] })).toEqual(
-      []
-    );
+    expect(
+      signalsOf(item(), { ...NO_SIGNAL_SOURCES, workspaces: null, runs: [linked('APP-99', 'completed')] })
+    ).toEqual([]);
+    expect(
+      signalsOf(item({ source: 'github' }), {
+        ...NO_SIGNAL_SOURCES,
+        workspaces: null,
+        runs: [linked('APP-12', 'completed')]
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('ciclo da tarefa (EP-7)', () => {
+  const task = (over: Partial<PipelineTaskSummary> = {}): PipelineTaskSummary => ({
+    taskId: 't-1',
+    key: 'APP-12',
+    kind: 'feature',
+    risk: 'medium',
+    status: 'open',
+    currentStep: 'plan',
+    branch: null,
+    pullRequest: null,
+    requiredDone: 3,
+    requiredTotal: 9,
+    updatedAt: '2026-12-12T10:00:00Z',
+    ...over
+  });
+  const labelsOf = (tasks: PipelineTaskSummary[] | null) =>
+    signalsOf(item(), { ...NO_SIGNAL_SOURCES, pipeline: tasks })
+      .filter((signal) => signal.id === 'cycle')
+      .map((signal) => signal.label);
+
+  it('mostra o passo atual e o progresso que o motor guarda', () => {
+    expect(labelsOf([task()])).toEqual(['Em andamento no ciclo: plan (3 de 9 passos)']);
+  });
+
+  it('diz bloqueada e concluída conforme o status da tarefa', () => {
+    expect(labelsOf([task({ status: 'blocked' })])[0]).toMatch(/^Bloqueada no ciclo/);
+    expect(labelsOf([task({ status: 'done', currentStep: null, requiredDone: 9 })])).toEqual([
+      'Ciclo concluído (9 de 9 passos)'
+    ]);
+  });
+
+  it('não marca tarefa de outra chave nem quando a leitura falhou', () => {
+    expect(labelsOf([task({ key: 'APP-123' })])).toEqual([]);
+    expect(labelsOf(null)).toEqual([]);
   });
 });

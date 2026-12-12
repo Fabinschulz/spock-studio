@@ -1,4 +1,4 @@
-import type { LinkedItem, OpenWorkItem, WorkspaceEntry } from '@/shared/schema';
+import type { LinkedItem, OpenWorkItem, PipelineTaskSummary, WorkspaceEntry } from '@/shared/schema';
 import type { Tone } from '@mariliz/ui-kit';
 
 /**
@@ -6,7 +6,7 @@ import type { Tone } from '@mariliz/ui-kit';
  * por ele e as execuções ligadas à tarefa. Sem dado, não há selo: ausência de selo não diz "nada foi feito", só "não há registro".
  */
 export interface TaskSignal {
-  id: 'pullRequest' | 'environment' | 'run' | 'blocked';
+  id: 'pullRequest' | 'environment' | 'run' | 'blocked' | 'cycle';
   label: string;
   tone: Tone;
 }
@@ -15,9 +15,11 @@ export interface TaskSignal {
 export interface TaskSignalSources {
   workspaces: readonly WorkspaceEntry[] | null;
   runs: readonly LinkedItem[] | null;
+  /** As tarefas do ciclo tarefa → PR (EP-7): o estado que o motor guarda, sem inferir de outra fonte. */
+  pipeline: readonly PipelineTaskSummary[] | null;
 }
 
-export const NO_SIGNAL_SOURCES: TaskSignalSources = { workspaces: null, runs: null };
+export const NO_SIGNAL_SOURCES: TaskSignalSources = { workspaces: null, runs: null, pipeline: null };
 
 const JIRA_KEY = /^[A-Za-z][A-Za-z0-9]*-\d+$/;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -38,6 +40,22 @@ const PR_STATE: Record<string, { label: string; tone: Tone }> = {
 const ACTIVE_RUN = new Set(['awaiting_approval', 'running', 'validating']);
 const DONE_RUN = new Set(['completed', 'completed_with_limitations']);
 
+const CYCLE: Record<PipelineTaskSummary['status'], { label: string; tone: Tone }> = {
+  open: { label: 'Em andamento no ciclo', tone: 'info' },
+  blocked: { label: 'Bloqueada no ciclo', tone: 'warning' },
+  done: { label: 'Ciclo concluído', tone: 'success' }
+};
+
+function cycleSignal(task: PipelineTaskSummary): TaskSignal {
+  const { label, tone } = CYCLE[task.status];
+  const progress = `${task.requiredDone} de ${task.requiredTotal} passos`;
+  return {
+    id: 'cycle',
+    label: task.currentStep ? `${label}: ${task.currentStep} (${progress})` : `${label} (${progress})`,
+    tone
+  };
+}
+
 export function signalsOf(item: OpenWorkItem, sources: TaskSignalSources): TaskSignal[] {
   const signals: TaskSignal[] = [];
   const blockers = item.blockedBy ?? [];
@@ -48,6 +66,9 @@ export function signalsOf(item: OpenWorkItem, sources: TaskSignalSources): TaskS
     const state = PR_STATE[item.pullRequest.state] ?? { label: item.pullRequest.state, tone: 'neutral' as Tone };
     signals.push({ id: 'pullRequest', label: `PR #${item.pullRequest.number} ${state.label}`, tone: state.tone });
   }
+
+  const cycle = sources.pipeline?.find((task) => task.key === item.key);
+  if (cycle) signals.push(cycleSignal(cycle));
 
   const environment = sources.workspaces?.find(
     (workspace) => workspace.state === 'ready' && mentionsKey(workspace.branch, item.key)
