@@ -141,6 +141,7 @@ export const ENGINE_METHODS = [
   'planning.get',
   'planning.versions',
   'planning.approve',
+  'integration.preflight',
   'ide.connection',
   'ide.diagnostics',
   'ide.configure',

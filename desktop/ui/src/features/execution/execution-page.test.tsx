@@ -1,3 +1,4 @@
+import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
 import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
 import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
@@ -14,6 +15,18 @@ import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { ExecutionPage, workflowSnapshotSchema, type WorkflowSnapshot } from './execution-page';
+
+/** A conferência prévia sem nada essencial faltando (o que a fixture do motor traz, com o que faltava já resolvido). */
+const PREFLIGHT_CLEAR = {
+  preflight: {
+    ...preflightFixture.preflight,
+    canProceed: true,
+    blocking: [],
+    capabilities: preflightFixture.preflight.capabilities.map((item) =>
+      item.status === 'missing' ? { ...item, status: 'ok', reason: null, fix: null, target: null } : item
+    )
+  }
+};
 
 const paused: WorkflowSnapshot = {
   runId: 'run-1',
@@ -660,6 +673,7 @@ describe('Execução', () => {
                 client={clientFor(done, undefined, {
                   'aitool.list': { tools },
                   'management.taskdelivery': NOT_FOUND,
+                  'integration.preflight': PREFLIGHT_CLEAR,
                   ...replies
                 })}
               />
@@ -693,6 +707,34 @@ describe('Execução', () => {
       expect(guide.getByRole('button', { name: 'Procurar o PR' })).toBeInTheDocument();
       expect(guide.getByRole('button', { name: 'Conferir a entrega' })).toBeInTheDocument();
       expect(window.localStorage.getItem('spock.run-handoffs.v1')).toContain('run-1');
+      window.localStorage.clear();
+    });
+
+    it('segura a entrega enquanto falta algo essencial e só a libera quando a pessoa continua mesmo assim', async () => {
+      open([claude], { 'integration.preflight': { preflight: preflightFixture.preflight } });
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const preflight = within(await screen.findByRole('region', { name: 'Antes de começar' }));
+      await preflight.findByText('Falta algo essencial para esta tarefa');
+      expect(screen.queryByTestId('agent-handoff')).not.toBeInTheDocument();
+
+      await user.click(preflight.getByRole('button', { name: 'Continuar mesmo assim' }));
+
+      expect(await screen.findByTestId('agent-handoff')).toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('libera a entrega direto quando nada essencial falta', async () => {
+      open([claude]);
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+
+      expect(await screen.findByTestId('agent-handoff')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Continuar mesmo assim' })).not.toBeInTheDocument();
       window.localStorage.clear();
     });
 

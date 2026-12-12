@@ -702,3 +702,17 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
 | Calibrar contra tarefas reais | **Nunca feito.** Não se sabe quanto a cobertura "por regra" subestima nem quanto o risco residual deixa passar. Pede entregas reais com resultado conhecido | |
 | Plano de verdade (a partir do brief ou do fluxo de trabalho) | Hoje o plano só vem no pedido, com caminhos por passo; passo sem caminho não é conferível | `plan-adherence/1` |
 | Juiz por modelo, independente do agente (**DD-EP-5, do dono**) | **Não decidido.** Existe só o ponto de extensão `IDeliveryJudge`, sem implementação. O stub `ModelJudgeCheck` já havia sido removido pela INT-18 e não foi recriado | [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md) |
+
+### EP-8 — Pré-checagem de integrações e permissões
+
+> Feito em 2026-12-12 no motor e na tela. Detalhe, matriz por propósito e limites em
+> [preflight-integrations.md](engineering-pipeline/preflight-integrations.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| `integration.preflight` (propósitos `read_tasks`, `implement`, `deliver_pr`, `qa`): só confere o que o propósito exige, por **leitura**, e devolve `ok`, `missing`, `not_verified` ou `not_applicable` com motivo e conserto | **Feito.** Tempo por sonda (8 s) e total (25 s), parcial em vez de travar; sem segredo nem URL assinada no resultado; erro do provedor vira motivo estruturado. Na varredura `ProtocolSweepTests` | `runtime/Mariliz.Application/Preflight/` |
+| Cartão "Antes de começar" na Execução | **Feito.** Só `missing` essencial segura a entrega, com "Continuar mesmo assim"; `not_verified` só avisa; falha da conferência não prende | `desktop/ui/src/features/preflight/` |
+| Criar branch, dar push e abrir PR | **Não dá para provar sem escrever.** Conclui por `permissions.push`, escopos do token e repositório arquivado; token de granularidade fina e proteção de branch ficam `not_verified`. Aprovar PR é sempre `not_verified` | |
+| Login do agente (`gh`, `git`) | Não é lido; o agente abre branch e PR com o login dele, que pode ser outro | |
+| Contra Jira e GitHub reais | **Nunca feito.** Provado só com servidores falsos | |
+| Ver o cartão no app real | Não visto | |
