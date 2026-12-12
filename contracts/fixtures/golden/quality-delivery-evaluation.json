@@ -1,0 +1,438 @@
+{
+  "evaluation": {
+    "contract": "quality.delivery.v1",
+    "methodVersion": "delivery-eval/1",
+    "reviewId": "rev-000000000000",
+    "freshness": "fresh",
+    "inputsHash": "dlv-0000000000000000",
+    "indicators": {
+      "coverage": {
+        "total": 2,
+        "covered": 1,
+        "ratio": 0.5,
+        "criteriaOrigin": "informed",
+        "items": [
+          {
+            "id": "c-0b6d99d9",
+            "text": "O cliente vê o frete na tela de pagamento",
+            "covered": false,
+            "basis": "none",
+            "reason": "Sem evidência: o critério não cita código (caminho ou nome entre crases) e não há conferência de modelo que o dê como atendido."
+          },
+          {
+            "id": "c-1814e987",
+            "text": "O cálculo do frete usa `CalculaFrete`",
+            "covered": true,
+            "basis": "added-line",
+            "reason": "Evidência: 'CalculaFrete' em src/Frete.cs:5 (added-line)."
+          }
+        ],
+        "id": "requirements-coverage",
+        "name": "Cobertura de requisitos",
+        "state": "measured",
+        "reason": null,
+        "method": "requirements-coverage/1: cobertura = critérios com evidência ÷ critérios identificados (sem critérios, não mensurável). Um critério tem evidência quando (1) a conferência de modelo gravada na revisão o deu como 'met' com arquivo e linha do diff (model-check); ou (2) ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas ou o nome aparece numa linha adicionada de produção (added-line) ou de teste (test-change). Sem leitura de significado: critério em prosa sem citar código só ganha evidência por (1).",
+        "sources": [
+          {
+            "kind": "review",
+            "id": "rev-000000000000",
+            "hash": "tree-a5887cb3b602c755"
+          },
+          {
+            "kind": "diff",
+            "id": "working_tree",
+            "hash": "5fde4f006bae6448"
+          },
+          {
+            "kind": "criteria",
+            "id": "informed",
+            "hash": "bc2e02e7c8b15620"
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "added-line",
+            "ref": "c-1814e987",
+            "path": "src/Frete.cs",
+            "line": 5,
+            "note": "O nome citado pelo critério aparece numa linha adicionada."
+          }
+        ],
+        "limitations": [
+          "Só conta a evidência que se prova por regra: um critério em prosa, sem citar código, aparece sem evidência mesmo que a alteração o atenda.",
+          "Achar o nome numa linha adicionada mostra que o código foi tocado, não que o critério foi atendido: a pessoa confere.",
+          "Os critérios inferidos do texto do item podem estar mal recortados; a origem dos critérios vai na confiança da avaliação."
+        ]
+      },
+      "plan": {
+        "steps": 2,
+        "mappable": 2,
+        "touched": 1,
+        "ratio": 0.5,
+        "stepResults": [
+          {
+            "id": "s1",
+            "title": "Calcular o frete",
+            "state": "touched",
+            "files": [
+              "src/Frete.cs"
+            ]
+          },
+          {
+            "id": "s2",
+            "title": "Mostrar na tela",
+            "state": "untouched",
+            "files": []
+          }
+        ],
+        "extraScope": [],
+        "ignored": [],
+        "id": "plan-adherence",
+        "name": "Aderência ao plano",
+        "state": "measured",
+        "reason": null,
+        "method": "plan-adherence/1: aderência = passos conferíveis com ao menos um arquivo alterado que casa com os caminhos do passo ÷ passos conferíveis. Conferível é o passo que declara caminhos (arquivo, pasta terminada em / ou padrão com * e **). Escopo extra = arquivo alterado que nenhum passo cobre; gerado e de terceiros não entram, e um arquivo de teste fica coberto quando o de produção que ele corresponde (pelo nome) está num passo. Sem plano, ou sem passo conferível: não mensurável.",
+        "sources": [
+          {
+            "kind": "plan",
+            "id": "informed",
+            "hash": "2540fe9047942120"
+          },
+          {
+            "kind": "diff",
+            "id": "working_tree",
+            "hash": "5fde4f006bae6448"
+          }
+        ],
+        "evidence": [],
+        "limitations": [
+          "Um arquivo tocado pelo passo não prova que o passo foi feito, só que o trabalho aconteceu na área dele.",
+          "Passos sem arquivos ou áreas declarados não são conferidos contra o diff.",
+          "O plano é o que quem o forneceu escreveu: o Spock não o julga, só o compara com o diff."
+        ]
+      },
+      "tests": {
+        "execution": "tests_not_observed",
+        "runs": [],
+        "productionFilesChanged": 1,
+        "productionWithTest": 1,
+        "pairRatio": 1,
+        "productionWithoutTest": [],
+        "testFilesChanged": 1,
+        "deletedTestFiles": [],
+        "regressionFindings": [],
+        "id": "test-quality",
+        "name": "Qualidade dos testes",
+        "state": "measured",
+        "reason": null,
+        "method": "test-quality/1: sinais, não nota. (a) execução = 'failed' se alguma verificação de teste concluída falhou, 'passed' se alguma passou e nenhuma falhou, 'tests_not_observed' se nenhuma verificação de teste concluiu; (b) arquivos de produção alterados com arquivo de teste correspondente (nome sem os marcadores de teste) também alterado ÷ arquivos de produção alterados; (c) arquivos de teste apagados e achados QR-REG-001/002/003 da revisão (teste apagado, casos removidos, teste desligado).",
+        "sources": [
+          {
+            "kind": "review",
+            "id": "rev-000000000000",
+            "hash": "tree-a5887cb3b602c755"
+          },
+          {
+            "kind": "diff",
+            "id": "working_tree",
+            "hash": "5fde4f006bae6448"
+          }
+        ],
+        "evidence": [],
+        "limitations": [
+          "Um arquivo de teste com o nome certo pode não exercitar o arquivo de produção: o par é uma regra de nome, não de cobertura de código.",
+          "Sem execução de testes observada, nada se infere sobre a qualidade dos testes; testes que passam também não provam que são bons.",
+          "Só as verificações do projeto que a pessoa autorizou na revisão (ou o resultado informado) contam como execução observada.",
+          "tests_not_observed: nenhuma execução de testes foi observada nesta avaliação."
+        ]
+      },
+      "code": {
+        "findings": 0,
+        "open": 0,
+        "resolved": 0,
+        "byRule": [],
+        "bySeverity": [],
+        "byConfidence": [],
+        "judges": [
+          {
+            "id": "architecture",
+            "verdict": "not_run",
+            "deterministic": true
+          },
+          {
+            "id": "code-quality",
+            "verdict": "approved",
+            "deterministic": true
+          },
+          {
+            "id": "dependency",
+            "verdict": "not_run",
+            "deterministic": true
+          },
+          {
+            "id": "execution",
+            "verdict": "not_run",
+            "deterministic": true
+          },
+          {
+            "id": "final-delivery",
+            "verdict": "approved",
+            "deterministic": true
+          },
+          {
+            "id": "model-review",
+            "verdict": "not_run",
+            "deterministic": true
+          },
+          {
+            "id": "regression",
+            "verdict": "approved",
+            "deterministic": true
+          },
+          {
+            "id": "requirements",
+            "verdict": "not_run",
+            "deterministic": true
+          },
+          {
+            "id": "security",
+            "verdict": "approved",
+            "deterministic": true
+          }
+        ],
+        "id": "code-quality",
+        "name": "Qualidade do código",
+        "state": "measured",
+        "reason": null,
+        "method": "code-quality/1: contagem dos achados da revisão por regra, por gravidade e por confiança, separando os em aberto dos resolvidos (resolvido = descartado como falso positivo ou risco aceito pela pessoa, a mesma regra do motor). Sem nota, sem média, sem Quality Score.",
+        "sources": [
+          {
+            "kind": "review",
+            "id": "rev-000000000000",
+            "hash": "tree-a5887cb3b602c755"
+          },
+          {
+            "kind": "decisions",
+            "id": "rev-000000000000",
+            "hash": "e3b0c44298fc1c14"
+          }
+        ],
+        "evidence": [],
+        "limitations": [
+          "Os detectores olham padrões nas linhas adicionadas; não seguem o fluxo dos dados nem leem código fora do diff.",
+          "Zero achados é ausência do que as regras procuram, não prova de que o código é bom.",
+          "A contagem vale para a revisão citada nas fontes; o código pode ter mudado depois (veja o frescor)."
+        ]
+      },
+      "risk": {
+        "total": 7,
+        "byKind": [
+          {
+            "key": "criterion_without_evidence",
+            "count": 1
+          },
+          {
+            "key": "judge_not_run",
+            "count": 5
+          },
+          {
+            "key": "tests_not_observed",
+            "count": 1
+          }
+        ],
+        "items": [
+          {
+            "kind": "criterion_without_evidence",
+            "ref": "c-0b6d99d9",
+            "description": "O cliente vê o frete na tela de pagamento"
+          },
+          {
+            "kind": "judge_not_run",
+            "ref": "architecture",
+            "description": "Arquitetura: Nenhum projeto .NET nem frontend reconhecido: a análise de arquitetura não se aplica a este projeto."
+          },
+          {
+            "kind": "judge_not_run",
+            "ref": "dependency",
+            "description": "Dependências entre componentes: O mapa de dependências entre módulos e repositórios ainda não existe (Q5)."
+          },
+          {
+            "kind": "judge_not_run",
+            "ref": "execution",
+            "description": "Verificações do projeto: Build, testes e lint do projeto não foram pedidos: eles rodam código do projeto e só com a sua autorização."
+          },
+          {
+            "kind": "judge_not_run",
+            "ref": "model-review",
+            "description": "Revisão por modelo de IA: Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff e o código ao redor, sem segredos, ao provedor co..."
+          },
+          {
+            "kind": "judge_not_run",
+            "ref": "requirements",
+            "description": "Requisitos: A revisão não recebeu critérios de aceite: escreva-os para este juiz entrar."
+          },
+          {
+            "kind": "tests_not_observed",
+            "ref": "test-quality",
+            "description": "Nenhuma execução de testes foi observada (tests_not_observed)."
+          }
+        ],
+        "id": "residual-risk",
+        "name": "Risco residual",
+        "state": "measured",
+        "reason": null,
+        "method": "residual-risk/1: lista com uma entrada para cada (1) achado bloqueante em aberto, (2) achado que pede conferência em aberto, (3) critério sem evidência, (4) juiz da revisão que não rodou, (5) arquivo em escopo extra, (6) revisão que não vale para a pasta de agora, (7) testes não observados ou que falharam e (8) indicador não mensurável. Ordem: tipo na sequência acima, depois referência. Sem pontuação.",
+        "sources": [
+          {
+            "kind": "review",
+            "id": "rev-000000000000",
+            "hash": "tree-a5887cb3b602c755"
+          }
+        ],
+        "evidence": [],
+        "limitations": [
+          "A lista cobre só o que o Spock sabe medir: o que ele não olha (comportamento em produção, fluxo dos dados, desempenho) não aparece e não está em risco zero.",
+          "Uma lista vazia não é aprovação: veja também os indicadores não mensuráveis e a confiança da avaliação."
+        ]
+      },
+      "confidence": {
+        "level": "high",
+        "measurable": 4,
+        "ofIndicators": 4,
+        "factors": [
+          {
+            "name": "measurable-indicators",
+            "effect": "base",
+            "detail": "4 de 4 indicadores mensuráveis: nível inicial 'high'."
+          },
+          {
+            "name": "review-freshness",
+            "effect": "none",
+            "detail": "A pasta de trabalho é a que a revisão leu."
+          },
+          {
+            "name": "criteria-origin",
+            "effect": "none",
+            "detail": "Os critérios foram informados ou conferidos por uma pessoa."
+          }
+        ],
+        "id": "evaluation-confidence",
+        "name": "Confiança da avaliação",
+        "state": "measured",
+        "reason": null,
+        "method": "evaluation-confidence/1: nível inicial pelo número de indicadores mensuráveis entre cobertura, aderência ao plano, qualidade dos testes e qualidade do código (4 = alta, 3 = média, 2 ou menos = baixa). Depois, em ordem: revisão desatualizada (stale) força 'baixa'; frescor desconhecido baixa um nível; critérios inferidos do texto do item (e a cobertura foi calculada com eles) baixam um nível. Nunca sobe além do nível inicial.",
+        "sources": [
+          {
+            "kind": "indicators",
+            "id": "delivery-eval/1",
+            "hash": "ed4dadce273eeac6"
+          }
+        ],
+        "evidence": [],
+        "limitations": [
+          "É uma estimativa derivada de regras, sem precisão estatística: não foi calibrada contra tarefas reais.",
+          "Confiança alta quer dizer insumos suficientes, não que a entrega esteja correta."
+        ]
+      },
+      "similarity": {
+        "id": "semantic-similarity",
+        "name": "Similaridade semântica",
+        "state": "not_implemented",
+        "reason": "O produto não tem índice vetorial: a decisão registrada foi não construir o vetor (PB-8), porque o ganho medido não se separou do acaso. Sem vetor, não há similaridade entre o critério e a alteração; usar texto parecido como se fosse similaridade seria inventar o número.",
+        "method": "semantic-similarity/1: não implementado.",
+        "sources": [],
+        "evidence": [],
+        "limitations": [
+          "Reabre se o produto passar a ter um índice vetorial e uma medição que o justifique."
+        ]
+      }
+    },
+    "gates": {
+      "outcome": "needs_input",
+      "blocksAutomaticCompletion": false,
+      "results": [
+        {
+          "id": "DG-001",
+          "name": "Contexto mínimo: há critérios de aceite",
+          "indicator": "requirements-coverage",
+          "status": "passed",
+          "mode": "warning",
+          "mandatory": false,
+          "source": "engine",
+          "observed": "2 critério(s) identificado(s), origem informed",
+          "limit": "ao menos 1 critério",
+          "why": "DG-001 (requirements-coverage): 2 critério(s) identificado(s), origem informed; limite: ao menos 1 critério. Dentro do limite."
+        },
+        {
+          "id": "DG-002",
+          "name": "A revisão vale para o código de agora",
+          "indicator": "evaluation-confidence",
+          "status": "passed",
+          "mode": "blocking",
+          "mandatory": true,
+          "source": "engine",
+          "observed": "a pasta de trabalho é a que a revisão leu",
+          "limit": "revisão fresca",
+          "why": "DG-002 (evaluation-confidence): a pasta de trabalho é a que a revisão leu; limite: revisão fresca. Dentro do limite."
+        },
+        {
+          "id": "DG-003",
+          "name": "Nenhum achado crítico ou bloqueante em aberto",
+          "indicator": "code-quality",
+          "status": "passed",
+          "mode": "blocking",
+          "mandatory": true,
+          "source": "engine",
+          "observed": "0 achado(s) bloqueante(s) e 0 crítico(s) em aberto",
+          "limit": "nenhum em aberto",
+          "why": "DG-003 (code-quality): 0 achado(s) bloqueante(s) e 0 crítico(s) em aberto; limite: nenhum em aberto. Dentro do limite."
+        },
+        {
+          "id": "DG-004",
+          "name": "Testes observados e passando",
+          "indicator": "test-quality",
+          "status": "needs_input",
+          "mode": "blocking",
+          "mandatory": true,
+          "source": "engine",
+          "observed": "tests_not_observed: nenhuma execução de testes foi observada",
+          "limit": "execução observada e aprovada",
+          "why": "DG-004 (test-quality): tests_not_observed: nenhuma execução de testes foi observada; limite: execução observada e aprovada. Não deu para medir: falta o insumo, e a falta nunca vale como aprovação. Uma pessoa precisa fornecê-lo."
+        },
+        {
+          "id": "DG-005",
+          "name": "Critérios com evidência",
+          "indicator": "requirements-coverage",
+          "status": "needs_input",
+          "mode": "warning",
+          "mandatory": false,
+          "source": "engine",
+          "observed": "cobertura 50% (1 de 2 critérios)",
+          "limit": "cobertura de ao menos 100%",
+          "why": "DG-005 (requirements-coverage): cobertura 50% (1 de 2 critérios); limite: cobertura de ao menos 100%. Fora do limite: uma pessoa precisa conferir."
+        },
+        {
+          "id": "DG-006",
+          "name": "Alteração dentro do escopo do plano",
+          "indicator": "plan-adherence",
+          "status": "passed",
+          "mode": "informative",
+          "mandatory": false,
+          "source": "engine",
+          "observed": "0 arquivo(s) fora de qualquer passo do plano",
+          "limit": "no máximo 0 arquivo(s) fora do plano",
+          "why": "DG-006 (plan-adherence): 0 arquivo(s) fora de qualquer passo do plano; limite: no máximo 0 arquivo(s) fora do plano. Dentro do limite."
+        }
+      ],
+      "policyIssues": [],
+      "policySource": "engine"
+    },
+    "opinions": [],
+    "limitations": [
+      "Estimativa derivada de regras escritas (cada indicador diz o método): não tem precisão estatística e não foi calibrada contra tarefas reais.",
+      "Não há nota única: os indicadores são separados, e o que o Spock não consegue medir aparece como não mensurável, nunca como zero.",
+      "Os gates bloqueiam a conclusão automática da tarefa pelo Spock; impedir o merge ou o PR no provedor Git é outra entrega (EP-5 e EP-12), não esta.",
+      "Nenhum juiz de modelo participa: só regras determinísticas e a execução real contam como independentes (docs/engineering-pipeline/judge-evaluation-strategy.md)."
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Conformance;
 
 namespace Mariliz.Application.Mcp;
@@ -20,15 +21,14 @@ internal static class DeliveryEntryKinds
     public const string Limitation = "limitation";
 }
 
+// Os valores moram em Quality.Delivery, que a avaliação final também lê; aqui só os nomes que o MCP já usava.
 internal static class DeliveryFreshnessStates
 {
-    public const string Fresh = "fresh";
-    public const string Stale = "stale";
-    public const string Unknown = "unknown";
-    public const string NotApplicable = "not_applicable";
+    public const string Fresh = DeliveryFreshnessValues.Fresh;
+    public const string Stale = DeliveryFreshnessValues.Stale;
+    public const string Unknown = DeliveryFreshnessValues.Unknown;
+    public const string NotApplicable = DeliveryFreshnessValues.NotApplicable;
 }
-
-internal sealed record DeliveryFreshness(string State, string? ReviewedTree, string? CurrentTree, string Message);
 
 internal static class DeliverySelections
 {

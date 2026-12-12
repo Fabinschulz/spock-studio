@@ -656,3 +656,23 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
   para não perder sigla; "Se", "Em" e "Na" no início da pergunta passam pelo mesmo critério e vão para o `OR` do FTS.
 - **O desempate por cobertura casa pedaço de palavra** (`termo in texto`, em `retrieval._matched`): `se` conta como
   presente em "service". Efeito de no máximo `0,0002` na nota.
+
+## 11. Ciclo de engenharia tarefa→PR (EP-*)
+
+### EP-6 — Avaliação final da entrega (indicadores e gates)
+
+> Feito em 2026-12-12 no motor, **sem tela**. Detalhe, métodos e limites em
+> [engineering-quality-gates.md](engineering-pipeline/engineering-quality-gates.md) e
+> [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| Sete indicadores separados (cobertura de requisitos, aderência ao plano, qualidade dos testes, qualidade do código, risco residual, confiança da avaliação, similaridade semântica), sem modelo e sem nota única, com método versionado, fontes e limites | **Feito.** Reprodutível (mesmos insumos, mesmo resultado, qualquer ordem). Testado com git e revisão reais e com insumos sintéticos. Estimativa derivada de regras, sem precisão estatística | `runtime/Mariliz.Application/Quality/Delivery/` |
+| Gates DG-001 a DG-006 com política em `deliveryGates:` do `spock.yaml` e piso que não cede (DG-002, DG-003, DG-004) | **Feito.** Todo resultado traz o porquê. `blocked` impede só a **conclusão automática** da tarefa | mesma pasta |
+| `quality.delivery.evaluate` e o campo opcional `evaluation` de `spock_delivery_check` | **Feito**, aditivo (fixture golden, schema do cliente, contrato antigo válido) | `contracts/`, `desktop/ui/src/shared/schema/quality-delivery.ts` |
+| Similaridade semântica | **`not_implemented` de propósito**: o produto não tem vetor (decisão da PB-8) | seção 9 |
+| Bloquear PR e merge no provedor pelo resultado | **Não é desta entrega**: EP-5 e EP-12 | |
+| Tela para a avaliação | Não existe | |
+| Calibrar contra tarefas reais | **Nunca feito.** Não se sabe quanto a cobertura "por regra" subestima nem quanto o risco residual deixa passar. Pede entregas reais com resultado conhecido | |
+| Plano de verdade (a partir do brief ou do fluxo de trabalho) | Hoje o plano só vem no pedido, com caminhos por passo; passo sem caminho não é conferível | `plan-adherence/1` |
+| Juiz por modelo, independente do agente (**DD-EP-5, do dono**) | **Não decidido.** Existe só o ponto de extensão `IDeliveryJudge`, sem implementação. O stub `ModelJudgeCheck` já havia sido removido pela INT-18 e não foi recriado | [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md) |

@@ -202,6 +202,7 @@ public static class ProtocolMethods
     public const string QualityDeliveryDecide = "quality.delivery.decide";
     public const string QualityItemList = "quality.item.list";
     public const string QualityItemCriteria = "quality.item.criteria";
+    public const string QualityDeliveryEvaluate = "quality.delivery.evaluate";
     public const string QualityAssessmentCreate = "quality.assessment.create";
     public const string QualityAssessmentCheck = "quality.assessment.check";
     public const string QualityAssessmentList = "quality.assessment.list";
@@ -322,6 +323,8 @@ public static class ProtocolMethods
         BootStart, BootProject, BootResume,
         // Lê o diff do git e roda a análise de arquitetura do projeto inteiro.
         QualityReviewStart,
+        // Lê o diff do git (pasta de trabalho, ramo ou commit) para conferir o frescor da revisão.
+        QualityDeliveryEvaluate,
         // Resolvem nomes (no máximo 15 s) e abrem conexões à aplicação em teste (no máximo 45 s).
         QualityAssessmentCreate, QualityAssessmentCheck,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
@@ -403,6 +406,9 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];
 
     public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
+
+    // Só lê: o diff pelo git e a revisão gravada. Nenhum destes roda revisão, modelo, build nem testes.
+    public static readonly IReadOnlyList<string> QualityDelivery = [QualityDeliveryEvaluate];
 
     // Só a interface chama: a avaliação recebe credenciais de teste e define para onde o Spock pode navegar, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum crie ou amplie um ambiente.
