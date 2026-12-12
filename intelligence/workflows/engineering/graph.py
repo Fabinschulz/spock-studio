@@ -17,7 +17,7 @@ from agents.model_client import ModelClient
 from agents.runner import Model
 from contracts.messages import ContractError, ResumeRequest, StartRequest, parse_resume, parse_start
 from infrastructure.events import Emitter
-from memory.execution import ExecutionError, drop, saver
+from memory.execution import ExecutionError, drop, saver, usable
 from workflows.engineering.ack import build_ack, failed_ack, lost, rejected
 from workflows.engineering.budget import budgeted
 from workflows.engineering.checkpoint import checkpoint_ok
@@ -86,7 +86,16 @@ def run_start(payload: dict, clock: Callable[[], float] | None = None,
     if request.requires_approval and not request.execution_root:
         yield failed_ack(initial, "CHECKPOINT_UNAVAILABLE", "Sem memória de execução para pausar.")
         return
-    yield from _drive(segment, request.execution_root, request.project_id, request.run_id, initial)
+    yield from _drive(segment, _root_for_start(request), request.project_id, request.run_id, initial)
+
+
+def _root_for_start(request: StartRequest) -> str:
+    """O SQLite só existe para a pausa. Sem pausa possível, uma memória que não abre (pasta de dados redirecionada, por
+    exemplo) não pode derrubar o pedido: ele segue na memória do processo. Com pausa possível, continua falhando."""
+    root = request.execution_root
+    if root and not request.requires_approval and not usable(root, request.project_id, request.run_id):
+        return ""
+    return root
 
 
 def run_resume(payload: dict, clock: Callable[[], float] | None = None) -> Iterator[dict]:
