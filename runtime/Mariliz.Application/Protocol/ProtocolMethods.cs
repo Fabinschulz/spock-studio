@@ -64,6 +64,7 @@ public static class ProtocolMethods
     public const string ManagementWorkItems = "management.workitems";
     public const string ManagementTaskDelivery = "management.taskdelivery";
     public const string ManagementRiskHistory = "management.riskhistory";
+    public const string ManagementPullRequestDetail = "management.pullrequest.detail";
     public const string ManagementReport = "management.report";
     public const string ManagementEvidence = "management.evidence";
     public const string ManagementAsk = "management.ask";
@@ -287,6 +288,9 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Management = [ManagementPortfolio, ManagementMetrics, ManagementForecast, ManagementRisks, ManagementRiskHistory, ManagementMilestones, ManagementWorkItems, ManagementTaskDelivery, ManagementReport, ManagementEvidence, ManagementAsk, ManagementInvestigate, ManagementPortfolioEvidence, ManagementPortfolioAsk];
 
+    // Lê o pull request no provedor, ao vivo e só leitura: fica fora de Management porque quem responde é o hub de integrações, não o ManagementService.
+    public static readonly IReadOnlyList<string> PullRequest = [ManagementPullRequestDetail];
+
     // O laço da sessão despacha estes pedidos sem esperar por eles: enquanto um roda, o motor segue respondendo e consegue cancelar, aprovar ou encerrar.
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -332,7 +336,9 @@ public static class ProtocolMethods
         // Rodam o git no projeto (leitura), e o preparo ainda consulta o servidor, clona (até 20 min) e cria a worktree.
         RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup,
         // Consulta a API do GitHub (até três páginas).
-        RepositoryCatalog
+        RepositoryCatalog,
+        // Sete leituras na API do GitHub, em sequência.
+        ManagementPullRequestDetail
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];

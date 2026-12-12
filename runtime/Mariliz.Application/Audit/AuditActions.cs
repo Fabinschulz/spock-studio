@@ -8,6 +8,7 @@ public static class AuditActions
     public const string IntegrationScopeChanged = "integration.scope_changed";
     public const string IntegrationUnlinked = "integration.unlinked";
     public const string IntegrationSynced = "integration.synced";
+    public const string IntegrationPullRequestRead = "integration.pullrequest_read";
     public const string IntegrationSyncListenerFailed = "integration.sync_listener_failed";
     public const string IntegrationSyncBookkeepingFailed = "integration.sync_bookkeeping_failed";
 

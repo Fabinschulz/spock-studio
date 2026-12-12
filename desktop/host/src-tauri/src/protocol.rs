@@ -67,6 +67,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "management.milestones",
     "management.workitems",
     "management.taskdelivery",
+    "management.pullrequest.detail",
     "management.evidence",
     "management.ask",
     "management.investigate",
