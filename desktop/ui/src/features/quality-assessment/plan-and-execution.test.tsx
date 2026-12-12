@@ -705,9 +705,29 @@ describe('Qualidade · Navegador ao vivo', () => {
     await user.click(expand);
 
     expect(within(live).getByRole('button', { name: 'Recolher' })).toHaveAttribute('aria-pressed', 'true');
-    // O jsdom não tem tela cheia: o botão fica desabilitado e diz por quê, em vez de falhar quando clicado.
-    expect(within(live).getByRole('button', { name: 'Tela cheia' })).toBeDisabled();
     await expectNoA11yViolations(document.body);
+  });
+
+  it('a tela cheia cobre a janela do app quando o sistema recusa a API, e o Esc sai', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: running, frames: [frameAt(1)] });
+    renderPage(client);
+
+    const live = await startRun(user);
+    // O WebView2 do app recusa a API de tela cheia (visto no app real); o jsdom nem a oferece. O botão não pode ficar morto.
+    await user.click(await within(live).findByRole('button', { name: 'Tela cheia' }));
+
+    await within(live).findByRole('button', { name: 'Sair da tela cheia' });
+    expect(live.className).toMatch(/stageWindowFill/);
+    await expectNoA11yViolations(document.body);
+
+    await user.keyboard('{Escape}');
+    expect(within(live).getByRole('button', { name: 'Tela cheia' })).toBeVisible();
+    expect(live.className).not.toMatch(/stageWindowFill/);
+
+    await user.click(within(live).getByRole('button', { name: 'Tela cheia' }));
+    await user.click(await within(live).findByRole('button', { name: 'Sair da tela cheia' }));
+    expect(live.className).not.toMatch(/stageWindowFill/);
   });
 
   it('o tamanho da janela só vai ao pedido quando a pessoa escolhe um diferente do padrão', async () => {

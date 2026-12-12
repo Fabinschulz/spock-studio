@@ -121,7 +121,9 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Delivery.DeliveryEvaluationService? qualityDelivery = null,
         Mariliz.Application.TaskEnvironments.TaskEnvironmentService? taskEnvironments = null,
         Mariliz.Application.Repositories.RepositoryServices? repositories = null,
-        Mariliz.Application.Planning.PlanningService? planning = null)
+        Mariliz.Application.Planning.PlanningService? planning = null,
+        Mariliz.Application.Pipeline.PipelineService? pipeline = null,
+        Mariliz.Application.Preflight.PreflightService? preflight = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -155,6 +157,8 @@ public sealed class EngineSession
             taskEnvironments is null ? null : new TaskEnvironmentRequestHandler(taskEnvironments),
             repositories is null ? null : new RepositoryRequestHandler(repositories),
             planning is null ? null : new PlanningRequestHandler(planning),
+            pipeline is null ? null : new PipelineRequestHandler(pipeline),
+            preflight is null ? null : new PreflightRequestHandler(preflight),
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),

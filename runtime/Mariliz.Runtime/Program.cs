@@ -212,6 +212,11 @@ var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(en
     new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), integrations.Audit,
     scans: knowledgeRefreshStore);
 var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
+// A pré-checagem lê o estado de IDE, Harness, modelo e agentes que os outros serviços já leem; só leitura.
+var preflightAiTools = new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner);
+var preflight = new Mariliz.Application.Preflight.PreflightService(engine.Workspace, integrations.Projects, integrations.Connections, integrations.Connectors,
+    models.Connection, new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect, projectId => contextEngine.VersionOf(projectId)).Read,
+    harnessStatus.Inspect, preflightAiTools.ListAsync, engine.Clock);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -236,11 +241,18 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
     taskEnvironments: taskEnvironments,
     repositories: repositories,
+    preflight: preflight,
     planning: new Mariliz.Application.Planning.PlanningService(engine.Workspace,
         new Mariliz.Application.Planning.ProjectPlanningSignals(engine.Workspace, engine.Files, engine.Runner,
             new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),
             new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot)),
         new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), engine.Clock),
+    pipeline: new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot), engine.Clock,
+        new Mariliz.Application.Pipeline.PipelineEvidenceReader(contextDeliveries, reviewStore,
+            new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
+                reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
+            taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot)),
+        new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot)),
     ide: ideConnection,
     ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, integrations.Audit,
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),

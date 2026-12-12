@@ -293,6 +293,15 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Ciclo de engenharia tarefa → PR (EP-*; roadmap em `docs/engineering-pipeline/`)
 
+- **EP-7 (estado da tarefa e contrato dos 16 passos), feito no motor, PR aberto, sem tela (2026-12-12):** métodos `pipeline.task.*` (create, get, list, advance, register, skip, reopen).
+  A tarefa tem `taskId` estável, é idempotente por (projeto, chave) e recusa branch, worktree ou PR já
+  ligados a outra (`TASK_*_DUPLICATE`). Os 16 passos são dado versionado (dono, entrada, saída, critério, aplicabilidade por tipo e
+  risco, sempre com motivo na dispensa); a guarda só deixa um passo ir a `done` com a saída registrada (tipo e hash), as entradas
+  dos passos obrigatórios e o critério atendido, e diz o que falta. Artefatos **observados** (contexto, revisão, avaliação da
+  entrega, ambiente, plano) × **declarados** (o resto). Persistência atômica com trava entre processos, histórico preservado.
+  **Falta:** carimbar `taskId` como `traceId` na auditoria e no Execution Trace; autenticar o `actor`; conferir o PR no provedor;
+  expor ao agente via MCP (decisão à parte); tela (EP-2/EP-8); rodar um agente de verdade pelo ciclo. Detalhe e limites em
+  [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#estado-da-tarefa-e-contrato-dos-16-passos).
 - **EP-4 (contexto por tarefa no pedido ao agente), feito no código, a conferir (2026-12-12):** o pedido ao agente leva o foco (chave do
   ticket), a evidência do índice, quem usa os arquivos e os testes (`context.taskContext`, sem modelo) e manda chamar `spock_boot` e
   `spock_impact` antes de editar; o registro de entregas ganhou `runId`, `taskKey`, `role` e o motivo de cada item que ficou de fora
@@ -702,3 +711,17 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
 | Calibrar contra tarefas reais | **Nunca feito.** Não se sabe quanto a cobertura "por regra" subestima nem quanto o risco residual deixa passar. Pede entregas reais com resultado conhecido | |
 | Plano de verdade (a partir do brief ou do fluxo de trabalho) | Hoje o plano só vem no pedido, com caminhos por passo; passo sem caminho não é conferível | `plan-adherence/1` |
 | Juiz por modelo, independente do agente (**DD-EP-5, do dono**) | **Não decidido.** Existe só o ponto de extensão `IDeliveryJudge`, sem implementação. O stub `ModelJudgeCheck` já havia sido removido pela INT-18 e não foi recriado | [judge-evaluation-strategy.md](engineering-pipeline/judge-evaluation-strategy.md) |
+
+### EP-8 — Pré-checagem de integrações e permissões
+
+> Feito em 2026-12-12 no motor e na tela. Detalhe, matriz por propósito e limites em
+> [preflight-integrations.md](engineering-pipeline/preflight-integrations.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| `integration.preflight` (propósitos `read_tasks`, `implement`, `deliver_pr`, `qa`): só confere o que o propósito exige, por **leitura**, e devolve `ok`, `missing`, `not_verified` ou `not_applicable` com motivo e conserto | **Feito.** Tempo por sonda (8 s) e total (25 s), parcial em vez de travar; sem segredo nem URL assinada no resultado; erro do provedor vira motivo estruturado. Na varredura `ProtocolSweepTests` | `runtime/Mariliz.Application/Preflight/` |
+| Cartão "Antes de começar" na Execução | **Feito.** Só `missing` essencial segura a entrega, com "Continuar mesmo assim"; `not_verified` só avisa; falha da conferência não prende | `desktop/ui/src/features/preflight/` |
+| Criar branch, dar push e abrir PR | **Não dá para provar sem escrever.** Conclui por `permissions.push`, escopos do token e repositório arquivado; token de granularidade fina e proteção de branch ficam `not_verified`. Aprovar PR é sempre `not_verified` | |
+| Login do agente (`gh`, `git`) | Não é lido; o agente abre branch e PR com o login dele, que pode ser outro | |
+| Contra Jira e GitHub reais | **Nunca feito.** Provado só com servidores falsos | |
+| Ver o cartão no app real | Não visto | |

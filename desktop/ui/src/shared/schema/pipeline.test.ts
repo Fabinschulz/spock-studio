@@ -1,0 +1,63 @@
+import createFixture from '@contracts/fixtures/golden/pipeline-task-create.json';
+import listFixture from '@contracts/fixtures/golden/pipeline-task-list.json';
+import progressFixture from '@contracts/fixtures/golden/pipeline-task-progress.json';
+import { describe, expect, it } from 'vitest';
+import { pipelineListResultSchema, pipelineOutcomeResultSchema, pipelineTaskResultSchema } from './pipeline';
+
+// As fixtures são o que o motor respondeu de verdade (arquivos reais), geradas por PipelineContractTests.
+describe('contrato da tarefa do ciclo (fixtures do motor)', () => {
+  it('a tarefa criada carrega os 16 passos do contrato, com o dono, a entrada e a saída de cada um', () => {
+    const { task, created, readiness } = pipelineOutcomeResultSchema.parse(createFixture);
+
+    expect(created).toBe(true);
+    expect(task.steps).toHaveLength(16);
+    expect(task.steps.map((step) => step.order)).toEqual(Array.from({ length: 16 }, (_, index) => index + 1));
+    expect(readiness).toHaveLength(16);
+    expect(task).toMatchObject({
+      status: 'open',
+      currentStep: 'intake',
+      classification: { kind: 'bugfix', risk: 'low', basis: 'declared' }
+    });
+    for (const step of task.steps) {
+      expect(step.output.length).toBeGreaterThan(0);
+      expect(step.criterion.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('o passo dispensado pela política sempre traz o motivo, nunca em silêncio', () => {
+    const { task } = pipelineOutcomeResultSchema.parse(createFixture);
+    const dismissed = task.steps.filter((step) => step.applicability === 'dismissed');
+
+    expect(dismissed.length).toBeGreaterThan(0);
+    for (const step of dismissed) {
+      expect(step).toMatchObject({ state: 'skipped', stateBasis: 'policy' });
+      expect(step.stateReason).toBeTruthy();
+    }
+  });
+
+  it('depois de registrar a saída e concluir, o artefato tem tipo e hash e o passo seguinte diz o que falta', () => {
+    const { task, readiness } = pipelineTaskResultSchema.parse(progressFixture);
+
+    expect(task.steps[0]).toMatchObject({ id: 'intake', state: 'done' });
+    expect(task.currentStep).toBe('context');
+    expect(task.artifacts[0]).toMatchObject({ kind: 'ticket_snapshot', basis: 'declared', superseded: false });
+    expect(task.artifacts[0]?.hash).toMatch(/^[0-9a-f]{16,64}$/);
+    const context = readiness.find((item) => item.stepId === 'context');
+    expect(context).toMatchObject({ canStart: true, canComplete: false });
+    expect(context?.missing[0]).toMatchObject({ kind: 'output', ref: 'context_package' });
+    expect(task.history.some((item) => item.kind === 'step' && item.to === 'done')).toBe(true);
+  });
+
+  it('a lista resume o andamento de cada tarefa', () => {
+    const { tasks } = pipelineListResultSchema.parse(listFixture);
+
+    expect(tasks.map((item) => item.key)).toEqual(['ABC-2', 'ABC-1']);
+    expect(tasks[0]).toMatchObject({
+      status: 'open',
+      requiredDone: 0,
+      requiredTotal: 9,
+      branch: null,
+      pullRequest: null
+    });
+  });
+});

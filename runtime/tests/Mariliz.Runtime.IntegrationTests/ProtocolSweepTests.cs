@@ -108,14 +108,31 @@ public sealed partial class ProtocolSweepTests : IAsyncLifetime
     [GeneratedRegex(@"(^|\n)\s+at \w|--- End of|System\.\w+\.|Mariliz\.\w+\.|\.cs:line \d+")]
     private static partial Regex StackTrace();
 
-    private EngineClient StartAuthorized(string data, string project, out Task<string> projectId)
+    // O Python sobe sob demanda, na primeira rota que o usa; o prazo por pedido mede a resposta da rota, não essa partida. Por isso o motor é
+    // aquecido antes da varredura, com prazo próprio e largo, e o tempo da partida vai para o relatório: um Python que não sobe é achado.
+    private static readonly TimeSpan WarmUp = TimeSpan.FromSeconds(120);
+
+    private EngineClient StartAuthorized(string data, string project, List<string> warmups, List<string> findings, out Task<string> projectId)
     {
         var engine = EngineClient.Start(data);
         _engines.Add(engine);
         projectId = Task.Run(async () =>
         {
             await engine.HelloAsync();
-            return await engine.AuthorizeAsync(project);
+            var id = await engine.AuthorizeAsync(project);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                var response = await engine.CallAsync("context.review", new JsonObject { ["projectId"] = id, ["goal"] = "Listar os pedidos do projeto" }, WarmUp);
+                var code = response["error"]?["code"]?.GetValue<string>();
+                if (code is not null) lock (findings) findings.Add($"aquecimento do Python (context.review): erro {code}");
+            }
+            catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+            {
+                lock (findings) findings.Add($"aquecimento do Python (context.review): sem resposta em {WarmUp.TotalSeconds:0} s ({ex.GetType().Name}); motor vivo: {!engine.HasExited}");
+            }
+            lock (warmups) warmups.Add($"{watch.Elapsed.TotalSeconds:0.0}s");
+            return id;
         });
         return engine;
     }
@@ -142,13 +159,14 @@ public sealed partial class ProtocolSweepTests : IAsyncLifetime
     {
         var data = NewFolder("spock-varredura-dados-");
         var project = NewProject();
-        var engine = StartAuthorized(data, project, out var authorized);
+        var findings = new List<string>();
+        var warmups = new List<string>();
+        var engine = StartAuthorized(data, project, warmups, findings, out var authorized);
         var projectId = await authorized;
         var hello = await engine.HelloAsync();
         var methods = hello["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()).Order(StringComparer.Ordinal).ToList();
         var swept = methods.Where(method => Excluded.All(rule => !method.StartsWith(rule.Prefix, StringComparison.Ordinal))).ToList();
 
-        var findings = new List<string>();
         var calls = 0;
         var slow = new List<string>();
         foreach (var method in swept)
@@ -164,9 +182,11 @@ public sealed partial class ProtocolSweepTests : IAsyncLifetime
                 }
                 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
                 {
-                    findings.Add($"{method} [{variant}]: sem resposta ({ex.GetType().Name}); motor vivo: {!engine.HasExited}");
+                    // A mensagem do prazo traz o stderr e o fim do stdout do motor: é o que mostra se o Python travou ou só demorou.
+                    var detail = ex.Message.ReplaceLineEndings(" ");
+                    findings.Add($"{method} [{variant}]: sem resposta ({ex.GetType().Name}); motor vivo: {!engine.HasExited}; {detail[..Math.Min(600, detail.Length)]}");
                     // Um motor que travou ou morreu não responde ao resto: sobe outro para continuar a varredura.
-                    engine = StartAuthorized(data, project, out authorized);
+                    engine = StartAuthorized(data, project, warmups, findings, out authorized);
                     projectId = await authorized;
                     continue;
                 }
@@ -188,7 +208,8 @@ public sealed partial class ProtocolSweepTests : IAsyncLifetime
 
         var report = new StringBuilder()
             .AppendLine($"Varredura: {swept.Count} de {methods.Count} métodos, {calls} pedidos hostis; excluídos: {string.Join(", ", Excluded.Select(rule => $"{rule.Prefix} ({rule.Reason})"))}.")
-            .AppendLine($"Pedidos acima de 5 s: {(slow.Count == 0 ? "nenhum" : string.Join("; ", slow.Take(10)))}.")
+            .AppendLine($"Partida do Python (aquecimento, prazo de {WarmUp.TotalSeconds:0} s): {string.Join(", ", warmups)}.")
+            .AppendLine($"Pedidos acima de 5 s:{(slow.Count == 0 ? "nenhum" : string.Join("; ", slow.Take(10)))}.")
             .AppendLine($"Achados: {findings.Count}");
         foreach (var finding in findings.Distinct().Take(80)) report.AppendLine("  - " + finding);
         Console.WriteLine(report);
