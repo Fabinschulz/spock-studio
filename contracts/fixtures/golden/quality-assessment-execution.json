@@ -58,5 +58,6 @@
       "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
       "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
     ]
-  }
+  },
+  "paused": false
 }

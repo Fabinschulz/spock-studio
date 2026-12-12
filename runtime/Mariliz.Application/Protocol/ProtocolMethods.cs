@@ -216,6 +216,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentRun = "quality.assessment.run";
     public const string QualityAssessmentExecution = "quality.assessment.execution";
     public const string QualityAssessmentFrame = "quality.assessment.frame";
+    public const string QualityAssessmentPause = "quality.assessment.pause";
     public const string QualityAssessmentReport = "quality.assessment.report";
     public const string QualityAssessmentHistory = "quality.assessment.history";
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
@@ -410,7 +411,7 @@ public static class ProtocolMethods
     [
         QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
-        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause,
         QualityAssessmentReport, QualityAssessmentHistory,
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
         QualityAssessmentRegression

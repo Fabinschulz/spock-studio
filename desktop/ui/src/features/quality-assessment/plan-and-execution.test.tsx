@@ -38,6 +38,10 @@ interface Fake {
   execution?: unknown;
   /** O quadro que o motor tem na memória; sem isso, nenhum. */
   frame?: unknown;
+  /** Os quadros que o motor guarda, do mais antigo ao mais novo; o pedido com `afterSeq` devolve o próximo. Tem precedência sobre `frame`. */
+  frames?: { seq: number; [key: string]: unknown }[];
+  /** A pessoa pausou a execução em curso. */
+  paused?: boolean;
   credentials?: boolean;
 }
 
@@ -110,10 +114,12 @@ function clientFor({
   regressionFails,
   execution,
   frame = null,
+  frames,
+  paused = false,
   credentials = false
 }: Fake = {}) {
   const calls: Call[] = [];
-  const state = { stored, ran: false, version: 0 };
+  const state = { stored, ran: false, version: 0, paused };
   const client: EngineClient = {
     async request(method, params, schema) {
       calls.push({ method, params });
@@ -149,9 +155,20 @@ function clientFor({
           state.ran = true;
           return schema.parse({ runId: 'run-1' });
         case 'quality.assessment.execution':
-          return schema.parse({ execution: execution ?? (state.ran ? executionFixture.execution : null) });
-        case 'quality.assessment.frame':
-          return schema.parse({ frame });
+          return schema.parse({
+            execution: execution ?? (state.ran ? executionFixture.execution : null),
+            paused: state.paused
+          });
+        case 'quality.assessment.pause':
+          state.paused = params.paused === true;
+          return schema.parse({ paused: state.paused });
+        case 'quality.assessment.frame': {
+          // Como o motor: o próximo quadro depois de `afterSeq`, ou o mais novo quando não há `afterSeq`.
+          const held = frames ?? (frame ? [frame as { seq: number }] : []);
+          const after = typeof params.afterSeq === 'number' ? params.afterSeq : null;
+          const next = after === null ? held.at(-1) : held.find((item) => item.seq > after);
+          return schema.parse({ frame: next ?? null });
+        }
         case 'run.snapshot':
           return schema.parse({
             runId: 'run-1',
@@ -385,7 +402,7 @@ describe('Qualidade · Plano de testes', () => {
     const result = await screen.findByRole('region', { name: 'Resultado' });
     expect(within(result).getByText('Terminou')).toBeVisible();
     expect(within(result).getByText('1 passou')).toBeVisible();
-    const scenario = screen.getByRole('region', { name: 'Abrir o painel' });
+    const scenario = screen.getByRole('group', { name: 'Abrir o painel' });
     expect(within(scenario).getByText('Passou')).toBeVisible();
     expect(calls.find((call) => call.method === 'quality.assessment.run')?.params).toEqual({
       projectId: project.projectId,
@@ -590,6 +607,128 @@ describe('Qualidade · Plano de testes', () => {
   });
 });
 
+describe('Qualidade · Navegador ao vivo', () => {
+  const running = { ...executionFixture.execution, state: 'running', finishedAt: null };
+  const frameAt = (seq: number) => ({ ...frameFixture.frame, seq, stepIndex: seq - 1 });
+
+  async function startRun(user: ReturnType<typeof userEvent.setup>) {
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+    return screen.findByRole('region', { name: 'Navegador ao vivo' });
+  }
+
+  it('mostra o endereço da página na barra e o tamanho da janela quando a imagem carrega', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: running, frames: [frameAt(1)] });
+    renderPage(client);
+
+    const live = await startRun(user);
+
+    expect(await within(live).findByText('http://localhost:3000/entrar')).toBeVisible();
+    expect(within(live).getByRole('toolbar', { name: /Controles do navegador/ })).toBeVisible();
+  });
+
+  it('guarda os quadros que chegam, volta a um anterior e volta ao vivo', async () => {
+    const user = userEvent.setup();
+    const frames = [frameAt(1)];
+    const { client } = clientFor({ stored: planFixture.plan, execution: running, frames });
+    renderPage(client);
+
+    const live = await startRun(user);
+    await within(live).findByText('1 de 1');
+    frames.push(frameAt(2), frameAt(3));
+    await waitFor(() => expect(within(live).getByText('3 de 3')).toBeVisible(), { timeout: 4000 });
+
+    await user.click(within(live).getByRole('button', { name: 'Quadro anterior' }));
+    expect(within(live).getByText('2 de 3')).toBeVisible();
+    expect(within(live).getByRole('img', { name: /depois do passo 2 do cenário home/ })).toBeVisible();
+    expect(within(live).getByText(/quadro anterior$/)).toBeVisible();
+
+    await user.click(within(live).getByRole('button', { name: 'Voltar ao vivo' }));
+    expect(within(live).getByText('3 de 3')).toBeVisible();
+    expect(within(live).getByRole('img', { name: /depois do passo 3 do cenário home/ })).toBeVisible();
+    expect(within(live).getByRole('button', { name: 'Próximo quadro' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('as setas na barra voltam e avançam os quadros', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      execution: running,
+      frames: [frameAt(1), frameAt(2)]
+    });
+    renderPage(client);
+
+    const live = await startRun(user);
+    await waitFor(() => expect(within(live).getByText('2 de 2')).toBeVisible(), { timeout: 4000 });
+    within(live).getByRole('button', { name: 'Quadro anterior' }).focus();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(within(live).getByText('1 de 2')).toBeVisible();
+    await user.keyboard('{End}');
+    expect(within(live).getByText('2 de 2')).toBeVisible();
+  });
+
+  it('pausa e retoma a execução, e diz que está pausada', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan, execution: running, frames: [frameAt(1)] });
+    renderPage(client);
+
+    const live = await startRun(user);
+    await user.click(await within(live).findByRole('button', { name: 'Pausar' }));
+
+    expect(calls.filter((call) => call.method === 'quality.assessment.pause').at(-1)?.params).toMatchObject({
+      assessmentId: ID,
+      paused: true
+    });
+    expect(await within(live).findByText('Pausada')).toBeVisible();
+    expect(await screen.findByText(/A execução está pausada/)).toBeVisible();
+
+    await user.click(within(live).getByRole('button', { name: 'Retomar' }));
+    await waitFor(() => expect(within(live).getByText('Ao vivo')).toBeVisible());
+    expect(calls.filter((call) => call.method === 'quality.assessment.pause').at(-1)?.params).toMatchObject({
+      paused: false
+    });
+  });
+
+  it('expande o navegador sem esconder os controles', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: running, frames: [frameAt(1)] });
+    renderPage(client);
+
+    const live = await startRun(user);
+    const expand = await within(live).findByRole('button', { name: 'Expandir' });
+    expect(expand).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(expand);
+
+    expect(within(live).getByRole('button', { name: 'Recolher' })).toHaveAttribute('aria-pressed', 'true');
+    // O jsdom não tem tela cheia: o botão fica desabilitado e diz por quê, em vez de falhar quando clicado.
+    expect(within(live).getByRole('button', { name: 'Tela cheia' })).toBeDisabled();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('o tamanho da janela só vai ao pedido quando a pessoa escolhe um diferente do padrão', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('combobox', { name: /Tamanho da janela do navegador/ }));
+    await user.click(await screen.findByRole('option', { name: /Celular/ }));
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    await screen.findByRole('region', { name: 'Resultado' });
+    expect(calls.find((call) => call.method === 'quality.assessment.run')?.params).toMatchObject({
+      viewport: 'mobile'
+    });
+  });
+});
+
 describe('Qualidade · Execução', () => {
   it('sem execução, manda aprovar um plano', async () => {
     const user = userEvent.setup();
@@ -608,7 +747,7 @@ describe('Qualidade · Execução', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Execução' }));
 
-    const scenario = await screen.findByRole('region', { name: 'Pagina ruim' });
+    const scenario = await screen.findByRole('group', { name: 'Pagina ruim' });
     const result = within(scenario).getByRole('region', { name: 'Acessibilidade do passo 2' });
     const button = within(result).getByRole('row', { name: /Botão com nome/ });
     expect(within(button).getByText('Não atende')).toBeVisible();
@@ -620,7 +759,7 @@ describe('Qualidade · Execução', () => {
     expect(within(result).getByText('Link com nome: link sem nome, dentro de navigation')).toBeVisible();
     expect(within(result).getByText('Região principal (main): a página não tem região principal (main)')).toBeVisible();
     // A página que atende mostra as regras e nenhuma violação.
-    const good = within(await screen.findByRole('region', { name: 'Pagina boa' })).getByRole('region', {
+    const good = within(await screen.findByRole('group', { name: 'Pagina boa' })).getByRole('region', {
       name: 'Acessibilidade do passo 3'
     });
     expect(within(good).queryByText('Não atende')).not.toBeInTheDocument();

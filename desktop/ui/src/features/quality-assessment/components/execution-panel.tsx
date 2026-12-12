@@ -17,8 +17,8 @@ import {
 } from '../domain/labels';
 import { STEP_KIND_LABELS, a11yRuleLabel } from '../domain/plan-draft';
 import { useExecution } from '../hooks/use-assessments';
-import { useLiveFrame } from '../hooks/use-live-frame';
-import { stopRun } from '../service/assessment-api';
+import { useLiveFrames } from '../hooks/use-live-frame';
+import { setRunPaused, stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
 import { ExecutionMetrics } from './execution-metrics';
 import { LiveBrowser } from './live-browser';
@@ -52,9 +52,12 @@ export function ExecutionPanel({
 }: ExecutionPanelProps) {
   const resource = useExecution(client, projectId, assessmentId);
   const stopping = useAction(resource.reload);
+  const pausing = useAction(resource.reload);
   const reload = resource.reload;
-  const running = resource.status === 'ready' && resource.value?.state === 'running';
-  const frame = useLiveFrame(client, projectId, assessmentId, runId, running);
+  const reading = resource.status === 'ready' ? resource.value : null;
+  const running = reading?.execution?.state === 'running';
+  const paused = running && reading?.paused === true;
+  const frames = useLiveFrames(client, projectId, assessmentId, runId, running);
 
   useEffect(() => {
     if (!runId) return;
@@ -84,34 +87,58 @@ export function ExecutionPanel({
   return (
     <div className={styles.stack}>
       <ResourceView resource={resource} loading="Lendo a execução…" fallbackError="Não foi possível ler a execução.">
-        {(execution) =>
-          execution ? (
+        {({ execution }) => {
+          // Pausar só precisa da avaliação; parar pede o id da execução, que uma avaliação reaberta no meio dela não tem.
+          const controls = running ? (
             <>
-              {running && runId ? (
-                <div className={styles.actions}>
-                  <Button
-                    type="button"
-                    variant="outlined"
-                    size="small"
-                    disabled={stopping.busy}
-                    onClick={() =>
-                      void stopping.run(() => stopRun(client, runId), 'Não foi possível parar a execução.')
-                    }
-                  >
-                    Parar a execução
-                  </Button>
-                  {stopping.error ? <InlineNotice tone="danger">{stopping.error}</InlineNotice> : null}
-                </div>
+              <Button
+                type="button"
+                variant="outlined"
+                size="small"
+                disabled={pausing.busy}
+                onClick={() =>
+                  void pausing.run(
+                    () => setRunPaused(client, projectId, assessmentId, !paused),
+                    paused ? 'Não foi possível retomar a execução.' : 'Não foi possível pausar a execução.'
+                  )
+                }
+              >
+                {paused ? 'Retomar' : 'Pausar'}
+              </Button>
+              {runId ? (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="small"
+                  disabled={stopping.busy}
+                  onClick={() => void stopping.run(() => stopRun(client, runId), 'Não foi possível parar a execução.')}
+                >
+                  Parar
+                </Button>
               ) : null}
-              <LiveBrowser frame={frame} requested={liveView} running={running} />
+            </>
+          ) : null;
+          const problem = stopping.error ?? pausing.error;
+          const showsBrowser = frames.length > 0 || (liveView && running);
+          return execution ? (
+            <>
+              <LiveBrowser frames={frames} requested={liveView} running={running} paused={paused} controls={controls} />
+              {!showsBrowser && controls ? <div className={styles.actions}>{controls}</div> : null}
+              {paused ? (
+                <InlineNotice tone="warning">
+                  A execução está pausada. O passo que estava rodando terminou e o seguinte espera; o tempo parado não
+                  conta nos prazos.
+                </InlineNotice>
+              ) : null}
+              {problem ? <InlineNotice tone="danger">{problem}</InlineNotice> : null}
               <ExecutionView execution={execution} />
             </>
           ) : (
             <p className={styles.muted}>
               Esta avaliação ainda não foi executada. Aprove um plano na aba Plano para começar.
             </p>
-          )
-        }
+          );
+        }}
       </ResourceView>
     </div>
   );
@@ -157,91 +184,100 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
       <ExecutionMetrics execution={execution} />
 
       {execution.scenarios.map((scenario) => (
-        <SectionCard
+        // Cenário que passou fecha: o que pede atenção (falhou, bloqueado, sem conclusão) já vem aberto.
+        <details
           key={scenario.scenarioId}
-          title={scenario.title}
-          aside={<StatusChip tone={scenarioTone(scenario.state)}>{scenarioStateLabel(scenario.state)}</StatusChip>}
+          aria-label={scenario.title}
+          className={styles.scenarioDetails}
+          open={scenario.state !== 'passed' && scenario.state !== 'not_run' ? true : undefined}
         >
-          {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
-          {scenario.steps.length > 0 ? (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Passo</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Detalhe</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scenario.steps.map((step) => (
-                    <tr key={step.index}>
-                      <td>{step.index + 1}</td>
-                      <td>{STEP_KIND_LABELS[step.kind] ?? step.kind}</td>
-                      <td>{stepStateLabel(step.state)}</td>
-                      <td className={styles.mono}>{step.detail ?? step.code ?? ''}</td>
+          <summary className={styles.scenarioSummary}>
+            <span className={styles.scenarioTitle}>{scenario.title}</span>
+            <StatusChip tone={scenarioTone(scenario.state)}>{scenarioStateLabel(scenario.state)}</StatusChip>
+            <span className={styles.muted}>{plural(scenario.steps.length, 'passo', 'passos')}</span>
+          </summary>
+          <div className={styles.scenarioBody}>
+            {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
+            {scenario.steps.length > 0 ? (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Passo</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Detalhe</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-          {scenario.steps
-            .filter((step) => step.accessibility && step.accessibility.length > 0)
-            .map((step) => (
-              <section key={step.index} aria-label={`Acessibilidade do passo ${step.index + 1}`}>
-                <p
-                  className={styles.muted}
-                >{`Acessibilidade, passo ${step.index + 1}: regras decididas pelo Spock sobre o retrato de acessibilidade da página.`}</p>
-                <div className={styles.tableWrap}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th scope="col">Regra</th>
-                        <th scope="col">Resultado</th>
-                        <th scope="col">Verificados</th>
-                        <th scope="col">Violações</th>
+                  </thead>
+                  <tbody>
+                    {scenario.steps.map((step) => (
+                      <tr key={step.index}>
+                        <td>{step.index + 1}</td>
+                        <td>{STEP_KIND_LABELS[step.kind] ?? step.kind}</td>
+                        <td>{stepStateLabel(step.state)}</td>
+                        <td className={styles.mono}>{step.detail ?? step.code ?? ''}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {step.accessibility?.map((rule) => (
-                        <tr key={rule.rule}>
-                          <td>{a11yRuleLabel(rule.rule)}</td>
-                          <td>{a11yStatusLabel(rule.status)}</td>
-                          <td>{rule.checked}</td>
-                          <td>{rule.violations}</td>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            {scenario.steps
+              .filter((step) => step.accessibility && step.accessibility.length > 0)
+              .map((step) => (
+                <section key={step.index} aria-label={`Acessibilidade do passo ${step.index + 1}`}>
+                  <p
+                    className={styles.muted}
+                  >{`Acessibilidade, passo ${step.index + 1}: regras decididas pelo Spock sobre o retrato de acessibilidade da página.`}</p>
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th scope="col">Regra</th>
+                          <th scope="col">Resultado</th>
+                          <th scope="col">Verificados</th>
+                          <th scope="col">Violações</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <ul className={styles.list}>
-                  {step.accessibility?.flatMap((rule) =>
-                    rule.findings.map((finding) => (
-                      <li key={`${rule.rule}:${finding}`} className={styles.muted}>
-                        {`${a11yRuleLabel(rule.rule)}: ${finding}`}
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </section>
-            ))}
-          {scenario.evidence.length > 0 ? (
-            <p className={styles.muted}>
-              {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste.`}
-            </p>
-          ) : null}
-          {scenario.notes.length > 0 ? (
-            <ul className={styles.list}>
-              {scenario.notes.map((note) => (
-                <li key={note} className={styles.muted}>
-                  {note}
-                </li>
+                      </thead>
+                      <tbody>
+                        {step.accessibility?.map((rule) => (
+                          <tr key={rule.rule}>
+                            <td>{a11yRuleLabel(rule.rule)}</td>
+                            <td>{a11yStatusLabel(rule.status)}</td>
+                            <td>{rule.checked}</td>
+                            <td>{rule.violations}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <ul className={styles.list}>
+                    {step.accessibility?.flatMap((rule) =>
+                      rule.findings.map((finding) => (
+                        <li key={`${rule.rule}:${finding}`} className={styles.muted}>
+                          {`${a11yRuleLabel(rule.rule)}: ${finding}`}
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </section>
               ))}
-            </ul>
-          ) : null}
-        </SectionCard>
+            {scenario.evidence.length > 0 ? (
+              <p className={styles.muted}>
+                {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste.`}
+              </p>
+            ) : null}
+            {scenario.notes.length > 0 ? (
+              <ul className={styles.list}>
+                {scenario.notes.map((note) => (
+                  <li key={note} className={styles.muted}>
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </details>
       ))}
 
       {execution.limitations.length > 0 ? (
