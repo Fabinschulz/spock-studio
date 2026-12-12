@@ -1,4 +1,5 @@
 import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
+import tracesFixture from '@contracts/fixtures/timeline/traces.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -6,7 +7,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SelectedProject } from '@/features/project-selection';
 import { EngineError, type EngineClient } from '@/shared/api';
-import { projectTimelineSchema, type ProjectTimeline } from '@/shared/schema';
+import {
+  executionTracesSchema,
+  projectTimelineSchema,
+  type ExecutionTraces,
+  type ProjectTimeline
+} from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { TimelinePage } from './timeline-page';
@@ -14,10 +20,11 @@ import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const project: SelectedProject = { projectId: 'p-000000000001', displayName: 'Loja', displayPath: '~\\Loja' };
 const full = projectTimelineSchema.parse(timelineFixture);
+const traces = executionTracesSchema.parse(tracesFixture);
 
 type Responder = (params: Record<string, unknown>) => ProjectTimeline | Error;
 
-function clientWith(responder: Responder) {
+function clientWith(responder: Responder, sessions: ExecutionTraces | Error = traces) {
   const request = vi.fn(
     async (_method: string, params: Record<string, unknown>, schema: { parse(value: unknown): unknown }) => {
       const answer = responder(params);
@@ -25,7 +32,16 @@ function clientWith(responder: Responder) {
       return schema.parse(answer);
     }
   );
-  return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
+  const traceRequest = vi.fn(
+    async (_method: string, _params: Record<string, unknown>, schema: { parse(value: unknown): unknown }) => {
+      if (sessions instanceof Error) throw sessions;
+      return schema.parse(sessions);
+    }
+  );
+  // `request` conta só a leitura da linha do tempo; as sessões da IDE têm o contador delas.
+  const dispatch = (method: string, params: Record<string, unknown>, schema: { parse(value: unknown): unknown }) =>
+    method === 'timeline.traces' ? traceRequest(method, params, schema) : request(method, params, schema);
+  return { client: { request: dispatch, onEvent: vi.fn() } as unknown as EngineClient, request, traceRequest };
 }
 
 const renderPage = (client: EngineClient, selected: SelectedProject | null = project) =>
@@ -220,6 +236,104 @@ describe('Linha do tempo', () => {
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
 
+    expect(await screen.findByRole('list', { name: 'Acontecimentos do projeto' })).toBeInTheDocument();
+  });
+
+  it('pede as sessões da IDE do projeto aberto, só para ler', async () => {
+    const { client, traceRequest } = clientWith(() => full);
+    renderPage(client);
+
+    await screen.findByRole('list', { name: 'Sessões da IDE' });
+
+    expect(traceRequest).toHaveBeenCalledTimes(1);
+    expect(traceRequest).toHaveBeenCalledWith('timeline.traces', { projectId: project.projectId }, expect.anything());
+  });
+
+  it('mostra cada sessão da fixture do motor com o estado dito em palavra, o plano e as lacunas', async () => {
+    renderPage(clientWith(() => full).client);
+
+    const list = await screen.findByRole('list', { name: 'Sessões da IDE' });
+    const sessions = Array.from(list.children) as HTMLElement[];
+    const [delivered, open] = sessions;
+
+    expect(sessions).toHaveLength(traces.traces.length);
+    expect(delivered).toHaveTextContent('Entregue');
+    expect(delivered).toHaveTextContent('claude-code');
+    expect(delivered).toHaveTextContent('Tarefa: Correção, risco médio.');
+    expect(delivered).toHaveTextContent(
+      'Plano do pedido: 3 de 4 passos vistos (contexto, revisão, entrega). Não vistos: testes (o Spock não vê).'
+    );
+    expect(delivered).toHaveTextContent('O que faltou ou ficou incerto');
+    expect(delivered).toHaveTextContent('Outra sessão da IDE estava ativa neste projeto ao mesmo tempo');
+    expect(open).toHaveTextContent('Aberta');
+  });
+
+  it('sem pedido de tarefa a sessão não inventa plano, e sem lacuna diz que não viu nenhuma', async () => {
+    const clean: ExecutionTraces = {
+      ...traces,
+      traces: traces.traces.map((trace) => ({ ...trace, gaps: [] }))
+    };
+    renderPage(clientWith(() => full, clean).client);
+
+    const list = await screen.findByRole('list', { name: 'Sessões da IDE' });
+    const [first, open] = Array.from(list.children) as HTMLElement[];
+
+    expect(open).toHaveTextContent('Esta sessão não pediu uma tarefa ao Spock, então não há plano para comparar.');
+    expect(open).not.toHaveTextContent('Plano do pedido');
+    expect(open).toHaveTextContent('Nenhuma lacuna vista nesta sessão.');
+    expect(open).not.toHaveTextContent('candidato');
+    expect(first).toHaveTextContent(
+      'Houve uma correção revisada: a causa raiz pode valer um problema conhecido. Esta sessão propôs 1 candidato de conhecimento.'
+    );
+  });
+
+  it('os passos de uma sessão aparecem em ordem, ditos em palavras, e dizem como foram ligados', async () => {
+    renderPage(clientWith(() => full).client);
+    const list = await screen.findByRole('list', { name: 'Sessões da IDE' });
+
+    await userEvent.click(within(list).getByText('Ver os passos (10)'));
+
+    const steps = Array.from((await screen.findAllByRole('list', { name: 'Passos da sessão' }))[0]!.children);
+    expect(steps).toHaveLength(traces.traces[0]!.steps.length);
+    expect(steps[1]).toHaveTextContent('Pedido de tarefa');
+    expect(steps[1]).toHaveTextContent('310 ms');
+    expect(steps[1]).toHaveTextContent('ligado à sessão');
+    expect(steps[2]).toHaveTextContent('ligado só pelo horário');
+    expect(steps[2]).toHaveTextContent('1490 tokens');
+    expect(steps[5]).toHaveTextContent('Revisão reprovada');
+    expect(steps[6]).toHaveTextContent('Correção pedida');
+    expect(steps[7]).toHaveTextContent('Revisão aprovada');
+    expect(steps[9]).toHaveTextContent('Entrega aprovada');
+  });
+
+  it('diz o que o Spock não vê, em palavras', async () => {
+    renderPage(clientWith(() => full).client);
+    await screen.findByRole('list', { name: 'Sessões da IDE' });
+
+    await userEvent.click(screen.getByText('O que o Spock não vê nestas sessões'));
+
+    expect(await screen.findByText(/Os testes não são vistos/)).toBeInTheDocument();
+    expect(screen.getByText(/conta entregas de contexto à IDE, não tarefas/)).toBeInTheDocument();
+  });
+
+  it('sem sessão gravada diz isso, e uma fonte indisponível avisa que o resultado pode estar incompleto', async () => {
+    const none: ExecutionTraces = {
+      ...traces,
+      traces: [],
+      sources: traces.sources.map((source) =>
+        source.kind === 'boot' ? { ...source, available: false, count: 0 } : source
+      )
+    };
+    renderPage(clientWith(() => full, none).client);
+
+    expect(await screen.findByText('Nenhuma sessão de IDE deixou registro neste projeto.')).toBeInTheDocument();
+    expect(screen.getByText(/Não foi possível ler: Registros do Boot\./)).toHaveTextContent('pode estar incompleto');
+  });
+
+  it('se as sessões falham, o motivo aparece e a linha do tempo segue inteira', async () => {
+    renderPage(clientWith(() => full, new EngineError('TRACE_UNAVAILABLE', 'A leitura das sessões falhou.')).client);
+
+    expect(await screen.findByText('A leitura das sessões falhou.')).toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Acontecimentos do projeto' })).toBeInTheDocument();
   });
 

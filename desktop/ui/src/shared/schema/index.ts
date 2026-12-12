@@ -29,5 +29,6 @@ export * from './security';
 export * from './task-environment';
 export * from './repository-workspace';
 export * from './timeline';
+export * from './trace';
 export * from './usage';
 export * from './workflow';

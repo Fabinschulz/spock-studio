@@ -17,6 +17,7 @@ import { Button, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
 import { ConformanceRow } from './components/conformance-row';
+import { LessonsMetric } from './components/lessons-metric';
 import { HarnessFollowRow } from './components/harness-follow-row';
 import { DeliveryPanel } from './components/delivery-panel';
 import { DimensionCards } from './components/dimension-cards';
@@ -82,6 +83,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
     { keepPrevious: true }
   );
   const options = useAsyncResource(useCallback(() => api.gates(project.projectId), [api, project.projectId]));
+  const lessons = useAsyncResource(useCallback(() => api.lessons(project.projectId), [api, project.projectId]));
   const [run, setRun] = useState<Run>({ status: 'idle' });
   const [view, setView] = useState<ReviewView | null>(null);
   const [brief, setBrief] = useState<CorrectionBrief | null>(null);
@@ -263,6 +265,15 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           }}
         />
       ) : null}
+
+      <PageSection
+        title="Lições dos agentes"
+        description="Conhecimento que agentes propuseram ao Spock e o que a pessoa fez com ele. Só conta o que ficou gravado."
+      >
+        <ResourceView resource={lessons} loading="Lendo as lições…" fallbackError="Não foi possível ler as lições.">
+          {(value) => <LessonsMetric lessons={value} />}
+        </ResourceView>
+      </PageSection>
 
       <PageSection title="Revisões anteriores" description="O histórico fica só neste computador.">
         <ResourceView resource={history} loading="Lendo o histórico…" fallbackError="Não foi possível ler o histórico.">

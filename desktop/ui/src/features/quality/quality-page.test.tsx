@@ -1,5 +1,6 @@
 import listFixture from '@contracts/fixtures/golden/quality-list.json';
 import reviewFixture from '@contracts/fixtures/golden/quality-review.json';
+import tracesFixture from '@contracts/fixtures/timeline/traces.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -41,6 +42,7 @@ function fakeEngine(options: Options = {}) {
         'quality.review.detail': reviewFixture,
         'quality.review.list': listFixture,
         'quality.gates.list': { gates: [gate], modelAvailable: options.modelAvailable ?? true },
+        'timeline.traces': tracesFixture,
         ...options.replies
       };
       return schema.parse(reply[method]);
@@ -839,5 +841,55 @@ describe('Revisão de código', () => {
 
     expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'quality.review.detail')).toBe(true);
+  });
+
+  describe('lições dos agentes', () => {
+    it('mostra as propostas, as aprovadas e as reaparecidas do projeto, lidas da fixture do motor', async () => {
+      const engine = fakeEngine();
+      renderPage(engine.client);
+
+      const metrics = await screen.findByRole('list', { name: 'Lições dos agentes' });
+
+      const item = (label: string) => within(metrics).getByText(label).closest('li')!;
+      expect(item('Propostas')).toHaveTextContent('1');
+      expect(item('Propostas')).toHaveTextContent('0 recusadas pela pessoa');
+      expect(item('Esperando a pessoa')).toHaveTextContent('no máximo 20 de uma vez');
+      expect(item('Aprovadas')).toHaveTextContent('1');
+      expect(item('Reaparecidas')).toHaveTextContent('1');
+      expect(item('Reaparecidas')).toHaveTextContent('voltaram como evidência em outra sessão');
+      expect(screen.getByText(/Reaparecida conta entregas de contexto à IDE/)).toBeInTheDocument();
+      expect(engine.calls.find((call) => call.method === 'timeline.traces')?.params).toEqual({
+        projectId: loja.projectId,
+        limit: 1
+      });
+    });
+
+    it('reaparecidas sem dado diz "Sem dado" e a razão, nunca zero', async () => {
+      const engine = fakeEngine({
+        replies: {
+          'timeline.traces': { ...tracesFixture, lessons: { ...tracesFixture.lessons, reappearedApproved: null } }
+        }
+      });
+      renderPage(engine.client);
+
+      const metrics = await screen.findByRole('list', { name: 'Lições dos agentes' });
+      const reappeared = within(metrics).getByText('Reaparecidas').closest('li')!;
+
+      expect(reappeared).toHaveTextContent('Sem dado');
+      expect(reappeared).toHaveTextContent('as entregas de contexto não puderam ser lidas');
+      expect(reappeared).not.toHaveTextContent(/^Reaparecidas0/);
+      expect(within(reappeared).queryByText('0')).toBeNull();
+    });
+
+    it('sem o registro de conhecimento diz que não há dado, em vez de mostrar números zerados', async () => {
+      renderPage(fakeEngine({ replies: { 'timeline.traces': { ...tracesFixture, lessons: null } } }).client);
+
+      expect(
+        await screen.findByText(
+          'O registro de conhecimento não pôde ser lido, então não há como contar as lições deste projeto.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Lições dos agentes' })).toBeNull();
+    });
   });
 });
