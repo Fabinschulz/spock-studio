@@ -17,7 +17,9 @@ public sealed class IntegrationHub
         ICliCredentialReader? cliCredentials = null,
         OAuthLogin? oauthLogin = null,
         OAuthTokenProvider? oauthTokens = null,
-        TimeSpan? oauthTimeout = null)
+        TimeSpan? oauthTimeout = null,
+        IAttachmentStorage? attachments = null,
+        AttachmentLimits? attachmentLimits = null)
     {
         var activity = new SyncActivity();
         Audit = audit;
@@ -33,7 +35,11 @@ public sealed class IntegrationHub
         Reach = new ConnectionReachService(store, connectors, workspace);
         ExternalKnowledge = new ExternalKnowledge(store, data, connectors, workspace);
         Sync = new SyncService(Projects, Connections, connectors, data, activity, clock, audit, emit);
+        Tickets = new WorkItemTicketService(Projects, Connections, connectors, data, activity, clock, audit, attachments, attachmentLimits);
     }
+
+    /// <summary>O ticket inteiro de um item e o download dos anexos permitidos.</summary>
+    public WorkItemTicketService Tickets { get; }
 
     public ConnectorRegistry Connectors { get; }
     public ConnectionService Connections { get; }

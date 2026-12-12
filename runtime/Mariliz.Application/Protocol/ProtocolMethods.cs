@@ -56,6 +56,7 @@ public static class ProtocolMethods
     public const string IntegrationUnlink = "integration.unlink";
     public const string IntegrationSync = "integration.sync";
     public const string IntegrationHistory = "integration.history";
+    public const string IntegrationWorkItemPrepare = "integration.workitem.prepare";
     public const string ManagementPortfolio = "management.portfolio";
     public const string ManagementMetrics = "management.metrics";
     public const string ManagementForecast = "management.forecast";
@@ -281,7 +282,8 @@ public static class ProtocolMethods
     [
         IntegrationCatalog, ConnectionList, ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionDisconnect, ConnectionRemove, ConnectionReach,
         ConnectionOAuthBegin, ConnectionOAuthCancel,
-        IntegrationList, IntegrationLink, IntegrationConfigure, IntegrationUnlink, IntegrationSync, IntegrationHistory
+        IntegrationList, IntegrationLink, IntegrationConfigure, IntegrationUnlink, IntegrationSync, IntegrationHistory,
+        IntegrationWorkItemPrepare
     ];
 
     public static readonly IReadOnlyList<string> Management = [ManagementPortfolio, ManagementMetrics, ManagementForecast, ManagementRisks, ManagementRiskHistory, ManagementMilestones, ManagementWorkItems, ManagementTaskDelivery, ManagementReport, ManagementEvidence, ManagementAsk, ManagementInvestigate, ManagementPortfolioEvidence, ManagementPortfolioAsk];
@@ -295,6 +297,8 @@ public static class ProtocolMethods
         ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionReach, IntegrationLink,
         // Descoberta e registro no servidor de autorização; desconectar e remover revogam a autorização no provedor.
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
+        // Lê o ticket no provedor e baixa os anexos permitidos (até 20 arquivos de 10 MB).
+        IntegrationWorkItemPrepare,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         AiToolList, ContextReview, ContextPromptBrief,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.

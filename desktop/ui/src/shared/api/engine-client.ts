@@ -68,6 +68,7 @@ export const ENGINE_METHODS = [
   'integration.unlink',
   'integration.sync',
   'integration.history',
+  'integration.workitem.prepare',
   'management.portfolio',
   'management.metrics',
   'management.forecast',
