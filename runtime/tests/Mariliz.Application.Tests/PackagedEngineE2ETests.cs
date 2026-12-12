@@ -5,7 +5,7 @@ using Mariliz.Application.Tests.Support;
 
 namespace Mariliz.Application.Tests;
 
-// O mais perto do app instalado que dÃ¡ para chegar sem a janela. SÃ³ roda na CI do instalador, com MARILIZ_PACKAGED_ENGINE e MARILIZ_PACKAGED_RESOURCES apontando para o instalador aberto por scripts/smoke-installer.py.
+// O mais perto do app instalado que dá para chegar sem a janela. Só roda na CI do instalador, com MARILIZ_PACKAGED_ENGINE e MARILIZ_PACKAGED_RESOURCES apontando para o instalador aberto por scripts/smoke-installer.py.
 public class PackagedEngineE2ETests
 {
     private const int FirstRunSeconds = 240;
@@ -32,12 +32,12 @@ public class PackagedEngineE2ETests
                 CreateNoWindow = true,
                 StandardOutputEncoding = Encoding.UTF8
             };
-            // O que o host faz em engine/process.rs: aponta o motor para o interpretador e a inteligÃªncia empacotados.
+            // O que o host faz em engine/process.rs: aponta o motor para o interpretador e a inteligência empacotados.
             psi.Environment["MARILIZ_AI"] = Path.Combine(resources, "intelligence", "server.py");
             psi.Environment["MARILIZ_PYTHON"] = python;
             psi.Environment["MARILIZ_DATA_DIR"] = dataDir;
-            _process = Process.Start(psi) ?? throw new InvalidOperationException("O motor nÃ£o iniciou.");
-            // O stderr do motor e do Python vira diagnÃ³stico do teste: sem ele, um prazo estourado na CI nÃ£o diz nada.
+            _process = Process.Start(psi) ?? throw new InvalidOperationException("O motor não iniciou.");
+            // O stderr do motor e do Python vira diagnóstico do teste: sem ele, um prazo estourado na CI não diz nada.
             _process.ErrorDataReceived += (_, e) =>
             {
                 if (e.Data is null) return;
@@ -71,7 +71,7 @@ public class PackagedEngineE2ETests
             }
         }
 
-        // SÃ³ o tipo e o estado, nunca o conteÃºdo: o resumo vai para a mensagem de falha do teste.
+        // Só o tipo e o estado, nunca o conteúdo: o resumo vai para a mensagem de falha do teste.
         private static string Describe(JsonObject item)
         {
             var kind = item["kind"]?.GetValue<string>();
@@ -84,7 +84,7 @@ public class PackagedEngineE2ETests
             };
         }
 
-        // abort corta a espera quando a mensagem esperada nÃ£o vem mais: uma execuÃ§Ã£o que jÃ¡ terminou nÃ£o manda a aprovaÃ§Ã£o, e esperar o prazo inteiro sÃ³ esconde o motivo.
+        // abort corta a espera quando a mensagem esperada não vem mais: uma execução que já terminou não manda a aprovação, e esperar o prazo inteiro só esconde o motivo.
         public JsonObject Wait(Func<JsonObject, bool> predicate, int seconds = 90, Func<JsonObject, bool>? abort = null, string? waitingFor = null, bool probe = true)
         {
             var deadline = DateTime.UtcNow.AddSeconds(seconds);
@@ -106,17 +106,17 @@ public class PackagedEngineE2ETests
         {
             string tail;
             lock (_errors) tail = string.Join(Environment.NewLine, _errors);
-            var timeline = Timeline();
+            var what = waitingFor ?? "a mensagem esperada";
             var head = _process.HasExited
-                ? $"O motor instalado saiu com cÃ³digo {_process.ExitCode}."
+                ? $"O motor instalado saiu com código {_process.ExitCode}."
                 : aborted is not null
-                    ? $"A execuÃ§Ã£o terminou ({Describe(aborted)}) sem mandar {waitingFor ?? "a mensagem esperada"}."
-                    : $"{char.ToUpperInvariant((waitingFor ?? "a mensagem esperada")[0])}{(waitingFor ?? "a mensagem esperada")[1..]} nÃ£o chegou do motor instalado em {seconds} s.";
+                    ? $"A execução terminou ({Describe(aborted)}) sem mandar {what}."
+                    : $"{char.ToUpperInvariant(what[0])}{what[1..]} não chegou do motor instalado em {seconds} s.";
             return head
                 + $"{Environment.NewLine}Decorrido desde que o motor subiu: {_clock.Elapsed.TotalSeconds:F1} s; processos do Python do instalador: {PythonProcesses(PythonPath).Count}."
-                + Environment.NewLine + timeline
+                + Environment.NewLine + Timeline()
                 + (probe ? Environment.NewLine + ProbeEngine() : "")
-                + (tail.Length == 0 ? "" : Environment.NewLine + "Ãšltimas linhas do stderr:" + Environment.NewLine + tail);
+                + (tail.Length == 0 ? "" : Environment.NewLine + "Últimas linhas do stderr:" + Environment.NewLine + tail);
         }
 
         public JsonObject Request(string method, JsonObject? parameters = null, int seconds = 90, bool probe = true)
@@ -126,7 +126,7 @@ public class PackagedEngineE2ETests
             _process.StandardInput.WriteLine(line.ToJsonString());
             _process.StandardInput.Flush();
             var response = Wait(m => m["kind"]?.GetValue<string>() == "response" && m["id"]?.GetValue<string>() == id, seconds, waitingFor: $"a resposta de {method}", probe: probe);
-            // Sem isto, um erro do motor aparece como NullReferenceException na linha seguinte e some o cÃ³digo que ele devolveu.
+            // Sem isto, um erro do motor aparece como NullReferenceException na linha seguinte e some o código que ele devolveu.
             if (response["error"] is JsonObject error)
                 throw new InvalidOperationException($"{method} voltou com erro {error["code"]}: {error["message"]}{Environment.NewLine}{Timeline()}");
             return response;
@@ -135,10 +135,10 @@ public class PackagedEngineE2ETests
         private string Timeline()
         {
             lock (_messages)
-                return _timeline.Count == 0 ? "O motor nÃ£o mandou nenhuma mensagem." : "Mensagens recebidas (segundos desde que o motor subiu):" + Environment.NewLine + string.Join(Environment.NewLine, _timeline);
+                return _timeline.Count == 0 ? "O motor não mandou nenhuma mensagem." : "Mensagens recebidas (segundos desde que o motor subiu):" + Environment.NewLine + string.Join(Environment.NewLine, _timeline);
         }
 
-        // Um motor que responde ao runtime.health mas nÃ£o manda a aprovaÃ§Ã£o travou na execuÃ§Ã£o; um que nÃ£o responde travou inteiro.
+        // Um motor que responde ao runtime.health mas não manda a aprovação travou na execução; um que não responde travou inteiro.
         private string ProbeEngine()
         {
             if (_process.HasExited) return "";
@@ -149,7 +149,7 @@ public class PackagedEngineE2ETests
             }
             catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or IOException)
             {
-                return "O motor nÃ£o respondeu ao runtime.health em 5 s.";
+                return "O motor não respondeu ao runtime.health em 5 s.";
             }
         }
 
@@ -167,7 +167,7 @@ public class PackagedEngineE2ETests
         }
     }
 
-    // Pelo caminho do executÃ¡vel, nÃ£o pelo nome: sÃ³ o do instalador conta.
+    // Pelo caminho do executável, não pelo nome: só o do instalador conta.
     private static List<int> PythonProcesses(string pythonPath) =>
         Process.GetProcesses().Where(p =>
         {
@@ -180,8 +180,8 @@ public class PackagedEngineE2ETests
         var engine = Environment.GetEnvironmentVariable(PackagedEngineFactAttribute.EngineVariable);
         var resources = Environment.GetEnvironmentVariable(PackagedFactAttribute.ResourcesVariable);
         if (string.IsNullOrWhiteSpace(engine) || string.IsNullOrWhiteSpace(resources))
-            Assert.Fail($"{PackagedEngineFactAttribute.EngineVariable} e {PackagedFactAttribute.ResourcesVariable} sÃ£o obrigatÃ³rias nesta execuÃ§Ã£o.");
-        Assert.True(File.Exists(engine), "O motor instalado nÃ£o existe: " + engine);
+            Assert.Fail($"{PackagedEngineFactAttribute.EngineVariable} e {PackagedFactAttribute.ResourcesVariable} são obrigatórias nesta execução.");
+        Assert.True(File.Exists(engine), "O motor instalado não existe: " + engine);
         return (engine, resources);
     }
 
@@ -207,7 +207,7 @@ public class PackagedEngineE2ETests
     {
         var (enginePath, resources) = Paths();
         using var project = TempProject.Dotnet();
-        project.Write("docs/cobranca.md", "# CobranÃ§a\n\nO mÃ³dulo de cobranÃ§a recorrente fatura assinaturas todos os meses.\n");
+        project.Write("docs/cobranca.md", "# Cobrança\n\nO módulo de cobrança recorrente fatura assinaturas todos os meses.\n");
         using var engine = new Engine(enginePath, resources, project.DataDir);
         Handshake(engine);
 
@@ -219,14 +219,14 @@ public class PackagedEngineE2ETests
         var runId = engine.Request("workflow.start", new JsonObject
         {
             ["projectId"] = projectId,
-            ["input"] = new JsonObject { ["goal"] = "avaliar o mÃ³dulo de cobranÃ§a recorrente", ["impact"] = true, ["requiresApproval"] = true }
+            ["input"] = new JsonObject { ["goal"] = "avaliar o módulo de cobrança recorrente", ["impact"] = true, ["requiresApproval"] = true }
         })["result"]!["runId"]!.GetValue<string>();
 
-        // A primeira execuÃ§Ã£o sobe o Python instalado e importa o LangGraph a frio; num runner Windows novo isso passa de 90 s.
+        // A primeira execução sobe o Python instalado e importa o LangGraph a frio; num runner Windows novo isso passa de 90 s.
         var approval = engine.Event("approval.required", runId, FirstRunSeconds)["data"]!;
         var action = approval["actions"]!.AsArray().Single()!;
         Assert.Equal("file.write", action["kind"]!.GetValue<string>());
-        // Antes da aprovaÃ§Ã£o, o Python instalado jÃ¡ estÃ¡ rodando o grafo, e o projeto estÃ¡ intacto.
+        // Antes da aprovação, o Python instalado já está rodando o grafo, e o projeto está intacto.
         Assert.NotEmpty(PythonProcesses(engine.PythonPath));
         Assert.False(Directory.Exists(Path.Combine(project.Root, ".spock", "decisions")));
 
@@ -243,12 +243,12 @@ public class PackagedEngineE2ETests
         Assert.Equal("completed_with_limitations", snapshot["state"]!.GetValue<string>());
         Assert.Contains("docs/cobranca.md", snapshot["result"]!["evidence"]!.ToJsonString());
         var record = Directory.GetFiles(Path.Combine(project.Root, ".spock", "decisions"), "*-impacto.md").Single();
-        Assert.Contains("# DecisÃ£o de arquitetura", File.ReadAllText(record));
+        Assert.Contains("# Decisão de arquitetura", File.ReadAllText(record));
 
         // Fim ordenado, como o host o pede: o motor sai e leva o Python junto.
         engine.Process.StandardInput.WriteLine("{\"v\":1,\"kind\":\"request\",\"id\":\"e-shutdown\",\"method\":\"engine.shutdown\"}");
         engine.Process.StandardInput.Flush();
-        Assert.True(engine.Process.WaitForExit(20_000), "O motor nÃ£o encerrou depois de engine.shutdown.");
+        Assert.True(engine.Process.WaitForExit(20_000), "O motor não encerrou depois de engine.shutdown.");
         Assert.True(await GoneAsync(engine.PythonPath, 15), "O Python do instalador continuou vivo depois do motor.");
     }
 
@@ -257,23 +257,23 @@ public class PackagedEngineE2ETests
     {
         var (enginePath, resources) = Paths();
         using var project = TempProject.Dotnet();
-        project.Write("docs/cobranca.md", "# CobranÃ§a\n\nO mÃ³dulo de cobranÃ§a recorrente fatura assinaturas todos os meses.\n");
+        project.Write("docs/cobranca.md", "# Cobrança\n\nO módulo de cobrança recorrente fatura assinaturas todos os meses.\n");
         using var engine = new Engine(enginePath, resources, project.DataDir);
         Handshake(engine);
         var projectId = engine.Request("workspace.authorize", new JsonObject { ["path"] = project.Root })["result"]!["projectId"]!.GetValue<string>();
         var runId = engine.Request("workflow.start", new JsonObject
         {
             ["projectId"] = projectId,
-            ["input"] = new JsonObject { ["goal"] = "avaliar o mÃ³dulo de cobranÃ§a recorrente", ["impact"] = true, ["requiresApproval"] = true }
+            ["input"] = new JsonObject { ["goal"] = "avaliar o módulo de cobrança recorrente", ["impact"] = true, ["requiresApproval"] = true }
         })["result"]!["runId"]!.GetValue<string>();
         engine.Event("approval.required", runId, FirstRunSeconds);
         Assert.NotEmpty(PythonProcesses(engine.PythonPath));
 
-        // O host espera o prazo do desligamento e mata o motor. SÃ³ o motor: o Python nÃ£o recebe sinal nenhum.
+        // O host espera o prazo do desligamento e mata o motor. Só o motor: o Python não recebe sinal nenhum.
         engine.Process.Kill(entireProcessTree: false);
-        // Com prazo: o WaitForExit sem argumento espera o fim dos canais de saÃ­da, que um Python Ã³rfÃ£o manteria abertos para sempre.
-        Assert.True(engine.Process.WaitForExit(10_000), "O motor nÃ£o terminou depois de finalizado.");
+        // Com prazo: o WaitForExit sem argumento espera o fim dos canais de saída, que um Python órfão manteria abertos para sempre.
+        Assert.True(engine.Process.WaitForExit(10_000), "O motor não terminou depois de finalizado.");
 
-        Assert.True(await GoneAsync(engine.PythonPath, 20), "O Python do instalador ficou Ã³rfÃ£o depois que o motor foi finalizado.");
+        Assert.True(await GoneAsync(engine.PythonPath, 20), "O Python do instalador ficou órfão depois que o motor foi finalizado.");
     }
 }
