@@ -82,7 +82,7 @@ internal static class DeliveryGates
         DeliveryGateIds.ScopeWithinPlan => indicators.Plan.State == IndicatorStates.Measured
             ? new(indicators.Plan.ExtraScope.Count <= gate.MaxExtraFiles ? Fact.Met : Fact.Failed, $"{indicators.Plan.ExtraScope.Count} arquivo(s) fora de qualquer passo do plano", $"no máximo {gate.MaxExtraFiles} arquivo(s) fora do plano")
             : new(Fact.Unknown, "sem plano conferível, o escopo não foi medido", $"no máximo {gate.MaxExtraFiles} arquivo(s) fora do plano"),
-        _ => new(Fact.Unknown, "gate sem medição neste motor", "—")
+        _ => new(Fact.Unknown, "gate sem medição neste motor", "sem limite")
     };
 
     private static GateMeasure OpenCritical(DeliveryInputs inputs)
