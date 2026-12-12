@@ -57,6 +57,7 @@ public static class ProtocolMethods
     public const string IntegrationSync = "integration.sync";
     public const string IntegrationHistory = "integration.history";
     public const string IntegrationWorkItemPrepare = "integration.workitem.prepare";
+    public const string IntegrationPreflight = "integration.preflight";
     public const string ManagementPortfolio = "management.portfolio";
     public const string ManagementMetrics = "management.metrics";
     public const string ManagementForecast = "management.forecast";
@@ -307,6 +308,9 @@ public static class ProtocolMethods
     // Lê o pull request no provedor, ao vivo e só leitura: fica fora de Management porque quem responde é o hub de integrações, não o ManagementService.
     public static readonly IReadOnlyList<string> PullRequest = [ManagementPullRequestDetail];
 
+    // Só a interface chama: conferir o que uma execução vai precisar é leitura, mas não entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> Preflight = [IntegrationPreflight];
+
     // O laço da sessão despacha estes pedidos sem esperar por eles: enquanto um roda, o motor segue respondendo e consegue cancelar, aprovar ou encerrar.
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -362,7 +366,9 @@ public static class ProtocolMethods
         // Consultam o índice do projeto (uma busca por item) e o mapa de dependências antes de calcular o plano.
         PlanningAnalyze, PlanningAdjust,
         // Os adaptadores de leitura do registrar leem o git (a avaliação da entrega e o ambiente da tarefa).
-        PipelineTaskRegister
+        PipelineTaskRegister,
+        // Lê o Jira e o GitHub (até dez chamadas, cada uma com teto) e o disco, dentro de um orçamento total.
+        IntegrationPreflight
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];

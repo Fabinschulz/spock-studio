@@ -1,0 +1,202 @@
+{
+  "preflight": {
+    "projectId": "p-000000000000",
+    "purposes": [
+      "implement",
+      "deliver_pr",
+      "qa"
+    ],
+    "checkedAt": "2026-11-10T12:00:00+00:00",
+    "partial": false,
+    "canProceed": false,
+    "summary": {
+      "ok": 8,
+      "missing": 3,
+      "notVerified": 3,
+      "notApplicable": 0
+    },
+    "blocking": [
+      "jira.read_attachments",
+      "model.judge"
+    ],
+    "capabilities": [
+      {
+        "id": "jira.connected",
+        "group": "jira",
+        "label": "Jira conectado",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "jira.read_item",
+        "group": "jira",
+        "label": "Ler a tarefa no Jira",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "jira.read_comments",
+        "group": "jira",
+        "label": "Ler os comentários da tarefa",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "jira.read_attachments",
+        "group": "jira",
+        "label": "Ler e baixar os anexos da tarefa",
+        "status": "missing",
+        "required": true,
+        "reason": {
+          "code": "permission_denied",
+          "message": "A credencial não tem permissão para esta leitura no Jira."
+        },
+        "fix": "Dê ao token os escopos read:jira-work e read:jira-user (ou use a conta que alcança o projeto).",
+        "target": "connections",
+        "note": null
+      },
+      {
+        "id": "git.connected",
+        "group": "git",
+        "label": "GitHub conectado",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "git.repository_access",
+        "group": "git",
+        "label": "Acesso ao repositório do projeto",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "git.push",
+        "group": "git",
+        "label": "Criar branch e enviar commits",
+        "status": "not_verified",
+        "required": true,
+        "reason": {
+          "code": "token_unscoped",
+          "message": "Token de acesso refinado: o GitHub não diz o que ele pode escrever. A sua conta pode escrever no repositório, mas se o token tem as permissões «Contents» e «Pull requests» de escrita só se vê ao usar."
+        },
+        "fix": "Se o agente falhar ao enviar ou abrir o PR, confira as permissões do token em Serviços.",
+        "target": "connections",
+        "note": "O agente cria branch e PR com o login dele (gh ou git), que pode ser outra conta que a da conexão do Spock. A conferência vale para a credencial do Spock."
+      },
+      {
+        "id": "git.open_pull_request",
+        "group": "git",
+        "label": "Abrir pull request",
+        "status": "not_verified",
+        "required": true,
+        "reason": {
+          "code": "token_unscoped",
+          "message": "Token de acesso refinado: o GitHub não diz o que ele pode escrever. A sua conta pode escrever no repositório, mas se o token tem as permissões «Contents» e «Pull requests» de escrita só se vê ao usar."
+        },
+        "fix": "Se o agente falhar ao enviar ou abrir o PR, confira as permissões do token em Serviços.",
+        "target": "connections",
+        "note": "O agente cria branch e PR com o login dele (gh ou git), que pode ser outra conta que a da conexão do Spock. A conferência vale para a credencial do Spock."
+      },
+      {
+        "id": "git.approve_pull_request",
+        "group": "git",
+        "label": "Aprovar pull request",
+        "status": "not_verified",
+        "required": false,
+        "reason": {
+          "code": "cannot_verify_without_writing",
+          "message": "Aprovar um PR só se prova aprovando de verdade, e o Spock não escreve no GitHub para testar. Quem aprova é sempre uma pessoa, na conta dela."
+        },
+        "fix": "Se o agente precisar aprovar, confira nas regras da branch quem pode.",
+        "target": null,
+        "note": null
+      },
+      {
+        "id": "model.workflow",
+        "group": "model",
+        "label": "Modelo para os fluxos de engenharia",
+        "status": "missing",
+        "required": false,
+        "reason": {
+          "code": "no_model",
+          "message": "Não há modelo configurado: o plano e o impacto vêm só das regras do Spock."
+        },
+        "fix": "Configure uma chave de modelo em Conexões › Modelos.",
+        "target": "models",
+        "note": null
+      },
+      {
+        "id": "model.judge",
+        "group": "model",
+        "label": "Modelo para o juiz",
+        "status": "missing",
+        "required": true,
+        "reason": {
+          "code": "no_model",
+          "message": "Não há modelo configurado para o juiz: a segunda opinião não roda e só a verificação do motor decide."
+        },
+        "fix": "Configure uma chave de modelo em Conexões › Modelos.",
+        "target": "models",
+        "note": null
+      },
+      {
+        "id": "agent.mcp",
+        "group": "agent",
+        "label": "Spock registrado no agente (MCP)",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": "Preparado em: Claude Code."
+      },
+      {
+        "id": "agent.cli",
+        "group": "agent",
+        "label": "Agente instalado neste computador",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": "Encontrado: Claude Code 2.1.0. Se o agente já está logado, o Spock não tem como ver sem abri-lo."
+      },
+      {
+        "id": "harness.policy_hook",
+        "group": "harness",
+        "label": "Hook de política (o agente não dá merge)",
+        "status": "ok",
+        "required": true,
+        "reason": null,
+        "fix": null,
+        "target": null,
+        "note": null
+      }
+    ],
+    "limitations": [
+      "Só leitura: nenhuma chamada da pré-checagem escreve em um provedor, e nenhuma credencial, endereço assinado ou texto do provedor aparece neste resultado.",
+      "Criar branch, abrir PR e aprovar PR só se provam escrevendo. O Spock deduz pelas permissões que o GitHub informa da credencial (a permissão da conta no repositório e os escopos do token clássico) e diz «não verificado» quando isso não basta.",
+      "O agente cria branch e PR com o login dele (gh ou git), que pode ser outra conta que a da conexão do Spock. A conferência vale para a credencial do Spock."
+    ]
+  }
+}

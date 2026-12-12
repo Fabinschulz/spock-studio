@@ -36,6 +36,8 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
   const [chosenSeq, setChosenSeq] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // O WebView2 do app recusa a API de tela cheia do navegador; então o palco passa a cobrir a janela do app, o que funciona em qualquer lugar.
+  const [windowFill, setWindowFill] = useState(false);
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
@@ -43,6 +45,15 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
+
+  useEffect(() => {
+    if (!windowFill) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setWindowFill(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [windowFill]);
 
   if (frames.length === 0 && !(requested && running)) return null;
 
@@ -78,9 +89,17 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
   const toggleFullscreen = () => {
     const stage = stageRef.current;
     if (!stage) return;
-    const action = document.fullscreenElement === stage ? document.exitFullscreen() : stage.requestFullscreen();
-    // O sistema pode recusar a tela cheia; a pessoa continua com o navegador expandido.
-    action.catch(() => undefined);
+    if (windowFill) {
+      setWindowFill(false);
+      return;
+    }
+    if (document.fullscreenElement === stage) {
+      document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    // Sem a API, ou recusada pelo sistema: cobre a janela do app. Esc e o mesmo botão saem.
+    const request = canFullscreen() ? stage.requestFullscreen() : Promise.reject(new Error('sem tela cheia'));
+    request.catch(() => setWindowFill(true));
   };
 
   const stateChip =
@@ -100,7 +119,7 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
   return (
     <section
       ref={stageRef}
-      className={`${styles.stage} ${expanded ? styles.stageExpanded : ''} ${fullscreen ? styles.stageFullscreen : ''}`}
+      className={`${styles.stage} ${expanded ? styles.stageExpanded : ''} ${fullscreen || windowFill ? styles.stageFullscreen : ''} ${windowFill ? styles.stageWindowFill : ''}`}
       aria-label="Navegador ao vivo"
     >
       <div
@@ -164,11 +183,10 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
           type="button"
           variant="outlined"
           size="small"
-          disabled={!canFullscreen()}
-          title={canFullscreen() ? undefined : 'Este sistema não oferece tela cheia'}
+          title={windowFill ? 'Esc também sai da tela cheia' : undefined}
           onClick={toggleFullscreen}
         >
-          {fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          {fullscreen || windowFill ? 'Sair da tela cheia' : 'Tela cheia'}
         </Button>
       </div>
 

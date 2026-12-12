@@ -138,6 +138,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "pipeline.task.register",
     "pipeline.task.skip",
     "pipeline.task.reopen",
+    "integration.preflight",
     "ide.connection",
     "ide.diagnostics",
     "ide.configure",

@@ -222,6 +222,14 @@
   }
 }
 
+// Tela cheia sem a API do navegador: o palco cobre a janela do app.
+.stageWindowFill {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  overflow: auto;
+}
+
 .stageBar {
   display: flex;
   flex-wrap: wrap;

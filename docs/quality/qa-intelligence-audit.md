@@ -74,5 +74,8 @@ publicação no Jira, relatório de 15 seções, fórmula de painel e a rodada r
 - Tela: `tsc`, ESLint e Prettier limpos; a suíte inteira do Vitest (283 arquivos, 2.913 testes) passou.
 - Mutação: desligar a suspensão do prazo do cenário derrubou o teste de tempo parado; restaurado.
 - Visual: ambiente temporário com o motor simulado (quadros SVG), em 1280×720 e 390×844; removido depois.
-- **Não medido:** app real com motor real; tela cheia em navegador de verdade; qualquer rodada contra uma aplicação de projeto
-  autorizada (QD-11).
+- **Rodada no app real (2026-12-12, Windows, Edge):** o navegador ao vivo, a pausa, o histórico, o tamanho da janela, a máscara
+  e o andamento das etapas foram vistos funcionando com o motor real (detalhe em AVALIACAO_DO_SISTEMA §8.14). A rodada achou um
+  defeito que os testes não pegavam: a tela cheia não fazia nada no WebView2 do app. Corrigido.
+- **Não medido:** Linux e macOS; aplicação com login e credenciais; cenários que escrevem; dados de teste em banco; qualquer
+  rodada contra uma aplicação de projeto autorizado (QD-11).

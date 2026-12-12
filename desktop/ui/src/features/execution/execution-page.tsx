@@ -1,10 +1,11 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
+import { PreflightCard } from '@/features/preflight';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
-import { isTerminalState } from '@/shared/schema';
+import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -47,6 +48,15 @@ const APPROVAL_ANCHOR = 'aprovacao';
 const RESULT_ANCHOR = 'resultado';
 const HANDOFF_ANCHOR = 'implementacao';
 
+/** Levar a tarefa ao agente é implementar e entregar o PR: a conferência prévia pede o que as duas coisas exigem. */
+const PREFLIGHT_PURPOSES: readonly PreflightPurpose[] = ['implement', 'deliver_pr'];
+const PREFLIGHT_FIX_PATH: Record<PreflightTarget, string> = {
+  connections: pathTo('connections'),
+  agents: pathTo('agentsIde'),
+  models: pathTo('connectionsModels'),
+  harness: pathTo('projectHarness')
+};
+
 /** O motor não guarda o texto do pedido; sem a memória deste computador, o agente é avisado de que falta. */
 const NO_GOAL = '(o texto do pedido não está guardado neste computador: descreva aqui o que a tarefa pede)';
 
@@ -69,6 +79,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const navigate = useNavigate();
   const modelConfigured = useModelConfigured(client, view !== null && isTerminalState(view.snapshot.state));
   const [handoffOpen, setHandoffOpen] = useState(false);
+  // O cartão "Antes de começar" libera a entrega quando nada essencial falta (ou a pessoa escolhe seguir).
+  const [preflightClear, setPreflightClear] = useState(false);
   const [pullRequestOpen, setPullRequestOpen] = useState(false);
   const [handedNow, setHandedNow] = useState<string | null>(null);
   const handedOff = useMemo(() => handedNow === runId || wasRunHandedOff(runId), [handedNow, runId]);
@@ -239,6 +251,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         </ErrorState>
       ) : null}
       {handoffOpen && canHandoff ? (
+        <PreflightCard
+          client={client}
+          projectId={snapshot.projectId}
+          purposes={PREFLIGHT_PURPOSES}
+          taskKey={searchKey(task)}
+          onProceedChange={setPreflightClear}
+          onFix={(target) => leaveAndReturn(PREFLIGHT_FIX_PATH[target])}
+        />
+      ) : null}
+      {handoffOpen && canHandoff && preflightClear ? (
         <RepositoryPreparation
           client={client}
           projectId={snapshot.projectId}
@@ -249,7 +271,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           onReady={reloadEnvironment}
         />
       ) : null}
-      {handoffOpen && canHandoff ? (
+      {handoffOpen && canHandoff && preflightClear ? (
         <AgentHandoffCard
           prompt={buildAgentPrompt({ ...handoffInput, workspacePath })}
           branch={branch}
