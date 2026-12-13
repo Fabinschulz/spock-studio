@@ -281,9 +281,48 @@ public sealed class IdeDiagnosticsTests : IDisposable
         Assert.Contains("no-connection", Codes(diagnostic));
         Assert.DoesNotContain("never-seen", Codes(diagnostic));
         var message = diagnostic.Divergences.Single(item => item.Code == "no-connection").Message;
+        Assert.Equal(IdeConnectionTips.NoConnectionMessage(name), message);
         Assert.Contains(name, message);
         Assert.Contains("servidor MCP", message);
         Assert.Contains("tela Agentes", message);
+    }
+
+    // INT-03: o mesmo critério alimenta o aviso do SessionStart / additional_context (primeira sessão sem MCP).
+    [Theory]
+    [InlineData("claude-code", null, "Claude Code")]
+    [InlineData("cursor", "cursor", "Cursor")]
+    [InlineData("codex", null, "Codex")]
+    public void FirstSessionTip_avisa_quando_so_as_instrucoes_foram_gravadas(string ide, string? hookIde, string name)
+    {
+        var projectId = Authorize();
+        Prepare(ide switch { "cursor" => Catalog.IdeCursorRule, "codex" => Catalog.IdeCodexBootstrap, _ => Catalog.IdeClaudeBootstrap });
+
+        var tip = Service().FirstSessionTip(projectId, hookIde);
+
+        Assert.Equal(IdeConnectionTips.SessionStart(name), tip);
+        Assert.StartsWith("Spock:", tip);
+        Assert.Contains("ferramentas MCP", tip);
+        Assert.DoesNotContain("RealSession", tip, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void FirstSessionTip_fica_nulo_quando_o_servidor_MCP_foi_gravado_ou_ja_houve_chamada()
+    {
+        var projectId = Authorize();
+        Prepare(Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer);
+        Assert.Null(Service().FirstSessionTip(projectId, null));
+
+        _components.Clear();
+        Prepare(Catalog.IdeClaudeBootstrap);
+        Read(projectId, "project_briefing", "claude-code");
+        Assert.Null(Service().FirstSessionTip(projectId, null));
+    }
+
+    [Fact]
+    public void FirstSessionTip_texto_compartilha_a_mensagem_da_tela_Agentes()
+    {
+        Assert.Contains(IdeConnectionTips.NoConnectionMessage("Cursor"), IdeConnectionTips.SessionStart("Cursor"));
+        Assert.EndsWith("\n", IdeConnectionTips.SessionStart("Cursor"));
     }
 
     [Fact]
