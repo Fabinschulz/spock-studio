@@ -159,7 +159,7 @@ function IdeCard({ ide, currentVersion }: { ide: IdeDiagnostic; currentVersion: 
             {ide.capabilities!.map((row) => (
               <li key={`${row.capability}-${row.surface ?? 'all'}`}>
                 <strong>{row.capability}</strong>: {capabilitySupportLabel(row.support)}
-                {row.note ? ` — ${row.note}` : ''}
+                {row.note ? ` - ${row.note}` : ''}
               </li>
             ))}
           </ul>
