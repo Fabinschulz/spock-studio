@@ -1,19 +1,20 @@
 import type { EngineClient } from '@/shared/api';
 import {
   DetailsDrawer,
+  EmptyState,
   InlineNotice,
   MetricGrid,
   MetricItem,
   PageSection,
   ProviderLogo,
   ResourceView,
-  StatusLabel
+  StatusChip
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { count, externalDetail, large } from '../domain/knowledge-text';
 import type { KnowledgeAreaId } from '../domain/knowledge-areas';
@@ -191,7 +192,7 @@ function MapHistory({ value }: { value: KnowledgeMap }) {
   const { history } = value;
   return (
     <KnowledgeBlock title="Histórico e âncoras">
-      <MetricGrid aria-label="Histórico e âncoras do mapa">
+      <MetricGrid aria-label="Histórico e âncoras do mapa" density="compact">
         <MetricItem
           label="Commits lidos"
           value={history.commits}
@@ -221,13 +222,20 @@ function MapHistory({ value }: { value: KnowledgeMap }) {
  * Sincronizar não autoriza alimentar o conhecimento: a decisão é de cada vínculo, na central de integrações.
  */
 function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
+  const navigate = useNavigate();
   return (
     <KnowledgeBlock>
       {sources.length === 0 ? (
-        <p className={styles.meta}>
+        <EmptyState
+          action={
+            <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+              Vincular em Conexões › Serviços
+            </Button>
+          }
+        >
           Nenhuma ferramenta vinculada a este projeto. Itens do GitHub ou do Jira só entram aqui se você vincular a
-          ferramenta em <Link to={pathTo('integrations')}>Conexões › Serviços</Link> e autorizar.
-        </p>
+          ferramenta e autorizar.
+        </EmptyState>
       ) : (
         <>
           <ul className={styles.rows} aria-label="Fontes externas">
@@ -247,9 +255,9 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
                     </span>
                   </span>
                 </span>
-                <StatusLabel tone={source.authorized ? 'success' : 'neutral'}>
+                <StatusChip tone={source.authorized ? 'success' : 'warning'}>
                   {source.authorized ? 'Autorizada como contexto' : 'Não autorizada'}
-                </StatusLabel>
+                </StatusChip>
               </li>
             ))}
           </ul>
@@ -286,23 +294,35 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
 
 /** É texto que você escreveu, então não depende da política de uma integração. */
 function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
+  const navigate = useNavigate();
   return (
     <KnowledgeBlock>
       {memory.documents === 0 ? (
-        <p className={styles.meta}>
-          Nenhuma decisão registrada neste projeto. As decisões que você registrar em{' '}
-          <Link to={pathTo('management')}>Andamento</Link> passam a servir de memória para os agentes.
-        </p>
+        <EmptyState
+          action={
+            <Button type="button" variant="contained" onClick={() => navigate(pathTo('management'))}>
+              Ir ao Andamento
+            </Button>
+          }
+        >
+          Nenhuma decisão registrada neste projeto. As decisões que você registrar no Andamento passam a servir de
+          memória para os agentes.
+        </EmptyState>
       ) : (
-        <p className={styles.meta}>
-          {count(memory.documents, 'decisão', 'decisões')} no índice ·{' '}
-          {[
-            count(memory.indexed, 'indexada', 'indexadas'),
-            count(memory.outdated, 'mudou desde a indexação', 'mudaram desde a indexação'),
-            count(memory.pending, 'ainda não indexada', 'ainda não indexadas')
-          ].join(', ')}
-          .
-        </p>
+        <MetricGrid aria-label="Decisões no índice" density="compact">
+          <MetricItem label="Decisões" value={memory.documents} />
+          <MetricItem label="Indexadas" value={memory.indexed} />
+          <MetricItem
+            label="Desatualizadas"
+            value={memory.outdated}
+            tone={memory.outdated > 0 ? 'warning' : 'neutral'}
+          />
+          <MetricItem
+            label="Pendentes"
+            value={memory.pending}
+            tone={memory.pending > 0 ? 'info' : 'neutral'}
+          />
+        </MetricGrid>
       )}
       <div className={styles.rowActions}>
         <DetailsDrawer
