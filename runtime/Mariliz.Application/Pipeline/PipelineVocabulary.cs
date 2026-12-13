@@ -86,6 +86,9 @@ public static class ArtifactSources
     public const string TicketSnapshot = "ticket_snapshot";
     public const string PullRequest = "pull_request";
 
+    /// <summary>O pull request que o próprio Spock criou ou atualizou no provedor, a pedido da pessoa (EP-12). Não é adaptador de leitura: só o serviço das operações de PR grava com esta origem.</summary>
+    public const string Spock = "spock";
+
     public static readonly IReadOnlyList<string> Adapters = [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest];
 }
 

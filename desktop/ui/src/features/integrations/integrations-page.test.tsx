@@ -982,7 +982,7 @@ describe('Integrações · o que a conexão alcança', () => {
     expect(answerTo(row, PROJECTS)).toHaveTextContent('loja: acme/app');
     expect(answerTo(row, READS)).toHaveTextContent('acme/app: Issues, Pull requests');
     expect(answerTo(row, READS)).toHaveTextContent(
-      'Leitura: o Spock Studio só lê do GitHub. Não cria, altera nem apaga nada lá.'
+      'Altera dados: o Spock Studio pode alterar dados no GitHub, só quando você confirma cada ação na tela.'
     );
     expect(answerTo(row, CONTEXT)).toHaveTextContent(
       'acme/app: Não. Nenhum item entra no índice dos agentes de engenharia, e ao assistente gerencial vão só números, datas e identificadores de itens, nunca os títulos.'

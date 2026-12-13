@@ -1,0 +1,12 @@
+{
+  "result": {
+    "action": "comment",
+    "repository": "acme/app",
+    "number": 7,
+    "url": "https://github.com/acme/app/pull/7",
+    "state": "open",
+    "mergeSha": null,
+    "taskId": null,
+    "cycle": null
+  }
+}

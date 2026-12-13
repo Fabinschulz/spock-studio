@@ -1,0 +1,59 @@
+{
+  "proposal": {
+    "action": "comment",
+    "level": "always",
+    "provider": "github",
+    "repository": "acme/app",
+    "integrationId": "pint-000000000001",
+    "taskId": null,
+    "target": {
+      "number": 7,
+      "url": "https://github.com/acme/app/pull/7",
+      "head": "feat/frete",
+      "base": "main",
+      "title": "Frete com desconto",
+      "state": "open"
+    },
+    "content": {
+      "title": null,
+      "text": "Conferi o cálculo do frete.",
+      "draft": false,
+      "mergeMethod": null
+    },
+    "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "generated": false,
+    "preconditions": [
+      {
+        "id": "permission",
+        "label": "Permissão da conta",
+        "status": "ok",
+        "detail": "A conta octo pode escrever neste repositório."
+      },
+      {
+        "id": "repository_active",
+        "label": "Repositório ativo",
+        "status": "ok",
+        "detail": "O repositório aceita escrita."
+      },
+      {
+        "id": "pr_open",
+        "label": "Pull request aberto",
+        "status": "ok",
+        "detail": "O pull request #7 está aberto."
+      },
+      {
+        "id": "task_branch",
+        "label": "Branch da tarefa",
+        "status": "ok",
+        "detail": "Nenhuma tarefa do ciclo tem esta branch: nada será registrado no ciclo."
+      }
+    ],
+    "canConfirm": true,
+    "confirmationId": "prc-00000000000000000000000000000000",
+    "expiresAt": "2026-11-10T12:05:00+00:00",
+    "effect": "Publica o comentário acima na conversa do pull request #7 em acme/app, com a conta conectada.",
+    "distinction": "Publica um comentário. Não aprova nada e não mescla.",
+    "headSha": null,
+    "mergeSummary": null
+  }
+}

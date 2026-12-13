@@ -19,7 +19,10 @@ public static class AuxiliaryArtifactKinds
     /// <summary>A tarefa foi levada ao agente (EP-15): hash da tarefa, da branch, da worktree e do pacote de contexto; nunca o texto do pedido.</summary>
     public const string AgentHandoff = "agent_handoff";
 
-    public static readonly IReadOnlyList<string> All = [QaHandoff, QaReport, AgentHandoff];
+    /// <summary>O pull request foi mesclado pelo Spock, a pedido da pessoa (EP-12): hash do commit do merge e o número do PR. Não altera nenhum dos 16 passos.</summary>
+    public const string PrMerge = "pr_merge";
+
+    public static readonly IReadOnlyList<string> All = [QaHandoff, QaReport, AgentHandoff, PrMerge];
 }
 
 /// <param name="Registered">Falso quando o passo está dispensado para esta tarefa: nada foi gravado e <paramref name="Reason"/> diz por quê.</param>

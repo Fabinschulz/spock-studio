@@ -46,6 +46,9 @@ public static class ProtocolDeadlines
     // A avaliação da entrega e o ambiente da tarefa leem o git do projeto.
     public static readonly TimeSpan PipelineRegister = TimeSpan.FromMinutes(3);
 
+    // Preparar e confirmar uma operação de PR fazem até uns dez pedidos ao provedor, cada um com teto de 20 s.
+    public static readonly TimeSpan PullRequestWrite = TimeSpan.FromMinutes(3);
+
     // O orçamento da pré-checagem (PreflightBudget.Default.Total) mais a folga de ler o pedido e responder.
     public static readonly TimeSpan PreflightCheck = Mariliz.Application.Preflight.PreflightBudget.Default.Total + InvestigationMargin;
 
@@ -78,6 +81,8 @@ public static class ProtocolDeadlines
             [ProtocolMethods.PipelineDecisionApprove] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionRequestChanges] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionReject] = PipelineRegister,
+            [ProtocolMethods.ManagementPullRequestPrepare] = PullRequestWrite,
+            [ProtocolMethods.ManagementPullRequestConfirm] = PullRequestWrite,
             [ProtocolMethods.LearningLessonEvaluate] = Planning,
             [ProtocolMethods.IntegrationPreflight] = PreflightCheck,
             [ProtocolMethods.QualityHandoffPrepare] = QualityHandoffPrepare

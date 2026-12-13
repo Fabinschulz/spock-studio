@@ -1,0 +1,119 @@
+{
+  "proposal": {
+    "action": "merge",
+    "level": "always",
+    "provider": "github",
+    "repository": "acme/app",
+    "integrationId": "pint-000000000001",
+    "taskId": null,
+    "target": {
+      "number": 7,
+      "url": "https://github.com/acme/app/pull/7",
+      "head": "feat/frete",
+      "base": "main",
+      "title": "Frete com desconto",
+      "state": "open"
+    },
+    "content": {
+      "title": null,
+      "text": null,
+      "draft": false,
+      "mergeMethod": "squash"
+    },
+    "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "generated": false,
+    "preconditions": [
+      {
+        "id": "permission",
+        "label": "Permissão da conta",
+        "status": "ok",
+        "detail": "A conta octo pode escrever neste repositório."
+      },
+      {
+        "id": "repository_active",
+        "label": "Repositório ativo",
+        "status": "ok",
+        "detail": "O repositório aceita escrita."
+      },
+      {
+        "id": "pr_open",
+        "label": "Pull request aberto",
+        "status": "ok",
+        "detail": "O pull request #7 está aberto."
+      },
+      {
+        "id": "pr_not_draft",
+        "label": "Fora de rascunho",
+        "status": "ok",
+        "detail": "O pull request não é rascunho."
+      },
+      {
+        "id": "head_unchanged",
+        "label": "Commit revisado",
+        "status": "ok",
+        "detail": "O commit beef000 é o que será mesclado."
+      },
+      {
+        "id": "mergeable",
+        "label": "Sem conflito",
+        "status": "ok",
+        "detail": "O provedor considera o pull request mesclável."
+      },
+      {
+        "id": "checks",
+        "label": "Checks passaram",
+        "status": "ok",
+        "detail": "1 check(s) passaram."
+      },
+      {
+        "id": "reviews",
+        "label": "Revisões",
+        "status": "ok",
+        "detail": "Aprovado por dev-bia."
+      },
+      {
+        "id": "merge_method",
+        "label": "Método de merge",
+        "status": "ok",
+        "detail": "O repositório permite «squash»."
+      },
+      {
+        "id": "task_branch",
+        "label": "Branch da tarefa",
+        "status": "ok",
+        "detail": "Nenhuma tarefa do ciclo tem esta branch: nada será registrado no ciclo."
+      }
+    ],
+    "canConfirm": true,
+    "confirmationId": "prc-00000000000000000000000000000000",
+    "expiresAt": "2026-11-10T12:02:00+00:00",
+    "effect": "Mescla o pull request #7 em main (acme/app) pelo método «squash», com o commit beef000. O Spock não desfaz um merge.",
+    "distinction": "MESCLA o código na branch de destino. É diferente de aprovar o pull request e de aprovar a avaliação do Spock, e não se desfaz pelo Spock.",
+    "headSha": "beef000700000000000000000000000000000000",
+    "mergeSummary": {
+      "base": "main",
+      "head": "feat/frete",
+      "headSha": "beef000700000000000000000000000000000000",
+      "method": "squash",
+      "allowedMethods": [
+        "squash",
+        "merge",
+        "rebase"
+      ],
+      "mergeableState": "clean",
+      "checks": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "pending": 0,
+        "read": true,
+        "failing": [],
+        "waiting": []
+      },
+      "approvals": [
+        "dev-bia"
+      ],
+      "changesRequested": []
+    }
+  }
+}

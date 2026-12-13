@@ -70,7 +70,7 @@ métodos novos) e `desktop/ui/src/shared/api/engine-client.ts`. Cada sessão acr
 
 | # | Decisão | Impacto |
 | --- | --- | --- |
-| DD-EP-1 | O Spock pode **escrever** no provedor Git (criar PR, aprovar, comentar)? Com qual nível de confirmação? | Libera EP-12 |
+| DD-EP-1 | O Spock pode **escrever** no provedor Git (criar PR, aprovar, comentar)? Com qual nível de confirmação? | **Decidida em 2026-12-13: pode.** Padrão: confirmação explícita por ação, na tela; o merge é ação separada, com confirmação própria e nunca automático; aprovar a avaliação do Spock (EP-11) é diferente de aprovar o PR e de mesclar; o nível é configurável por ação no motor, mas só existe `always`. Libera EP-12 |
 | DD-EP-2 | O Spock pode baixar anexos do Jira para disco local? Limite de tamanho e tipos? | EP-1 grava só dentro do limite padrão proposto (10 MB, imagem/PDF/texto) até decidir |
 | DD-EP-3 | Imagens de ticket podem ir a um modelo com visão de provedor externo? | Libera EP-10 |
 | DD-EP-4 | Estimativa de esforço: só quando houver histórico suficiente, ou nunca? | EP-3 não estima sem dado |
@@ -89,6 +89,7 @@ Atualizado em 2026-12-12. Tudo abaixo está no `master`, mas nada foi provado co
 | EP-6 métricas e avaliação final | #658 | Mergeado | Sem tela; não calibrado com tarefas reais; juiz por modelo só como ponto de extensão |
 | EP-11 rejeição, iteração e aprendizado governado | PR aberta | Aguardando revisão | Motor e tela provados com disco e git reais e os evals reais do Harness; sem agente real; o motor não autentica `actor`; causa por regra, não calibrada; `engineering_lesson` sem eval nunca é promovida; histórico próprio, fora do log de auditoria global; tela só vista em Vitest. Detalhe em [controlled-agent-learning.md](controlled-agent-learning.md) |
 | EP-15 ligar o ciclo | PR aberta | Aguardando revisão | Tarefa criada no pedido e no plano aprovado, adaptadores observados e ferramentas MCP de leitura e progresso, `traceId`, resumo na Execução; provado com disco e git reais e Jira/GitHub simulados; **sem agente real; juízes, evals e risco sem produtor; `actor` não autenticado; sem observação em segundo plano; tela só vista em Vitest**. Detalhe em [harness-orchestration-architecture.md](harness-orchestration-architecture.md#ligar-o-ciclo-ep-15) |
+| EP-12 operações de PR no provedor | PR aberta | Aguardando revisão | GitHub apenas; criar, atualizar, comentar, aprovar, pedir alterações e mesclar, a pedido da pessoa, com revisão e confirmação de uso único por ação (merge separado, nunca encadeado); sem método no MCP nem no Boot; credencial só no cabeçalho; trilha sem conteúdo; artefato do PR na tarefa. **Provado só contra um GitHub falso com estado; nada foi provado no GitHub real; tela só vista em Vitest; `actor` não autenticado.** Decisões pendentes: outro nível de confirmação, revisão em linha, outros provedores. Detalhe em [pull-request-intelligence.md](pull-request-intelligence.md#5-operações-de-escrita-no-provedor-ep-12) |
 
 Pendência de CI no `master`: `ProtocolSweepTests` expira em `context.review` de forma intermitente e o instalador windows-x64
 falhou uma vez; investigação em curso.

@@ -16,8 +16,9 @@ onde o ciclo falhou, reabre **só os passos afetados** (EP-7) e guarda tudo o qu
 | **Pedir alterações** (`pipeline.decision.requestChanges`) | A pessoa | Fecha a iteração, analisa, reabre os passos afetados | Não apaga artefato nenhum |
 | **Rejeitar a implementação** (`pipeline.decision.reject`) | A pessoa | Igual ao anterior, com o padrão de recomeçar da implementação; propõe uma lição | Não muda nenhuma instrução global sozinha |
 
-Aprovar o **pull request** e fazer o **merge** são do provedor Git (EP-12) e aparecem na tela como "no provedor, fora do Spock". A
-resposta do motor traz a mesma lista em `outsideSpock`, para nenhum cliente sugerir o contrário.
+Aprovar o **pull request** e fazer o **merge** não fazem parte desta decisão: são ações do painel do pull request (EP-12), cada uma com a
+própria confirmação, e aparecem aqui como "no painel do pull request, com a própria confirmação". A resposta do motor continua trazendo a
+lista em `outsideSpock`, para nenhum cliente sugerir que aprovar a avaliação aprova o PR ou mescla.
 
 `actor` precisa ser `person`. Qualquer outro valor (inclusive `agent`) volta `DECISION_PERSON_REQUIRED`. **O motor não autentica a
 pessoa**: `actor` é uma declaração do cliente, e o que impede um agente de decidir é o que descreve a §6, não essa checagem sozinha.

@@ -94,8 +94,8 @@ export function DecisionForm({
       </h3>
       {kind === 'approve_evaluation' ? (
         <InlineNotice tone="info">
-          Isto registra que você concorda com o que o Spock mediu. Não aprova o pull request e não faz o merge: isso é
-          no provedor, fora do Spock.
+          Isto registra que você concorda com o que o Spock mediu. Não aprova o pull request e não faz o merge: isso é à
+          parte, no painel do pull request, com a própria confirmação.
         </InlineNotice>
       ) : (
         <>

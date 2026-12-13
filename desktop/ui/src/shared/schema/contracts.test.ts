@@ -1018,7 +1018,8 @@ describe('contrato do cofre no catálogo de integrações (fixture do motor)', (
 describe('contrato do resumo por conexão (fixture do motor)', () => {
   it('cada conexão traz o impacto e os projetos que a usam, com o recorte e a política', () => {
     const parsed = connectionReachListSchema.parse(integrationReach);
-    expect(parsed.connections.map((entry) => entry.impact)).toEqual(['read', 'read']);
+    // O GitHub declara que escreve (EP-12: só quando a pessoa confirma cada ação); o Jira segue só leitura.
+    expect(parsed.connections.map((entry) => entry.impact)).toEqual(['write', 'read']);
     const used = parsed.connections[0]!;
     expect(used.projects).toHaveLength(1);
     expect(used.projects[0]).toMatchObject({ resource: 'acme/app', feedsKnowledge: false, ide: 'summary' });
@@ -1028,7 +1029,7 @@ describe('contrato do resumo por conexão (fixture do motor)', () => {
 
   it('todo conector do catálogo declara o impacto e a fixture não carrega credencial nem caminho', () => {
     expect(integrationCatalogSchema.parse(integrationCatalog).connectors.map((connector) => connector.impact)).toEqual([
-      'read',
+      'write',
       'read'
     ]);
     expect(JSON.stringify(integrationReach)).not.toMatch(/ghp_|[A-Z]:\\|\/Users\//);

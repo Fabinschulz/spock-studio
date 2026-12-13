@@ -28,7 +28,9 @@ describe('rótulos da central de integrações', () => {
     expect(impactText('read', 'GitHub')).toBe(
       'Leitura: o Spock Studio só lê do GitHub. Não cria, altera nem apaga nada lá.'
     );
-    expect(impactText('write', 'GitHub')).toBe('Altera dados: o Spock Studio pode alterar dados no GitHub.');
+    expect(impactText('write', 'GitHub')).toBe(
+      'Altera dados: o Spock Studio pode alterar dados no GitHub, só quando você confirma cada ação na tela.'
+    );
     expect(impactText('unknown', 'GitHub')).toContain('não afirma o que ela pode fazer');
     expect(impactText('algo-novo', 'GitHub')).not.toContain('Leitura');
   });

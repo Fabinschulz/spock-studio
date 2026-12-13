@@ -14,15 +14,16 @@ public class ConnectionReachTests
     private static ConnectionReach ReachOf(IntegrationHarness h, string connectionId) => h.Hub.Reach.List().Single(reach => reach.ConnectionId == connectionId);
 
     [Fact]
-    public async Task Conexao_sem_projeto_diz_que_nenhum_projeto_a_usa_e_que_so_le()
+    public async Task Conexao_sem_projeto_diz_que_nenhum_projeto_a_usa_e_o_que_ela_pode_fazer()
     {
         using var h = new IntegrationHarness();
-        var connection = await h.ConnectGitHubAsync();
+        var github = await h.ConnectGitHubAsync();
+        var jira = await h.ConnectJiraAsync();
 
-        var reach = ReachOf(h, connection.Id);
-
-        Assert.Empty(reach.Projects);
-        Assert.Equal(ImpactKinds.Read, reach.Impact);
+        Assert.Empty(ReachOf(h, github.Id).Projects);
+        // O GitHub escreve no pull request, só por ação confirmada da pessoa (EP-12); o Jira continua só lendo.
+        Assert.Equal(ImpactKinds.Write, ReachOf(h, github.Id).Impact);
+        Assert.Equal(ImpactKinds.Read, ReachOf(h, jira.Id).Impact);
     }
 
     [Fact]
@@ -91,12 +92,14 @@ public class ConnectionReachTests
     }
 
     [Fact]
-    public void Todo_conector_do_catalogo_declara_que_so_le_e_o_contrato_de_transporte_nao_tem_como_escrever()
+    public void So_o_GitHub_declara_que_escreve_e_o_transporte_dos_conectores_continua_sem_como_escrever()
     {
         using var h = new IntegrationHarness();
 
-        Assert.All(h.Hub.Connectors.Catalog(), descriptor => Assert.Equal(ImpactKinds.Read, descriptor.Impact));
-        // O que torna "só lê" verdade: o transporte só tem GET, e um pedido não carrega método nem corpo.
+        var writers = h.Hub.Connectors.Catalog().Where(descriptor => descriptor.Impact != ImpactKinds.Read).Select(descriptor => descriptor.Provider);
+        Assert.Equal([IntegrationProviders.GitHub], writers);
+        // O que torna "só lê" verdade para o resto: o transporte dos conectores só tem GET, e um pedido não carrega método nem corpo.
+        // A escrita do GitHub passa por outro contrato (IProviderWriteTransport), usado só pelas operações de PR confirmadas pela pessoa.
         Assert.Equal(["GetAsync"], typeof(IConnectorTransport).GetMethods().Select(method => method.Name));
         Assert.Equal(["Headers", "Url"], typeof(ConnectorRequest).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.Name != "EqualityContract").Select(property => property.Name).Order(StringComparer.Ordinal));
@@ -127,7 +130,8 @@ public class ConnectionReachTests
         var catalog = h.Request("integration.catalog", new JsonObject())["result"]!["connectors"]!.AsArray();
 
         Assert.Equal(2, reach.Count);
-        Assert.All(reach, item => Assert.Equal("read", item!["impact"]!.GetValue<string>()));
-        Assert.All(catalog, item => Assert.Equal("read", item!["impact"]!.GetValue<string>()));
+        // O GitHub declara que escreve (EP-12, só com a confirmação da pessoa); o Jira segue só leitura.
+        Assert.Equal(["write", "read"], reach.Select(item => item!["impact"]!.GetValue<string>()).ToArray());
+        Assert.Equal(["write", "read"], catalog.Select(item => item!["impact"]!.GetValue<string>()).ToArray());
     }
 }

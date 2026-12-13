@@ -1,4 +1,5 @@
 import { errorMessage, openExternalLink, type EngineClient } from '@/shared/api';
+import { PullRequestActions } from '@/features/pr-actions';
 import { Button } from '@mariliz/ui-kit';
 import { ErrorState, InlineNotice, LinkButton, SkeletonList, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import type { PullRequestView } from '@/shared/schema';
@@ -25,12 +26,17 @@ interface PullRequestPanelProps {
   /** A tarefa que o pull request deveria atender: o painel só a mostra ligada se a branch ou a chave comprovarem. */
   taskKey?: string | null;
   branch?: string | null;
+  /** A tarefa do ciclo, para que as ações no provedor registrem o resultado nela. */
+  taskId?: string | null;
+  /** Oferece as ações da pessoa no provedor (comentar, aprovar, pedir alterações, mesclar), cada uma com a própria confirmação. */
+  writable?: boolean;
   onClose?: () => void;
 }
 
 /**
- * O pull request como o Spock o leu agora no provedor: commits, arquivos com diff, checks, revisões e comentários. É só leitura:
- * o painel não comenta, não aprova e não mescla, e tudo que o provedor escreveu aparece como texto puro.
+ * O pull request como o Spock o leu agora no provedor: commits, arquivos com diff, checks, revisões e comentários. Sem `writable` é só
+ * leitura: o painel não comenta, não aprova e não mescla. Com ele, as ações da pessoa aparecem à parte e cada uma pede a própria
+ * confirmação. Tudo que o provedor escreveu aparece como texto puro.
  */
 export function PullRequestPanel({
   client,
@@ -39,6 +45,8 @@ export function PullRequestPanel({
   integrationId,
   taskKey,
   branch,
+  taskId,
+  writable = false,
   onClose
 }: PullRequestPanelProps) {
   const titleId = useId();
@@ -70,12 +78,39 @@ export function PullRequestPanel({
           {errorMessage(resource.error, 'Não consegui ler o pull request no provedor.')}
         </ErrorState>
       ) : null}
-      {resource.status === 'ready' ? <PullRequestBody view={resource.value} /> : null}
+      {resource.status === 'ready' ? (
+        <PullRequestBody
+          view={resource.value}
+          actions={
+            writable && ['open', 'draft'].includes(resource.value.pullRequest.state) ? (
+              <PullRequestActions
+                client={client}
+                projectId={projectId}
+                integrationId={integrationId}
+                taskId={taskId}
+                number={Number(resource.value.pullRequest.number)}
+                title={resource.value.pullRequest.title}
+                text={resource.value.pullRequest.body ?? ''}
+                onDone={() => resource.reload()}
+              />
+            ) : null
+          }
+          writable={writable}
+        />
+      ) : null}
     </SurfaceCard>
   );
 }
 
-function PullRequestBody({ view }: { view: PullRequestView }) {
+function PullRequestBody({
+  view,
+  actions,
+  writable
+}: {
+  view: PullRequestView;
+  actions: ReactNode;
+  writable: boolean;
+}) {
   const { pullRequest, tickets } = view;
   const state = stateChip(pullRequest.state);
   const href = safeHref(pullRequest.url);
@@ -110,9 +145,11 @@ function PullRequestBody({ view }: { view: PullRequestView }) {
       </div>
 
       <InlineNotice tone="info">
-        O Spock só lê este pull request. Aprovar a avaliação do Spock não aprova o pull request nem o mescla: isso é com
-        a pessoa, no provedor.
+        {writable
+          ? 'O Spock lê este pull request e só escreve nele quando você pede e confirma, ação por ação. Aprovar a avaliação do Spock não aprova o pull request nem o mescla.'
+          : 'O Spock só lê este pull request. Aprovar a avaliação do Spock não aprova o pull request nem o mescla: isso é com a pessoa, no provedor.'}
       </InlineNotice>
+      {actions}
 
       <GapNotices pullRequest={pullRequest} />
 
