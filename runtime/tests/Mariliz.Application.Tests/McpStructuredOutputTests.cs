@@ -58,7 +58,7 @@ public sealed class McpStructuredOutputTests
     {
         ["search_project"] = ["endLine", "score", "channel"],
         ["spock_search_project"] = ["endLine", "score", "channel"],
-        ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model", "judges"],
+        ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model", "judges", "requestAttachments", "attachmentRefs", "harness"],
         ["spock_delivery_check"] = ["evaluation"]
     };
 

@@ -104,12 +104,12 @@ limite de gasto, ou uma pessoa na frente da tela:
   (Claude depois) → (4) MAF só após PoC (ADR-0018 = C enquanto isso). Detalhe em
   [universal-intelligence/universal-intelligence-roadmap.md](universal-intelligence/universal-intelligence-roadmap.md).
 - **Fase 0 (documentação):** feita em 2026-12-12 — auditoria, visão, ADRs 0017–0019.
-- **Fase 1 (parcial):** Home sem AskKind obrigatório; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
+- **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no
   MCP (#683); UI de amplificação no Boot/Home (#684).
 - **Fase 3 (parcial):** diagnóstico Cursor inclui `AGENTS.md` (`agents-md-missing`); painel de limites na tela Usar na IDE;
-  chip “Parcial” no diagnóstico. WorkspaceSession (ADR-0019) mergeado (#681) com crumbs e refs de anexos na Home (metadados só; Boot ainda não lê o arquivo). Honesty UI multi-IDE via `surface` (#694 Cursor+Codex; #697 Claude EndOfTurn) em aberto, sem claim RealSession/Supported. Observabilidade tools/model/juízes no BootResult (consultas do Boot + estágio/provedor; id só se a chamada gravou; juízes só se `quality.review_*` concluiu neste Boot — senão “sem dado”; sem fabricar modelo da sessão IDE nem vereditos). Falta PoC E2E numa IDE real (INT-00).
+  chip “Parcial” no diagnóstico. WorkspaceSession (ADR-0019) mergeado (#681) com crumbs e refs de anexos na Home; Boot registra metadados e validação honesta (sem leitura do arquivo). Awareness Harness no cartão do Boot (ausente/drift + CTA Configurar). Honesty UI multi-IDE via `surface` (#694 Cursor+Codex; #697 Claude EndOfTurn) em aberto, sem claim RealSession/Supported. Observabilidade tools/model/juízes no BootResult (consultas do Boot + estágio/provedor; id só se a chamada gravou; juízes só se `quality.review_*` concluiu neste Boot — senão “sem dado”; sem fabricar modelo da sessão IDE nem vereditos). Falta PoC E2E numa IDE real (INT-00).
 - **Item 3 (Cursor / amplificação):** `IdeContextStack` (#682), telemetria (#683), UI Boot (#684), `IIdeAdapter` (#688).
   Feito: Stop Cursor (`followup_message`, #690) e Stop Codex (`decision`/`reason`; sem RealSession).
 - **Item 4 (MAF):** trancado em **C** (ADR-0018 aceita em 2026-12-13) — sem dependência `Microsoft.Agents.AI*`;
@@ -320,6 +320,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   `sourceId` ao usuário (#692). **Continua sem prova:** um agente real conduzindo o ciclo (nada dele chegou ao Spock, então só 2 dos 16 passos concluem), testes e evals sobre a mudança,
   leitura de imagem de anexo, juiz por modelo, aprovar/pedir alterações/mesclar no GitHub real, EP-11 com tarefa real, estudo de uso da tela. Relatório com números, os 16 passos e a maturidade antes e
   depois em [real-proof-report.md](engineering-pipeline/real-proof-report.md).
+- **EP-14, defeitos #3 a #6 corrigidos e mesclados (2026-12-13):** a pré-checagem passa a olhar o nível IDE do vínculo Jira (#707, `ide_level_too_low`/`ide_level_needs_full`,
+  sem nunca mudar o nível sozinha); o diálogo de Criar PR escolhe a base e ela entra no hash do token (#708, e `-x` deixa de valer como nome de branch); a tarefa do ciclo acompanha o
+  ambiente do pedido atual, só entre pedidos da mesma tarefa e com trilha (#711); e os cartões Preparação do projeto e do agente leem o mesmo estado do ambiente (#712). Provado com
+  GitHub, Jira e agente falsos e git real; **falta** rodar de novo a prova real (EP-14) com agente e GitHub reais para ver os quatro no app. Relatório:
+  [real-proof-report.md](engineering-pipeline/real-proof-report.md) §3.
 - **EP-15 (ligar o ciclo), em PR (2026-12-12):** antes dele nenhum fluxo criava nem alimentava a tarefa do EP-7 (só o EP-11 chamava `Create`). Agora o pedido
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e

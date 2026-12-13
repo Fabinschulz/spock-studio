@@ -252,10 +252,7 @@ export function RequestComposer({
                 aria-label={`Remover ${attachment.name}`}
                 onClick={() =>
                   setAttachments((prev) =>
-                    prev.filter(
-                      (item) =>
-                        !(item.name === attachment.name && item.byteLength === attachment.byteLength)
-                    )
+                    prev.filter((item) => !(item.name === attachment.name && item.byteLength === attachment.byteLength))
                   )
                 }
                 startIcon={<CloseIcon fontSize="small" />}
@@ -277,9 +274,7 @@ export function RequestComposer({
           {unavailableReason ??
             (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
           Enter continua; Shift+Enter quebra a linha.
-          {bootPrepares
-            ? ' Anexos ficam só como referência na conversa; o Boot ainda não lê o arquivo.'
-            : null}
+          {bootPrepares ? ' Anexos ficam só como referência na conversa; o Boot ainda não lê o arquivo.' : null}
         </p>
         <div className={styles.actions}>
           {bootPrepares ? (

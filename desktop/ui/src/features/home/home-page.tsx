@@ -167,7 +167,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     const record = await boot.request({
       projectId: request.projectId,
       text: request.text,
-      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {})
+      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {}),
+      ...(request.attachments && request.attachments.length > 0 ? { attachments: request.attachments } : {})
     });
     if (record) await rememberTurn(request.projectId, request.text, record, request.attachments);
     return record !== null;
@@ -232,6 +233,16 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           projectName={selected?.displayName ?? null}
           projectPath={selected?.displayPath ?? null}
           meta={headerMeta}
+          facts={
+            engineReady
+              ? {
+                  harness: setup.prepare,
+                  model: setup.model,
+                  agent: agentInstalled,
+                  connections: setup.tools
+                }
+              : null
+          }
           actions={
             selected ? (
               <Button variant="outlined" size="small" onClick={() => setSwitcherOpen(true)}>

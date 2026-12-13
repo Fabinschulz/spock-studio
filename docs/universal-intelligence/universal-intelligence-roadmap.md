@@ -31,7 +31,7 @@ Ordem obrigatória de implementação e validação:
 | Home centrada no campo conversacional | Sem AskKind obrigatório |
 | Boot integrado (já existe) + resposta contextual | Handoff explicado + ações |
 | Intent híbrido medido | Eval ampliada; clarificação em empate |
-| Seletor projeto/ambiente/modelo/Harness | Indicadores, não formulário de tipo |
+| Seletor projeto/ambiente/modelo/Harness | Indicadores, não formulário de tipo | Feito — chips no cabeçalho da Home (Harness / Modelo / Conexões) ligam ao fluxo existente, sem segundo apply |
 | Sessão mínima (single-turn timeline) | Resultados Boot na conversa |
 | POC 1 | Capacidade real acionada pela Home |
 
@@ -50,7 +50,7 @@ Ordem obrigatória de implementação e validação:
 | Item | Aceite | Status |
 | --- | --- | --- |
 | WorkspaceSession store (ADR-0019) | Persiste após restart | Feito — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` + crumbs de navegação |
-| Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn por bootId + crumbs; refs de anexos na sessão (sem bytes; Boot ainda não lê) |
+| Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn + crumbs; anexos na sessão e no Boot (metadados; sem leitura do arquivo) |
 | AgentRuntime inicial | Via ModelGateway / CLI oficial | Parcial — `IAgentRuntime` envolve `AgentRunService` (CLI só leitura, `surface=cli`); `agent.runtime.describe` declara write e App Server como ausentes |
 | Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection + toolsConsulted/model + juízes (só se `quality.review_*` concluiu neste Boot; senão “sem dado”); id do modelo da sessão IDE continua sem dado |
 | POC 1 completa | Conversação + evidências | Aberto |

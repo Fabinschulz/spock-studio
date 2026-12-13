@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Tests.Support;
@@ -17,6 +18,7 @@ public class PackagedEngineE2ETests
         private readonly Queue<string> _errors = new();
         private readonly List<string> _timeline = [];
         private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private readonly string _credential = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         private int _id;
 
         public Engine(string engine, string resources, string dataDir)
@@ -122,7 +124,8 @@ public class PackagedEngineE2ETests
         public JsonObject Request(string method, JsonObject? parameters = null, int seconds = 90, bool probe = true)
         {
             var id = "e" + Interlocked.Increment(ref _id);
-            var line = new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = id, ["method"] = method, ["params"] = parameters ?? new JsonObject() };
+            // O motor instalado exige a credencial da sessão (como o host): sem ela, workspace.authorize e workflow.* voltam ACTOR_NOT_PERMITTED.
+            var line = new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = id, ["method"] = method, ["auth"] = _credential, ["params"] = parameters ?? new JsonObject() };
             _process.StandardInput.WriteLine(line.ToJsonString());
             _process.StandardInput.Flush();
             var response = Wait(m => m["kind"]?.GetValue<string>() == "response" && m["id"]?.GetValue<string>() == id, seconds, waitingFor: $"a resposta de {method}", probe: probe);
@@ -151,6 +154,16 @@ public class PackagedEngineE2ETests
             {
                 return "O motor não respondeu ao runtime.health em 5 s.";
             }
+        }
+
+        public void Shutdown()
+        {
+            var line = new JsonObject
+            {
+                ["v"] = 1, ["kind"] = "request", ["id"] = "e-shutdown", ["method"] = "engine.shutdown", ["auth"] = _credential
+            };
+            _process.StandardInput.WriteLine(line.ToJsonString());
+            _process.StandardInput.Flush();
         }
 
         public JsonObject Event(string type, string runId, int seconds = 90) =>
@@ -250,7 +263,7 @@ public class PackagedEngineE2ETests
         Assert.Contains("# Decisão de arquitetura", File.ReadAllText(record));
 
         // Fim ordenado, como o host o pede: o motor sai e leva o Python junto.
-        engine.Process.StandardInput.WriteLine("{\"v\":1,\"kind\":\"request\",\"id\":\"e-shutdown\",\"method\":\"engine.shutdown\"}");
+        engine.Shutdown();
         engine.Process.StandardInput.Flush();
         Assert.True(engine.Process.WaitForExit(20_000), "O motor não encerrou depois de engine.shutdown.");
         Assert.True(await GoneAsync(engine.PythonPath, 15), "O Python do instalador continuou vivo depois do motor.");

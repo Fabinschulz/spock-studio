@@ -202,6 +202,44 @@ public sealed class BootProtocolTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Start_com_anexos_grava_refs_e_validacao_honesta_sem_bytes()
+    {
+        var boot = Result(ProtocolMethods.BootStart, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["text"] = "Quais tecnologias o projeto usa?",
+            ["attachments"] = new JsonArray
+            {
+                new JsonObject { ["name"] = "escopo.pdf", ["mediaType"] = "application/pdf", ["byteLength"] = 1024 }
+            }
+        })["boot"]!;
+
+        var attachment = Assert.Single(boot["requestAttachments"]!.AsArray())!.AsObject();
+        Assert.StartsWith("att-", attachment["id"]!.GetValue<string>());
+        Assert.Equal("escopo.pdf", attachment["name"]!.GetValue<string>());
+
+        var refs = boot["result"]!["attachmentRefs"]!.AsArray();
+        Assert.Single(refs);
+        Assert.Contains("Anexos indicados", boot["result"]!["validations"]!.AsArray().Select(node => node!.GetValue<string>()).First(line => line.Contains("Anexos indicados", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("ainda não lê", boot["result"]!["validations"]!.AsArray().Select(node => node!.GetValue<string>()).First(line => line.Contains("ainda não lê", StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        var harness = boot["result"]!["harness"]!.AsObject();
+        Assert.Equal(BootHarnessStates.Absent, harness["state"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Start_recusa_anexo_com_caminho_no_nome()
+    {
+        var bad = Call(ProtocolMethods.BootStart, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["text"] = "Pedido com anexo",
+            ["attachments"] = new JsonArray { new JsonObject { ["name"] = "../x.txt" } }
+        });
+        Assert.Equal("BOOT_INVALID", bad["error"]!["code"]!.GetValue<string>());
+    }
+
     // Os contratos que a interface valida com Zod. Regenere com MARILIZ_UPDATE_GOLDEN=1 quando a mudança for deliberada.
     [Fact]
     public void Fixtures_de_contrato_do_Boot()
