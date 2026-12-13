@@ -37,7 +37,17 @@ export function diagnosticsFixture(overrides: Record<string, unknown> = {}) {
         lastTool: 'spock_project_briefing',
         lastContextVersion: 'ctx-9',
         contextState: 'current',
-        endOfTurn: 'enforced'
+        endOfTurn: 'enforced',
+        capabilities: [
+          {
+            capability: 'hook_stop',
+            support: 'partially_supported',
+            evidence: 'spock_projection',
+            note: 'O Spock projeta Stop com decision/reason. Ainda sem prova RealSession.',
+            surface: 'end_of_turn',
+            title: 'Fim do turno'
+          }
+        ]
       }),
       ideFixture({
         id: 'cursor',

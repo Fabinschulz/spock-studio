@@ -119,7 +119,9 @@ describe('Agentes de IA · Usar na IDE', () => {
     expect(within(section).getByText(/decision\/reason/i)).toBeInTheDocument();
 
     await userEvent.click(await within(section).findByRole('button', { name: /^Claude Code/ }));
-    expect(within(section).queryByText(/limites reais/)).not.toBeInTheDocument();
+    await userEvent.click(within(section).getByText(/Como o Claude Code e o Spock se falam/));
+    expect(within(section).getByText('Fim do turno')).toBeInTheDocument();
+    expect(within(section).getByText(/decision\/reason/i)).toBeInTheDocument();
 
     await userEvent.click(await within(section).findByRole('button', { name: /^Cursor/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Copiar' }));

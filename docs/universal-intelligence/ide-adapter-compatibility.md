@@ -22,8 +22,8 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | Hook Stop / reabertura | Supported (`decision`/`reason`) | PartiallySupported (`followup_message` só se `completed`) | Supported (`decision`/`reason`) | Claude/Codex: PartiallySupported `decision`/`reason` + surface EndOfTurn (sem RealSession); Cursor: `followup_message` (#690/#693; Claude EndOfTurn em #697) |
 | Contexto inicial (arquivo) | Supported | PartiallySupported — `.mdc` na **janela**; terminal **não** carrega `.mdc` | Supported | Supported (projeção); risco no terminal `grok` |
 | Skills / subagents arquivos | Supported | PartiallySupported (pastas diferem janela×terminal) | Supported | Supported (catálogo limitado; subagentes sobretudo Claude) |
-| Execução programática externa | PartiallySupported / NotVerified (SDK) | Unsupported / NotVerified p/ agente da UI | Supported (SDK + App Server) | Absent |
-| Streaming / sessões / aprovações via API | NotVerified | NotVerified | Supported (App Server) | Absent |
+| Execução programática externa | PartiallySupported / NotVerified (SDK) | Unsupported / NotVerified p/ agente da UI | Supported (SDK + App Server, **docs**) | Absent — [POC 3 stub](poc-3-codex-app-server.md); sem cliente Spock |
+| Streaming / sessões / aprovações via API | NotVerified | NotVerified | Supported (App Server, **docs**) | Absent — sem RealSession / App Server no Spock |
 | Observabilidade da sessão IDE | PartiallySupported | PartiallySupported | PartiallySupported | PartiallySupported (audit MCP; trace parcial) |
 | Usar assinatura da IDE como API Spock | Unsupported | Unsupported | Unsupported | **Proibido** |
 
@@ -55,7 +55,7 @@ Testes de adaptador existem; **prova em IDE instalada** continua aberta (C5 / PO
 | POC | Objetivo |
 | --- | --- |
 | 2 | IDE → MCP: tools, Brain, lexical, Harness, audit |
-| 3 | Codex App Server/SDK: controles reais |
+| 3 | Codex App Server/SDK: controles reais — stub documental ([poc-3-codex-app-server.md](poc-3-codex-app-server.md)); integração aberta |
 | 4 | Cursor/Codex/Claude: limites honestos na UI a partir de `surface` em `ide.diagnostics` (janela × terminal; Stop JSON; #694/#697) |
 
 ## 5. Regras de honestidade

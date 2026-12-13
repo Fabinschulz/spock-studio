@@ -20,8 +20,9 @@ public sealed class ClaudeCodeIdeAdapter : IIdeAdapter
         D(IdeCapabilities.Mcp, IdeCapabilitySupport.Supported, IdeCapabilityEvidence.SpockProjection),
         D(IdeCapabilities.HookSessionStart, IdeCapabilitySupport.Supported, IdeCapabilityEvidence.SpockProjection),
         D(IdeCapabilities.HookPrompt, IdeCapabilitySupport.Supported, IdeCapabilityEvidence.SpockProjection),
-        D(IdeCapabilities.HookStop, IdeCapabilitySupport.Supported, IdeCapabilityEvidence.SpockProjection,
-            "Stop com decision/reason; endOfTurn=enforced quando íntegro."),
+        D(IdeCapabilities.HookStop, IdeCapabilitySupport.PartiallySupported, IdeCapabilityEvidence.SpockProjection,
+            "O Spock projeta Stop com decision/reason. Ainda sem prova RealSession.",
+            IdeHonestySurfaces.EndOfTurn, "Fim do turno"),
         D(IdeCapabilities.Tools, IdeCapabilitySupport.Supported, IdeCapabilityEvidence.SpockProjection),
         D(IdeCapabilities.Events, IdeCapabilitySupport.PartiallySupported, IdeCapabilityEvidence.SpockProjection),
         D(IdeCapabilities.AgentExecution, IdeCapabilitySupport.PartiallySupported, IdeCapabilityEvidence.Docs,
@@ -35,6 +36,7 @@ public sealed class ClaudeCodeIdeAdapter : IIdeAdapter
         D(IdeCapabilities.Observability, IdeCapabilitySupport.PartiallySupported, IdeCapabilityEvidence.SpockProjection)
     ];
 
-    private static IdeCapabilityDeclaration D(string capability, string support, string evidence, string? note = null) =>
-        new(capability, support, evidence, note);
+    private static IdeCapabilityDeclaration D(
+        string capability, string support, string evidence, string? note = null, string? surface = null, string? title = null) =>
+        new(capability, support, evidence, note, surface, title);
 }

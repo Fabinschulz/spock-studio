@@ -7,22 +7,45 @@ export type WorkspaceSessionAppendInput = {
   bootId?: string | null;
 };
 
+export type WorkspaceSessionCrumbInput = {
+  route: string;
+  label: string;
+  bootId?: string | null;
+};
+
 /** Lê e grava a sessão conversacional do projeto; o Boot continua sendo o despacho. */
 export function createWorkspaceSessionApi(client: EngineClient) {
   return {
     read: async (projectId: string): Promise<WorkspaceSession> =>
       (await client.request('workspace.session.read', { projectId }, workspaceSessionResponseSchema)).session,
-    append: async (projectId: string, messages: readonly WorkspaceSessionAppendInput[]): Promise<WorkspaceSession> =>
+    append: async (
+      projectId: string,
+      messages: readonly WorkspaceSessionAppendInput[] = [],
+      crumbs: readonly WorkspaceSessionCrumbInput[] = []
+    ): Promise<WorkspaceSession> =>
       (
         await client.request(
           'workspace.session.append',
           {
             projectId,
-            messages: messages.map((item) => ({
-              role: item.role,
-              ...(item.text != null && item.text !== '' ? { text: item.text } : {}),
-              ...(item.bootId ? { bootId: item.bootId } : {})
-            }))
+            ...(messages.length > 0
+              ? {
+                  messages: messages.map((item) => ({
+                    role: item.role,
+                    ...(item.text != null && item.text !== '' ? { text: item.text } : {}),
+                    ...(item.bootId ? { bootId: item.bootId } : {})
+                  }))
+                }
+              : {}),
+            ...(crumbs.length > 0
+              ? {
+                  crumbs: crumbs.map((item) => ({
+                    route: item.route,
+                    label: item.label,
+                    ...(item.bootId ? { bootId: item.bootId } : {})
+                  }))
+                }
+              : {})
           },
           workspaceSessionResponseSchema
         )

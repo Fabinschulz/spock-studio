@@ -1,5 +1,6 @@
 export { BootResultCard } from './components/boot-result-card';
 export { OpenItemsPicker } from './components/open-items-picker';
+export { turnRelationLabel } from './domain/boot-labels';
 export { offersOpenItems, taskGoal } from './domain/open-items';
 export { RecentBoots } from './components/recent-boots';
 export { useBoot, type BootState } from './hooks/use-boot';
