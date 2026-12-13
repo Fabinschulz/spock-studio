@@ -15,6 +15,8 @@ public class PackagedEngineE2ETests
         private readonly Process _process;
         private readonly List<JsonObject> _messages = [];
         private readonly Queue<string> _errors = new();
+        private readonly List<string> _timeline = [];
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
         private int _id;
 
         public Engine(string engine, string resources, string dataDir)
@@ -56,38 +58,111 @@ public class PackagedEngineE2ETests
         {
             while (_process.StandardOutput.ReadLine() is { } line)
             {
-                try { if (System.Text.Json.Nodes.JsonNode.Parse(line) is JsonObject item) lock (_messages) _messages.Add(item); }
+                try
+                {
+                    if (System.Text.Json.Nodes.JsonNode.Parse(line) is not JsonObject item) continue;
+                    lock (_messages)
+                    {
+                        _messages.Add(item);
+                        if (_timeline.Count < 80) _timeline.Add($"{_clock.Elapsed.TotalSeconds,6:F1} s  {Describe(item)}");
+                    }
+                }
                 catch (System.Text.Json.JsonException) { }
             }
         }
 
-        public JsonObject Wait(Func<JsonObject, bool> predicate, int seconds = 90)
+        // Só o tipo e o estado, nunca o conteúdo: o resumo vai para a mensagem de falha do teste.
+        private static string Describe(JsonObject item)
+        {
+            var kind = item["kind"]?.GetValue<string>();
+            var data = item["data"] as JsonObject;
+            return kind switch
+            {
+                "event" => $"event {item["type"]} {data?["state"]} {data?["detail"]}".TrimEnd(),
+                "response" => $"response {item["id"]} {(item["error"] is JsonObject error ? "erro " + error["code"] : "ok")}",
+                _ => kind ?? "?"
+            };
+        }
+
+        // abort corta a espera quando a mensagem esperada não vem mais: uma execução que já terminou não manda a aprovação, e esperar o prazo inteiro só esconde o motivo.
+        public JsonObject Wait(Func<JsonObject, bool> predicate, int seconds = 90, Func<JsonObject, bool>? abort = null, string? waitingFor = null, bool probe = true)
         {
             var deadline = DateTime.UtcNow.AddSeconds(seconds);
-            while (DateTime.UtcNow < deadline)
+            JsonObject? aborted = null;
+            while (DateTime.UtcNow < deadline && aborted is null)
             {
                 lock (_messages)
+                {
                     if (_messages.FirstOrDefault(predicate) is { } match) return match;
+                    aborted = abort is null ? null : _messages.FirstOrDefault(abort);
+                }
                 if (_process.HasExited) break;
                 Thread.Sleep(50);
             }
-            string tail;
-            lock (_errors) tail = string.Join(Environment.NewLine, _errors);
-            throw new TimeoutException((_process.HasExited ? $"O motor instalado saiu com código {_process.ExitCode}." : $"A mensagem esperada não chegou do motor instalado em {seconds} s.")
-                + (tail.Length == 0 ? "" : Environment.NewLine + "Últimas linhas do stderr:" + Environment.NewLine + tail));
+            throw new TimeoutException(Explain(aborted, seconds, waitingFor, probe));
         }
 
-        public JsonObject Request(string method, JsonObject? parameters = null)
+        private string Explain(JsonObject? aborted, int seconds, string? waitingFor, bool probe)
+        {
+            string tail;
+            lock (_errors) tail = string.Join(Environment.NewLine, _errors);
+            var what = waitingFor ?? "a mensagem esperada";
+            var head = _process.HasExited
+                ? $"O motor instalado saiu com código {_process.ExitCode}."
+                : aborted is not null
+                    ? $"A execução terminou ({Describe(aborted)}) sem mandar {what}."
+                    : $"{char.ToUpperInvariant(what[0])}{what[1..]} não chegou do motor instalado em {seconds} s.";
+            return head
+                + $"{Environment.NewLine}Decorrido desde que o motor subiu: {_clock.Elapsed.TotalSeconds:F1} s; processos do Python do instalador: {PythonProcesses(PythonPath).Count}."
+                + Environment.NewLine + Timeline()
+                + (probe ? Environment.NewLine + ProbeEngine() : "")
+                + (tail.Length == 0 ? "" : Environment.NewLine + "Últimas linhas do stderr:" + Environment.NewLine + tail);
+        }
+
+        public JsonObject Request(string method, JsonObject? parameters = null, int seconds = 90, bool probe = true)
         {
             var id = "e" + Interlocked.Increment(ref _id);
             var line = new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = id, ["method"] = method, ["params"] = parameters ?? new JsonObject() };
             _process.StandardInput.WriteLine(line.ToJsonString());
             _process.StandardInput.Flush();
-            return Wait(m => m["kind"]?.GetValue<string>() == "response" && m["id"]?.GetValue<string>() == id);
+            var response = Wait(m => m["kind"]?.GetValue<string>() == "response" && m["id"]?.GetValue<string>() == id, seconds, waitingFor: $"a resposta de {method}", probe: probe);
+            // Sem isto, um erro do motor aparece como NullReferenceException na linha seguinte e some o código que ele devolveu.
+            if (response["error"] is JsonObject error)
+                throw new InvalidOperationException($"{method} voltou com erro {error["code"]}: {error["message"]}{Environment.NewLine}{Timeline()}");
+            return response;
+        }
+
+        private string Timeline()
+        {
+            lock (_messages)
+                return _timeline.Count == 0 ? "O motor não mandou nenhuma mensagem." : "Mensagens recebidas (segundos desde que o motor subiu):" + Environment.NewLine + string.Join(Environment.NewLine, _timeline);
+        }
+
+        // Um motor que responde ao runtime.health mas não manda a aprovação travou na execução; um que não responde travou inteiro.
+        private string ProbeEngine()
+        {
+            if (_process.HasExited) return "";
+            try
+            {
+                var health = Request("runtime.health", seconds: 5, probe: false)["result"];
+                return $"O motor ainda responde: engine={health?["engine"]}, aiRuntime={health?["aiRuntime"]}.";
+            }
+            catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or IOException)
+            {
+                return "O motor não respondeu ao runtime.health em 5 s.";
+            }
         }
 
         public JsonObject Event(string type, string runId, int seconds = 90) =>
-            Wait(m => m["kind"]?.GetValue<string>() == "event" && m["type"]?.GetValue<string>() == type && m["runId"]?.GetValue<string>() == runId, seconds);
+            Wait(m => IsEvent(m, type, runId), seconds, m => EndsWithoutIt(m, type, runId), $"o evento {type}");
+
+        // O run.completed de uma execução bem-sucedida vem antes do workflow.completed; só uma execução que não chegou ao fim, ou que já terminou sem pausar, não manda mais o evento.
+        private static bool EndsWithoutIt(JsonObject m, string type, string runId) =>
+            type != "run.completed" && IsEvent(m, "run.completed", runId)
+            && (type == "approval.required" || m["data"]?["state"]?.GetValue<string>()?.StartsWith("completed", StringComparison.Ordinal) != true);
+
+        private static bool IsEvent(JsonObject m, string type, string runId) =>
+            m["kind"]?.GetValue<string>() == "event" && m["type"]?.GetValue<string>() == type && m["runId"]?.GetValue<string>() == runId;
 
         public void Dispose()
         {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import sys
+import time
 
 from langgraph.types import interrupt
 
@@ -55,10 +56,14 @@ def rag_research(state: dict, segment: Segment) -> dict:
         limit(state, "RAG_NOT_READY", _RAG_NOT_READY)
         return state
     segment.emitter.emit("context.retrieval.started", {"strategy": ["lexical", "symbol", "glossary"]})
+    began = time.monotonic()
     try:
         stats = sync(root, state["project_id"], segment.sources)
+        synced = time.monotonic()
         hits = retrieval.search(root, state["project_id"], state["goal"], technologies=state["stacks"])
+        searched = time.monotonic()
         bodies = chunk_bodies(root, state["project_id"], [hit["chunkId"] for hit in hits])
+        _report_slow_retrieval(began, synced, searched, time.monotonic())
     except KnowledgeError as ex:
         # A causa vai para o diagnóstico do host pelo stderr; a mensagem do SQLite fica de fora porque pode trazer caminho.
         cause = type(ex.__cause__).__name__ if ex.__cause__ else type(ex).__name__
@@ -79,6 +84,14 @@ def rag_research(state: dict, segment: Segment) -> dict:
         })
     _limit_retrieval(state, stats, hits)
     return state
+
+
+def _report_slow_retrieval(began: float, synced: float, searched: float, finished: float) -> None:
+    """A recuperação conta para o limite de tempo da execução; quando ela demora, o diagnóstico do host mostra em qual fase."""
+    if finished - began < 2.0:
+        return
+    print(f"[ai] recuperação lenta: índice {synced - began:.1f} s, busca {searched - synced:.1f} s, trechos {finished - searched:.1f} s",
+          file=sys.stderr, flush=True)
 
 
 def _limit_retrieval(state: dict, stats: dict, hits: list[dict]) -> None:
