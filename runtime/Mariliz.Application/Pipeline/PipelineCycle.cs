@@ -169,6 +169,15 @@ public sealed class PipelineCycle(
                 items.Add(new CycleSyncItem(source, stepId, "pending", false, null, $"O passo '{step.Name}' está dispensado para esta tarefa."));
                 continue;
             }
+            // O pedido atual usa outra branch que a da tarefa (o título mudou e o ambiente é outro): a tarefa acompanha o ambiente atual, às claras.
+            if (source == ArtifactSources.TaskEnvironment && branch is not null && view.Task.Branch is { } bound && !string.Equals(bound, branch, StringComparison.Ordinal))
+            {
+                var followed = await FollowEnvironmentAsync(view, stepId, branch, ct);
+                items.Add(followed.Item);
+                view = followed.View;
+                continue;
+            }
+
             if (step.State is StepStates.Done)
             {
                 items.Add(new CycleSyncItem(source, stepId, "unchanged", false, null, null));
@@ -203,6 +212,30 @@ public sealed class PipelineCycle(
         var advanced = Advance(projectId, view.Task.TaskId);
         view = pipeline.Get(projectId, view.Task.TaskId, null);
         return new CycleSyncOutcome(view, [.. items.Select(item => advanced.Contains(item.StepId) ? item with { Advanced = true } : item)]);
+    }
+
+    // Religa a tarefa ao ambiente do pedido atual quando o motor deixa (mesma tarefa, ambiente existente, passo ainda não concluído). Quando não deixa, a ligação
+    // fica como estava e o item diz por quê: nunca se troca em silêncio, e nunca se adota o ambiente de outra tarefa.
+    private async Task<(CycleSyncItem Item, PipelineTaskView View)> FollowEnvironmentAsync(PipelineTaskView view, string stepId, string branch, CancellationToken ct)
+    {
+        var task = view.Task;
+        var bound = task.Branch!;
+        try
+        {
+            var outcome = await pipeline.RebindEnvironmentAsync(task.ProjectId, task.TaskId, branch, PipelineActors.Engine, ct);
+            trail.Progress(task.ProjectId, task.TaskId, "environment_rebound", stepId, ArtifactKinds.TaskEnvironment, ArtifactBasis.Observed, PipelineActors.Engine, ArtifactSources.TaskEnvironment);
+            return (new CycleSyncItem(ArtifactSources.TaskEnvironment, stepId, "registered", false, null,
+                $"A tarefa passou da branch '{bound}' para a '{branch}', o ambiente do pedido atual."), outcome.View);
+        }
+        catch (EngineException ex) when (NotYet.Contains(ex.Code))
+        {
+            return (new CycleSyncItem(ArtifactSources.TaskEnvironment, stepId, "pending", false, ex.Code,
+                $"O pedido atual usa a branch '{branch}', cujo ambiente ainda não existe: a tarefa segue ligada à '{bound}', de um pedido anterior. Prepare o ambiente deste pedido."), view);
+        }
+        catch (EngineException ex)
+        {
+            return (new CycleSyncItem(ArtifactSources.TaskEnvironment, stepId, "failed", false, ex.Code, ex.Message), view);
+        }
     }
 
     // Conclui, em ordem, todo passo que já tem a saída registrada e que a guarda deixa terminar. O ator é o de quem produziu o artefato: o motor para o que ele
