@@ -312,6 +312,13 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Ciclo de engenharia tarefa → PR (EP-*; roadmap em `docs/engineering-pipeline/`)
 
+- **EP-14 (prova real), feita em 2026-12-13, parcial:** primeira rodada com Jira e GitHub reais, num projeto real, no app desktop de verdade, sobre um ticket já entregue
+  (PR de prova em rascunho contra uma branch-base temporária, nunca contra o `master`, confirmado pela pessoa). **Provado no real:** pré-checagem (com 1 falso negativo: não olha o nível IDE
+  da integração), ticket completo com anexos baixados, planejamento do motor, ambiente e pedido ao agente, sincronização do ciclo, revisão determinística, leitura e criação de PR no GitHub,
+  preparo do QA e a tela do ciclo. **Defeitos achados:** o `master` não subia o motor (`MethodRoles` com métodos duplicados, corrigido no #691) e a tarefa sem plano aprovado pedia um
+  `sourceId` ao usuário (#692). **Continua sem prova:** um agente real conduzindo o ciclo (nada dele chegou ao Spock, então só 2 dos 16 passos concluem), testes e evals sobre a mudança,
+  leitura de imagem de anexo, juiz por modelo, comentar/aprovar/mesclar no GitHub real, EP-11 com tarefa real, estudo de uso da tela. Relatório com números, os 16 passos e a maturidade antes e
+  depois em [real-proof-report.md](engineering-pipeline/real-proof-report.md).
 - **EP-15 (ligar o ciclo), em PR (2026-12-12):** antes dele nenhum fluxo criava nem alimentava a tarefa do EP-7 (só o EP-11 chamava `Create`). Agora o pedido
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e
