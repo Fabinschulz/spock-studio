@@ -688,7 +688,7 @@ internal sealed class HarnessComposition(
         _limitations.Add(new(LimitationCodes.PromptHookUnavailable,
             "O Cursor não tem hook por prompt que injete contexto: se o contexto mudar no meio da sessão, o aviso chega só quando o agente chamar spock_context_bootstrap pelo MCP."));
         _observations.Add(new("fact",
-            "Na janela de agentes, o hook de sessão não espera o contexto antes do primeiro prompt: a regra .mdc (alwaysApply) e o AGENTS.md são a entrega garantida; o hook é reserva. O terminal não carrega .mdc — use o AGENTS.md.",
+            "Na janela de agentes, o hook de sessão não espera o contexto antes do primeiro prompt: a regra .mdc (alwaysApply) e o AGENTS.md são a entrega garantida; o hook é reserva. O terminal não carrega .mdc - use o AGENTS.md.",
             [Catalog.PathCursorRule, Catalog.PathAgentsMd]));
         if (launcher)
             _risks.Add("O Cursor só roda hooks de projeto em workspace confiável e pede aprovação antes de usar cada ferramenta MCP. Confiar no workspace e aprovar as ferramentas é com a pessoa.");

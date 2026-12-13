@@ -709,8 +709,8 @@
         "kind": "rule",
         "title": "Bloco do Spock no AGENTS.md",
         "version": "0.1.1",
-        "whatItDoes": "Um bloco curto no AGENTS.md diz ao Codex que o projeto é acompanhado pelo Spock Studio e como chegar ao contexto dele: o hook de sessão, o servidor MCP spock e as ferramentas de busca.",
-        "whenItActs": "Sempre que o Codex lê o AGENTS.md, no começo de cada sessão.",
+        "whatItDoes": "Um bloco curto no AGENTS.md diz ao Codex e ao terminal do Cursor (que não carrega .mdc) que o projeto é acompanhado pelo Spock Studio e como chegar ao contexto dele: o hook de sessão, o servidor MCP spock e as ferramentas de busca.",
+        "whenItActs": "Sempre que o Codex ou o terminal do Cursor lê o AGENTS.md, no começo de cada sessão.",
         "reads": [
           "Nada: é texto fixo"
         ],

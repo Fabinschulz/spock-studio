@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Context;
 
-/// <summary>Peças grosseiras da política de contexto (Fase 2 v1) — o agente vê o que entrou ou ficou de fora.</summary>
+/// <summary>Peças grosseiras da política de contexto (Fase 2 v1): o agente vê o que entrou ou ficou de fora.</summary>
 public static class ContextPieces
 {
     public const string Identity = "identity";
@@ -52,7 +52,7 @@ public sealed record ContextSelectionEntry(
     int ItemCount = 0,
     int OmittedCount = 0);
 
-/// <summary>Telemetria de seleção a partir do pacote já composto — um só caminho para MCP, hook e registro de entrega.</summary>
+/// <summary>Telemetria de seleção a partir do pacote já composto: um só caminho para MCP, hook e registro de entrega.</summary>
 public static class ContextSelection
 {
     public static IReadOnlyList<ContextSelectionEntry> Of(ContextPackage package)

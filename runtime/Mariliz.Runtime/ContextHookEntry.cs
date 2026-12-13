@@ -215,7 +215,7 @@ internal static class ContextHookEntry
         {
             using var transport = new HttpsConnectorTransport();
             // Paridade com MCP: mesmas fontes do motor. Bootstrap não monta development/…; a composição fica pronta
-            // se o orçamento/intent do hook evoluir — sem subir Python neste processo curto.
+            // se o orçamento/intent do hook evoluir, sem subir Python neste processo curto.
             using var composition = new EngineComposition(DataRoot, Clock, Audit, new SystemProcessRunner(), BuildEdition.IacPolicy());
             return ContextComposition.Engine(Workspace, DataRoot, Clock, Audit, transport, tokenizers, composition)
                 .Compose(project.ProjectId, ContextIntents.Bootstrap, budget, destination: destination);
