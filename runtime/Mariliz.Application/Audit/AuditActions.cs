@@ -79,6 +79,9 @@ public static class AuditActions
     public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
     public const string QualityAssessmentRunPaused = "quality.assessment_run_paused";
     public const string QualityAssessmentRunResumed = "quality.assessment_run_resumed";
+    // Pacote exportável e comentário da pessoa sobre uma evidência. Só ids, contagens e tamanhos: nem o texto do comentário nem o caminho da pasta entram.
+    public const string QualityPackageExported = "quality.package_exported";
+    public const string QualityEvidenceCommented = "quality.evidence_commented";
     // Dados de teste (T6). Só identificadores, contagens e códigos: nenhum valor de coluna, nenhum usuário, nenhuma senha.
     public const string QualityDataTargetSet = "quality.data_target_set";
     public const string QualityDataTargetCleared = "quality.data_target_cleared";

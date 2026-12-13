@@ -6,7 +6,11 @@ import {
   assessmentViewSchema,
   cancelSchema,
   executionResultSchema,
+  evidenceCommentSetResultSchema,
+  evidenceCommentsResultSchema,
   evidenceImageSchema,
+  packageExportResultSchema,
+  packagePreviewResultSchema,
   frameResultSchema,
   historyResultSchema,
   pauseResultSchema,
@@ -21,7 +25,10 @@ import {
   type AssessmentReport,
   type AssessmentSummary,
   type AssessmentView,
+  type EvidenceComment,
   type EvidenceImage,
+  type PackagePreview,
+  type PackageResult,
   type LiveFrame,
   type PlanDocument,
   type PlanProposal,
@@ -223,6 +230,63 @@ export function readEvidenceImage(
   file: string
 ): Promise<EvidenceImage> {
   return client.request('quality.assessment.evidence.image', { projectId, assessmentId, file }, evidenceImageSchema);
+}
+
+export async function readEvidenceComments(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<EvidenceComment[]> {
+  return (
+    await client.request(
+      'quality.assessment.evidence.comments',
+      { projectId, assessmentId },
+      evidenceCommentsResultSchema
+    )
+  ).comments;
+}
+
+/** Grava, troca ou (com texto vazio) tira o comentário de um passo. Devolve todos os comentários da execução e se o motor cobriu algum segredo. */
+export function saveEvidenceComment(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  scenarioId: string,
+  stepIndex: number,
+  text: string
+): Promise<{ comments: EvidenceComment[]; redacted: boolean }> {
+  return client.request(
+    'quality.assessment.evidence.comment.set',
+    { projectId, assessmentId, scenarioId, stepIndex, text },
+    evidenceCommentSetResultSchema
+  );
+}
+
+/** O que iria no pacote, e para onde. Não grava nada. */
+export async function previewPackage(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<PackagePreview> {
+  return (
+    await client.request('quality.assessment.package.preview', { projectId, assessmentId }, packagePreviewResultSchema)
+  ).package;
+}
+
+/** Grava o zip na pasta Downloads. Num ambiente que não é local, o motor só grava com o aviso confirmado. */
+export async function exportPackage(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  acknowledgeNonLocal: boolean
+): Promise<PackageResult> {
+  return (
+    await client.request(
+      'quality.assessment.package.export',
+      { projectId, assessmentId, acknowledgeNonLocal },
+      packageExportResultSchema
+    )
+  ).package;
 }
 
 export interface ExecutionReading {

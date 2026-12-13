@@ -208,6 +208,10 @@ var assessmentData = new Mariliz.Application.Quality.Assessment.Data.TestDataSer
     new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit).Protect();
 var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
     engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData, new Mariliz.Application.Quality.Assessment.LiveFrameStore(engine.Clock), new Mariliz.Application.Quality.Assessment.ExecutionPauseStore());
+var assessmentComments = new Mariliz.Application.Quality.Assessment.Package.EvidenceCommentService(assessmentService, assessmentStore,
+    new Mariliz.Infrastructure.FileEvidenceCommentStore(engine.DataRoot), assessmentSecrets, engine.Clock, integrations.Audit);
+var assessmentPackage = new Mariliz.Application.Quality.Assessment.Package.AssessmentPackageService(assessmentService, assessmentStore, assessmentComments,
+    new Mariliz.Infrastructure.DownloadsFolder(), assessmentSecrets, engine.Clock, integrations.Audit);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
@@ -349,6 +353,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityPanel: new Mariliz.Application.Quality.Assessment.AssessmentPanelService(assessmentService, assessmentStore, engine.Workspace, new GitHistoryReader(engine.Runner)),
     qualityProposals: new Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService(engine.Workspace, engine.Files),
     qualityData: assessmentData,
+    qualityPackage: assessmentPackage,
+    qualityComments: assessmentComments,
     qualityHandoff: qaHandoff,
     databases: databaseService,
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
