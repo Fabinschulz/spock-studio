@@ -40,8 +40,14 @@ export function done(task: PipelineTask, ...ids: string[]): PipelineTask {
   return withSteps(task, Object.fromEntries(ids.map((id) => [id, { state: 'done' as const }])));
 }
 
+/** O motor atual produz todos os passos; quando um passo volta a ficar sem produtor, o motor o diz assim (`feed: 'no_producer'`). */
+export function withoutProducer(...ids: string[]): typeof baseReadiness {
+  return baseReadiness.map((item) => (ids.includes(item.stepId) ? { ...item, feed: 'no_producer' } : item));
+}
+
 export interface CycleEngineOptions {
   task?: PipelineTask;
+  readiness?: typeof baseReadiness;
   iterations?: IterationView | (() => never);
   handlers?: Handlers;
 }
@@ -50,11 +56,16 @@ export interface CycleEngineOptions {
  * O motor que a tela do ciclo enxerga: a tarefa, as decisões e os rastros. Cada chamada fica registrada para os testes dizerem o que
  * a tela leu e, principalmente, o que ela NÃO leu antes de a pessoa abrir uma etapa.
  */
-export function fakeCycleEngine({ task = baseTask, iterations = noDecisions, handlers = {} }: CycleEngineOptions = {}) {
+export function fakeCycleEngine({
+  task = baseTask,
+  readiness = baseReadiness,
+  iterations = noDecisions,
+  handlers = {}
+}: CycleEngineOptions = {}) {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
   const table: Handlers = {
-    'pipeline.task.sync': () => ({ task, readiness: baseReadiness, items: [] }),
-    'pipeline.task.get': () => ({ task, readiness: baseReadiness }),
+    'pipeline.task.sync': () => ({ task, readiness, items: [] }),
+    'pipeline.task.get': () => ({ task, readiness }),
     'pipeline.task.list': () => ({
       tasks: [
         {

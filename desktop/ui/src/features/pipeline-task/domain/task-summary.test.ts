@@ -58,6 +58,22 @@ describe('summarizeTask', () => {
     expect([summary.observed, summary.declared]).toEqual([1, 1]);
   });
 
+  it('o passo que o Spock não lê de lugar nenhum traz o motivo enquanto ninguém o registra, e só ele', () => {
+    const summary = summarizeTask(base);
+    const noSource = summary.rows.filter((row) => row.noSource !== null).map((row) => row.id);
+
+    expect(noSource.sort()).toEqual(['feasibility', 'tech_plan']);
+    expect(summary.rows.find((row) => row.id === 'feasibility')?.noSource).toMatch(/parecer do agente/);
+
+    const declared = summarizeTask(withArtifact(base, 'feasibility', 'declared'));
+    expect(declared.rows.find((row) => row.id === 'feasibility')?.noSource).toBeNull();
+    const finished = summarizeTask({
+      ...base,
+      steps: base.steps.map((step) => (step.id === 'tech_plan' ? { ...step, state: 'done' as const } : step))
+    });
+    expect(finished.rows.find((row) => row.id === 'tech_plan')?.noSource).toBeNull();
+  });
+
   it('passo dispensado não entra na conta do que falta', () => {
     const summary = summarizeTask(base);
     const dismissed = summary.rows.filter((row) => !row.applicable);

@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
 using Mariliz.Application.Context;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Delivery;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.TaskEnvironments;
+using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Pipeline;
@@ -36,14 +39,19 @@ public interface IPipelineEvidence
 /// Os adaptadores de leitura do ciclo: a entrega de contexto do EP-4 (chave e execução da tarefa), a revisão da Qualidade, a avaliação da entrega do
 /// EP-6 (indicadores e gates), o ambiente da tarefa (branch e worktree) e o plano aprovado do EP-3. Não criam mecanismo novo: cada um lê o registro
 /// que o serviço dono dele já grava e calcula o hash sobre ele, e confere que o registro é desta tarefa. Um registro de outra tarefa é recusado.
+/// Os produtores do ticket de lacunas (risco, conhecimento, impacto, mudança, testes, juízes e evals) estão em <c>PipelineEvidenceReader.Producers.cs</c>.
 /// </summary>
-public sealed class PipelineEvidenceReader(
+public sealed partial class PipelineEvidenceReader(
     IContextDeliveryStore? deliveries = null,
     IReviewStore? reviews = null,
     DeliveryEvaluationService? delivery = null,
     TaskEnvironmentService? environments = null,
     IPlanStore? plans = null,
-    IntegrationHub? hub = null) : IPipelineEvidence
+    IntegrationHub? hub = null,
+    WorkspaceAuthorizer? workspace = null,
+    GitChangeReader? git = null,
+    ProjectImpact? impact = null,
+    HarnessEvalService? harness = null) : IPipelineEvidence
 {
     public Task<PipelineEvidence> ReadAsync(PipelineTask task, string source, EvidenceQuery query, CancellationToken ct) => source switch
     {
@@ -54,14 +62,28 @@ public sealed class PipelineEvidenceReader(
         ArtifactSources.Plan => Task.FromResult(ReadPlan(task, query)),
         ArtifactSources.TicketSnapshot => Task.FromResult(ReadTicket(task)),
         ArtifactSources.PullRequest => Task.FromResult(ReadPullRequest(task, query)),
+        ArtifactSources.RiskRules => Task.FromResult(ReadRisk(task)),
+        ArtifactSources.ContextKnowledge => Task.FromResult(ReadKnowledge(task, query)),
+        ArtifactSources.ContextImpact => ReadImpactAsync(task, query, ct),
+        ArtifactSources.BranchChanges => ReadChangesAsync(task, ct),
+        ArtifactSources.ReviewTests => Task.FromResult(ReadTests(task, query)),
+        ArtifactSources.ReviewJudges => Task.FromResult(ReadJudges(task, query)),
+        ArtifactSources.HarnessEvals => Task.FromResult(ReadEvals(task)),
         _ => throw new EngineException("INVALID_PARAMS", $"Fonte desconhecida: {source}.")
     };
 
     private PipelineEvidence ReadContext(PipelineTask task, EvidenceQuery query)
     {
+        var found = FindDelivery(task, query.SourceId);
+        return new(StepIds.Context, ArtifactKinds.ContextPackage, found.PackageHash, found.Id,
+            Facts(("role", found.Role ?? "implementer"), ("sources", found.Sources.Count), ("omitted", found.Omitted)));
+    }
+
+    private ContextDeliveryRecord FindDelivery(PipelineTask task, string? id)
+    {
         if (deliveries is null) throw Unavailable("as entregas de contexto");
         ContextDeliveryRecord? found;
-        if (query.SourceId is { } id)
+        if (id is not null)
         {
             if (!ContextDeliveryIds.IsValid(id)) throw NotFound("A entrega de contexto não existe.");
             found = deliveries.Find(task.ProjectId, id);
@@ -73,9 +95,7 @@ public sealed class PipelineEvidenceReader(
         if (found is null) throw NotFound("Nenhuma entrega de contexto partiu desta tarefa: peça o contexto com a chave da tarefa (spock_context_bootstrap com taskKey).");
         if (found.TaskKey is null || !HasKey(task, found.TaskKey))
             throw new EngineException(PipelineErrors.SourceMismatch, "A entrega de contexto é de outra tarefa (ou de nenhuma): só entra a que traz a chave desta tarefa.");
-
-        return new(StepIds.Context, ArtifactKinds.ContextPackage, found.PackageHash, found.Id,
-            Facts(("role", found.Role ?? "implementer"), ("sources", found.Sources.Count), ("omitted", found.Omitted)));
+        return found;
     }
 
     private PipelineEvidence ReadReview(PipelineTask task, EvidenceQuery query)

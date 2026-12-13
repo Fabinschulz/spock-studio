@@ -55,21 +55,37 @@ public sealed class PipelineTrail(IAuditLog? audit)
 public sealed class PipelineCycle(
     PipelineService pipeline, IPipelineStore store, PipelineAttachments attachments, PipelineTrail trail, IClock clock, IPlanStore? plans = null)
 {
-    /// <summary>A ordem em que as fontes são lidas, a do ciclo: cada uma alimenta um passo (o catálogo é a verdade; isto só diz qual adaptador leva a qual passo).</summary>
+    /// <summary>
+    /// A ordem em que as fontes são lidas: a do ciclo, com a revisão antes dos testes e dos juízes, que leem o que ela gravou (o catálogo é a verdade; isto só diz
+    /// qual adaptador leva a qual passo). Viabilidade e plano técnico não têm fonte no Spock: só o agente os declara.
+    /// </summary>
     public static readonly IReadOnlyList<(string Source, string StepId)> Feeds =
     [
         (ArtifactSources.TicketSnapshot, StepIds.Intake),
         (ArtifactSources.ContextDelivery, StepIds.Context),
+        (ArtifactSources.ContextKnowledge, StepIds.Knowledge),
+        (ArtifactSources.ContextImpact, StepIds.Impact),
+        (ArtifactSources.RiskRules, StepIds.Risk),
         (ArtifactSources.Plan, StepIds.PlanValidation),
         (ArtifactSources.TaskEnvironment, StepIds.Workspace),
+        (ArtifactSources.BranchChanges, StepIds.Implementation),
         (ArtifactSources.Review, StepIds.CodeReview),
+        (ArtifactSources.ReviewTests, StepIds.Tests),
+        (ArtifactSources.ReviewJudges, StepIds.Judges),
+        (ArtifactSources.HarnessEvals, StepIds.Evals),
         (ArtifactSources.DeliveryEvaluation, StepIds.Evidence),
         (ArtifactSources.PullRequest, StepIds.PullRequest)
     ];
 
     private static readonly IReadOnlySet<string> NotYet = new HashSet<string>(StringComparer.Ordinal)
     {
-        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, "INVALID_PARAMS"
+        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, PipelineErrors.EvalNotRun, "INVALID_PARAMS"
+    };
+
+    // Fontes que leem a revisão da tarefa: sem o passo da revisão registrado, não há o que ler (e o motor não escolhe outra por ela).
+    private static readonly IReadOnlySet<string> NeedReview = new HashSet<string>(StringComparer.Ordinal)
+    {
+        ArtifactSources.DeliveryEvaluation, ArtifactSources.ReviewTests, ArtifactSources.ReviewJudges
     };
 
     // ------------------------------------------------------------------------------------------------------------------------------
@@ -159,8 +175,8 @@ public sealed class PipelineCycle(
                 continue;
             }
 
-            // A avaliação da entrega lê o git: só vale a pena depois de haver uma revisão da tarefa registrada.
-            if (source == ArtifactSources.DeliveryEvaluation && PipelineGuard.LatestOf(view.Task, ArtifactKinds.ReviewReport) is null)
+            // A avaliação da entrega lê o git; os testes e os juízes leem o que a revisão gravou: só vale a pena depois de haver uma revisão da tarefa registrada.
+            if (NeedReview.Contains(source) && PipelineGuard.LatestOf(view.Task, ArtifactKinds.ReviewReport) is null)
             {
                 items.Add(new CycleSyncItem(source, stepId, "pending", false, null, "Falta a revisão de código da tarefa."));
                 continue;

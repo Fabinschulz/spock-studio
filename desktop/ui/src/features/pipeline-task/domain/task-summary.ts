@@ -2,6 +2,16 @@ import type { PipelineArtifact, PipelineStep, PipelineTask } from '@/shared/sche
 
 export type StepFeedKind = 'observed' | 'declared' | 'none';
 
+/**
+ * Os passos que o Spock não lê de registro nenhum: só o agente os declara. O motivo diz o que não existe no Spock, para a tela não sugerir que ele os
+ * observa; sincronizar não muda isso.
+ */
+export const NO_SPOCK_SOURCE: Readonly<Record<string, string>> = {
+  feasibility: 'a viabilidade é um parecer do agente e nenhum registro dela é gravado para o Spock ler',
+  tech_plan:
+    'o plano técnico da tarefa (arquivos e passos) não é gravado em lugar nenhum; o plano aprovado ordena tarefas, não detalha uma'
+};
+
 export interface StepRow {
   id: string;
   name: string;
@@ -9,6 +19,8 @@ export interface StepRow {
   applicable: boolean;
   /** Quem alimentou o passo: o Spock leu o registro (`observed`), o agente afirmou (`declared`) ou ainda ninguém registrou nada (`none`). */
   feed: StepFeedKind;
+  /** O motivo de o Spock não ter produtor para o passo, enquanto ninguém o registrou; `null` nos demais. */
+  noSource: string | null;
 }
 
 export interface TaskSummary {
@@ -37,7 +49,8 @@ export function summarizeTask(task: PipelineTask): TaskSummary {
         name: step.name,
         state: step.state,
         applicable: step.applicability !== 'dismissed',
-        feed: artifact ? artifact.basis : 'none'
+        feed: artifact ? artifact.basis : 'none',
+        noSource: !artifact && step.state !== 'done' ? (NO_SPOCK_SOURCE[step.id] ?? null) : null
       };
     });
   const counted = rows.filter((row) => row.applicable);

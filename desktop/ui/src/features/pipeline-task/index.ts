@@ -1,4 +1,4 @@
 export { PipelineTaskSummary } from './components/pipeline-task-summary';
 export { usePipelineTask, type PipelineTaskState } from './hooks/use-pipeline-task';
 export { cycleKeyOf, openCycleTask, recordCycleHandoff } from './service/pipeline-task-api';
-export { STATE_LABEL as STEP_STATE_LABEL } from './domain/task-summary';
+export { NO_SPOCK_SOURCE, STATE_LABEL as STEP_STATE_LABEL } from './domain/task-summary';

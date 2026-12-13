@@ -84,9 +84,16 @@ describe('contrato do ciclo ligado (fixtures do motor)', () => {
     expect(items.map((item) => item.source)).toEqual([
       'ticket_snapshot',
       'context_delivery',
+      'context_knowledge',
+      'context_impact',
+      'risk_rules',
       'plan',
       'task_environment',
+      'branch_changes',
       'review',
+      'review_tests',
+      'review_judges',
+      'harness_evals',
       'delivery_evaluation',
       'pull_request'
     ]);

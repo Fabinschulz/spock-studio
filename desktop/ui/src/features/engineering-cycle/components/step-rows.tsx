@@ -30,6 +30,7 @@ export function StepRows({ steps, label }: { steps: readonly StepRow[]; label: s
             </span>
           </div>
           {row.reason ? <p className={styles.detail}>Dispensado: {row.reason}</p> : null}
+          {row.note ? <p className={styles.detail}>{row.note}</p> : null}
           {row.state !== 'done' && row.applicability !== 'dismissed' && row.state !== 'skipped'
             ? row.missing.map((text) => (
                 <p key={text} className={styles.detail}>

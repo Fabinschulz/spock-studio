@@ -316,8 +316,15 @@ limite de gasto, ou uma pessoa na frente da tela:
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e
   `spock_task_register` dão ao agente leitura e progresso **declarado** (nunca decisão), `taskId` vira `traceId` na auditoria e no Execution Trace e a Execução mostra
-  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco. `actor` agora vem do canal autenticado ([actor-authentication.md](engineering-pipeline/actor-authentication.md); resta o processo do mesmo usuário com motor e credencial próprios). A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
+  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), *(Juízes, evals e risco ganharam produtor no ticket "passos do ciclo sem produtor", abaixo.)* `actor` agora vem do canal autenticado ([actor-authentication.md](engineering-pipeline/actor-authentication.md); resta o processo do mesmo usuário com motor e credencial próprios). A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
   [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#ligar-o-ciclo-ep-15).
+- **Passos do ciclo sem produtor, em PR (2026-12-13):** a verificação passo a passo (16 passos, quem escreve cada um) está em
+  [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#quem-escreve-cada-passo-mapa-final-depois-do-ticket-de-lacunas-2026-12-13).
+  `pipeline.task.sync` agora registra como **observado** risco (derivado do pedido), conhecimento e impacto (entrega de contexto e índice), mudança (git da branch e da
+  worktree), testes (só da revisão com testes autorizados), juízes (determinísticos da revisão) e evals (diário do Harness; sem validação depois da mudança o item volta
+  `TASK_EVAL_NOT_RUN`, "eval não executado", e o método é o `harness.validate` existente). Nenhum eval, juiz ou método novo; nada é marcado `done` sem artefato verdadeiro.
+  **Falta:** produtor para viabilidade e plano técnico (só o agente declara); rodar as verificações autorizadas na worktree da tarefa (hoje `DG-004` só passa com revisão da pasta
+  do projeto); critérios para `DG-001`/`DG-005`; o eval do Harness é do projeto, não da mudança; rodada com agente, Jira e GitHub reais.
 - **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
   (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar
   (rascunho do Spock a partir da tarefa), atualizar, comentar, aprovar, pedir alterações e mesclar. O merge é sempre uma confirmação separada, nunca encadeada a uma aprovação, e

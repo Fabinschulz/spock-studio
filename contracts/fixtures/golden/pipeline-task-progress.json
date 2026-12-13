@@ -469,7 +469,7 @@
           "detail": "A saída 'knowledge_refs' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
       ],
-      "feed": "agent_declares"
+      "feed": "spock_observes"
     },
     {
       "stepId": "impact",
@@ -497,7 +497,7 @@
           "detail": "A saída 'impact_map' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
       ],
-      "feed": "agent_declares"
+      "feed": "spock_observes"
     },
     {
       "stepId": "risk",
@@ -520,7 +520,7 @@
           "detail": "A saída 'risk_assessment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
       ],
-      "feed": "no_producer"
+      "feed": "spock_observes"
     },
     {
       "stepId": "tech_plan",
@@ -611,7 +611,7 @@
           "detail": "A saída 'change_set' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
       ],
-      "feed": "agent_declares"
+      "feed": "spock_observes"
     },
     {
       "stepId": "tests",
@@ -649,7 +649,7 @@
           "detail": "A saída 'test_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
       ],
-      "feed": "agent_declares"
+      "feed": "spock_observes"
     },
     {
       "stepId": "code_review",
@@ -699,14 +699,14 @@
       "canStart": false,
       "canComplete": false,
       "missing": [],
-      "feed": "no_producer"
+      "feed": "spock_observes"
     },
     {
       "stepId": "evals",
       "canStart": false,
       "canComplete": false,
       "missing": [],
-      "feed": "no_producer"
+      "feed": "spock_observes"
     },
     {
       "stepId": "evidence_consolidation",

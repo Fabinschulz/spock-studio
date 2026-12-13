@@ -13,6 +13,7 @@ import {
   noDecisions,
   traces,
   withArtifacts,
+  withoutProducer,
   withSteps
 } from '@/test/cycle-engine';
 
@@ -181,13 +182,13 @@ describe('CycleDetail', () => {
       judges: { applicability: 'required', state: 'pending', stateReason: null },
       evals: { applicability: 'required', state: 'pending', stateReason: null }
     });
-    await ready(fakeCycleEngine({ task }));
+    await ready(fakeCycleEngine({ task, readiness: withoutProducer('judges', 'evals') }));
 
     const quality = within(stage('Qualidade'));
     expect(quality.getByText(STAGE_STATE_LABEL.no_data)).toBeInTheDocument();
     await userEvent.click(quality.getByRole('button', { name: 'Ver detalhes de Qualidade' }));
     expect(quality.getByText('Sem produtor no Spock')).toBeInTheDocument();
-    expect(quality.getByText(/não alimentam o ciclo/)).toBeInTheDocument();
+    expect(quality.getByText(/a avaliação não finge cobri-lo/)).toBeInTheDocument();
   });
 
   it('sem revisão registrada, a avaliação não mostra indicador nenhum e não lê o motor', async () => {

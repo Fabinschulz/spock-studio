@@ -68,6 +68,7 @@ function Steps({ task }: { task: Parameters<typeof summarizeTask>[0] }) {
                 {STATE_LABEL[row.state]}
               </StatusChip>
               <StatusChip tone={FEED_TONE[row.feed]}>{FEED_LABEL[row.feed]}</StatusChip>
+              {row.noSource ? <span className={styles.muted}>Sem produtor no Spock: {row.noSource}.</span> : null}
             </li>
           ))}
       </ol>

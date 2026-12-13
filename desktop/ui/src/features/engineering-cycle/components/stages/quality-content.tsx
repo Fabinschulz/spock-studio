@@ -31,8 +31,7 @@ export function QualityContent({ client, projectId, snapshot, stage }: StageCont
         {noProducer.length > 0 ? (
           <InlineNotice tone="warning" title="Sem produtor no Spock">
             {noProducer.map((row) => row.name).join(' e ')}: nada no Spock produz este passo hoje, então ele fica
-            pendente e a avaliação não finge cobri-lo. Os juízes por modelo e os evals só rodam na tela de Qualidade e
-            não alimentam o ciclo.
+            pendente e a avaliação não finge cobri-lo.
           </InlineNotice>
         ) : null}
         <div className={styles.actions}>

@@ -2,7 +2,7 @@ using Mariliz.Application.Execution;
 
 namespace Mariliz.Application.Pipeline;
 
-/// <summary>Quem alimenta o passo: o Spock lê o registro, o agente declara, a pessoa decide, ou ninguém ainda (o passo só avança quando algum produtor existir).</summary>
+/// <summary>Quem alimenta o passo: o Spock lê o registro, o agente declara, a pessoa decide, ou ninguém ainda (o passo só avança quando algum produtor existir). Quando o Spock lê e o agente ainda pode declarar (conhecimento, impacto, mudança e testes), o primeiro é o produtor e o segundo, o reserva para quando o registro não existe: o <c>basis</c> do artefato diz qual dos dois foi.</summary>
 public static class StepFeeds
 {
     public const string SpockObserves = "spock_observes";
@@ -18,7 +18,7 @@ public static class StepFeeds
 /// </summary>
 public static class AgentTaskPolicy
 {
-    /// <summary>Os passos cujo artefato o agente pode registrar: os dele (viabilidade, plano técnico, mudança, testes, PR) e dois de leitura que o Spock ainda não produz (conhecimento e impacto).</summary>
+    /// <summary>Os passos cujo artefato o agente pode registrar: os dele (viabilidade, plano técnico, mudança, testes, PR) e dois de leitura (conhecimento e impacto) que o Spock produz quando o registro existe e o agente declara quando não.</summary>
     public static readonly IReadOnlyList<string> RegistrableSteps =
         [StepIds.Feasibility, StepIds.Knowledge, StepIds.Impact, StepIds.TechPlan, StepIds.Implementation, StepIds.Tests, StepIds.PullRequest];
 
@@ -33,9 +33,9 @@ public static class AgentTaskPolicy
 
     public static string FeedOfStep(string stepId) => stepId switch
     {
-        StepIds.Intake or StepIds.Context or StepIds.Workspace or StepIds.CodeReview or StepIds.Evidence => StepFeeds.SpockObserves,
+        StepIds.Intake or StepIds.Context or StepIds.Knowledge or StepIds.Impact or StepIds.Risk or StepIds.Workspace or StepIds.Implementation or StepIds.Tests
+            or StepIds.CodeReview or StepIds.Judges or StepIds.Evals or StepIds.Evidence => StepFeeds.SpockObserves,
         StepIds.PlanValidation => StepFeeds.PersonDecides,
-        StepIds.Risk or StepIds.Judges or StepIds.Evals => StepFeeds.NoProducer,
         _ => StepFeeds.AgentDeclares
     };
 }

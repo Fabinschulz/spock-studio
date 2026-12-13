@@ -238,7 +238,8 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
     new Mariliz.Application.Pipeline.PipelineEvidenceReader(contextDeliveries, reviewStore,
         new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
             reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
-        taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations),
+        taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations,
+        engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot), harnessEvals),
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
 // O ciclo da tarefa (EP-15): abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
