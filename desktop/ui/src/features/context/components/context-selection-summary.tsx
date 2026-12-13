@@ -1,6 +1,7 @@
 import { StatusChip, type Tone } from '@/shared/components';
-import type { ContextDelivery } from '@/shared/schema';
+import type { ContextDelivery, ContextDeliveryOmission } from '@/shared/schema';
 
+import { codeFromReason, omissionLabel, summarizeOmissionCodes } from '../domain/omission-codes';
 import styles from './context-selection-summary.module.scss';
 
 type SelectionEntry = ContextDelivery['selection'][number];
@@ -32,42 +33,62 @@ const STATE_TONE: Record<string, Tone> = {
   not_applicable: 'neutral'
 };
 
+function entryDetail(entry: SelectionEntry, hasOmittedCodes: boolean): string | undefined {
+  if (entry.state === 'used') {
+    const count = `${entry.itemCount ?? 0} item(ns)`;
+    // Com a lista de códigos abaixo, a contagem "de fora" na peça vira só ruído.
+    if (hasOmittedCodes || !(entry.omittedCount ?? 0)) return count;
+    return `${count}, ${entry.omittedCount} de fora`;
+  }
+
+  if (!entry.reason) return undefined;
+  const code = codeFromReason(entry.reason);
+  return code ? omissionLabel(code) : entry.reason;
+}
+
 /**
  * Peças da política de contexto (used/skipped/empty): a mesma telemetria do MCP e do registro de entrega, em chips.
+ * Quando há `omitted` com código estável, a tela mostra o motivo (orçamento, fonte fechada, …), não só a contagem.
  */
 export function ContextSelectionSummary({
   selection,
+  omitted = [],
   label = 'Como o Spock amplificou o contexto'
 }: {
   selection: readonly SelectionEntry[];
+  omitted?: readonly ContextDeliveryOmission[];
   label?: string;
 }) {
-  if (selection.length === 0) return null;
+  if (selection.length === 0 && omitted.length === 0) return null;
+
+  const codes = summarizeOmissionCodes(omitted);
 
   return (
     <section className={styles.wrap} aria-label={label}>
       <p className={styles.title}>{label}</p>
-      <ul className={styles.list}>
-        {selection.map((entry) => {
-          const piece = PIECE_LABEL[entry.piece] ?? entry.piece;
-          const state = STATE_LABEL[entry.state] ?? entry.state;
-          const tone = STATE_TONE[entry.state] ?? 'neutral';
-          const counts =
-            entry.state === 'used'
-              ? `${entry.itemCount ?? 0} item(ns)${(entry.omittedCount ?? 0) > 0 ? `, ${entry.omittedCount} de fora` : ''}`
-              : entry.reason
-                ? entry.reason
-                : undefined;
-          return (
-            <li key={`${entry.piece}-${entry.state}`} className={styles.item}>
-              <StatusChip tone={tone}>
-                {piece}: {state}
-              </StatusChip>
-              {counts ? <span className={styles.detail}>{counts}</span> : null}
-            </li>
-          );
-        })}
-      </ul>
+      {selection.length > 0 ? (
+        <ul className={styles.list}>
+          {selection.map((entry) => {
+            const piece = PIECE_LABEL[entry.piece] ?? entry.piece;
+            const state = STATE_LABEL[entry.state] ?? entry.state;
+            const tone = STATE_TONE[entry.state] ?? 'neutral';
+            const detail = entryDetail(entry, codes !== null);
+            return (
+              <li key={`${entry.piece}-${entry.state}`} className={styles.item}>
+                <StatusChip tone={tone}>
+                  {piece}: {state}
+                </StatusChip>
+                {detail ? <span className={styles.detail}>{detail}</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {codes ? (
+        <p className={styles.omitted}>
+          {omitted.length} {omitted.length === 1 ? 'item ficou' : 'itens ficaram'} de fora: {codes}
+        </p>
+      ) : null}
     </section>
   );
 }
