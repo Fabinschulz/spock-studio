@@ -21,7 +21,7 @@ interface ActivityBarProps {
 /** As áreas do aplicativo. A área aberta mostra as telas dela logo abaixo, na mesma sidebar. */
 export function ActivityBar({ current, notices, embedPanel }: ActivityBarProps) {
   const entry = (area: NavArea) => (
-    <li key={area.id}>
+    <li key={area.id} data-nav-accent={area.id}>
       <AreaLink area={area} active={area.id === current} activity={notices?.[area.id]} />
       {embedPanel && embedPanel.area.id === area.id ? (
         <AreaPanel area={embedPanel.area} badges={embedPanel.badges} nested overlay={false} onDismiss={embedPanel.onDismiss} />

@@ -48,6 +48,7 @@ export function AreaPanel({ area, badges, overlay, nested = false, onDismiss }: 
     <nav
       id={AREA_PANEL_ID}
       aria-labelledby={labelId}
+      data-nav-accent={area.id}
       className={cn(styles.panel, nested && styles.panelNested, overlay && styles.panelOverlay)}
       onKeyDown={onKeyDown}
     >

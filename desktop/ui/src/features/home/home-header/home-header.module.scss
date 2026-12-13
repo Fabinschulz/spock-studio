@@ -80,10 +80,18 @@
   background: var(--color-surface);
   color: inherit;
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 
   &:hover {
     background: var(--color-card-hover);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-1px);
+    }
   }
 
   &[data-tone='ok'] .indicatorValue {
