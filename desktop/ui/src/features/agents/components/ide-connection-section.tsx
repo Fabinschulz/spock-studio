@@ -18,9 +18,10 @@ import { ArrowBackIcon, Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 
-import { CURSOR_MCP_PATHS, cursorHonestyLimits } from '../domain/cursor-limits';
+import { CURSOR_MCP_PATHS, honestyLimits } from '../domain/cursor-limits';
 import {
   IDE_GUIDE_STEPS,
+  IDE_NAMES,
   ideSetups,
   isRegistered,
   outcomeTitle,
@@ -271,7 +272,7 @@ function Setup({
               </span>
             </div>
           </SurfaceCard>
-          {setup.id === 'cursor' ? <CursorHonestyPanel api={api} projectId={project.projectId} /> : null}
+          <IdeHonestyPanel api={api} projectId={project.projectId} ideId={setup.id} ideName={setup.name} />
         </section>
 
         <section id="ide-step-restart" className={styles.block} aria-labelledby="ide-restart-title">
@@ -351,16 +352,34 @@ function IdePickCard({ setup, selected, onSelect }: { setup: IdeSetup; selected:
   );
 }
 
-function CursorHonestyPanel({ api, projectId }: { api: AgentApi; projectId: string }) {
+/** Cartões de honestidade derivados de `ide.diagnostics` (surface/title/note). Cursor mantém aviso de caminhos MCP. */
+function IdeHonestyPanel({
+  api,
+  projectId,
+  ideId,
+  ideName
+}: {
+  api: AgentApi;
+  projectId: string;
+  ideId: string;
+  ideName: string;
+}) {
   const diagnostics = useAsyncResource(useCallback(() => api.ideDiagnostics(projectId), [api, projectId]));
-  const cursor = diagnostics.status === 'ready' ? diagnostics.value.ides.find((ide) => ide.id === 'cursor') : undefined;
-  const limits = cursorHonestyLimits(cursor?.capabilities);
+  const ide =
+    diagnostics.status === 'ready' ? diagnostics.value.ides.find((row) => row.id === ideId) : undefined;
+  const limits = honestyLimits(ideId, ide?.capabilities);
+  if (limits.length === 0) return null;
+
+  const label = IDE_NAMES[ideId] ?? ideName;
   return (
     <div className={styles.honesty}>
-      <InlineNotice tone="info" title="Cursor e Spock: o que cada caminho faz">
-        {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness} <Link to={pathTo('configure')}>Abrir Configurar</Link>
-      </InlineNotice>
-      <Disclosure summary="Como o Cursor e o Spock se falam (limites reais)">
+      {ideId === 'cursor' ? (
+        <InlineNotice tone="info" title="Cursor e Spock: o que cada caminho faz">
+          {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness}{' '}
+          <Link to={pathTo('configure')}>Abrir Configurar</Link>
+        </InlineNotice>
+      ) : null}
+      <Disclosure summary={`Como o ${label} e o Spock se falam (limites reais)`}>
         <ul className={styles.limitList}>
           {limits.map((item) => (
             <li key={item.id} className={styles.limitItem}>

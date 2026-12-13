@@ -55,7 +55,7 @@ Testes de adaptador existem; **prova em IDE instalada** continua aberta (C5 / PO
 | --- | --- |
 | 2 | IDE → MCP: tools, Brain, lexical, Harness, audit |
 | 3 | Codex App Server/SDK: controles reais |
-| 4 | Cursor: limites comprovados (janela × terminal; Stop JSON) |
+| 4 | Cursor/Codex: limites honestos na UI a partir de `surface` em `ide.diagnostics` (janela × terminal; Stop JSON) |
 
 ## 5. Regras de honestidade
 
