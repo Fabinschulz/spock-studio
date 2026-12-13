@@ -130,12 +130,24 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     navigate(journey.to);
   };
 
+  // Boots que recuperam outro: chip "Retomada" na timeline (sem persistir no contrato da sessão).
+  const [recoveries, setRecoveries] = useState<Record<string, string>>({});
+  const [recoveriesProjectId, setRecoveriesProjectId] = useState(selected?.projectId);
+  if (selected?.projectId !== recoveriesProjectId) {
+    setRecoveriesProjectId(selected?.projectId);
+    setRecoveries({});
+  }
+
   const rememberTurn = async (
     projectId: string | undefined,
     text: string,
-    record: { id: string; result?: { headline?: string } | null }
+    record: { id: string; result?: { headline?: string } | null; recoversBootId?: string | null }
   ) => {
     if (!projectId) return;
+    if (record.recoversBootId) {
+      const recovered = record.recoversBootId;
+      setRecoveries((prev) => (prev[record.id] === recovered ? prev : { ...prev, [record.id]: recovered }));
+    }
     await session.append([
       { role: 'user', text },
       { role: 'assistant', text: record.result?.headline ?? null, bootId: record.id }
@@ -160,7 +172,9 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const resumeBoot = async (bootId: string) => {
     if (!selected || boot.isRunning()) return null;
     lastProject.current = selected.projectId;
-    return boot.resume(selected.projectId, bootId);
+    const record = await boot.resume(selected.projectId, bootId);
+    if (record) await rememberTurn(selected.projectId, record.request ?? '', record);
+    return record;
   };
 
   const openBoot = async (bootId: string) => {
@@ -238,6 +252,7 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
             <ConversationTimeline
               messages={session.messages}
               crumbs={session.crumbs}
+              recoveries={recoveries}
               loading={session.state.status === 'loading'}
               busy={boot.state.status === 'running'}
               onOpenBoot={(bootId) => void openBoot(bootId)}

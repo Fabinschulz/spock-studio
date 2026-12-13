@@ -1,3 +1,4 @@
+import { turnRelationLabel } from '@/features/boot';
 import type { WorkspaceSessionCrumb, WorkspaceSessionMessage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
@@ -6,6 +7,8 @@ import styles from './conversation-timeline.module.scss';
 interface ConversationTimelineProps {
   messages: readonly WorkspaceSessionMessage[];
   crumbs?: readonly WorkspaceSessionCrumb[];
+  /** Boots desta conversa que recuperam outro (`bootId` → `recoversBootId`). */
+  recoveries?: Readonly<Record<string, string | null | undefined>>;
   loading?: boolean;
   /** Abre o Boot correlacionado (detalhe / cartão). */
   onOpenBoot?: (bootId: string) => void;
@@ -16,11 +19,12 @@ interface ConversationTimelineProps {
 
 /**
  * Linha do tempo da sessão: texto do usuário, manchete do Boot e chips das telas abertas,
- * sem misturar com o lock do Harness.
+ * sem misturar com o lock do Harness. Continuação/Retomada marcam multi-turno (sem anexos).
  */
 export function ConversationTimeline({
   messages,
   crumbs = [],
+  recoveries = {},
   loading,
   onOpenBoot,
   onOpenCrumb,
@@ -30,6 +34,8 @@ export function ConversationTimeline({
     return <p className={styles.loading}>Abrindo a conversa…</p>;
   }
   if (messages.length === 0 && crumbs.length === 0) return null;
+
+  let bootTurnIndex = 0;
 
   return (
     <div className={styles.root}>
@@ -57,29 +63,44 @@ export function ConversationTimeline({
 
       {messages.length > 0 ? (
         <ol className={styles.timeline} aria-label="Conversa deste projeto">
-          {messages.map((message) => (
-            <li key={message.id} className={styles.turn}>
-              {message.role === 'user' ? (
-                <p className={styles.user}>{message.text ?? ''}</p>
-              ) : (
-                <div className={styles.assistant}>
-                  {message.text ? <p className={styles.headline}>{message.text}</p> : null}
-                  {message.bootId && onOpenBoot ? (
-                    <Button
-                      className={styles.open}
-                      variant="text"
-                      color="inherit"
-                      size="small"
-                      disabled={busy}
-                      onClick={() => onOpenBoot(message.bootId!)}
-                    >
-                      Ver resultado
-                    </Button>
-                  ) : null}
-                </div>
-              )}
-            </li>
-          ))}
+          {messages.map((message) => {
+            const relation =
+              message.role === 'assistant' && message.bootId
+                ? turnRelationLabel({
+                    recoversBootId: recoveries[message.bootId],
+                    bootTurnIndex: bootTurnIndex++
+                  })
+                : null;
+
+            return (
+              <li key={message.id} className={styles.turn}>
+                {message.role === 'user' ? (
+                  <p className={styles.user}>{message.text ?? ''}</p>
+                ) : (
+                  <div className={styles.assistant}>
+                    {relation ? (
+                      <span className={styles.relation} data-testid="turn-relation">
+                        {relation}
+                      </span>
+                    ) : null}
+                    {message.text ? <p className={styles.headline}>{message.text}</p> : null}
+                    {message.bootId && onOpenBoot ? (
+                      <Button
+                        className={styles.open}
+                        variant="text"
+                        color="inherit"
+                        size="small"
+                        disabled={busy}
+                        onClick={() => onOpenBoot(message.bootId!)}
+                      >
+                        Ver resultado
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ol>
       ) : null}
     </div>
