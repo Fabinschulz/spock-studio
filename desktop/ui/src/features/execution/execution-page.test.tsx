@@ -1096,6 +1096,30 @@ describe('Execução', () => {
         window.localStorage.clear();
       });
 
+      it('os cartões Preparação do projeto e Implementar com o agente leem o mesmo estado: ambiente que já existe não aparece como "ainda não preparado"', async () => {
+        open([claude], { 'repo.resolve': resolveFixture, 'taskenv.status': environment('ready') });
+        const { card } = await openHandoff();
+        const preparation = within(await screen.findByTestId('repository-preparation'));
+
+        expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
+        expect(await preparation.findByText('Ambiente pronto')).toBeInTheDocument();
+        expect(preparation.getByText(`Pronto em ${WORKTREE}`)).toBeInTheDocument();
+        expect(preparation.queryByText('Ainda não preparado')).not.toBeInTheDocument();
+        expect(preparation.queryByText('Pronto para preparar')).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it('sem ambiente, os dois cartões dizem que ele ainda não existe', async () => {
+        open([claude], { 'repo.resolve': resolveFixture, 'taskenv.status': environment('absent') });
+        const { card } = await openHandoff();
+        const preparation = within(await screen.findByTestId('repository-preparation'));
+
+        expect(await preparation.findByText('Ainda não preparado')).toBeInTheDocument();
+        expect(card.queryByText('Ambiente pronto')).not.toBeInTheDocument();
+        expect(card.getByText(/prepare o ambiente no cartão Preparação do projeto/)).toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
       it('o Criar PR de uma tarefa já entregue ao agente abre com a base do ambiente dela e a manda ao revisar', async () => {
         const prepares: Record<string, unknown>[] = [];
         open(

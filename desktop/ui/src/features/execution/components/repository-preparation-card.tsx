@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain/repository-preparation';
 import type { PrepareOptions } from '../service/repository-api';
 import type { CatalogState, RepositoryPreparationState } from '../hooks/use-repository-preparation';
+import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import styles from './repository-preparation-card.module.scss';
 import { RepositoryPicker } from './repository-picker';
 
@@ -14,8 +15,11 @@ interface RepositoryPreparationCardProps {
   catalog: CatalogState;
   /** A branch em que o agente vai trabalhar; aparece mesmo antes de o ambiente existir. */
   workBranch: string;
-  /** O ambiente da tarefa já existe: retomar não baixa nada novo, então as caixas de download não aparecem. */
-  environmentExists?: boolean;
+  /**
+   * O ambiente da tarefa, o mesmo estado que o cartão do agente lê. Existindo, o cartão o mostra como pronto e retomar não
+   * baixa nada novo, então as caixas de download não aparecem.
+   */
+  environment?: TaskEnvironmentState;
   /** `options` só tem as chaves que a pessoa marcou. */
   onPrepare: (options: PrepareOptions) => void;
   onDecide: (decision: PreparationDecision, value: string, options: PrepareOptions) => void;
@@ -30,8 +34,12 @@ const STEP_MARK: Record<'done' | 'skipped' | 'warning' | 'failed', string> = {
   failed: 'Falhou'
 };
 
-function viewOf(state: RepositoryPreparationState, workBranch: string): PreparationView | null {
-  if (state.status === 'resolved') return viewOfResolution(state.resolution, workBranch);
+function viewOf(
+  state: RepositoryPreparationState,
+  workBranch: string,
+  environment: TaskEnvironmentState
+): PreparationView | null {
+  if (state.status === 'resolved') return viewOfResolution(state.resolution, workBranch, environment);
   if (state.status === 'done') return viewOfOutcome(state.outcome, workBranch);
   return null;
 }
@@ -45,7 +53,7 @@ export function RepositoryPreparationCard({
   state,
   catalog,
   workBranch,
-  environmentExists = false,
+  environment = { status: 'unknown' },
   onPrepare,
   onDecide,
   onChooseRepository,
@@ -57,7 +65,8 @@ export function RepositoryPreparationCard({
   const [submodules, setSubmodules] = useState(false);
   const [lfs, setLfs] = useState(false);
   const options: PrepareOptions = { ...(submodules ? { submodules: true } : {}), ...(lfs ? { lfs: true } : {}) };
-  const view = viewOf(state, workBranch);
+  const environmentExists = environment.status === 'ready';
+  const view = viewOf(state, workBranch, environment);
   const busy = state.status === 'resolving' || state.status === 'preparing';
   const ready = state.status === 'done' && state.outcome.state === 'ready';
 
@@ -202,7 +211,9 @@ export function RepositoryPreparationCard({
                   {state.status === 'done' ? 'Tentar de novo' : 'Preparar o ambiente'}
                 </Button>
                 <p className={styles.hint}>
-                  Sem isso, o agente cria a branch na pasta do projeto. Com isso, ele trabalha numa pasta separada.
+                  {environmentExists
+                    ? 'O ambiente já existe. Preparar de novo o retoma, sem baixar nada novo.'
+                    : 'Sem isso, o agente cria a branch na pasta do projeto. Com isso, ele trabalha numa pasta separada.'}
                 </p>
               </div>
             )

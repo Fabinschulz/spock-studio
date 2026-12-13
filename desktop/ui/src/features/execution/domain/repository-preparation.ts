@@ -1,5 +1,6 @@
 import type { PreparationDecision, PreparationOutcome, PreparedWorkspace, RepositoryResolution } from '@/shared/schema';
 
+import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import type { RepositoryChoices } from '../service/repository-api';
 
 export type PreparationTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -58,22 +59,36 @@ function baseRows(workBranch: string, base: string): PreparationRow[] {
   ];
 }
 
-/** O que dá para dizer antes de criar qualquer coisa, só com a leitura do motor (`repo.resolve`). */
-export function viewOfResolution(resolution: RepositoryResolution, workBranch: string): PreparationView {
+/**
+ * O que dá para dizer antes de criar qualquer coisa, com a leitura do motor (`repo.resolve`) e o ambiente que a tarefa já
+ * tem (`taskenv.status`, o mesmo estado que o cartão do agente mostra). Um ambiente que existe nunca aparece como "ainda
+ * não preparado": `repo.resolve` só diz qual projeto e repositório a tarefa usa, não se a pasta de trabalho já foi criada.
+ */
+export function viewOfResolution(
+  resolution: RepositoryResolution,
+  workBranch: string,
+  environment: TaskEnvironmentState = { status: 'unknown' }
+): PreparationView {
+  const existing = environment.status === 'ready' ? environment.environment : null;
   const rows: PreparationRow[] = [];
   if (resolution.displayName) rows.push({ label: 'Projeto', value: resolution.displayName });
   rows.push({ label: 'Repositório', value: repositoryText(resolution) });
   if (resolution.state === 'ready') rows.push({ label: 'Pasta original', value: treeText(resolution.local) });
-  rows.push({ label: 'Ambiente', value: 'Ainda não preparado' });
-  rows.push(...baseRows(workBranch, 'Definida ao preparar: develop, depois master, depois main'));
+  if (existing) {
+    rows.push({ label: 'Ambiente', value: `Pronto em ${existing.worktreePath ?? 'pasta não informada'}` });
+    rows.push(...baseRows(workBranch, existing.base ?? 'Não registrada'));
+  } else {
+    rows.push({ label: 'Ambiente', value: 'Ainda não preparado' });
+    rows.push(...baseRows(workBranch, 'Definida ao preparar: develop, depois master, depois main'));
+  }
 
   const common = { rows, warnings: [], steps: [], decision: null };
   switch (resolution.state) {
     case 'ready':
       return {
         ...common,
-        tone: 'info',
-        status: 'Pronto para preparar',
+        tone: existing ? 'success' : 'info',
+        status: existing ? 'Ambiente pronto' : 'Pronto para preparar',
         message: null,
         needsRepository: false,
         canPrepare: true
