@@ -32,6 +32,7 @@ export function summarizeOmissionCodes(items: readonly { code: string }[]): stri
 export function codeFromReason(reason: string | null | undefined): string | null {
   if (!reason) return null;
   const match = /^([a-z_]+):\s*/.exec(reason);
-  if (!match) return null;
-  return match[1] in OMISSION_LABEL ? match[1] : null;
+  const code = match?.[1];
+  if (!code) return null;
+  return code in OMISSION_LABEL ? code : null;
 }
