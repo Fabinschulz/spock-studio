@@ -59,10 +59,10 @@ Ordem obrigatória de implementação e validação:
 
 | Item | Aceite | Status |
 | --- | --- | --- |
-| `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (Cursor honesty UI); INT-00 RealSession ainda aberto |
+| `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (honesty UI por surface: Cursor + Codex); INT-00 RealSession ainda aberto |
 | POC 2 MCP companion | Tools + Brain + busca + Harness + audit | Parcial — MCP + refresh + guia |
 | POC 3 Codex App Server/SDK | Controles reais documentados | Aberto |
-| POC 4 Cursor | Limites comprovados | Parcial — honesty UI + gateway context parity MCP/Boot; falta INT-00 E2E real |
+| POC 4 Cursor | Limites comprovados | Parcial — honesty UI multi-IDE + gateway context parity MCP/Boot; falta INT-00 E2E real |
 | Stop hook / task brief (INT) | Onde Supported | Claude/Codex = enforced (`decision`/`reason`); Cursor = enforced com `followup_message` (sem RealSession) |
 | ≥1 IDE E2E | Critério de aceite global | Aberto |
 

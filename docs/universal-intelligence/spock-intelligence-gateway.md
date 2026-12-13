@@ -58,6 +58,6 @@ Assinatura Cursor/Claude/Codex **≠** chave de API do Spock. Sem engenharia rev
 | --- | --- |
 | 2 | IDE → MCP: tools, Brain, lexical, semantic (se houver), Harness, audit |
 | 3 | Codex App Server/SDK: o que o Spock controla de fato |
-| 4 | Cursor: limites reais (sem presumir controle do modelo interno) |
+| 4 | Limites honestos multi-IDE via `surface` em `ide.diagnostics` (sem presumir controle do modelo interno; sem RealSession) |
 
 Detalhe por IDE: [ide-adapter-compatibility.md](ide-adapter-compatibility.md).

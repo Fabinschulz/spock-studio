@@ -94,9 +94,9 @@ Consequência para o desenho ([ADR-0003](../architecture/adr/0003-persistencia-d
 
 | Adaptador | Instrução | MCP | Hooks | Skills/agentes | Estado |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | Bloco gerenciado no `CLAUDE.md` | `.mcp.json` | `SessionStart` e `UserPromptSubmit` em `.claude/settings.json` | `.claude/agents`, `.claude/skills` | **Feito** (C2); falta uma sessão logada de verdade |
-| Codex | Bloco gerenciado no `AGENTS.md` | `.codex/config.toml` | `SessionStart`, `UserPromptSubmit` em `.codex/hooks.json` | `.agents/skills` | **Feito** (C3); nunca rodou no Codex instalado |
-| Cursor | `.cursor/rules/spock.mdc` (`alwaysApply`) | `.cursor/mcp.json` | `sessionStart` em `.cursor/hooks.json`; **sem** hook por prompt | `.agents/skills` ou `.claude/skills` | **Feito** (C3); nunca rodou no Cursor instalado; o terminal `grok` não foi considerado |
+| Claude Code | Bloco gerenciado no `CLAUDE.md` | `.mcp.json` | `SessionStart`, `UserPromptSubmit` e `Stop` (`decision`/`reason`) em `.claude/settings.json` | `.claude/agents`, `.claude/skills` | **Projeção feita** (C2 / INT-05); falta RealSession; honesty EndOfTurn via surface em #697 |
+| Codex | Bloco gerenciado no `AGENTS.md` | `.codex/config.toml` | `SessionStart`, `UserPromptSubmit` e `Stop` (`decision`/`reason`, #693) em `.codex/hooks.json` | `.agents/skills` | **Projeção feita** (C3); nunca rodou no Codex instalado; sem RealSession |
+| Cursor | `.cursor/rules/spock.mdc` (`alwaysApply`) | `.cursor/mcp.json` | `sessionStart` + `stop` (`followup_message`, #690) em `.cursor/hooks.json`; **sem** hook por prompt | `.agents/skills` ou `.claude/skills` | **Projeção feita** (C3); nunca rodou no Cursor instalado; terminal `grok` sem continuação documentada |
 | Copilot | `AGENTS.md` (+ `.github/copilot-instructions.md` se já existir) | `.mcp.json` | `sessionStart` (Preview) em `.github/hooks/*.json` | `.github/skills`, `.github/agents` | P2, depois da remoção do harness Local |
 | Antigravity / Gemini CLI | `AGENTS.md` | `.agents/mcp_config.json` (Antigravity) ou `.gemini/settings.json` | `.agents/hooks.json` (eventos não documentados) ou `SessionStart`/`BeforeAgent` | `.agents/skills` | P2, depois de saber qual produto o cliente usa |
 

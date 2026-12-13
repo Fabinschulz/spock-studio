@@ -418,7 +418,7 @@
             "capability": "configuration",
             "support": "supported",
             "evidence": "spock_projection",
-            "note": "AGENTS.md, .codex/config.toml, hooks SessionStart/UserPromptSubmit.",
+            "note": "AGENTS.md, .codex/config.toml, hooks SessionStart/UserPromptSubmit/Stop.",
             "surface": null,
             "title": null
           },
@@ -473,10 +473,10 @@
           {
             "capability": "hook_stop",
             "support": "partially_supported",
-            "evidence": "docs",
-            "note": "Docs: Stop com decision/reason; Spock ainda não projeta Stop no Harness Codex.",
-            "surface": null,
-            "title": null
+            "evidence": "spock_projection",
+            "note": "O Spock projeta Stop com decision/reason (mesmo formato Claude). Ainda sem prova RealSession.",
+            "surface": "end_of_turn",
+            "title": "Fim do turno"
           },
           {
             "capability": "tools",
