@@ -20,12 +20,14 @@ import { shortHash } from '../domain/labels';
 import { changeSummary, versionLabel, versionOf } from '../domain/plan-versions';
 import { BROWSER_VIEWPORTS, DEFAULT_VIEWPORT, viewportLabel } from '../domain/viewports';
 import {
+  addScenarioForPage,
   addStep,
   moveStep,
   removeScenario,
   removeStep,
   retitleScenario,
   samePlan,
+  setScenarioMeta,
   stepsOf,
   usesSecrets,
   writesOf
@@ -204,6 +206,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
                     scenario={scenario}
                     readOnly={closed}
                     onRetitle={(title) => edit((plan) => retitleScenario(plan, scenario.id, title))}
+                    onMeta={(patch) => edit((plan) => setScenarioMeta(plan, scenario.id, patch))}
                     onRemove={() => edit((plan) => removeScenario(plan, scenario.id))}
                     onRemoveStep={(index) => edit((plan) => removeStep(plan, scenario.id, index))}
                     onMoveStep={(index, direction) => edit((plan) => moveStep(plan, scenario.id, index, direction))}
@@ -242,7 +245,17 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
         </ResourceView>
       </SectionCard>
 
-      <RegressionPanel client={client} projectId={projectId} assessmentId={assessmentId} />
+      <RegressionPanel
+        client={client}
+        projectId={projectId}
+        assessmentId={assessmentId}
+        scenarios={draft?.scenarios ?? []}
+        onCreateScenario={
+          closed || draft === null
+            ? undefined
+            : (path, origin) => edit((plan) => addScenarioForPage(plan, path, origin))
+        }
+      />
 
       {storedPlan ? (
         <div ref={approvalRef} className={styles.stack}>

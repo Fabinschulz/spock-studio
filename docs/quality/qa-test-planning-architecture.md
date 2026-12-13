@@ -12,7 +12,9 @@
   (`spock_assessment_plan_check`); a pessoa revisa na aba Plano.
 - **Aprovação presa ao hash** do plano; qualquer alteração invalida; escrita em dados pede confirmação por cenário.
 
-## 2. Análise de impacto como etapa visível
+## 2. Análise de impacto como etapa visível (feita na fase 4, AVALIACAO_DO_SISTEMA §8.17)
+
+Em 2026-12-12 a tabela abaixo existe na tela, com estas diferenças: a confiança "baixa" não é produzida (não há dedução por dependência), as fontes são só o diff do git e o mapa de rotas (Brain e busca não entram), e o item sem caminho literal aparece como pergunta em aberto.
 
 Entrada: diff (branch ou alterações locais), mapa do sistema, cenários existentes. Saída, por item afetado:
 
@@ -29,7 +31,9 @@ Regra: inferência **nunca** aparece com a linguagem de certeza. Item sem fonte 
 cenário. As fontes Brain/RAG já existem no Spock; o trabalho é nomear a fonte de cada item e mostrar na tela, não criar outro
 índice.
 
-## 3. Cenário completo
+## 3. Cenário completo (campos feitos na fase 4, §8.17)
+
+Feitos: `objective`, `criticality`, `risk`, `acceptance` e `origin`, opcionais e fora do hash quando vazios. `precondições`, `dados` e `evidência prevista` seguem não feitos: os dados têm plano próprio (§8.9) e a evidência depende da fase 5.
 
 O schema atual de cenário (passos fechados + esperado) ganha, **sem quebrar o plano existente** (campos opcionais, com leitura
 de planos antigos):

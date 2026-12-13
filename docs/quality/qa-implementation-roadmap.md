@@ -9,19 +9,23 @@
 | 1. Auditoria | Mapa do que existe × pedido | **Feita** (2026-12-12) | [qa-intelligence-audit.md](qa-intelligence-audit.md) |
 | 2. Experiência | Indicador de etapa, faixa de aprovação, aba Evidências vazia com estado explicado | **Parcial:** indicador de etapa e próximo passo feitos (§8.13) e vistos no app real (§8.14). A faixa de aprovação foi movida para a fase 4 e feita lá (§8.16) e a aba Evidências para a fase 5 | Navegação por teclado completa; estados vazios; sem regressão nas 6 abas |
 | 3. Navegador ao vivo | Palco, histórico, endereço, pausa, tamanho da janela | **Feita e vista no app real em 2026-12-12** (Windows, Edge, aplicação local; AVALIACAO_DO_SISTEMA §8.14). A rodada achou a tela cheia morta no WebView2, corrigida | Falta repetir em Linux/macOS e com uma aplicação de projeto autorizado (QD-11) |
-| 4. Impacto e plano | Tela de impacto (fato/inferência/confiança), campos de risco e critério, versões do plano, ações de ajuste | **Parcial (2026-12-12): versões imutáveis do plano aprovado, aprovação que sobrevive à troca de aba e faixa de aprovação (AVALIACAO_DO_SISTEMA §8.16); ainda não vistas no app real. Faltam a tela de impacto, os campos do cenário (criticidade, risco, critério) e as ações de ajuste** | Plano antigo continua lendo; versão imutável com hash; sem execução sem aprovação |
-| 5. Evidências | Central na tela (snapshots, logs), screenshot sob decisão do dono, pacote exportável | **Não iniciada** | Varredura da pasta de dados sem segredo; retenção e descarte testados |
+| 4. Impacto e plano | Tela de impacto (fato/inferência/confiança), campos de risco e critério, versões do plano, ações de ajuste | **Feita no motor e na tela (2026-12-12), ainda não vista no app real:** versões do plano e faixa de aprovação (§8.16); impacto em tela com natureza, confiança e fonte, campos do cenário e criar cenário a partir de uma lacuna (§8.17). Falta o "pedir ajuste" que volta à sessão da IDE pelo MCP | Plano antigo continua lendo; versão imutável com hash; sem execução sem aprovação |
+| 5. Evidências | Central na tela (snapshots, logs), screenshot (decidido: sim, sem vídeo, sem borrão; QD-14), card de logs à direita, pacote exportável | **Não iniciada; decisão tomada em 2026-12-12** | Varredura da pasta de dados sem segredo; retenção e descarte testados |
 | 6. Falha e linha do tempo | Classificação por regra, eventos reais, evento de pausa | **Feita no motor e na tela (2026-12-12); ainda não vista no app real** (AVALIACAO_DO_SISTEMA §8.15) | Cada classe com teste (feito); tempo de pausa fora do timeout (já era da fase 3). Falta: 401/403 como autenticação, evento de limpeza de dados |
-| 7. Relatório e painel | 15 seções, veredito por regra, fórmula impressa, gráfico só com amostra | **Não iniciada** | Nunca "aprovado" com crítico bloqueado (teste); QD-13 decidida |
-| 8. Publicação | Caminho de escrita nas integrações, prévia, confirmação, histórico | **Não iniciada** | Nenhum envio sem confirmação; credencial e segredos fora do envio |
+| 7. Relatório e painel | 15 seções, veredito por regra, fórmula impressa, gráfico só com 10 ou mais execuções (QD-16) | **Não iniciada; QD-13 e QD-16 decididas em 2026-12-12; a criticidade que o veredito usa já existe (§8.17)** | Nunca "aprovado" com crítico bloqueado (teste) |
+| 8. Publicação | Caminho de escrita na integração do Jira (primeiro destino, QD-15), prévia, confirmação, histórico | **Não iniciada; destino decidido em 2026-12-12** | Nenhum envio sem confirmação; credencial e segredos fora do envio |
 | 9. Aceite real | Rodada num projeto autorizado (QD-11), sem etapa simulada | **Não iniciada, depende do dono** | Critérios 1 a 22 do pedido |
 | Extra. Handoff da tarefa (EP-9) | A implementação de uma tarefa abre o QA já preenchido: telas afetadas pela worktree, cenários com a origem, ambiente e variáveis (só nomes), rascunho de plano; relatório ligado à tarefa | **Feita no motor e na tela** (2026-12-12), rascunho executado no Edge de verdade na aplicação de exemplo; **não vista no app real**. Não sobe a aplicação nem coleta valores de variáveis | [qa-handoff-architecture.md](../engineering-pipeline/qa-handoff-architecture.md) |
 
 ## Decisões do dono que destravam
 
-- Persistir **imagem** (screenshot/vídeo/trace) em disco? (fase 5; hoje a resposta de fato é "não")
-- QD-11: qual projeto autorizado para a rodada real. QD-13: cobertura e risco no painel.
-- Destino de publicação (Jira primeiro?) e quem aprova o texto.
+**Decididas em 2026-12-12** (AVALIACAO_DO_SISTEMA §9, QD-13 a QD-16):
+
+- Imagem: **screenshot sim; vídeo e trace não**. Prova da implementação (campo novo no layout; fluxo do bug funcionando), sem borrão, só máscara pontual sobre a credencial; card de logs à direita. Retenção: a da QD-12, a confirmar.
+- QD-13: cobertura do mapa, risco em três sinais. Gráfico só com 10 ou mais execuções (QD-16).
+- Publicação: Jira primeiro (QD-15), com prévia e confirmação.
+
+**Ainda abertas:** QD-11, qual projeto autorizado para a rodada real; quem aprova o texto publicado (a prévia sempre pede a confirmação da pessoa).
 
 ## As 22 situações de teste do pedido
 

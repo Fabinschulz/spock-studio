@@ -1300,6 +1300,49 @@ intacta, voltar a um plano antigo, execução recusada sem versão, leitura pelo
 **Limites.** O que a faixa mostra é o estado desta tela: reabrir o app volta a pedir a aprovação (a versão guardada diz que o plano já
 foi aprovado antes, mas não substitui a aprovação nova). O texto de um cenário só aparece na lista pelo título guardado na versão.
 
+### 8.17 Impacto em tela e campos do cenário (2026-12-12)
+
+Fase 4, segunda fatia (qa-implementation-roadmap.md). Motor e tela; **não vista no app real**. Fecha o que faltava da fase 4, menos o
+"pedir ajuste" que volta à sessão da IDE (ver "Fora desta fatia").
+
+**Impacto.** A regressão pelo diff (§8.10.2) já dizia o que rodar de novo; agora a sugestão traz, para cada tela ou endpoint tocado,
+o que o motor *sabe* e *de onde*, sem outro índice nem modelo:
+
+| Campo | Regra |
+| --- | --- |
+| Natureza | `fact` (a mudança caiu no próprio item: linhas da declaração, arquivo do componente, arquivo apagado) ou `inference` (o arquivo que declara ou a moldura mudaram, e o motor não sabe se isso afeta o item) |
+| Confiança | `high` para fato, `medium` para inferência. **`low` não é produzido:** o motor não deduz impacto por dependência (arquivo comum que a tela importa); quando passar a deduzir, entra aqui |
+| Fonte | `git_diff_lines` ou `git_diff_file`, mais `route_map`. Brain e busca (RAG) **não** são fonte hoje, e a tela não finge que são |
+| Cenários ligados | Os do plano que percorrem o item; vazio é **lacuna de cobertura** |
+| Desconhecido | Item cujo caminho o código monta em execução: aparece em "Perguntas em aberto" ("qual cenário cobre isto?") e nunca vira cenário nem número |
+
+Na tela (aba Plano, painel "Impacto e o que rodar de novo"): lista "Itens afetados" com chips de natureza e confiança, o motivo, a fonte
+e os cenários por título; a inferência traz "Dedução: o motor não sabe se a mudança afeta este item". Uma tela sem cenário, de caminho
+literal, ganha **Criar cenário no rascunho**: acrescenta ao rascunho um cenário de partida (abre a tela e espera o console limpo) com a
+origem preenchida. Não salva nem executa; a pessoa acrescenta o que a tela precisa afirmar, salva e aprova. Rota com parâmetro ou
+curinga não ganha o botão, porque o motor não a abriria como está. O cenário de partida é fraco de propósito (afirma só "sem erro no
+console"): serve para a lacuna não ficar esquecida, não para dar a cobertura por resolvida.
+
+**Campos do cenário** (opcionais, no plano `quality.plan.v1`): `objective`, `criticality` (`critical`, `high`, `medium`, `low`), `risk`,
+`acceptance` (até 10 critérios) e `origin`. O validador aceita texto aparado de até 300 caracteres (120 na origem), sem quebra de linha,
+recusa criticidade fora da lista e recusa a senha de teste escrita em qualquer um deles (`SCENARIO_FIELD_INVALID` e `PLAN_SECRET_IN_TEXT`,
+com o campo em `where`). O que vem em branco **sai do plano**: um plano escrito antes dos campos segue lendo e **mantém o mesmo hash**
+(teste dedicado), então aprovações e versões já gravadas continuam valendo. Mudar um campo muda o hash do cenário e entra no "o que
+mudou" da versão (§8.16). Os critérios de aceite **não são executados**: são o que a pessoa confere ao ler o resultado. A criticidade
+ainda não muda o veredito do relatório (fase 7).
+
+Na tela: cada cenário tem um bloco recolhido "Dizer por que o cenário existe" (criticidade, objetivo, risco, critérios, um por linha),
+um chip de criticidade e a origem, quando há. "Mudar prioridade" é mudar a criticidade.
+
+**Medido.** Motor: testes novos de campos (aparar, hash, recusas, segredo) e de impacto (fato, inferência, desconhecido, lacuna), golden
+da regressão regenerado. Tela: testes do impacto (natureza, confiança, fonte, pergunta em aberto, criar cenário, rota com parâmetro sem
+botão) e dos campos (vão no plano salvo), com verificação de acessibilidade. O teste dos critérios achou um defeito real da primeira
+versão: o campo normalizava o texto a cada tecla e engolia a quebra de linha; hoje o texto digitado vale enquanto disser o mesmo que o plano.
+
+**Fora desta fatia.** "Pedir ajuste" (comentário que volta à sessão da IDE pelo MCP) e "refazer análise" como etapa própria: o botão de
+sugerir de novo já refaz a conta, mas não há comentário à IDE. Rascunho separado depois de aprovar: o rascunho já é o plano editado e
+não salvo, e a versão aprovada segue intacta (§8.16). O Brain e a busca como fonte do impacto seguem sem existir.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a
@@ -1317,6 +1360,10 @@ indicado; isso só é necessário na fase T5.
 | **QD-10** | "Qualidade" vira área própria no menu, com a Revisão de código dentro? | Sim | Fica em Projeto, com abas |
 | **QD-11** | Qual projeto real e qual ambiente valem como prova do primeiro fluxo? | Um projeto seu com ambiente local e usuário de teste | Sem isso, T5 só fecha contra a aplicação de exemplo, e o pedido diz que isso não basta |
 | **QD-12** | Retenção padrão das evidências | 20 avaliações por projeto e um teto de tamanho, ajustáveis | |
+| **QD-14** | O Spock pode guardar imagem da tela como evidência? (decidida em 2026-12-12) | **Screenshot sim, vídeo e trace não.** A imagem é prova da implementação: tarefa de campo novo mostra o campo no layout; tarefa de bug mostra o fluxo (por exemplo, salvar funcionando). **Sem borrão** na tela nem na imagem, porque a QA valida valores e detalhe visual; só máscara pontual de segurança sobre a credencial de teste. Um card à direita mostra os logs do passo a passo até a conclusão. Retenção: a da QD-12, a confirmar | Só texto (a situação de hoje) |
+| **QD-13** | Definição de cobertura e risco no painel (decidida em 2026-12-12; a proposta está em §8.10.4) | Cobertura do **mapa**: telas e endpoints que ao menos um cenário aprovado percorre. Risco em **três sinais lado a lado** (quantas vezes o arquivo mudou, tem cenário, último resultado falhou), sem nota única; o painel mostra a data do mapa | Cobertura só dos itens do impacto, ou as duas contas |
+| **QD-15** | Para onde o Spock publica relatório e defeitos? (decidida em 2026-12-12) | **Jira primeiro**, com prévia, confirmação explícita e histórico; exige criar o caminho de escrita na integração do Jira, que hoje só lê | Só exportar pacote, ou GitHub |
+| **QD-16** | Amostra mínima para o gráfico de tendência (decidida em 2026-12-12) | 10 execuções; abaixo disso só a tabela de contagens | 5 execuções, ou nunca |
 
 Decisões já abertas que tocam esta frente, sem bloqueá-la: DD-2 (a auditoria não diz quem aprovou), BP-15 (autonomia acima
 do nível 1), chave oficial (modo Chave e evals), D2 do workspace (Playwright nos testes do próprio Spock, que é outra coisa).

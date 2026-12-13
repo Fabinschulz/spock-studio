@@ -52,6 +52,29 @@
     "limitations": [
       "A conta é sobre o texto do diff e o mapa de rotas lido do código (React Router, ASP.NET): um arquivo comum que a tela importa e que não é o dela não liga a tela ao que mudou.",
       "O mapa foi lido em 2026-11-10 12:00 UTC: rota criada ou movida depois disso só entra quando as rotas forem lidas de novo."
-    ]
+    ],
+    "impact": [
+      {
+        "item": {
+          "kind": "page",
+          "path": "/pedidos",
+          "method": null,
+          "file": "web/src/routes.tsx",
+          "line": 14
+        },
+        "reason": "component",
+        "changedFile": "web/src/pages/Pedidos.tsx",
+        "nature": "fact",
+        "confidence": "high",
+        "sources": [
+          "git_diff_file",
+          "route_map"
+        ],
+        "scenarioIds": [
+          "pedidos"
+        ]
+      }
+    ],
+    "unknown": []
   }
 }

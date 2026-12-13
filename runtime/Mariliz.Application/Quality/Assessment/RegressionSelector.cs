@@ -4,9 +4,11 @@ namespace Mariliz.Application.Quality.Assessment;
 
 /// <param name="Changed">O que do mapa de código o diff tocou.</param>
 /// <param name="Unmatchable">Itens que mudaram e cujo caminho o código monta em tempo de execução: nenhum cenário pode ser ligado a eles.</param>
+/// <param name="Impact">Cada tela ou endpoint tocado, com a natureza do dado, a confiança, a fonte e os cenários ligados.</param>
+/// <param name="Unknown">Os mesmos itens de <paramref name="Unmatchable"/>, um a um: a natureza deles é desconhecida e a pergunta fica para a pessoa.</param>
 public sealed record RegressionSelection(
     IReadOnlyList<ChangedSurface> Changed, IReadOnlyList<ScenarioSuggestion> Rerun, IReadOnlyList<string> Untouched, IReadOnlyList<UncoveredSurface> Uncovered,
-    int Unmatchable);
+    int Unmatchable, IReadOnlyList<ImpactItem> Impact, IReadOnlyList<SurfaceRef> Unknown);
 
 /// <summary>
 /// Dado o diff do projeto e o mapa de telas e endpoints com a origem no código, diz quais cenários do plano vale rodar de novo e quais
@@ -56,7 +58,25 @@ public static class RegressionSelector
             .Where(entry => entry.Item.Path is not null && IsScreenOrEndpoint(entry.Item.Kind) && RegressionReasons.IsDirect(entry.Reason) && !touchedByAny.Contains(entry))
             .Select(entry => new UncoveredSurface(entry.Item, entry.Reason))
             .ToList();
-        return new RegressionSelection(changed, ordered, untouched, uncovered, unmatchable);
+
+        var impact = resolved
+            .Where(entry => IsScreenOrEndpoint(entry.Item.Kind))
+            .Select(entry =>
+            {
+                var direct = RegressionReasons.IsDirect(entry.Reason);
+                return new ImpactItem(
+                    entry.Item, entry.Reason, entry.ChangedFile,
+                    direct ? ImpactNatures.Fact : ImpactNatures.Inference,
+                    direct ? ImpactConfidences.High : ImpactConfidences.Medium,
+                    [entry.Reason == RegressionReasons.Declaration ? ImpactSources.DiffLines : ImpactSources.DiffFile, ImpactSources.RouteMap],
+                    [.. rerun.Where(suggestion => suggestion.Because.Any(because => because.Item == entry.Item)).Select(suggestion => suggestion.ScenarioId)]);
+            })
+            .ToList();
+        var unknown = changed
+            .Where(entry => entry.Item.Path is null && IsScreenOrEndpoint(entry.Item.Kind) && RegressionReasons.IsDirect(entry.Reason))
+            .Select(entry => entry.Item)
+            .ToList();
+        return new RegressionSelection(changed, ordered, untouched, uncovered, unmatchable, impact, unknown);
     }
 
     private static bool IsScreenOrEndpoint(string kind) => kind is SurfaceKinds.Page or SurfaceKinds.Redirect or SurfaceKinds.Endpoint;

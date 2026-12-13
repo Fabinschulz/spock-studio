@@ -48,6 +48,37 @@ public sealed record ScenarioSuggestion(string ScenarioId, string Title, string 
 /// <summary>Uma tela ou um endpoint que mudou no próprio item e que nenhum cenário do plano percorre.</summary>
 public sealed record UncoveredSurface(SurfaceRef Item, string Reason);
 
+/// <summary>Se o que o motor diz de um item do impacto foi lido ou deduzido. Inferência nunca se apresenta como certeza.</summary>
+public static class ImpactNatures
+{
+    /// <summary>Lido do diff e do mapa: a mudança caiu no próprio item.</summary>
+    public const string Fact = "fact";
+    /// <summary>Deduzido por relação: o arquivo ou a moldura do item mudou, e o motor não sabe se isso o afeta.</summary>
+    public const string Inference = "inference";
+}
+
+public static class ImpactConfidences
+{
+    public const string High = "high";
+    public const string Medium = "medium";
+    // Não existe "baixa": o motor ainda não deduz impacto por dependência (arquivo comum importado pela tela). Quando existir, entra aqui.
+}
+
+/// <summary>De onde o motor tirou o item. Nomeia a fonte; não é outro índice.</summary>
+public static class ImpactSources
+{
+    public const string DiffLines = "git_diff_lines";
+    public const string DiffFile = "git_diff_file";
+    public const string RouteMap = "route_map";
+}
+
+/// <param name="Nature">fact ou inference.</param>
+/// <param name="Confidence">high (a mudança é no próprio item) ou medium (no contexto dele).</param>
+/// <param name="Sources">De onde veio.</param>
+/// <param name="ScenarioIds">Os cenários do plano que percorrem o item; vazio é lacuna de cobertura.</param>
+public sealed record ImpactItem(
+    SurfaceRef Item, string Reason, string ChangedFile, string Nature, string Confidence, IReadOnlyList<string> Sources, IReadOnlyList<string> ScenarioIds);
+
 /// <param name="Source">De onde veio o diff: as alterações locais ou a comparação com uma base.</param>
 /// <param name="Base">A referência base, quando a fonte é uma comparação.</param>
 /// <param name="PlanHash">A impressão do plano lido; nulo quando a avaliação não tem plano.</param>
@@ -55,4 +86,5 @@ public sealed record UncoveredSurface(SurfaceRef Item, string Reason);
 public sealed record RegressionSuggestion(
     string Contract, string AssessmentId, DateTimeOffset At, string Source, string? Base, string? PlanHash, DateTimeOffset MapScannedAt, int ChangedFiles,
     IReadOnlyList<ChangedSurface> Changed, IReadOnlyList<ScenarioSuggestion> Rerun, IReadOnlyList<string> Untouched, IReadOnlyList<UncoveredSurface> Uncovered,
-    IReadOnlyList<string> Limitations);
+    IReadOnlyList<string> Limitations,
+    IReadOnlyList<ImpactItem>? Impact = null, IReadOnlyList<SurfaceRef>? Unknown = null);

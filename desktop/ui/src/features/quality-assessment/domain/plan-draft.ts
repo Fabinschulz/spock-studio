@@ -238,6 +238,65 @@ export const removeScenario = (plan: PlanDocument, id: string): PlanDocument => 
   scenarios: plan.scenarios.filter((scenario) => scenario.id !== id)
 });
 
+/** O que a pessoa pode dizer sobre o porquê do cenário. Texto em branco tira o campo do plano, em vez de gravar vazio. */
+export interface ScenarioMeta {
+  objective?: string;
+  criticality?: string;
+  risk?: string;
+  /** Um critério por linha. */
+  acceptance?: string;
+}
+
+const blankToUndefined = (value: string | undefined): string | undefined => (value?.trim() ? value : undefined);
+
+export const setScenarioMeta = (plan: PlanDocument, id: string, patch: ScenarioMeta): PlanDocument =>
+  withScenario(plan, id, (scenario) => {
+    const next = { ...scenario };
+    if ('objective' in patch) next.objective = blankToUndefined(patch.objective);
+    if ('criticality' in patch) next.criticality = blankToUndefined(patch.criticality);
+    if ('risk' in patch) next.risk = blankToUndefined(patch.risk);
+    if ('acceptance' in patch) {
+      const lines = (patch.acceptance ?? '').split('\n').filter((line) => line.trim() !== '');
+      next.acceptance = lines.length > 0 ? lines : undefined;
+    }
+    return next;
+  });
+
+/** Uma tela do mapa que o motor consegue abrir como está: o caminho é literal, sem parâmetro nem curinga. */
+export const canOpenPath = (path: string | null): path is string =>
+  path !== null && /^\/[A-Za-z0-9\-._~/]*$/.test(path);
+
+function slugOf(path: string): string {
+  const slug = path
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+  return slug === '' ? 'inicio' : slug;
+}
+
+/**
+ * Um cenário de partida para uma tela que mudou e nenhum cenário percorre: abre a tela e espera o console sem erros. É só o ponto de
+ * partida do rascunho, e dá ao cenário a origem. A pessoa acrescenta o que a tela precisa afirmar antes de aprovar.
+ */
+export function addScenarioForPage(plan: PlanDocument, path: string, origin: string): PlanDocument {
+  const taken = new Set(plan.scenarios.map((scenario) => scenario.id));
+  const base = slugOf(path);
+  let id = base;
+  for (let n = 2; taken.has(id); n += 1) id = `${base.slice(0, 36)}-${n}`;
+  const scenario: PlanScenario = {
+    id,
+    title: `Abrir ${path}`,
+    steps: [
+      { kind: 'open', target: null, text: null, secret: null, path, method: null, status: null },
+      { kind: 'console_clean', target: null, text: null, secret: null, path: null, method: null, status: null }
+    ],
+    writes: [],
+    origin
+  };
+  return { ...plan, scenarios: [...plan.scenarios, scenario] };
+}
+
 export const retitleScenario = (plan: PlanDocument, id: string, title: string): PlanDocument =>
   withScenario(plan, id, (scenario) => ({ ...scenario, title }));
 

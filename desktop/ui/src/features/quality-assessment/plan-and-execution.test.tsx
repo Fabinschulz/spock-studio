@@ -34,6 +34,8 @@ interface Fake {
   submit?: unknown;
   runFails?: { code: string; message: string };
   regressionFails?: { code: string; message: string };
+  /** A sugestão de regressão que o motor devolve; sem isso, a do teste de contrato. */
+  regression?: unknown;
   /** A execução que a aba Execução lê; sem isso, a gravada pelo teste de execução. */
   execution?: unknown;
   /** O quadro que o motor tem na memória; sem isso, nenhum. */
@@ -114,6 +116,7 @@ function clientFor({
   submit,
   runFails,
   regressionFails,
+  regression = regressionFixture,
   execution,
   frame = null,
   frames,
@@ -152,7 +155,7 @@ function clientFor({
         }
         case 'quality.assessment.regression':
           if (regressionFails) throw new EngineError(regressionFails.code, regressionFails.message);
-          return schema.parse(regressionFixture);
+          return schema.parse(regression);
         case 'quality.assessment.run':
           if (runFails) throw new EngineError(runFails.code, runFails.message);
           state.ran = true;
@@ -669,6 +672,110 @@ describe('Qualidade · Plano de testes', () => {
     });
     expect(methods(calls)).not.toContain('quality.assessment.run');
     expect(methods(calls)).not.toContain('quality.assessment.plan.set');
+  });
+
+  it('mostra cada item afetado com a natureza, a confiança e a fonte, e a dedução não fala como certeza', async () => {
+    const user = userEvent.setup();
+    const base = regressionFixture.regression;
+    const related = {
+      ...base.impact[0]!,
+      reason: 'file',
+      nature: 'inference',
+      confidence: 'medium',
+      scenarioIds: ['pedidos']
+    };
+    const unknown = { kind: 'page', path: null, method: null, file: 'web/src/dinamica.tsx', line: 8 };
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      regression: { regression: { ...base, impact: [base.impact[0], related], unknown: [unknown] } }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    const items = await within(panel).findByRole('list', { name: 'Itens afetados pela mudança' });
+    const [fact, inference] = within(items).getAllByRole('listitem');
+    expect(fact).toHaveTextContent('Fato');
+    expect(fact).toHaveTextContent('Confiança alta');
+    expect(fact).toHaveTextContent('Fonte: arquivo alterado no git e mapa de rotas do código.');
+    expect(fact).not.toHaveTextContent('Dedução');
+    expect(inference).toHaveTextContent('Inferência');
+    expect(inference).toHaveTextContent('Confiança média');
+    expect(inference).toHaveTextContent('Dedução: o motor não sabe se a mudança afeta este item.');
+    const questions = within(panel).getByRole('region', { name: 'Perguntas em aberto' });
+    expect(
+      within(questions).getByText(
+        /tela caminho montado em execução \(web\/src\/dinamica.tsx:8\): qual cenário cobre isto\?/
+      )
+    ).toBeVisible();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('uma tela que mudou sem cenário vira cenário de partida no rascunho, com a origem, e nada é salvo', async () => {
+    const user = userEvent.setup();
+    const base = regressionFixture.regression;
+    const gap = { ...base.impact[0]!, item: { ...base.impact[0]!.item, path: '/relatorios' }, scenarioIds: [] };
+    const { client, calls } = clientFor({
+      stored: planFixture.plan,
+      regression: { regression: { ...base, impact: [gap] } }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+    expect(await within(panel).findByText(/Lacuna de cobertura: nada no plano percorre este item/)).toBeVisible();
+    await user.click(within(panel).getByRole('button', { name: 'Criar cenário para tela /relatorios' }));
+
+    const created = await within(panel).findByRole('region', { name: 'Cenário Abrir /relatorios' });
+    expect(within(created).getByText(/Origem: tela \/relatorios, mudou no diff/)).toBeVisible();
+    expect(within(panel).getByRole('button', { name: 'Salvar plano' })).toBeEnabled();
+    expect(methods(calls)).not.toContain('quality.assessment.plan.set');
+  });
+
+  it('uma tela com parâmetro na rota não ganha botão de criar cenário, porque o motor não a abriria como está', async () => {
+    const user = userEvent.setup();
+    const base = regressionFixture.regression;
+    const gap = { ...base.impact[0]!, item: { ...base.impact[0]!.item, path: '/pedidos/:id' }, scenarioIds: [] };
+    const { client } = clientFor({ stored: planFixture.plan, regression: { regression: { ...base, impact: [gap] } } });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    expect(await within(panel).findByText(/Lacuna de cobertura/)).toBeVisible();
+    expect(within(panel).queryByRole('button', { name: /Criar cenário para/ })).not.toBeInTheDocument();
+  });
+
+  it('diz a criticidade, o objetivo, o risco e os critérios do cenário, e o que se escreve vai no plano salvo', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByText(/Dizer por que Abrir o painel existe/));
+    await user.click(within(scenario).getByRole('combobox', { name: 'Criticidade de Abrir o painel' }));
+    await user.click(await screen.findByRole('option', { name: 'Crítico' }));
+    await user.type(within(scenario).getByLabelText('Objetivo de Abrir o painel'), 'Provar que o painel abre');
+    await user.type(
+      within(scenario).getByLabelText('Critérios de aceite de Abrir o painel'),
+      'Mostra o título{Enter}Sem erro no console'
+    );
+
+    expect(within(scenario).getByText('Criticidade crítico')).toBeVisible();
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { criticality?: string; objective?: string; acceptance?: string[]; risk?: string }[] };
+    };
+    expect(sent.plan.scenarios[0]).toMatchObject({
+      criticality: 'critical',
+      objective: 'Provar que o painel abre',
+      acceptance: ['Mostra o título', 'Sem erro no console']
+    });
+    expect(sent.plan.scenarios[0]).not.toHaveProperty('risk');
   });
 
   it('sem o mapa de rotas, a sugestão diz o motivo que o motor deu', async () => {
