@@ -24,8 +24,8 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
     return (
       <SectionCard title="Cobertura e risco">
         <p className={styles.muted}>
-          Nenhuma avaliação deste projeto tem o mapa de rotas lido ainda: sem o mapa não há como dizer quais telas e
-          endpoints existem, então não há cobertura para mostrar. O mapa é lido na etapa “Conhecer o sistema”.
+          Nenhuma avaliação deste projeto tem o mapa de rotas lido ainda. Sem o mapa não há cobertura. Leia o mapa na
+          etapa “Conhecer o sistema”.
         </p>
       </SectionCard>
     );
@@ -79,7 +79,7 @@ function RiskTable({ coverage }: { coverage: HistoryCoverage }) {
   return (
     <>
       <p className={styles.muted}>
-        {`Três sinais por item, sem nota: quantas vezes o arquivo mudou no git, se há cenário e o pior resultado entre os cenários que passam por ele. Primeiro os que falharam, depois os sem cenário, depois os que mais mudaram. ${
+        {`Três sinais por item, sem nota: mudanças no git, cenário e pior resultado. Ordem: falhas, sem cenário, mais mudaram. ${
           coverage.itemsShown < coverage.summary.total
             ? `Mostrando ${coverage.itemsShown} de ${plural(coverage.summary.total, 'item', 'itens')}.`
             : ''

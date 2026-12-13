@@ -310,7 +310,7 @@ describe('Qualidade · Plano de testes', () => {
     const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
     const live = within(approval).getByRole('checkbox', { name: /Acompanhar a página ao vivo/ });
     expect(live).toBeChecked();
-    expect(within(approval).getByText(/ficam só na memória/)).toBeVisible();
+    expect(within(approval).getByText(/Só na memória/)).toBeVisible();
 
     await user.click(live);
     await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));

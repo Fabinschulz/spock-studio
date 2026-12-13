@@ -12,7 +12,7 @@ import { pathTo } from '@/shared/routing';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import {
   currentStage,
@@ -91,13 +91,19 @@ export function CycleDetail({ client, projectId, taskKey }: CycleDetailProps) {
 }
 
 function Absent() {
+  const navigate = useNavigate();
   const stages = emptyCycle(ABSENT);
   return (
     <>
       <TimelineStrip stages={stages} />
-      <EmptyState>
-        {ABSENT} Ela entra quando o pedido é aberto a partir da tarefa (em Pedidos, escolhendo a tarefa) ou quando um
-        plano de várias tarefas é aprovado.
+      <EmptyState
+        action={
+          <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
+            Fazer um pedido
+          </Button>
+        }
+      >
+        {ABSENT} Ela entra quando o pedido é aberto a partir da tarefa ou quando um plano de várias tarefas é aprovado.
       </EmptyState>
     </>
   );

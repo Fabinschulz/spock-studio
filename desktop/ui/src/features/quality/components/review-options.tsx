@@ -51,7 +51,7 @@ export function ReviewOptionsForm({
           label="Incluir a revisão por modelo de IA"
           description={
             modelAvailable
-              ? 'Envia o trecho alterado e o código ao redor dele no mesmo arquivo, sem as linhas com cara de segredo, ao provedor de IA configurado. O que o modelo aponta é hipótese e nunca bloqueia a entrega.'
+              ? 'Envia o trecho e o código ao redor no mesmo arquivo, sem linhas com cara de segredo. Hipótese: nunca bloqueia a entrega.'
               : 'Configure um provedor de IA em Configurações para usar esta opção.'
           }
           checked={request.useModel}
@@ -60,7 +60,7 @@ export function ReviewOptionsForm({
         />
         <Checkbox
           label="Consultar vulnerabilidades das dependências alteradas"
-          description="Envia ao osv.dev, uma base pública de vulnerabilidades, a lista de pacotes e versões que a alteração acrescentou ou mudou (por exemplo, lodash 4.17.15). Pacotes internos da sua empresa também são enviados pelo nome. Não envia caminhos, nome do projeto nem código. Sem internet a consulta não roda, e a revisão não passa limpa."
+          description="Envia ao osv.dev só nomes e versões alterados (ex.: lodash 4.17.15), inclusive pacotes internos. Sem caminhos nem código. Sem internet a consulta não roda."
           checked={request.scanDependencies}
           disabled={disabled}
           onChange={(_, checked) => onChange({ ...request, scanDependencies: checked })}
@@ -97,7 +97,7 @@ export function ReviewOptionsForm({
             value={request.requirements}
             disabled={disabled || !modelAvailable}
             onChange={(event) => onChange({ ...request, requirements: event.target.value })}
-            helperText="Opcional. Cada critério só conta como atendido se o modelo apontar a linha do diff que o atende."
+            helperText="Opcional. Só conta se o modelo apontar a linha do diff que atende."
           />
         </div>
       </CollapsibleSection>
@@ -113,7 +113,7 @@ export function ReviewOptionsForm({
             label="Conferir se a alteração seguiu as regras do Harness"
             description={
               modelAvailable
-                ? 'Uma chamada a mais ao provedor de IA configurado: envia o texto das regras e skills do Harness que valem para os arquivos alterados (as que você não editou, e as regras QR-* declaradas em rules:) junto com o trecho alterado. O que o modelo aponta é hipótese e nunca bloqueia a entrega.'
+                ? 'Chamada a mais: regras e skills do Harness dos arquivos alterados (as que você não editou e QR-* em rules:) com o trecho. Hipótese: nunca bloqueia a entrega.'
                 : 'Configure um provedor de IA em Configurações para usar esta opção.'
             }
             checked={request.checkConformance}
@@ -123,7 +123,7 @@ export function ReviewOptionsForm({
           {gates.length > 0 ? (
             <div className={styles.gates} role="group" aria-label="Verificações do projeto">
               <p className={styles.note}>
-                Verificações que o próprio projeto define. Elas rodam código do projeto neste computador, sem sandbox.
+                Comandos do próprio projeto neste computador, sem sandbox.
               </p>
               {gates.map((gate) => (
                 <Checkbox

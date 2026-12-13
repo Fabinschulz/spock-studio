@@ -1,4 +1,4 @@
-import { plural } from '@/shared/utils';
+import { plural, themeColor } from '@/shared/utils';
 import { Disclosure } from '@mariliz/ui-kit';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
@@ -19,22 +19,36 @@ import { SEVERITY } from './finding-list';
  * único sinal, porque cada barra e cada trecho têm o nome e o número escritos.
  */
 
-// Conferidas contra a superfície escura. Ordem da gravidade: do mais quente ao neutro.
-const SEVERITY_COLOR: Record<SeverityCount['severity'], string> = {
-  critical: '#f2766e',
-  high: '#e8924a',
-  medium: '#e9b44c',
-  low: '#8cc8f0',
-  informational: '#8f8f8f'
-};
+/** Cores do tema ativo: o escuro e o claro compartilham os mesmos tokens semânticos. */
+function severityColor(severity: SeverityCount['severity']): string {
+  switch (severity) {
+    case 'critical':
+      return themeColor('--tone-danger-fg', '#f2766e');
+    case 'high':
+      return themeColor('--tone-warning-fg', '#e9b44c');
+    case 'medium':
+      return themeColor('--tone-warning-fg', '#e9b44c');
+    case 'low':
+      return themeColor('--tone-info-fg', '#8cc8f0');
+    case 'informational':
+      return themeColor('--tone-neutral-fg', '#8f8f8f');
+  }
+}
 
-const STATUS_COLOR: Record<CheckStatus, string> = {
-  approved: '#4cc38a',
-  approved_with_warnings: '#e9b44c',
-  failed: '#f2766e',
-  inconclusive: '#8cc8f0',
-  not_run: '#8f8f8f'
-};
+function statusColor(status: CheckStatus): string {
+  switch (status) {
+    case 'approved':
+      return themeColor('--tone-success-fg', '#7bd88f');
+    case 'approved_with_warnings':
+      return themeColor('--tone-warning-fg', '#e9b44c');
+    case 'failed':
+      return themeColor('--tone-danger-fg', '#f2766e');
+    case 'inconclusive':
+      return themeColor('--tone-info-fg', '#8cc8f0');
+    case 'not_run':
+      return themeColor('--tone-neutral-fg', '#8f8f8f');
+  }
+}
 
 const STATUS_LABEL: Record<CheckStatus, string> = {
   approved: 'Aprovadas',
@@ -44,7 +58,7 @@ const STATUS_LABEL: Record<CheckStatus, string> = {
   not_run: 'Não executadas'
 };
 
-const NEUTRAL = '#338ced';
+const chartAccent = () => themeColor('--tone-info-fg', '#8cc8f0');
 
 const localeText = { a11yNoValue: 'sem valor', noData: 'Sem dados para exibir' };
 const axisCount = (value: number | null): string => (value === null ? '' : value.toLocaleString('pt-BR'));
@@ -128,7 +142,7 @@ export function SeverityChart({ counts }: { counts: readonly SeverityCount[] }) 
               colorMap: {
                 type: 'ordinal',
                 values: labels,
-                colors: counts.map((item) => SEVERITY_COLOR[item.severity])
+                colors: counts.map((item) => severityColor(item.severity))
               }
             }
           ]}
@@ -180,7 +194,7 @@ export function CategoryChart({ counts }: { counts: readonly CategoryCount[] }) 
               id: 'findings',
               label: 'Achados',
               data: rows.map((row) => row.count),
-              color: NEUTRAL,
+              color: chartAccent(),
               barLabel: 'value',
               barLabelPlacement: 'outside'
             }
@@ -194,7 +208,7 @@ export function CategoryChart({ counts }: { counts: readonly CategoryCount[] }) 
 }
 
 const segmentColor = (status: CheckStatus): CSSProperties =>
-  ({ '--segment-color': STATUS_COLOR[status] }) as CSSProperties;
+  ({ '--segment-color': statusColor(status) }) as CSSProperties;
 
 const STATUS_ORDER: readonly CheckStatus[] = [
   'approved',
@@ -286,7 +300,7 @@ export function EvolutionChart({ points }: { points: readonly EvolutionPoint[] }
             id: 'problems',
             label: 'Problemas',
             data: points.map((point) => point.problems),
-            color: NEUTRAL,
+            color: chartAccent(),
             curve: 'linear',
             showMark: true
           },
@@ -294,7 +308,7 @@ export function EvolutionChart({ points }: { points: readonly EvolutionPoint[] }
             id: 'confirmed',
             label: 'Confirmados',
             data: points.map((point) => point.confirmed),
-            color: SEVERITY_COLOR.critical,
+            color: severityColor('critical'),
             curve: 'linear',
             showMark: true
           }

@@ -109,7 +109,7 @@ describe('Execução · leitura que falha', () => {
     );
 
     expect(await screen.findByText('Não foi possível ler esta execução.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar para Execuções' })).toHaveAttribute('href', '/execucoes');
+    expect(screen.getByRole('button', { name: 'Voltar para Execuções' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 

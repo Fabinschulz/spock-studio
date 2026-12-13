@@ -90,7 +90,7 @@ export function RecommendationsCenter({
     <div id={SECTION.center} tabIndex={-1} className={cn(styles.anchor, styles.dashboard)}>
       <PageSection
         title="Achados e recomendações"
-        description="Filtre por gravidade ou categoria. Filtrar só esconde: nenhum achado some do relatório."
+        description="Filtre por gravidade ou categoria. Filtrar só esconde; nada some do relatório."
       >
         {review.findings.length > 0 ? (
           <FilterToolbar
@@ -140,14 +140,14 @@ export function RecommendationsCenter({
       {byProject.length > 0 ? (
         <PageSection
           title="Bloqueiam por regra do projeto"
-          description="O Spock não provou o defeito: o projeto declarou em rules: que esta regra bloqueia. Corrija, descarte dizendo por que não vale, ou aceite o risco."
+          description="O projeto declarou em rules: que esta regra bloqueia. Corrija, descarte com motivo ou aceite o risco."
         >
           {list(byProject, 'Nenhum.')}
         </PageSection>
       ) : null}
       <PageSection
         title="A conferir"
-        description="O Spock achou o padrão, mas só uma pessoa sabe se é defeito naquele contexto. Não bloqueiam a entrega."
+        description="Padrão encontrado; só uma pessoa decide se é defeito. Não bloqueiam a entrega."
       >
         {list(toCheck, 'Nada para conferir.')}
       </PageSection>

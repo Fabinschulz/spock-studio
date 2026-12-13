@@ -164,8 +164,8 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
       title="Revisão de código"
       width="wide"
       meta={historyMeta}
-      description={`Revise o que mudou em ${project.displayName} e veja cada defeito com a sua evidência.`}
-      details="A revisão simples não altera arquivos nem roda comandos; modelo de IA e verificações do projeto só entram se você marcar. O que não foi verificado aparece como limitação."
+      description={`Revise o que mudou em ${project.displayName}.`}
+      details="Não altera arquivos nem roda comandos; modelo e verificações só entram se você marcar. O que não foi visto vira limitação."
       actions={
         <Button
           type="button"
@@ -194,7 +194,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
                   value={base}
                   disabled={busy}
                   onChange={(event) => setBase(event.target.value)}
-                  helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
+                  helperText="Branch, tag ou commit. A base não é adivinhada. Verificações do projeto não rodam numa branch."
                 />
                 <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
                   {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
@@ -208,7 +208,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
                   value={commit}
                   disabled={busy}
                   onChange={(event) => setCommit(event.target.value)}
-                  helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
+                  helperText="Hash ou referência (ex.: HEAD~1). Compara com o commit anterior; o primeiro não tem. Verificações do projeto não rodam num commit."
                 />
                 <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
                   {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
@@ -348,7 +348,7 @@ function ReviewReport({
 
       <PageSection
         title="Panorama"
-        description="Os mesmos números dos indicadores, em desenho. Cada gráfico tem a tabela ao lado."
+        description="Os mesmos números dos indicadores, em gráfico. Cada um tem a tabela ao lado."
       >
         <div className={dashboard.charts}>
           <ChecksChart totals={totals} />
@@ -360,7 +360,7 @@ function ReviewReport({
       <div id={SECTION.dimensions} tabIndex={-1} className={dashboard.anchor}>
         <PageSection
           title="Qualidade por dimensão"
-          description="Cada dimensão é um juiz com critérios escritos. Não há nota por dimensão: vale o estado do juiz."
+          description="Cada dimensão é um juiz com critérios escritos. Sem nota: vale o estado do juiz."
         >
           <DimensionCards
             dimensions={dimensions(review)}
@@ -378,7 +378,7 @@ function ReviewReport({
 
       <PageSection
         title="Decisão sobre a entrega"
-        description="O veredito do Spock não muda. Suas decisões dizem o que ainda bloqueia; a assinatura da entrega é sua."
+        description="O veredito do Spock não muda. Suas decisões dizem o que ainda bloqueia; a assinatura é sua."
       >
         <DeliveryPanel view={view} brief={brief} busy={busy} onDecide={onDecideDelivery} onBrief={onBrief} />
       </PageSection>
@@ -389,7 +389,7 @@ function ReviewReport({
         <div className={dashboard.dashboard}>
           <PageSection
             title="Quem avaliou"
-            description="Os juízes aplicam critérios escritos. A revisão por modelo, quando pedida, só propõe hipóteses."
+            description="Juízes com critérios escritos. A revisão por modelo, se pedida, só propõe hipóteses."
           >
             <ul className={styles.judges}>
               {review.judges.map((judge) => (
