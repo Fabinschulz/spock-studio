@@ -29,8 +29,28 @@
           "inconclusive": 0,
           "notRun": 0
         },
-        "hasReport": true
+        "hasReport": true,
+        "verdict": "approved",
+        "passRate": 1
       }
-    ]
+    ],
+    "trend": [
+      {
+        "assessmentId": "asm-000000000000",
+        "finishedAt": "2026-11-10T12:00:00+00:00",
+        "totals": {
+          "passed": 1,
+          "failed": 0,
+          "blocked": 0,
+          "inconclusive": 0,
+          "notRun": 0
+        },
+        "rate": 1,
+        "verdict": "approved"
+      }
+    ],
+    "trendMinimum": 10,
+    "passRateFormula": "taxa de aprovação = passaram ÷ (passaram + falharam + sem conclusão). Bloqueados e não rodados não entram na conta: têm coluna própria.",
+    "coverage": null
   }
 }

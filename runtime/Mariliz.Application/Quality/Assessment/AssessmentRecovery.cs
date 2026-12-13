@@ -64,7 +64,7 @@ public static class AssessmentRecovery
         artifacts.SaveExecution(projectId, record.Id, interrupted);
         // Quem abrir a avaliação depois da queda encontra o relatório do que rodou e do que não rodou, e do que ficou criado no banco.
         var inventory = data?.FindInventory(projectId, record.Id) is { } found && found.RunId == execution.RunId ? found : null;
-        artifacts.SaveReport(projectId, record.Id, AssessmentReportRenderer.Render(record, interrupted, artifacts.FindPlan(projectId, record.Id), inventory));
+        artifacts.SaveReport(projectId, record.Id, AssessmentReportRenderer.Render(record, interrupted, artifacts.FindPlan(projectId, record.Id), inventory, artifacts.FindPlanVersions(projectId, record.Id), artifacts.FindSurface(projectId, record.Id)));
         store.Save(record with
         {
             UpdatedAt = clock.UtcNow,

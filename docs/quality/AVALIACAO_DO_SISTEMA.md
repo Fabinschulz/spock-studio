@@ -1329,7 +1329,7 @@ recusa criticidade fora da lista e recusa a senha de teste escrita em qualquer u
 com o campo em `where`). O que vem em branco **sai do plano**: um plano escrito antes dos campos segue lendo e **mantém o mesmo hash**
 (teste dedicado), então aprovações e versões já gravadas continuam valendo. Mudar um campo muda o hash do cenário e entra no "o que
 mudou" da versão (§8.16). Os critérios de aceite **não são executados**: são o que a pessoa confere ao ler o resultado. A criticidade
-ainda não muda o veredito do relatório (fase 7).
+muda o veredito do relatório desde a fase 7 (§8.19).
 
 Na tela: cada cenário tem um bloco recolhido "Dizer por que o cenário existe" (criticidade, objetivo, risco, critérios, um por linha),
 um chip de criticidade e a origem, quando há. "Mudar prioridade" é mudar a criticidade.
@@ -1394,6 +1394,77 @@ credencial; uma página que mostra o usuário de teste não vira imagem). Tela: 
   aquele ambiente pode ser registrado.
 - A imagem da fatia mostra a tela **depois** de cada passo; a comparação antes e depois (útil para o bug "ao clicar em salvar aparece um erro")
   é a imagem do passo anterior ao lado, e não uma diferença calculada.
+
+### 8.19 Relatório de 15 seções, veredito por regra e painel de cobertura (2026-12-12)
+
+Fase 7 (qa-implementation-roadmap.md; decisões QD-13 e QD-16). Motor, protocolo e tela; **não visto no app real** e **não rodado contra
+um projeto real**: os testes usam navegador de mentira, git de verdade em pasta temporária e o leitor de mapa de verdade (runtime de IA).
+
+**Relatório.** O motor monta o Markdown só com o que está gravado (nunca lê git, aplicação nem credencial). São 15 seções, na ordem:
+1 Resumo executivo, 2 Contexto e versão do plano, 3 Escopo e o que ficou de fora, 4 Ambiente, 5 Análise de impacto, 6 Cenários e
+resultado, 7 Esperado × observado, 8 Falhas classificadas, 9 Evidências, 10 Dados de teste e limpeza, 11 Métricas e fórmulas,
+12 Riscos e lacunas de cobertura, 13 Limites da execução, 14 Recomendações, 15 Histórico e próximos passos. Seção sem dado **diz que não
+há** ("Sem dado: ..."), nunca some. No alto, uma legenda; as seções 12, 14 e 15 marcam **Fato**, **Inferência** e **Recomendação**.
+
+**Veredito por regra** (`AssessmentVerdict.cs`; sem nota, sem IA). Na ordem, a primeira que vale decide:
+
+| # | Regra | Veredito |
+| --- | --- | --- |
+| 1 | Execução falhou, foi cancelada ou interrompida | Não conclusivo |
+| 2 | Não há cenário | Não conclusivo |
+| 3 | Cenário **crítico ou alto** falhou por comportamento da aplicação (sem tipo ou funcional) | **Reprovado** |
+| 4 | Cenário **crítico** bloqueado, sem conclusão ou não rodado; ou crítico/alto que falhou por causa que não é da aplicação (infraestrutura, tempo, autenticação, dados, plano) | Não conclusivo |
+| 5 | Qualquer outro cenário que não passou | Aprovado com ressalvas |
+| 6 | Nenhum deixou de passar | Aprovado |
+
+Cenário sem criticidade conta como **médio**. A criticidade só vale se o plano gravado é o que rodou (mesmo hash); senão todos contam
+como médio e o relatório avisa. **Crítico bloqueado nunca dá "Aprovado"** (teste). Execução em andamento não tem veredito.
+
+**Fórmulas, impressas no relatório e no painel.** Taxa de aprovação = passaram ÷ (passaram + falharam + sem conclusão); bloqueados e não
+rodados têm coluna própria e não entram na conta; com denominador zero a taxa é "sem base", **não 0%**. Cobertura do mapa = telas e
+endpoints do mapa percorridos por ao menos um cenário que passou na última execução ÷ telas e endpoints do mapa com caminho conhecido.
+
+**Painel** (`quality.assessment.history`, **enriquecido; não há método novo**). Passou a ser lento no protocolo (`ProtocolMethods.Slow`)
+porque lê o git.
+
+- **Veredito e taxa** em cada linha do histórico.
+- **Tendência (QD-16):** a série traz a **última execução terminada de cada avaliação**, da mais antiga à mais nova. A tela só desenha o
+  gráfico com **10 execuções ou mais**; abaixo disso mostra só a tabela e diz por quê. O gráfico tem resumo em texto e a mesma série em tabela.
+- **Cobertura e risco (QD-13):** calculada sobre a **avaliação mais recente do projeto que tem o mapa de rotas lido**, e a tela mostra a
+  data do mapa e abre essa avaliação. Cada item do mapa (tela ou endpoint com caminho conhecido) mostra **três sinais lado a lado, sem nota
+  única**: quantas vezes o arquivo que o declara mudou no git, se há cenário, e o pior resultado entre os cenários que passam por ele.
+  Ordem: falhou primeiro, depois sem cenário, depois os que mais mudaram, depois o caminho. Até 200 itens na tela.
+
+**Decisões minhas que o dono pode inverter.**
+
+- "Cenário aprovado" (QD-13) foi lido como **o cenário passou na última execução**. Um cenário aprovado no plano que não rodou, ou que
+  falhou, **não cobre**. Se o dono quiser "cobre quem está no plano aprovado", é trocar uma condição em `CoverageCalculator`.
+- O relatório mostra **2 dos 3 sinais** (cenário e resultado): a contagem de mudanças no git não é gravada com a execução e o relatório
+  não consulta o git. A contagem completa está no painel, e a seção 12 diz isso.
+- A seção 5 (análise de impacto) mostra os campos `origin` do plano; a análise em si é calculada na hora e **não é gravada**, então
+  o relatório não a reconstrói.
+
+**Limites e o que não foi feito, dito com todas as letras.**
+
+- **Nada foi visto no app real**, nem o relatório de 15 seções nem o painel. Foi testado por componente (com axe) sobre o JSON que o
+  motor de verdade devolveu.
+- **Não rodou contra um projeto real** nem com o Edge: o relatório é texto, e a cobertura foi testada com mapa e git reais em pasta
+  temporária, mas com navegador de mentira.
+- Cada avaliação guarda **uma** execução (executar de novo troca a anterior), então a tendência é sobre as últimas execuções de até 20
+  avaliações (a retenção), não sobre todas as execuções que já houve.
+- A contagem de mudanças lê até 1000 commits (merges fora, renomear conta como apagar e criar) e até 300 arquivos por commit; passou
+  disso, o painel diz que está incompleto. Sem repositório git, mostra "não lido", nunca zero.
+- Rota montada em execução, curinga (`*`) e rota que o mapa não leu **não entram** na conta (aparecem como "Fora da conta"): não são
+  nem cobertas nem descobertas. O mapa lê React Router e ASP.NET.
+- **Percorrer não é testar bem:** um cenário que só abre a tela cobre a tela. Cobertura de linhas de teste unitário é outra coisa.
+- Plano trocado depois da execução zera a cobertura e o painel diz que os resultados são de outro plano.
+- Sem Jira, sem pacote exportável, sem comparação entre execuções além da tendência (fase 8 e seguintes).
+
+**Medido.** Motor: 49 testes novos (41 de regra, fórmula, relatório de 15 seções e texto hostil; 8 do painel com git e mapa de verdade,
+plano trocado, sem repositório, sem mapa, tendência, golden e relatório pelo protocolo), goldens regenerados
+(`quality-assessment-history`, `-report`, `-execution`) e um novo (`quality-assessment-history-coverage`). Tela: 6 testes do painel
+(veredito e taxa, cobertura e três sinais, git não lido, sem mapa, abaixo de 10 sem gráfico, com 10 com gráfico) e 3 do schema.
+
 
 ## 9. Decisões do dono
 
