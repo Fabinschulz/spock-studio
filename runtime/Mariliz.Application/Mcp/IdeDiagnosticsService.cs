@@ -121,6 +121,28 @@ public sealed class IdeDiagnosticsService(
 
     private sealed record IdeEvent(string? Ide, DateTimeOffset At, int Line, string Activity, string? Tool, string? ContextVersion, string? DenialCode);
 
+    // INT-03: aviso da primeira sessão quando só as instruções foram gravadas e o servidor MCP não.
+    // ide "cursor" = marca do comando; null = hook sem marca (Claude Code ou Codex).
+    public string? FirstSessionTip(string projectId, string? ide)
+    {
+        if (!workspace.IsAuthorized(projectId)) return null;
+        try
+        {
+            var report = Read(projectId);
+            var diagnostic = ide == IdeIds.Cursor
+                ? report.Ides.First(item => item.Id == IdeIds.Cursor)
+                : report.Ides.FirstOrDefault(item => item.Id is (IdeIds.ClaudeCode or IdeIds.Codex)
+                    && item.Divergences.Any(divergence => divergence.Code == IdeDivergenceCodes.NoConnection))
+                  ?? report.Ides.First(item => item.Id == IdeIds.ClaudeCode);
+            if (diagnostic.Divergences.All(item => item.Code != IdeDivergenceCodes.NoConnection)) return null;
+            return IdeConnectionTips.SessionStart(diagnostic.Name);
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     public IdeDiagnosticsReport Read(string projectId)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
@@ -185,9 +207,7 @@ public sealed class IdeDiagnosticsService(
         var noConnection = configured && !states.ContainsKey(kind.McpServer)
             && !events.Any(item => item is { Activity: IdeActivities.McpTool or IdeActivities.Boot, DenialCode: null });
         if (noConnection)
-            divergences.Add(new(IdeDivergenceCodes.NoConnection,
-                $"O {kind.Name} tem só as instruções do Spock neste projeto: o servidor MCP não foi gravado, porque o comando spock não foi encontrado onde o Harness foi planejado. " +
-                "Instale ou atualize o Spock Studio e reaplique o Harness na tela Configurar, ou conecte a IDE pela tela Agentes."));
+            divergences.Add(new(IdeDivergenceCodes.NoConnection, IdeConnectionTips.NoConnectionMessage(kind.Name)));
         else if (configured && last is null)
             divergences.Add(new(IdeDivergenceCodes.NeverSeen,
                 $"O {kind.Name} está preparado, mas o Spock não registrou nenhuma atividade dele nos últimos {Window.Days} dias. Abra uma sessão nesta pasta e confira se o servidor MCP e os hooks estão ativos na IDE."));
