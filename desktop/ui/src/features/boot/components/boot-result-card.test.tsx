@@ -76,9 +76,7 @@ describe('BootResultCard · densidade', () => {
     record.result!.attachmentRefs = [{ id: 'att-abc', name: 'notas.pdf' }];
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
-    expect(
-      screen.getByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')
-    ).toBeInTheDocument();
+    expect(screen.getByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')).toBeInTheDocument();
     expect(screen.getByText('notas.pdf')).toBeInTheDocument();
     expect(screen.getByText(/ainda não lê o conteúdo/)).toBeInTheDocument();
   });

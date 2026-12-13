@@ -76,7 +76,9 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
         {record.plan ? <p className={styles.muted}>Objetivo: {record.plan.objective}</p> : null}
       </header>
 
-      {result.harness && (result.harness.state === 'absent' || result.harness.state === 'drift') && result.harness.summary ? (
+      {result.harness &&
+      (result.harness.state === 'absent' || result.harness.state === 'drift') &&
+      result.harness.summary ? (
         <InlineNotice tone="warning" title="Harness de Engenharia">
           {result.harness.summary}
         </InlineNotice>
