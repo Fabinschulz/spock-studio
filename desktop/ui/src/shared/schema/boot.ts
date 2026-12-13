@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { contextDeliverySelectionEntrySchema } from './context-deliveries';
+
 /**
  * O Boot: interpreta o pedido, confere o que a capacidade precisa, monta o plano e executa só leitura e preparação; o resto
  * abre a tela que já existe. O registro é do motor; a interface só mostra.
@@ -60,7 +62,9 @@ export const bootResultSchema = z.object({
   nextStep: z.string().nullable(),
   route: z.string().nullable(),
   routeLabel: z.string().nullable(),
-  alternatives: z.array(bootAlternativeSchema)
+  alternatives: z.array(bootAlternativeSchema),
+  /** Peças used/skipped/empty do passo de contexto; ausente nos Boots anteriores à telemetria. */
+  selection: z.array(contextDeliverySelectionEntrySchema).default([])
 });
 
 export const bootRecordSchema = z.object({

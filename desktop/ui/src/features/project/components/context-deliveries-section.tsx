@@ -1,3 +1,4 @@
+import { ContextSelectionSummary } from '@/features/context';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
@@ -89,6 +90,7 @@ function Delivery({ delivery }: { delivery: ContextDelivery }) {
         {delivery.focus ? ` · foco ${delivery.focus.value}` : ''}
         {delivery.omitted > 0 ? ` · ${delivery.omitted} item(ns) ficaram de fora pelo orçamento` : ''}
       </span>
+      <ContextSelectionSummary selection={delivery.selection} label={`Amplificação da entrega ${delivery.id}`} />
       <ul className={styles.rows} aria-label={`Itens da entrega ${delivery.id}`}>
         {delivery.sources.map((source) => {
           const classification = CLASSIFICATIONS[source.classification] ?? {

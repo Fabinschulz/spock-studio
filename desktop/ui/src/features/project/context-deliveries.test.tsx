@@ -45,6 +45,7 @@ describe('Projeto · contexto entregue', () => {
     expect(tool).toHaveTextContent('Aprovado por você');
     expect(tool).toHaveTextContent('desatualizado');
     expect(screen.getByText('Reaproveitado')).toBeInTheDocument();
+    expect(within(tool).getByText(/Identidade: usou/)).toBeInTheDocument();
     expect(calls).toEqual([{ method: 'context.deliveries.list', params: { projectId: PROJECT, limit: 20 } }]);
     await expectNoA11yViolations(container);
   });

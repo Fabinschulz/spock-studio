@@ -40,7 +40,7 @@ Ordem obrigatória de implementação e validação:
 | Item | Aceite | Status |
 | --- | --- | --- |
 | Fachada Intelligence Gateway | UI/MCP usam composição única | Parcial — `IdeContextStack` (índice + ContextEngine) compartilhado por MCP/`spock_boot`; hook de sessão com mesma `EngineComposition` |
-| Brain + Context + lexical | Política de seleção com telemetria used/skipped | Aberto (delivery omissions já existem; piece-level não) |
+| Brain + Context + lexical | Política de seleção com telemetria used/skipped | Parcial — `selection` + `omitted[].code` no `spock_context_bootstrap` e no registro de entrega (peças grosseiras v1) |
 | Harness Awareness na conversa | Fluxo Configurar único | Feito na Fase 1 (`BootResults.ApplyHarnessAwareness`) |
 | Refresh de índice acionável pela IDE path | Stale visível | Feito — `spock_boot` + `engineering.knowledge_refresh`; frescor git na busca/`spock_impact` |
 | Sem canal vetorial | Salvo nova medição (PB-8) | Mantido |
@@ -52,7 +52,7 @@ Ordem obrigatória de implementação e validação:
 | WorkspaceSession store (ADR-0019) | Persiste após restart | Em entrega — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` |
 | Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn por bootId; anexos adiados |
 | AgentRuntime inicial | Via ModelGateway / CLI oficial | Aberto |
-| Observabilidade na conversa | Modelo, tools, fontes, juízes | Aberto |
+| Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection no BootResult + Home/`ContextDeliveriesSection` (modelo/tools/juízes abertos) |
 | POC 1 completa | Conversação + evidências | Aberto |
 
 ## Fase 4 — IDE Intelligence Gateway *(execução item 3: Cursor primeiro)*

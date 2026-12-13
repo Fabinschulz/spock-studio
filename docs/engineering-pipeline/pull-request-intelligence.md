@@ -122,7 +122,9 @@ onde `.git` é um arquivo), sem chamar o git, para que o hook continue sem rede,
 ## 5. Operações de escrita no provedor (EP-12)
 
 Provedor: **GitHub**, atrás de `IPullRequestProvider` (outros provedores ficam para outra entrega). Métodos do protocolo, só para a
-interface (`management.pullrequest.prepare`, `.confirm`, `.cancel`; `actor` precisa ser `person`, senão `PR_PERSON_REQUIRED`).
+interface (`management.pullrequest.prepare`, `.confirm`, `.cancel`; o ator é o do **canal**: só a interface, com a credencial da sessão, é
+`person`; os outros canais recebem `ACTOR_NOT_PERMITTED`, e um `actor` do corpo que diverga do canal também. Ver
+[actor-authentication.md](actor-authentication.md)).
 
 ### 5.1 Duas etapas, sempre
 
@@ -221,6 +223,9 @@ ações do painel do PR, com confirmação própria.
 - **Decisão pendente:** outro nível de confirmação (por exemplo, dispensar a confirmação de comentário). Hoje só existe `always`.
 - **Decisão pendente:** revisão em linha de código (comentários por arquivo e linha na revisão).
 - **Decisão pendente:** outros provedores Git (GitLab, Azure DevOps, Bitbucket) atrás de `IPullRequestProvider`.
-- `actor` ainda não é autenticado pelo protocolo; o isolamento do agente depende de nenhum método de escrita estar no MCP/Boot.
+- `actor` deixou de ser declaração do cliente: o motor o deriva do canal (credencial por sessão) e recusa os métodos de escrita fora do
+  canal da pessoa. **Limite que fica:** um processo do mesmo usuário que sobe um motor próprio com credencial própria ou edita os
+  arquivos de dados não é barrado pelo motor ([actor-authentication.md](actor-authentication.md), §4); a escrita no provedor também
+  segue sem método no MCP/Boot.
 - Lista de branches protegidos configurável, ou lida do GitHub, se a lista fixa do hook se mostrar curta.
 - Cursor e Codex: sem hook, só texto; avaliar se o Spock pode orientar a regra de proteção do repositório.

@@ -9,6 +9,8 @@ public sealed class ConnectorRegistry(IEnumerable<IIntegrationConnector> connect
     public IReadOnlyList<ConnectorDescriptor> Catalog() =>
         _byProvider.Values.Select(c => c.Descriptor).OrderBy(d => d.Name, StringComparer.Ordinal).ToList();
 
+    public IIntegrationConnector? Find(string provider) => _byProvider.GetValueOrDefault(provider);
+
     public IIntegrationConnector Require(string provider) =>
         _byProvider.TryGetValue(provider, out var connector) ? connector : throw IntegrationErrors.ProviderUnknown();
 }

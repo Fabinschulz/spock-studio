@@ -11,7 +11,11 @@
         "kind": { "const": "request" },
         "id": { "type": "string", "minLength": 1, "maxLength": 64 },
         "method": { "type": "string", "pattern": "^[a-z]+([.][a-z]+)+$" },
-        "params": { "type": "object" }
+        "params": { "type": "object" },
+        "auth": {
+          "description": "A credencial do canal da pessoa, entregue pelo host ao motor que ele sobe (a primeira, no engine.hello, vira a referência da sessão). Fica fora de params de propósito: nenhum tratador a lê. Sem ela, ou com outra, o pedido vale como do agente: o motor recusa os métodos que são só da pessoa. Nunca vai para log, trilha nem erro.",
+          "type": "string", "minLength": 1, "maxLength": 128
+        }
       },
       "additionalProperties": false
     },

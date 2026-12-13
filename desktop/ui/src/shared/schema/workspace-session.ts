@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Sessão conversacional do Workspace (ADR-0019) — distinta do Boot e do Harness. */
+/** Sessão conversacional do Workspace (ADR-0019) - distinta do Boot e do Harness. */
 export const workspaceSessionMessageSchema = z.object({
   id: z.string(),
   role: z.enum(['user', 'assistant']),

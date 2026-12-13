@@ -1,3 +1,4 @@
+import { ContextSelectionSummary } from '@/features/context';
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { BootRecord, BootStep } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -121,6 +122,12 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
           ) : null}
         </div>
       </footer>
+
+      {(result.selection?.length ?? 0) > 0 ? (
+        <Disclosure summary="Como o Spock amplificou o contexto">
+          <ContextSelectionSummary selection={result.selection ?? []} label="Peças de contexto" />
+        </Disclosure>
+      ) : null}
 
       {detailCount > 0 ? (
         <Disclosure summary="Ver o que foi conferido e alterado">

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Boot;
+using Mariliz.Application.Context;
 
 namespace Mariliz.Application.Mcp;
 
@@ -105,6 +106,16 @@ public static class BootOutputSchema
             ["at"] = Time(), ["state"] = Text(), ["stepId"] = NullableText(), ["note"] = Text()
         });
 
+        var selectionEntry = Object(["piece", "state", "reason", "itemCount", "omittedCount"], new JsonObject
+        {
+            ["piece"] = Enum([.. ContextPieces.All]),
+            ["state"] = Enum(ContextSelectionStates.Used, ContextSelectionStates.Skipped, ContextSelectionStates.Empty,
+                ContextSelectionStates.NotApplicable),
+            ["reason"] = NullableText("Por que a peça ficou de fora ou vazia."),
+            ["itemCount"] = Whole("Quantos itens desta peça entraram."),
+            ["omittedCount"] = Whole("Quantos itens desta peça ficaram de fora.")
+        }, "Uma peça da política de contexto (Fase 2 v1).");
+
         var result = Nullable(Object(
             ["outcome", "headline", "done", "consulted", "changes", "validations", "problems", "pending", "nextStep", "route", "routeLabel", "alternatives"],
             new JsonObject
@@ -124,7 +135,9 @@ public static class BootOutputSchema
                 ["alternatives"] = List(Object(["capabilityId", "name", "reason"], new JsonObject
                 {
                     ["capabilityId"] = Text("Passe em capabilityId para escolher esta."), ["name"] = Text(), ["reason"] = Text()
-                }))
+                })),
+                // Opcional: Boots anteriores à telemetria não têm o campo; o contrato continua válido.
+                ["selection"] = With(List(selectionEntry), "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos.")
             }));
 
         var boot = Object(

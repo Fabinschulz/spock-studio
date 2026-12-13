@@ -522,7 +522,8 @@ describe('Início · entrada de pedidos', () => {
 
   async function openActivityKinds() {
     const details = activityKindsDetails();
-    if (!details.hasAttribute('open')) await userEvent.click(screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/));
+    if (!details.hasAttribute('open'))
+      await userEvent.click(screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/));
   }
 
   it('o tipo fica fechado; ao abrir, a pessoa marca e a escolha passa a valer', async () => {

@@ -79,6 +79,9 @@ public static class AuditActions
     public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
     public const string QualityAssessmentRunPaused = "quality.assessment_run_paused";
     public const string QualityAssessmentRunResumed = "quality.assessment_run_resumed";
+    // Publicação no Jira: a confirmação da pessoa (antes de qualquer envio) e o desfecho. Leva chaves e endereços do que foi criado, nunca o texto.
+    public const string QualityPublicationConfirmed = "quality.publication_confirmed";
+    public const string QualityPublicationFinished = "quality.publication_finished";
     // Dados de teste (T6). Só identificadores, contagens e códigos: nenhum valor de coluna, nenhum usuário, nenhuma senha.
     public const string QualityDataTargetSet = "quality.data_target_set";
     public const string QualityDataTargetCleared = "quality.data_target_cleared";
@@ -90,6 +93,9 @@ public static class AuditActions
 
     // O que mexeu na tarefa do ciclo (EP-15): o detalhe leva o taskId como traceId, o passo e o tipo do artefato, nunca a chave do item nem conteúdo.
     public const string PipelineProgress = "pipeline.progress";
+
+    // Cada pedido recusado porque o canal não é o da pessoa (ou declarou outro ator): método, canal, papel e motivo; nunca os parâmetros nem a credencial.
+    public const string ChannelDenied = "channel.denied";
 
     // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
     public const string PermissionRuleCreated = "permission_rule.created";
@@ -129,7 +135,7 @@ public static class AuditActions
     // Valem para o computador inteiro, não para um projeto: não carregam projectId e não entram na trilha de um projeto.
     public static readonly IReadOnlySet<string> MachineWide = new HashSet<string>(StringComparer.Ordinal)
     {
-        PortfolioAnswered, RepositoryCloned, RepositoryCloneRemoved,
+        PortfolioAnswered, ChannelDenied, RepositoryCloned, RepositoryCloneRemoved,
         IacRuntimeInstalled, IacRuntimeInstallFailed, IacRuntimeInstallBlocked, IacRuntimeDeclined,
         IacRuntimeRemoved, IacRuntimeAdopted, IacRuntimeAdoptBlocked
     };

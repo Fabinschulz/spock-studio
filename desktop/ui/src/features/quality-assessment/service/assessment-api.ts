@@ -12,6 +12,9 @@ import {
   pauseResultSchema,
   planProposalResultSchema,
   planResultSchema,
+  publicationListResultSchema,
+  publicationResultEnvelopeSchema,
+  publicationTargetsResultSchema,
   planSubmissionSchema,
   regressionResultSchema,
   reportResultSchema,
@@ -26,6 +29,8 @@ import {
   type PlanDocument,
   type PlanProposal,
   type PlanSubmission,
+  type Publication,
+  type PublicationTarget,
   type RegressionSuggestion,
   type AssessmentPlanVersion,
   type StoredPlan,
@@ -266,4 +271,60 @@ export async function readHistory(client: EngineClient, projectId: string): Prom
 
 export async function stopRun(client: EngineClient, runId: string): Promise<void> {
   await client.request('run.cancel', { runId }, cancelSchema);
+}
+
+/** O que a pessoa escolheu publicar. O motor confere cada campo e recusa com o motivo; nada sai por este pedido. */
+export interface PublicationRequest {
+  integrationId: string;
+  taskKey: string;
+  summary: boolean;
+  defectScenarioIds: string[];
+  issueType: string;
+  imageFiles: string[];
+}
+
+/** Os Jira do projeto onde se pode publicar, e os que não deixam, com o motivo. Só lê o que está gravado aqui. */
+export async function listPublicationTargets(client: EngineClient, projectId: string): Promise<PublicationTarget[]> {
+  return (await client.request('quality.publication.targets', { projectId }, publicationTargetsResultSchema)).targets;
+}
+
+/** Monta a prévia exata do que iria ao Jira e a grava. O Jira não é chamado. */
+export async function previewPublication(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  request: PublicationRequest
+): Promise<Publication> {
+  return (
+    await client.request(
+      'quality.publication.preview',
+      { projectId, assessmentId, ...request },
+      publicationResultEnvelopeSchema
+    )
+  ).publication;
+}
+
+/** O único pedido que envia. Leva a impressão da prévia que a pessoa viu: se o resultado mudou desde então, o motor não envia. */
+export async function confirmPublication(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  publication: Publication
+): Promise<Publication> {
+  return (
+    await client.request(
+      'quality.publication.confirm',
+      { projectId, assessmentId, publicationId: publication.id, previewHash: publication.previewHash, confirm: true },
+      publicationResultEnvelopeSchema
+    )
+  ).publication;
+}
+
+export async function listPublications(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<Publication[]> {
+  return (await client.request('quality.publication.list', { projectId, assessmentId }, publicationListResultSchema))
+    .publications;
 }

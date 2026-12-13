@@ -200,7 +200,30 @@
       "nextStep": "Abra \"Resumo do projeto\" para ver o detalhe.",
       "route": "/projeto",
       "routeLabel": "Abrir Resumo do projeto",
-      "alternatives": []
+      "alternatives": [],
+      "selection": [
+        {
+          "piece": "identity",
+          "state": "used",
+          "reason": null,
+          "itemCount": 3,
+          "omittedCount": 0
+        },
+        {
+          "piece": "harness",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 0
+        },
+        {
+          "piece": "connectors",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 0
+        }
+      ]
     },
     "contextVersion": "ctx-0000000000000000",
     "recoversBootId": null,

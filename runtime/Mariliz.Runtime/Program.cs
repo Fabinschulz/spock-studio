@@ -76,9 +76,11 @@ using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
 using var connectorTransport = new HttpsConnectorTransport();
+// Só o motor do aplicativo escreve no provedor (publicar o resultado de uma avaliação, depois da confirmação da pessoa): os MCPs das IDEs não recebem este transporte.
+using var connectorWriteTransport = new HttpsConnectorWriteTransport();
 // Só é usada quando a pessoa pede a consulta de vulnerabilidades numa revisão; nada vai à rede antes disso.
 using var osv = new OsvVulnerabilitySource();
-var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, connectorTransport, relay.Emit);
+var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, connectorTransport, relay.Emit, connectorWriteTransport);
 // Antes dos workflows, que montam o contexto com as decisões como memória do índice.
 var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
@@ -350,6 +352,9 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityPanel: new Mariliz.Application.Quality.Assessment.AssessmentPanelService(assessmentService, assessmentStore, engine.Workspace, new GitHistoryReader(engine.Runner)),
     qualityProposals: new Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService(engine.Workspace, engine.Files),
     qualityData: assessmentData,
+    qualityPublication: new Mariliz.Application.Quality.Assessment.Publication.AssessmentPublicationService(assessmentService, assessmentStore,
+        new Mariliz.Infrastructure.FilePublicationStore(engine.DataRoot), integrations.Projects, integrations.Connections, integrations.Connectors,
+        assessmentSecrets, engine.Clock, integrations.Audit),
     qualityHandoff: qaHandoff,
     databases: databaseService,
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
@@ -361,6 +366,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     locales: localePrefs,
     updatePrefs: updatePrefs,
     updates: updateChecker,
+    // O motor que o host sobe só reconhece a pessoa em quem apresenta a credencial do hello (ver ChannelAuthenticator); sem ela o canal é o do agente.
+    channels: ChannelAuthenticator.RequireCredential(),
     errors: errorReporter);
 var previousRelay = relay.Target;
 relay.Target = (runId, seq, type, data, at) =>

@@ -12,4 +12,6 @@ public static class ProtocolErrorCodes
     public const string PathNotReadable = "PATH_NOT_READABLE";
     public const string Cancelled = "CANCELLED";
     public const string InternalError = "INTERNAL_ERROR";
+    // A ação é só da pessoa pela interface, ou o ator do pedido não é o do canal que o fez (nunca o motor obedece ao ator declarado no pedido).
+    public const string ActorNotPermitted = "ACTOR_NOT_PERMITTED";
 }

@@ -174,14 +174,15 @@ public sealed class PipelineContractTests : IDisposable
     public async Task Texto_enorme_em_qualquer_campo_e_recusado_sem_gravar_nada()
     {
         var huge = new string('A', 100_000);
-        foreach (var field in new[] { "key", "kind", "risk", "request", "actor", "planId" })
+        // "actor" não entra: o ator vem do canal e o campo do pedido nem é lido.
+        foreach (var field in new[] { "key", "kind", "risk", "request", "planId" })
         {
             var body = new JsonObject { ["key"] = "ABC-1", [field] = huge };
             var error = await Record.ExceptionAsync(() => Call(ProtocolMethods.PipelineTaskCreate, body));
             Assert.True(error is ParamException or EngineException, $"create/{field}: {error?.GetType().Name ?? "respondeu"}");
         }
         var id = TaskId(await Created());
-        foreach (var field in new[] { "hash", "ref", "branch", "prUrl", "sourceId", "kind", "risk", "actor", "source" })
+        foreach (var field in new[] { "hash", "ref", "branch", "prUrl", "sourceId", "kind", "risk", "source" })
         {
             var body = new JsonObject { ["taskId"] = id, ["stepId"] = "intake", [field] = huge };
             var error = await Record.ExceptionAsync(() => Call(ProtocolMethods.PipelineTaskRegister, body));
