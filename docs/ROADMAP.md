@@ -106,11 +106,12 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Fase 0 (documentação):** feita em 2026-12-12 — auditoria, visão, ADRs 0017–0019.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
-  fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Falta telemetria piece-level used/skipped.
+  fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no
+  MCP (#683); UI de amplificação no Boot/Home em curso.
 - **Fase 3 (parcial):** diagnóstico Cursor inclui `AGENTS.md` (`agents-md-missing`); painel de limites na tela Usar na IDE;
   chip “Parcial” no diagnóstico. WorkspaceSession (ADR-0019) mergeado (#681). Falta PoC E2E numa IDE real e hook de stop (ainda só sugerido).
-- **Item 3 (Cursor / amplificação):** `IdeContextStack` (MCP/`spock_boot`) mergeado (#682). Em curso: telemetria `selection`
-  used/skipped no bootstrap MCP (Fase 2 v1), para o agente ver o que a política omitiu.
+- **Item 3 (Cursor / amplificação):** `IdeContextStack` (MCP/`spock_boot`) mergeado (#682); telemetria `selection`
+  used/skipped no bootstrap MCP (#683). Em curso: `BootResult.selection` visível na Home e em Contexto entregue.
 - **Item 4 (MAF):** trancado em **C** (ADR-0018 aceita em 2026-12-13) — sem dependência `Microsoft.Agents.AI*`;
   PoC 5 só se o dono reabrir on-ramp A.
 
