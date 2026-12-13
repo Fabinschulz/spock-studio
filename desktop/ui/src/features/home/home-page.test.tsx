@@ -744,7 +744,10 @@ describe('Início · o pedido passa pelo Boot', () => {
     await waitFor(() => {
       const crumbCall = vi
         .mocked(client.request)
-        .mock.calls.find(([method, params]) => method === 'workspace.session.append' && Array.isArray((params as { crumbs?: unknown }).crumbs));
+        .mock.calls.find(
+          ([method, params]) =>
+            method === 'workspace.session.append' && Array.isArray((params as { crumbs?: unknown }).crumbs)
+        );
       expect(crumbCall).toBeTruthy();
       expect(crumbCall![1]).toMatchObject({
         projectId: 'p-1',
