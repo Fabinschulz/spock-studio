@@ -18,11 +18,13 @@ interface AreaPanelProps {
   badges?: Readonly<Record<string, NavItem['activity']>>;
   /** Janela estreita: o painel abre por cima do conteúdo e Esc o fecha. */
   overlay: boolean;
+  /** Dentro da sidebar expandida o título repete o link da área: fica só para o nome acessível. */
+  nested?: boolean;
   onDismiss: () => void;
 }
 
 /** As telas da área aberta. O nome do painel é o da área, para o leitor de tela dizer onde a pessoa está. */
-export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) {
+export function AreaPanel({ area, badges, overlay, nested = false, onDismiss }: AreaPanelProps) {
   const labelId = useId();
   const { t } = useLocale();
   const { selected, restoring, setSwitcherOpen } = useProjectSelectionContext();
@@ -46,11 +48,11 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
     <nav
       id={AREA_PANEL_ID}
       aria-labelledby={labelId}
-      className={cn(styles.panel, overlay && styles.panelOverlay)}
+      className={cn(styles.panel, nested && styles.panelNested, overlay && styles.panelOverlay)}
       onKeyDown={onKeyDown}
     >
       <div className={styles.panelHeader}>
-        <p id={labelId} className={styles.panelTitle}>
+        <p id={labelId} className={cn(styles.panelTitle, nested && styles.panelTitleHidden)}>
           {areaLabel(area.id, area.label, t)}
         </p>
         {/* O que é do projeto diz de qual: assim se distingue do que vale para o computador todo. */}

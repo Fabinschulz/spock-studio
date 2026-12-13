@@ -8,6 +8,7 @@ import { AgentLauncherProvider, TerminalPanel, type AgentLaunch, type AgentRun }
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
+import { cn } from '@/shared/utils';
 import { Container, PageTabsProvider, PageTrailProvider, Splitter } from '@/shared/components';
 import {
   ContentAreaProvider,
@@ -27,7 +28,7 @@ import { BOTTOM_PANEL_ID, BottomPanel } from './bottom-panel/BottomPanel';
 import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
-import { areaOf, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
+import { areaOf, describeConnectionAttention, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
 import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
@@ -159,13 +160,47 @@ export function AppShell({ children }: { children: ReactNode }) {
         activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
       />
 
-      <div className={styles.bar}>
-        <ActivityBar current={area?.id ?? null} activity={runNotice} />
+      <div
+        className={cn(
+          styles.sidebar,
+          (rail.collapsed || rail.overlay) && styles.sidebarCompact,
+          !rail.collapsed && !rail.overlay && styles.sidebarExpanded
+        )}
+      >
+        <ActivityBar
+          current={area?.id ?? null}
+          notices={{ operations: runNotice, intelligence: describeConnectionAttention(connectionsAttention) }}
+          embedPanel={
+            hasPanel && area && !rail.collapsed && !rail.overlay
+              ? {
+                  area,
+                  badges: {
+                    runs: runNotice,
+                    review: describeReviewCount(reviewCount),
+                    'connections-hub': describeConnectionAttention(connectionsAttention)
+                  },
+                  onDismiss: rail.dismiss
+                }
+              : undefined
+          }
+        />
+        {hasPanel && area && !rail.collapsed && rail.overlay ? (
+          <AreaPanel
+            area={area}
+            badges={{
+              runs: runNotice,
+              review: describeReviewCount(reviewCount),
+              'connections-hub': describeConnectionAttention(connectionsAttention)
+            }}
+            overlay
+            onDismiss={rail.dismiss}
+          />
+        ) : null}
         {hasPanel ? (
           <Button
             variant="text"
             color="inherit"
-            className={styles.area}
+            className={cn(styles.area, styles.railToggle)}
             aria-label={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'}
             aria-expanded={!rail.collapsed}
             aria-controls={rail.collapsed ? undefined : AREA_PANEL_ID}
@@ -174,20 +209,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className={styles.areaIcon} aria-hidden="true">
               <LayoutLeftLineIcon fontSize="small" />
             </span>
-            {/* O nome acessível completo contém o texto visível, como pede a regra de rótulo no nome. */}
             <span className={styles.areaLabel}>{rail.collapsed ? 'Mostrar' : 'Esconder'}</span>
           </Button>
         ) : null}
       </div>
-
-      {hasPanel && !rail.collapsed ? (
-        <AreaPanel
-          area={area}
-          badges={{ runs: runNotice, review: describeReviewCount(reviewCount) }}
-          overlay={rail.overlay}
-          onDismiss={rail.dismiss}
-        />
-      ) : null}
 
       <div className={styles.column}>
         {working ? <LoadingBar className={styles.workBar} aria-hidden="true" data-testid="engine-working" /> : null}
