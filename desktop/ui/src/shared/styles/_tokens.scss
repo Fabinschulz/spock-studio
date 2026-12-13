@@ -1,5 +1,6 @@
-// Tokens do Workbench (tema escuro único): primitivos → semânticos. Os componentes usam só os semânticos.
+// Tokens do Workbench: primitivos → semânticos. Os componentes usam só os semânticos.
 // Superfícies e texto são neutros, sem tinta de cor; o teal é só a assinatura da marca (marca, item ativo, ação primária, foco).
+// O padrão é o tema escuro. `[data-theme='light']` espelha os mesmos nomes semânticos.
 
 :root {
   color-scheme: dark;
@@ -66,7 +67,13 @@
   --color-working: var(--color-primary-text);
 
   --color-error: #f2766e;
+  --color-error-hover: #f48b84;
+  --color-on-danger: #151515;
   --color-success: var(--mint-400);
+
+  --veil-hover: rgb(255 255 255 / 0.06);
+  --veil-selected: rgb(255 255 255 / 0.1);
+  --veil-disabled-fill: rgb(255 255 255 / 0.08);
 
   --tone-success-fg: var(--mint-400);
   --tone-success-bg: #1c2d25;
@@ -142,4 +149,74 @@
   --duration-fast: 120ms;
   --duration-base: 220ms;
   --duration-slow: 360ms;
+}
+
+// Tema claro: os mesmos nomes semânticos, com contraste de borda de controle ≥ 3:1 sobre a superfície.
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-background: #f4f5f5;
+  --color-surface: #ffffff;
+  --color-surface-raised: #e7e9e9;
+  --color-surface-sunken: #eef0f0;
+  --color-overlay: rgb(255 255 255 / 0.92);
+  --color-sidebar: #eef0f0;
+  --color-notice: #ffffff;
+  --color-active: #e7e9e9;
+  --color-card-hover: #e7e9e9;
+  --color-card-selected: #e3e7e7;
+  --color-card-selected-start: #e3e7e7;
+  --color-card-selected-text: #4a4a4a;
+  --color-menu-hover: #e7e9e9;
+
+  --color-border: rgb(0 0 0 / 0.12);
+  --color-border-panel: rgb(0 0 0 / 0.12);
+  --color-border-field: rgb(0 0 0 / 0.18);
+  --color-divider: rgb(0 0 0 / 0.08);
+  --color-hairline: rgb(0 0 0 / 0.1);
+  --color-border-strong: #5c5c5c;
+  --color-scrollbar: rgb(0 0 0 / 0.22);
+  --color-scrollbar-hover: rgb(0 0 0 / 0.4);
+
+  --color-canvas: var(--color-surface-sunken);
+  --color-canvas-dot: rgb(0 0 0 / 0.16);
+
+  --color-text: #1a1a1a;
+  --color-text-muted: #4a4a4a;
+  --color-text-menu: #4a4a4a;
+  --color-text-subtle: #5c5c5c;
+
+  --color-primary: #0e7c74;
+  --color-primary-subtle: rgb(14 124 116 / 0.12);
+  --color-primary-text: #0b645d;
+  --color-primary-hover: #0b645d;
+  --color-primary-active: #09564f;
+  --color-on-primary: #f4fffe;
+  --color-focus: #0e7c74;
+  --color-working: var(--color-primary-text);
+
+  --color-error: #b42318;
+  --color-error-hover: #9a1e14;
+  --color-on-danger: #ffffff;
+  --color-success: #1b7a3d;
+
+  --tone-success-fg: #146c34;
+  --tone-success-bg: #e7f6ec;
+  --tone-warning-fg: #7a4e00;
+  --tone-warning-bg: #fbf3df;
+  --tone-danger-fg: #9f1d14;
+  --tone-danger-bg: #fdeceb;
+  --tone-info-fg: #0a5278;
+  --tone-info-bg: #e7f3fb;
+  --tone-neutral-fg: #4a4a4a;
+  --tone-neutral-bg: #e6e8e8;
+
+  --color-badge-bg: #e6e8e8;
+  --color-badge-fg: #4a4a4a;
+
+  --veil-hover: rgb(0 0 0 / 0.04);
+  --veil-selected: rgb(0 0 0 / 0.08);
+  --veil-disabled-fill: rgb(0 0 0 / 0.06);
+
+  --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.18);
 }

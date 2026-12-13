@@ -16,6 +16,37 @@ export const brandPalette = {
   info: '#8cc8f0'
 } as const;
 
+/** Espelho semântico do tema claro (`[data-theme='light']` em _tokens.scss). O teal fica mais escuro para texto e botão sobre fundo claro. */
+export const lightBrandPalette = {
+  teal400: '#0e7c74',
+  teal300: '#0b645d',
+  onPrimary: '#f4fffe',
+  background: '#f4f5f5',
+  surface: '#ffffff',
+  raised: '#e7e9e9',
+  text: '#1a1a1a',
+  textMuted: '#4a4a4a',
+  line: 'rgba(0, 0, 0, 0.12)',
+  borderStrong: '#5c5c5c',
+  error: '#b42318',
+  success: '#1b7a3d',
+  warning: '#7a4e00',
+  info: '#0a5278'
+} as const;
+
+export const lightOverlay = {
+  background: 'rgb(255 255 255 / 0.92)',
+  backdrop: 'blur(18px)'
+} as const;
+
+export const lightVeil = {
+  hover: 'rgba(0, 0, 0, 0.04)',
+  selected: 'rgba(0, 0, 0, 0.08)',
+  disabledFill: 'rgba(0, 0, 0, 0.06)',
+  disabledText: 'rgba(26, 26, 26, 0.38)',
+  activeIcon: 'rgba(26, 26, 26, 0.56)'
+} as const;
+
 // Camada flutuante (diálogo, menu, dica): o mesmo vidro de --color-overlay e --backdrop-overlay.
 export const overlay = {
   background: 'rgb(22 23 27 / 0.8)',

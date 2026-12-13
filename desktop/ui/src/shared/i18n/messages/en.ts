@@ -2,11 +2,12 @@ import type { MessageTree } from '../types';
 
 export const en: MessageTree = {
   shell: {
-    home: 'Home',
-    project: 'Project',
-    work: 'Work',
+    home: 'Center',
+    intelligence: 'Intelligence',
+    engineering: 'Engineering',
+    quality: 'Quality',
+    operations: 'Operations',
     management: 'Management',
-    connections: 'Connections',
     settings: 'Settings',
     routines: 'Routines',
     runs: 'Runs',

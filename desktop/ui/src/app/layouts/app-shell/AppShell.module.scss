@@ -1,14 +1,15 @@
 @use '@/shared/styles/abstracts' as *;
 
-$bar-width: 5.5rem;
+$sidebar-compact: 3.25rem;
+$sidebar-expanded: 16rem;
 $panel-width: 13.5rem;
 
-// A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | painel de
-// atividade, e a barra de status na linha de baixo inteira.
+// A barra de título ocupa a linha de cima inteira; depois vêm a sidebar | conteúdo | painel de atividade, e a barra de
+// status na linha de baixo inteira.
 .shell {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   height: 100vh;
   background-color: var(--color-background);
 }
@@ -29,18 +30,41 @@ button.skip {
   }
 }
 
-.bar {
+.sidebar {
+  position: relative;
   display: flex;
   grid-row: 2;
   grid-column: 1;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-3);
-  width: $bar-width;
+  gap: var(--space-2);
+  width: $sidebar-expanded;
   min-height: 0;
-  padding: var(--space-3) 2px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
   border-right: var(--border-width-divider) solid var(--color-divider);
   background-color: var(--color-sidebar);
+}
+
+.sidebarCompact {
+  width: $sidebar-compact;
+  padding-inline: 2px;
+}
+
+.sidebarExpanded .area,
+.sidebarExpanded button.area {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-navigation);
+  line-height: var(--line-height-navigation);
+  text-align: left;
+}
+
+.sidebarCompact .areaLabel {
+  @include visually-hidden;
 }
 
 .brand {
@@ -313,24 +337,35 @@ button.toolsRowPinActive {
 
 .panel {
   display: flex;
-  grid-row: 2;
-  grid-column: 2;
   flex-direction: column;
   gap: var(--space-2);
-  width: $panel-width;
+  width: 100%;
   min-height: 0;
-  padding: var(--space-4) var(--space-3);
-  border-right: var(--border-width-divider) solid var(--color-divider);
-  background-color: var(--color-sidebar);
+  padding: var(--space-1) 0 var(--space-2);
+  background-color: transparent;
   overflow: hidden auto;
+}
+
+.panelNested {
+  overflow: visible;
   animation: panel-in var(--duration-base) var(--ease);
 }
 
-// Janela estreita: o painel divide a célula do conteúdo e fica por cima dele, em vez de espremê-lo.
+.panelTitleHidden {
+  @include visually-hidden;
+}
+
+// Janela estreita: a lista da área abre ao lado da sidebar, por cima do conteúdo.
 .panelOverlay {
+  position: absolute;
   z-index: 6;
-  grid-column: 3;
-  justify-self: start;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: $panel-width;
+  padding: var(--space-4) var(--space-3);
+  border-right: var(--border-width-divider) solid var(--color-divider);
+  background-color: var(--color-sidebar);
   box-shadow: var(--shadow-raised);
 }
 
@@ -666,7 +701,7 @@ button.item {
   position: relative;
   display: flex;
   grid-row: 2;
-  grid-column: 3;
+  grid-column: 2;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
@@ -810,11 +845,16 @@ button.statusButtonActive {
 }
 
 // A largura vem da preferência da pessoa (a divisória a ajusta); a moldura só a limita ao espaço que existe.
+button.railToggle {
+  flex: none;
+  margin-top: auto;
+}
+
 .activitySlot {
   position: relative;
   display: flex;
   grid-row: 2;
-  grid-column: 4;
+  grid-column: 3;
   max-width: 100%;
   min-height: 0;
   border-left: var(--border-width-divider) solid var(--color-divider);
@@ -836,7 +876,7 @@ button.statusButtonActive {
 @media (max-width: 67.99rem) {
   .activitySlot {
     z-index: 6;
-    grid-column: 3;
+    grid-column: 2;
     justify-self: end;
     box-shadow: var(--shadow-raised);
   }

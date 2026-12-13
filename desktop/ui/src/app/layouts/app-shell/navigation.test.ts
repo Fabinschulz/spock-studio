@@ -18,35 +18,35 @@ describe('resumo dos itens do menu', () => {
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
-    [paths.project, 'project'],
-    [paths.projectHarness, 'project'],
-    [paths.projectArchitecture, 'project'],
-    [paths.projectDatabase, 'project'],
-    [paths.configure, 'project'],
-    [paths.projectKnowledge, 'project'],
-    [paths.security, 'project'],
+    [paths.project, 'engineering'],
+    [paths.projectHarness, 'intelligence'],
+    [paths.projectArchitecture, 'engineering'],
+    [paths.projectDatabase, 'engineering'],
+    [paths.configure, 'intelligence'],
+    [paths.projectKnowledge, 'intelligence'],
+    [paths.security, 'engineering'],
     [paths.quality, 'quality'],
     [paths.qualityAssessments, 'quality'],
-    [paths.infrastructure, 'project'],
-    [paths.agents, 'connections'],
-    [paths.agentsIde, 'connections'],
-    [paths.idea, 'project'],
-    [paths.audit, 'project'],
-    [paths.timeline, 'project'],
-    [paths.engineeringRequest, 'work'],
-    [paths.runs, 'work'],
-    [paths.routines, 'work'],
-    [paths.review, 'work'],
-    [executionPath('run-000000000000'), 'work'],
+    [paths.infrastructure, 'engineering'],
+    [paths.agents, 'intelligence'],
+    [paths.agentsIde, 'intelligence'],
+    [paths.idea, 'engineering'],
+    [paths.audit, 'engineering'],
+    [paths.timeline, 'engineering'],
+    [paths.engineeringRequest, 'engineering'],
+    [paths.runs, 'operations'],
+    [paths.routines, 'operations'],
+    [paths.review, 'operations'],
+    [executionPath('run-000000000000'), 'operations'],
     [paths.portfolio, 'management'],
     [paths.management, 'management'],
     [paths.assistant, 'management'],
     [paths.report, 'management'],
     [paths.usage, 'management'],
-    [paths.connections, 'connections'],
-    [paths.integrations, 'connections'],
-    [paths.cloud, 'connections'],
-    [paths.connectionsModels, 'connections'],
+    [paths.connections, 'intelligence'],
+    [paths.integrations, 'intelligence'],
+    [paths.cloud, 'intelligence'],
+    [paths.connectionsModels, 'intelligence'],
     [paths.settings, 'settings'],
     [paths.settingsAi, 'settings'],
     [paths.settingsDiagnostics, 'settings']
@@ -63,29 +63,29 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('a barra tem Início, Projeto, Qualidade, Trabalho, Gestão e Conexões, com Configurações no pé', () => {
+  it('a sidebar tem Centro, Inteligência, Engenharia, Qualidade, Operações e Gestão, com Configurações no pé', () => {
     expect(AREAS.map((area) => area.id)).toEqual([
       'home',
-      'project',
+      'intelligence',
+      'engineering',
       'quality',
-      'work',
+      'operations',
       'management',
-      'connections',
       'settings'
     ]);
     expect(AREAS.map((area) => area.label)).toEqual([
-      'Início',
-      'Projeto',
+      'Centro',
+      'Inteligência',
+      'Engenharia',
       'Qualidade',
-      'Trabalho',
+      'Operações',
       'Gestão',
-      'Conexões',
       'Configurações'
     ]);
   });
 
-  it('só Projeto e Qualidade são do projeto aberto: as demais áreas valem para o computador inteiro', () => {
-    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['project', 'quality']);
+  it('só Engenharia e Qualidade são do projeto aberto: as demais áreas valem para o computador inteiro', () => {
+    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['engineering', 'quality']);
   });
 
   it('a Gestão abre no Portfólio, que funciona sem projeto aberto', () => {
@@ -100,7 +100,7 @@ describe('áreas · a que área uma tela pertence', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('Modelos de IA não se repetem em Configurações: ficam só em Conexões', () => {
+  it('Modelos de IA não se repetem em Configurações: ficam só em Inteligência', () => {
     const settings = AREAS.find((area) => area.id === 'settings')!;
     expect(settings.items.map((item) => item.id)).toEqual([
       'settings-general',
@@ -120,9 +120,9 @@ describe('áreas · a que área uma tela pertence', () => {
     expect(groups).toEqual(['Aplicativo', 'Aplicativo', 'Aplicativo', 'Aplicativo', 'Suporte', 'Suporte']);
   });
 
-  it('Banco de dados é uma tela do Projeto, e não mais uma aba de Regras e assistentes', () => {
-    const project = AREAS.find((area) => area.id === 'project')!;
-    const harness = project.items.find((item) => item.id === 'harness')!;
+  it('Banco de dados é uma tela da Engenharia, e não mais uma aba de Regras e assistentes', () => {
+    const project = AREAS.find((area) => area.id === 'engineering')!;
+    const harness = AREAS.find((area) => area.id === 'intelligence')!.items.find((item) => item.id === 'harness')!;
 
     expect(project.items.find((item) => item.id === 'database')).toMatchObject({
       to: paths.projectDatabase,
@@ -139,11 +139,27 @@ describe('aviso do que espera revisão', () => {
     expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
   });
 
-  it('o pedido abre o Trabalho, e a Central fica antes das Execuções', () => {
-    const work = AREAS.find((area) => area.id === 'work')!;
+  it('a decisão humana abre Operações, e a Central fica antes das Execuções', () => {
+    const operations = AREAS.find((area) => area.id === 'operations')!;
 
-    expect(work.items.map((item) => item.id)).toEqual(['requests', 'review', 'runs', 'cycle', 'routines']);
-    expect(work.to).toBe(paths.engineeringRequest);
+    expect(operations.items.map((item) => item.id)).toEqual(['review', 'runs', 'routines']);
+    expect(operations.to).toBe(paths.review);
+  });
+
+  it('o pedido e o ciclo ficam na Engenharia, junto do código', () => {
+    const engineering = AREAS.find((area) => area.id === 'engineering')!;
+
+    expect(engineering.items.map((item) => item.id)).toEqual([
+      'project',
+      'architecture',
+      'database',
+      'requests',
+      'cycle',
+      'security',
+      'infrastructure',
+      'history'
+    ]);
+    expect(engineering.to).toBe(paths.project);
   });
 
   it('o uso de modelos fica em Gestão, sem contador', () => {

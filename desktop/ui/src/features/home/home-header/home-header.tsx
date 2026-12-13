@@ -1,4 +1,4 @@
-import { paths } from '@/shared/routing';
+import { pathTo, paths } from '@/shared/routing';
 import { FolderIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -12,6 +12,9 @@ export interface HomeWorkspaceFacts {
   model: boolean | null;
   agent: boolean | null;
   connections: boolean | null;
+  /** Ausente quando a tela não leu execuções. `null` enquanto a leitura não voltou. */
+  awaitingApproval?: number | null;
+  running?: number | null;
 }
 
 interface HomeHeaderProps {
@@ -59,6 +62,11 @@ function modelLabel(model: boolean | null, agent: boolean | null): string {
 function connectionsLabel(connected: boolean | null): string {
   if (connected === null) return 'Conferindo';
   return connected ? 'Vinculadas' : 'Nenhuma';
+}
+
+function countLabel(count: number | null, none: string): string {
+  if (count === null) return 'Conferindo';
+  return count === 0 ? none : String(count);
 }
 
 /** Quem a pessoa é para o Spock agora: a hora, o projeto aberto e o que dá para fazer, numa faixa baixa antes do pedido. */
@@ -113,6 +121,22 @@ export function HomeHeader({
               ready={facts.connections}
             />
           ) : null}
+          {projectName && facts.awaitingApproval !== undefined ? (
+            <Indicator
+              to={pathTo('review')}
+              label="Aprovações"
+              value={countLabel(facts.awaitingApproval, 'Nenhuma')}
+              ready={facts.awaitingApproval === null ? null : facts.awaitingApproval === 0}
+            />
+          ) : null}
+          {projectName && facts.running !== undefined ? (
+            <Indicator
+              to={pathTo('runs')}
+              label="Em andamento"
+              value={countLabel(facts.running, 'Nenhuma')}
+              ready={facts.running === null ? null : true}
+            />
+          ) : null}
         </ul>
       ) : null}
       <div className={styles.heading}>
@@ -120,7 +144,7 @@ export function HomeHeader({
         <h1 className={styles.title}>O que você quer realizar?</h1>
         <p className={styles.lead}>
           Nada muda no seu projeto sem a sua aprovação.
-          {projectName ? null : ' Escolha um atalho ou descreva um pedido abaixo.'}
+          {projectName ? null : ' Abra um projeto para continuar.'}
         </p>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
       </div>

@@ -1,10 +1,10 @@
+import { attentionLabel } from '@/features/connections-hub/domain/attention';
 import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
 import {
   AgentTeamIcon,
-  AssignmentIcon,
+  BoltIcon,
   BookOpenIcon,
-  BriefcaseIcon,
   CalendarIcon,
   ChartBarIcon,
   ChartPieIcon,
@@ -12,6 +12,7 @@ import {
   CheckCircleIcon,
   CheckRectangleIcon,
   CloudIcon,
+  CodeIcon,
   CpuIcon,
   DashboardIcon,
   DatabaseIcon,
@@ -33,6 +34,7 @@ import {
   SettingIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
+  SparkIcon,
   TestTubeIcon,
   WorkflowIcon
 } from '@mariliz/ui-kit';
@@ -80,19 +82,28 @@ export interface NavItem {
 }
 
 /**
- * Destinos da barra principal, por intenção: o que se faz no projeto aberto (`project`), o que se verifica nele (`quality`), o que se pede e acompanha
- * (`work`), o que se gere (`management`) e o que se conecta (`connections`). Só `project` depende do projeto aberto;
- * as outras valem para o computador inteiro. Configurações fica no pé.
+ * Destinos da sidebar, por responsabilidade: o que se faz agora (`home`), a camada que amplifica modelos e IDEs
+ * (`intelligence`), o código e a entrega (`engineering`), a verificação (`quality`), a execução e a decisão humana
+ * (`operations`), a leitura de prazos e consumo (`management`) e as preferências do aplicativo (`settings`).
  */
-export type AreaId = 'home' | 'project' | 'quality' | 'work' | 'management' | 'connections' | 'settings';
+export type AreaId =
+  | 'home'
+  | 'intelligence'
+  | 'engineering'
+  | 'quality'
+  | 'operations'
+  | 'management'
+  | 'settings';
 
-/** Uma área do aplicativo: um destino na barra e, ao lado, as telas dela. O Início não tem telas próprias. */
+/** Uma área do aplicativo: um grupo da sidebar e, dentro dele, as telas. O Centro não tem telas próprias. */
 export interface NavArea {
   id: AreaId;
   label: string;
   icon: ReactNode;
   to: string;
   description: string;
+  /** Nomes antigos da área, para a busca ainda achá-la por eles. */
+  keywords?: string;
   items: NavItem[];
   /** Telas da área que não aparecem na lista (abrem a partir de outra). */
   alsoOwns?: readonly string[];
@@ -106,33 +117,58 @@ const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
 
 const HOME: NavArea = {
   id: 'home',
-  label: 'Início',
+  label: 'Centro',
   icon: <Home01Icon fontSize="small" />,
   to: pathTo('home'),
-  description: 'Comece uma atividade ou continue de onde parou.',
+  description: 'O que fazer agora e o estado da inteligência.',
+  keywords: 'início home começar',
   items: []
 };
 
-const PROJECT: NavArea = {
-  id: 'project',
-  label: 'Projeto',
-  icon: <BriefcaseIcon fontSize="small" />,
-  to: pathTo('project'),
-  description: 'O projeto aberto: resumo, regras e assistentes, conhecimento, segurança e infraestrutura.',
-  alsoOwns: [paths.idea],
-  needsProjectNotice: 'Abra um projeto para liberar as outras telas.',
-  projectScoped: true,
+/** Modelos, IDE, regras, conhecimento e ferramentas: a camada que amplifica o que a pessoa já usa. */
+const INTELLIGENCE: NavArea = {
+  id: 'intelligence',
+  label: 'Inteligência',
+  icon: <SparkIcon fontSize="small" />,
+  to: pathTo('connections'),
+  description: 'Modelos, agentes, regras, conhecimento e as ferramentas que o Spock Studio usa.',
+  keywords: 'conexões projeto preparar ia',
+  needsProjectNotice: 'Abra um projeto para preparar regras e conhecimento.',
   items: [
     {
-      id: 'project',
-      label: 'Resumo do projeto',
-      needsProject: true,
-      summary: 'Resumo do que há no projeto aberto',
-      keywords: 'visão geral engenharia',
-      icon: <DashboardIcon fontSize="small" />,
-      description: 'O que o Spock Studio encontrou no projeto aberto.',
-      to: pathTo('project'),
-      end: true
+      id: 'models',
+      group: 'Modelos e agentes',
+      label: 'Modelos de IA',
+      summary: 'A IA que responde aos pedidos',
+      icon: <CpuIcon fontSize="small" />,
+      description: 'O provedor e o modelo de IA que respondem aos pedidos.',
+      technical: 'Minha IA provedores chave de API',
+      keywords: 'configurações preferências conexões',
+      to: pathTo('connectionsModels')
+    },
+    {
+      id: 'agents',
+      group: 'Modelos e agentes',
+      label: 'Agentes de IA',
+      summary: 'Ferramentas de IA deste computador',
+      icon: <AgentTeamIcon fontSize="small" />,
+      description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
+      keywords: 'assistentes especializados MCP IDE conexões',
+      to: pathTo('agents'),
+      tabs: [
+        {
+          id: 'agents-ask',
+          label: 'Pedir',
+          to: pathTo('agents'),
+          keywords: 'agente local perguntar ferramenta CLI'
+        },
+        {
+          id: 'agents-ide',
+          label: 'Usar na IDE',
+          to: pathTo('agentsIde'),
+          keywords: 'MCP Cursor Claude Codex Gemini configurar diagnóstico'
+        }
+      ]
     },
     {
       id: 'harness',
@@ -141,7 +177,7 @@ const PROJECT: NavArea = {
       needsProject: true,
       summary: 'Prepare e confira as regras da IA',
       technical: 'Harness',
-      keywords: 'padrões do projeto engenharia',
+      keywords: 'padrões do projeto engenharia conexões',
       icon: <ShieldCheckIcon fontSize="small" />,
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
@@ -170,15 +206,75 @@ const PROJECT: NavArea = {
       needsProject: true,
       summary: 'O que a IA pode ler do projeto',
       technical: 'RAG',
-      keywords: 'documentos arquivos indexados busca',
+      keywords: 'documentos arquivos indexados busca projeto',
       icon: <BookOpenIcon fontSize="small" />,
       description: 'O que os assistentes podem ler do projeto e o que fica de fora.',
       to: pathTo('projectKnowledge'),
       layout: 'workspace'
     },
     {
+      id: 'connections-hub',
+      group: 'Ferramentas',
+      label: 'Visão geral',
+      keywords: 'conexões saúde estado conferir funcionando',
+      summary: 'O que está conectado e como está',
+      icon: <IntersectingArrowsIcon fontSize="small" />,
+      description: 'Todas as conexões em um lugar, com o estado de cada uma e como corrigir o que falhou.',
+      to: pathTo('connections'),
+      end: true
+    },
+    {
+      id: 'integrations',
+      group: 'Ferramentas',
+      label: 'Serviços',
+      keywords: 'github jira ferramentas conexões',
+      summary: 'Ferramentas, como GitHub e Jira',
+      icon: <PlugIcon fontSize="small" />,
+      description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
+      technical: 'Integrações GitHub Jira',
+      to: pathTo('integrations')
+    },
+    {
+      id: 'cloud',
+      group: 'Ferramentas',
+      label: 'Nuvem',
+      summary: 'Contas de nuvem para consulta',
+      icon: <CloudIcon fontSize="small" />,
+      description: 'Contas de nuvem que o projeto pode consultar.',
+      technical: 'Conexões cloud AWS Azure Google',
+      keywords: 'conexões',
+      to: pathTo('cloud')
+    }
+  ]
+};
+
+/** O código do projeto aberto e o caminho até a entrega. */
+const ENGINEERING: NavArea = {
+  id: 'engineering',
+  label: 'Engenharia',
+  icon: <CodeIcon fontSize="small" />,
+  to: pathTo('project'),
+  description: 'O código do projeto aberto, o pedido de mudança e o ciclo até a entrega.',
+  keywords: 'projeto trabalho código',
+  alsoOwns: [paths.idea],
+  needsProjectNotice: 'Abra um projeto para liberar as telas do código.',
+  projectScoped: true,
+  items: [
+    {
+      id: 'project',
+      group: 'O código',
+      label: 'Resumo do projeto',
+      needsProject: true,
+      summary: 'Resumo do que há no projeto aberto',
+      keywords: 'visão geral engenharia',
+      icon: <DashboardIcon fontSize="small" />,
+      description: 'O que o Spock Studio encontrou no projeto aberto.',
+      to: pathTo('project'),
+      end: true
+    },
+    {
       id: 'architecture',
-      group: 'Entender o código',
+      group: 'O código',
       label: 'Arquitetura',
       needsProject: true,
       summary: 'Avaliação e plano de modernização',
@@ -190,7 +286,7 @@ const PROJECT: NavArea = {
     },
     {
       id: 'database',
-      group: 'Entender o código',
+      group: 'O código',
       label: 'Banco de dados',
       needsProject: true,
       summary: 'Consultas, diagrama e conexões',
@@ -202,6 +298,27 @@ const PROJECT: NavArea = {
       layout: 'workspace'
     },
     {
+      id: 'requests',
+      group: 'Entregar',
+      label: 'Pedidos',
+      summary: 'Peça uma mudança e veja o impacto',
+      icon: <PenIcon fontSize="small" />,
+      description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
+      keywords: 'pedido de engenharia workflow trabalho',
+      to: pathTo('engineeringRequest')
+    },
+    {
+      id: 'cycle',
+      group: 'Entregar',
+      label: 'Ciclo de engenharia',
+      summary: 'Cada tarefa, da demanda à entrega',
+      keywords: 'tarefa pipeline etapas demanda planejamento qualidade pull request qa entrega trace trabalho',
+      icon: <GitBranchIcon fontSize="small" />,
+      description:
+        'Onde cada tarefa está no ciclo: demanda, planejamento, engenharia, qualidade, PR, QA e a sua decisão de entrega.',
+      to: pathTo('cycle')
+    },
+    {
       id: 'security',
       group: 'Proteger e acompanhar',
       label: 'Segurança',
@@ -211,7 +328,7 @@ const PROJECT: NavArea = {
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
       to: pathTo('security')
     },
-    // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com o Projeto.
+    // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com a Engenharia.
     {
       id: 'infrastructure',
       group: 'Proteger e acompanhar',
@@ -226,7 +343,7 @@ const PROJECT: NavArea = {
       id: 'history',
       group: 'Proteger e acompanhar',
       label: 'Histórico do projeto',
-      keywords: 'atividade linha do tempo auditoria',
+      keywords: 'atividade linha do tempo auditoria projeto',
       summary: 'A linha do tempo e a auditoria',
       needsProject: true,
       icon: <CalendarIcon fontSize="small" />,
@@ -276,28 +393,20 @@ const QUALITY: NavArea = {
   ]
 };
 
-/** O que se pede e se acompanha: o pedido primeiro, depois o que espera a decisão e o que já rodou. */
-const WORK: NavArea = {
-  id: 'work',
-  label: 'Trabalho',
-  icon: <AssignmentIcon fontSize="small" />,
-  to: pathTo('engineeringRequest'),
-  description: 'Peça uma mudança, decida o que espera você e acompanhe o que o Spock Studio executou.',
+/** Executar, acompanhar e decidir: a autonomia pede a pessoa quando a gravação depende dela. */
+const OPERATIONS: NavArea = {
+  id: 'operations',
+  label: 'Operações',
+  icon: <BoltIcon fontSize="small" />,
+  to: pathTo('review'),
+  description: 'O que espera a sua decisão, o que está executando e as rotinas sob demanda.',
+  keywords: 'trabalho execuções aprovar',
   alsoOwns: [EXECUTION_PREFIX],
   items: [
     {
-      id: 'requests',
-      label: 'Pedidos',
-      summary: 'Peça uma mudança e veja o impacto',
-      icon: <PenIcon fontSize="small" />,
-      description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
-      keywords: 'pedido de engenharia workflow',
-      to: pathTo('engineeringRequest')
-    },
-    {
       id: 'review',
       label: 'Para revisar',
-      keywords: 'aprovar aprovação pendências decisões esperando fila histórico atividade',
+      keywords: 'aprovar aprovação pendências decisões esperando fila histórico atividade trabalho',
       summary: 'O que espera a sua decisão',
       icon: <CheckRectangleIcon fontSize="small" />,
       description: 'Execuções, passos do plano de modernização e planos de infraestrutura que esperam a sua decisão.',
@@ -307,101 +416,19 @@ const WORK: NavArea = {
       id: 'runs',
       label: 'Execuções',
       summary: 'O que rodou e o que espera você',
-      keywords: 'histórico atividade',
+      keywords: 'histórico atividade trabalho',
       icon: <PlayIcon fontSize="small" />,
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
     },
     {
-      id: 'cycle',
-      label: 'Ciclo de engenharia',
-      summary: 'Cada tarefa, da demanda à entrega',
-      keywords: 'tarefa pipeline etapas demanda planejamento qualidade pull request qa entrega trace',
-      icon: <GitBranchIcon fontSize="small" />,
-      description:
-        'Onde cada tarefa está no ciclo: demanda, planejamento, engenharia, qualidade, PR, QA e a sua decisão de entrega.',
-      to: pathTo('cycle')
-    },
-    {
       id: 'routines',
       label: 'Rotinas',
       summary: 'Sequências reutilizáveis de leituras',
-      keywords: 'automação automatizar passos modelos tarefas',
+      keywords: 'automação automatizar passos modelos tarefas trabalho',
       icon: <WorkflowIcon fontSize="small" />,
       description: 'Monte, salve e execute sequências de leituras do projeto sob demanda.',
       to: pathTo('routines')
-    }
-  ]
-};
-
-const CONNECTIONS: NavArea = {
-  id: 'connections',
-  label: 'Conexões',
-  icon: <IntersectingArrowsIcon fontSize="small" />,
-  to: pathTo('connections'),
-  description: 'As ferramentas, a nuvem e os modelos de IA que o Spock Studio pode usar.',
-  items: [
-    {
-      id: 'connections-hub',
-      label: 'Visão geral',
-      keywords: 'conexões saúde estado conferir funcionando',
-      summary: 'O que está conectado e como está',
-      icon: <IntersectingArrowsIcon fontSize="small" />,
-      description: 'Todas as conexões em um lugar, com o estado de cada uma e como corrigir o que falhou.',
-      to: pathTo('connections'),
-      end: true
-    },
-    {
-      id: 'integrations',
-      label: 'Serviços',
-      keywords: 'github jira ferramentas',
-      summary: 'Ferramentas, como GitHub e Jira',
-      icon: <PlugIcon fontSize="small" />,
-      description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
-      technical: 'Integrações GitHub Jira',
-      to: pathTo('integrations')
-    },
-    {
-      id: 'cloud',
-      label: 'Nuvem',
-      summary: 'Contas de nuvem para consulta',
-      icon: <CloudIcon fontSize="small" />,
-      description: 'Contas de nuvem que o projeto pode consultar.',
-      technical: 'Conexões cloud AWS Azure Google',
-      to: pathTo('cloud')
-    },
-    {
-      id: 'models',
-      label: 'Modelos de IA',
-      summary: 'A IA que responde aos pedidos',
-      icon: <CpuIcon fontSize="small" />,
-      description: 'O provedor e o modelo de IA que respondem aos pedidos.',
-      technical: 'Minha IA provedores chave de API',
-      keywords: 'configurações preferências',
-      to: pathTo('connectionsModels')
-    },
-    {
-      id: 'agents',
-      label: 'Agentes de IA',
-      summary: 'Ferramentas de IA deste computador',
-      icon: <AgentTeamIcon fontSize="small" />,
-      description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
-      keywords: 'assistentes especializados MCP IDE',
-      to: pathTo('agents'),
-      tabs: [
-        {
-          id: 'agents-ask',
-          label: 'Pedir',
-          to: pathTo('agents'),
-          keywords: 'agente local perguntar ferramenta CLI'
-        },
-        {
-          id: 'agents-ide',
-          label: 'Usar na IDE',
-          to: pathTo('agentsIde'),
-          keywords: 'MCP Cursor Claude Codex Gemini configurar diagnóstico'
-        }
-      ]
     }
   ]
 };
@@ -467,7 +494,7 @@ const MANAGEMENT: NavArea = {
   ]
 };
 
-/** Preferências do aplicativo. Modelos de IA ficam só em Conexões: uma entrada, um lugar. */
+/** Preferências do aplicativo. Modelos de IA ficam só em Inteligência: uma entrada, um lugar. */
 const SETTINGS: NavArea = {
   id: 'settings',
   label: 'Configurações',
@@ -481,7 +508,7 @@ const SETTINGS: NavArea = {
       group: 'Aplicativo',
       label: 'Geral',
       summary: 'Como o app se comporta',
-      keywords: 'iniciar abrir último projeto comportamento',
+      keywords: 'iniciar abrir último projeto comportamento tema',
       icon: <SettingIcon fontSize="small" />,
       description: 'Como o Spock Studio se comporta ao abrir neste computador.',
       to: pathTo('settingsGeneral')
@@ -534,8 +561,8 @@ const SETTINGS: NavArea = {
   ]
 };
 
-/** Na ordem da barra. As Configurações ficam no pé dela: são preferência do aplicativo, não tela de trabalho. */
-export const WORK_AREAS: readonly NavArea[] = [HOME, PROJECT, QUALITY, WORK, MANAGEMENT, CONNECTIONS];
+/** Na ordem da sidebar. As Configurações ficam no pé: são preferência do aplicativo, não tela de trabalho. */
+export const WORK_AREAS: readonly NavArea[] = [HOME, INTELLIGENCE, ENGINEERING, QUALITY, OPERATIONS, MANAGEMENT];
 export const SETTINGS_AREA = SETTINGS;
 export const AREAS: readonly NavArea[] = [...WORK_AREAS, SETTINGS];
 
@@ -624,4 +651,9 @@ export function describeRunActivity(activity: RunActivityCount | null): NavItem[
 /** O mesmo número da leitura global de execuções esperando aprovação: os planos por projeto só se leem na própria tela. */
 export function describeReviewCount(count: number): NavItem['activity'] {
   return count > 0 ? { text: String(count), label: awaitingRunsLabel(count), tone: 'warning' } : undefined;
+}
+
+/** Conexões que pedem correção: o número fica na área Inteligência e no item Visão geral. */
+export function describeConnectionAttention(count: number): NavItem['activity'] {
+  return count > 0 ? { text: String(count), label: attentionLabel(count), tone: 'warning' } : undefined;
 }

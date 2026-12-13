@@ -182,37 +182,19 @@ describe('Início · quem ainda não tem projeto', () => {
     renderHome();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que você quer realizar?');
-    const suggestions = screen.getByRole('region', { name: 'O que o Spock faz por você' });
-    expect(
-      within(suggestions)
-        .getAllByRole('button')
-        .map((button) => button.textContent)
-    ).toEqual([
-      expect.stringContaining('Conectar meu primeiro projeto'),
-      expect.stringContaining('Consultar meus projetos'),
-      expect.stringContaining('Conectar ferramentas'),
-      expect.stringContaining('Preparar modelos de IA'),
-      expect.stringContaining('Central de execuções'),
-      expect.stringContaining('Ver rotinas')
-    ]);
+    expect(screen.getByRole('button', { name: 'Abrir projeto' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Abrir um projeto' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'O que o Spock faz por você' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Explorar o Spock' })).not.toBeInTheDocument();
   });
 
   it('conectar o primeiro projeto pede a pasta e só segue com ela', async () => {
     const { port } = renderHome();
 
-    await userEvent.click(screen.getByRole('button', { name: /Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
 
     expect(port.pick).toHaveBeenCalled();
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
-  });
-
-  it('quem consulta projetos vai ao Portfólio, sem escolher pasta', async () => {
-    const { port } = renderHome();
-
-    await userEvent.click(screen.getByRole('button', { name: /Consultar meus projetos/ }));
-
-    expect(screen.getByTestId('where')).toHaveTextContent('/portfolio');
-    expect(port.pick).not.toHaveBeenCalled();
   });
 
   it('o próximo passo basta; a lista completa só abre se a pessoa pedir', async () => {
@@ -234,7 +216,7 @@ describe('Início · quem ainda não tem projeto', () => {
   it('quem já abriu projetos antes é convidado a abrir um, não a conectar o primeiro', async () => {
     renderHome({ picker: { recents: vi.fn().mockResolvedValue([recent]) } });
 
-    expect(await screen.findByRole('button', { name: /Abrir um projeto/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Abrir projeto' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Projetos recentes' })).toBeInTheDocument();
   });
 });
@@ -330,7 +312,7 @@ describe('Início · cartões de começo', () => {
   const entry = () => screen.getByLabelText('O que você deseja fazer?') as HTMLTextAreaElement;
 
   async function openProject() {
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
@@ -386,7 +368,7 @@ describe('Início · próximo passo', () => {
   it('com o projeto pronto, o próximo passo é o primeiro que o motor não confirmou, e diz quando é opcional', async () => {
     hosted();
     renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 0 }) });
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
 
     const card = await screen.findByRole('region', { name: 'Conectar ferramentas' });
@@ -398,7 +380,7 @@ describe('Início · próximo passo', () => {
   async function openReadyProject(facts: Facts) {
     hosted();
     renderHome({ picker: withProject, client: engine({ applied: true, ...facts }) });
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
@@ -437,7 +419,7 @@ describe('Início · com projeto aberto', () => {
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
 
   async function openProject() {
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
@@ -450,17 +432,8 @@ describe('Início · com projeto aberto', () => {
       within(suggestions)
         .getAllByRole('button')
         .map((button) => button.textContent)
-    ).toEqual([
-      expect.stringContaining('Pedir uma mudança'),
-      expect.stringContaining('Entender o código'),
-      expect.stringContaining('Analisar o projeto'),
-      expect.stringContaining('Consultar bancos'),
-      expect.stringContaining('Agir nos seus serviços'),
-      expect.stringContaining('Automatizar rotinas')
-    ]);
-
-    await userEvent.click(within(suggestions).getByRole('button', { name: /Agir nos seus serviços/ }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
+    ).toEqual([expect.stringContaining('Pedir uma mudança'), expect.stringContaining('Entender o código')]);
+    expect(within(suggestions).queryByRole('link', { name: 'Usar na IDE' })).not.toBeInTheDocument();
   });
 
   it('os primeiros passos marcam só o que o motor confirma', async () => {
@@ -800,7 +773,7 @@ describe('Início · o pedido passa pelo Boot', () => {
       })
     } as unknown as EngineClient;
     renderHome({ picker: withProject, client });
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
 
     const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
@@ -990,19 +963,6 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.getByTestId('handoff')).toHaveTextContent('Como funciona a autenticação?');
   });
 
-  it('"Analisar o projeto" roda o Project Boot e só abre a tela quando a pessoa pede', async () => {
-    hosted();
-    const client = engine({ boot: () => bootProject });
-    renderHome({ picker: withProject, client });
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
-    await userEvent.click(screen.getByRole('button', { name: /Analisar o projeto/ }));
-
-    const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
-    expect(within(card).getByText('Preparado')).toBeInTheDocument();
-    expect(bootCalls(client)[0]).toEqual(['boot.project', { projectId: 'p-1', source: 'home' }, expect.anything()]);
-  });
-
   it('com um pedido em preparo o Continuar espera: um segundo Enter não cria outro Boot', async () => {
     hosted();
     const base = engine({ boot: () => bootAnswered });
@@ -1062,7 +1022,7 @@ describe('Início · o pedido passa pelo Boot', () => {
 describe('Início · pedidos recentes e Retomar', () => {
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
   async function openProject() {
-    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
   const region = () => screen.findByRole('region', { name: 'Pedidos recentes' });

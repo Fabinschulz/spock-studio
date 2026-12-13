@@ -60,7 +60,7 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'action:rail',
     group: 'Ações',
-    label: 'Esconder ou mostrar o menu da área',
+    label: 'Recolher ou expandir a navegação',
     hint: shortcutLabel('rail'),
     keywords: 'recolher expandir painel lateral barra',
     action: { kind: 'shell', action: 'rail' }
@@ -81,7 +81,7 @@ const OFF_MENU: readonly Command[] = [
     id: 'screen:idea',
     group: 'Telas',
     label: 'Da ideia ao projeto',
-    hint: 'Trabalho',
+    hint: 'Engenharia',
     description: 'Descreva uma ideia e receba especificação, arquitetura e backlog.',
     keywords: 'especificação documentos arquitetura backlog novo projeto engenharia',
     action: { kind: 'go', to: paths.idea }
@@ -129,7 +129,7 @@ function areaCommands(area: NavArea): Command[] {
         label: area.label,
         hint: 'Aplicativo',
         description: area.description,
-        keywords: '',
+        keywords: area.keywords ?? '',
         action: { kind: 'go', to: area.to }
       }
     ];

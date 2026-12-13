@@ -48,7 +48,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
                 Fazer um pedido
               </Button>
               <Button type="button" variant="outlined" onClick={() => navigate(pathTo('home'))}>
-                Ir ao Início
+                Ir ao Centro
               </Button>
             </div>
           }

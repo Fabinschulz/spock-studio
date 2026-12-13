@@ -2,11 +2,12 @@ import type { MessageTree } from '../types';
 
 export const ptBR: MessageTree = {
   shell: {
-    home: 'Início',
-    project: 'Projeto',
-    work: 'Trabalho',
+    home: 'Centro',
+    intelligence: 'Inteligência',
+    engineering: 'Engenharia',
+    quality: 'Qualidade',
+    operations: 'Operações',
     management: 'Gestão',
-    connections: 'Conexões',
     settings: 'Configurações',
     routines: 'Rotinas',
     runs: 'Execuções',

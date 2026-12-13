@@ -46,6 +46,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
     <Page
       title="Visão geral"
       meta={hub.value ? formatHubMeta(entries.length, statusCounts.attention) : undefined}
+      description="O que está conectado neste computador e o que precisa de atenção."
       details="A conferência lê do provedor e registra o resultado; ela não altera nada do lado dele. As credenciais ficam protegidas neste computador e não aparecem aqui."
       actions={
         hub.value && canRecheck ? (

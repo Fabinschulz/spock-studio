@@ -86,7 +86,7 @@ describe('Para revisar', () => {
     expect(await screen.findByText(/Nada esperando você/)).toBeInTheDocument();
     expect(screen.getByText(/o plano de modernização e a infraestrutura/)).toHaveTextContent('Loja');
     expect(screen.getByRole('button', { name: 'Fazer um pedido' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ir ao Início' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir ao Centro' })).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 

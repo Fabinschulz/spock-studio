@@ -10,16 +10,24 @@ const areaCrumb = (area: NavArea): Crumb => ({ label: area.label, to: area.to })
 
 // A execução abre-se a partir de uma lista e não está no menu, então a trilha dela passa pela lista.
 function executionTrail(): Crumb[] {
-  const review = AREAS.find((area) => area.id === 'work');
-  const runs = review?.items.find((item) => item.to === paths.runs);
-  return [...(review ? [areaCrumb(review)] : []), { label: runs?.label ?? '', to: paths.runs }, { label: 'Execução' }];
+  const operations = AREAS.find((area) => area.id === 'operations');
+  const runs = operations?.items.find((item) => item.to === paths.runs);
+  return [
+    ...(operations ? [areaCrumb(operations)] : []),
+    { label: runs?.label ?? '', to: paths.runs },
+    { label: 'Execução' }
+  ];
 }
 
 // A tarefa do ciclo abre-se a partir da visão geral e não está no menu: a trilha dela passa pela visão geral.
 function cycleTrail(): Crumb[] {
-  const work = AREAS.find((area) => area.id === 'work');
-  const overview = work?.items.find((item) => item.to === paths.cycle);
-  return [...(work ? [areaCrumb(work)] : []), { label: overview?.label ?? '', to: paths.cycle }, { label: 'Tarefa' }];
+  const engineering = AREAS.find((area) => area.id === 'engineering');
+  const overview = engineering?.items.find((item) => item.to === paths.cycle);
+  return [
+    ...(engineering ? [areaCrumb(engineering)] : []),
+    { label: overview?.label ?? '', to: paths.cycle },
+    { label: 'Tarefa' }
+  ];
 }
 
 export function tabSetOf(pathname: string): PageTabSet | null {

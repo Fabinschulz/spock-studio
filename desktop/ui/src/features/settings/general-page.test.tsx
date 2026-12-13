@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { readRestoreLastProject } from '@/shared/utils';
+import { readAppearance, readRestoreLastProject } from '@/shared/utils';
 
 import { GeneralPage } from './general-page';
 
@@ -24,6 +24,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   window.localStorage.clear();
+  document.documentElement.dataset.theme = 'dark';
 });
 
 describe('GeneralPage', () => {
@@ -37,6 +38,20 @@ describe('GeneralPage', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Desativado' })).not.toBeChecked();
     expect(readRestoreLastProject()).toBe(false);
+  });
+
+  it('o tema claro começa desligado e a escolha fica neste computador', async () => {
+    renderPage();
+    const box = screen.getByRole('checkbox', { name: 'Escuro' });
+    expect(box).not.toBeChecked();
+    expect(readAppearance()).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await userEvent.click(box);
+
+    expect(screen.getByRole('checkbox', { name: 'Claro' })).toBeChecked();
+    expect(readAppearance()).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 
   it('traz o cartão dos ambientes de tarefa, que só lê ao abrir', async () => {
