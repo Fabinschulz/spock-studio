@@ -115,8 +115,8 @@ export const bootRecordSchema = z.object({
       calls: z.number(),
       inputTokens: z.number(),
       outputTokens: z.number(),
-      /** Id do modelo da chamada; ausente nos registros antigos. */
-      model: z.string().nullable().optional()
+      /** Id do modelo da chamada; nulo quando desconhecido ou em registros antigos. */
+      model: z.string().nullable()
     })
     .nullable(),
   plan: z

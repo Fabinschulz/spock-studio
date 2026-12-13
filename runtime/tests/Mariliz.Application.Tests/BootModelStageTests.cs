@@ -143,7 +143,7 @@ public sealed class BootModelStageTests : IDisposable
         Assert.Equal(BootOutcomes.Answered, boot.Result!.Outcome);
         Assert.Contains(_calls, call => call.Method == ProtocolMethods.EngineeringProfile && call.Params["projectId"]!.GetValue<string>() == _projectId);
         Assert.Contains(BootResults.ModelNote, boot.Result.Done);
-        Assert.Equal(new BootModelUsage(1, 1200, 30), boot.ModelUsage);
+        Assert.Equal(new BootModelUsage(1, 1200, 30, "gpt-4o-mini"), boot.ModelUsage);
         Assert.Contains(boot.Checkpoints, checkpoint => checkpoint.Note.Contains("(modelo: used)", StringComparison.Ordinal));
     }
 
@@ -282,7 +282,7 @@ public sealed class BootModelStageTests : IDisposable
             wire["modelUsage"]!["inputTokens"]!.GetValue<int>()));
         var stored = _store.Find(_projectId, boot.Id)!;
         Assert.Equal((ModelStages.Used, "model"), (stored.Intent!.ModelStage, stored.Intent.Source));
-        Assert.Equal(new BootModelUsage(1, 1200, 30), stored.ModelUsage);
+        Assert.Equal(new BootModelUsage(1, 1200, 30, "gpt-4o-mini"), stored.ModelUsage);
     }
 
     [Fact]

@@ -172,13 +172,13 @@ public static class BootOutputSchema
                 ["requestRedacted"] = new JsonObject { ["type"] = "boolean", ["description"] = "Uma linha do pedido parecia um segredo e foi omitida antes de usar e de guardar o texto." },
                 ["hint"] = NullableText(),
                 ["intent"] = intent,
-                ["modelUsage"] = Nullable(Object(["calls", "inputTokens", "outputTokens"], new JsonObject
+                ["modelUsage"] = Nullable(Object(["calls", "inputTokens", "outputTokens", "model"], new JsonObject
                 {
                     ["calls"] = Whole(),
                     ["inputTokens"] = Whole(),
                     ["outputTokens"] = Whole(),
-                    // Opcional: registros anteriores à observabilidade não têm o id.
-                    ["model"] = NullableText("Id do modelo que atendeu a chamada; ausente nos registros antigos.")
+                    // Nulo nos registros anteriores à observabilidade ou quando a chamada falhou antes do id.
+                    ["model"] = NullableText("Id do modelo que atendeu a chamada; nulo quando desconhecido.")
                 })),
                 ["plan"] = plan,
                 ["steps"] = List(step),

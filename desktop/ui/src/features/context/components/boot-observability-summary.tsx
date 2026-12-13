@@ -38,7 +38,9 @@ export function BootObservabilitySummary({
       <p className={styles.title}>{label}</p>
       <ul className={styles.list}>
         <li className={styles.item}>
-          <StatusChip tone={toolsConsulted && toolsConsulted.length > 0 ? 'info' : 'neutral'}>Consultas do Boot</StatusChip>
+          <StatusChip tone={toolsConsulted && toolsConsulted.length > 0 ? 'info' : 'neutral'}>
+            Consultas do Boot
+          </StatusChip>
           <span className={styles.detail}>
             {toolsConsulted === undefined
               ? 'sem dado (Boot anterior à observabilidade)'

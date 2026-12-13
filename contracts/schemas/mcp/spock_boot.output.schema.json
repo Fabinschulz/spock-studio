@@ -221,7 +221,8 @@
           "required": [
             "calls",
             "inputTokens",
-            "outputTokens"
+            "outputTokens",
+            "model"
           ],
           "properties": {
             "calls": {
@@ -238,7 +239,7 @@
                 "string",
                 "null"
               ],
-              "description": "Id do modelo que atendeu a chamada; ausente nos registros antigos."
+              "description": "Id do modelo que atendeu a chamada; nulo quando desconhecido."
             }
           },
           "additionalProperties": false

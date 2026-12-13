@@ -11,10 +11,7 @@ describe('BootObservabilitySummary', () => {
 
   it('diz honestamente quando não há consultas nem id de modelo', () => {
     render(
-      <BootObservabilitySummary
-        toolsConsulted={[]}
-        model={{ stage: 'skipped', provider: null, modelId: null }}
-      />
+      <BootObservabilitySummary toolsConsulted={[]} model={{ stage: 'skipped', provider: null, modelId: null }} />
     );
 
     expect(screen.getByText('nenhuma consulta registrada')).toBeInTheDocument();

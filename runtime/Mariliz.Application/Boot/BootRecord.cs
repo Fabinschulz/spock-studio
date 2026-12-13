@@ -102,7 +102,7 @@ public sealed record BootModelUsage(
     int Calls,
     int InputTokens,
     int OutputTokens,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Model = null);
+    string? Model = null);
 
 public sealed class BootCheckpoint
 {
