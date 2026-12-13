@@ -2,6 +2,7 @@ import type { EngineClient } from '@/shared/api';
 import type { PreparedWorkspace } from '@/shared/schema';
 
 import { useRepositoryPreparation } from '../hooks/use-repository-preparation';
+import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import { RepositoryPreparationCard } from './repository-preparation-card';
 
 interface RepositoryPreparationProps {
@@ -11,8 +12,8 @@ interface RepositoryPreparationProps {
   hint: string;
   branch: string;
   briefFor: (workspacePath: string | null) => string;
-  /** O ambiente da tarefa já existe: o cartão não oferece baixar submódulos nem LFS, porque retomar não baixa nada novo. */
-  environmentExists?: boolean;
+  /** O ambiente da tarefa, lido uma vez pela página e repassado também ao cartão do agente: os dois dizem a mesma coisa. */
+  environment?: TaskEnvironmentState;
   onReady?: (workspace: PreparedWorkspace) => void;
 }
 
@@ -23,7 +24,7 @@ export function RepositoryPreparation({
   hint,
   branch,
   briefFor,
-  environmentExists,
+  environment,
   onReady
 }: RepositoryPreparationProps) {
   const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled: true, briefFor, onReady });
@@ -33,7 +34,7 @@ export function RepositoryPreparation({
       state={preparation.state}
       catalog={preparation.catalog}
       workBranch={branch}
-      environmentExists={environmentExists}
+      environment={environment}
       onPrepare={(options) => void preparation.prepare({}, options)}
       onDecide={(decision, value, options) => void preparation.decide(decision, value, options)}
       onChooseRepository={preparation.chooseRepository}

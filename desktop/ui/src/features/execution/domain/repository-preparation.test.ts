@@ -32,6 +32,33 @@ describe('o que o cartão de preparação diz', () => {
     expect(rowOf(view, 'Branch de trabalho')).toBe(BRANCH);
   });
 
+  it('com o ambiente da tarefa já pronto, diz o caminho e a base dele em vez de "ainda não preparado"', () => {
+    const view = viewOfResolution(resolution, BRANCH, {
+      status: 'ready',
+      environment: {
+        projectId: 'p-000000000000',
+        branch: BRANCH,
+        state: 'ready',
+        base: 'origin/develop',
+        worktreePath: '/dados/ambientes/app-1',
+        briefPath: null,
+        created: false,
+        preparedAt: null
+      }
+    });
+
+    expect(view).toMatchObject({ tone: 'success', status: 'Ambiente pronto', canPrepare: true });
+    expect(rowOf(view, 'Ambiente')).toBe('Pronto em /dados/ambientes/app-1');
+    expect(rowOf(view, 'Branch-base')).toBe('origin/develop');
+    expect(rowOf(view, 'Branch de trabalho')).toBe(BRANCH);
+  });
+
+  it('enquanto o ambiente não foi lido ou não existe, continua dizendo que ainda não foi preparado', () => {
+    for (const environment of [{ status: 'unknown' }, { status: 'absent' }] as const) {
+      expect(rowOf(viewOfResolution(resolution, BRANCH, environment), 'Ambiente')).toBe('Ainda não preparado');
+    }
+  });
+
   it('pasta que sumiu pede outro repositório em vez de oferecer preparar', () => {
     const view = viewOfResolution(
       { ...resolution, state: 'unavailable', reason: 'A pasta do projeto não existe mais neste computador.' },

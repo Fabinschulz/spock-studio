@@ -429,7 +429,19 @@ describe('Preparação do projeto', () => {
             hint="Atuar na tarefa APP-1"
             branch={BRANCH}
             briefFor={() => 'PEDIDO'}
-            environmentExists
+            environment={{
+              status: 'ready',
+              environment: {
+                projectId: 'p-000000000000',
+                branch: BRANCH,
+                state: 'ready',
+                base: 'main',
+                worktreePath: '/dados/ambientes/app-1',
+                briefPath: null,
+                created: false,
+                preparedAt: null
+              }
+            }}
           />
         </AppProviders>
       );
