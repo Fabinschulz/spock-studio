@@ -27,7 +27,7 @@ export function CloudProjectLinks({ project, ...rest }: CloudProjectLinksProps) 
         <ProjectLinks key={project.projectId} project={project} {...rest} />
       ) : (
         <p>
-          Nenhum projeto selecionado. Escolha uma pasta na <Link to={pathTo('home')}>tela inicial</Link> para liberar
+          Nenhum projeto selecionado. Escolha uma pasta no <Link to={pathTo('home')}>Centro</Link> para liberar
           leituras de cloud a ela.
         </p>
       )}

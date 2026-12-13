@@ -1,10 +1,10 @@
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, Page, ResourceView, ScrollRegion, StatusLabel } from '@/shared/components/ui';
-import { cyclePath } from '@/shared/routing';
+import { cyclePath, pathTo } from '@/shared/routing';
 import { CLASSIFICATION_LABEL } from '@/features/task-planning';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { STAGE_ORDER, type CycleStage } from '../domain/cycle-stages';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE, STAGE_TITLE } from '../domain/labels';
@@ -18,11 +18,13 @@ import styles from './engineering-cycle.module.scss';
  */
 export function CycleOverview({ client, projectId }: { client: EngineClient; projectId: string }) {
   const overview = useCycleOverview(client, projectId);
+  const navigate = useNavigate();
   return (
     <Page
       title="Ciclo de engenharia"
       width="wide"
-      description="As tarefas que entraram no ciclo do Spock, da demanda à entrega. Aqui só se lê: nada roda em paralelo."
+      description="As tarefas do ciclo, da demanda à entrega."
+      details="Aqui só se lê: nada roda em paralelo."
       actions={
         <Button variant="outlined" size="small" disabled={overview.refreshing} onClick={() => overview.reload()}>
           {overview.refreshing ? 'Atualizando…' : 'Atualizar'}
@@ -36,7 +38,13 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
       >
         {(value) =>
           value.rows.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={
+                <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
+                  Fazer um pedido
+                </Button>
+              }
+            >
               Nenhuma tarefa entrou no ciclo deste projeto. Uma tarefa entra quando o pedido é aberto a partir dela ou
               quando um plano de várias tarefas é aprovado.
             </EmptyState>

@@ -56,6 +56,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
     <Page
       title={project.displayName}
       description={<span className={styles.path}>{project.displayPath}</span>}
+      details="Resumo do projeto aberto: inventário, perfil, execuções recentes e o próximo passo sugerido."
       width="wide"
     >
       {overview.status === 'loading' ? <SkeletonList label="Lendo o projeto…" metrics={4} rows={5} /> : null}

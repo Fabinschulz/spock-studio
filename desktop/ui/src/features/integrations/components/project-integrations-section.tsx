@@ -47,7 +47,7 @@ export function ProjectIntegrationsSection({ project, ...rest }: ProjectIntegrat
     return (
       <PageSection title="Neste projeto" description={SECTION_DESCRIPTION}>
         <p>
-          Nenhum projeto selecionado. Escolha uma pasta na <Link to={pathTo('home')}>tela inicial</Link> para vincular
+          Nenhum projeto selecionado. Escolha uma pasta no <Link to={pathTo('home')}>Centro</Link> para vincular
           conexões a ela.
         </p>
       </PageSection>

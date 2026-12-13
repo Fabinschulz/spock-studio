@@ -62,7 +62,8 @@ function ProjectReportView({
   return (
     <Page
       title="Relatório"
-      description={`${project.displayName} · o que aconteceu no período, a partir do que o motor leu e registrou.`}
+      description={`${project.displayName} · o que aconteceu no período.`}
+      details="Montado a partir do que o motor leu e registrou. Uma seção sem dado diz o que falta, e não some."
       actions={
         <>
           <PeriodField weeks={weeks} onChange={setWeeks} />

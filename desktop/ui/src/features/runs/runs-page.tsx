@@ -66,9 +66,10 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
       meta="Operações"
       description={
         scoped
-          ? `${project.displayName}: acompanhe chats, agentes, rotinas e pedidos em um único histórico.`
-          : 'Acompanhe pedidos, rotinas, agentes e demais execuções nos projetos autorizados.'
+          ? `${project.displayName}: pedidos, rotinas, agentes e chats no mesmo histórico.`
+          : 'Pedidos, rotinas, agentes e chats nos projetos autorizados.'
       }
+      details="Abrir uma execução nunca dispara, reverte nem valida nada: aqui é só leitura."
       actions={
         <Button
           type="button"
@@ -145,11 +146,24 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
             {shown.length === 0 ? (
               <EmptyState
                 action={
-                  search.trim() === '' && kind === ALL && state === ALL && !scoped ? (
+                  search.trim() !== '' || kind !== ALL || state !== ALL || scoped ? (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      onClick={() => {
+                        setSearch('');
+                        setKind(ALL);
+                        setState(ALL);
+                        setOnlyProject(false);
+                      }}
+                    >
+                      Limpar filtros
+                    </Button>
+                  ) : (
                     <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
                       Iniciar um pedido
                     </Button>
-                  ) : undefined
+                  )
                 }
               >
                 {search.trim() !== '' && list.runs.length > 0

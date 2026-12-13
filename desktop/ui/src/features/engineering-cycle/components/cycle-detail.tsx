@@ -62,7 +62,8 @@ export function CycleDetail({ client, projectId, taskKey }: CycleDetailProps) {
     <Page
       title={`Ciclo de ${taskKey}`}
       width="wide"
-      description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa. O que não tem dado aparece como “sem dado”."
+      description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa."
+      details="O que não tem dado aparece como “sem dado”."
       actions={
         <>
           <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
