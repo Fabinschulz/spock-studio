@@ -223,7 +223,16 @@
           "itemCount": 1,
           "omittedCount": 0
         }
-      ]
+      ],
+      "toolsConsulted": [
+        "boot.context",
+        "engineering.profile"
+      ],
+      "model": {
+        "stage": "skipped",
+        "provider": null,
+        "modelId": null
+      }
     },
     "contextVersion": "ctx-0000000000000000",
     "recoversBootId": null,
