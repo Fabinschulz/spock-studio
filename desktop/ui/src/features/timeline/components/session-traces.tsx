@@ -21,7 +21,14 @@ import {
 import styles from '../timeline-page.module.scss';
 
 /** Uma lista de sessões da IDE e, no fim, o que o Spock não enxerga. Só mostra o que o motor devolveu. */
-export function SessionTraces({ data }: { data: ExecutionTraces }) {
+export function SessionTraces({
+  data,
+  emptyLabel = 'Nenhuma sessão de IDE deixou registro neste projeto.'
+}: {
+  data: ExecutionTraces;
+  /** O que dizer quando não há sessão: quem filtra por tarefa diz que nenhuma tocou a tarefa, não que o projeto está vazio. */
+  emptyLabel?: string;
+}) {
   const unavailable = data.sources.filter((source) => !source.available);
   return (
     <>
@@ -32,7 +39,7 @@ export function SessionTraces({ data }: { data: ExecutionTraces }) {
         </p>
       ) : null}
       {data.traces.length === 0 ? (
-        <EmptyState>Nenhuma sessão de IDE deixou registro neste projeto.</EmptyState>
+        <EmptyState>{emptyLabel}</EmptyState>
       ) : (
         <ol className={styles.traces} aria-label="Sessões da IDE">
           {data.traces.map((trace) => (

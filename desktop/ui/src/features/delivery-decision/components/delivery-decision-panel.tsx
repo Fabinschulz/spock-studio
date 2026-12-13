@@ -25,19 +25,24 @@ interface DeliveryDecisionPanelProps {
   projectId: string;
   /** A chave do ticket: é com ela que o motor acha a tarefa do ciclo. */
   taskKey: string | null;
+  /** Avisa quem mostra o estado da tarefa que uma decisão ou lição mudou algo: o resumo dele precisa reler. */
+  onChanged?: () => void;
 }
 
 /**
  * A decisão da pessoa sobre a entrega. São três coisas diferentes e só uma é do Spock: aprovar a avaliação dele; pedir alterações ou rejeitar a
  * implementação (que reabre só os passos afetados); e, fora daqui, aprovar o pull request e fazer o merge, que ficam no provedor.
  */
-export function DeliveryDecisionPanel({ client, projectId, taskKey }: DeliveryDecisionPanelProps) {
+export function DeliveryDecisionPanel({ client, projectId, taskKey, onChanged }: DeliveryDecisionPanelProps) {
   const titleId = useId();
   const resource = useDeliveryDecision(client, projectId, taskKey);
   const [open, setOpen] = useState<DecisionKind | null>(null);
   const [analysis, setAnalysis] = useState<CriticalAnalysis | null>(null);
   const { reload } = resource;
-  const afterAction = useCallback(() => reload(), [reload]);
+  const afterAction = useCallback(() => {
+    reload();
+    onChanged?.();
+  }, [reload, onChanged]);
   const { busy, error, notice, run } = useAction(afterAction);
 
   if (!taskKey) return null;

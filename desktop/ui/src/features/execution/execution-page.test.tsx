@@ -1,4 +1,5 @@
 import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
+import syncFixture from '@contracts/fixtures/golden/pipeline-task-sync.json';
 import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
 import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
@@ -876,6 +877,19 @@ describe('Execução', () => {
       expect(
         await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
       ).toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('com a tarefa no ciclo, oferece abrir o ciclo completo dela; sem ela, não oferece', async () => {
+      open([claude], { 'pipeline.task.sync': syncFixture }, true);
+
+      const link = await screen.findByRole('link', { name: 'Ver o ciclo completo desta tarefa' });
+      expect(link).toHaveAttribute('href', '/ciclo/APP-123');
+      cleanup();
+
+      open([claude], {}, true);
+      await screen.findByRole('region', { name: 'Onde estamos' });
+      expect(screen.queryByRole('link', { name: 'Ver o ciclo completo desta tarefa' })).not.toBeInTheDocument();
       window.localStorage.clear();
     });
 

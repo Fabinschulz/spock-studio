@@ -67,12 +67,13 @@ public static class PipelineGuard
 
     public static StepReadiness Readiness(PipelineTask task, PipelineStep step)
     {
-        if (step.State is StepStates.Done or StepStates.Skipped) return new(step.Id, false, false, []);
-        if (step.State == StepStates.Failed) return new(step.Id, false, false, [new Gap("state", step.Id, "O passo falhou: reabra com um motivo para tentar de novo.")]);
+        var feed = AgentTaskPolicy.FeedOfStep(step.Id);
+        if (step.State is StepStates.Done or StepStates.Skipped) return new(step.Id, false, false, [], feed);
+        if (step.State == StepStates.Failed) return new(step.Id, false, false, [new Gap("state", step.Id, "O passo falhou: reabra com um motivo para tentar de novo.")], feed);
 
         var start = StartGaps(task, step);
         var complete = CompleteGaps(task, step);
-        return new(step.Id, step.State != StepStates.Running && start.Count == 0, complete.Count == 0, complete);
+        return new(step.Id, step.State != StepStates.Running && start.Count == 0, complete.Count == 0, complete, feed);
     }
 
     public static string StatusOf(PipelineTask task)

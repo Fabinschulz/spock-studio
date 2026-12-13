@@ -298,7 +298,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e
   `spock_task_register` dão ao agente leitura e progresso **declarado** (nunca decisão), `taskId` vira `traceId` na auditoria e no Execution Trace e a Execução mostra
-  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco, autenticar `actor`, tela única (EP-13). Detalhe e limites em
+  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco, autenticar `actor`. A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
   [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#ligar-o-ciclo-ep-15).
 - **EP-7 (estado da tarefa e contrato dos 16 passos), feito no motor, PR aberto, sem tela (2026-12-12):** métodos `pipeline.task.*` (create, get, list, advance, register, skip, reopen).
   A tarefa tem `taskId` estável, é idempotente por (projeto, chave) e recusa branch, worktree ou PR já

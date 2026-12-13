@@ -3,7 +3,7 @@ import { ErrorState, InlineNotice, SkeletonList, StatusChip, SurfaceCard } from 
 import { useAction } from '@/shared/hooks';
 import type { QaHandoff } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useId } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 
 import { environmentLabel, originLabel, statusChip } from '../domain/labels';
 import { prefillFrom, recallHandoffAssessment, type QaPrefill } from '../domain/prefill';
@@ -20,20 +20,30 @@ interface QaHandoffCardProps {
   branch: string;
   /** Leva a pessoa à tela de Avaliações com o ambiente e o rascunho do plano já preenchidos. */
   onOpenQa: (prefill: QaPrefill) => void;
+  /** O que mostrar no lugar do cartão quando ele não se aplica (a mudança não toca a interface ou ainda não há worktree). Sem isto, o cartão some. */
+  fallback?: ReactNode;
+  /** Chamado a cada leitura concluída: ler a passagem a registra na tarefa, e quem mostra o estado da tarefa precisa reler. */
+  onRead?: () => void;
 }
 
 /**
  * Depois da implementação: o que mudou na interface e o que o QA precisa para validar. Tudo é leitura da worktree; os cenários são sugestões
  * (a origem de cada um aparece) e só o plano que a pessoa aprovar na tela de Avaliações roda. Quando a mudança não toca interface, o cartão não aparece.
  */
-export function QaHandoffCard({ client, projectId, branch, onOpenQa }: QaHandoffCardProps) {
+export function QaHandoffCard({ client, projectId, branch, onOpenQa, fallback = null, onRead }: QaHandoffCardProps) {
   const titleId = useId();
   const resource = useQaHandoff(client, projectId, branch);
+  const read = resource.status === 'ready' ? resource.value : null;
+  useEffect(() => {
+    if (read) onRead?.();
+    // `onRead` muda a cada render de quem chama; a leitura é o que dispara.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [read]);
 
-  if (resource.status === 'ready' && !resource.value.handoff.involvesFrontend) return null;
+  if (resource.status === 'ready' && !resource.value.handoff.involvesFrontend) return <>{fallback}</>;
   // Sem worktree (ou sem branch) ainda não há implementação para validar: o cartão espera em silêncio, e nada é um defeito.
   if (resource.status === 'error' && resource.error instanceof EngineError && NOT_YET.has(resource.error.code))
-    return null;
+    return <>{fallback}</>;
 
   return (
     <SurfaceCard as="section" aria-labelledby={titleId} className={styles.card}>

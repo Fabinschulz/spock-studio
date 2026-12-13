@@ -97,7 +97,8 @@ public static class TaskStatuses
 public sealed record Gap(string Kind, string Ref, string Detail);
 
 /// <summary>Se o passo pode começar e se pode terminar agora, e o que falta se não pode.</summary>
-public sealed record StepReadiness(string StepId, bool CanStart, bool CanComplete, IReadOnlyList<Gap> Missing);
+/// <param name="Feed">Quem alimenta o passo (<see cref="StepFeeds"/>): a tela distingue o que ninguém produz ainda do que apenas não aconteceu.</param>
+public sealed record StepReadiness(string StepId, bool CanStart, bool CanComplete, IReadOnlyList<Gap> Missing, string Feed);
 
 /// <summary>A tarefa como a tela e o agente a leem: o registro mais o que se calcula dele.</summary>
 public sealed record PipelineTaskView(PipelineTask Task, string Status, string? CurrentStep, IReadOnlyList<StepReadiness> Readiness);

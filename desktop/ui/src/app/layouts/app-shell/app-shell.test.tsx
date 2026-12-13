@@ -341,8 +341,8 @@ describe('AppShell · áreas', () => {
       // As duas telas da Qualidade precisam de uma pasta: sem projeto, a seção guardada abre porque a tela atual é uma delas.
       ['/qualidade', 'Qualidade', ['Avaliações do sistema', 'Revisão de código']],
       ['/qualidade/avaliacoes', 'Qualidade', ['Avaliações do sistema', 'Revisão de código']],
-      ['/pedido', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Rotinas']],
-      ['/para-revisar', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Rotinas']],
+      ['/pedido', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Ciclo de engenharia', 'Rotinas']],
+      ['/para-revisar', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Ciclo de engenharia', 'Rotinas']],
       // Sem projeto: o que não depende dele fica à vista, direto, sem seção de custo à parte.
       ['/portfolio', 'Gestão', ['Portfólio', 'Assistente', 'Uso de modelos']],
       [
