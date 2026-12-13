@@ -136,6 +136,7 @@ internal static class ContextHookEntry
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
         }
 
+        // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).
         var package = scope.Compose(project, new TiktokenTokenizers(), budget, new ContextDestination(ContextChannels.SessionHook, ide));
         var detail = new JsonObject
         {
@@ -210,7 +211,10 @@ internal static class ContextHookEntry
         public ContextPackage Compose(AuthorizedProject project, ITokenizers tokenizers, int? budget, ContextDestination destination)
         {
             using var transport = new HttpsConnectorTransport();
-            return ContextComposition.Engine(Workspace, DataRoot, Clock, Audit, transport, tokenizers)
+            // Paridade com MCP: mesmas fontes do motor. Bootstrap não monta development/…; a composição fica pronta
+            // se o orçamento/intent do hook evoluir — sem subir Python neste processo curto.
+            using var composition = new EngineComposition(DataRoot, Clock, Audit, new SystemProcessRunner(), BuildEdition.IacPolicy());
+            return ContextComposition.Engine(Workspace, DataRoot, Clock, Audit, transport, tokenizers, composition)
                 .Compose(project.ProjectId, ContextIntents.Bootstrap, budget, destination: destination);
         }
     }

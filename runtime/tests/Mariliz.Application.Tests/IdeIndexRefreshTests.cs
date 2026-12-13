@@ -74,6 +74,19 @@ public sealed class IdeIndexRefreshTests : IDisposable
     }
 
     [Fact]
+    public async Task EnsureFresh_atualiza_o_indice_sem_buscar_e_registra_na_auditoria()
+    {
+        _project.Write("src/Frete.cs", Frete);
+        var upkeep = Upkeep();
+
+        await upkeep.EnsureFreshAsync(_projectId);
+
+        Assert.Equal(["sync"], _order);
+        Assert.Equal(IdeIndexState.Current, upkeep.State(_projectId));
+        Assert.Equal(AuditActions.IdeIndexRefreshed, Assert.Single(_audit.Entries).Action);
+    }
+
+    [Fact]
     public async Task A_primeira_busca_da_sessao_atualiza_o_indice_antes_de_buscar_e_registra_na_auditoria()
     {
         // O aplicativo nunca abriu este projeto: o índice não existe, e o arquivo foi escrito com ele fechado.

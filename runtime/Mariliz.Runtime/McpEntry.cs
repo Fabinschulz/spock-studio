@@ -65,15 +65,9 @@ internal static class McpEntry
         var tokenizers = new TiktokenTokenizers();
         // A atualização em curso não segura o encerramento: termina com o processo, antes de o Python dele ser derrubado.
         using var session = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var refreshStore = new FileKnowledgeRefreshStore(dataRoot);
-        var sharedAccess = new SharedKnowledgeAccess(new FileSharedKnowledgeStore(dataRoot), new FileTechnologyProfileStore(dataRoot), audit);
-        // Uma só fábrica: busca (IdeIndexRefresh) e spock_boot (engineering.knowledge_refresh) usam a mesma atualização.
-        var refreshIndex = IntelligenceGatewayComposition.IndexRefresh(dataRoot, clock, connectorTransport, runtime, refreshStore, sharedAccess);
-        var indexed = new IdeIndexRefresh(runtime, refreshIndex, clock, audit, session.Token);
-        // Um cache para o processo inteiro: o motor é remontado a cada chamada, e o pacote composto vale enquanto a versão e o índice forem os mesmos.
-        var packages = new ContextPackageCache();
-        ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
-            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, indexed, packages);
+        // Uma só fábrica do gateway: MCP, Boot e (no hook) o mesmo índice/ContextEngine.
+        var stack = IntelligenceGatewayComposition.CreateIdeContextStack(dataRoot, clock, audit, connectorTransport, runtime, composition, session.Token);
+        ContextEngine ContextFactory(WorkspaceAuthorizer workspace) => stack.Engine(workspace, clock, audit, tokenizers);
         var tools = new ProjectContextTools(
             workspaces,
             new LocalProjectFilesFactory(),
@@ -82,21 +76,22 @@ internal static class McpEntry
             new FileDecisionStore(dataRoot),
             workingDirectory,
             options.Scope,
-            indexed,
+            stack.Indexed,
             dataRoot,
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
             ContextFactory,
-            indexed,
+            stack.Indexed,
             new FileKnowledgeStore(dataRoot),
-            sharedAccess,
+            stack.SharedAccess,
             composition.SearchExecutions(),
-            workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, refreshStore));
+            workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, stack.RefreshStore));
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: nível 0; leituras + atualização do índice (pasta de dados). Montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
-            (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, refreshIndex, refreshStore),
+            (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition,
+                stack.RefreshIndex, stack.RefreshStore, stack.Indexed, stack.Packages),
             workingDirectory, options.Scope, audit,
             // O brief da tarefa lê o mesmo índice da busca, sem registrar o pedido no histórico de buscas, e o perfil e o Harness do projeto.
             briefs: workspace =>
@@ -104,7 +99,7 @@ internal static class McpEntry
                 var files = new LocalProjectFilesFactory();
                 var profiles = new FileTechnologyProfileStore(dataRoot);
                 return new TaskBriefReader(
-                    new PromptBriefService(workspace, files, new FileDecisionStore(dataRoot), indexed, dataRoot, registry: new FileKnowledgeStore(dataRoot), shared: sharedAccess),
+                    new PromptBriefService(workspace, files, new FileDecisionStore(dataRoot), stack.Indexed, dataRoot, registry: new FileKnowledgeStore(dataRoot), shared: stack.SharedAccess),
                     profiles, new HarnessStatusService(workspace, files, clock), knowledge: new FileKnowledgeStore(dataRoot));
             });
         try
