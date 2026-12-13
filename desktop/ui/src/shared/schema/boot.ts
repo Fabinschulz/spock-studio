@@ -50,6 +50,15 @@ export const bootOutcomeSchema = z.enum([
 
 export const bootAlternativeSchema = z.object({ capabilityId: z.string(), name: z.string(), reason: z.string() });
 
+export const bootModelObservabilitySchema = z.object({
+  /** Estágio do reconhecimento; nulo no Project Boot sem intenção. */
+  stage: z.enum(['skipped', 'unavailable', 'failed', 'used']).nullable(),
+  /** Provedor padrão configurado no momento; nulo se desconhecido nesta sessão. */
+  provider: z.string().nullable(),
+  /** Id do modelo da chamada de reconhecimento; nulo = sem dado (nunca fabricado). */
+  modelId: z.string().nullable()
+});
+
 export const bootResultSchema = z.object({
   outcome: bootOutcomeSchema,
   headline: z.string(),
@@ -64,7 +73,11 @@ export const bootResultSchema = z.object({
   routeLabel: z.string().nullable(),
   alternatives: z.array(bootAlternativeSchema),
   /** Peças used/skipped/empty do passo de contexto; ausente nos Boots anteriores à telemetria. */
-  selection: z.array(contextDeliverySelectionEntrySchema).default([])
+  selection: z.array(contextDeliverySelectionEntrySchema).default([]),
+  /** Métodos/passos consultados; ausente nos Boots anteriores à observabilidade. */
+  toolsConsulted: z.array(z.string()).optional(),
+  /** Sinal honesto do modelo; ausente nos Boots anteriores à observabilidade. */
+  model: bootModelObservabilitySchema.optional()
 });
 
 export const bootRecordSchema = z.object({
@@ -97,7 +110,15 @@ export const bootRecordSchema = z.object({
     })
     .nullable(),
   // O gasto de modelo do reconhecimento da intenção; nulo quando o modelo não foi chamado.
-  modelUsage: z.object({ calls: z.number(), inputTokens: z.number(), outputTokens: z.number() }).nullable(),
+  modelUsage: z
+    .object({
+      calls: z.number(),
+      inputTokens: z.number(),
+      outputTokens: z.number(),
+      /** Id do modelo da chamada; nulo quando desconhecido ou em registros antigos. */
+      model: z.string().nullable()
+    })
+    .nullable(),
   plan: z
     .object({
       objective: z.string(),

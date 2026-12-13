@@ -1751,7 +1751,7 @@ describe('contrato do Boot (fixtures do motor)', () => {
       boot: {
         ...bootClarifyFixture.boot,
         intent: { ...bootClarifyFixture.boot.intent, source: 'model', modelStage: 'used' },
-        modelUsage: { calls: 1, inputTokens: 1287, outputTokens: 30 }
+        modelUsage: { calls: 1, inputTokens: 1287, outputTokens: 30, model: 'gpt-4o-mini' }
       }
     }).boot;
 
@@ -1759,7 +1759,7 @@ describe('contrato do Boot (fixtures do motor)', () => {
     expect(clarify.intent?.modelStage).toBe('unavailable');
     expect(clarify.modelUsage).toBeNull();
     expect(withModel.intent).toMatchObject({ source: 'model', modelStage: 'used' });
-    expect(withModel.modelUsage).toEqual({ calls: 1, inputTokens: 1287, outputTokens: 30 });
+    expect(withModel.modelUsage).toEqual({ calls: 1, inputTokens: 1287, outputTokens: 30, model: 'gpt-4o-mini' });
     expect(() =>
       bootResponseSchema.parse({
         boot: { ...bootClarifyFixture.boot, intent: { ...bootClarifyFixture.boot.intent, modelStage: 'talvez' } }

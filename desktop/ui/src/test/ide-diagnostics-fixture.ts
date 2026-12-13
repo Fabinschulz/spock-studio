@@ -58,6 +58,40 @@ export function diagnosticsFixture(overrides: Record<string, unknown> = {}) {
         divergences: [
           { code: 'context-stale', message: 'Recebeu a versão ctx-7; a atual é ctx-9.' },
           { code: 'recent-denials', message: '3 acessos foram recusados.' }
+        ],
+        capabilities: [
+          {
+            capability: 'hook_stop',
+            support: 'partially_supported',
+            evidence: 'spock_projection',
+            note: 'O Spock projeta stop com followup_message (só status=completed na janela). Ainda sem prova RealSession; o terminal não foi homologado.',
+            surface: 'end_of_turn',
+            title: 'Fim do turno'
+          },
+          {
+            capability: 'initial_context',
+            support: 'partially_supported',
+            evidence: 'docs',
+            note: 'A regra .mdc (alwaysApply) e o MCP spock entregam o contexto. O hook de sessão pode chegar depois do primeiro pedido.',
+            surface: 'window',
+            title: 'Janela de agentes'
+          },
+          {
+            capability: 'initial_context',
+            support: 'partially_supported',
+            evidence: 'docs',
+            note: 'O terminal não carrega .mdc. O bloco do Spock no AGENTS.md (e o MCP) é o que vale ali.',
+            surface: 'terminal',
+            title: 'Terminal'
+          },
+          {
+            capability: 'prompt_injection',
+            support: 'unsupported',
+            evidence: 'docs',
+            note: 'Não há hook por prompt. Se o contexto mudar, chame spock_context_bootstrap de novo.',
+            surface: 'mid_session',
+            title: 'Contexto no meio da sessão'
+          }
         ]
       }),
       ideFixture({
@@ -67,6 +101,16 @@ export function diagnosticsFixture(overrides: Record<string, unknown> = {}) {
         divergences: [
           { code: 'not-configured', message: 'O Spock não está registrado nesta ferramenta.' },
           { code: 'never-seen', message: 'Nenhuma consulta chegou desta ferramenta.' }
+        ],
+        capabilities: [
+          {
+            capability: 'hook_stop',
+            support: 'partially_supported',
+            evidence: 'spock_projection',
+            note: 'O Spock projeta Stop com decision/reason (mesmo formato Claude). Ainda sem prova RealSession.',
+            surface: 'end_of_turn',
+            title: 'Fim do turno'
+          }
         ]
       })
     ],

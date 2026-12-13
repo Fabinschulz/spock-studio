@@ -65,7 +65,9 @@ public sealed class ModelIntentStage(ModelGateway models, CapabilityRegistry reg
             return ModelIntentProposal.Failure("INTERNAL_ERROR", new BootModelUsage(1, 0, 0));
         }
 
-        var usage = new BootModelUsage(1, completion.InputTokens, completion.OutputTokens);
+        // O id vem da chamada real; sem ele o cartão diz "sem dado" em vez de inventar o padrão do provedor.
+        var usage = new BootModelUsage(1, completion.InputTokens, completion.OutputTokens,
+            string.IsNullOrEmpty(completion.Model) ? null : completion.Model);
         return Parse(completion.Text, usage) ?? ModelIntentProposal.Failure("MODEL_INVALID_RESPONSE", usage);
     }
 
