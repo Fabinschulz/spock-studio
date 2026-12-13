@@ -13,6 +13,12 @@ import {
 
 export type BootHint = 'request' | 'agent' | 'assistant' | 'idea';
 
+export type BootAttachmentInput = {
+  name: string;
+  mediaType?: string | null;
+  byteLength?: number | null;
+};
+
 export interface BootRequestInput {
   projectId?: string;
   text?: string;
@@ -20,6 +26,8 @@ export interface BootRequestInput {
   hint?: BootHint;
   /** Quando a pessoa escolheu a atividade ou uma das opções que o Boot ofereceu: não há o que interpretar. */
   capabilityId?: string;
+  /** Metadados de anexos; o motor ainda não lê o conteúdo. */
+  attachments?: readonly BootAttachmentInput[];
 }
 
 const SOURCE = 'home';
@@ -48,7 +56,28 @@ export function createBootApi(client: EngineClient) {
       sync: (projectId: string, integrationId: string) => integrations.sync(projectId, integrationId)
     },
     start: async (input: BootRequestInput) =>
-      (await client.request('boot.start', { ...input, source: SOURCE }, bootResponseSchema)).boot,
+      (
+        await client.request(
+          'boot.start',
+          {
+            projectId: input.projectId,
+            text: input.text,
+            hint: input.hint,
+            capabilityId: input.capabilityId,
+            source: SOURCE,
+            ...(input.attachments && input.attachments.length > 0
+              ? {
+                  attachments: input.attachments.map((attachment) => ({
+                    name: attachment.name,
+                    ...(attachment.mediaType ? { mediaType: attachment.mediaType } : {}),
+                    ...(attachment.byteLength != null ? { byteLength: attachment.byteLength } : {})
+                  }))
+                }
+              : {})
+          },
+          bootResponseSchema
+        )
+      ).boot,
     project: async (projectId: string) =>
       (await client.request('boot.project', { projectId, source: SOURCE }, bootResponseSchema)).boot,
     resume: async (projectId: string, bootId: string) =>

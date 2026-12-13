@@ -167,7 +167,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     const record = await boot.request({
       projectId: request.projectId,
       text: request.text,
-      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {})
+      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {}),
+      ...(request.attachments && request.attachments.length > 0 ? { attachments: request.attachments } : {})
     });
     if (record) await rememberTurn(request.projectId, request.text, record, request.attachments);
     return record !== null;

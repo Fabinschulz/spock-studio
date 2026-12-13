@@ -104,8 +104,61 @@ public static class BootResults
             result.Problems.AddRange(step.Evidence);
         if (record.ContextPieceSelection is { Count: > 0 } selection)
             result.Selection = [.. selection];
+        ApplyRequestAttachments(result, record);
         AttachObservability(result, record, facts, record.Intent);
+        AttachHarnessObservability(result, facts);
         return result;
+    }
+
+    private static void ApplyRequestAttachments(BootResult result, BootRecord record)
+    {
+        if (record.RequestAttachments.Count == 0) return;
+        result.AttachmentRefs = [.. record.RequestAttachments];
+        var names = string.Join(", ", record.RequestAttachments.Select(attachment => attachment.Name));
+        result.Validations.Add(
+            $"Anexos indicados ({record.RequestAttachments.Count}): {names}. O Spock ainda não lê o conteúdo dos arquivos.");
+    }
+
+    private static void AttachHarnessObservability(BootResult result, BootFacts facts)
+    {
+        if (facts.Unknown.Contains("harness"))
+        {
+            result.Harness = new BootHarnessObservability { State = BootHarnessStates.Unknown };
+            return;
+        }
+
+        if (!facts.ProjectAuthorized)
+            return;
+
+        var drift = facts.HarnessModified + facts.HarnessMissing;
+        if (!facts.HarnessApplied)
+        {
+            result.Harness = new BootHarnessObservability
+            {
+                State = BootHarnessStates.Absent,
+                Summary = "O Harness de Engenharia ainda não foi aplicado neste projeto."
+            };
+            return;
+        }
+
+        if (drift > 0)
+        {
+            result.Harness = new BootHarnessObservability
+            {
+                State = BootHarnessStates.Drift,
+                Modified = facts.HarnessModified,
+                Missing = facts.HarnessMissing,
+                Summary =
+                    $"O Harness está aplicado, mas {drift} arquivo(s) gerenciado(s) estão alterados ou ausentes. Atualize pelo fluxo Configurar."
+            };
+            return;
+        }
+
+        result.Harness = new BootHarnessObservability
+        {
+            State = BootHarnessStates.Applied,
+            Summary = "O Harness de Engenharia está aplicado e os arquivos gerenciados conferem."
+        };
     }
 
     // Tools = métodos/passos que rodaram; modelo = estágio + provedor conhecido + id só se a chamada gravou;
@@ -250,20 +303,45 @@ public static class BootResults
 
     private static void ApplyHarnessAwareness(BootResult result, Capability capability, BootFacts facts)
     {
-        if (facts.HarnessApplied || !NeedsHarnessGuidance(capability)) return;
+        if (!NeedsHarnessGuidance(capability)) return;
 
-        result.Problems.Add(
-            "Este projeto ainda não tem um Harness de Engenharia configurado. Sem ele, agentes e IDEs podem trabalhar sem as regras arquiteturais, padrões de código e validações específicas do projeto.");
-        result.Pending.Add("Recomendado: configurar o Harness antes (descoberta, plano com diff, aprovação e aplicação).");
+        var drift = facts.HarnessModified + facts.HarnessMissing;
+        if (facts.HarnessApplied && drift == 0) return;
+
+        if (!facts.HarnessApplied)
+        {
+            result.Problems.Add(
+                "Este projeto ainda não tem um Harness de Engenharia configurado. Sem ele, agentes e IDEs podem trabalhar sem as regras arquiteturais, padrões de código e validações específicas do projeto.");
+            result.Pending.Add("Recomendado: configurar o Harness antes (descoberta, plano com diff, aprovação e aplicação).");
+        }
+        else
+        {
+            result.Problems.Add(
+                $"O Harness está aplicado, mas {drift} arquivo(s) gerenciado(s) estão alterados ou ausentes no disco. Sem corrigir, agentes e IDEs podem ignorar regras desatualizadas.");
+            result.Pending.Add("Recomendado: revisar e atualizar o Harness pelo mesmo fluxo Configurar.");
+        }
+
+        OfferConfigureAlternative(
+            result,
+            capability,
+            facts.HarnessApplied,
+            facts.HarnessApplied
+                ? "Atualiza o Harness pelo fluxo Configurar; nada é gravado sem a sua aprovação."
+                : "Aplica o Harness pelo fluxo Configurar; nada é gravado sem a sua aprovação.");
+    }
+
+    private static void OfferConfigureAlternative(BootResult result, Capability capability, bool harnessApplied, string configureReason)
+    {
         if (result.Alternatives.All(alternative => alternative.CapabilityId != "engineering.configure"))
             result.Alternatives.Insert(0, new BootAlternative
             {
                 CapabilityId = "engineering.configure",
                 Name = "Configurar o ambiente de engenharia",
-                Reason = "Aplica o Harness pelo fluxo Configurar; nada é gravado sem a sua aprovação."
+                Reason = configureReason
             });
-        result.NextStep =
-            $"Você pode configurar o Harness agora ou abrir \"{capability.Name}\" sem ele (com as limitações acima).";
+        result.NextStep = harnessApplied
+            ? $"Você pode atualizar o Harness agora ou abrir \"{capability.Name}\" com as limitações acima."
+            : $"Você pode configurar o Harness agora ou abrir \"{capability.Name}\" sem ele (com as limitações acima).";
     }
 
     // Com tarefas, a pessoa escolhe no cartão; sem nenhuma, o que resta é conferir se a fonte foi sincronizada.

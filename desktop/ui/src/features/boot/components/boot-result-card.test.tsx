@@ -65,6 +65,22 @@ describe('BootResultCard · densidade', () => {
     expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
   });
 
+  it('destaca Harness ausente e lista anexos sem leitura do arquivo', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.harness = {
+      state: 'absent',
+      modified: 0,
+      missing: 0,
+      summary: 'O Harness de Engenharia ainda não foi aplicado neste projeto.'
+    };
+    record.result!.attachmentRefs = [{ id: 'att-abc', name: 'notas.pdf' }];
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')).toBeInTheDocument();
+    expect(screen.getByText('notas.pdf')).toBeInTheDocument();
+    expect(screen.getByText(/ainda não lê o conteúdo/)).toBeInTheDocument();
+  });
+
   it('mostra tools, modelo e juízes na amplificação quando o resultado traz observabilidade', () => {
     const record = bootResponseSchema.parse(bootProject).boot;
     record.result!.toolsConsulted = ['boot.context', 'engineering.profile'];

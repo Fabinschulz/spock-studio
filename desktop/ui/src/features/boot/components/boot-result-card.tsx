@@ -76,6 +76,26 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
         {record.plan ? <p className={styles.muted}>Objetivo: {record.plan.objective}</p> : null}
       </header>
 
+      {result.harness &&
+      (result.harness.state === 'absent' || result.harness.state === 'drift') &&
+      result.harness.summary ? (
+        <InlineNotice tone="warning" title="Harness de Engenharia">
+          {result.harness.summary}
+        </InlineNotice>
+      ) : null}
+
+      {result.attachmentRefs && result.attachmentRefs.length > 0 ? (
+        <section className={styles.section}>
+          <p className={styles.sectionTitle}>Anexos do pedido</p>
+          <p className={styles.muted}>Só metadados registrados; o Spock ainda não lê o conteúdo dos arquivos.</p>
+          <ul className={styles.list}>
+            {result.attachmentRefs.map((attachment) => (
+              <li key={attachment.id}>{attachment.name}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {result.alternatives.length > 0 ? (
         <section className={styles.section}>
           <p className={styles.sectionTitle}>

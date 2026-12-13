@@ -134,6 +134,22 @@ public static class BootOutputSchema
             ["notes"] = With(Strings(), "Evidências do passo sobre juízes (ex. Não rodaram). Vazio sem revisão.")
         }, "Sinal honesto dos juízes no Boot (Fase 3).");
 
+        JsonObject AttachmentRefItem(string? description = null) => Object(["id", "name", "mediaType", "byteLength"], new JsonObject
+        {
+            ["id"] = Text("Id do anexo no pedido."),
+            ["name"] = Text("Nome do arquivo indicado; sem conteúdo."),
+            ["mediaType"] = NullableText(),
+            ["byteLength"] = new JsonObject { ["type"] = new JsonArray("integer", "null") }
+        }, description ?? "Metadados de anexo no pedido do Boot (sem bytes).");
+
+        var harnessObservability = Object(["state", "modified", "missing", "summary"], new JsonObject
+        {
+            ["state"] = Enum(BootHarnessStates.Unknown, BootHarnessStates.Absent, BootHarnessStates.Applied, BootHarnessStates.Drift),
+            ["modified"] = Whole("Arquivos gerenciados alterados no disco."),
+            ["missing"] = Whole("Arquivos gerenciados ausentes no disco."),
+            ["summary"] = NullableText("Resumo para a UI; nulo quando sem dado.")
+        }, "Estado honesto do Harness no projeto.");
+
         var result = Nullable(Object(
             ["outcome", "headline", "done", "consulted", "changes", "validations", "problems", "pending", "nextStep", "route", "routeLabel", "alternatives"],
             new JsonObject
@@ -158,7 +174,9 @@ public static class BootOutputSchema
                 ["selection"] = With(List(selectionEntry), "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos."),
                 ["toolsConsulted"] = With(Strings(), "Métodos/passos que o Boot consultou. Ausente nos Boots anteriores à observabilidade."),
                 ["model"] = With(modelObservability, "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade."),
-                ["judges"] = With(judgesObservability, "Juízes só se quality.review_* concluiu neste Boot. Ausente nos Boots anteriores.")
+                ["judges"] = With(judgesObservability, "Juízes só se quality.review_* concluiu neste Boot. Ausente nos Boots anteriores."),
+                ["attachmentRefs"] = With(List(AttachmentRefItem()), "Anexos indicados no pedido. Ausente nos Boots anteriores."),
+                ["harness"] = With(harnessObservability, "Harness no momento do Boot. Ausente nos Boots anteriores.")
             }));
 
         var boot = Object(
@@ -177,6 +195,7 @@ public static class BootOutputSchema
                     BootStates.Completed, BootStates.Failed, BootStates.Cancelled, BootStates.Interrupted),
                 ["autonomy"] = Enum(Levels),
                 ["request"] = NullableText("O texto do pedido, devolvido como foi enviado; só serve para escolher uma capacidade."),
+                ["requestAttachments"] = With(List(AttachmentRefItem()), "Metadados de anexos enviados com o pedido. Ausente nos Boots antigos."),
                 ["requestRedacted"] = new JsonObject { ["type"] = "boolean", ["description"] = "Uma linha do pedido parecia um segredo e foi omitida antes de usar e de guardar o texto." },
                 ["hint"] = NullableText(),
                 ["intent"] = intent,

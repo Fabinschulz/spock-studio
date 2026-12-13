@@ -10,6 +10,7 @@
     "state": "awaitingClarification",
     "autonomy": "preparation",
     "request": "Quero ver o conhecimento e o catálogo",
+    "requestAttachments": [],
     "requestRedacted": false,
     "hint": null,
     "intent": {

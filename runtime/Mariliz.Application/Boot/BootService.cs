@@ -12,7 +12,15 @@ namespace Mariliz.Application.Boot;
 
 /// <param name="Hint">O tipo de atividade que a tela já sabe (request, agent, assistant, idea).</param>
 /// <param name="CapabilityId">Quando a pessoa abriu uma funcionalidade direto: não há o que interpretar.</param>
-public sealed record BootStartRequest(string? ProjectId, string? Text, string? Hint, string? CapabilityId, AutonomyLevel Autonomy, string Origin, string? Source);
+public sealed record BootStartRequest(
+    string? ProjectId,
+    string? Text,
+    string? Hint,
+    string? CapabilityId,
+    AutonomyLevel Autonomy,
+    string Origin,
+    string? Source,
+    IReadOnlyList<BootAttachmentDraft>? Attachments = null);
 
 /// <summary>
 /// Orquestra um Boot do começo ao fim: interpreta, confere fatos e permissão, monta o plano e executa os passos que são leitura
@@ -63,6 +71,7 @@ public sealed class BootService(
         record.RequestRedacted = text is not null && text.Contains(SecretScanner.RedactedLine, StringComparison.Ordinal);
         record.Request = request.Text?.Trim();
         record.Hint = request.Hint;
+        record.RequestAttachments = BootRequestAttachments.Normalize(request.Attachments);
         Begin(record, "Pedido recebido.");
 
         var facts = Facts(record);

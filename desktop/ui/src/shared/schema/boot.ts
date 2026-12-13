@@ -59,6 +59,20 @@ export const bootModelObservabilitySchema = z.object({
   modelId: z.string().nullable()
 });
 
+export const bootAttachmentRefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mediaType: z.string().nullable().optional(),
+  byteLength: z.number().int().nonnegative().nullable().optional()
+});
+
+export const bootHarnessObservabilitySchema = z.object({
+  state: z.enum(['unknown', 'absent', 'applied', 'drift']),
+  modified: z.number().int().nonnegative().default(0),
+  missing: z.number().int().nonnegative().default(0),
+  summary: z.string().nullable().optional()
+});
+
 export const bootJudgesObservabilitySchema = z.object({
   /** Capacidade quality.review_* concluída neste Boot; nulo = sem dado. */
   capabilityId: z.string().nullable(),
@@ -88,7 +102,11 @@ export const bootResultSchema = z.object({
   /** Sinal honesto do modelo; ausente nos Boots anteriores à observabilidade. */
   model: bootModelObservabilitySchema.optional(),
   /** Juízes só se quality.review_* concluiu neste Boot; ausente nos Boots anteriores. */
-  judges: bootJudgesObservabilitySchema.optional()
+  judges: bootJudgesObservabilitySchema.optional(),
+  /** Anexos indicados no pedido (sem bytes); ausente nos Boots anteriores. */
+  attachmentRefs: z.array(bootAttachmentRefSchema).optional(),
+  /** Harness no momento do Boot; ausente nos Boots anteriores. */
+  harness: bootHarnessObservabilitySchema.optional()
 });
 
 export const bootRecordSchema = z.object({
@@ -102,6 +120,7 @@ export const bootRecordSchema = z.object({
   state: bootStateSchema,
   autonomy: z.string(),
   request: z.string().nullable(),
+  requestAttachments: z.array(bootAttachmentRefSchema).default([]),
   /** Uma linha do pedido parecia um segredo e foi omitida antes de usar e de guardar o texto. */
   requestRedacted: z.boolean(),
   hint: z.string().nullable(),
