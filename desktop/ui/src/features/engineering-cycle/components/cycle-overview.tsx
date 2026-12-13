@@ -1,0 +1,140 @@
+import type { EngineClient } from '@/shared/api';
+import { EmptyState, Page, ResourceView, ScrollRegion, StatusLabel } from '@/shared/components/ui';
+import { cyclePath } from '@/shared/routing';
+import { CLASSIFICATION_LABEL } from '@/features/task-planning';
+import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
+import { Button } from '@mariliz/ui-kit';
+import { Link } from 'react-router';
+
+import { STAGE_ORDER, type CycleStage } from '../domain/cycle-stages';
+import { STAGE_STATE_LABEL, STAGE_STATE_TONE, STAGE_TITLE } from '../domain/labels';
+import type { OverviewRow } from '../domain/overview';
+import { OVERVIEW_LIMIT, useCycleOverview } from '../hooks/use-cycle-overview';
+import styles from './engineering-cycle.module.scss';
+
+/**
+ * Uma linha por tarefa do projeto, com o estado resumido de cada etapa, o que bloqueia e o que o plano aprovado diz. Só lê: não
+ * executa nada, nem em paralelo, e cada linha leva ao detalhe da tarefa.
+ */
+export function CycleOverview({ client, projectId }: { client: EngineClient; projectId: string }) {
+  const overview = useCycleOverview(client, projectId);
+  return (
+    <Page
+      title="Ciclo de engenharia"
+      width="wide"
+      description="As tarefas que entraram no ciclo do Spock, da demanda à entrega. Aqui só se lê: nada roda em paralelo."
+      actions={
+        <Button variant="outlined" size="small" disabled={overview.refreshing} onClick={() => overview.reload()}>
+          {overview.refreshing ? 'Atualizando…' : 'Atualizar'}
+        </Button>
+      }
+    >
+      <ResourceView
+        resource={overview}
+        loading="Lendo as tarefas do ciclo…"
+        fallbackError="Não consegui ler as tarefas do ciclo agora."
+      >
+        {(value) =>
+          value.rows.length === 0 ? (
+            <EmptyState>
+              Nenhuma tarefa entrou no ciclo deste projeto. Uma tarefa entra quando o pedido é aberto a partir dela ou
+              quando um plano de várias tarefas é aprovado.
+            </EmptyState>
+          ) : (
+            <>
+              {value.total > OVERVIEW_LIMIT ? (
+                <p className={styles.muted} role="status">
+                  Mostrando {value.rows.length} de {value.total} tarefas.
+                </p>
+              ) : null}
+              {value.unread > 0 ? (
+                <p className={styles.muted} role="status">
+                  {value.unread === 1 ? '1 tarefa não pôde ser lida' : `${value.unread} tarefas não puderam ser lidas`}{' '}
+                  agora; a linha dela diz isso.
+                </p>
+              ) : null}
+              <ScrollRegion label="Tarefas do ciclo" className={styles.scroll}>
+                <table className={styles.table}>
+                  <caption className={styles.muted}>Estado de cada etapa, por tarefa</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tarefa</th>
+                      <th scope="col">Etapa atual</th>
+                      {STAGE_ORDER.map((id) => (
+                        <th key={id} scope="col">
+                          {STAGE_TITLE[id]}
+                        </th>
+                      ))}
+                      <th scope="col">Plano e bloqueios</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {value.rows.map((row) => (
+                      <Row key={row.summary.taskId} row={row} />
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
+            </>
+          )
+        }
+      </ResourceView>
+    </Page>
+  );
+}
+
+function Row({ row }: { row: OverviewRow }) {
+  const { summary } = row;
+  return (
+    <tr>
+      <th scope="row">
+        <Link to={cyclePath(summary.key)}>{summary.key}</Link>
+        <p className={styles.muted}>
+          {taskKindLabel(summary.kind)} · risco {taskRiskLabel(summary.risk)}
+        </p>
+      </th>
+      {row.stages ? (
+        <>
+          <td>{row.current ? row.current.title : 'Nenhuma pede algo'}</td>
+          {STAGE_ORDER.map((id) => {
+            const stage = row.stages!.find((candidate) => candidate.id === id) as CycleStage;
+            return (
+              <td key={id} className={styles.cellState}>
+                <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
+              </td>
+            );
+          })}
+        </>
+      ) : (
+        <td colSpan={STAGE_ORDER.length + 1}>
+          Não consegui ler esta tarefa agora: o estado das etapas é desconhecido.
+        </td>
+      )}
+      <td>{blockText(row)}</td>
+    </tr>
+  );
+}
+
+/** O que o plano e os estados dizem sobre impedimentos; sem plano, a linha diz que o plano não tem o que dizer. */
+function blockText(row: OverviewRow) {
+  const lines: string[] = [];
+  if (row.plan) {
+    lines.push(`Plano v${row.plan.version}: ${CLASSIFICATION_LABEL[row.plan.classification]}.`);
+    if (row.plan.dependsOn.length > 0) lines.push(`Depende de ${row.plan.dependsOn.join(', ')}.`);
+    if (row.plan.conflictsWith.length > 0) lines.push(`Conflita com ${row.plan.conflictsWith.join(', ')}.`);
+    lines.push(...row.plan.blockedBy);
+  } else {
+    lines.push('Sem plano de várias tarefas.');
+  }
+  for (const stage of row.stages ?? []) {
+    if (stage.state === 'blocked' || stage.state === 'failed')
+      lines.push(`${stage.title}: ${STAGE_STATE_LABEL[stage.state].toLowerCase()}. ${stage.headline}`);
+  }
+  return (
+    <ul className={styles.plain}>
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}

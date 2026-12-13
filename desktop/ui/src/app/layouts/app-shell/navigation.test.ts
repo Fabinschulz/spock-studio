@@ -142,7 +142,7 @@ describe('aviso do que espera revisão', () => {
   it('o pedido abre o Trabalho, e a Central fica antes das Execuções', () => {
     const work = AREAS.find((area) => area.id === 'work')!;
 
-    expect(work.items.map((item) => item.id)).toEqual(['requests', 'review', 'runs', 'routines']);
+    expect(work.items.map((item) => item.id)).toEqual(['requests', 'review', 'runs', 'cycle', 'routines']);
     expect(work.to).toBe(paths.engineeringRequest);
   });
 

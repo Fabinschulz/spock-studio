@@ -48,11 +48,16 @@ function standard(extra: Responder | undefined, lessonItems: Record<string, unkn
   };
 }
 
-function setup(respond: Responder) {
+function setup(respond: Responder, onChanged?: () => void) {
   const engine = fakeEngine(respond);
   const view = render(
     <AppProviders>
-      <DeliveryDecisionPanel client={engine.client} projectId="p-000000000000" taskKey="APP-123" />
+      <DeliveryDecisionPanel
+        client={engine.client}
+        projectId="p-000000000000"
+        taskKey="APP-123"
+        onChanged={onChanged}
+      />
     </AppProviders>
   );
   return { ...engine, view, user: userEvent.setup() };
@@ -115,6 +120,19 @@ describe('DeliveryDecisionPanel', () => {
       reason: 'Os indicadores batem com o que revisei.'
     });
     expect(await screen.findByText(/O pull request continua no provedor/)).toBeInTheDocument();
+  });
+
+  it('avisa quem o hospeda quando uma decisão é gravada, para ele reler o resto da tela', async () => {
+    const onChanged = vi.fn();
+    const { user } = setup(standard(undefined), onChanged);
+    await user.click(await screen.findByRole('button', { name: 'Aprovar avaliação do Spock' }));
+    const form = screen.getByRole('form', { name: 'Aprovar a avaliação do Spock' });
+    await user.type(within(form).getByRole('textbox', { name: /Motivo/ }), 'Os indicadores batem.');
+    expect(onChanged).not.toHaveBeenCalled();
+
+    await user.click(within(form).getByRole('button', { name: 'Aprovar a avaliação' }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
   });
 
   it('rejeitar mostra a análise (causa, regra e passos que serão refeitos) antes de confirmar e só envia com os três campos', async () => {

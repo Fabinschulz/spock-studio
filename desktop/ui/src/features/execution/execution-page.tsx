@@ -7,7 +7,7 @@ import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
-import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
+import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { useEffect, useMemo, useState } from 'react';
@@ -260,6 +260,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         </ErrorState>
       ) : null}
       <PipelineTaskSummary state={cycle.state} refreshing={cycle.refreshing} onRefresh={() => void cycle.refresh()} />
+      {cycleKey && cycle.state.status === 'ready' ? (
+        <p>
+          <Link
+            to={cyclePath(cycleKey)}
+            state={returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) })}
+          >
+            Ver o ciclo completo desta tarefa
+          </Link>
+        </p>
+      ) : null}
       <DeliveryDecisionPanel
         client={client}
         projectId={snapshot.projectId}

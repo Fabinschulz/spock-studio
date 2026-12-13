@@ -1,5 +1,5 @@
 import { LoadingState, RequiresHost } from '@/shared/components';
-import { executionPattern, paths } from '@/shared/routing';
+import { cyclePattern, executionPattern, paths } from '@/shared/routing';
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { WindowLayout, WindowLayoutError } from './layouts/window-layout';
@@ -79,6 +79,8 @@ export const routes: RouteObject[] = [
               { path: paths.cloud, element: page(() => import('./routes/cloud')) },
               { path: paths.infrastructure, element: page(() => import('./routes/infrastructure')) },
               { path: paths.connectionsModels, element: page(() => import('./routes/connections-models')) },
+              { path: paths.cycle, element: page(() => import('./routes/engineering-cycle')) },
+              { path: cyclePattern, element: page(() => import('./routes/engineering-cycle')) },
               { path: executionPattern, element: page(() => import('./routes/execution')) }
             ]
           }

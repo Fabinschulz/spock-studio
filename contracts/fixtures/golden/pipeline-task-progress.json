@@ -409,7 +409,8 @@
       "stepId": "intake",
       "canStart": false,
       "canComplete": false,
-      "missing": []
+      "missing": [],
+      "feed": "spock_observes"
     },
     {
       "stepId": "context",
@@ -421,7 +422,8 @@
           "ref": "context_package",
           "detail": "A saída 'context_package' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "spock_observes"
     },
     {
       "stepId": "feasibility",
@@ -443,7 +445,8 @@
           "ref": "feasibility_assessment",
           "detail": "A saída 'feasibility_assessment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "knowledge",
@@ -465,7 +468,8 @@
           "ref": "knowledge_refs",
           "detail": "A saída 'knowledge_refs' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "impact",
@@ -492,7 +496,8 @@
           "ref": "impact_map",
           "detail": "A saída 'impact_map' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "risk",
@@ -514,7 +519,8 @@
           "ref": "risk_assessment",
           "detail": "A saída 'risk_assessment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "no_producer"
     },
     {
       "stepId": "tech_plan",
@@ -541,13 +547,15 @@
           "ref": "technical_plan",
           "detail": "A saída 'technical_plan' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "plan_validation",
       "canStart": false,
       "canComplete": false,
-      "missing": []
+      "missing": [],
+      "feed": "person_decides"
     },
     {
       "stepId": "workspace",
@@ -569,7 +577,8 @@
           "ref": "task_environment",
           "detail": "A saída 'task_environment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "spock_observes"
     },
     {
       "stepId": "implementation",
@@ -601,7 +610,8 @@
           "ref": "change_set",
           "detail": "A saída 'change_set' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "tests",
@@ -638,7 +648,8 @@
           "ref": "test_report",
           "detail": "A saída 'test_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     },
     {
       "stepId": "code_review",
@@ -680,19 +691,22 @@
           "ref": "review_report",
           "detail": "A saída 'review_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "spock_observes"
     },
     {
       "stepId": "judges",
       "canStart": false,
       "canComplete": false,
-      "missing": []
+      "missing": [],
+      "feed": "no_producer"
     },
     {
       "stepId": "evals",
       "canStart": false,
       "canComplete": false,
-      "missing": []
+      "missing": [],
+      "feed": "no_producer"
     },
     {
       "stepId": "evidence_consolidation",
@@ -744,7 +758,8 @@
           "ref": "delivery_evaluation",
           "detail": "A saída 'delivery_evaluation' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "spock_observes"
     },
     {
       "stepId": "pr_prepare",
@@ -796,7 +811,8 @@
           "ref": "pull_request",
           "detail": "A saída 'pull_request' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
         }
-      ]
+      ],
+      "feed": "agent_declares"
     }
   ]
 }

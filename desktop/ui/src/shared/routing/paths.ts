@@ -21,6 +21,8 @@ export const paths = {
   assistant: '/gestao/assistente',
   report: '/gestao/relatorio',
   runs: '/execucoes',
+  /** A visão geral das tarefas do ciclo; cada tarefa abre em `cyclePattern`. */
+  cycle: '/ciclo',
   routines: '/rotinas',
   review: '/para-revisar',
   usage: '/uso-de-modelos',
@@ -43,6 +45,7 @@ export const paths = {
 } as const;
 
 export const executionPattern = '/execucao/:runId';
+export const cyclePattern = '/ciclo/:key';
 
 export type RouteName = keyof typeof paths;
 
@@ -57,4 +60,8 @@ export function isWithin(pathname: string, prefix: string): boolean {
 
 export function executionPath(runId: string): string {
   return executionPattern.replace(':runId', encodeURIComponent(runId));
+}
+
+export function cyclePath(key: string): string {
+  return cyclePattern.replace(':key', encodeURIComponent(key));
 }

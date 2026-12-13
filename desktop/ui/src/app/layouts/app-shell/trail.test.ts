@@ -38,9 +38,18 @@ describe('trailOf', () => {
   it('Trabalho e Conexões são áreas com tela própria', () => {
     expect(trailOf('/pedido')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Pedidos' }]);
     expect(trailOf('/execucoes')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Execuções' }]);
+    expect(trailOf('/ciclo')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Ciclo de engenharia' }]);
     expect(trailOf('/rotinas')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Rotinas' }]);
     expect(trailOf('/para-revisar')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Para revisar' }]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
+  });
+
+  it('a tarefa do ciclo passa pela visão geral do ciclo', () => {
+    expect(trailOf('/ciclo/ABC-123')).toEqual([
+      { label: 'Trabalho', to: '/pedido' },
+      { label: 'Ciclo de engenharia', to: '/ciclo' },
+      { label: 'Tarefa' }
+    ]);
   });
 
   it('as Configurações têm trilha própria, que leva ao Geral', () => {

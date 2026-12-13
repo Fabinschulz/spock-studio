@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Avaliação final da entrega (`quality.delivery.evaluate`). Os indicadores vêm separados, sem nota única, e cada um diz o
  * método, as fontes e os limites. Tudo o que o motor fecha em vocabulário (estado, status de gate, tipo de risco) chega como
  * texto: um valor que esta tela ainda não conhece aparece como veio, em vez de a resposta inteira ser recusada.
- * Ainda não há tela que consuma este contrato: ele existe para o cliente já falar o que o motor responde.
+ * A tela única do ciclo (`features/engineering-cycle`) consome este contrato na etapa Qualidade.
  */
 
 export const deliverySourceSchema = z.object({ kind: z.string(), id: z.string(), hash: z.string() });

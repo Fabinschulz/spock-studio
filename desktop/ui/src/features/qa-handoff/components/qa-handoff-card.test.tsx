@@ -259,3 +259,84 @@ describe('avaliação criada a partir da tarefa', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('cartão da passagem para o QA hospedado', () => {
+  function host(
+    respond: (method: string, params: Record<string, unknown>) => unknown,
+    extra: { fallback?: string; onRead?: () => void }
+  ) {
+    const engine = fakeEngine(respond);
+    render(
+      <AppProviders>
+        <QaHandoffCard
+          client={engine.client}
+          projectId={PROJECT}
+          branch={BRANCH}
+          onOpenQa={vi.fn()}
+          fallback={extra.fallback ? <p>{extra.fallback}</p> : undefined}
+          onRead={extra.onRead}
+        />
+      </AppProviders>
+    );
+    return engine;
+  }
+
+  it('sem interface a validar, mostra o que o hospedeiro pediu no lugar do cartão', async () => {
+    host(() => withoutFrontend(), { fallback: 'Nada a validar na interface.' });
+
+    expect(await screen.findByText('Nada a validar na interface.')).toBeInTheDocument();
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
+
+  it('sem worktree ainda, também cai no que o hospedeiro pediu, e não vira erro', async () => {
+    host(
+      () => {
+        throw new EngineError('HANDOFF_NO_WORKTREE', 'Sem worktree.');
+      },
+      { fallback: 'Ainda não há worktree.' }
+    );
+
+    expect(await screen.findByText('Ainda não há worktree.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('sem fallback, o cartão some como antes', async () => {
+    const onRead = vi.fn();
+    const { container } = render(
+      <AppProviders>
+        <QaHandoffCard
+          client={fakeEngine(() => withoutFrontend()).client}
+          projectId={PROJECT}
+          branch={BRANCH}
+          onOpenQa={vi.fn()}
+          onRead={onRead}
+        />
+      </AppProviders>
+    );
+
+    await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
+    expect(container.querySelector('section')).toBeNull();
+  });
+
+  it('avisa que leu a passagem uma vez por leitura, para o hospedeiro reler a tarefa', async () => {
+    const onRead = vi.fn();
+    host(() => fixture, { onRead });
+
+    await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/arquivos? alterados?/)).toBeInTheDocument();
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('não avisa nada quando a leitura falha', async () => {
+    const onRead = vi.fn();
+    host(
+      () => {
+        throw new EngineError('INTERNAL', 'Falhou.');
+      },
+      { onRead }
+    );
+
+    await screen.findByRole('alert');
+    expect(onRead).not.toHaveBeenCalled();
+  });
+});

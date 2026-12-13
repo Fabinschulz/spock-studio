@@ -16,6 +16,7 @@ import {
   DashboardIcon,
   DatabaseIcon,
   DownloadCircleIcon,
+  GitBranchIcon,
   GlobeIcon,
   GridIcon,
   Home01Icon,
@@ -310,6 +311,16 @@ const WORK: NavArea = {
       icon: <PlayIcon fontSize="small" />,
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
+    },
+    {
+      id: 'cycle',
+      label: 'Ciclo de engenharia',
+      summary: 'Cada tarefa, da demanda à entrega',
+      keywords: 'tarefa pipeline etapas demanda planejamento qualidade pull request qa entrega trace',
+      icon: <GitBranchIcon fontSize="small" />,
+      description:
+        'Onde cada tarefa está no ciclo: demanda, planejamento, engenharia, qualidade, PR, QA e a sua decisão de entrega.',
+      to: pathTo('cycle')
     },
     {
       id: 'routines',
