@@ -2,11 +2,11 @@ using Mariliz.Application.Boot;
 
 namespace Mariliz.Application.Tests;
 
-/// <summary>Sinais tools/model no BootResult: só o que o registro e os fatos já sabem.</summary>
+/// <summary>Sinais tools/model/juízes no BootResult: só o que o registro e os fatos já sabem.</summary>
 public class BootObservabilityTests
 {
     [Fact]
-    public void Build_lista_metodos_concluidos_e_nao_inventa_modelo()
+    public void Build_lista_metodos_concluidos_e_nao_inventa_modelo_nem_juizes()
     {
         var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 1, 1, 0, true,
             DateTimeOffset.UtcNow, [], null, "openai");
@@ -42,6 +42,51 @@ public class BootObservabilityTests
         Assert.Equal(ModelStages.Skipped, result.Model!.Stage);
         Assert.Equal("openai", result.Model.Provider);
         Assert.Null(result.Model.ModelId);
+        Assert.NotNull(result.Judges);
+        Assert.Null(result.Judges.CapabilityId);
+        Assert.Null(result.Judges.Summary);
+        Assert.Empty(result.Judges.Notes);
+    }
+
+    [Fact]
+    public void Build_traz_juizes_so_quando_quality_review_concluiu()
+    {
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 0, 0, 0, true, DateTimeOffset.UtcNow, [],
+            null, "openai");
+        var intent = new IntentResult(IntentResolution.Resolved, "quality.review_changes", "text", "engineering", [], null,
+            "revisar alterações", ModelStages.Skipped);
+        var record = new BootRecord
+        {
+            Mode = BootMode.Request,
+            Intent = intent,
+            Steps =
+            [
+                new BootStep
+                {
+                    Id = "review", Kind = StepKinds.Capability, Title = "Revisar", CapabilityId = "quality.review_changes",
+                    Method = "quality.review.start", Status = StepStatuses.Completed,
+                    Summary = "Revisão concluída: nenhum problema encontrado pelas verificações determinísticas.",
+                    Evidence =
+                    [
+                        "1 de 1 arquivo alterado analisado linha a linha.",
+                        "Não rodaram: Conformidade.",
+                        "Só leitura: nada no projeto foi alterado e nenhum comando do projeto foi executado."
+                    ]
+                },
+                // Handoff de outra revisão não inventa parecer: só Capability concluída conta.
+                new BootStep
+                {
+                    Id = "branch", Kind = StepKinds.Handoff, Title = "Abrir branch", CapabilityId = "quality.review_branch",
+                    Method = "quality.review.start", Status = StepStatuses.Completed, Summary = "Pronto."
+                }
+            ]
+        };
+
+        var result = BootResults.Build(record, facts, new CapabilityRegistry(), null, null, null);
+
+        Assert.Equal("quality.review_changes", result.Judges!.CapabilityId);
+        Assert.Equal("Revisão concluída: nenhum problema encontrado pelas verificações determinísticas.", result.Judges.Summary);
+        Assert.Equal(["Não rodaram: Conformidade."], result.Judges.Notes);
     }
 
     [Fact]
@@ -85,5 +130,9 @@ public class BootObservabilityTests
         Assert.Equal(ModelStages.Skipped, result.Model!.Stage);
         Assert.Null(result.Model.Provider);
         Assert.Null(result.Model.ModelId);
+        Assert.NotNull(result.Judges);
+        Assert.Null(result.Judges.CapabilityId);
+        Assert.Null(result.Judges.Summary);
+        Assert.Empty(result.Judges.Notes);
     }
 }

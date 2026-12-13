@@ -374,6 +374,11 @@
         "stage": null,
         "provider": null,
         "modelId": null
+      },
+      "judges": {
+        "capabilityId": null,
+        "summary": null,
+        "notes": []
       }
     },
     "contextVersion": "ctx-0000000000000000",

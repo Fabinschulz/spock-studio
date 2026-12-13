@@ -108,7 +108,8 @@ public static class BootResults
         return result;
     }
 
-    // Tools = métodos/passos que rodaram; modelo = estágio + provedor conhecido + id só se a chamada gravou. Sem inventar.
+    // Tools = métodos/passos que rodaram; modelo = estágio + provedor conhecido + id só se a chamada gravou;
+    // juízes = só se quality.review_* concluiu neste Boot. Sem inventar.
     private static void AttachObservability(BootResult result, BootRecord? record, BootFacts facts, IntentResult? intent)
     {
         result.ToolsConsulted = record is null ? [] : ToolsConsulted(record);
@@ -118,6 +119,7 @@ public static class BootResults
             Provider = facts.Unknown.Contains("model") ? null : facts.ModelProvider,
             ModelId = record?.ModelUsage?.Model
         };
+        result.Judges = JudgesOf(record);
     }
 
     private static List<string> ToolsConsulted(BootRecord record)
@@ -130,6 +132,28 @@ public static class BootResults
             else if (step.Kind == StepKinds.Index) tools.Add("boot.index");
         }
         return [.. tools.Distinct(StringComparer.Ordinal)];
+    }
+
+    // Só o passo de capacidade quality.review_* concluído; handoff sem execução não conta como parecer.
+    private static BootJudgesObservability JudgesOf(BootRecord? record)
+    {
+        var step = record?.Steps.LastOrDefault(s =>
+            s.Status == StepStatuses.Completed
+            && s.Kind == StepKinds.Capability
+            && s.CapabilityId is { } id
+            && id.StartsWith("quality.review_", StringComparison.Ordinal));
+        if (step is null) return new BootJudgesObservability();
+
+        var notes = step.Evidence
+            .Where(line => line.StartsWith("Não rodaram:", StringComparison.Ordinal)
+                || line.Contains("juiz", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return new BootJudgesObservability
+        {
+            CapabilityId = step.CapabilityId,
+            Summary = string.IsNullOrWhiteSpace(step.Summary) ? null : step.Summary,
+            Notes = notes
+        };
     }
 
     // "Abrir" só serve a nome de tela; nome que já é um verbo ("Configurar o ambiente...") vale sozinho no botão.

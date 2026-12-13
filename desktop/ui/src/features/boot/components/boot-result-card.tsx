@@ -123,10 +123,17 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
         </div>
       </footer>
 
-      {(result.selection?.length ?? 0) > 0 || result.toolsConsulted !== undefined || result.model !== undefined ? (
+      {(result.selection?.length ?? 0) > 0 ||
+      result.toolsConsulted !== undefined ||
+      result.model !== undefined ||
+      result.judges !== undefined ? (
         <Disclosure summary="Como o Spock amplificou o contexto">
           <ContextSelectionSummary selection={result.selection ?? []} label="Peças de contexto" />
-          <BootObservabilitySummary toolsConsulted={result.toolsConsulted} model={result.model} />
+          <BootObservabilitySummary
+            toolsConsulted={result.toolsConsulted}
+            model={result.model}
+            judges={result.judges}
+          />
         </Disclosure>
       ) : null}
 

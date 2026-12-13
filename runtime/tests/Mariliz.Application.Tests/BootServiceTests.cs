@@ -421,6 +421,10 @@ public sealed class BootServiceTests : IDisposable
         Assert.Null(boot.Result.Model.Stage);
         Assert.Null(boot.Result.Model.Provider);
         Assert.Null(boot.Result.Model.ModelId);
+        Assert.NotNull(boot.Result.Judges);
+        Assert.Null(boot.Result.Judges.CapabilityId);
+        Assert.Null(boot.Result.Judges.Summary);
+        Assert.Empty(boot.Result.Judges.Notes);
     }
 
     [Fact]
