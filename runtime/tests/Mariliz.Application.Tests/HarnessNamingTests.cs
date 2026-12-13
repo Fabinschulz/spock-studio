@@ -59,7 +59,7 @@ public partial class HarnessNamingTests
             .Concat(plan.Decisions.Where(d => d.Decision == ComponentDecisions.Enable).Select(d => d.ComponentId)).ToHashSet(StringComparer.Ordinal);
         // Os do Codex e do Cursor só entram quando eles estão entre os ambientes (CodexAdapterTests, CursorAdapterTests).
         string[] codex = [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt,
-            Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.SkillAgentsHarnessContract,
+            Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.SkillAgentsHarnessContract,
             // Projeto .NET e Next: os padrões e a skill Angular não entram (PatternRuleTests, StackSkillTests).
             Catalog.RulePatternsAngular, Catalog.SkillStackAngular,
             // O banco só entra quando o spock.yaml declara databases (DatabaseMcpTests).

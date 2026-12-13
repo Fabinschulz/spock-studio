@@ -27,14 +27,15 @@ internal static class ContextHookEntry
     public const string Usage = """
         Uso: spock context session [--project-dir <pasta>] [--budget <tokens>] [--ide cursor]
              spock context prompt [--project-dir <pasta>]
-             spock context stop [--project-dir <pasta>]
+             spock context stop [--project-dir <pasta>] [--ide cursor]
 
         session escreve na saída padrão o contexto de abertura do projeto da pasta (padrão: CLAUDE_PROJECT_DIR, o cwd que a IDE
         manda na entrada ou a pasta atual). prompt escreve um aviso curto só quando o contexto mudou desde o começo da sessão, uma
         fonte ficou velha ou o assunto pede uma ferramenta do Spock; no resto, nada. Os dois só leem o que o Spock Studio gravou.
         Com --ide cursor, a sessão sai no JSON que o Cursor lê ({"additional_context": ...}).
-        stop roda no fim do turno do Claude Code: sem alteração na pasta de trabalho, nada; com alteração sem revisão atual, escreve
-        {"decision":"block","reason":...} uma vez por pendência. Só lê o git e o que o Spock gravou; qualquer falha termina em silêncio.
+        stop roda no fim do turno: sem alteração na pasta de trabalho, nada; com alteração sem revisão atual, escreve uma vez por
+        pendência. No Claude Code: {"decision":"block","reason":...}. No Cursor (--ide cursor): {"followup_message":...} só quando
+        status=completed; aborted/error ou loop_count>0 ficam em silêncio. Só lê o git e o que o Spock gravou; falha termina quieto.
         """;
 
     public static int Run(string[] args)
@@ -54,7 +55,7 @@ internal static class ContextHookEntry
                 case "--budget" when mode == "session" && int.TryParse(value, out var tokens):
                     budget = tokens;
                     break;
-                case "--ide" when mode == "session" && value == "cursor":
+                case "--ide" when (mode is "session" or "stop") && value == "cursor":
                     cursor = true;
                     break;
                 default:
@@ -66,7 +67,7 @@ internal static class ContextHookEntry
 
         var input = HookInput.Read();
         directory ??= Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR") ?? input.Cwd ?? Environment.CurrentDirectory;
-        if (mode == "stop") return Stop(directory, input);
+        if (mode == "stop") return Stop(directory, input, cursor);
         string text;
         try
         {
@@ -89,12 +90,12 @@ internal static class ContextHookEntry
     // O hook roda a cada resposta do agente: o prazo próprio faz o motor desistir antes da IDE e o teto de uma falha é o silêncio.
     private static readonly TimeSpan StopDeadline = TimeSpan.FromSeconds(15);
 
-    private static int Stop(string directory, HookInput input)
+    private static int Stop(string directory, HookInput input, bool cursor)
     {
         try
         {
             using var deadline = new CancellationTokenSource(StopDeadline);
-            var reply = Task.Run(() => EndOfTurn(directory, input, deadline.Token), deadline.Token).GetAwaiter().GetResult();
+            var reply = Task.Run(() => EndOfTurn(directory, input, cursor, deadline.Token), deadline.Token).GetAwaiter().GetResult();
             if (reply is not null) Console.Out.Write(reply + "\n");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -104,23 +105,32 @@ internal static class ContextHookEntry
         return 0;
     }
 
-    private static async Task<string?> EndOfTurn(string directory, HookInput input, CancellationToken ct)
+    private static async Task<string?> EndOfTurn(string directory, HookInput input, bool cursor, CancellationToken ct)
     {
+        // Cursor: só reabre com status=completed; aborted/error ou loop já continuado ficam quietos.
+        if (cursor && (!string.Equals(input.Status, "completed", StringComparison.Ordinal) || input.LoopCount > 0))
+            return null;
+
         var scope = Scope.Of(directory);
         if (scope.Project is not { } project || !scope.Workspace.TryGetRoot(project.ProjectId, out var root)) return null;
 
         var git = new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory());
         var guard = new EndOfTurnGuard(git.HasWorkingTreeChangesAsync, git.ReadWorkingTreeAsync, new FileReviewStore(scope.DataRoot), new FileEndOfTurnStore(scope.DataRoot));
-        var result = await guard.EvaluateAsync(project.ProjectId, root, input.StopHookActive, ct);
+        var continued = cursor ? input.LoopCount > 0 : input.StopHookActive;
+        var result = await guard.EvaluateAsync(project.ProjectId, root, continued, ct);
         if (result.Reason is not { } reason) return null;
 
         // Só códigos e o id da cópia: nunca a pasta, o texto do lembrete nem trecho de código.
-        scope.Audit.Record(StopAuditAction, new JsonObject
+        var detail = new JsonObject
         {
             ["projectId"] = project.ProjectId,
             ["signals"] = new JsonArray([.. result.Signals.Select(signal => (JsonNode)signal)])
-        });
-        return new JsonObject { ["decision"] = "block", ["reason"] = reason }.ToJsonString(StopJson);
+        };
+        if (cursor) detail["ide"] = IdeIds.Cursor;
+        scope.Audit.Record(StopAuditAction, detail);
+        return cursor
+            ? new JsonObject { ["followup_message"] = reason }.ToJsonString(StopJson)
+            : new JsonObject { ["decision"] = "block", ["reason"] = reason }.ToJsonString(StopJson);
     }
 
     // Acento e aspas sem escape: o texto vai para o agente, e o Claude Code lê o JSON em UTF-8.
@@ -230,7 +240,7 @@ internal static class ContextHookEntry
 
     // O JSON que a IDE manda na entrada do hook (Claude Code e Codex usam os mesmos nomes; o Cursor manda workspace_roots no lugar
     // de cwd). Rodado à mão, sem entrada, fica vazio.
-    private sealed record HookInput(string? SessionId, string? Prompt, string? Cwd, bool StopHookActive = false)
+    private sealed record HookInput(string? SessionId, string? Prompt, string? Cwd, bool StopHookActive = false, string? Status = null, int LoopCount = 0)
     {
         private const int MaxSessionId = 200;
         private const int MaxPrompt = 20_000;
@@ -247,13 +257,17 @@ internal static class ContextHookEntry
                 if (JsonNode.Parse(reading.Result.TrimStart('﻿')) is not JsonObject root) return Empty;
                 var session = Text(root, "session_id");
                 var prompt = Text(root, "prompt");
+                var status = Text(root, "status");
+                var loop = root["loop_count"] is JsonValue loopValue && loopValue.TryGetValue<int>(out var count) ? count : 0;
                 return new HookInput(
                     session is { Length: > 0 and <= MaxSessionId } ? session : null,
                     prompt is { Length: > MaxPrompt } ? prompt[..MaxPrompt] : prompt,
                     Text(root, "cwd") is { Length: > 0 } cwd ? cwd
                         : root["workspace_roots"] is JsonArray roots && roots.FirstOrDefault() is JsonValue first && first.TryGetValue<string>(out var folder) && folder.Length > 0 ? folder
                         : null,
-                    root["stop_hook_active"] is JsonValue active && active.TryGetValue<bool>(out var continued) && continued);
+                    root["stop_hook_active"] is JsonValue active && active.TryGetValue<bool>(out var continued) && continued,
+                    status is { Length: > 0 } ? status : null,
+                    loop);
             }
             catch (JsonException)
             {

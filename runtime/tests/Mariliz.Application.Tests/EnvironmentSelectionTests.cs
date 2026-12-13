@@ -19,7 +19,7 @@ public sealed class EnvironmentSelectionTests : IDisposable
     private const string TeamMcp = """{"mcpServers":{"outro":{"command":"outro"}}}""";
     private const string TeamHooks = """{"version":1,"hooks":{"afterFileEdit":[{"command":"./formatar.sh"}]}}""";
     private static readonly string[] CursorComponents =
-        [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession];
+        [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop];
     private static readonly string[] CodexComponents = [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt];
 
     private static string Declaration => HarnessNaming.Spock.Declaration;

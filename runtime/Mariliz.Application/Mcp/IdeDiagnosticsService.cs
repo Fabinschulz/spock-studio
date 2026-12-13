@@ -105,7 +105,8 @@ public sealed class IdeDiagnosticsService(
             [Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop], Catalog.HookStop),
         // IdeCodexBootstrap (AGENTS.md) entra quando o Cursor é o dono do bloco (sem Codex): o terminal não carrega .mdc.
         new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp,
-            [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
+            [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop],
+            [Catalog.HookCursorSession, Catalog.HookCursorStop], Catalog.HookCursorStop),
         new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
             [Catalog.HookCodexSession, Catalog.HookCodexPrompt])
     ];
@@ -196,10 +197,15 @@ public sealed class IdeDiagnosticsService(
             divergences.Add(new(IdeDivergenceCodes.AgentsMdMissing,
                 "Falta o bloco do Spock no AGENTS.md: o terminal do Cursor não carrega a regra .mdc. Reaplique o Harness na tela Configurar com o Cursor entre os ambientes (sem o Codex, ou o Codex assume o AGENTS.md)."));
         if (kind.Id == IdeIds.Cursor && configured)
+        {
+            var stopProjected = kind.StopHook is { } stop && states.ContainsKey(stop) && !Broken.Contains(states[stop]);
             divergences.Add(new(IdeDivergenceCodes.NoPromptHook,
-                "O Cursor não tem hook por prompt: o contexto de sessão pode chegar depois do primeiro pedido; se mudar no meio, chame spock_context_bootstrap. A revisão ao fim do turno é só sugerida (não há hook de stop)."));
+                stopProjected
+                    ? "O Cursor não tem hook por prompt: o contexto de sessão pode chegar depois do primeiro pedido; se mudar no meio, chame spock_context_bootstrap. O fim de turno usa followup_message (janela; ainda sem prova RealSession)."
+                    : "O Cursor não tem hook por prompt: o contexto de sessão pode chegar depois do primeiro pedido; se mudar no meio, chame spock_context_bootstrap. A revisão ao fim do turno é só sugerida (não há hook de stop)."));
+        }
 
-        // Imposto só com o hook de fim de turno gravado e íntegro; sem ele (inclusive Cursor e Codex, que ainda não o têm), a revisão é só pedida no texto.
+        // Imposto só com o hook de fim de turno gravado e íntegro; sem ele, a revisão é só pedida no texto.
         var endOfTurn = kind.StopHook is { } stopHook && states.TryGetValue(stopHook, out var stopState) && !Broken.Contains(stopState)
             ? IdeEndOfTurnModes.Enforced : IdeEndOfTurnModes.Suggested;
         // A matriz vem do adaptador tipado, nunca do fato de o Harness ter gravado arquivos.

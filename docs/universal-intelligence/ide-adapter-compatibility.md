@@ -19,7 +19,7 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | MCP (stdio projeto) | Supported | Supported | Supported | Supported (servidor + grava config) |
 | Hooks SessionStart / contexto | Supported | PartiallySupported — janela **fire-and-forget** (não espera) | Supported | PartiallySupported (gerados; homologação pendente) |
 | Hook por prompt (injeção) | Supported | Unsupported | Supported | PartiallySupported (só onde a IDE permite) |
-| Hook Stop / reabertura | Supported (`decision`/`reason`) | PartiallySupported (`followup_message` só se `completed`) | Supported (`decision`/`reason`) | Claude: componente Stop; Cursor/Codex: suggested / sem Stop no Harness |
+| Hook Stop / reabertura | Supported (`decision`/`reason`) | PartiallySupported (`followup_message` só se `completed`) | Supported (`decision`/`reason`) | Claude: Stop; Cursor: `HookCursorStop` projeta `followup_message` (sem RealSession); Codex: suggested |
 | Contexto inicial (arquivo) | Supported | PartiallySupported — `.mdc` na **janela**; terminal **não** carrega `.mdc` | Supported | Supported (projeção); risco no terminal `grok` |
 | Skills / subagents arquivos | Supported | PartiallySupported (pastas diferem janela×terminal) | Supported | Supported (catálogo limitado; subagentes sobretudo Claude) |
 | Execução programática externa | PartiallySupported / NotVerified (SDK) | Unsupported / NotVerified p/ agente da UI | Supported (SDK + App Server) | Absent |
@@ -33,7 +33,7 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | --- | --- |
 | `sessionStart` da janela Cursor é fire-and-forget | Bootstrap determinístico na janela = regra `.mdc`, não o hook |
 | Terminal `grok` não carrega `.mdc` | Quem usa só o terminal não vê `spock.mdc`; precisa de `AGENTS.md` |
-| Stop do Cursor usa `followup_message`, não `decision`/`reason` | `spock context stop` atual **não** serve na janela; Stop Cursor continua suggested |
+| Stop do Cursor usa `followup_message`, não `decision`/`reason` | `spock context stop --ide cursor` emite `{"followup_message"}` só com `status=completed` e `loop_count=0`; sem RealSession |
 | Codex documenta Stop no formato Claude | Harness ainda **não** grava Stop no Codex — candidato INT/Fase 4 |
 | Nenhuma IDE executada nesta consulta | Supported no Spock ≠ sessão real homologada |
 
@@ -43,7 +43,7 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | --- | --- | --- | --- |
 | Instrução | Bloco em `CLAUDE.md` | `.cursor/rules/spock.mdc` | Bloco em `AGENTS.md` |
 | MCP | `.mcp.json` → `spock mcp --project-dir` | `.cursor/mcp.json` | `.codex/config.toml` |
-| Hooks | SessionStart, UserPromptSubmit, Stop (+ política) | só sessionStart | SessionStart, UserPromptSubmit |
+| Hooks | SessionStart, UserPromptSubmit, Stop (+ política) | sessionStart + stop (`followup_message`) | SessionStart, UserPromptSubmit |
 | Skills | `.claude/skills` | `.agents/skills` | `.agents/skills` |
 | Subagentes catálogo | `.claude/agents` | — | — |
 

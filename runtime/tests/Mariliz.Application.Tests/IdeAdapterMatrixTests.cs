@@ -46,7 +46,7 @@ public sealed class IdeAdapterMatrixTests
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.Window && row.Title == "Janela de agentes");
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.Terminal && row.Note!.Contains("AGENTS.md", StringComparison.Ordinal));
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.MidSession);
-        Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.EndOfTurn && row.Note!.Contains("sugerida", StringComparison.Ordinal));
+        Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.EndOfTurn && row.Note!.Contains("followup_message", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -44,10 +44,12 @@ public static class Catalog
     public const string IdeCodexMcp = "mariliz.ide.codex-mcp";
     public const string HookCodexSession = "mariliz.hook.codex-session";
     public const string HookCodexPrompt = "mariliz.hook.codex-prompt";
-    // C3: o Cursor tem regra própria em .cursor/rules, MCP em .cursor/mcp.json e só o hook de sessão.
+    // C3: o Cursor tem regra própria em .cursor/rules, MCP em .cursor/mcp.json, sessão e stop (followup_message).
     public const string IdeCursorRule = "mariliz.ide.cursor-rule";
     public const string IdeCursorMcp = "mariliz.ide.cursor-mcp";
     public const string HookCursorSession = "mariliz.hook.cursor-session";
+    // INT-05/INT-11: fim de turno na janela Cursor; saída {"followup_message"} só com status=completed.
+    public const string HookCursorStop = "mariliz.hook.cursor-stop";
     // C3: a mesma skill do contrato em .agents/skills, a pasta que o Codex e o Cursor leem.
     public const string SkillAgentsHarnessContract = "mariliz.skill.agents-harness-contract";
     // O banco que a equipe declara em databases: o arquivo do DBHub (só referências) e, em cada IDE, a chave que chama spock db.
@@ -91,6 +93,7 @@ public static class Catalog
         new(IdeCursorRule, ComponentKind.Rule, "0.1.1", "Regra do Spock no Cursor"),
         new(IdeCursorMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Cursor"),
         new(HookCursorSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Cursor"),
+        new(HookCursorStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno do Cursor"),
         new(SkillAgentsHarnessContract, ComponentKind.Skill, ComponentVersion, "Contrato de evidência em .agents/skills"),
         new(ConfigDatabase, ComponentKind.Config, ComponentVersion, "Configuração do banco para as IDEs (DBHub)"),
         new(IdeDatabaseMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do banco no Claude Code"),
@@ -171,7 +174,7 @@ public static class Catalog
         HookCodexSession or HookCodexPrompt => [PathCodexHooks],
         IdeCursorRule => [PathCursorRule],
         IdeCursorMcp => [PathCursorMcp],
-        HookCursorSession => [PathCursorHooks],
+        HookCursorSession or HookCursorStop => [PathCursorHooks],
         ConfigDeclaration => [naming.Declaration, naming.Lock],
         ConfigDatabase => [naming.DatabaseConfig],
         IdeDatabaseMcp => [PathMcpJson],
