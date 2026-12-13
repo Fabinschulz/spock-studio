@@ -35,9 +35,37 @@ internal sealed class WorkspaceSessionRequestHandler(WorkspaceSessionService ser
             drafts.Add(new WorkspaceSessionAppendDraft(
                 Text(body, "role") ?? throw new ParamException("'messages[].role' é obrigatório."),
                 Text(body, "text"),
-                Text(body, "bootId")));
+                Text(body, "bootId"),
+                AttachmentDrafts(body)));
         }
         return drafts;
+    }
+
+    private static IReadOnlyList<WorkspaceSessionAttachmentDraft>? AttachmentDrafts(JsonObject body)
+    {
+        if (body["attachments"] is null) return null;
+        if (body["attachments"] is not JsonArray array)
+            throw new ParamException("'messages[].attachments' precisa ser uma lista de objetos.");
+
+        var drafts = new List<WorkspaceSessionAttachmentDraft>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonObject attachment)
+                throw new ParamException("'messages[].attachments' precisa ser uma lista de objetos.");
+            drafts.Add(new WorkspaceSessionAttachmentDraft(
+                Text(attachment, "name") ?? throw new ParamException("'messages[].attachments[].name' é obrigatório."),
+                Text(attachment, "mediaType"),
+                Long(attachment, "byteLength")));
+        }
+        return drafts;
+    }
+
+    private static long? Long(JsonObject body, string name)
+    {
+        if (body[name] is not JsonValue value) return null;
+        if (value.TryGetValue<long>(out var number)) return number;
+        if (value.TryGetValue<int>(out var asInt)) return asInt;
+        throw new ParamException($"'{name}' precisa ser um número inteiro.");
     }
 
     private static IReadOnlyList<WorkspaceSessionCrumbDraft> CrumbDrafts(RequestParams p)

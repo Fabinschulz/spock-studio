@@ -19,6 +19,10 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
     public const int MaxAppendBatch = 8;
     public const int MaxRoute = 200;
     public const int MaxLabel = 120;
+    public const int MaxAttachmentsPerMessage = 8;
+    public const int MaxAttachmentName = 200;
+    public const int MaxMediaType = 120;
+    public const long MaxAttachmentBytes = 50L * 1024 * 1024;
 
     public WorkspaceSessionDocument Read(string projectId)
     {
@@ -65,11 +69,15 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
 
         var text = CleanText(draft.Text);
         var bootId = CleanBootId(draft.BootId);
-        if (text is null && bootId is null)
-            throw new EngineException("SESSION_INVALID", "Cada mensagem precisa de texto ou de um bootId.");
+        var attachments = NormalizeAttachments(draft.Attachments);
+        if (text is null && bootId is null && attachments.Count == 0)
+            throw new EngineException("SESSION_INVALID", "Cada mensagem precisa de texto, bootId ou anexo.");
 
         if (draft.Role == WorkspaceSessionRoles.User && bootId is not null)
             throw new EngineException("SESSION_INVALID", "Mensagem do usuário não carrega bootId.");
+
+        if (draft.Role == WorkspaceSessionRoles.Assistant && attachments.Count > 0)
+            throw new EngineException("SESSION_INVALID", "Mensagem do assistente não carrega anexos.");
 
         return new WorkspaceSessionMessage
         {
@@ -77,8 +85,67 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
             Role = draft.Role,
             Text = text,
             BootId = bootId,
-            At = at
+            At = at,
+            Attachments = attachments
         };
+    }
+
+    private static List<WorkspaceSessionAttachmentRef> NormalizeAttachments(
+        IReadOnlyList<WorkspaceSessionAttachmentDraft>? drafts)
+    {
+        if (drafts is null || drafts.Count == 0) return [];
+        if (drafts.Count > MaxAttachmentsPerMessage)
+            throw new EngineException("SESSION_INVALID", $"Cada mensagem aceita no máximo {MaxAttachmentsPerMessage} anexos.");
+
+        var list = new List<WorkspaceSessionAttachmentRef>(drafts.Count);
+        foreach (var draft in drafts)
+            list.Add(NormalizeAttachment(draft));
+        return list;
+    }
+
+    private static WorkspaceSessionAttachmentRef NormalizeAttachment(WorkspaceSessionAttachmentDraft draft)
+    {
+        var name = CleanAttachmentName(draft.Name);
+        var mediaType = CleanMediaType(draft.MediaType);
+        var bytes = CleanByteLength(draft.ByteLength);
+        return new WorkspaceSessionAttachmentRef
+        {
+            Id = WorkspaceSessionAttachmentIds.New(),
+            Name = name,
+            MediaType = mediaType,
+            ByteLength = bytes
+        };
+    }
+
+    private static string CleanAttachmentName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new EngineException("SESSION_INVALID", "Cada anexo precisa de um nome.");
+        var trimmed = name.Trim();
+        if (trimmed.Length > MaxAttachmentName)
+            throw new EngineException("SESSION_INVALID", $"O nome do anexo passa de {MaxAttachmentName} caracteres.");
+        if (trimmed.Contains('/') || trimmed.Contains('\\') || trimmed is "." or "..")
+            throw new EngineException("SESSION_INVALID", "O nome do anexo não pode ser um caminho.");
+        return SecretScanner.RedactLines(trimmed);
+    }
+
+    private static string? CleanMediaType(string? mediaType)
+    {
+        if (string.IsNullOrWhiteSpace(mediaType)) return null;
+        var trimmed = mediaType.Trim();
+        if (trimmed.Length > MaxMediaType)
+            throw new EngineException("SESSION_INVALID", $"O tipo do anexo passa de {MaxMediaType} caracteres.");
+        return trimmed;
+    }
+
+    private static long? CleanByteLength(long? byteLength)
+    {
+        if (byteLength is null) return null;
+        if (byteLength < 0)
+            throw new EngineException("SESSION_INVALID", "O tamanho do anexo não pode ser negativo.");
+        if (byteLength > MaxAttachmentBytes)
+            throw new EngineException("SESSION_INVALID", $"O anexo passa de {MaxAttachmentBytes} bytes.");
+        return byteLength;
     }
 
     private WorkspaceSessionCrumb NormalizeCrumb(WorkspaceSessionCrumbDraft draft, DateTimeOffset at)
@@ -147,6 +214,8 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
     {
         session.Messages ??= [];
         session.Crumbs ??= [];
+        foreach (var message in session.Messages)
+            message.Attachments ??= [];
         return session;
     }
 

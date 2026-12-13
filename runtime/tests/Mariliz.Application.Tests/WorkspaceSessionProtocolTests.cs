@@ -132,6 +132,101 @@ public sealed class WorkspaceSessionProtocolTests : IDisposable
     }
 
     [Fact]
+    public void Append_grava_refs_de_anexo_sem_bytes_e_sessao_antiga_sem_attachments_continua_valida()
+    {
+        var legacyPath = Path.Combine(_project.DataDir, "projects", _projectId, "sessions", "workspace.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(legacyPath)!);
+        File.WriteAllText(legacyPath, """
+            {
+              "contract": "workspace.session.v1",
+              "projectId": "PLACEHOLDER",
+              "version": 1,
+              "updatedAt": "2026-12-13T11:00:00+00:00",
+              "messages": [
+                {
+                  "id": "msg-bbbbbbbbbbbb",
+                  "role": "user",
+                  "text": "Sem anexos",
+                  "bootId": null,
+                  "at": "2026-12-13T11:00:00+00:00"
+                }
+              ]
+            }
+            """.Replace("PLACEHOLDER", _projectId, StringComparison.Ordinal));
+
+        var loaded = Result(ProtocolMethods.WorkspaceSessionRead, new JsonObject { ["projectId"] = _projectId })["session"]!;
+        Assert.Empty(loaded["messages"]![0]!["attachments"]!.AsArray());
+
+        var written = Result(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["role"] = "user",
+                    ["text"] = "Com este PDF",
+                    ["attachments"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["name"] = "escopo.pdf",
+                            ["mediaType"] = "application/pdf",
+                            ["byteLength"] = 2048
+                        }
+                    }
+                }
+            }
+        })["session"]!;
+
+        var message = written["messages"]!.AsArray().Last()!.AsObject();
+        var attachment = Assert.Single(message["attachments"]!.AsArray())!.AsObject();
+        Assert.StartsWith("att-", attachment["id"]!.GetValue<string>());
+        Assert.Equal("escopo.pdf", attachment["name"]!.GetValue<string>());
+        Assert.Equal("application/pdf", attachment["mediaType"]!.GetValue<string>());
+        Assert.Equal(2048, attachment["byteLength"]!.GetValue<long>());
+
+        var fromDisk = _store.Load(_projectId)!;
+        Assert.Single(fromDisk.Messages[^1].Attachments);
+        Assert.Equal("escopo.pdf", fromDisk.Messages[^1].Attachments[0].Name);
+    }
+
+    [Fact]
+    public void Append_recusa_anexo_em_assistente_e_nome_com_caminho()
+    {
+        var assistant = Call(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["role"] = "assistant",
+                    ["text"] = "ok",
+                    ["bootId"] = BootIds.New(),
+                    ["attachments"] = new JsonArray { new JsonObject { ["name"] = "x.txt" } }
+                }
+            }
+        });
+        var pathName = Call(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["messages"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["role"] = "user",
+                    ["text"] = "x",
+                    ["attachments"] = new JsonArray { new JsonObject { ["name"] = "../segredo.txt" } }
+                }
+            }
+        });
+
+        Assert.Equal("SESSION_INVALID", assistant["error"]!["code"]!.GetValue<string>());
+        Assert.Equal("SESSION_INVALID", pathName["error"]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Append_recusa_papel_invalido_usuario_com_bootId_e_rota_invalida()
     {
         var role = Call(ProtocolMethods.WorkspaceSessionAppend, new JsonObject

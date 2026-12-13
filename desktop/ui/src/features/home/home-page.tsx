@@ -141,7 +141,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const rememberTurn = async (
     projectId: string | undefined,
     text: string,
-    record: { id: string; result?: { headline?: string } | null; recoversBootId?: string | null }
+    record: { id: string; result?: { headline?: string } | null; recoversBootId?: string | null },
+    attachments?: ComposerRequest['attachments']
   ) => {
     if (!projectId) return;
     if (record.recoversBootId) {
@@ -149,7 +150,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
       setRecoveries((prev) => (prev[record.id] === recovered ? prev : { ...prev, [record.id]: recovered }));
     }
     await session.append([
-      { role: 'user', text },
+      {
+        role: 'user',
+        text,
+        ...(attachments && attachments.length > 0 ? { attachments } : {})
+      },
       { role: 'assistant', text: record.result?.headline ?? null, bootId: record.id }
     ]);
   };
@@ -164,7 +169,7 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
       text: request.text,
       ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {})
     });
-    if (record) await rememberTurn(request.projectId, request.text, record);
+    if (record) await rememberTurn(request.projectId, request.text, record, request.attachments);
     return record !== null;
   };
 

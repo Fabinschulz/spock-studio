@@ -1,5 +1,6 @@
 export {
   RequestComposer,
+  type ComposerAttachment,
   type ComposerPrefill,
   type ComposerRequest,
   type ComposerShortcut
