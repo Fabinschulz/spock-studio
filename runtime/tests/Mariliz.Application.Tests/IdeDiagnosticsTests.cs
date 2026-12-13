@@ -503,12 +503,15 @@ public sealed class IdeDiagnosticsTests : IDisposable
         Assert.Equal(projectId, diagnostics["projectId"]!.GetValue<string>());
         Assert.Equal(["claude-code", "cursor", "codex"], diagnostics["ides"]!.AsArray().Select(ide => ide!["id"]!.GetValue<string>()));
         var claude = diagnostics["ides"]![0]!;
-        Assert.Equal(["id", "name", "configured", "lastActivityAt", "lastActivity", "lastTool", "lastContextVersion", "contextState", "denials", "divergences", "endOfTurn"],
+        Assert.Equal(["id", "name", "configured", "lastActivityAt", "lastActivity", "lastTool", "lastContextVersion", "contextState", "denials", "divergences", "endOfTurn", "capabilities"],
             claude.AsObject().Select(pair => pair.Key));
         Assert.Equal(["total", "lastAt", "lastCode", "byCode"], claude["denials"]!.AsObject().Select(pair => pair.Key));
         Assert.Equal(["projectId", "contextVersion", "generatedAt", "ides", "other", "limitations"], diagnostics.AsObject().Select(pair => pair.Key));
         Assert.Equal(["activity", "denials"], diagnostics["other"]!.AsObject().Select(pair => pair.Key));
         Assert.Equal(["code", "message"], diagnostics["ides"]![0]!["divergences"]![0]!.AsObject().Select(pair => pair.Key));
+        Assert.NotEmpty(claude["capabilities"]!.AsArray());
+        Assert.Equal(["capability", "support", "evidence", "note", "surface", "title"],
+            claude["capabilities"]![0]!.AsObject().Select(pair => pair.Key));
 
         var normalized = GoldenFixtures.Normalize(response["result"]!, projectId, Path.GetFileName(_project.Root));
         GoldenFixtures.Check("ide-diagnostics", normalized);

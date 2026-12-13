@@ -1,4 +1,6 @@
-/** Limites honestos do Cursor↔Spock (sem APIs privadas). Usado na tela Usar na IDE. */
+import type { IdeCapabilityDeclaration } from '@/shared/schema';
+
+/** Limites honestos do Cursor↔Spock (fallback local se o motor ainda não manda capabilities). */
 export const CURSOR_LIMITS = [
   {
     id: 'window',
@@ -27,3 +29,24 @@ export const CURSOR_MCP_PATHS = {
   harness:
     'A integração completa do projeto (regra .mdc, AGENTS.md, hooks e .cursor/mcp.json da pasta) sai da tela Configurar, com o Cursor entre os ambientes.'
 } as const;
+
+const SURFACE_ORDER = ['window', 'terminal', 'mid_session', 'end_of_turn'] as const;
+
+/** Prefere as linhas com Surface do motor; senão o fallback estático. */
+export function cursorHonestyLimits(
+  capabilities: readonly IdeCapabilityDeclaration[] | undefined
+): readonly { id: string; title: string; body: string }[] {
+  const fromMotor = (capabilities ?? [])
+    .filter((row) => row.surface && row.title && row.note)
+    .map((row) => ({
+      id: row.surface!,
+      title: row.title!,
+      body: row.note!
+    }));
+  if (fromMotor.length === 0) return CURSOR_LIMITS;
+  return [...fromMotor].sort(
+    (a, b) =>
+      SURFACE_ORDER.indexOf(a.id as (typeof SURFACE_ORDER)[number]) -
+      SURFACE_ORDER.indexOf(b.id as (typeof SURFACE_ORDER)[number])
+  );
+}

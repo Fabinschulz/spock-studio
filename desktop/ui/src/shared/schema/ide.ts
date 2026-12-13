@@ -42,6 +42,20 @@ export const ideContextStateSchema = z.enum(['current', 'stale', 'unknown']);
 /** INT-05: `enforced` quando há um hook de fim de turno gravado e íntegro; `suggested` quando só o texto de instruções pede a revisão. */
 export const ideEndOfTurnSchema = z.enum(['enforced', 'suggested']);
 
+/** Matriz viva IIdeAdapter (Fase 4): estados honestos; Supported exige prova. */
+export const ideCapabilitySupportSchema = z.enum(['supported', 'partially_supported', 'unsupported', 'not_verified']);
+
+export const ideCapabilityEvidenceSchema = z.enum(['docs', 'spock_projection', 'real_session']);
+
+export const ideCapabilityDeclarationSchema = z.object({
+  capability: z.string(),
+  support: ideCapabilitySupportSchema,
+  evidence: ideCapabilityEvidenceSchema,
+  note: z.string().nullable().optional(),
+  surface: z.string().nullable().optional(),
+  title: z.string().nullable().optional()
+});
+
 export const ideDiagnosticSchema = z.object({
   id: ideIdSchema,
   name: z.string(),
@@ -60,7 +74,9 @@ export const ideDiagnosticSchema = z.object({
     byCode: z.array(z.object({ code: z.string(), count: z.number().int() }))
   }),
   /** `code` é o motivo estável (not-configured, files-outdated, context-stale, never-seen, recent-denials, no-prompt-hook, no-connection); `message` é o texto do motor. */
-  divergences: z.array(z.object({ code: z.string(), message: z.string() }))
+  divergences: z.array(z.object({ code: z.string(), message: z.string() })),
+  /** Matriz viva do adaptador; ausente em motor anterior à Fase 4. */
+  capabilities: z.array(ideCapabilityDeclarationSchema).default([])
 });
 
 /** C4: o que cada IDE fez com o Spock neste projeto, lido do registro de auditoria. Sempre as três IDEs, nesta ordem. */
@@ -76,5 +92,6 @@ export const ideDiagnosticsSchema = z.object({
 
 export const ideDiagnosticsResponseSchema = z.object({ diagnostics: ideDiagnosticsSchema });
 
+export type IdeCapabilityDeclaration = z.infer<typeof ideCapabilityDeclarationSchema>;
 export type IdeDiagnostic = z.infer<typeof ideDiagnosticSchema>;
 export type IdeDiagnostics = z.infer<typeof ideDiagnosticsSchema>;

@@ -1,5 +1,5 @@
 import type { SelectedProject } from '@/features/project-selection';
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { IdeDiagnostic, IdeDiagnostics } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -8,6 +8,7 @@ import { useCallback } from 'react';
 
 import {
   activityLabel,
+  capabilitySupportLabel,
   configuredChip,
   contextChip,
   denialLabel,
@@ -152,6 +153,18 @@ function IdeCard({ ide, currentVersion }: { ide: IdeDiagnostic; currentVersion: 
       ) : (
         <p className={styles.note}>Nenhuma divergência.</p>
       )}
+      {(ide.capabilities?.length ?? 0) > 0 ? (
+        <Disclosure summary={`Matriz de capacidades (${ide.capabilities!.length})`}>
+          <ul className={styles.divergences} aria-label={`Capacidades de ${ide.name}`}>
+            {ide.capabilities!.map((row) => (
+              <li key={`${row.capability}-${row.surface ?? 'all'}`}>
+                <strong>{row.capability}</strong>: {capabilitySupportLabel(row.support)}
+                {row.note ? ` - ${row.note}` : ''}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      ) : null}
     </>
   );
 }

@@ -59,7 +59,7 @@ Ordem obrigatória de implementação e validação:
 
 | Item | Aceite | Status |
 | --- | --- | --- |
-| `IIdeAdapter` + matriz viva | Estados honestos | Aberto (docs + diagnostics; sem interface tipada ainda) |
+| `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (Cursor honesty UI); INT-00 RealSession ainda aberto |
 | POC 2 MCP companion | Tools + Brain + busca + Harness + audit | Parcial — MCP + refresh + guia |
 | POC 3 Codex App Server/SDK | Controles reais documentados | Aberto |
 | POC 4 Cursor | Limites comprovados | Parcial — honesty UI + gateway context parity MCP/Boot; falta INT-00 E2E real |

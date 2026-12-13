@@ -2,6 +2,7 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
+using Mariliz.Application.Ide;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
@@ -58,6 +59,7 @@ public sealed record IdeDivergence(string Code, string Message);
 /// <param name="Configured">Há arquivos do Spock para esta IDE no projeto e todos íntegros segundo o Harness.</param>
 /// <param name="LastContextVersion">A versão que a IDE recebeu na última abertura de sessão (hook).</param>
 /// <param name="EndOfTurn"><see cref="IdeEndOfTurnModes"/>: se o lembrete da revisão ao fim do turno é imposto por um hook gravado ou só sugerido pelo texto. Nulo em motor anterior.</param>
+/// <param name="Capabilities">Matriz viva do <see cref="IIdeAdapter"/>; ausente em motor anterior à Fase 4.</param>
 public sealed record IdeDiagnostic(
     string Id,
     string Name,
@@ -69,7 +71,8 @@ public sealed record IdeDiagnostic(
     string ContextState,
     IdeDenials Denials,
     IReadOnlyList<IdeDivergence> Divergences,
-    string? EndOfTurn = null);
+    string? EndOfTurn = null,
+    IReadOnlyList<IdeCapabilityDeclaration>? Capabilities = null);
 
 public sealed record IdeOtherClients(int Activity, int Denials);
 
@@ -199,7 +202,10 @@ public sealed class IdeDiagnosticsService(
         // Imposto só com o hook de fim de turno gravado e íntegro; sem ele (inclusive Cursor e Codex, que ainda não o têm), a revisão é só pedida no texto.
         var endOfTurn = kind.StopHook is { } stopHook && states.TryGetValue(stopHook, out var stopState) && !Broken.Contains(stopState)
             ? IdeEndOfTurnModes.Enforced : IdeEndOfTurnModes.Suggested;
-        return new IdeDiagnostic(kind.Id, kind.Name, configured, last?.At, last?.Activity, lastTool, lastVersion, state, denials, divergences, endOfTurn);
+        // A matriz vem do adaptador tipado, nunca do fato de o Harness ter gravado arquivos.
+        var capabilities = IdeAdapterCatalog.CapabilitiesOf(kind.Id);
+        return new IdeDiagnostic(kind.Id, kind.Name, configured, last?.At, last?.Activity, lastTool, lastVersion, state, denials, divergences, endOfTurn,
+            capabilities);
     }
 
     private IReadOnlyList<IdeEvent> ReadEvents(string projectId, DateTimeOffset now, string unmarkedHookIde, out bool truncated)

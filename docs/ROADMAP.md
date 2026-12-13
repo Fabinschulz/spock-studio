@@ -110,8 +110,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   MCP (#683); UI de amplificação no Boot/Home em curso.
 - **Fase 3 (parcial):** diagnóstico Cursor inclui `AGENTS.md` (`agents-md-missing`); painel de limites na tela Usar na IDE;
   chip “Parcial” no diagnóstico. WorkspaceSession (ADR-0019) mergeado (#681). Falta PoC E2E numa IDE real e hook de stop (ainda só sugerido).
-- **Item 3 (Cursor / amplificação):** `IdeContextStack` (MCP/`spock_boot`) mergeado (#682); telemetria `selection`
-  used/skipped no bootstrap MCP (#683). Em curso: `BootResult.selection` visível na Home e em Contexto entregue.
+- **Item 3 (Cursor / amplificação):** `IdeContextStack` (#682), telemetria `selection` (#683), UI Boot/Home (#684).
+  Em curso: `IIdeAdapter` + matriz viva em `ide.diagnostics` (Cursor-first honesty).
 - **Item 4 (MAF):** trancado em **C** (ADR-0018 aceita em 2026-12-13) — sem dependência `Microsoft.Agents.AI*`;
   PoC 5 só se o dono reabrir on-ramp A.
 

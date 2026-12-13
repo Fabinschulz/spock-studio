@@ -17,6 +17,7 @@ export function ideFixture(overrides: Partial<IdeDiagnostic> & Pick<IdeDiagnosti
     endOfTurn: 'suggested',
     denials: NO_DENIALS,
     divergences: [],
+    capabilities: [],
     ...overrides
   };
 }
