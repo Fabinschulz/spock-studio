@@ -200,6 +200,8 @@ public static class ProtocolMethods
     public const string BootList = "boot.list";
     public const string BootDetail = "boot.detail";
     public const string BootCapabilities = "boot.capabilities";
+    public const string WorkspaceSessionRead = "workspace.session.read";
+    public const string WorkspaceSessionAppend = "workspace.session.append";
     public const string QualityReviewStart = "quality.review.start";
     public const string QualityReviewList = "quality.review.list";
     public const string QualityReviewDetail = "quality.review.detail";
@@ -473,6 +475,8 @@ public static class ProtocolMethods
             IacBootstrapSave, IacArchitectDraft, IacArchitectProposal, IacGenerateOptions, IacGeneratePlan, IacGenerateSave, IacDrift, IacCostEstimate, IacCostPlan, IacDriftSchedule, IacDriftScheduleSet];
 
     public static readonly IReadOnlyList<string> Boot = [BootStart, BootProject, BootResume, BootList, BootDetail, BootCapabilities];
+
+    public static readonly IReadOnlyList<string> WorkspaceSession = [WorkspaceSessionRead, WorkspaceSessionAppend];
 
     public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck, DatabaseQuery, DatabaseSchema, DatabaseExplain];
 

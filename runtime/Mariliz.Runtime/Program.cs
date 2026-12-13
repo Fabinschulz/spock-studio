@@ -179,6 +179,10 @@ var routines = new RoutineService(
     engine.Tracker,
     engine.Store,
     engine.Clock);
+var workspaceSessions = new Mariliz.Application.WorkspaceSession.WorkspaceSessionService(
+    engine.Workspace,
+    new Mariliz.Infrastructure.WorkspaceSession.FileWorkspaceSessionStore(engine.DataRoot),
+    engine.Clock);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
 var updateChecker = new Mariliz.Application.Settings.UpdateChecker(clock: engine.Clock);
@@ -342,6 +346,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         projectId => contextEngine.VersionOf(projectId)),
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     routines: routines,
+    workspaceSessions: workspaceSessions,
     notifications: notificationPrefs,
     locales: localePrefs,
     updatePrefs: updatePrefs,
