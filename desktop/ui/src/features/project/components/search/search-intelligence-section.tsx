@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { CollapsibleSection, InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { CollapsibleSection, EmptyState, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
@@ -48,10 +48,10 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
         {({ summary, executions, preferences }) => (
           <div className={styles.stack}>
             {summary.executions === 0 ? (
-              <InlineNotice tone="info" title="Nenhuma busca guardada">
+              <EmptyState title="Nenhuma busca guardada">
                 Quando uma IDE ou o aplicativo procurar no conhecimento deste projeto, a busca aparece aqui com o que
                 foi pedido, como foi resolvida e o que foi entregue.
-              </InlineNotice>
+              </EmptyState>
             ) : (
               <>
                 <SearchSummaryView summary={summary} />

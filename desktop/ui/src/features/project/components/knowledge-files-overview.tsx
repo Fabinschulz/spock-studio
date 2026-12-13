@@ -1,4 +1,4 @@
-import { CollapsibleSection, MetricGrid, MetricItem, PathList, StatusLabel } from '@/shared/components';
+import { CollapsibleSection, MetricGrid, MetricItem, PathList, StatusChip } from '@/shared/components';
 import type { ProjectKnowledge } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 
@@ -24,7 +24,7 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
 
   return (
     <>
-      <MetricGrid aria-label="Resumo do conhecimento">
+      <MetricGrid aria-label="Resumo do conhecimento" density="compact">
         <MetricItem
           label="Arquivos indexados"
           value={knowledge.indexState === 'read' ? knowledge.indexed.toLocaleString('pt-BR') : 'Sem dados'}
@@ -49,7 +49,7 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
       </MetricGrid>
 
       {knowledge.indexState === 'read' && problems.length === 0 ? (
-        <StatusLabel tone="success">Nenhum problema no índice</StatusLabel>
+        <StatusChip tone="success">Nenhum problema no índice</StatusChip>
       ) : null}
 
       <div className={styles.sections}>

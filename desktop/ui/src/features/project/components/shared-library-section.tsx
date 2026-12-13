@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusLabel } from '@/shared/components';
+import { EmptyState, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { SharedConsumption, SharedView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -126,10 +126,10 @@ function Library({
 
   if (entries.length === 0) {
     return (
-      <InlineNotice tone="info">
+      <EmptyState>
         A biblioteca está vazia. Promova um padrão, um problema conhecido ou uma convenção aprovados, acima em
         “Conhecimento aprovado”. Regra de negócio é do projeto e não é promovida.
-      </InlineNotice>
+      </EmptyState>
     );
   }
 
@@ -177,7 +177,7 @@ function LibraryRow({
         <span className={styles.rowHead}>
           <span className={styles.rowTitle}>{entry.title}</span>
           <span className={styles.meta}>{kindLabel(entry.kind)}</span>
-          <StatusLabel tone={active ? 'success' : 'neutral'}>{active ? 'Ativo' : 'Despromovido'}</StatusLabel>
+          <StatusChip tone={active ? 'success' : 'neutral'}>{active ? 'Ativo' : 'Despromovido'}</StatusChip>
           {entry.technologies.map((id) => (
             <span key={id} className={styles.meta}>
               {id}

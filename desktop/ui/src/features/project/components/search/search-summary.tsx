@@ -27,7 +27,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
     <>
       <div className={styles.block}>
         <h3 className={styles.blockTitle}>Resumo</h3>
-        <MetricGrid aria-label="Resumo das buscas guardadas">
+        <MetricGrid aria-label="Resumo das buscas guardadas" density="compact">
           <MetricItem
             label="Buscas guardadas"
             value={summary.executions.toLocaleString('pt-BR')}
