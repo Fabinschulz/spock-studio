@@ -1,8 +1,18 @@
 import createFixture from '@contracts/fixtures/golden/pipeline-task-create.json';
+import handoffFixture from '@contracts/fixtures/golden/pipeline-task-handoff.json';
+import openFixture from '@contracts/fixtures/golden/pipeline-task-open.json';
+import syncFixture from '@contracts/fixtures/golden/pipeline-task-sync.json';
 import listFixture from '@contracts/fixtures/golden/pipeline-task-list.json';
 import progressFixture from '@contracts/fixtures/golden/pipeline-task-progress.json';
 import { describe, expect, it } from 'vitest';
-import { pipelineListResultSchema, pipelineOutcomeResultSchema, pipelineTaskResultSchema } from './pipeline';
+import {
+  pipelineHandoffResultSchema,
+  pipelineListResultSchema,
+  pipelineOpeningSchema,
+  pipelineOutcomeResultSchema,
+  pipelineSyncResultSchema,
+  pipelineTaskResultSchema
+} from './pipeline';
 
 // As fixtures são o que o motor respondeu de verdade (arquivos reais), geradas por PipelineContractTests.
 describe('contrato da tarefa do ciclo (fixtures do motor)', () => {
@@ -59,5 +69,32 @@ describe('contrato da tarefa do ciclo (fixtures do motor)', () => {
       branch: null,
       pullRequest: null
     });
+  });
+});
+
+// O EP-15 liga o ciclo: abrir nunca vira erro, sincronizar mostra o que cada adaptador leu e o handoff vira um artefato auxiliar.
+describe('contrato do ciclo ligado (fixtures do motor)', () => {
+  it('abrir devolve o id da tarefa e nenhum aviso quando deu certo', () => {
+    expect(pipelineOpeningSchema.parse(openFixture)).toMatchObject({ created: true, warning: null, status: 'open' });
+  });
+
+  it('sincronizar devolve a tarefa e uma linha por adaptador, sem registrar o que não existe', () => {
+    const { items, task } = pipelineSyncResultSchema.parse(syncFixture);
+
+    expect(items.map((item) => item.source)).toEqual([
+      'ticket_snapshot',
+      'context_delivery',
+      'plan',
+      'task_environment',
+      'review',
+      'delivery_evaluation',
+      'pull_request'
+    ]);
+    expect(items.every((item) => item.result !== 'registered')).toBe(true);
+    expect(task.artifacts).toHaveLength(0);
+  });
+
+  it('o handoff diz se registrou e se mudou, sem texto do pedido', () => {
+    expect(pipelineHandoffResultSchema.parse(handoffFixture)).toMatchObject({ registered: true, changed: true });
   });
 });

@@ -361,6 +361,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                     $"{(Text(d, "stage") == "failed" ? "A resposta do modelo não serviu" : "O modelo respondeu")}; {Count(Count(d, "proposed"), "capacidade proposta", "capacidades propostas")}; " +
                     $"{Count(d, "inputTokens")} tokens de entrada e {Count(d, "outputTokens")} de saída. O texto do pedido não é registrado.");
                 break;
+            case AuditActions.PipelineProgress:
+                yield return Entry("", AuditCategories.Change, PipelineProgressTitle(Text(d, "outcome")), PipelineProgressDetail(d));
+                break;
             case AuditActions.QualityReviewed:
                 yield return Entry("", AuditCategories.Read, "Alterações revisadas pelo Spock",
                     $"Revisão de {ReviewModeLabel(Text(d, "mode"))}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.{SentPackages(d)}");
@@ -609,6 +612,31 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 var code = Clean(Text(d, "errorCode"));
                 return $"A atualização falhou{(code.Length > 0 ? $" ({code})" : "")}: a busca respondeu com o índice que já existia.";
         }
+    }
+
+    private static string PipelineProgressTitle(string? outcome) => outcome switch
+    {
+        "opened" => "Tarefa do ciclo aberta",
+        "opened_from_plan" => "Tarefa do ciclo aberta a partir do plano aprovado",
+        "linked_to_plan" => "Tarefa do ciclo ligada ao plano aprovado",
+        "reopened_request" => "Pedido ligado a uma tarefa do ciclo que já existia",
+        "registered" => "Artefato registrado na tarefa do ciclo",
+        "advanced" => "Passo do ciclo concluído",
+        "handoff" => "Tarefa levada ao agente",
+        _ => "Progresso da tarefa do ciclo"
+    };
+
+    private static string PipelineProgressDetail(JsonObject d)
+    {
+        var step = Clean(Text(d, "step"));
+        var kind = Clean(Text(d, "kind"));
+        var basis = Text(d, "basis") is { Length: > 0 } b ? (b == "observed" ? "observado pelo Spock" : "declarado") : "";
+        var parts = new List<string> { $"Tarefa {Clean(Text(d, "traceId"))}" };
+        if (step.Length > 0) parts.Add($"passo {step}");
+        if (kind.Length > 0) parts.Add($"artefato {kind}");
+        if (basis.Length > 0) parts.Add(basis);
+        parts.Add($"por {Clean(Text(d, "actor"))}");
+        return string.Join("; ", parts) + ". Só o tipo e o hash do artefato ficam registrados, nunca o conteúdo.";
     }
 
     private static string IdeBootDetail(JsonObject d)

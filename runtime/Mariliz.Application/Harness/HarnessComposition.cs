@@ -719,7 +719,7 @@ internal sealed class HarnessComposition(
         McpToolGuide.CoreBullets(),
         "",
         "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
-        "- O Spock só lê. A única escrita é `spock_knowledge_propose`, e só deixa um candidato. Este arquivo é do Spock e muda por plano aprovado no aplicativo.",
+        "- O Spock só lê. As escritas são `spock_knowledge_propose` (só deixa um candidato) e o registro de progresso de um passo seu na tarefa do ciclo (declarado por você). Este arquivo é do Spock e muda por plano aprovado no aplicativo.",
         "");
 
     private const string CodexMcpTable = "mcp_servers.spock";
@@ -742,7 +742,7 @@ internal sealed class HarnessComposition(
         McpToolGuide.CoreBullets(),
         "",
         "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
-        "- O Spock só lê. A única escrita é `spock_knowledge_propose`, e só deixa um candidato. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.");
+        "- O Spock só lê. As escritas são `spock_knowledge_propose` (só deixa um candidato) e o registro de progresso de um passo seu na tarefa do ciclo (declarado por você). As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.");
 
     private void AddRegion(ComponentSelector components, string id, bool applicable, string baselineReason, string? notApplicableReason, ComponentKind kind, string path, string mode,
         string region, string content, string reason, bool releaseWhenInapplicable = false)

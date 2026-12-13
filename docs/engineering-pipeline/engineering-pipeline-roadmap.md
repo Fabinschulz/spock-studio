@@ -35,6 +35,7 @@
 | **EP-12** | **Operações de PR no provedor.** Criar/atualizar PR, aprovar, pedir mudanças; merge só como ação separada com confirmação. **(decisão do dono)** | 5 | G | EP-5, EP-8 | Cada ação é distinta; aprovar o relatório do Spock nunca aprova o PR |
 | **EP-13** | **Tela única do ciclo.** Demandas, Planejamento, Engenharia, Qualidade, PR, QA, Entrega em uma linha do tempo, com o Execution Trace e painéis técnicos recolhíveis. Validar com estudo de UX. | todas | G | EP-2, EP-3, EP-7 | A tela responde às 10 perguntas da visão geral |
 | **EP-14** | **Prova real.** Rodada com agente, Jira e GitHub reais em ambiente controlado (INT-00, RW-15, H0-7). | 10 | M | os demais | Relatório com números; classificações rebaixadas ou promovidas com evidência |
+| **EP-15** | **Ligar o ciclo.** A tarefa do EP-7 passa a ser criada no pedido e no plano aprovado, alimentada por adaptadores sobre o que o Spock já grava (ticket, contexto, plano, ambiente, revisão, avaliação, PR) e pelo agente (`spock_task_status`/`spock_task_register`, só leitura e progresso); `taskId` vira `traceId`; resumo mínimo na tela de Execução. | todas | M | EP-7 | Pedido aberto a partir da tarefa cria a tarefa do ciclo; passo sem artefato nunca avança; o agente não alcança nenhuma decisão |
 
 ## 3. Ondas e isolamento por arquivos
 
@@ -87,6 +88,7 @@ Atualizado em 2026-12-12. Tudo abaixo está no `master`, mas nada foi provado co
 | EP-5 PR (leitura) e guarda de merge | #656 | Mergeado | Hook provado com o script real; conector e tela só com dublê; Cursor e Codex não têm o hook |
 | EP-6 métricas e avaliação final | #658 | Mergeado | Sem tela; não calibrado com tarefas reais; juiz por modelo só como ponto de extensão |
 | EP-11 rejeição, iteração e aprendizado governado | PR aberta | Aguardando revisão | Motor e tela provados com disco e git reais e os evals reais do Harness; sem agente real; o motor não autentica `actor`; causa por regra, não calibrada; `engineering_lesson` sem eval nunca é promovida; histórico próprio, fora do log de auditoria global; tela só vista em Vitest. Detalhe em [controlled-agent-learning.md](controlled-agent-learning.md) |
+| EP-15 ligar o ciclo | PR aberta | Aguardando revisão | Tarefa criada no pedido e no plano aprovado, adaptadores observados e ferramentas MCP de leitura e progresso, `traceId`, resumo na Execução; provado com disco e git reais e Jira/GitHub simulados; **sem agente real; juízes, evals e risco sem produtor; `actor` não autenticado; sem observação em segundo plano; tela só vista em Vitest**. Detalhe em [harness-orchestration-architecture.md](harness-orchestration-architecture.md#ligar-o-ciclo-ep-15) |
 
 Pendência de CI no `master`: `ProtocolSweepTests` expira em `context.review` de forma intermitente e o instalador windows-x64
 falhou uma vez; investigação em curso.

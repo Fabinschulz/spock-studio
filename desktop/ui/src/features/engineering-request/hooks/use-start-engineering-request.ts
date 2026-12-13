@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
+import { openCycleTask } from '@/features/pipeline-task';
 import { executionPath } from '@/shared/routing';
 import { rememberRunRequest } from '@/shared/utils';
 import { useCallback, useState } from 'react';
@@ -29,6 +30,8 @@ export function useStartEngineeringRequest(client: EngineClient, projectId: stri
           requiresApproval: values.requiresApproval,
           useModel: values.useModel
         });
+        // A tarefa do ciclo nasce com o pedido; se falhar, o pedido segue sem ela.
+        await openCycleTask(client, projectId, values.goal, runId);
         navigate(executionPath(runId));
       } catch (cause) {
         setError(errorMessage(cause, 'Não foi possível iniciar o pedido.'));

@@ -146,7 +146,8 @@ var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files
 var harnessEvals = new HarnessEvalService(engine.Workspace, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
-var traces = new ExecutionTraceService(engine.Workspace, engine.Clock, integrations.AuditReader, new FileBootStore(engine.DataRoot), contextDeliveries, reviewStore, knowledgeStore);
+var traces = new ExecutionTraceService(engine.Workspace, engine.Clock, integrations.AuditReader, new FileBootStore(engine.DataRoot), contextDeliveries, reviewStore, knowledgeStore,
+    new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot));
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
 LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,
@@ -227,7 +228,11 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
     new Mariliz.Application.Pipeline.PipelineEvidenceReader(contextDeliveries, reviewStore,
         new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
             reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
-        taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot)),
+        taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations),
+    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
+// O ciclo da tarefa (EP-15): abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
+var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
+    new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
 // A medição do gabarito usa a mesma busca da IDE, sem gravar no histórico de buscas: por isso o ProjectIndexSearch daqui não leva o registro.
 var searchEvalService = new SearchEvalService(engine.Workspace, engine.Files,
@@ -282,6 +287,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     preflight: preflight,
     planning: planningService,
     pipeline: pipelineService,
+    pipelineCycle: pipelineCycle,
     iteration: iterationService,
     learning: lessonService,
     ide: ideConnection,

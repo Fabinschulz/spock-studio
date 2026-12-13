@@ -83,8 +83,10 @@ public static class ArtifactSources
     public const string DeliveryEvaluation = "delivery_evaluation";
     public const string TaskEnvironment = "task_environment";
     public const string Plan = "plan";
+    public const string TicketSnapshot = "ticket_snapshot";
+    public const string PullRequest = "pull_request";
 
-    public static readonly IReadOnlyList<string> Adapters = [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan];
+    public static readonly IReadOnlyList<string> Adapters = [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest];
 }
 
 public static class StepIds

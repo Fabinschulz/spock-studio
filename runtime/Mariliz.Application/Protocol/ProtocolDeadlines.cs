@@ -73,6 +73,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.PlanningAnalyze] = Planning,
             [ProtocolMethods.PlanningAdjust] = Planning,
             [ProtocolMethods.PipelineTaskRegister] = PipelineRegister,
+            [ProtocolMethods.PipelineTaskSync] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionAnalyze] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionApprove] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionRequestChanges] = PipelineRegister,

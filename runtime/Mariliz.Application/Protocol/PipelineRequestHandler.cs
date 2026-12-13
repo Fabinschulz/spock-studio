@@ -1,10 +1,11 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Pipeline;
+using Mariliz.Application.Planning;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class PipelineRequestHandler(PipelineService service) : IRequestHandler
+internal sealed class PipelineRequestHandler(PipelineService service, PipelineCycle? cycle = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Pipeline;
 
@@ -17,8 +18,26 @@ internal sealed class PipelineRequestHandler(PipelineService service) : IRequest
         ProtocolMethods.PipelineTaskRegister => Outcome(await service.RegisterAsync(Register(p), ct)),
         ProtocolMethods.PipelineTaskSkip => View(service.Skip(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.OptionalStr("actor"))),
         ProtocolMethods.PipelineTaskReopen => View(service.Reopen(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.OptionalStr("actor"))),
+        ProtocolMethods.PipelineTaskOpen => Opening(Cycle().Open(p.Str("projectId"), PlanInputParser.Key(p.Str("key"), "key"), p.OptionalStr("request"), p.OptionalStr("runId"))),
+        ProtocolMethods.PipelineTaskSync => await SyncAsync(p, ct),
+        ProtocolMethods.PipelineTaskHandoff => Handoff(Cycle().RecordHandoff(p.Str("projectId"), p.OptionalStr("taskId"), p.OptionalStr("key"), p.OptionalStr("agent"))),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    private PipelineCycle Cycle() => cycle ?? throw new InvalidOperationException("O ciclo da tarefa não está ligado neste motor.");
+
+    private async Task<JsonObject> SyncAsync(RequestParams p, CancellationToken ct)
+    {
+        var sources = p.StringList("sources");
+        var outcome = await Cycle().SyncAsync(p.Str("projectId"), p.OptionalStr("taskId"), p.OptionalStr("key"), sources.Count == 0 ? null : sources, p.OptionalStr("branch"), ct);
+        var node = View(outcome.View);
+        node["items"] = IntegrationJson.Node(outcome.Items);
+        return node;
+    }
+
+    private static JsonObject Opening(CycleOpening opening) => (JsonObject)IntegrationJson.Node(opening)!;
+
+    private static JsonObject Handoff(AttachOutcome outcome) => (JsonObject)IntegrationJson.Node(outcome)!;
 
     private static PipelineCreateRequest Create(RequestParams p) => new(
         p.Str("projectId"), p.Str("key"), p.StringList("keys"), p.OptionalStr("kind"), p.OptionalStr("risk"), p.OptionalStr("request"),

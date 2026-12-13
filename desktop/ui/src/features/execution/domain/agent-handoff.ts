@@ -213,6 +213,8 @@ export type HandoffInput = {
   harness?: ProjectHarness | null;
   /** O recorte da tarefa lido do motor (evidências, dependentes, testes); nulo quando não veio, e o pedido manda o agente buscá-lo. */
   taskContext?: TaskContext | null;
+  /** O id da tarefa do ciclo (tsk-...), quando o Spock já a abriu: o agente a consulta e registra o progresso dos passos dele. */
+  taskId?: string | null;
 };
 
 /**
@@ -228,7 +230,8 @@ export function buildAgentPrompt({
   impact,
   workspacePath = null,
   harness = null,
-  taskContext = null
+  taskContext = null,
+  taskId = null
 }: HandoffInput): string {
   const headline = task.key ? `${task.key} - ${task.title}` : task.title;
   const analysis = [
@@ -256,6 +259,13 @@ export function buildAgentPrompt({
     'Conduza todas as etapas abaixo até o fim. Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte.',
     'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado, o ticket que você não conseguiu ler por inteiro) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',
     'A tarefa só está concluída quando as etapas 7 e 8 passaram. Código implementado não basta.',
+    ...(taskId
+      ? [
+          '',
+          `TAREFA DO CICLO: ${taskId}.`,
+          `Consulte spock_task_status (task: ${taskId}) para ver os passos e registre com spock_task_register o hash do que cada passo seu produziu. Só progresso: aprovar, rejeitar ou pular passo é da pessoa.`
+        ]
+      : []),
     '',
     'COMO TRABALHAR:',
     task.key

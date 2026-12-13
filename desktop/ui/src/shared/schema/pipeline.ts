@@ -118,6 +118,37 @@ export const pipelineTaskSummarySchema = z.object({
 
 export const pipelineListResultSchema = z.object({ tasks: z.array(pipelineTaskSummarySchema) });
 
+/** `pipeline.task.sync` (EP-15): o que cada adaptador leu agora. `pending` quer dizer que ainda não há o que o Spock observar; o passo fica como está. */
+export const pipelineSyncItemSchema = z.object({
+  source: z.string(),
+  stepId: z.string(),
+  result: z.enum(['registered', 'unchanged', 'pending', 'failed']),
+  advanced: z.boolean(),
+  code: z.string().nullable(),
+  detail: z.string().nullable()
+});
+
+export const pipelineSyncResultSchema = pipelineTaskResultSchema.extend({ items: z.array(pipelineSyncItemSchema) });
+
+/** `pipeline.task.open`: nunca vira erro. Sem `taskId`, o `warning` diz por que a tarefa do ciclo não foi aberta e o pedido segue sem ela. */
+export const pipelineOpeningSchema = z.object({
+  taskId: z.string().nullable(),
+  key: z.string().nullable(),
+  created: z.boolean(),
+  status: taskStatusSchema.nullable(),
+  warning: z.string().nullable()
+});
+
+export const pipelineHandoffResultSchema = z.object({
+  registered: z.boolean(),
+  changed: z.boolean(),
+  artifactId: z.string().nullable(),
+  reason: z.string().nullable(),
+  pullRequest: z.number().nullable()
+});
+
+export type PipelineSyncItem = z.infer<typeof pipelineSyncItemSchema>;
+export type PipelineSyncResult = z.infer<typeof pipelineSyncResultSchema>;
 export type PipelineTaskSummary = z.infer<typeof pipelineTaskSummarySchema>;
 export type PipelineTask = z.infer<typeof pipelineTaskSchema>;
 export type PipelineStep = z.infer<typeof pipelineStepSchema>;

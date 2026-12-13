@@ -1,0 +1,116 @@
+using System.Text.Json.Nodes;
+using Mariliz.Application.Audit;
+using Mariliz.Application.Boot;
+using Mariliz.Application.Pipeline;
+using Mariliz.Application.Tests.Support;
+using Mariliz.Application.Trace;
+using Mariliz.Infrastructure.Pipeline;
+
+namespace Mariliz.Application.Tests;
+
+// EP-15: o taskId vira traceId opcional no Execution Trace. O agrupamento continua por conexão; o id da tarefa só acompanha, e o handoff gravado na tarefa
+// fecha a pendência handoff_not_recorded (e só ela). Auditoria, pasta de tarefas e git reais; nenhum agente de verdade.
+public sealed class ExecutionTraceCycleTests : IDisposable
+{
+    private static readonly DateTimeOffset Base = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+    private const string Cx = "cx-0123456789ab";
+    private const string OtherCx = "cx-ba9876543210";
+
+    private readonly IntegrationHarness _h = new();
+    private readonly FilePipelineStore _store;
+    private readonly PipelineService _pipeline;
+    private readonly string _taskId;
+
+    public ExecutionTraceCycleTests()
+    {
+        _store = new FilePipelineStore(_h.DataDir);
+        _pipeline = new PipelineService(_h.Workspace, _store, _h.Clock);
+        _taskId = _pipeline.Create(new PipelineCreateRequest(_h.ProjectId, "ABC-1", [], TaskKinds.Feature, TaskRisks.High, null, null, null, PipelineActors.Person)).View.Task.TaskId;
+    }
+
+    public void Dispose() => _h.Dispose();
+
+    private void Line(double minutes, string connection, JsonObject detail)
+    {
+        _h.Clock.UtcNow = Base.AddMinutes(minutes);
+        detail["projectId"] = _h.ProjectId;
+        detail["connectionId"] = connection;
+        detail["origin"] = "mcp";
+        detail["client"] = "claude-code";
+        _h.Audit.Record(AuditActions.IdeContextRead, detail);
+    }
+
+    private void Tool(double minutes, string connection, string? traceId = null)
+    {
+        var detail = new JsonObject { ["tool"] = "spock_impact", ["items"] = 1, ["paths"] = new JsonArray(), ["files"] = 0 };
+        if (traceId is not null) detail[PipelineTrail.TraceIdKey] = traceId;
+        Line(minutes, connection, detail);
+    }
+
+    private ExecutionTraces Read(double nowMinutes)
+    {
+        _h.Clock.UtcNow = Base.AddMinutes(nowMinutes);
+        return new ExecutionTraceService(_h.Workspace, _h.Clock, _h.Audit, pipeline: _store).Read(_h.ProjectId, null, null);
+    }
+
+    [Fact]
+    public void Sem_a_tarefa_o_trace_continua_por_conexao_e_as_duas_pendencias_continuam()
+    {
+        Tool(0, Cx);
+
+        var traces = Read(5);
+
+        var trace = Assert.Single(traces.Traces);
+        Assert.Null(trace.TraceId);
+        Assert.Null(trace.HandoffRecorded);
+        Assert.Contains(TraceNotCovered.TraceIdNotRecorded, traces.NotCovered);
+        Assert.Contains(TraceNotCovered.HandoffNotRecorded, traces.NotCovered);
+    }
+
+    [Fact]
+    public void A_sessao_que_tocou_a_tarefa_devolve_o_traceId_e_o_agrupamento_por_conexao_nao_muda()
+    {
+        Tool(0, Cx, _taskId);
+        Tool(1, OtherCx);
+
+        var traces = Read(5);
+
+        Assert.Equal(2, traces.Traces.Count);
+        Assert.Equal(_taskId, Assert.Single(traces.Traces, trace => trace.ConnectionId == Cx).TraceId);
+        Assert.Null(Assert.Single(traces.Traces, trace => trace.ConnectionId == OtherCx).TraceId);
+        // Nem toda sessão tocou a tarefa: a pendência continua.
+        Assert.Contains(TraceNotCovered.TraceIdNotRecorded, traces.NotCovered);
+    }
+
+    [Fact]
+    public void Registrar_o_handoff_na_tarefa_fecha_handoff_not_recorded_so_quando_todas_as_sessoes_o_tem()
+    {
+        var cycle = new PipelineCycle(_pipeline, _store, new PipelineAttachments(_store, _h.Clock), new PipelineTrail(_h.Audit), _h.Clock);
+        Tool(0, Cx, _taskId);
+        Assert.Equal(false, Assert.Single(Read(5).Traces).HandoffRecorded);
+        Assert.Contains(TraceNotCovered.HandoffNotRecorded, Read(5).NotCovered);
+
+        cycle.RecordHandoff(_h.ProjectId, _taskId, null, "claude");
+        var closed = Read(6);
+
+        Assert.True(Assert.Single(closed.Traces).HandoffRecorded);
+        Assert.DoesNotContain(TraceNotCovered.HandoffNotRecorded, closed.NotCovered);
+        // O traceId só some da lista quando todas as sessões o têm: aqui há uma só, e ela o tem.
+        Assert.DoesNotContain(TraceNotCovered.TraceIdNotRecorded, closed.NotCovered);
+        // Uma segunda sessão sem tarefa reabre a pendência: a projeção não afirma o que não viu.
+        Tool(7, OtherCx);
+        Assert.Contains(TraceNotCovered.HandoffNotRecorded, Read(8).NotCovered);
+    }
+
+    [Fact]
+    public void TraceId_forjado_na_auditoria_nao_vira_trace_nem_le_tarefa_alheia()
+    {
+        Tool(0, Cx, "tsk-ZZZZ; DROP TABLE");
+        Tool(1, Cx, "../../etc/passwd");
+
+        var trace = Assert.Single(Read(5).Traces);
+
+        Assert.Null(trace.TraceId);
+        Assert.Null(trace.HandoffRecorded);
+    }
+}

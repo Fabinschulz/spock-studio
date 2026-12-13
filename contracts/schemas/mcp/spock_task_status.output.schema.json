@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_task_status.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "taskId",
+    "key",
+    "kind",
+    "risk",
+    "status",
+    "currentStep",
+    "branch",
+    "pullRequest",
+    "steps",
+    "next",
+    "limitations"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "taskId": {
+      "type": "string",
+      "description": "O id da tarefa do ciclo (tsk-); é também o traceId."
+    },
+    "key": {
+      "type": "string",
+      "description": "A chave do item."
+    },
+    "kind": {
+      "type": "string",
+      "description": "O tipo da tarefa (feature, bugfix, ...)."
+    },
+    "risk": {
+      "type": "string",
+      "description": "O risco da tarefa (low, medium, high)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "blocked",
+        "done"
+      ],
+      "description": "open: há passo obrigatório a fazer; blocked: algum passo está bloqueado ou falhou; done: todos os obrigatórios terminaram."
+    },
+    "currentStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O primeiro passo obrigatório que ainda não terminou; nulo quando a tarefa terminou."
+    },
+    "branch": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A branch ligada à tarefa, quando há."
+    },
+    "pullRequest": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "O número do pull request ligado à tarefa, quando há."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um dos 16 passos.",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "applicability",
+          "state",
+          "output",
+          "criterion",
+          "feed",
+          "agentMayRegister",
+          "canComplete",
+          "missing",
+          "artifactBasis",
+          "artifactRegisteredBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "O id do passo."
+          },
+          "name": {
+            "type": "string",
+            "description": "O nome do passo."
+          },
+          "owner": {
+            "type": "string",
+            "enum": [
+              "engine",
+              "agent",
+              "person"
+            ],
+            "description": "Quem é o dono do passo."
+          },
+          "applicability": {
+            "type": "string",
+            "enum": [
+              "required",
+              "optional",
+              "dismissed"
+            ],
+            "description": "required, optional ou dismissed (dispensado para esta tarefa)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "blocked",
+              "failed",
+              "skipped"
+            ],
+            "description": "O estado do passo."
+          },
+          "output": {
+            "type": "string",
+            "description": "O tipo de artefato que o passo entrega."
+          },
+          "criterion": {
+            "type": "string",
+            "description": "O critério de aprovação do passo."
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "spock_observes",
+              "agent_declares",
+              "person_decides",
+              "no_producer"
+            ],
+            "description": "Quem alimenta o passo."
+          },
+          "agentMayRegister": {
+            "type": "boolean",
+            "description": "Você pode registrar o artefato deste passo com spock_task_register."
+          },
+          "canComplete": {
+            "type": "boolean",
+            "description": "A guarda deixaria o passo terminar agora."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "O que falta.",
+              "required": [
+                "kind",
+                "ref",
+                "detail"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "order",
+                    "input",
+                    "output",
+                    "criterion",
+                    "owner",
+                    "state"
+                  ],
+                  "description": "A categoria do que falta."
+                },
+                "ref": {
+                  "type": "string",
+                  "description": "O passo ou o tipo de artefato a que se refere."
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "O que fazer."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "O que impede o passo de terminar."
+          },
+          "artifactBasis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "observed (o Spock leu num registro) ou declared (alguém afirmou), do artefato vigente do passo."
+          },
+          "artifactRegisteredBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem registrou o artefato vigente: engine, agent ou person."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Os passos, na ordem do ciclo."
+    },
+    "next": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Os passos que você pode registrar agora."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que o estado não prova."
+    }
+  },
+  "additionalProperties": false
+}

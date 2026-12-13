@@ -16,7 +16,10 @@ public static class AuxiliaryArtifactKinds
     /// <summary>O relatório de uma execução do QA, ligado à tarefa por hash e pelo id da avaliação.</summary>
     public const string QaReport = "qa_report";
 
-    public static readonly IReadOnlyList<string> All = [QaHandoff, QaReport];
+    /// <summary>A tarefa foi levada ao agente (EP-15): hash da tarefa, da branch, da worktree e do pacote de contexto; nunca o texto do pedido.</summary>
+    public const string AgentHandoff = "agent_handoff";
+
+    public static readonly IReadOnlyList<string> All = [QaHandoff, QaReport, AgentHandoff];
 }
 
 /// <param name="Registered">Falso quando o passo está dispensado para esta tarefa: nada foi gravado e <paramref name="Reason"/> diz por quê.</param>

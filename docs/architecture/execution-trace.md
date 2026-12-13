@@ -8,9 +8,11 @@ em [spock-target-architecture.md](../integration-audit/spock-target-architecture
 
 ## A unidade é a sessão da IDE
 
-O `traceId` que o modelo repassaria **nunca foi implementado**: o INT-01 só carimba `connectionId` (um processo `spock mcp` por sessão),
-`origin` e `client` nas linhas que o servidor MCP grava. Enquanto o `traceId` não existe, um trace é "o que uma conexão fez neste projeto".
-Uma conexão que tocou dois projetos dá um trace em cada. Linhas sem `connectionId` (as do aplicativo e as anteriores ao INT-01) não formam
+A unidade do trace continua sendo a conexão: o INT-01 carimba `connectionId` (um processo `spock mcp` por sessão), `origin` e `client` nas
+linhas que o servidor MCP grava. Desde o EP-15 há também um `traceId` **opcional**: o `taskId` da tarefa do ciclo, carimbado nas linhas de
+progresso (`pipeline.progress`) e nas leituras das ferramentas `spock_task_status`/`spock_task_register`. Quando a sessão tocou a tarefa,
+o trace devolve `traceId` e `handoffRecorded` (a tarefa tem o artefato `agent_handoff`); sem isso, um trace é "o que uma conexão fez neste
+projeto", como antes. Uma conexão que tocou dois projetos dá um trace em cada. Linhas sem `connectionId` (as do aplicativo e as anteriores ao INT-01) não formam
 trace; só entram como passo quando ligadas por um id de revisão da sessão ou pela janela de horário, descritas abaixo.
 
 ## De onde vem cada passo
@@ -61,7 +63,7 @@ a unidade é a entrega de contexto, não a tarefa, e a retenção das entregas (
 ## O que a projeção não vê (`notCovered`, em toda resposta)
 
 - `trace_id_not_recorded`: ver acima.
-- `handoff_not_recorded`: a entrega da tarefa ao agente ("implementando") e a retomada são, hoje, só um sinalizador no navegador
+- `handoff_not_recorded` (some só quando todo trace devolvido tem `handoffRecorded`; o handoff só é gravado quando feito pelo Spock): a entrega da tarefa ao agente ("implementando") e a retomada são, hoje, só um sinalizador no navegador
   (`run-handoff-memory.ts`); o motor não os conhece e a projeção não afirma nada sobre eles.
 - `code_authorship_not_recorded`: o Spock sabe qual revisão olhou a árvore e qual cliente (autodeclarado, sem conferência) chamou a
   ferramenta, mas não quem escreveu o código.
