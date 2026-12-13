@@ -170,6 +170,20 @@ public sealed class PipelineCycleTests : IDisposable
     }
 
     [Fact]
+    public async Task Tarefa_sem_plano_aprovado_diz_que_falta_o_plano_e_nao_pede_um_id_ao_usuario()
+    {
+        var opening = _cycle.Open(_projectId, "ABC-1", null, null);
+
+        var sync = await _cycle.SyncAsync(_projectId, opening.TaskId, null, [ArtifactSources.Plan], null, CancellationToken.None);
+
+        var item = Assert.Single(sync.Items);
+        Assert.Equal("pending", item.Result);
+        Assert.Equal(PipelineErrors.SourceNotFound, item.Code);
+        Assert.DoesNotContain("sourceId", item.Detail ?? string.Empty);
+        Assert.Contains("plano", item.Detail ?? string.Empty);
+    }
+
+    [Fact]
     public async Task A_entrega_de_contexto_vira_artefato_observado_com_o_hash_e_o_passo_anterior_avanca_so_com_o_seu_artefato()
     {
         var opening = _cycle.Open(_projectId, "ABC-1", null, null);
