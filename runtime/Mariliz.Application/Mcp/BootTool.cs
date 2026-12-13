@@ -36,7 +36,7 @@ public sealed class BootTool(Func<WorkspaceAuthorizer> workspaces, Func<Workspac
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." },
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." },
                 ["request"] = new JsonObject
                 {
                     ["type"] = "string", ["maxLength"] = BootService.MaxText,

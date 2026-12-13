@@ -10,7 +10,7 @@ namespace Mariliz.Application.Mcp;
 // reiniciar a IDE, só a lista de ferramentas espera o próximo início.
 public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> workspaces, string workingDirectory, IReadOnlySet<string> scope)
 {
-    public const string ConnectionsTool = "cloud_connections";
+    public const string ConnectionsTool = "spock_cloud_connections";
     public const int DefaultLimit = 25;
     public const int MaxLimit = 100;
     private const int MaxArgument = 200;
@@ -82,7 +82,7 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
             ["properties"] = new JsonObject { ["project"] = ProjectArgument() },
             ["additionalProperties"] = false
         },
-        OpenWorld: false, OutputSchema: ConnectionsSchema());
+        OpenWorld: false, OutputSchema: ConnectionsSchema(), Aliases: ["cloud_connections"]);
 
     private McpTool Tool(CloudCapability capability)
     {
@@ -207,6 +207,6 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
 
     private static JsonObject ProjectArgument() => new()
     {
-        ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
+        ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
     };
 }

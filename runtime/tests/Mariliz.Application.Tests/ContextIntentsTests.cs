@@ -264,7 +264,7 @@ public sealed partial class ContextIntentsTests : IDisposable
         BlockedReview(integration);
         var catalog = McpCatalog.Fixed.Select(tool => tool.Name).ToHashSet();
 
-        var cited = Intents.SelectMany(intent => new[] { Compose(intent).Text }).SelectMany(text => Regex.Matches(text, @"\b(spock_[a-z_]+|iac_[a-z_]+|search_project)\b").Select(match => match.Value))
+        var cited = Intents.SelectMany(intent => new[] { Compose(intent).Text }).SelectMany(text => Regex.Matches(text, @"\b(spock_[a-z_]+)\b").Select(match => match.Value))
             .Distinct().ToList();
 
         Assert.NotEmpty(cited);

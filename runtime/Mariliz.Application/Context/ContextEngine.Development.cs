@@ -33,10 +33,10 @@ public sealed partial class ContextEngine
         items.AddRange(Warnings(s.StableId, s.Profile, s.Now, s.Naming));
 
         limitations.Add(s.Focus is null
-            ? "Trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em spock_architecture_reference, " +
+            ? "Trechos de código e de documentação não entram aqui: busque com spock_search_project. O texto de um padrão está em spock_architecture_reference, " +
               "a tarefa em andamento em spock_work_item_context (pelo id do item), e este pacote não é filtrado por arquivo ou módulo: " +
               "com 'focus' (arquivo, pasta ou item) ele traz a evidência do índice e o contexto do item."
-            : "Além da evidência do foco, trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em " +
+            : "Além da evidência do foco, trechos de código e de documentação não entram aqui: busque com spock_search_project. O texto de um padrão está em " +
               "spock_architecture_reference e a tarefa pelo id em spock_work_item_context. Versões, comandos, Harness e decisões valem para o projeto inteiro, não só para o foco.");
         return new IntentComposition(DevelopmentSections, items, limitations);
     }

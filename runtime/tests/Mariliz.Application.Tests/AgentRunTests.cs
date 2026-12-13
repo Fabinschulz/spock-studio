@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.AiTools;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
@@ -190,6 +191,30 @@ public sealed class AgentRunTests : IDisposable
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(["primeira", "segunda"], lines);
+    }
+
+    [Fact]
+    public void O_runtime_declara_so_cli_de_leitura()
+    {
+        IAgentRuntime runtime = Service(new FakeCli([], Exit(0)));
+        Assert.Equal(new AgentRuntimeHonesty(true, false, false, "cli"), runtime.Honesty);
+
+        var session = new EngineSession("test", agents: (AgentRunService)runtime);
+        var described = session.Handle(new JsonObject
+        {
+            ["v"] = 1, ["kind"] = "request", ["id"] = "d", ["method"] = ProtocolMethods.AgentRuntimeDescribe, ["params"] = new JsonObject()
+        }.ToJsonString()).Response["result"]!;
+        var hello = session.Handle(new JsonObject
+        {
+            ["v"] = 1, ["kind"] = "request", ["id"] = "h", ["method"] = "engine.hello",
+            ["params"] = new JsonObject { ["protocol"] = new JsonArray(1), ["hostVersion"] = "x" }
+        }.ToJsonString()).Response;
+
+        Assert.True(described["readOnlyCli"]!.GetValue<bool>());
+        Assert.False(described["write"]!.GetValue<bool>());
+        Assert.False(described["appServer"]!.GetValue<bool>());
+        Assert.Equal("cli", described["surface"]!.GetValue<string>());
+        Assert.Contains(ProtocolMethods.AgentRuntimeDescribe, hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
     }
 
     [Fact]

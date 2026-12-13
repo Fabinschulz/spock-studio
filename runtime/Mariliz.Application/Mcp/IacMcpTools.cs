@@ -17,14 +17,14 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     Func<WorkspaceAuthorizer, IacOperationService> operations, string workingDirectory, IReadOnlySet<string> scope,
     Func<WorkspaceAuthorizer, IacStateService>? state = null, IProjectFilesFactory? files = null)
 {
-    public const string StatusTool = "iac_status";
-    public const string ValidateTool = "iac_validate";
-    public const string PlanSummaryTool = "iac_plan_summary";
-    public const string HistoryTool = "iac_history";
-    public const string StateTool = "iac_state";
-    public const string BlueprintTool = "iac_blueprint_check";
-    public const string DriftTool = "iac_drift_summary";
-    public const string PrepareTool = "iac_architecture_prepare";
+    public const string StatusTool = "spock_iac_status";
+    public const string ValidateTool = "spock_iac_validate";
+    public const string PlanSummaryTool = "spock_iac_plan_summary";
+    public const string HistoryTool = "spock_iac_history";
+    public const string StateTool = "spock_iac_state";
+    public const string BlueprintTool = "spock_iac_blueprint_check";
+    public const string DriftTool = "spock_iac_drift_summary";
+    public const string PrepareTool = "spock_iac_architecture_prepare";
     private const int MaxArgument = 200;
     private const int MaxChanges = 60;
     private const int MaxHistory = 20;
@@ -72,7 +72,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: IacMcpSchemas.Prepare());
+        OutputSchema: IacMcpSchemas.Prepare(), Aliases: ["iac_architecture_prepare"]);
 
     private Task<McpReply> PrepareAsync(McpCall call)
     {
@@ -109,7 +109,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         DriftTool, "Último drift da infraestrutura",
         "A última verificação de drift que a pessoa rodou no Spock: os recursos alterados ou apagados na nuvem por fora do " +
         "OpenTofu/Terraform, com os nomes dos atributos que mudaram. Só leitura; não mostra valores nem roda a verificação.",
-        ProjectOnly(), OutputSchema: IacMcpSchemas.Drift());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.Drift(), Aliases: ["iac_drift_summary"]);
 
     private Task<McpReply> DriftAsync(McpCall call)
     {
@@ -183,7 +183,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             ["required"] = new JsonArray("blueprint"),
             ["additionalProperties"] = false
         },
-        OutputSchema: IacMcpSchemas.Blueprint());
+        OutputSchema: IacMcpSchemas.Blueprint(), Aliases: ["iac_blueprint_check"]);
 
     private static Task<McpReply> BlueprintAsync(McpCall call)
     {
@@ -228,7 +228,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         "Onde vive o state de cada raiz (backend remoto, local no projeto ou caminho absoluto), se tem trava e criptografia, " +
         "os riscos (state no git, sem trava, dividido com outro projeto) e o backend recomendado. Lê a configuração como texto; " +
         "não abre o state nem mostra valores.",
-        ProjectOnly(), OutputSchema: IacMcpSchemas.State());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.State(), Aliases: ["iac_state"]);
 
     private async Task<McpReply> StateAsync(McpCall call)
     {
@@ -274,7 +274,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         HistoryTool, "Histórico de infraestrutura do projeto",
         "As operações de infraestrutura do projeto, da mais recente para a mais antiga: validações, planos, aplicações e verificações de drift, com " +
         "quem pediu, o resultado e, nas aplicações, se a verificação depois do apply confirmou a mudança. Só leitura.",
-        ProjectOnly(), OutputSchema: IacMcpSchemas.History());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.History(), Aliases: ["iac_history"]);
 
     private Task<McpReply> HistoryAsync(McpCall call)
     {
@@ -324,14 +324,14 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private static JsonObject ProjectArgument() => new()
     {
         ["type"] = "string",
-        ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
+        ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
     };
 
     internal static readonly McpToolInfo Validate = new(
         ValidateTool, "Validar a infraestrutura como código",
         "Roda fmt -check e validate (OpenTofu ou Terraform, o do projeto) em cada pasta com .tf, sobre uma cópia da " +
         "configuração: não lê backend nem state, não toca a nuvem e não muda o projeto. Devolve erros por pasta e arquivo.",
-        ProjectOnly(), OpenWorld: true, ReadOnly: false, OutputSchema: IacMcpSchemas.Validate());
+        ProjectOnly(), OpenWorld: true, ReadOnly: false, OutputSchema: IacMcpSchemas.Validate(), Aliases: ["iac_validate"]);
 
     internal static readonly McpToolInfo PlanSummary = new(
         PlanSummaryTool, "Resumo do último plano de infraestrutura",
@@ -347,7 +347,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: IacMcpSchemas.PlanSummary());
+        OutputSchema: IacMcpSchemas.PlanSummary(), Aliases: ["iac_plan_summary"]);
 
     private async Task<McpReply> ValidateAsync(McpCall call)
     {
@@ -456,12 +456,12 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
                 ["project"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
+                    ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
                 }
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: IacMcpSchemas.Status());
+        OutputSchema: IacMcpSchemas.Status(), Aliases: ["iac_status"]);
 
     private async Task<McpReply> StatusAsync(McpCall call)
     {

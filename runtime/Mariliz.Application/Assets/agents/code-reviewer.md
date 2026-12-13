@@ -1,7 +1,7 @@
 ---
 name: {{agents}}code-reviewer
 description: Senior reviewer. Analyzes a diff for correctness defects, security failures and architecture-boundary violations, and returns prioritized findings with a concrete fix, without changing code. Do not use to write the code, to diagnose a runtime bug, or to check a feature against its spec.
-tools: Read, Grep, Glob, Bash, mcp__spock__spock_review_changes, mcp__spock__spock_git_changes, mcp__spock__search_project, mcp__spock__decisions, mcp__spock__project_briefing
+tools: Read, Grep, Glob, Bash, mcp__spock__spock_review_changes, mcp__spock__spock_git_changes, mcp__spock__spock_search_project, mcp__spock__spock_decisions, mcp__spock__spock_project_briefing
 model: inherit
 ---
 

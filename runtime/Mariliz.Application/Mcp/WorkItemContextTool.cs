@@ -148,7 +148,7 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
             ["properties"] = new JsonObject
             {
                 ["key"] = new JsonObject { ["type"] = "string", ["maxLength"] = MaxKey, ["description"] = "O id do item, como o provedor o chama." },
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." }
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["required"] = new JsonArray("key"),
             ["additionalProperties"] = false

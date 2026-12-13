@@ -30,7 +30,7 @@ public static class ImpactTool
                     ["type"] = "string", ["maxLength"] = ProjectImpact.MaxTarget,
                     ["description"] = "Um arquivo do projeto (src/Loja/Frete.cs) ou um nome de código (Frete, Loja.Frete.Tabela)."
                 },
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." },
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." },
                 ["limit"] = new JsonObject
                 {
                     ["type"] = "integer", ["minimum"] = 1, ["maximum"] = ProjectImpact.MaxLimit,

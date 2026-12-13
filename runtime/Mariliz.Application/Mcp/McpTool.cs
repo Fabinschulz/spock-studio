@@ -7,7 +7,7 @@ namespace Mariliz.Application.Mcp;
 /// <param name="ReadOnly">Falso só na ferramenta que deixa registro no Spock (iac_validate grava uma operação no histórico).</param>
 /// <param name="ServerAudits">O servidor registra a chamada; as demais ferramentas registram a si mesmas, com o que entregaram.</param>
 public sealed record McpToolInfo(string Name, string Title, string Description, JsonObject InputSchema, bool OpenWorld = false,
-    JsonObject? OutputSchema = null, bool ReadOnly = true, bool ServerAudits = false);
+    JsonObject? OutputSchema = null, bool ReadOnly = true, bool ServerAudits = false, IReadOnlyList<string>? Aliases = null);
 
 /// <param name="Client">O nome que a IDE deu de si no initialize; é o que ela diz, não uma identidade conferida.</param>
 public sealed record McpCall(JsonObject Arguments, string? Client, CancellationToken Ct)

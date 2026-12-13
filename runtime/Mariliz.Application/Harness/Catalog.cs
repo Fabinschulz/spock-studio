@@ -128,8 +128,8 @@ public static class Catalog
 
     public static IReadOnlyList<string> SpockToolsOf(string agentComponentId) => agentComponentId switch
     {
-        AgentCodeReviewer => ["spock_review_changes", "spock_git_changes", "search_project", "decisions", "project_briefing"],
-        AgentVerifier => ["spock_delivery_check", "spock_review_changes", "spock_version_check", "spock_git_changes", "search_project", "decisions"],
+        AgentCodeReviewer => ["spock_review_changes", "spock_git_changes", "spock_search_project", "spock_decisions", "spock_project_briefing"],
+        AgentVerifier => ["spock_delivery_check", "spock_review_changes", "spock_version_check", "spock_git_changes", "spock_search_project", "spock_decisions"],
         _ => []
     };
 

@@ -26,7 +26,7 @@ public sealed partial class ContextEngine
             limitations.AddRange(focus.Limitations);
         }
         else
-            limitations.Add("Informe 'focus' (arquivo, pasta ou item) para trazer a evidência do índice: sem foco, este pacote não busca trechos. A busca livre é search_project.");
+            limitations.Add("Informe 'focus' (arquivo, pasta ou item) para trazer a evidência do índice: sem foco, este pacote não busca trechos. A busca livre é spock_search_project.");
 
         KnowledgeItems(s, items, limitations);
 

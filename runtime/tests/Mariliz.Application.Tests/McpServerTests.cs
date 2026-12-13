@@ -102,9 +102,21 @@ public sealed class McpServerTests : IDisposable
     {
         var tools = Send(Server(), "tools/list")["result"]!["tools"]!.AsArray();
 
-        Assert.Equal(["list_projects", "project_briefing", "decisions", "search_project", "spock_impact", "spock_prompt_brief", "spock_architecture_reference", "spock_version_check"],
+        Assert.Equal([
+            "spock_list_projects", "list_projects", "spock_project_briefing", "project_briefing", "spock_decisions", "decisions",
+            "spock_search_project", "search_project", "spock_impact", "spock_prompt_brief", "spock_architecture_reference", "spock_version_check"],
             tools.Select(tool => tool!["name"]!.GetValue<string>()));
         Assert.All(tools, tool => Assert.True(tool!["annotations"]!["readOnlyHint"]!.GetValue<bool>()));
+    }
+
+    [Fact]
+    public void O_alias_sem_prefixo_chama_a_mesma_ferramenta()
+    {
+        Authorize();
+        var server = Server();
+
+        Assert.Equal(Call(server, "spock_list_projects").Text, Call(server, "list_projects").Text);
+        Assert.Equal(Call(server, "spock_project_briefing").Text, Call(server, "project_briefing").Text);
     }
 
     [Fact]

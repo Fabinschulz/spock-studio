@@ -88,7 +88,7 @@ public sealed partial class ContextEngine
                 "iac", "iac.layout", ContextClassifications.Discovered, s.Now, ContextFreshness.Fresh));
         }
         items.Add(Item("iac",
-            "Planejar, verificar drift e aplicar são ações da pessoa na tela Infraestrutura do Spock, com a aprovação dela; a IDE lê o resultado e valida a configuração (iac_validate), e não aplica.",
+            "Planejar, verificar drift e aplicar são ações da pessoa na tela Infraestrutura do Spock, com a aprovação dela; a IDE lê o resultado e valida a configuração (spock_iac_validate), e não aplica.",
             "spock", "iac.policy", ContextClassifications.Declared, s.Now, ContextFreshness.Fresh));
 
         // O histórico vem do mais recente para o mais antigo: a primeira de cada tipo é a última que a pessoa fez.
@@ -103,7 +103,7 @@ public sealed partial class ContextEngine
         if (history.Count == 0)
             limitations.Add("Nenhuma operação de infraestrutura registrada: nada foi validado, planejado nem verificado pelo Spock.");
 
-        limitations.Add("State, backend e travas: iac_state; o plano inteiro: iac_plan_summary; o drift: iac_drift_summary. A leitura do state pode rodar git, por isso não entra aqui.");
+        limitations.Add("State, backend e travas: spock_iac_state; o plano inteiro: spock_iac_plan_summary; o drift: spock_iac_drift_summary. A leitura do state pode rodar git, por isso não entra aqui.");
     }
 
     private static ContextItem Operation(IacOperation operation, string text, string freshness) =>

@@ -392,7 +392,7 @@ internal sealed class HarnessComposition(
                           "package was detected. Read them with `spock_architecture_reference` when the project starts calling an external system.");
         }
         if (profile == PatternRuleProfiles.React && report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"))
-            notes.Add("This project uses `@mariliz/ui-kit`: before building UI, search `@mariliz/ui-kit` with the `search_project` MCP tool; " +
+            notes.Add("This project uses `@mariliz/ui-kit`: before building UI, search `@mariliz/ui-kit` with the `spock_search_project` MCP tool; " +
                       "the Organization catalog has a section on adopting it and on what the kit does not cover.");
 
         var origin = detected.Count > 0 ? DecisionOrigins.Baseline : DecisionOrigins.Architecture;
@@ -777,8 +777,8 @@ internal sealed class HarnessComposition(
         "- Esta regra (`.mdc`) vale na janela de agentes. O terminal não a carrega: use o bloco do Spock no `AGENTS.md` e o MCP `spock`.",
         "- O hook de sessão pode chegar depois do primeiro prompt: não espere por ele. Se o contexto não estiver claro, chame `spock_context_bootstrap` do servidor MCP `spock`.",
         "- O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.",
-        "- Para o estado do Harness, buscas no conhecimento e impacto entre módulos: `spock_boot`, `search_project`, `spock_impact` e `project_briefing`.",
-        "- A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
+        "- Para o estado do Harness, buscas no conhecimento e impacto entre módulos: `spock_boot`, `spock_search_project`, `spock_impact` e `spock_project_briefing`.",
+        "- A busca casa palavras e não traduz: se `spock_project_briefing` ou `spock_search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
         "",
         "Ferramentas do servidor MCP `spock`, para chamar sem esperar que mandem:",
         McpToolGuide.CoreBullets(),
@@ -801,7 +801,7 @@ internal sealed class HarnessComposition(
         "Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.",
         "",
         "- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame `spock_context_bootstrap` (abaixo), do servidor MCP `spock`.",
-        "- A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
+        "- A busca casa palavras e não traduz: se `spock_project_briefing` ou `spock_search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
         "",
         "Ferramentas do servidor MCP `spock`, para chamar sem esperar que mandem:",
         McpToolGuide.CoreBullets(),

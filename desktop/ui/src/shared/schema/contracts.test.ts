@@ -946,9 +946,9 @@ describe('contrato do catálogo do Harness (fixture do motor)', () => {
       'Bash',
       'mcp__spock__spock_review_changes',
       'mcp__spock__spock_git_changes',
-      'mcp__spock__search_project',
-      'mcp__spock__decisions',
-      'mcp__spock__project_briefing'
+      'mcp__spock__spock_search_project',
+      'mcp__spock__spock_decisions',
+      'mcp__spock__spock_project_briefing'
     ]);
   });
 
@@ -1455,10 +1455,10 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
     expect(parsed.command).toMatch(/mariliz-runtime\.exe$/);
     expect(parsed.tools.map((tool) => tool.name)).toEqual([
       'spock_context_bootstrap',
-      'list_projects',
-      'project_briefing',
-      'decisions',
-      'search_project',
+      'spock_list_projects',
+      'spock_project_briefing',
+      'spock_decisions',
+      'spock_search_project',
       'spock_impact',
       'spock_prompt_brief',
       'spock_architecture_reference',
@@ -1480,15 +1480,15 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_work_item_context',
       'spock_review_changes',
       'spock_delivery_check',
-      'cloud_connections',
-      'iac_status',
-      'iac_validate',
-      'iac_plan_summary',
-      'iac_history',
-      'iac_drift_summary',
-      'iac_state',
-      'iac_blueprint_check',
-      'iac_architecture_prepare',
+      'spock_cloud_connections',
+      'spock_iac_status',
+      'spock_iac_validate',
+      'spock_iac_plan_summary',
+      'spock_iac_history',
+      'spock_iac_drift_summary',
+      'spock_iac_state',
+      'spock_iac_blueprint_check',
+      'spock_iac_architecture_prepare',
       'spock_git_changes',
       'spock_pull_request_status',
       'spock_task_status',

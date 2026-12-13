@@ -29,7 +29,7 @@ public sealed record McpOptions(IReadOnlySet<string> Scope, string? ProjectDirec
                 case ProjectArgument:
                     if (!Ids.IsProjectId(value) && !StableProjectId.IsValid(value))
                         throw new McpOptionsException(
-                            $"{ProjectArgument} precisa de um id do Spock: o da cópia (p- e 12 caracteres, como em list_projects) ou o do projeto ({StableProjectId.Prefix}, como em project.id do mariliz.yaml).");
+                            $"{ProjectArgument} precisa de um id do Spock: o da cópia (p- e 12 caracteres, como em spock_list_projects) ou o do projeto ({StableProjectId.Prefix}, como em project.id do mariliz.yaml).");
                     scope.Add(value!);
                     break;
                 case ProjectDirectoryArgument:

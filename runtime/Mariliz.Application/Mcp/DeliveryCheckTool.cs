@@ -43,7 +43,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
                     ["type"] = "string", ["maxLength"] = DeliveryCheckSchema.MaxKey,
                     ["description"] = "O id do item (APP-123, 45 ou #45): a revisão mais recente que partiu dele; se nenhuma partiu, vale a mais recente sem item de origem, e a resposta diz isso. Sem 'review' nem 'item', vale a mais recente do projeto."
                 },
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." }
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["additionalProperties"] = false
         },

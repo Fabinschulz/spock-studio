@@ -106,7 +106,7 @@ public sealed partial class ProjectImpact(IProjectFilesFactory files, IKnowledge
             withheld += declared.Count - kept.Count;
             if (kept.Count == 0)
                 return new ImpactReport(ImpactModes.None, true, [], [], 0, withheld,
-                    [$"Nenhum arquivo do projeto declara '{wanted}' no índice. Procure o nome por texto com search_project; se ele existe, o índice pode estar defasado."]);
+                    [$"Nenhum arquivo do projeto declara '{wanted}' no índice. Procure o nome por texto com spock_search_project; se ele existe, o índice pode estar defasado."]);
             mode = ImpactModes.Symbol;
             name = wanted[(wanted.LastIndexOf('.') + 1)..];
             definitions = [.. kept.Select(item => new ImpactDefinition(item.Path, item.Line, item.Heading.Length > 0 ? item.Heading : null))];
@@ -162,7 +162,7 @@ public sealed partial class ProjectImpact(IProjectFilesFactory files, IKnowledge
                 : $"As linhas são do arquivo no disco agora, onde '{name}' aparece como palavra inteira (até {MaxLinesPerFile} por arquivo). Arquivo sem linha: o mapa o liga por outro nome declarado nele, ou ele mudou depois da indexação.");
         if (hasMentions) limitations.Add("Itens 'mention' vêm da busca por texto, só pela palavra inteira: mostram que o nome aparece no arquivo, não que o código o usa.");
         if (ordered.Count == 0)
-            limitations.Add($"Nenhum arquivo do mapa depende de '{name}'. Isso não prova que ninguém usa: confirme com search_project e lendo o código.");
+            limitations.Add($"Nenhum arquivo do mapa depende de '{name}'. Isso não prova que ninguém usa: confirme com spock_search_project e lendo o código.");
         if (withheld > 0) limitations.Add($"{withheld} arquivo(s) ligados pelo mapa ficaram de fora: saíram das regras de conhecimento do projeto ou não existem mais.");
         return new ImpactReport(mode, true, definitions, shown, total, withheld, [.. limitations.Distinct(StringComparer.Ordinal)]);
     }

@@ -33,7 +33,7 @@ public sealed partial class ContextEngine
             foreach (var entry in valid.Take(ApprovedKnowledgeShown)) items.Add(ApprovedItem(entry, project));
             if (valid.Count > ApprovedKnowledgeShown)
                 limitations.Add($"Há {valid.Count} conhecimentos aprovados; o pacote traz os {ApprovedKnowledgeShown} mais ligados ao foco ou à pergunta, ou os mais recentes. " +
-                                "Os demais estão na busca (search_project) e na tela Conhecimento.");
+                                "Os demais estão na busca (spock_search_project) e na tela Conhecimento.");
 
             var retired = Ranked(entries.Where(entry => entry.State is KnowledgeStates.Superseded or KnowledgeStates.Invalidated), focusPath, found).ToList();
             if (QuestionKinds.IsHistory(s.QuestionKind))

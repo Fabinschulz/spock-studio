@@ -84,7 +84,7 @@ public static partial class ArchitectureReferenceTool
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." },
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." },
                 ["id"] = new JsonObject { ["type"] = "string", ["pattern"] = "^[Rr][Ee][Ff]-[A-Za-z]+[0-9]+$", ["description"] = "Um padrão pelo id (REF-R4)." },
                 ["technology"] = new JsonObject
                 {

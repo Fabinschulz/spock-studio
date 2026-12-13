@@ -120,6 +120,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "engineering.policy",
     "aitool.list",
     "agent.run",
+    "agent.runtime.describe",
     "taskenv.status",
     "taskenv.prepare",
     "taskenv.harness",

@@ -51,7 +51,7 @@ Ordem obrigatória de implementação e validação:
 | --- | --- | --- |
 | WorkspaceSession store (ADR-0019) | Persiste após restart | Feito — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` + crumbs de navegação |
 | Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn + crumbs; anexos na sessão e no Boot (metadados; sem leitura do arquivo) |
-| AgentRuntime inicial | Via ModelGateway / CLI oficial | Aberto |
+| AgentRuntime inicial | Via ModelGateway / CLI oficial | Parcial — `IAgentRuntime` envolve `AgentRunService` (CLI só leitura, `surface=cli`); `agent.runtime.describe` declara write e App Server como ausentes |
 | Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection + toolsConsulted/model + juízes (só se `quality.review_*` concluiu neste Boot; senão “sem dado”); id do modelo da sessão IDE continua sem dado |
 | POC 1 completa | Conversação + evidências | Aberto |
 
