@@ -35,7 +35,7 @@ Legenda: **real** = feito de verdade contra Jira, GitHub, git e disco reais; **d
 | Qualidade (EP-6) | real, parcial | 1,1 s | Revisão determinística de branch: 6 arquivos, 0 achados, `approved_with_warnings`, 9 juízes determinísticos. Sem modelo, sem conformidade com o Harness, sem execução de testes (os comandos do projeto exigem autorização e rodariam na pasta do projeto) |
 | Evals e juiz por modelo | não feito | — | Evals: falta o registro da mudança, que só o agente faz. Juiz por modelo: sem modelo |
 | Leitura de PR (EP-5, EP-12) | real | 4,0 s | PR de prova lido no GitHub real: rascunho, base temporária, 6 arquivos, +256/−10, 2 commits, ticket reconhecido |
-| Criar PR (EP-12) | real | prepare 2,4 s | `prepare` com 7 pré-condições `ok`; confirmação feita **pela pessoa** no console do app; PR em rascunho criado contra a base temporária. Comentar, aprovar, pedir alterações e mesclar: não feitos |
+| Criar e comentar PR (EP-12) | real | prepare 2,4 s | `prepare` com 7 pré-condições `ok`; confirmação feita **pela pessoa** no console do app; PR em rascunho criado contra a base temporária. Depois, um comentário de prova (4 pré-condições `ok`), também confirmado pela pessoa; o Spock releu o PR com 1 comentário. Aprovar, pedir alterações e mesclar: não feitos |
 | QA (EP-9) | real, só preparo | 1,4 s | Handoff sobre a worktree: front-end alterado detectado, chave do ticket derivada da branch, 7 cenários, 19 variáveis (só os nomes). `canStart=false`; telas, jornadas e mapa de rotas vazios (índice indisponível) |
 | Rejeição e aprendizado (EP-11) | não feito | — | O dono não pediu |
 | Tela do ciclo (EP-13) | real | — | Lista e detalhe vistos no app real, com "visto pelo Spock", próxima ação e o 1 comentário/0 anexos do retrato do ticket |
@@ -94,7 +94,7 @@ o ciclo não passa do passo 2, por desenho.
 | Ligação do ciclo (EP-15) | Só dublê | **Provada no real, parcial** | 2/16 passos; defeito 5; ordem exige a Viabilidade |
 | Qualidade e juízes determinísticos (EP-6) | Disco e git reais | **Provada no real**, sem testes e sem modelo | Revisão de 6 arquivos, 9 juízes |
 | Leitura de PR (EP-5) | Só dublê | **Provada no GitHub real** | PR de prova lido |
-| Criar PR (EP-12) | Só GitHub falso | **Provada no GitHub real** (criar, em rascunho) | Confirmação pela pessoa; demais ações seguem só em dublê |
+| Criar e comentar PR (EP-12) | Só GitHub falso | **Provada no GitHub real** (criar em rascunho e comentar) | Confirmação pela pessoa; aprovar, pedir alterações, atualizar e mesclar seguem só em dublê |
 | QA (EP-9) | Disco e git reais | **Preparo provado na worktree real** | Execução do QA não feita |
 | Tela do ciclo (EP-13) | Só Vitest | **Vista no app real** | Lista e detalhe |
 | Agente real (INT-00, H0-7) | Nunca | **Continua nunca**: nada do agente chegou ao Spock | 0 passos declarados |
@@ -105,7 +105,7 @@ o ciclo não passa do passo 2, por desenho.
 - Um agente real conduzindo o ciclo: viabilidade, plano técnico, implementação, testes e registro da mudança.
 - Testes do projeto rodando como gate autorizado, evals sobre a mudança e juiz por modelo.
 - Leitura de imagem de anexo, OCR, texto e PDF de anexos reais.
-- Comentar, aprovar, pedir alterações e mesclar no GitHub real; PR em Linux e macOS.
+- Aprovar, pedir alterações, atualizar e mesclar no GitHub real; PR em Linux e macOS.
 - Rejeição, iteração e aprendizado (EP-11) com tarefa real.
 - Uma tarefa nova de ponta a ponta (esta rodada usou um ticket já entregue).
 - Estudo de usabilidade da tela do ciclo com pessoas.
