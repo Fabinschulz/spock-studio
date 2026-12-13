@@ -32,7 +32,7 @@ public class ModelIntentStageTests(ITestOutputHelper output)
 
         Assert.Equal((ModelStages.Used, "management.risks"), (proposal.State, proposal.CapabilityId));
         Assert.Equal(["management.tracking"], proposal.Alternatives);
-        Assert.Equal(new BootModelUsage(1, 1500, 40), proposal.Usage);
+        Assert.Equal(new BootModelUsage(1, 1500, 40, "gpt-4o-mini"), proposal.Usage);
         Assert.Equal(2, proposal.Proposed);
         Assert.Null(proposal.FailureCode);
     }

@@ -46,8 +46,23 @@ describe('Projeto · contexto entregue', () => {
     expect(tool).toHaveTextContent('desatualizado');
     expect(screen.getByText('Reaproveitado')).toBeInTheDocument();
     expect(within(tool).getByText(/Identidade: usou/)).toBeInTheDocument();
+    expect(within(tool).getByText(/1 de fora: orçamento/)).toBeInTheDocument();
     expect(calls).toEqual([{ method: 'context.deliveries.list', params: { projectId: PROJECT, limit: 20 } }]);
     await expectNoA11yViolations(container);
+  });
+
+  it('sem omittedItems, ainda mostra a contagem antiga de orçamento', async () => {
+    const { client } = clientFor([
+      {
+        ...deliveriesList.deliveries[0],
+        omitted: 2,
+        omittedItems: []
+      }
+    ]);
+    renderSection(client);
+
+    const row = await screen.findByRole('listitem', { name: /^Entrega ctxd-20261204T120000000Z-00000001$/ });
+    expect(row).toHaveTextContent(/2 item\(ns\) ficaram de fora pelo orçamento/);
   });
 
   it('sem entregas, diz que nada foi entregue ainda', async () => {

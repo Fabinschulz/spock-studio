@@ -1,4 +1,4 @@
-import { ContextSelectionSummary } from '@/features/context';
+import { ContextSelectionSummary, summarizeOmissionCodes } from '@/features/context';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
@@ -78,6 +78,14 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
   );
 }
 
+function omittedMeta(delivery: ContextDelivery): string {
+  const codes = summarizeOmissionCodes(delivery.omittedItems);
+  if (codes) return ` · ${delivery.omittedItems.length} de fora: ${codes}`;
+  // Registros antigos só têm a contagem de orçamento.
+  if (delivery.omitted > 0) return ` · ${delivery.omitted} item(ns) ficaram de fora pelo orçamento`;
+  return '';
+}
+
 function Delivery({ delivery }: { delivery: ContextDelivery }) {
   return (
     <li className={styles.row} aria-label={`Entrega ${delivery.id}`}>
@@ -88,9 +96,13 @@ function Delivery({ delivery }: { delivery: ContextDelivery }) {
       <span className={styles.meta}>
         {formatEngineDate(delivery.deliveredAt)} · {delivery.usedTokens} de {delivery.budgetTokens} tokens
         {delivery.focus ? ` · foco ${delivery.focus.value}` : ''}
-        {delivery.omitted > 0 ? ` · ${delivery.omitted} item(ns) ficaram de fora pelo orçamento` : ''}
+        {omittedMeta(delivery)}
       </span>
-      <ContextSelectionSummary selection={delivery.selection} label={`Amplificação da entrega ${delivery.id}`} />
+      <ContextSelectionSummary
+        selection={delivery.selection}
+        omitted={delivery.omittedItems}
+        label={`Amplificação da entrega ${delivery.id}`}
+      />
       <ul className={styles.rows} aria-label={`Itens da entrega ${delivery.id}`}>
         {delivery.sources.map((source) => {
           const classification = CLASSIFICATIONS[source.classification] ?? {

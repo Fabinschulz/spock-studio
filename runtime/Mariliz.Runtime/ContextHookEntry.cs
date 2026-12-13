@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Context;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
@@ -30,8 +31,9 @@ internal static class ContextHookEntry
              spock context stop [--project-dir <pasta>] [--ide cursor]
 
         session escreve na saída padrão o contexto de abertura do projeto da pasta (padrão: CLAUDE_PROJECT_DIR, o cwd que a IDE
-        manda na entrada ou a pasta atual). prompt escreve um aviso curto só quando o contexto mudou desde o começo da sessão, uma
-        fonte ficou velha ou o assunto pede uma ferramenta do Spock; no resto, nada. Os dois só leem o que o Spock Studio gravou.
+        manda na entrada ou a pasta atual). Se o Harness gravou só as instruções (sem servidor MCP), antepõe o aviso INT-03.
+        prompt escreve um aviso curto só quando o contexto mudou desde o começo da sessão, uma fonte ficou velha ou o assunto pede
+        uma ferramenta do Spock; no resto, nada. Os dois só leem o que o Spock Studio gravou.
         Com --ide cursor, a sessão sai no JSON que o Cursor lê ({"additional_context": ...}).
         stop roda no fim do turno: sem alteração na pasta de trabalho, nada; com alteração sem revisão atual, escreve uma vez por
         pendência. No Claude Code: {"decision":"block","reason":...}. No Cursor (--ide cursor): {"followup_message":...} só quando
@@ -146,6 +148,9 @@ internal static class ContextHookEntry
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
         }
 
+        // INT-03: se o Harness gravou só as instruções (sem servidor MCP), o aviso vai na abertura - a tela Agentes já mostra no-connection.
+        var tip = scope.ConnectionTip(project.ProjectId, ide);
+
         // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).
         var package = scope.Compose(project, new TiktokenTokenizers(), budget, new ContextDestination(ContextChannels.SessionHook, ide));
         var selection = ContextSelection.Of(package);
@@ -159,10 +164,11 @@ internal static class ContextHookEntry
             ["selectionSkipped"] = selection.Count(entry => entry.State == ContextSelectionStates.Skipped)
         };
         if (ide is not null) detail["ide"] = ide;
+        if (tip is not null) detail["tip"] = IdeConnectionTips.TipCode;
         scope.Audit.Record(AuditAction, detail);
         // É a referência do hook por prompt: o que mudar depois disso vira aviso.
         if (input.SessionId is { } session) new FileIdeSessionStore(scope.DataRoot).Write(project.ProjectId, session, PromptSignalRules.Opened(package));
-        return package.Text;
+        return tip is null ? package.Text : tip + package.Text;
     }
 
     // Sem o id da sessão não há como saber o que já foi dito, e o aviso se repetiria a cada prompt: fica em silêncio. Pasta fora do
@@ -219,6 +225,22 @@ internal static class ContextHookEntry
             // A pasta da IDE escolhe a cópia, como no MCP com --project-dir; nunca autoriza pasta nova.
             var project = McpProjectResolver.ForDirectory(workspace, directory, McpEntry.DeclarationIn);
             return new Scope(dataRoot, clock, workspace, project, new FileAuditLog(dataRoot, clock));
+        }
+
+        // Falha no diagnóstico não pode derrubar a sessão: sem tip, o contexto segue.
+        // A versão do contexto não entra no critério no-connection: passa nulo de propósito (sem montar o pacote duas vezes).
+        public string? ConnectionTip(string projectId, string? ide)
+        {
+            try
+            {
+                var harness = new HarnessStatusService(Workspace, new LocalProjectFilesFactory(), Clock);
+                return new IdeDiagnosticsService(Workspace, Audit, Clock, harness.Inspect, _ => null)
+                    .FirstSessionTip(projectId, ide);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return null;
+            }
         }
 
         public ContextPackage Compose(AuthorizedProject project, ITokenizers tokenizers, int? budget, ContextDestination destination)

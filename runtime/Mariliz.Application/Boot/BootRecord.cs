@@ -74,10 +74,35 @@ public sealed class BootResult
     /// <summary>Peças used/skipped/empty do passo de contexto (Fase 2); omitido em Boots antigos.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ContextSelectionEntry>? Selection { get; set; }
+    /// <summary>Métodos/passos que o Boot consultou de fato. Ausente em Boots anteriores à observabilidade.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? ToolsConsulted { get; set; }
+    /// <summary>Sinal honesto do modelo no reconhecimento do Boot. Ausente em Boots anteriores à observabilidade.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BootModelObservability? Model { get; set; }
+}
+
+/// <summary>
+/// Observabilidade do modelo no Boot: estágio do reconhecimento, provedor configurado se conhecido, e id do modelo só quando
+/// a chamada gravou. Nunca inventa o modelo da sessão IDE.
+/// </summary>
+public sealed class BootModelObservability
+{
+    /// <summary>skipped, unavailable, failed ou used; nulo quando o Boot não tem intenção (Project Boot puro).</summary>
+    public string? Stage { get; set; }
+    /// <summary>Provedor padrão configurado no momento do Boot; nulo se desconhecido nesta sessão.</summary>
+    public string? Provider { get; set; }
+    /// <summary>Id do modelo que atendeu o reconhecimento; nulo = sem dado (nunca fabricado).</summary>
+    public string? ModelId { get; set; }
 }
 
 // O gasto de modelo do reconhecimento de intenção (segundo estágio); o Boot não é uma execução, então o consumo fica no registro dele.
-public sealed record BootModelUsage(int Calls, int InputTokens, int OutputTokens);
+/// <param name="Model">Id que o provedor devolveu na chamada; nulo quando o estágio falhou antes ou em registros antigos.</param>
+public sealed record BootModelUsage(
+    int Calls,
+    int InputTokens,
+    int OutputTokens,
+    string? Model = null);
 
 public sealed class BootCheckpoint
 {

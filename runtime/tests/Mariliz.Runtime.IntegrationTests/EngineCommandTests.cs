@@ -231,6 +231,63 @@ public sealed class EngineCommandTests : IDisposable
         Assert.Equal("cursor", events[1]["detail"]!["ide"]!.GetValue<string>());
     }
 
+    // INT-03: Harness com só as instruções (sem servidor MCP) → SessionStart / additional_context antepõe o aviso no-connection.
+    [Fact]
+    public async Task Hook_de_sessao_avisa_no_connection_quando_so_as_instrucoes_foram_gravadas()
+    {
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"), Declaration);
+        File.WriteAllText(Path.Combine(_project, "spock.lock"), """
+            schema: 1
+            engine: 0.1.0
+            aiEnvironment: claude-code
+            specification:
+              version: ""
+              contentHash: ""
+            components:
+              - id: mariliz.ide.claude-bootstrap
+                kind: rule
+                version: 0.1.1
+            managedFiles: []
+            """);
+        new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project);
+
+        var plain = await Run("context", "session", "--project-dir", _project);
+        var cursor = await RunWith("""{"session_id":"c-1"}""", "context", "session", "--ide", "cursor", "--project-dir", _project);
+
+        Assert.Equal(0, plain.Code);
+        Assert.StartsWith("Spock:", plain.Out);
+        Assert.Contains("servidor MCP não foi gravado", plain.Out);
+        Assert.Contains("tela Agentes", plain.Out);
+        Assert.Contains("# Contexto do projeto", plain.Out);
+        Assert.DoesNotContain("RealSession", plain.Out, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal(0, cursor.Code);
+        var context = System.Text.Json.Nodes.JsonNode.Parse(cursor.Out)!["additional_context"]!.GetValue<string>();
+        // Cursor sem regra/MCP no lock não acusa no-connection do Cursor; o tip é da IDE marcada.
+        Assert.StartsWith("# Contexto do projeto", context);
+
+        File.WriteAllText(Path.Combine(_project, "spock.lock"), """
+            schema: 1
+            engine: 0.1.0
+            aiEnvironment: cursor
+            specification:
+              version: ""
+              contentHash: ""
+            components:
+              - id: mariliz.ide.cursor-rule
+                kind: rule
+                version: 0.1.0
+            managedFiles: []
+            """);
+        var cursorOnly = await RunWith("""{"session_id":"c-2"}""", "context", "session", "--ide", "cursor", "--project-dir", _project);
+        var tipped = System.Text.Json.Nodes.JsonNode.Parse(cursorOnly.Out)!["additional_context"]!.GetValue<string>();
+        Assert.StartsWith("Spock:", tipped);
+        Assert.Contains("Cursor", tipped);
+        Assert.Contains("ferramentas MCP", tipped);
+        Assert.Contains("tip", AuditEvents("ide.bootstrap").Last()["detail"]!.ToJsonString());
+        Assert.Contains("no-connection", AuditEvents("ide.bootstrap").Last()["detail"]!.ToJsonString());
+    }
+
     [Fact]
     public async Task Hook_fora_de_projeto_registra_a_recusa_sem_projeto_e_sem_a_pasta()
     {
