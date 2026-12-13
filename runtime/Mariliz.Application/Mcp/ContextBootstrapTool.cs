@@ -51,15 +51,43 @@ public static class ContextBootstrapTool
             ["omitted"] = new JsonObject
             {
                 ["type"] = "array",
+                ["description"] = "Itens fora pelo orçamento e por política (limite, duplicado, fonte fechada, papel).",
                 ["items"] = new JsonObject
                 {
                     ["type"] = "object",
                     ["required"] = new JsonArray("section", "ref", "reason"),
-                    ["properties"] = new JsonObject { ["section"] = Text("Seção do item."), ["ref"] = Text("Item que ficou de fora."), ["reason"] = Text("Por quê.") },
+                    ["properties"] = new JsonObject
+                    {
+                        ["section"] = Text("Seção do item."),
+                        ["ref"] = Text("Item que ficou de fora."),
+                        ["reason"] = Text("Por quê."),
+                        ["code"] = Enum(OmissionCodes.Budget, OmissionCodes.Limit, OmissionCodes.Duplicate, OmissionCodes.IdeClosed,
+                            OmissionCodes.OutsideRole, OmissionCodes.Withheld)
+                    },
                     ["additionalProperties"] = false
                 }
             },
             ["limitations"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
+            ["selection"] = new JsonObject
+            {
+                ["type"] = "array",
+                ["description"] = "Peças da política de contexto: used/skipped/empty (Fase 2 v1).",
+                ["items"] = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["required"] = new JsonArray("piece", "state"),
+                    ["properties"] = new JsonObject
+                    {
+                        ["piece"] = Enum([.. ContextPieces.All]),
+                        ["state"] = Enum(ContextSelectionStates.Used, ContextSelectionStates.Skipped, ContextSelectionStates.Empty,
+                            ContextSelectionStates.NotApplicable),
+                        ["reason"] = new JsonObject { ["type"] = new JsonArray("string", "null") },
+                        ["itemCount"] = new JsonObject { ["type"] = "integer" },
+                        ["omittedCount"] = new JsonObject { ["type"] = "integer" }
+                    },
+                    ["additionalProperties"] = false
+                }
+            },
             ["focus"] = new JsonObject
             {
                 ["type"] = "object",
@@ -131,48 +159,64 @@ public static class ContextBootstrapTool
         // Aviso SOURCE_STALE só para integração: profile/index stale usam outro frescor e não são "fonte sincronizada".
         var staleSource = package.Items.Any(item =>
             item.Classification == ContextClassifications.Integration && item.Freshness == ContextFreshness.Stale);
-        var limitations = package.Limitations;
+        var limitations = package.Limitations.ToList();
         string? warning = null;
         if (staleSource)
         {
             warning = McpErrorCodes.SourceStale;
-            limitations =
-            [
-                .. package.Limitations,
-                "Uma ou mais fontes de integração no pacote estão com frescor stale (SOURCE_STALE)."
-            ];
+            limitations.Add("Uma ou mais fontes de integração no pacote estão com frescor stale (SOURCE_STALE).");
         }
 
-        return new McpReply(package.Text, Structured(package, limitations), warning);
+        var selection = ContextSelection.Of(package);
+        if (selection.Any(entry => entry.State == ContextSelectionStates.Skipped))
+            limitations.Add("Há peças de contexto puladas: leia 'selection' e 'omitted[].code'; use search_project ou focus se faltar evidência.");
+
+        return new McpReply(package.Text, Structured(package, limitations, selection), warning);
     }
 
-    public static JsonObject Structured(ContextPackage package) => Structured(package, package.Limitations);
+    public static JsonObject Structured(ContextPackage package) =>
+        Structured(package, package.Limitations, ContextSelection.Of(package));
 
-    private static JsonObject Structured(ContextPackage package, IReadOnlyList<string> limitations) => new JsonObject
+    private static JsonObject Structured(ContextPackage package, IReadOnlyList<string> limitations, IReadOnlyList<ContextSelectionEntry> selection)
     {
-        ["projectId"] = package.ProjectId,
-        ["stableId"] = package.StableId,
-        ["intent"] = package.Intent,
-        ["contextVersion"] = package.ContextVersion,
-        ["budgetTokens"] = package.BudgetTokens,
-        ["usedTokens"] = package.UsedTokens,
-        ["composedAt"] = package.ComposedAt.ToString("O"),
-        ["items"] = new JsonArray(package.Items.Select(item => (JsonNode)new JsonObject
+        var omissions = package.Omitted.Concat(package.Skipped ?? []).ToList();
+        return new JsonObject
         {
-            ["section"] = item.Section,
-            ["text"] = item.Text,
-            ["source"] = item.Source,
-            ["ref"] = item.Ref,
-            ["classification"] = item.Classification,
-            ["observedAt"] = item.ObservedAt?.ToString("O"),
-            ["freshness"] = item.Freshness
-        }).ToArray()),
-        ["omitted"] = new JsonArray(package.Omitted.Select(omission => (JsonNode)new JsonObject
-        {
-            ["section"] = omission.Section, ["ref"] = omission.Ref, ["reason"] = omission.Reason
-        }).ToArray()),
-        ["limitations"] = new JsonArray(limitations.Select(limitation => (JsonNode)limitation).ToArray())
-    }.WithFocus(package.Focus);
+            ["projectId"] = package.ProjectId,
+            ["stableId"] = package.StableId,
+            ["intent"] = package.Intent,
+            ["contextVersion"] = package.ContextVersion,
+            ["budgetTokens"] = package.BudgetTokens,
+            ["usedTokens"] = package.UsedTokens,
+            ["composedAt"] = package.ComposedAt.ToString("O"),
+            ["items"] = new JsonArray(package.Items.Select(item => (JsonNode)new JsonObject
+            {
+                ["section"] = item.Section,
+                ["text"] = item.Text,
+                ["source"] = item.Source,
+                ["ref"] = item.Ref,
+                ["classification"] = item.Classification,
+                ["observedAt"] = item.ObservedAt?.ToString("O"),
+                ["freshness"] = item.Freshness
+            }).ToArray()),
+            ["omitted"] = new JsonArray(omissions.Select(omission => (JsonNode)new JsonObject
+            {
+                ["section"] = omission.Section,
+                ["ref"] = omission.Ref,
+                ["reason"] = omission.Reason,
+                ["code"] = omission.Code
+            }).ToArray()),
+            ["limitations"] = new JsonArray(limitations.Select(limitation => (JsonNode)limitation).ToArray()),
+            ["selection"] = new JsonArray(selection.Select(entry => (JsonNode)new JsonObject
+            {
+                ["piece"] = entry.Piece,
+                ["state"] = entry.State,
+                ["reason"] = entry.Reason,
+                ["itemCount"] = entry.ItemCount,
+                ["omittedCount"] = entry.OmittedCount
+            }).ToArray())
+        }.WithFocus(package.Focus);
+    }
 
     // Sem foco o JSON é o de sempre: o campo só existe quando houve pedido.
     private static JsonObject WithFocus(this JsonObject json, ContextFocusInfo? focus)

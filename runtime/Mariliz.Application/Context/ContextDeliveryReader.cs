@@ -74,6 +74,14 @@ public sealed class ContextDeliveryReader(WorkspaceAuthorizer workspace, IContex
             ["ref"] = item.Ref,
             ["code"] = item.Code,
             ["reason"] = item.Reason
+        }).ToArray()),
+        ["selection"] = new JsonArray((record.Selection ?? []).Select(entry => (JsonNode)new JsonObject
+        {
+            ["piece"] = entry.Piece,
+            ["state"] = entry.State,
+            ["reason"] = entry.Reason,
+            ["itemCount"] = entry.ItemCount,
+            ["omittedCount"] = entry.OmittedCount
         }).ToArray())
     };
 
@@ -123,6 +131,15 @@ public sealed class ContextDeliveryReader(WorkspaceAuthorizer workspace, IContex
             ["code"] = Enum("Por que não entrou.", OmissionCodes.Budget, OmissionCodes.Limit, OmissionCodes.Duplicate, OmissionCodes.IdeClosed,
                 OmissionCodes.OutsideRole, OmissionCodes.Withheld),
             ["reason"] = Text("O motivo em português.")
-        }), "Cada item que ficou de fora, com o motivo. Vazio nos registros anteriores, que só sabem a contagem de 'omitted'.")
+        }), "Cada item que ficou de fora, com o motivo. Vazio nos registros anteriores, que só sabem a contagem de 'omitted'."),
+        ["selection"] = Mcp.McpSchema.List(Object("Uma peça da política de contexto (Fase 2 v1).", new JsonObject
+        {
+            ["piece"] = Enum("A peça.", ContextPieces.All.ToArray()),
+            ["state"] = Enum("used, skipped, empty ou not_applicable.", ContextSelectionStates.Used, ContextSelectionStates.Skipped,
+                ContextSelectionStates.Empty, ContextSelectionStates.NotApplicable),
+            ["reason"] = NullableText("Por que a peça ficou de fora ou vazia."),
+            ["itemCount"] = Count("Quantos itens desta peça entraram."),
+            ["omittedCount"] = Count("Quantos itens desta peça ficaram de fora.")
+        }), "Peças used/skipped/empty. Vazio nos registros anteriores.")
     });
 }

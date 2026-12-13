@@ -63,7 +63,7 @@ public sealed class McpServerTests : IDisposable
         Assert.Equal("spock-studio", result["serverInfo"]!["name"]!.GetValue<string>());
         Assert.Equal("1.2.3", result["serverInfo"]!["version"]!.GetValue<string>());
         Assert.NotNull(result["capabilities"]!["tools"]);
-        Assert.Contains("Spock Studio", result["instructions"]!.GetValue<string>());
+        Assert.Contains("Spock Intelligence Gateway", result["instructions"]!.GetValue<string>());
     }
 
     // JSON inválido não tem resposta no SDK (o servidor anterior respondia -32700; ADR-0009), mas não derruba a sessão.

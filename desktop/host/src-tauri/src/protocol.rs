@@ -232,6 +232,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "boot.list",
     "boot.detail",
     "boot.capabilities",
+    "workspace.session.read",
+    "workspace.session.append",
     "quality.review.start",
     "quality.review.list",
     "quality.review.detail",

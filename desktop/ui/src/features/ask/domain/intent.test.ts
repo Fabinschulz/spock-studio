@@ -89,9 +89,7 @@ describe('entrada de pedidos · o que o caminho escolhido precisa', () => {
 
 describe('entrada de pedidos · prévia do próximo passo', () => {
   it('com preparo no Início, diz que o plano aparece antes de abrir a tela', () => {
-    expect(askNextStep('request', { preparesOnHome: true })).toMatch(
-      /interpreta o pedido.*plano.*próximo passo/i
-    );
+    expect(askNextStep('request', { preparesOnHome: true })).toMatch(/interpreta o pedido.*plano.*próximo passo/i);
     expect(askNextStep('request', { preparesOnHome: true, kindExplicit: true })).toMatch(
       /Prepara neste Início como pedido de engenharia.*plano.*próximo passo/i
     );

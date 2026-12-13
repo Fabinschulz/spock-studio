@@ -17,7 +17,7 @@ public static class WorkspaceSessionRoles
         role is User or Assistant;
 }
 
-/// <summary>Histórico conversacional de um projeto — distinto de Boot e do lock do Harness.</summary>
+/// <summary>Histórico conversacional de um projeto - distinto de Boot e do lock do Harness.</summary>
 public sealed class WorkspaceSessionDocument
 {
     public string Contract { get; set; } = WorkspaceSessionContract.Version;
