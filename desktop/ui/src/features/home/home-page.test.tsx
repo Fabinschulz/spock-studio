@@ -759,6 +759,55 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(within(crumbs).getByRole('button', { name: routeLabel })).toBeInTheDocument();
   });
 
+  it('o segundo Boot da conversa mostra Continuacao na timeline', async () => {
+    hosted();
+    const at = '2026-12-13T12:00:00Z';
+    const messages = [
+      { id: 'msg-000000000001', role: 'user', text: 'Primeiro pedido', bootId: null, at },
+      {
+        id: 'msg-000000000002',
+        role: 'assistant',
+        text: 'Primeira resposta.',
+        bootId: 'boot-000000000001',
+        at
+      },
+      { id: 'msg-000000000003', role: 'user', text: 'Segundo pedido', bootId: null, at },
+      {
+        id: 'msg-000000000004',
+        role: 'assistant',
+        text: 'Segunda resposta.',
+        bootId: 'boot-000000000002',
+        at
+      }
+    ];
+    const base = engine({});
+    const client = {
+      ...base,
+      request: vi.fn(async (method: string, params: Record<string, unknown>, schema: never) => {
+        if (method === 'workspace.session.read') {
+          return schema.parse({
+            session: {
+              contract: 'workspace.session.v1',
+              projectId: 'p-1',
+              version: 2,
+              updatedAt: at,
+              messages,
+              crumbs: []
+            }
+          });
+        }
+        return base.request(method as never, params, schema);
+      })
+    } as unknown as EngineClient;
+    renderHome({ picker: withProject, client });
+    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    expect(within(timeline).getAllByTestId('turn-relation')).toHaveLength(1);
+    expect(within(timeline).getByTestId('turn-relation')).toHaveTextContent('Continuação');
+  });
+
   it('"atue na tarefa": com o ambiente pronto o cartão lista as tarefas abertas e escolher uma abre o pedido com ela', async () => {
     hosted();
     const taskBoot = {
@@ -1142,6 +1191,47 @@ describe('Início · pedidos recentes e Retomar', () => {
     await waitFor(() => expect(calls(client, 'boot.list')).toHaveLength(2));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Retomar/ })).not.toBeInTheDocument());
     expect(await region()).toBeInTheDocument();
+  });
+
+  it('Retomar grava o turno e mostra Retomada na timeline', async () => {
+    hosted();
+    let list = mixedList();
+    const client = engine({
+      bootList: () => list,
+      boot: (method) => {
+        if (method !== 'boot.resume') throw new Error(`inesperado: ${method}`);
+        list = bootListSchema.parse({
+          boots: [
+            { ...list.boots[0], recoveredByBootId: resumed.boot.id, resumable: false },
+            ...list.boots.slice(1)
+          ]
+        });
+        return resumed;
+      }
+    });
+    renderHome({ picker: withProject, client });
+    await openProject();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Retomar: Revisar os riscos do projeto' }));
+    await card();
+
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    expect(within(timeline).getByTestId('turn-relation')).toHaveTextContent('Retomada');
+    await waitFor(() => {
+      const append = vi
+        .mocked(client.request)
+        .mock.calls.find(
+          ([method, params]) =>
+            method === 'workspace.session.append' && Array.isArray((params as { messages?: unknown }).messages)
+        );
+      expect(append?.[1]).toMatchObject({
+        projectId: 'p-1',
+        messages: [
+          { role: 'user', text: resumed.boot.request },
+          { role: 'assistant', bootId: resumed.boot.id }
+        ]
+      });
+    });
   });
 
   it('uma linha concluída abre o detalhe no mesmo cartão', async () => {

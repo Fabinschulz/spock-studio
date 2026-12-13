@@ -64,6 +64,20 @@ export function canResume(item: Pick<BootListItem, 'resumable'>): boolean {
   return item.resumable;
 }
 
+/**
+ * Rótulo de relação na timeline da Home: retomada de Boot interrompido, ou continuação do 2º turno em diante.
+ * Sem anexos — só o chip de relação.
+ */
+export function turnRelationLabel(input: {
+  recoversBootId?: string | null;
+  /** Índice 0-based entre mensagens de assistente com bootId na conversa. */
+  bootTurnIndex: number;
+}): 'Retomada' | 'Continuação' | null {
+  if (input.recoversBootId) return 'Retomada';
+  if (input.bootTurnIndex >= 1) return 'Continuação';
+  return null;
+}
+
 const PROVIDER_LABEL: Record<string, string> = { jira: 'Jira', github: 'GitHub' };
 
 export const providerLabel = (source: string): string => PROVIDER_LABEL[source] ?? source;
