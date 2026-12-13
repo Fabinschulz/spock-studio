@@ -27,8 +27,12 @@ de leitura. Reusar o Boot store misturaria orquestração de pedido com históri
    direto da UI.
 
 **v1 (mínimo):** mensagens `user`/`assistant` + `bootId` opcional; métodos
-`workspace.session.read` e `workspace.session.append`. Anexos, crumbs e retenção
-avançada ficam para entregas seguintes.
+`workspace.session.read` e `workspace.session.append`.
+
+**Crumbs de navegação:** `crumbs[]` opcional no mesmo contrato (`route` / `label` /
+`at` / `bootId`); gravados no handoff do Boot quando a pessoa abre a tela sugerida.
+Sessões antigas sem `crumbs` continuam válidas. Anexos e retenção avançada ficam
+para entregas seguintes.
 
 ## Alternativas rejeitadas
 

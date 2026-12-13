@@ -96,7 +96,8 @@ function engine(facts: Facts): EngineClient {
             projectId: String(params.projectId ?? 'p-1'),
             version: 0,
             updatedAt: '2026-12-13T12:00:00Z',
-            messages: []
+            messages: [],
+            crumbs: []
           }
         });
       if (method === 'workspace.session.append')
@@ -111,6 +112,14 @@ function engine(facts: Facts): EngineClient {
                   id: `msg-${String(index).padStart(12, '0')}`,
                   role: item.role,
                   text: item.text ?? null,
+                  bootId: item.bootId ?? null,
+                  at: '2026-12-13T12:00:00Z'
+                }))
+              : [],
+            crumbs: Array.isArray(params.crumbs)
+              ? (params.crumbs as { route: string; label: string; bootId?: string }[]).map((item) => ({
+                  route: item.route,
+                  label: item.label,
                   bootId: item.bootId ?? null,
                   at: '2026-12-13T12:00:00Z'
                 }))
@@ -720,6 +729,31 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Configurar meu ambiente');
+  });
+
+  it('abrir a tela sugerida grava crumb na sessão e o chip reabre a rota', async () => {
+    hosted();
+    const client = engine({ boot: () => bootHandoff });
+    const routeLabel = bootHandoff.boot.result?.routeLabel ?? 'Abrir';
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Configurar meu ambiente{Enter}');
+    const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    await userEvent.click(within(card).getByRole('button', { name: /Configurar|Abrir/ }));
+
+    await waitFor(() => {
+      const crumbCall = vi
+        .mocked(client.request)
+        .mock.calls.find(([method, params]) => method === 'workspace.session.append' && Array.isArray((params as { crumbs?: unknown }).crumbs));
+      expect(crumbCall).toBeTruthy();
+      expect(crumbCall![1]).toMatchObject({
+        projectId: 'p-1',
+        crumbs: [{ route: '/configurar', label: routeLabel, bootId: bootHandoff.boot.id }]
+      });
+    });
+
+    const crumbs = await screen.findByRole('list', { name: 'Telas abertas nesta conversa' });
+    expect(within(crumbs).getByRole('button', { name: routeLabel })).toBeInTheDocument();
   });
 
   it('"atue na tarefa": com o ambiente pronto o cartão lista as tarefas abertas e escolher uma abre o pedido com ela', async () => {

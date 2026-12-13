@@ -237,9 +237,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           {session.available ? (
             <ConversationTimeline
               messages={session.messages}
+              crumbs={session.crumbs}
               loading={session.state.status === 'loading'}
               busy={boot.state.status === 'running'}
               onOpenBoot={(bootId) => void openBoot(bootId)}
+              onOpenCrumb={(route) => navigate(route)}
             />
           ) : null}
           <RequestComposer
@@ -261,9 +263,13 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           {boot.state.status === 'ready' ? (
             <BootResultCard
               record={boot.state.record}
-              onOpen={(route) =>
-                navigate(route, { state: handoffState(boot.state.status === 'ready' ? boot.state.text : '') })
-              }
+              onOpen={(route) => {
+                const ready = boot.state.status === 'ready' ? boot.state : null;
+                const label = ready?.record.result?.routeLabel ?? 'Abrir';
+                const bootId = ready?.record.id;
+                if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
+                navigate(route, { state: handoffState(ready?.text ?? '') });
+              }}
               onChoose={chooseCapability}
               onDismiss={boot.dismiss}
             >

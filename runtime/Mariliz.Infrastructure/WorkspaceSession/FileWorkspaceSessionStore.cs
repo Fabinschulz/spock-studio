@@ -9,6 +9,7 @@ namespace Mariliz.Infrastructure.WorkspaceSession;
 /// <summary>
 /// Um arquivo por projeto em <c>projects/{id}/sessions/workspace.json</c> (ADR-0019).
 /// Gravado inteiro; ilegível vai para <c>.corrupt-*</c> e a leitura seguinte começa vazia.
+/// Sessões antigas sem <c>crumbs</c> continuam válidas.
 /// </summary>
 public sealed class FileWorkspaceSessionStore(string dataRoot) : IWorkspaceSessionStore
 {
@@ -49,11 +50,18 @@ public sealed class FileWorkspaceSessionStore(string dataRoot) : IWorkspaceSessi
         ProjectId = source.ProjectId,
         Version = source.Version,
         UpdatedAt = source.UpdatedAt,
-        Messages = source.Messages.Select(item => new WorkspaceSessionMessage
+        Messages = (source.Messages ?? []).Select(item => new WorkspaceSessionMessage
         {
             Id = item.Id,
             Role = item.Role,
             Text = item.Text,
+            BootId = item.BootId,
+            At = item.At
+        }).ToList(),
+        Crumbs = (source.Crumbs ?? []).Select(item => new WorkspaceSessionCrumb
+        {
+            Route = item.Route,
+            Label = item.Label,
             BootId = item.BootId,
             At = item.At
         }).ToList()
