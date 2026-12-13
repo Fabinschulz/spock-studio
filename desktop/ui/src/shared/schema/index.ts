@@ -31,6 +31,7 @@ export * from './search-executions';
 export * from './quality';
 export * from './quality-assessment';
 export * from './quality-delivery';
+export * from './quality-publication';
 export * from './security';
 export * from './task-environment';
 // Os nomes do plano de várias tarefas colidem com os da Qualidade (planStepSchema): só o que a interface usa é reexportado.

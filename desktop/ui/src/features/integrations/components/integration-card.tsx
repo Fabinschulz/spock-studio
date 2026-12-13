@@ -198,7 +198,11 @@ export function IntegrationCard({
                   {connection.scopes.length > 0
                     ? `Escopos: ${connection.scopes.join(', ')}`
                     : scopedToken
-                      ? `${scopedToken.label}: ${scopedToken.scopes.join(', ')}.`
+                      ? `${scopedToken.label}: ${scopedToken.scopes.join(', ')}.${
+                          scopedToken.publishScopes.length > 0
+                            ? ` Para publicar resultados de avaliação: ${scopedToken.publishScopes.join(', ')}.`
+                            : ''
+                        }`
                       : (connector?.scopesNote ?? 'O provedor não informa escopos.')}
                 </dd>
                 <dt>Conferida</dt>

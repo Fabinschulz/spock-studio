@@ -1,0 +1,184 @@
+{
+  "publication": {
+    "contract": "quality.publication.v1",
+    "id": "pub-000000000000",
+    "projectId": "p-e1e0d62adbd0",
+    "assessmentId": "asm-000000000000",
+    "runId": "run-000000000000",
+    "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "destination": {
+      "integrationId": "pint-659ed3577784",
+      "provider": "jira",
+      "site": "acme.atlassian.net",
+      "projectKey": "APP",
+      "projectName": "Aplicativo",
+      "taskKey": "APP-12"
+    },
+    "options": {
+      "integrationId": "pint-659ed3577784",
+      "taskKey": "APP-12",
+      "summary": true,
+      "defectScenarioIds": [
+        "login"
+      ],
+      "issueType": "Bug",
+      "imageFiles": []
+    },
+    "state": "previewed",
+    "previewHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "createdAt": "2026-11-10T12:00:00+00:00",
+    "confirmedAt": null,
+    "finishedAt": null,
+    "items": [
+      {
+        "id": "summary",
+        "kind": "comment",
+        "destination": "APP-12",
+        "title": "Resumo da avaliação asm-000000000000 em APP-12",
+        "issueType": null,
+        "body": [
+          {
+            "kind": "heading",
+            "text": "Spock Studio: avaliação do sistema",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "Avaliação asm-000000000000, execução run-000000000000 (terminou), de 2026-11-10 12:00 a 2026-11-10 12:02 UTC.",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "Ambiente: local, http://localhost:3000/. Código: não identificado. Plano d465b2aa.",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "Resultado: 1 passaram, 1 falharam, 0 bloqueados, 0 sem conclusão, 0 não rodaram.",
+            "items": null
+          },
+          {
+            "kind": "heading",
+            "text": "Cenários",
+            "items": null
+          },
+          {
+            "kind": "list",
+            "text": null,
+            "items": [
+              "Abrir o painel: passou",
+              "Entrar: falhou (O texto «Bem-vinda» não apareceu.)"
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "text": "Publicado pelo Spock Studio depois da confirmação de quem usa. O resultado vale só para este ambiente e este plano; nenhuma senha de teste foi enviada.",
+            "items": null
+          }
+        ],
+        "labels": [],
+        "images": [],
+        "redactions": 0,
+        "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "state": "pending",
+        "result": null
+      },
+      {
+        "id": "defect:login",
+        "kind": "issue",
+        "destination": "APP",
+        "title": "[QA] Entrar",
+        "issueType": "Bug",
+        "body": [
+          {
+            "kind": "paragraph",
+            "text": "Item aberto a partir de uma avaliação do sistema feita pelo Spock Studio (avaliação asm-000000000000, execução run-000000000000).",
+            "items": null
+          },
+          {
+            "kind": "heading",
+            "text": "Resultado observado",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "falhou: O texto «Bem-vinda» não apareceu.",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "Tipo do problema: funcional. A aplicação se comportou diferente do esperado: vale abrir um defeito.",
+            "items": null
+          },
+          {
+            "kind": "heading",
+            "text": "O que o cenário confere",
+            "items": null
+          },
+          {
+            "kind": "list",
+            "text": null,
+            "items": [
+              "Objetivo: Entrar com a conta de teste",
+              "Critério: Vê a mensagem de boas-vindas"
+            ]
+          },
+          {
+            "kind": "heading",
+            "text": "Impacto",
+            "items": null
+          },
+          {
+            "kind": "list",
+            "text": null,
+            "items": [
+              "Criticidade: crítica",
+              "Risco: Ninguém acessa o sistema"
+            ]
+          },
+          {
+            "kind": "heading",
+            "text": "Passos executados",
+            "items": null
+          },
+          {
+            "kind": "list",
+            "text": null,
+            "items": [
+              "1. abrir /: feito",
+              "2. preencher «Senha»: feito",
+              "3. clicar «Entrar»: feito",
+              "4. esperar o texto «Bem-vinda»: não se cumpriu (O texto não apareceu na página.)"
+            ]
+          },
+          {
+            "kind": "heading",
+            "text": "Ambiente",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "local, http://localhost:3000/. Código: não identificado. Plano d465b2aa.",
+            "items": null
+          },
+          {
+            "kind": "paragraph",
+            "text": "Aberto pelo Spock Studio depois da confirmação de quem usa. Nenhuma senha de teste foi enviada.",
+            "items": null
+          }
+        ],
+        "labels": [
+          "spock-qa"
+        ],
+        "images": [],
+        "redactions": 0,
+        "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "state": "pending",
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "code": null,
+    "message": null
+  }
+}

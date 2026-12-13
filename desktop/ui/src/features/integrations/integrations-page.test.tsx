@@ -385,7 +385,11 @@ describe('Integrações · conexões', () => {
     render(page(fakeIntegrationEngine({ connections: [jira] }).client, null));
 
     const row = (await screen.findByText('Jira da equipe')).closest('li')!;
-    expect(within(row).getByText('Token com escopos: read:jira-work, read:jira-user.')).toBeInTheDocument();
+    expect(
+      within(row).getByText(
+        'Token com escopos: read:jira-work, read:jira-user. Para publicar resultados de avaliação: write:jira-work.'
+      )
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
     expect(screen.queryByRole('group', { name: 'Tipo de token' })).not.toBeInTheDocument();
   });

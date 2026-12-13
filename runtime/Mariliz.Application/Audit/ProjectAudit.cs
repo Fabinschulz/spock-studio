@@ -431,6 +431,16 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.QualityAssessmentRunResumed:
                 yield return Entry("", AuditCategories.Change, "Execução de testes retomada pela pessoa", $"Execução {Clean(Text(d, "runId"))}.");
                 break;
+            case AuditActions.QualityPublicationConfirmed:
+                yield return Entry("", AuditCategories.Decision, "Publicação no Jira confirmada pela pessoa",
+                    $"{Count(Count(d, "items"), "item", "itens")} e {Count(Count(d, "images"), "imagem", "imagens")} em {Clean(Text(d, "site"))}, prévia {Clean(Text(d, "previewHash"))}. A confirmação vale só para esta prévia.");
+                break;
+            case AuditActions.QualityPublicationFinished:
+                var published = d["sent"] is JsonArray sent ? sent.OfType<JsonObject>().ToList() : [];
+                var keys = string.Join(", ", published.Select(item => Clean(Text(item, "key"))).Where(key => key.Length > 0));
+                yield return Entry("", AuditCategories.Change, "Resultado da avaliação publicado no Jira",
+                    $"Estado {Clean(Text(d, "state"))} em {Clean(Text(d, "site"))}: {Count(published.Count, "item publicado", "itens publicados")}{(keys.Length > 0 ? " (" + keys + ")" : "")}, {Count(Count(d, "failed"), "não enviado", "não enviados")}.");
+                break;
             case AuditActions.QualityAssessmentRemoved:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
                 break;

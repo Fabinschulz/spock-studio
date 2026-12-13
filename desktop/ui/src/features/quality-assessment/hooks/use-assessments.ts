@@ -4,6 +4,8 @@ import { useCallback } from 'react';
 
 import {
   listAssessments,
+  listPublications,
+  listPublicationTargets,
   readAssessment,
   readExecution,
   readHistory,
@@ -61,6 +63,21 @@ export function useReport(client: EngineClient, projectId: string, assessmentId:
 export function useHistory(client: EngineClient, projectId: string) {
   return useAsyncResource(
     useCallback(() => readHistory(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+}
+
+export function usePublicationTargets(client: EngineClient, projectId: string) {
+  return useAsyncResource(
+    useCallback(() => listPublicationTargets(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+}
+
+/** O histórico de publicações desta avaliação. Ler de novo mantém o que estava na tela. */
+export function usePublications(client: EngineClient, projectId: string, assessmentId: string) {
+  return useAsyncResource(
+    useCallback(() => listPublications(client, projectId, assessmentId), [client, projectId, assessmentId]),
     { keepPrevious: true }
   );
 }

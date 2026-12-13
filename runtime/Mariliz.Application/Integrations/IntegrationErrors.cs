@@ -87,6 +87,15 @@ public static class IntegrationErrors
     public static EngineException RateLimited(DateTimeOffset until) =>
         new("INTEGRATION_RATE_LIMITED", $"O provedor limitou as chamadas desta credencial. Tente de novo depois de {until.UtcDateTime:HH:mm} UTC.");
 
+    public static EngineException PublishUnavailable(string message) => new("INTEGRATION_PUBLISH_UNAVAILABLE", message);
+
+    // O provedor recusou a escrita. Só nomes de campo voltam, nunca o texto do provedor.
+    public static EngineException WriteRejected(string message) => new("INTEGRATION_WRITE_REJECTED", message);
+
+    // A rede cortou ou o provedor falhou depois de receber o pedido: pode ter sido gravado. Quem chama não repete sozinho.
+    public static EngineException WriteUncertain() =>
+        new("INTEGRATION_WRITE_UNCERTAIN", "O Jira não confirmou a gravação. Confira no Jira se o item foi criado antes de publicar de novo.");
+
     public static EngineException ConnectionNotFound() =>
         new("CONNECTION_NOT_FOUND", "Conexão não encontrada.");
 
