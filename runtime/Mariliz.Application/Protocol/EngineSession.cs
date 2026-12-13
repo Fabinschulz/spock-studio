@@ -28,6 +28,7 @@ using Mariliz.Application.Routines;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
+using Mariliz.Application.WorkspaceSession;
 using Mariliz.Application.Scaffold;
 
 namespace Mariliz.Application.Protocol;
@@ -104,6 +105,7 @@ public sealed class EngineSession
         IdeSetupService? ideSetup = null,
         PermissionRuleService? permissions = null,
         RoutineService? routines = null,
+        WorkspaceSessionService? workspaceSessions = null,
         Mariliz.Application.Settings.INotificationPreferenceStore? notifications = null,
         Mariliz.Application.Settings.ILocalePreferenceStore? locales = null,
         Mariliz.Application.Settings.IUpdatePreferenceStore? updatePrefs = null,
@@ -193,6 +195,7 @@ public sealed class EngineSession
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),
+            workspaceSessions is null ? null : new WorkspaceSessionRequestHandler(workspaceSessions),
             notifications is null || locales is null || updatePrefs is null || updates is null
                 ? null
                 : new SettingsRequestHandler(notifications, locales, updatePrefs, updates, engineVersion)

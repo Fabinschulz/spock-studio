@@ -242,6 +242,8 @@ export const ENGINE_METHODS = [
   'boot.list',
   'boot.detail',
   'boot.capabilities',
+  'workspace.session.read',
+  'workspace.session.append',
   'quality.review.start',
   'quality.review.list',
   'quality.review.detail',

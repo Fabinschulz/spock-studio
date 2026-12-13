@@ -1,6 +1,6 @@
 # ADR-0018 — LangGraph permanece o motor dos workflows; Microsoft Agent Framework não entra agora
 
-**Status:** proposta em 2026-12-12, aguarda o dono.
+**Status:** aceita em 2026-12-13 — estratégia **C** (sem MAF no runtime). On-ramp **A** só com ADR nova.
 **Consulta:** [microsoft-agent-framework-assessment.md](../../engineering-intelligence-hub/microsoft-agent-framework-assessment.md)
 (páginas públicas em 2026-12-12). Resumo no pacote Universal Intelligence:
 [langgraph-maf-architecture-decision.md](../../universal-intelligence/langgraph-maf-architecture-decision.md).
@@ -45,7 +45,7 @@ Reescrever os grafos em `Microsoft.Agents.AI.Workflows`. Rejeitado enquanto os d
 
 Nenhum pacote `Microsoft.Agents.AI*` no runtime.
 
-## Decisão proposta
+## Decisão
 
 **C.** O runtime não referencia `Microsoft.Agents.AI` nem `Microsoft.Agents.AI.Workflows`.
 

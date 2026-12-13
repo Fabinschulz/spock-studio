@@ -109,7 +109,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Falta telemetria piece-level used/skipped.
 - **Fase 3 (parcial):** diagnóstico Cursor inclui `AGENTS.md` (`agents-md-missing`); painel de limites na tela Usar na IDE;
   chip “Parcial” no diagnóstico. Falta PoC E2E numa IDE real e hook de stop (ainda só sugerido).
-- **Ainda aberto:** item 4 (MAF = C).
+  WorkspaceSession (ADR-0019) em entrega: store + `workspace.session.*` + timeline na Home.
+- **Item 4 (MAF):** trancado em **C** (ADR-0018 aceita em 2026-12-13) — sem dependência `Microsoft.Agents.AI*`;
+  PoC 5 só se o dono reabrir on-ramp A.
 
 ### Plataforma de engenharia com IA e hub
 
