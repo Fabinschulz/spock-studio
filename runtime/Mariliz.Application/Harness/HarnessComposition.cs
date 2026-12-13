@@ -75,8 +75,12 @@ internal sealed class HarnessComposition(
                 "Sem o Claude Code entre os ambientes, o Spock grava por enquanto a ligação com a IDE (bloco, MCP e hooks) e a skill do contrato de evidência em .agents/skills. Agentes, regras, o hook de política e a estrutura de especificação ainda são só do Claude Code."));
         }
         // Uma IDE que saiu da lista passa pelo mesmo caminho: as peças dela são dispensadas e saem como numa dispensa.
-        if (environments.Contains(AiEnvironments.Codex) || Retiring(components, AiEnvironments.Codex)) AddCodexIntegration(components, environments.Contains(AiEnvironments.Codex));
-        if (environments.Contains(AiEnvironments.Cursor) || Retiring(components, AiEnvironments.Cursor)) AddCursorIntegration(components, environments.Contains(AiEnvironments.Cursor));
+        // O AGENTS.md é do Codex quando ele está na lista; com Cursor e sem Codex, o Cursor é o dono (o terminal não lê .mdc).
+        var cursorOwnsAgentsMd = environments.Contains(AiEnvironments.Cursor) && !environments.Contains(AiEnvironments.Codex);
+        if (environments.Contains(AiEnvironments.Codex) || Retiring(components, AiEnvironments.Codex))
+            AddCodexIntegration(components, environments.Contains(AiEnvironments.Codex), cursorOwnsAgentsMd);
+        if (environments.Contains(AiEnvironments.Cursor) || Retiring(components, AiEnvironments.Cursor))
+            AddCursorIntegration(components, environments.Contains(AiEnvironments.Cursor), environments);
         AddAgentsSkills(components, environments);
         // Por último: o servidor do banco divide o .mcp.json, o .cursor/mcp.json e o .codex/config.toml com o do Spock, e entra em cima dele.
         AddDatabases(components, environments);
@@ -125,6 +129,10 @@ internal sealed class HarnessComposition(
             .SelectMany(ide => ide.Components).Where(managed.Contains).ToHashSet(StringComparer.Ordinal);
         if (!AgentsSkillApplies(environments) && managed.Contains(Catalog.SkillAgentsHarnessContract))
             retired.Add(Catalog.SkillAgentsHarnessContract);
+        // O bloco do AGENTS.md está na lista do Codex, mas o Cursor também o grava quando o Codex não está.
+        // Sem isto, o plano seguinte de um projeto só com Cursor apagaria o arquivo que acabou de aplicar.
+        if (environments.Contains(AiEnvironments.Cursor))
+            retired.Remove(Catalog.IdeCodexBootstrap);
         return retired;
     }
 
@@ -606,25 +614,32 @@ internal sealed class HarnessComposition(
     // C3: o que liga o Codex ao Spock. O mesmo bloco no AGENTS.md, o servidor no .codex/config.toml e os hooks no
     // .codex/hooks.json, que tem o formato do .claude/settings.json e aceita o texto do hook na saída padrão.
     // Sem `active`, o Codex saiu da lista: as peças dele são dispensadas, sem os avisos de quem vai usá-lo.
-    private void AddCodexIntegration(ComponentSelector components, bool active)
+    private void AddCodexIntegration(ComponentSelector components, bool active, bool cursorOwnsAgentsMd)
     {
         var launcher = report.Tools.Spock is not null;
-        AddRegion(components, Catalog.IdeCodexBootstrap, true, "Diz ao Codex como chegar ao contexto do Spock: hook de sessão, MCP e busca.", null,
-            ComponentKind.Rule, Catalog.PathAgentsMd, ManagedRegion.Block, ClaudeBlockId, ClaudeBlock,
-            "Bloco do Spock no AGENTS.md: como chegar ao contexto do projeto.");
-        AddRegion(components, Catalog.IdeCodexMcp, launcher, "Liga o servidor MCP do Spock ao Codex pelo comando spock, sem caminho desta máquina.",
+        // Com o Cursor dono do bloco, esta passagem não registra de novo o mesmo componente (uma decisão só).
+        // Sem dono, a saída do Codex libera o trecho; com o Codex na lista, o bloco continua aqui.
+        // `active` evita gravar MCP, hooks ou AGENTS.md só porque o bloco compartilhado saiu com o Cursor.
+        if (!cursorOwnsAgentsMd)
+            AddRegion(components, Catalog.IdeCodexBootstrap, active, "Diz ao Codex como chegar ao contexto do Spock: hook de sessão, MCP e busca.", null,
+                ComponentKind.Rule, Catalog.PathAgentsMd, ManagedRegion.Block, ClaudeBlockId, ClaudeBlock,
+                "Bloco do Spock no AGENTS.md: como chegar ao contexto do projeto.");
+        AddRegion(components, Catalog.IdeCodexMcp, active && launcher, "Liga o servidor MCP do Spock ao Codex pelo comando spock, sem caminho desta máquina.",
             LauncherMissing, ComponentKind.Tool, Catalog.PathCodexConfig, ManagedRegion.TomlTable, CodexMcpTable, CodexMcpServer,
             "Registra o servidor MCP do Spock (spock mcp --project-dir .) no .codex/config.toml.");
 
-        var current = files.ReadText(Catalog.PathCodexHooks);
-        var text = current;
-        string? owner = null;
-        var reasons = new List<string>();
-        MergeLauncherHooks(components, Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, ref text, ref owner, reasons);
-        if (owner is not null)
-            _desired.Add(new(Catalog.PathCodexHooks, ComponentKind.Hook, owner, DecisionOrigins.Baseline, string.Join(" ", reasons), text!, "merge"));
-        else if (text is not null && text != current)
-            _desired.Add(new(Catalog.PathCodexHooks, ComponentKind.Hook, Catalog.HookCodexSession, DecisionOrigins.Declared, string.Join(" ", reasons), text, "release"));
+        if (active || components.Releasing(Catalog.HookCodexSession) || components.Releasing(Catalog.HookCodexPrompt))
+        {
+            var current = files.ReadText(Catalog.PathCodexHooks);
+            var text = current;
+            string? owner = null;
+            var reasons = new List<string>();
+            MergeLauncherHooks(components, Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, ref text, ref owner, reasons);
+            if (owner is not null)
+                _desired.Add(new(Catalog.PathCodexHooks, ComponentKind.Hook, owner, DecisionOrigins.Baseline, string.Join(" ", reasons), text!, "merge"));
+            else if (text is not null && text != current)
+                _desired.Add(new(Catalog.PathCodexHooks, ComponentKind.Hook, Catalog.HookCodexSession, DecisionOrigins.Declared, string.Join(" ", reasons), text, "release"));
+        }
 
         if (!active) return;
         if (launcher)
@@ -636,12 +651,20 @@ internal sealed class HarnessComposition(
 
     // C3: o que liga o Cursor ao Spock. A regra é um arquivo do Spock (alwaysApply), o servidor fica numa chave do
     // .cursor/mcp.json e o hook de sessão no .cursor/hooks.json, que tem formato próprio e lê o contexto de um JSON.
-    private void AddCursorIntegration(ComponentSelector components, bool active)
+    // Sem Codex na lista, o mesmo bloco do AGENTS.md entra aqui: o terminal Grok Build não carrega .mdc.
+    private void AddCursorIntegration(ComponentSelector components, bool active, IReadOnlyCollection<string> environments)
     {
         var launcher = report.Tools.Spock is not null;
         if (components.Wants(Catalog.IdeCursorRule, true, "Diz ao Cursor como chegar ao contexto do Spock: hook de sessão, MCP e busca.", []))
             _desired.Add(new(Catalog.PathCursorRule, ComponentKind.Rule, Catalog.IdeCursorRule, DecisionOrigins.Baseline,
                 "Regra do Spock no Cursor, sempre aplicada: como chegar ao contexto do projeto.", CursorRule, "file"));
+        // AGENTS.md é do Codex quando ele está na lista. Aqui só entra com o Cursor ativo e sem Codex.
+        // A saída do bloco, quando ninguém mais o usa, fica na passagem do Codex (o componente é o mesmo).
+        if (active && !environments.Contains(AiEnvironments.Codex))
+            AddRegion(components, Catalog.IdeCodexBootstrap, true,
+                "Diz ao terminal do Cursor e a outras ferramentas que leem AGENTS.md como chegar ao contexto do Spock.", null,
+                ComponentKind.Rule, Catalog.PathAgentsMd, ManagedRegion.Block, ClaudeBlockId, ClaudeBlock,
+                "Bloco do Spock no AGENTS.md: necessário no terminal (que não carrega .mdc); a janela de agentes também lê AGENTS.md.");
         AddRegion(components, Catalog.IdeCursorMcp, launcher, "Liga o servidor MCP do Spock ao Cursor pelo comando spock, sem caminho desta máquina.",
             LauncherMissing, ComponentKind.Tool, Catalog.PathCursorMcp, ManagedRegion.JsonKey, McpServerKey, CursorMcpServer,
             "Registra o servidor MCP do Spock (spock mcp --project-dir ${workspaceFolder}) no .cursor/mcp.json.");
@@ -664,6 +687,9 @@ internal sealed class HarnessComposition(
         if (!active) return;
         _limitations.Add(new(LimitationCodes.PromptHookUnavailable,
             "O Cursor não tem hook por prompt que injete contexto: se o contexto mudar no meio da sessão, o aviso chega só quando o agente chamar spock_context_bootstrap pelo MCP."));
+        _observations.Add(new("fact",
+            "Na janela de agentes, o hook de sessão não espera o contexto antes do primeiro prompt: a regra .mdc (alwaysApply) e o AGENTS.md são a entrega garantida; o hook é reserva. O terminal não carrega .mdc — use o AGENTS.md.",
+            [Catalog.PathCursorRule, Catalog.PathAgentsMd]));
         if (launcher)
             _risks.Add("O Cursor só roda hooks de projeto em workspace confiável e pede aprovação antes de usar cada ferramenta MCP. Confiar no workspace e aprovar as ferramentas é com a pessoa.");
         else if (!_limitations.Any(l => l.Code == LimitationCodes.LauncherMissing))
@@ -709,10 +735,12 @@ internal sealed class HarnessComposition(
         "",
         "## Spock Studio",
         "",
-        "Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.",
+        "Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão, Harness e conexões (o cérebro do projeto).",
         "",
-        "- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame `spock_context_bootstrap` (abaixo), do servidor MCP `spock`.",
+        "- Esta regra (`.mdc`) vale na janela de agentes. O terminal não a carrega: use o bloco do Spock no `AGENTS.md` e o MCP `spock`.",
+        "- O hook de sessão pode chegar depois do primeiro prompt: não espere por ele. Se o contexto não estiver claro, chame `spock_context_bootstrap` do servidor MCP `spock`.",
         "- O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.",
+        "- Para o estado do Harness, buscas no conhecimento e impacto entre módulos: `spock_boot`, `search_project`, `spock_impact` e `project_briefing`.",
         "- A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
         "",
         "Ferramentas do servidor MCP `spock`, para chamar sem esperar que mandem:",

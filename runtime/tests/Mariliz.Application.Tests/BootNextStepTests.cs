@@ -89,6 +89,49 @@ public class BootNextStepTests
     public void Tarefa_com_provedor_nao_traz_o_aviso_de_modelo() =>
         Assert.DoesNotContain(TaskResult(harness: true).Problems, problem => problem.Contains("provedor de IA", StringComparison.Ordinal));
 
+    private static BootResult Handoff(string capabilityId, bool harness)
+    {
+        var registry = new CapabilityRegistry();
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(registry.All.SelectMany(capability => capability.Methods)), true, 1, 1, 0, harness,
+            DateTimeOffset.UtcNow, []);
+        var intent = new IntentResult(IntentResolution.Resolved, capabilityId, "text", "engineering", [], null, "pedido");
+        var record = new BootRecord { Mode = BootMode.Request, Autonomy = AutonomyLevel.Preparation, Intent = intent };
+        return BootResults.Build(record, facts, registry, null, null, null);
+    }
+
+    [Fact]
+    public void Pedido_de_engenharia_sem_Harness_explica_o_risco_e_oferece_configurar()
+    {
+        var result = Handoff("engineering.request", harness: false);
+
+        Assert.Contains(result.Problems, problem => problem.Contains("Harness de Engenharia", StringComparison.Ordinal));
+        Assert.Equal("engineering.configure", result.Alternatives[0].CapabilityId);
+        Assert.Contains("configurar o Harness", result.NextStep, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Pedido_de_engenharia_com_Harness_nao_pede_para_configurar_de_novo()
+    {
+        var result = Handoff("engineering.request", harness: true);
+
+        Assert.DoesNotContain(result.Problems, problem => problem.Contains("Harness de Engenharia", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Alternatives, alternative => alternative.CapabilityId == "engineering.configure");
+        Assert.StartsWith("Abra \"Pedido de engenharia\"", result.NextStep, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("engineering.code_question")]
+    [InlineData("engineering.modernization")]
+    [InlineData("quality.review_changes")]
+    public void Engenharia_e_qualidade_sem_Harness_avisam(string capabilityId) =>
+        Assert.Contains(Handoff(capabilityId, harness: false).Problems, problem => problem.Contains("Harness de Engenharia", StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData("ideas.idea_to_project")]
+    [InlineData("engineering.configure")]
+    public void Ideia_e_configurar_o_ambiente_nao_recebem_o_aviso_de_Harness(string capabilityId) =>
+        Assert.DoesNotContain(Handoff(capabilityId, harness: false).Problems, problem => problem.Contains("Harness de Engenharia", StringComparison.Ordinal));
+
     private static IntentResult Clarify(params string[] ids) =>
         new(IntentResolution.NeedsClarification, null, "text", "management", [.. ids.Select(id => new IntentCandidate(id, 5, 0.5, []))], "Qual delas?", "pedido");
 

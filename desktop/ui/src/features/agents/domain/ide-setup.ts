@@ -72,9 +72,9 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
     {
       id: 'cursor',
       name: IDE_NAMES['cursor']!,
-      blurb: 'Arquivo mcp.json do usuário',
-      how: 'Junte ao arquivo mcp.json da pasta.cursor do seu usuário (crie o arquivo se ele não existir).',
-      auto: 'O Spock junta este servidor ao arquivo ~/.cursor/mcp.json, guardando uma cópia do original, e não mexe no resto dele.',
+      blurb: 'MCP do usuário + Harness no projeto',
+      how: 'Junte ao ~/.cursor/mcp.json do seu usuário (crie o arquivo se não existir). A regra .mdc, o AGENTS.md e os hooks do projeto vêm da tela Configurar.',
+      auto: 'O Spock junta este servidor ao ~/.cursor/mcp.json (cópia de segurança do original), sem apagar outros servidores. Para a ligação completa do projeto, use também Configurar.',
       snippet: JSON.stringify({ mcpServers: { [serverName]: { command, args } } }, null, 2),
       verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'
     },

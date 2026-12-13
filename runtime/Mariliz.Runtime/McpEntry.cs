@@ -67,17 +67,9 @@ internal static class McpEntry
         using var session = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var refreshStore = new FileKnowledgeRefreshStore(dataRoot);
         var sharedAccess = new SharedKnowledgeAccess(new FileSharedKnowledgeStore(dataRoot), new FileTechnologyProfileStore(dataRoot), audit);
-        var indexed = new IdeIndexRefresh(runtime, (projectId, token) =>
-        {
-            var workspace = workspaces();
-            var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
-                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)), new ApprovedKnowledgeMemory(workspace, new FileKnowledgeStore(dataRoot), new LocalProjectFilesFactory()),
-                new SharedKnowledgeMemory(workspace, sharedAccess), new SpockWorkMemory(workspace, new FileRunStore(dataRoot), new FileReviewStore(dataRoot)),
-                new ReleaseDocuments(new SystemProcessRunner()));
-            // Pelo caminho rápido: a busca espera pouco, e sem o aplicativo ninguém mais confere. Uma vez por dia ele relê tudo.
-            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()), new GitHistoryReader(new SystemProcessRunner()))
-                .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
-        }, clock, audit, session.Token);
+        // Uma só fábrica: busca (IdeIndexRefresh) e spock_boot (engineering.knowledge_refresh) usam a mesma atualização.
+        var refreshIndex = IntelligenceGatewayComposition.IndexRefresh(dataRoot, clock, connectorTransport, runtime, refreshStore, sharedAccess);
+        var indexed = new IdeIndexRefresh(runtime, refreshIndex, clock, audit, session.Token);
         // Um cache para o processo inteiro: o motor é remontado a cada chamada, e o pacote composto vale enquanto a versão e o índice forem os mesmos.
         var packages = new ContextPackageCache();
         ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
@@ -98,12 +90,13 @@ internal static class McpEntry
             indexed,
             new FileKnowledgeStore(dataRoot),
             sharedAccess,
-            composition.SearchExecutions());
+            composition.SearchExecutions(),
+            workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, refreshStore));
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
-        // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
+        // O Boot da IDE: nível 0; leituras + atualização do índice (pasta de dados). Montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
-            (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),
+            (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, refreshIndex, refreshStore),
             workingDirectory, options.Scope, audit,
             // O brief da tarefa lê o mesmo índice da busca, sem registrar o pedido no histórico de buscas, e o perfil e o Harness do projeto.
             briefs: workspace =>

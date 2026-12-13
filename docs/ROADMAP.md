@@ -98,6 +98,19 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ## 4. Entregas não iniciadas ou parciais
 
+### Universal Intelligence Gateway
+
+- **Sequência de execução (dona):** (1) Home/Boot unificados → (2) Intelligence Gateway MCP → (3) adaptador Cursor
+  (Claude depois) → (4) MAF só após PoC (ADR-0018 = C enquanto isso). Detalhe em
+  [universal-intelligence/universal-intelligence-roadmap.md](universal-intelligence/universal-intelligence-roadmap.md).
+- **Fase 0 (documentação):** feita em 2026-12-12 — auditoria, visão, ADRs 0017–0019.
+- **Fase 1 (parcial):** Home sem AskKind obrigatório; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
+- **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
+  fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Falta telemetria piece-level used/skipped.
+- **Fase 3 (parcial):** diagnóstico Cursor inclui `AGENTS.md` (`agents-md-missing`); painel de limites na tela Usar na IDE;
+  chip “Parcial” no diagnóstico. Falta PoC E2E numa IDE real e hook de stop (ainda só sugerido).
+- **Ainda aberto:** item 4 (MAF = C).
+
 ### Plataforma de engenharia com IA e hub
 
 - **C-1 / F3 MCP v2, parcial**: erros tipados, `iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)

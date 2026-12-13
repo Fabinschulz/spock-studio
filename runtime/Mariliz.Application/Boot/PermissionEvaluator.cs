@@ -42,6 +42,12 @@ public static class PermissionEvaluator
         if (capability.Mode == ExecutionMode.Direct && required <= level)
             return new PermissionDecision(PermissionVerdict.Allowed, "Leitura ou análise que não altera o projeto.", required, false);
 
+        // DD-PB-8 / Intelligence Gateway: atualizar o índice só grava na pasta de dados do Spock (o mesmo que a busca da IDE já faz).
+        // No nível 0 o Boot da IDE e o Início podem executar, sem abrir a tela Conhecimento.
+        if (capability.Id == "engineering.knowledge_refresh" && capability.Mode == ExecutionMode.Direct)
+            return new PermissionDecision(PermissionVerdict.Allowed,
+                "Atualiza só o índice na pasta de dados do Spock; não altera o repositório do projeto.", required, false);
+
         if (capability.Mode == ExecutionMode.Direct)
             return new PermissionDecision(PermissionVerdict.HandoffOnly, "No nível de observação o Spock só lê: a preparação fica para você pedir na tela.", required, false);
 

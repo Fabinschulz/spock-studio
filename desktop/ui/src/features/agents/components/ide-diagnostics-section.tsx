@@ -8,6 +8,7 @@ import { useCallback } from 'react';
 
 import {
   activityLabel,
+  configuredChip,
   contextChip,
   denialLabel,
   divergenceLabel,
@@ -98,14 +99,13 @@ function DiagnosticsView({ value }: { value: IdeDiagnostics }) {
 function IdeCard({ ide, currentVersion }: { ide: IdeDiagnostic; currentVersion: string | null }) {
   const seen = ide.lastActivityAt !== null;
   const context = contextChip(ide.contextState);
+  const configured = configuredChip(ide);
   return (
     <>
       <div className={styles.header}>
         <h3 className={styles.name}>{ide.name}</h3>
         <span className={styles.chips}>
-          <StatusChip tone={ide.configured ? 'success' : 'warning'}>
-            {ide.configured ? 'Configurada' : 'Não configurada'}
-          </StatusChip>
+          <StatusChip tone={configured.tone}>{configured.label}</StatusChip>
           {seen ? (
             <StatusChip tone={context.tone}>{context.label}</StatusChip>
           ) : (

@@ -28,10 +28,11 @@ public static class McpToolGuide
         new("spock_context_bootstrap", McpGuideTier.Core,
             "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `delivery`, `investigation`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
         new("project_briefing", McpGuideTier.Core, "antes de planejar uma mudança: o que o projeto é e por onde começar."),
-        new("search_project", McpGuideTier.Core, "para achar código, documentos e decisões de um assunto."),
+        new("search_project", McpGuideTier.Core,
+            "para achar código, documentos e decisões de um assunto. A busca confere o índice sozinha; se a resposta disser que o índice está atrás do git, chame `spock_boot` com `capabilityId` `engineering.knowledge_refresh`."),
         new("decisions", McpGuideTier.Core, "as decisões registradas do projeto, antes de mudar algo que elas cobrem."),
         new("spock_boot", McpGuideTier.Core,
-            "no início de uma tarefa de mudança, correção ou investigação: passe o pedido em `request` e siga o `brief` (tipo, risco, restrições e o plano mínimo). Serve também para perguntar o que o Spock sabe fazer ou o estado do projeto. Só lê: o que alteraria algo continua sendo a tela do aplicativo onde a pessoa aprova."),
+            "no início de uma tarefa de mudança, correção ou investigação: passe o pedido em `request` e siga o `brief` (tipo, risco, restrições e o plano mínimo). Serve também para o estado do Harness, o que o Spock sabe fazer, e para atualizar o índice (`capabilityId` `engineering.knowledge_refresh`, só pasta de dados). O que alteraria o repositório continua sendo a tela do aplicativo."),
         new("spock_version_check", McpGuideTier.Core,
             "antes de concluir uma tarefa que mexeu em código ou configuração: aponta versão trocada sem pedido e combinação incompatível."),
         new("spock_review_changes", McpGuideTier.Core,
@@ -42,14 +43,14 @@ public static class McpToolGuide
         new("spock_pull_request_status", McpGuideTier.Core, "se há pull request: o estado dele que o Spock já sincronizou (arquivos, revisões, checks)."),
         new("spock_knowledge_propose", McpGuideTier.Core,
             "quando você descobrir algo do projeto que vale guardar: sugere um conhecimento, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. Não toca na tarefa do ciclo nem no projeto."),
+        new("spock_impact", McpGuideTier.Core,
+            "antes de mudar ou apagar um arquivo ou um nome de código (`target`): quem depende dele no mapa estrutural do projeto (cérebro), com a linha, os testes e onde ele é declarado. Diz o que o mapa não cobre."),
 
         new("spock_task_status", McpGuideTier.Situational,
             "quando o pedido traz o id da tarefa do ciclo (tsk-...): em que passo ela está, o que falta, o que cada passo exige e quais você registra. Só lê."),
         new("spock_task_register", McpGuideTier.Situational,
             "ao terminar um passo seu na tarefa do ciclo (viabilidade, plano técnico, mudança, testes, pull request): registra o tipo, o hash e a referência do que produziu, como declarado por você. Não aprova nem pula nada: a pessoa decide na tela."),
         new("list_projects", McpGuideTier.Situational, "quais projetos o Spock tem abertos e o id de cada um, para usar em `project`."),
-        new("spock_impact", McpGuideTier.Situational,
-            "antes de mudar ou apagar um arquivo ou um nome de código (`target`): quem depende dele, com a linha, os testes e onde ele é declarado. Diz o que o mapa não cobre."),
         new("spock_prompt_brief", McpGuideTier.Situational, "pedido vago: organiza evidências do índice sem alterar o texto original."),
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
@@ -88,11 +89,13 @@ public static class McpToolGuide
     public static string ServerInstructions()
     {
         var text = new StringBuilder();
-        text.Append("Contexto do Spock Studio sobre os projetos que a pessoa abriu nele: tecnologias, comandos, estado do Harness, decisões registradas ")
-            .Append("e busca no índice de conhecimento. Só leitura, com duas exceções: spock_knowledge_propose sugere um conhecimento do projeto, ")
-            .Append("que fica como candidato até a pessoa aprovar na tela do Spock, e spock_task_register registra o progresso de um passo seu na tarefa do ciclo, como declarado por você. Numa sessão nova, comece por spock_context_bootstrap ou pelo resource ")
-            .Append("spock://project/<projectId>/context (resources/list); a IDE deve reler quando chegar notifications/resources/list_changed. ")
-            .Append("Sem 'project', vale o projeto da pasta atual.\n\nO que chamar, e quando:\n");
+        text.Append("Spock Intelligence Gateway: o Spock amplia o agente desta IDE com o cérebro do projeto (perfil, Harness, decisões, ")
+            .Append("índice de conhecimento e mapa estrutural). Você raciocina e edita; o Spock contextualiza, governa e valida. ")
+            .Append("Só leitura, com duas exceções: spock_knowledge_propose sugere um conhecimento (candidato até a pessoa aprovar na tela), ")
+            .Append("e spock_task_register registra o progresso de um passo seu na tarefa do ciclo. ")
+            .Append("Numa sessão nova, comece por spock_context_bootstrap ou pelo resource spock://project/<projectId>/context (resources/list); ")
+            .Append("a IDE deve reler quando chegar notifications/resources/list_changed. Sem 'project', vale o projeto da pasta atual. ")
+            .Append("Para o estado do Harness e o que o Spock sabe fazer, use spock_boot.\n\nO que chamar, e quando:\n");
         foreach (var entry in Of(McpGuideTier.Core)) text.Append("- ").Append(entry.Name).Append(": ").Append(entry.When).Append('\n');
         text.Append("\nQuando a tarefa pedir o assunto:\n");
         foreach (var entry in Of(McpGuideTier.Situational)) text.Append("- ").Append(entry.Name).Append(": ").Append(entry.When).Append('\n');

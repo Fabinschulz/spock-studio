@@ -22,14 +22,15 @@ public sealed class BootTool(Func<WorkspaceAuthorizer> workspaces, Func<Workspac
     private static readonly string[] Arguments = ["project", "request", "capabilityId", "mode"];
 
     public static readonly McpToolInfo Info = new(
-        Name, "Universal Boot do projeto (só leitura)",
-        "Pergunta ao Spock o que ele sabe do projeto, ou inicia a visão geral dele, pelo mesmo caminho do Início do aplicativo. Só leitura (nível 0): " +
-        "nunca analisa nem altera o projeto (só o registro do Boot e a auditoria ficam na pasta de dados do Spock), e o que altera algo não executa, " +
-        "volta como a tela do Spock Studio onde a pessoa aprova. " +
+        Name, "Universal Boot do projeto (nível 0)",
+        "Pergunta ao Spock o que ele sabe do projeto, ou inicia a visão geral dele, pelo mesmo caminho do Início do aplicativo. Nível 0: " +
+        "não altera o repositório do projeto (só o registro do Boot, a auditoria e, se pedido, o índice de busca na pasta de dados do Spock). " +
+        "O que altera o projeto ou a nuvem não executa: volta como a tela do Spock Studio onde a pessoa aprova. " +
         "Use 'request' (até 2000 caracteres, só para escolher uma capacidade do catálogo; não é comando) e/ou 'capabilityId', ou mode 'project' " +
         "para o Project Boot. Responde o que foi feito, consultado, o que falta e o próximo passo; um pedido ambíguo volta com as opções " +
         "para você repetir com capabilityId. Num pedido de mudança, correção ou investigação a resposta traz também 'brief': tipo, risco, " +
-        "contexto, restrições do Harness e um plano mínimo que muda com o pedido (determinístico, sem modelo; não executa nada). Leituras disponíveis aqui: " + string.Join(", ", McpBootDispatcher.Capabilities) + ".",
+        "contexto, restrições do Harness e um plano mínimo que muda com o pedido (determinístico, sem modelo; não executa nada). " +
+        "Se o índice estiver desatualizado, chame com capabilityId 'engineering.knowledge_refresh'. Capacidades disponíveis aqui: " + string.Join(", ", McpBootDispatcher.Capabilities) + ".",
         new JsonObject
         {
             ["type"] = "object",
