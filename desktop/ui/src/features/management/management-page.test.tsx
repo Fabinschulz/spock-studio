@@ -78,7 +78,7 @@ describe('Gestão · acompanhamento sem ferramenta', () => {
     const { container } = renderPage(engine.client, loja);
 
     const state = (await screen.findByRole('heading', { name: 'Nenhuma ferramenta vinculada' })).closest('section')!;
-    expect(state).toHaveTextContent('as atividades, a previsão de entrega, o fluxo, os marcos e os riscos');
+    expect(state).toHaveTextContent('aparecem atividades, previsão, fluxo, marcos e riscos');
     // Sem ferramenta só restam a visão geral, que diz a falta, e as decisões, que se registram à mão.
     expect(areaNames()).toEqual(['Visão geralSem dados sincronizados', 'Decisões']);
     expect(screen.queryByRole('heading', { name: 'O que pede atenção' })).not.toBeInTheDocument();

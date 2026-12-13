@@ -268,7 +268,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
 
       <PageSection
         title="Lições dos agentes"
-        description="Conhecimento que agentes propuseram ao Spock e o que a pessoa fez com ele. Só conta o que ficou gravado."
+        description="O que agentes propuseram e o que você fez com isso. Só o que ficou gravado."
       >
         <ResourceView resource={lessons} loading="Lendo as lições…" fallbackError="Não foi possível ler as lições.">
           {(value) => <LessonsMetric lessons={value} />}
@@ -378,7 +378,7 @@ function ReviewReport({
 
       <PageSection
         title="Decisão sobre a entrega"
-        description="O veredito do Spock não muda com as suas decisões. Elas dizem o que ainda bloqueia, e a assinatura da entrega é sua."
+        description="O veredito do Spock não muda. Suas decisões dizem o que ainda bloqueia; a assinatura da entrega é sua."
       >
         <DeliveryPanel view={view} brief={brief} busy={busy} onDecide={onDecideDelivery} onBrief={onBrief} />
       </PageSection>
@@ -389,7 +389,7 @@ function ReviewReport({
         <div className={dashboard.dashboard}>
           <PageSection
             title="Quem avaliou"
-            description="Os juízes aplicam critérios escritos. O de revisão por modelo, quando você o pede, só propõe hipóteses."
+            description="Os juízes aplicam critérios escritos. A revisão por modelo, quando pedida, só propõe hipóteses."
           >
             <ul className={styles.judges}>
               {review.judges.map((judge) => (

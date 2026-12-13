@@ -79,7 +79,7 @@ export function ModernizationSection({
   return (
     <PageSection
       title="Plano de modernização"
-      description="Versões atrás da recomendada e passos pequenos para modernizar. Você aprova cada passo; o agente só executa o que estiver aprovado."
+      description="Versões atrás da recomendada e passos pequenos. Você aprova; o agente só executa o aprovado."
       action={
         <Button type="button" variant="outlined" color="inherit" size="small" onClick={modernization.reload}>
           Ler de novo

@@ -85,7 +85,7 @@ export function FilesPanel({ index }: { index: KnowledgeIndex }) {
     <IndexPanel
       index={index}
       title="Arquivos e índice"
-      description="O que os agentes podem ler do projeto, o que fica de fora e em que estado está o índice."
+      description="O que os agentes podem ler, o que fica de fora e o estado do índice."
     >
       {(knowledge) => <FilesOverview knowledge={knowledge} />}
     </IndexPanel>
@@ -106,7 +106,7 @@ export function MapPanel({ index, client, projectId, projectName, onOpenArea }: 
     <IndexPanel
       index={index}
       title="Mapa do projeto"
-      description="Quem usa quem: as relações entre arquivos, o histórico do git e o que o Spock ancorou."
+      description="Relações entre arquivos, histórico do git e o que o Spock ancorou."
     >
       {(knowledge) => (
         <ResourceView
@@ -142,7 +142,7 @@ export function ExternalPanel({ index }: { index: KnowledgeIndex }) {
     <IndexPanel
       index={index}
       title="Fontes externas"
-      description="Itens sincronizados do GitHub ou do Jira. Só entram como contexto os que você autorizou."
+      description="Itens do GitHub ou do Jira. Só entram os que você autorizou."
     >
       {(knowledge) => <ExternalSources sources={knowledge.external} />}
     </IndexPanel>
@@ -154,7 +154,7 @@ export function DecisionsPanel({ index }: { index: KnowledgeIndex }) {
     <IndexPanel
       index={index}
       title="Decisões registradas"
-      description="A memória do projeto: o que você decidiu e registrou, e que os agentes podem consultar."
+      description="O que você decidiu e registrou; os agentes podem consultar."
     >
       {(knowledge) => <DecisionMemory memory={knowledge.memory} />}
     </IndexPanel>
@@ -257,7 +257,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
             <DetailsDrawer
               trigger="O que passa a ser enviado quando uma fonte é autorizada"
               title="Fontes externas autorizadas"
-              description="O que entra no índice e o que nunca vai ao provedor."
+              description="O que entra no índice e o que nunca vai ao provedor de modelo."
             >
               <ul className={styles.plainList}>
                 <li>

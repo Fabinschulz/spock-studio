@@ -563,12 +563,12 @@ describe('AppShell · ajuda', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
   });
 
-  it('"Ver os primeiros passos" leva ao Início e traz o guia de volta, mesmo o ocultado', async () => {
+  it('"Ver os primeiros passos no Centro" leva ao Centro e traz o guia de volta, mesmo o ocultado', async () => {
     window.localStorage.setItem('spock.setup', 'hidden');
     renderShell('/execucoes');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos no Centro' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/');
     expect(window.localStorage.getItem('spock.setup')).toBe('shown');

@@ -44,7 +44,7 @@ function ProjectDiagnostics({ api, projectId }: { api: AgentApi; projectId: stri
   return (
     <PageSection
       title={TITLE}
-      description="O que cada ferramenta de IA consultou no Spock, a versão do contexto que recebeu e o que fugiu do esperado. Só leitura."
+      description="O que cada ferramenta consultou no Spock, a versão do contexto e o que fugiu do esperado."
       action={
         <Button type="button" variant="outlined" size="small" onClick={() => diagnostics.reload()}>
           Ler de novo
