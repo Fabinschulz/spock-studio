@@ -19,7 +19,7 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | MCP (stdio projeto) | Supported | Supported | Supported | Supported (servidor + grava config) |
 | Hooks SessionStart / contexto | Supported | PartiallySupported — janela **fire-and-forget** (não espera) | Supported | PartiallySupported (gerados; homologação pendente) |
 | Hook por prompt (injeção) | Supported | Unsupported | Supported | PartiallySupported (só onde a IDE permite) |
-| Hook Stop / reabertura | Supported (`decision`/`reason`) | PartiallySupported (`followup_message` só se `completed`) | Supported (`decision`/`reason`) | Claude/Codex: Stop `decision`/`reason`; Cursor: `followup_message` (sem RealSession) |
+| Hook Stop / reabertura | Supported (`decision`/`reason`) | PartiallySupported (`followup_message` só se `completed`) | Supported (`decision`/`reason`) | Claude/Codex: PartiallySupported `decision`/`reason` + surface EndOfTurn (sem RealSession); Cursor: `followup_message` |
 | Contexto inicial (arquivo) | Supported | PartiallySupported — `.mdc` na **janela**; terminal **não** carrega `.mdc` | Supported | Supported (projeção); risco no terminal `grok` |
 | Skills / subagents arquivos | Supported | PartiallySupported (pastas diferem janela×terminal) | Supported | Supported (catálogo limitado; subagentes sobretudo Claude) |
 | Execução programática externa | PartiallySupported / NotVerified (SDK) | Unsupported / NotVerified p/ agente da UI | Supported (SDK + App Server) | Absent |
@@ -35,6 +35,7 @@ Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVeri
 | Terminal `grok` não carrega `.mdc` | Quem usa só o terminal não vê `spock.mdc`; precisa de `AGENTS.md` |
 | Stop do Cursor usa `followup_message`, não `decision`/`reason` | `spock context stop --ide cursor` emite `{"followup_message"}` só com `status=completed` e `loop_count=0`; sem RealSession |
 | Codex documenta Stop no formato Claude | `HookCodexStop` grava Stop em `.codex/hooks.json` com `spock context stop` (sem RealSession) |
+| Claude Stop projetado sem RealSession | Honesty UI: surface `end_of_turn` + PartiallySupported (paridade Codex); sem claim Supported |
 | Nenhuma IDE executada nesta consulta | Supported no Spock ≠ sessão real homologada |
 
 ## 3. O que o Spock já grava (código)
