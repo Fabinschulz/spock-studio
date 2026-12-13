@@ -20,7 +20,7 @@ export const CURSOR_LIMITS = [
   {
     id: 'review',
     title: 'Fim do turno',
-    body: 'A revisão ao encerrar é só sugerida: o Cursor ainda não tem hook de stop imposto pelo Spock.'
+    body: 'O Spock projeta stop com followup_message (só status=completed na janela). Ainda sem prova RealSession; o terminal não foi homologado.'
   }
 ] as const;
 

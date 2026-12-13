@@ -296,8 +296,8 @@
           {
             "capability": "hook_stop",
             "support": "partially_supported",
-            "evidence": "docs",
-            "note": "A revisão ao encerrar é só sugerida: o Cursor ainda não tem hook de stop imposto pelo Spock.",
+            "evidence": "spock_projection",
+            "note": "O Spock projeta stop com followup_message (só status=completed na janela). Ainda sem prova RealSession; o terminal não foi homologado.",
             "surface": "end_of_turn",
             "title": "Fim do turno"
           },

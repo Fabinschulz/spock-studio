@@ -118,7 +118,7 @@ internal sealed class HarnessComposition(
     private static readonly (string Environment, string[] Components)[] IdeComponents =
     [
         (AiEnvironments.Codex, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.IdeCodexDatabaseMcp]),
-        (AiEnvironments.Cursor, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.IdeCursorDatabaseMcp])
+        (AiEnvironments.Cursor, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.IdeCursorDatabaseMcp])
     ];
 
     // Peças que o Spock gravou para uma IDE que não está mais entre os ambientes.
@@ -670,19 +670,54 @@ internal sealed class HarnessComposition(
             "Registra o servidor MCP do Spock (spock mcp --project-dir ${workspaceFolder}) no .cursor/mcp.json.");
 
         var current = files.ReadText(Catalog.PathCursorHooks);
+        string? text = current;
+        string? owner = null;
+        var reasons = new List<string>();
         if (components.Wants(Catalog.HookCursorSession, launcher,
                 "Entrega ao Cursor, no começo de cada sessão, o contexto de abertura do projeto (spock context session --ide cursor).", [], LauncherMissing))
         {
-            var (merged, error) = CursorHooksMerger.MergeSession(current);
+            var (merged, error) = CursorHooksMerger.MergeSession(text);
             if (merged is null)
                 BlockComponent(Catalog.HookCursorSession, LimitationCodes.HookBlocked, error ?? $"{Catalog.PathCursorHooks} não pôde ser mesclado.");
             else
-                _desired.Add(new(Catalog.PathCursorHooks, ComponentKind.Hook, Catalog.HookCursorSession, DecisionOrigins.Baseline,
-                    "Registra o hook de início de sessão (spock context session --ide cursor); o restante do arquivo é preservado.", merged, "merge"));
+            {
+                if (merged != text) reasons.Add("Registra o hook de início de sessão (spock context session --ide cursor).");
+                text = merged;
+                owner ??= Catalog.HookCursorSession;
+            }
         }
-        else if (components.Releasing(Catalog.HookCursorSession) && CursorHooksMerger.ReleaseSession(current) is { } released)
+        else if (components.Releasing(Catalog.HookCursorSession) && CursorHooksMerger.ReleaseSession(text) is { } releasedSession)
+        {
+            text = releasedSession;
+            reasons.Add("O hook de sessão foi dispensado: sai só o registro dele.");
+        }
+
+        // INT-05: stop com followup_message; mesmo hooks.json (sessão + stop), um único arquivo desejado.
+        if (components.Wants(Catalog.HookCursorStop, launcher,
+                "Ao fim do turno na janela Cursor, lembra a revisão se houve alteração (spock context stop --ide cursor).", [], LauncherMissing))
+        {
+            var (merged, error) = CursorHooksMerger.MergeStop(text);
+            if (merged is null)
+                BlockComponent(Catalog.HookCursorStop, LimitationCodes.HookBlocked, error ?? $"{Catalog.PathCursorHooks} não pôde ser mesclado.");
+            else
+            {
+                if (merged != text) reasons.Add("Registra o hook de fim de turno (spock context stop --ide cursor).");
+                text = merged;
+                owner ??= Catalog.HookCursorStop;
+            }
+        }
+        else if (components.Releasing(Catalog.HookCursorStop) && CursorHooksMerger.ReleaseStop(text) is { } releasedStop)
+        {
+            text = releasedStop;
+            reasons.Add("O hook de fim de turno foi dispensado: sai só o registro dele.");
+        }
+
+        if (owner is not null)
+            _desired.Add(new(Catalog.PathCursorHooks, ComponentKind.Hook, owner, DecisionOrigins.Baseline,
+                string.Join(" ", reasons) + " O restante do arquivo é preservado.", text!, "merge"));
+        else if (text is not null && text != current)
             _desired.Add(new(Catalog.PathCursorHooks, ComponentKind.Hook, Catalog.HookCursorSession, DecisionOrigins.Declared,
-                "O hook de sessão foi dispensado: sai só o registro dele.", released, "release"));
+                string.Join(" ", reasons), text, "release"));
 
         if (!active) return;
         _limitations.Add(new(LimitationCodes.PromptHookUnavailable,

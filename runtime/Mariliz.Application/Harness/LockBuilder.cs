@@ -67,8 +67,11 @@ public static class LockBuilder
             if (SettingsMerger.HasPrompt(merged.Content)) components.Add(prompt);
             if (stop is not null && SettingsMerger.HasStop(merged.Content)) components.Add(stop);
         }
-        if (composed.Files.Any(f => f.Path == Catalog.PathCursorHooks && f.Mode == "merge" && CursorHooksMerger.HasSession(f.Content)))
-            components.Add(Catalog.HookCursorSession);
+        foreach (var file in composed.Files.Where(f => f.Path == Catalog.PathCursorHooks && f.Mode == "merge"))
+        {
+            if (CursorHooksMerger.HasSession(file.Content)) components.Add(Catalog.HookCursorSession);
+            if (CursorHooksMerger.HasStop(file.Content)) components.Add(Catalog.HookCursorStop);
+        }
         foreach (var id in components.Distinct())
         {
             var component = Catalog.Find(id);

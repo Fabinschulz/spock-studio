@@ -21,7 +21,7 @@ public sealed class CursorAdapterTests : IDisposable
 
     // AGENTS.md (IdeCodexBootstrap) entra com Cursor sozinho: o terminal não carrega .mdc.
     private static readonly string[] CursorComponents =
-        [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession];
+        [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop];
 
     private Journey JourneyWith(bool launcher)
     {
@@ -67,6 +67,7 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Equal(1, hooks["version"]!.GetValue<int>());
         Assert.Equal("./formatar.sh", hooks["hooks"]!["afterFileEdit"]![0]!["command"]!.GetValue<string>());
         Assert.Equal(CursorHooksMerger.SessionCommand, hooks["hooks"]!["sessionStart"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal(CursorHooksMerger.StopCommand, hooks["hooks"]!["stop"]![0]!["command"]!.GetValue<string>());
         Assert.False(_project.Exists(Catalog.PathSettings));
         var lockFile = ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!;
         Assert.Equal("cursor", lockFile.AiEnvironment);
@@ -96,7 +97,7 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.All(
             new[]
             {
-                Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.IdeCodexBootstrap,
+                Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.IdeCodexBootstrap,
                 Catalog.IdeCodexMcp, Catalog.HookCodexSession
             },
             id => Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == id).Decision));
@@ -117,6 +118,7 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Single(plan.Limitations, l => l.Code == LimitationCodes.LauncherMissing);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCursorMcp).Decision);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookCursorSession).Decision);
+        Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookCursorStop).Decision);
         Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCodexBootstrap).Decision);
         Assert.True(_project.Exists(Catalog.PathCursorRule));
         Assert.True(_project.Exists(Catalog.PathAgentsMd));
@@ -178,5 +180,23 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Null(JsonNode.Parse(released)!["hooks"]!["sessionStart"]);
         Assert.Null(CursorHooksMerger.ReleaseSession(released));
         Assert.StartsWith(Catalog.PathCursorHooks, CursorHooksMerger.MergeSession("{ quebrado").Error);
+    }
+
+    [Fact]
+    public void Hook_de_stop_do_cursor_mescla_e_libera_sem_tocar_na_sessao()
+    {
+        var (withSession, _) = CursorHooksMerger.MergeSession(TeamHooks);
+        var (withStop, error) = CursorHooksMerger.MergeStop(withSession);
+
+        Assert.Null(error);
+        Assert.True(CursorHooksMerger.HasSession(withStop));
+        Assert.True(CursorHooksMerger.HasStop(withStop));
+        Assert.Equal(CursorHooksMerger.StopCommand, JsonNode.Parse(withStop!)!["hooks"]!["stop"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal(20, JsonNode.Parse(withStop!)!["hooks"]!["stop"]![0]!["timeout"]!.GetValue<int>());
+
+        var released = CursorHooksMerger.ReleaseStop(withStop)!;
+        Assert.False(CursorHooksMerger.HasStop(released));
+        Assert.True(CursorHooksMerger.HasSession(released));
+        Assert.Equal("./formatar.sh", JsonNode.Parse(released)!["hooks"]!["afterFileEdit"]![0]!["command"]!.GetValue<string>());
     }
 }

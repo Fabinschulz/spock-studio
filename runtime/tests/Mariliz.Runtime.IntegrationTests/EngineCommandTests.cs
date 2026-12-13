@@ -281,6 +281,10 @@ public sealed class EngineCommandTests : IDisposable
     private static string StopInput(string cwd, bool active = false) =>
         $$"""{"session_id":"s-1","hook_event_name":"Stop","cwd":{{System.Text.Json.JsonSerializer.Serialize(cwd)}},"stop_hook_active":{{(active ? "true" : "false")}},"last_assistant_message":"pronto"}""";
 
+    // Cursor: status + loop_count (não stop_hook_active); saída followup_message.
+    private static string CursorStopInput(string cwd, string status = "completed", int loopCount = 0) =>
+        $$"""{"session_id":"c-1","status":{{System.Text.Json.JsonSerializer.Serialize(status)}},"loop_count":{{loopCount}},"cwd":{{System.Text.Json.JsonSerializer.Serialize(cwd)}}}""";
+
     [Fact]
     public async Task Hook_de_fim_de_turno_sem_alteracao_nao_diz_nada_e_nao_grava_nada()
     {
@@ -291,6 +295,39 @@ public sealed class EngineCommandTests : IDisposable
         Assert.Equal((0, "", ""), (code, stdout, stderr));
         Assert.Empty(AuditEvents("ide.stop"));
         Assert.False(Directory.Exists(Path.Combine(_data, "ide-stop")));
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_no_cursor_com_alteracao_emite_followup_message()
+    {
+        var projectId = OpenRepository();
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { int Total() => 1; }\n");
+
+        var first = await RunWith(CursorStopInput(_project), "context", "stop", "--ide", "cursor");
+        var second = await RunWith(CursorStopInput(_project), "context", "stop", "--ide", "cursor");
+
+        Assert.Equal(0, first.Code);
+        var reply = System.Text.Json.Nodes.JsonNode.Parse(first.Out)!.AsObject();
+        Assert.Null(reply["decision"]);
+        Assert.Contains("spock_review_changes", reply["followup_message"]!.GetValue<string>());
+        Assert.Equal((0, ""), (second.Code, second.Out));
+        var detail = AuditEvents("ide.stop").Single()["detail"]!.AsObject();
+        Assert.Equal(projectId, detail["projectId"]!.GetValue<string>());
+        Assert.Equal("cursor", detail["ide"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_no_cursor_sem_completed_ou_com_loop_fica_quieto()
+    {
+        OpenRepository();
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { int Total() => 1; }\n");
+
+        var aborted = await RunWith(CursorStopInput(_project, status: "aborted"), "context", "stop", "--ide", "cursor");
+        var looped = await RunWith(CursorStopInput(_project, loopCount: 1), "context", "stop", "--ide", "cursor");
+
+        Assert.Equal((0, ""), (aborted.Code, aborted.Out));
+        Assert.Equal((0, ""), (looped.Code, looped.Out));
+        Assert.Empty(AuditEvents("ide.stop"));
     }
 
     [Fact]
