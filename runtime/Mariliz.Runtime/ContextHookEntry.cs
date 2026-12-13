@@ -148,7 +148,7 @@ internal static class ContextHookEntry
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
         }
 
-        // INT-03: se o Harness gravou só as instruções (sem servidor MCP), o aviso vai na abertura — a tela Agentes já mostra no-connection.
+        // INT-03: se o Harness gravou só as instruções (sem servidor MCP), o aviso vai na abertura - a tela Agentes já mostra no-connection.
         var tip = scope.ConnectionTip(project.ProjectId, ide);
 
         // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).
