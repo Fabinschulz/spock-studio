@@ -106,11 +106,11 @@
           },
           {
             "capability": "hook_stop",
-            "support": "supported",
+            "support": "partially_supported",
             "evidence": "spock_projection",
-            "note": "Stop com decision/reason; endOfTurn=enforced quando íntegro.",
-            "surface": null,
-            "title": null
+            "note": "O Spock projeta Stop com decision/reason. Ainda sem prova RealSession.",
+            "surface": "end_of_turn",
+            "title": "Fim do turno"
           },
           {
             "capability": "tools",
