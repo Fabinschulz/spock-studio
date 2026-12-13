@@ -89,6 +89,34 @@ function engine(facts: Facts): EngineClient {
       if (method === 'management.workitems' && facts.openItems) return schema.parse(facts.openItems);
       if (method === 'boot.list') return schema.parse(facts.bootList ? facts.bootList() : { boots: [] });
       if (method.startsWith('boot.') && facts.boot) return schema.parse(facts.boot(method, params));
+      if (method === 'workspace.session.read')
+        return schema.parse({
+          session: {
+            contract: 'workspace.session.v1',
+            projectId: String(params.projectId ?? 'p-1'),
+            version: 0,
+            updatedAt: '2026-12-13T12:00:00Z',
+            messages: []
+          }
+        });
+      if (method === 'workspace.session.append')
+        return schema.parse({
+          session: {
+            contract: 'workspace.session.v1',
+            projectId: String(params.projectId ?? 'p-1'),
+            version: 1,
+            updatedAt: '2026-12-13T12:00:00Z',
+            messages: Array.isArray(params.messages)
+              ? (params.messages as { role: string; text?: string; bootId?: string }[]).map((item, index) => ({
+                  id: `msg-${String(index).padStart(12, '0')}`,
+                  role: item.role,
+                  text: item.text ?? null,
+                  bootId: item.bootId ?? null,
+                  at: '2026-12-13T12:00:00Z'
+                }))
+              : []
+          }
+        });
       throw new Error(`método inesperado: ${method}`);
     }) as EngineClient['request'],
     onEvent: vi.fn().mockResolvedValue(() => undefined)

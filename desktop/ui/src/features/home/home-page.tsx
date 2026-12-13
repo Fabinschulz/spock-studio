@@ -20,6 +20,11 @@ import {
 } from '@/features/boot';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
+import {
+  ConversationTimeline,
+  createWorkspaceSessionApi,
+  useWorkspaceSession
+} from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo, paths } from '@/shared/routing';
 import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
@@ -74,6 +79,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   const boot = useBoot(bootApi);
+  const sessionApi = useMemo(() => (engineReady ? createWorkspaceSessionApi(client) : null), [client, engineReady]);
+  const session = useWorkspaceSession(sessionApi, selected?.projectId ?? null);
   const lastProject = useRef<string | null>(null);
   const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
   // A lista completa só abre sob pedido: o cartão do próximo passo já basta na maioria das visitas.
@@ -127,6 +134,14 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     navigate(journey.to);
   };
 
+  const rememberTurn = async (projectId: string | undefined, text: string, record: { id: string; result?: { headline?: string } | null }) => {
+    if (!projectId) return;
+    await session.append([
+      { role: 'user', text },
+      { role: 'assistant', text: record.result?.headline ?? null, bootId: record.id }
+    ]);
+  };
+
   const prepareRequest = async (request: ComposerRequest) => {
     // Já há um pedido em preparo: este é descartado, e a tela não navega no lugar do primeiro.
     if (boot.isRunning()) return true;
@@ -137,6 +152,7 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
       text: request.text,
       ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {})
     });
+    if (record) await rememberTurn(request.projectId, request.text, record);
     return record !== null;
   };
 
@@ -155,7 +171,12 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
 
   const chooseCapability = (capabilityId: string) => {
     if (boot.state.status !== 'ready') return;
-    void boot.request({ projectId: lastProject.current ?? undefined, text: boot.state.text, capabilityId });
+    const text = boot.state.text;
+    const projectId = lastProject.current ?? selected?.projectId ?? undefined;
+    void (async () => {
+      const record = await boot.request({ projectId, text, capabilityId });
+      if (record) await rememberTurn(projectId, text, record);
+    })();
   };
 
   const pickAndConfigure = async () => {
@@ -213,6 +234,14 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
         ) : null}
 
         <div className={styles.composer}>
+          {session.available ? (
+            <ConversationTimeline
+              messages={session.messages}
+              loading={session.state.status === 'loading'}
+              busy={boot.state.status === 'running'}
+              onOpenBoot={(bootId) => void openBoot(bootId)}
+            />
+          ) : null}
           <RequestComposer
             prefill={prefill}
             findShortcuts={findShortcuts}

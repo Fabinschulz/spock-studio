@@ -47,13 +47,13 @@ Ordem obrigatória de implementação e validação:
 
 ## Fase 3 — SPOCK Workspace
 
-| Item | Aceite |
-| --- | --- |
-| WorkspaceSession store (ADR-0019) | Persiste após restart |
-| Multi-turn + anexos | Separado de Harness lock |
-| AgentRuntime inicial | Via ModelGateway / CLI oficial |
-| Observabilidade na conversa | Modelo, tools, fontes, juízes |
-| POC 1 completa | Conversação + evidências |
+| Item | Aceite | Status |
+| --- | --- | --- |
+| WorkspaceSession store (ADR-0019) | Persiste após restart | Em entrega — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` |
+| Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn por bootId; anexos adiados |
+| AgentRuntime inicial | Via ModelGateway / CLI oficial | Aberto |
+| Observabilidade na conversa | Modelo, tools, fontes, juízes | Aberto |
+| POC 1 completa | Conversação + evidências | Aberto |
 
 ## Fase 4 — IDE Intelligence Gateway *(execução item 3: Cursor primeiro)*
 
@@ -72,7 +72,7 @@ Ordem obrigatória de implementação e validação:
 | --- | --- |
 | Harness unificado Workspace+Gateway | Sem segundo apply |
 | Skills/agents por stack (evolução) | Medidos |
-| LangGraph permanece orquestrador dos workflows atuais | ADR-0018 (**C**: sem MAF agora) |
+| LangGraph permanece orquestrador dos workflows atuais | ADR-0018 aceita (**C**: sem MAF no runtime) |
 | POC 5 MAF | **Opcional** — só se o dono quiser medir on-ramp A; não bloqueia a fase |
 | Judges/Evals em caminho crítico | Independentes do executor |
 

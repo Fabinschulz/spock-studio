@@ -1,6 +1,6 @@
 # ADR-0019 — Persistência de sessão do Workspace distinta do Boot e do Harness
 
-**Status:** proposta em 2026-12-12, aguarda o dono.
+**Status:** aceita em 2026-12-13 — store `WorkspaceSession` distinto de Boot/Harness; v1 com `workspace.session.read` / `append`.
 **Contexto:** [../../universal-intelligence/spock-workspace-architecture.md](../../universal-intelligence/spock-workspace-architecture.md).
 
 ## Contexto
@@ -15,15 +15,20 @@ Reusar o diário de execução para chat misturaria "o que a pessoa disse" com "
 Spock gravou no projeto" e poderia manter o projeto bloqueado durante uma conversa
 de leitura. Reusar o Boot store misturaria orquestração de pedido com histórico multi-turno.
 
-## Decisão proposta
+## Decisão
 
 1. Criar store **`WorkspaceSession`** (mensagens, refs de anexos, bootIds correlatos,
-   projectId, crumbs de navegação), em pasta de dados do Spock.
+   projectId, crumbs de navegação), em pasta de dados do Spock —
+   `projects/{id}/sessions/workspace.json`.
 2. **Não** armazenar histórico conversacional no lock do Harness nem como `RunKind`.
 3. Correlação com Boot/execução por ids, sem copiar payloads sensíveis.
 4. Fechar o app restaura a sessão sem reabrir apply de Harness.
 5. Toda mensagem continua podendo passar pelo Boot; a sessão não despacha LangGraph
    direto da UI.
+
+**v1 (mínimo):** mensagens `user`/`assistant` + `bootId` opcional; métodos
+`workspace.session.read` e `workspace.session.append`. Anexos, crumbs e retenção
+avançada ficam para entregas seguintes.
 
 ## Alternativas rejeitadas
 

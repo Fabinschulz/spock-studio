@@ -1,0 +1,59 @@
+import { errorMessage } from '@/shared/api';
+import type { WorkspaceSession } from '@/shared/schema';
+import { useCallback, useEffect, useState } from 'react';
+
+import type { WorkspaceSessionApi, WorkspaceSessionAppendInput } from '../service/workspace-session-api';
+
+type SessionState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ready'; session: WorkspaceSession }
+  | { status: 'failed'; message: string };
+
+/**
+ * Carrega a sessão do projeto e aceita turnos depois do Boot. Falha de gravação não apaga o que já está na tela.
+ */
+export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: string | null) {
+  const [state, setState] = useState<SessionState>({ status: 'idle' });
+
+  const load = useCallback(async () => {
+    if (!api || !projectId) {
+      setState({ status: 'idle' });
+      return;
+    }
+    setState({ status: 'loading' });
+    try {
+      const session = await api.read(projectId);
+      setState({ status: 'ready', session });
+    } catch (cause) {
+      setState({ status: 'failed', message: errorMessage(cause, 'Não foi possível abrir a conversa deste projeto.') });
+    }
+  }, [api, projectId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const append = useCallback(
+    async (messages: readonly WorkspaceSessionAppendInput[]) => {
+      if (!api || !projectId || messages.length === 0) return null;
+      try {
+        const session = await api.append(projectId, messages);
+        setState({ status: 'ready', session });
+        return session;
+      } catch {
+        // O Boot já respondeu; a conversa em memória fica até a próxima leitura.
+        return null;
+      }
+    },
+    [api, projectId]
+  );
+
+  return {
+    state,
+    append,
+    reload: load,
+    messages: state.status === 'ready' ? state.session.messages : [],
+    available: api !== null && projectId !== null
+  };
+}
