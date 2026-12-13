@@ -191,6 +191,22 @@ mostra o texto exato, o repositório e o PR, as pré-condições (ok/pendente/bl
 caixa de ciência. Editar depois de revisar invalida a revisão. A decisão sobre a entrega (EP-11) diz que aprovar o PR e mesclar são
 ações do painel do PR, com confirmação própria.
 
+### 5.6b Escolher a base ao criar (defeito #4 da prova real)
+
+O diálogo de **Criar PR** tem o campo «Branch de destino (base)». O padrão é a base do ambiente da tarefa (`taskenv.status`,
+`base`, sem o prefixo `origin/`), que é a branch de onde a worktree partiu; sem ambiente, o campo vem em branco. A pessoa pode
+trocar. A base vai em `management.pullrequest.prepare` (parâmetro `base`, que o método já aceitava) e:
+
+- **entra no hash do conteúdo**: outra base dá outro hash, a revisão e o token da base anterior deixam de valer
+  (`PR_CONFIRMATION_EXPIRED`), e o hash de uma base não confirma a outra (`PR_CONFIRMATION_MISMATCH`). A confirmação nunca leva
+  base: vale a que a pessoa viu;
+- **é validada** como nome de branch antes de qualquer chamada ao provedor: sem `..`, caracteres de controle, espaços, `;`,
+  barra no fim, `.lock`, nem `-` na frente (este último passava até aqui e agora é recusado, também para a origem);
+- **é conferida no provedor** na revisão: se não existe, a pré-condição «Branch de destino» fica bloqueada e não há token;
+- em branco, o motor usa a branch padrão do repositório e mostra qual foi na revisão.
+
+A base só vale ao criar: nas demais ações ela é recusada (`PR_INVALID_INPUT`), como `head` e `draft`.
+
 ## 6. O que foi provado de verdade e o que não foi
 
 **Executado de verdade:**

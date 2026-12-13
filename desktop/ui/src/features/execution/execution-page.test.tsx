@@ -1,4 +1,5 @@
 import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
+import prepareCommentFixture from '@contracts/fixtures/golden/pr-ops-prepare-comment.json';
 import syncFixture from '@contracts/fixtures/golden/pipeline-task-sync.json';
 import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
@@ -1092,6 +1093,48 @@ describe('Execução', () => {
         const copied = await navigator.clipboard.readText();
         expect(copied).toContain(WORKTREE);
         expect(copied).not.toContain('Crie a branch');
+        window.localStorage.clear();
+      });
+
+      it('o Criar PR de uma tarefa já entregue ao agente abre com a base do ambiente dela e a manda ao revisar', async () => {
+        const prepares: Record<string, unknown>[] = [];
+        open(
+          [claude],
+          {
+            'taskenv.status': { environment: { ...environment('ready').environment, base: 'origin/develop' } },
+            'management.pullrequest.prepare': (params: unknown) => {
+              prepares.push(params as Record<string, unknown>);
+              return {
+                proposal: {
+                  ...prepareCommentFixture.proposal,
+                  action: 'create',
+                  target: {
+                    number: null,
+                    url: null,
+                    head: 'spock/fix/APP-123-corrigir-o-timeout',
+                    base: 'develop',
+                    title: null,
+                    state: null
+                  },
+                  content: { title: 'APP-123', text: 'Corpo.', draft: false, mergeMethod: null }
+                }
+              };
+            }
+          },
+          true
+        );
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: 'Criar PR' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Criar pull request no provedor' });
+
+        expect(within(dialog).getByRole('textbox', { name: /Branch de destino/ })).toHaveValue('develop');
+        await waitFor(() => expect(prepares).toHaveLength(1));
+        expect(prepares[0]).toMatchObject({
+          action: 'create',
+          head: 'spock/fix/APP-123-corrigir-o-timeout',
+          base: 'develop'
+        });
         window.localStorage.clear();
       });
 

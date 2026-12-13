@@ -15,7 +15,7 @@ export interface PrActionTarget {
   number?: number;
   integrationId?: string;
   taskId?: string | null;
-  /** Ao criar: a branch de origem (e, se a pessoa souber, a de destino). */
+  /** Ao criar: a branch de origem e a de destino que o Spock já conhece (a base do ambiente da tarefa); a pessoa pode trocar a de destino. */
   head?: string;
   base?: string;
   /** Ao atualizar: o título e a descrição que o provedor tem agora. */
@@ -45,6 +45,8 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
   const [titleEdit, setTitleEdit] = useState<string | null>(null);
   const [textEdit, setTextEdit] = useState<string | null>(null);
   const [draft, setDraft] = useState(false);
+  // `null`: a pessoa ainda não mexeu e vale a base que o Spock conhece. Em branco, o motor usa a branch padrão do repositório.
+  const [baseEdit, setBaseEdit] = useState<string | null>(null);
   // A revisão vale para o conteúdo que a pessoa viu: qualquer mudança feita por ela depois a invalida. O rascunho que o Spock preenche não conta.
   const [edited, setEdited] = useState(false);
   const [method, setMethod] = useState<PrMergeMethod | null>(null);
@@ -60,6 +62,7 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
   const drafted = action === 'create' && proposal?.generated ? proposal.content : null;
   const title = titleEdit ?? drafted?.title ?? (action === 'update' ? (target.title ?? '') : '');
   const text = textEdit ?? drafted?.text ?? (action === 'update' ? (target.text ?? '') : '');
+  const base = (baseEdit ?? target.base ?? '').trim();
 
   const input = (override?: { method?: PrMergeMethod }): PrPrepareInput => ({
     action,
@@ -69,7 +72,7 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
     ...(action === 'create'
       ? {
           ...(target.head ? { head: target.head } : {}),
-          ...(target.base ? { base: target.base } : {}),
+          ...(base ? { base } : {}),
           draft
         }
       : {}),
@@ -137,6 +140,19 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
 
             {editable ? (
               <div className={styles.form}>
+                {action === 'create' ? (
+                  <TextField
+                    label="Branch de destino (base)"
+                    fullWidth
+                    value={baseEdit ?? target.base ?? ''}
+                    onChange={(event) => {
+                      setBaseEdit(event.target.value);
+                      setEdited(true);
+                    }}
+                    disabled={busy}
+                    helperText="O pull request pede a mescla de uma branch nesta. Em branco, usa a branch padrão do repositório; a revisão confere se ela existe no provedor."
+                  />
+                ) : null}
                 {action === 'create' || action === 'update' ? (
                   <TextField
                     label="Título"

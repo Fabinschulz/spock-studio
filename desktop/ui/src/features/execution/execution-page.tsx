@@ -33,6 +33,7 @@ import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
 import { branchFor, buildAgentPrompt, searchKey, taskOf } from './domain/agent-handoff';
 import { STATE_TONE } from './domain/labels';
+import { defaultPullRequestBase } from './domain/pull-request-base';
 import { deriveGuide, type GuideActionId } from './domain/run-guide';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
 import { deriveEvidence, deriveStages } from './domain/run-workspace';
@@ -112,7 +113,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     client,
     view?.snapshot.projectId ?? null,
     branch,
-    handoffOpen
+    handoffOpen || handedOff
   );
   const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
   const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
@@ -256,6 +257,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           projectId={snapshot.projectId}
           taskId={handoffInput.taskId}
           head={branch}
+          base={defaultPullRequestBase(environment)}
           onDone={() => void search()}
         />
       ) : null}
