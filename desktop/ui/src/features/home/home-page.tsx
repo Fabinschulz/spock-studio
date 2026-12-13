@@ -26,7 +26,7 @@ import { handoffState, pathTo, paths } from '@/shared/routing';
 import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { HomeExplore, type HomeArea } from './explore';
@@ -132,9 +132,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
 
   // Boots que recuperam outro: chip "Retomada" na timeline (sem persistir no contrato da sessão).
   const [recoveries, setRecoveries] = useState<Record<string, string>>({});
-  useEffect(() => {
+  const [recoveriesProjectId, setRecoveriesProjectId] = useState(selected?.projectId);
+  if (selected?.projectId !== recoveriesProjectId) {
+    setRecoveriesProjectId(selected?.projectId);
     setRecoveries({});
-  }, [selected?.projectId]);
+  }
 
   const rememberTurn = async (
     projectId: string | undefined,

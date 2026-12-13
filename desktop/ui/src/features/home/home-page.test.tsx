@@ -1201,10 +1201,7 @@ describe('Início · pedidos recentes e Retomar', () => {
       boot: (method) => {
         if (method !== 'boot.resume') throw new Error(`inesperado: ${method}`);
         list = bootListSchema.parse({
-          boots: [
-            { ...list.boots[0], recoveredByBootId: resumed.boot.id, resumable: false },
-            ...list.boots.slice(1)
-          ]
+          boots: [{ ...list.boots[0], recoveredByBootId: resumed.boot.id, resumable: false }, ...list.boots.slice(1)]
         });
         return resumed;
       }

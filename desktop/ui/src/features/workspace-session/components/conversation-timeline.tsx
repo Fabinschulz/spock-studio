@@ -1,4 +1,4 @@
-import { turnRelationLabel } from '@/features/boot/domain/boot-labels';
+import { turnRelationLabel } from '@/features/boot';
 import type { WorkspaceSessionCrumb, WorkspaceSessionMessage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
