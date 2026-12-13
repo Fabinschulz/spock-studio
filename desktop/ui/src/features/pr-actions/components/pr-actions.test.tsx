@@ -334,4 +334,94 @@ describe('CreatePullRequestAction', () => {
     expect(within(dialog).getByText(/passo do pull request no ciclo da tarefa foi concluído/)).toBeInTheDocument();
     expect(done).toEqual(['ok']);
   });
+  // Defeito #4 da prova real: o botão só mandava a branch da tarefa e a pessoa não escolhia a base.
+  describe('branch de destino (base)', () => {
+    const createProposal = (base: string) => ({
+      ...prepareComment.proposal,
+      action: 'create',
+      generated: false,
+      taskId: 'tsk-000000000000',
+      contentHash: `hash-para-${base}`,
+      confirmationId: `prc-para-${base}`,
+      target: { number: null, url: null, head: 'feat/frete', base, title: null, state: null },
+      content: { title: 'ABC-1: frete', text: 'Corpo.', draft: false, mergeMethod: null }
+    });
+
+    function setupCreate(base?: string) {
+      const engine = fakeEngine((method, params) => {
+        if (method === 'management.pullrequest.prepare')
+          return { proposal: createProposal((params.base as string) ?? 'main') };
+        if (method === 'management.pullrequest.confirm') return confirmCreate;
+        if (method === 'management.pullrequest.cancel') return { revoked: true };
+        throw new Error(`Método inesperado: ${method}`);
+      });
+      render(
+        <AppProviders>
+          <CreatePullRequestAction
+            client={engine.client}
+            projectId="p-000000000000"
+            taskId="tsk-000000000000"
+            head="feat/frete"
+            base={base}
+          />
+        </AppProviders>
+      );
+      return { ...engine, user: userEvent.setup() };
+    }
+
+    const prepares = (calls: { method: string; params: Params }[]) =>
+      calls.filter((call) => call.method === 'management.pullrequest.prepare');
+
+    it('abre com a base que o Spock conhece e a manda na revisão', async () => {
+      const { user, calls } = setupCreate('develop');
+
+      expect(screen.getByText(/para/)).toHaveTextContent('develop');
+      await user.click(screen.getByRole('button', { name: 'Criar PR' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Criar pull request no provedor' });
+
+      expect(within(dialog).getByRole('textbox', { name: /Branch de destino/ })).toHaveValue('develop');
+      await waitFor(() => expect(prepares(calls)).toHaveLength(1));
+      expect(prepares(calls)[0]!.params).toMatchObject({ action: 'create', head: 'feat/frete', base: 'develop' });
+    });
+
+    it('trocar a base invalida a revisão: só confirma depois de revisar de novo, e a confirmação segue o hash da base nova', async () => {
+      const { user, calls } = setupCreate('main');
+      await user.click(screen.getByRole('button', { name: 'Criar PR' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Criar pull request no provedor' });
+      await within(dialog).findByRole('button', { name: 'Criar o pull request no provedor' });
+
+      const field = within(dialog).getByRole('textbox', { name: /Branch de destino/ });
+      await user.clear(field);
+      await user.type(field, 'release/2026');
+
+      expect(within(dialog).getByText(/Você mudou o conteúdo depois da revisão/)).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Criar o pull request no provedor' })).toBeDisabled();
+      expect(writes(calls)).toHaveLength(0);
+
+      await user.click(within(dialog).getByRole('button', { name: 'Revisar de novo' }));
+      await waitFor(() => expect(prepares(calls)).toHaveLength(2));
+      expect(prepares(calls)[1]!.params).toMatchObject({ base: 'release/2026' });
+      await waitFor(() =>
+        expect(within(dialog).getByRole('button', { name: 'Criar o pull request no provedor' })).toBeEnabled()
+      );
+
+      await user.click(within(dialog).getByRole('button', { name: 'Criar o pull request no provedor' }));
+      await waitFor(() => expect(writes(calls)).toHaveLength(1));
+      expect(writes(calls)[0]!.params).toMatchObject({
+        action: 'create',
+        confirmationId: 'prc-para-release/2026',
+        contentHash: 'hash-para-release/2026'
+      });
+    });
+
+    it('base em branco não é enviada: o motor usa a branch padrão do repositório', async () => {
+      const { user, calls } = setupCreate(undefined);
+      await user.click(screen.getByRole('button', { name: 'Criar PR' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Criar pull request no provedor' });
+      await within(dialog).findByRole('button', { name: 'Criar o pull request no provedor' });
+
+      expect(within(dialog).getByRole('textbox', { name: /Branch de destino/ })).toHaveValue('');
+      expect(prepares(calls)[0]!.params).not.toHaveProperty('base');
+    });
+  });
 });

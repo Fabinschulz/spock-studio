@@ -77,6 +77,76 @@ public sealed class PullRequestOpsTests : IDisposable
         Assert.Equal($"https://github.com/acme/app/pull/{created.Number}", result.Url);
     }
 
+    // Defeito #4 da prova real: a tela só mandava a branch da tarefa. A base escolhida vai ao provedor e vale só para ela.
+    [Fact]
+    public async Task Criar_com_base_escolhida_envia_essa_base_e_o_token_de_outra_base_deixa_de_valer()
+    {
+        var p = await Start();
+        p.Repo.Pulls.Remove(7);
+        p.Repo.Branches.Add("develop");
+
+        var onDefault = await p.PrepareAsync(PrActions.Create, title: "Frete", body: "Corpo.", head: "feat/frete");
+        var onDevelop = await p.PrepareAsync(PrActions.Create, title: "Frete", body: "Corpo.", head: "feat/frete", baseBranch: "develop");
+
+        Assert.Equal("main", onDefault.Target.Base);
+        Assert.Equal("develop", onDevelop.Target.Base);
+        Assert.NotEqual(onDefault.ContentHash, onDevelop.ContentHash);
+        // A confirmação da base antiga foi substituída, e o hash dela não confirma a base nova.
+        Assert.Equal("PR_CONFIRMATION_EXPIRED", (await Refused(() => p.ConfirmAsync(onDefault))).Code);
+        Assert.Equal("PR_CONFIRMATION_MISMATCH", (await Refused(() => p.ConfirmAsync(onDevelop, contentHash: onDefault.ContentHash))).Code);
+        Assert.Empty(p.Repo.Writes);
+
+        var fresh = await p.PrepareAsync(PrActions.Create, title: "Frete", body: "Corpo.", head: "feat/frete", baseBranch: "develop");
+        await p.ConfirmAsync(fresh);
+
+        Assert.Equal("develop", Assert.Single(p.Repo.Pulls.Values).Base);
+    }
+
+    [Fact]
+    public async Task Base_que_nao_existe_no_provedor_bloqueia_e_base_em_branco_usa_a_padrao_do_repositorio()
+    {
+        var p = await Start();
+        p.Repo.Pulls.Remove(7);
+
+        var missing = await p.PrepareAsync(PrActions.Create, title: "Frete", body: "Corpo.", head: "feat/frete", baseBranch: "release/inexistente");
+        Assert.False(missing.CanConfirm);
+        Assert.Null(missing.ConfirmationId);
+        Assert.Contains(missing.Preconditions, item => item is { Id: "branch_base", Status: "blocked" });
+
+        var blank = await p.PrepareAsync(PrActions.Create, title: "Frete", body: "Corpo.", head: "feat/frete", baseBranch: "   ");
+        Assert.True(blank.CanConfirm);
+        Assert.Equal("main", blank.Target.Base);
+        Assert.Empty(p.Repo.Writes);
+    }
+
+    [Theory]
+    [InlineData("feat/../etc")]
+    [InlineData("a\nb")]
+    [InlineData("main; rm -rf")]
+    [InlineData("-main")]
+    [InlineData("rel/")]
+    [InlineData("x.lock")]
+    public async Task Base_hostil_e_recusada_antes_de_falar_com_o_provedor(string hostile)
+    {
+        var p = await Start();
+        var reads = p.Repo.Reads.Count;
+
+        var error = await Refused(() => p.PrepareAsync(PrActions.Create, head: "feat/frete", baseBranch: hostile));
+
+        Assert.Equal("PR_INVALID_INPUT", error.Code);
+        Assert.Equal(reads, p.Repo.Reads.Count);
+    }
+
+    [Fact]
+    public async Task Base_so_vale_ao_criar()
+    {
+        var p = await Start();
+
+        var error = await Refused(() => p.PrepareAsync(PrActions.Comment, 7, body: "x", baseBranch: "main"));
+
+        Assert.Equal("PR_INVALID_INPUT", error.Code);
+    }
+
     [Fact]
     public async Task Atualizar_troca_so_o_titulo_e_o_corpo_e_recusa_quando_nada_mudou()
     {

@@ -445,7 +445,9 @@ public sealed class PullRequestOpsService(
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var branch = value.Trim();
-        return branch.Length <= PrLimits.MaxBranchChars && TaskDeliveryMatcher.IsBranch(branch) && !branch.EndsWith('/') && !branch.EndsWith(".lock", StringComparison.Ordinal)
+        // O git não aceita nome de branch que comece com «-» (viraria opção de comando em quem o repassa).
+        return branch.Length <= PrLimits.MaxBranchChars && TaskDeliveryMatcher.IsBranch(branch) && !branch.StartsWith('-') && !branch.EndsWith('/')
+            && !branch.EndsWith(".lock", StringComparison.Ordinal)
             ? branch
             : throw PrErrors.Invalid($"'{field}' precisa ser o nome de uma branch.");
     }

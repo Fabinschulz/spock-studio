@@ -97,10 +97,14 @@ export function PullRequestActions({
 interface CreatePullRequestProps extends CommonProps {
   /** A branch da tarefa, de onde sai o pull request. */
   head: string;
+  /** A branch de destino que o Spock já conhece (a base do ambiente da tarefa); a pessoa pode escolher outra no diálogo. */
   base?: string;
 }
 
-/** Cria o pull request da branch da tarefa. O texto vem de um rascunho do Spock, e nada vai ao provedor antes da confirmação. */
+/**
+ * Cria o pull request da branch da tarefa, para a base escolhida no diálogo (por padrão a do ambiente da tarefa). O texto vem de um rascunho do
+ * Spock, e nada vai ao provedor antes da confirmação.
+ */
 export function CreatePullRequestAction({
   client,
   projectId,
@@ -120,7 +124,14 @@ export function CreatePullRequestAction({
           {ACTION_COPY.create.open}
         </Button>
         <span className={styles.meta}>
-          Cria o pull request de <span className={styles.mono}>{head}</span> no provedor, só depois da sua confirmação.
+          Cria o pull request de <span className={styles.mono}>{head}</span>
+          {base ? (
+            <>
+              {' '}
+              para <span className={styles.mono}>{base}</span>
+            </>
+          ) : null}{' '}
+          no provedor, só depois da sua confirmação. Você escolhe a branch de destino na revisão.
         </span>
       </div>
       {done ? (

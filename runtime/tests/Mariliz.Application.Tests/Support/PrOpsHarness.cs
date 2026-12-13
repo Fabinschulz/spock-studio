@@ -41,8 +41,8 @@ internal sealed class PrOpsHarness : IDisposable
     }
 
     public Task<PrProposal> PrepareAsync(string action, int? number = null, string? title = null, string? body = null, string? head = null, string? taskId = null,
-        string? mergeMethod = null, bool? draft = null, string? actor = "person", string? projectId = null) =>
-        Service.PrepareAsync(new PrPrepareRequest(projectId ?? ProjectId, action, null, taskId, number, head, null, title, body, draft, mergeMethod, actor), CancellationToken.None);
+        string? mergeMethod = null, bool? draft = null, string? actor = "person", string? projectId = null, string? baseBranch = null) =>
+        Service.PrepareAsync(new PrPrepareRequest(projectId ?? ProjectId, action, null, taskId, number, head, baseBranch, title, body, draft, mergeMethod, actor), CancellationToken.None);
 
     public Task<PrResult> ConfirmAsync(PrProposal proposal, string? action = null, int? number = null, string? contentHash = null, string? actor = "person", string? confirmationId = null) =>
         Service.ConfirmAsync(new PrConfirmRequest(ProjectId, confirmationId ?? proposal.ConfirmationId!, action ?? proposal.Action, number ?? proposal.Target.Number,
