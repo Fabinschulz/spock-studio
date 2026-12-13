@@ -145,11 +145,16 @@ button.area {
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
+    color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 
   @include hover {
     background-color: var(--color-menu-hover);
     color: var(--color-text);
+
+    .areaIcon {
+      transform: translateY(-1px) scale(1.06);
+    }
   }
 
   &:focus-visible {
@@ -160,6 +165,16 @@ button.area {
   @media (max-height: 40rem) {
     min-height: 2.75rem;
     padding-block: var(--space-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+
+    @include hover {
+      .areaIcon {
+        transform: none;
+      }
+    }
   }
 }
 
@@ -186,13 +201,103 @@ button.area {
 
 .areaIcon {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
   font-size: 1.25rem;
+  transition:
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 
   // O TestTubeIcon do ui-kit traz o traço fixo em #373737 em vez de `currentColor`: sobre a barra escura ele some. Só o traço
   // fixo é trocado; os demais ícones já seguem a cor do texto.
   path[stroke^='#'] {
     stroke: currentColor;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  }
+}
+
+// Sotaque leve por área: tinta + tile suave. Ativo reforça a marca teal sem apagar a cor do domínio.
+@mixin nav-accent($fg, $bg) {
+  .areaIcon,
+  .itemIcon:not([data-icon-tone]) {
+    color: $fg;
+    background-color: $bg;
+  }
+
+  .area[aria-current] .areaIcon {
+    color: var(--color-primary-text);
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  .item[aria-current='page'] .itemIcon:not([data-icon-tone]) {
+    color: var(--color-primary-text);
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+}
+
+[data-nav-accent='home'] {
+  @include nav-accent(var(--color-primary-text), color-mix(in srgb, var(--color-primary) 14%, transparent));
+}
+
+[data-nav-accent='intelligence'] {
+  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
+}
+
+[data-nav-accent='engineering'] {
+  @include nav-accent(var(--tone-success-fg), var(--tone-success-bg));
+}
+
+[data-nav-accent='quality'] {
+  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
+}
+
+[data-nav-accent='operations'] {
+  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
+}
+
+[data-nav-accent='management'] {
+  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
+}
+
+[data-nav-accent='settings'] {
+  @include nav-accent(var(--tone-neutral-fg), var(--tone-neutral-bg));
+}
+
+.itemIcon[data-icon-tone='primary'] {
+  color: var(--color-primary-text);
+  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.itemIcon[data-icon-tone='success'] {
+  color: var(--tone-success-fg);
+  background-color: var(--tone-success-bg);
+}
+
+.itemIcon[data-icon-tone='warning'] {
+  color: var(--tone-warning-fg);
+  background-color: var(--tone-warning-bg);
+}
+
+.itemIcon[data-icon-tone='danger'] {
+  color: var(--tone-danger-fg);
+  background-color: var(--tone-danger-bg);
+}
+
+.itemIcon[data-icon-tone='info'] {
+  color: var(--tone-info-fg);
+  background-color: var(--tone-info-bg);
+}
+
+.itemIcon[data-icon-tone='neutral'] {
+  color: var(--tone-neutral-fg);
+  background-color: var(--tone-neutral-bg);
 }
 
 .areaLabel {
@@ -205,6 +310,24 @@ button.area {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .areaBadge :global(.MuiBadge-badge),
+  .area[aria-current] .areaBadge {
+    animation: badge-soft-pulse 2.4s var(--ease) infinite;
+  }
+}
+
+@keyframes badge-soft-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 // Rodapé da barra: ferramentas fixadas (se houver), o menu de todas e Configurações. Se a lista rolar, ele fica à vista.
@@ -374,6 +497,17 @@ button.toolsRowPinActive {
     opacity: 0;
     transform: translateX(-0.5rem);
   }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelNested {
+    animation: none;
+  }
 }
 
 .panelHeader {
@@ -500,11 +634,26 @@ button.toolsRowPinActive {
   text-decoration: none;
   transition:
     background-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
+    color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 
   @include hover {
     background-color: var(--color-menu-hover);
     color: var(--color-text);
+
+    .itemIcon {
+      transform: scale(1.06);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+
+    @include hover {
+      .itemIcon {
+        transform: none;
+      }
+    }
   }
 
   &:focus-visible {
@@ -566,7 +715,20 @@ button.item {
 .itemIcon {
   display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--radius-sm);
   font-size: 1.125rem;
+  transition:
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  }
 }
 
 .itemBody {
@@ -736,11 +898,17 @@ button.search {
   background-color: var(--color-surface);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
 
   @include hover {
     border-color: var(--color-border-strong);
     background-color: var(--color-surface-raised);
     color: var(--color-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 }
 

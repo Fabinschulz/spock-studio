@@ -127,6 +127,12 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
     expect(within(nav).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
+    // Sotaque por área: a tinta dos ícones vem do data-nav-accent no item da lista.
+    expect(within(nav).getByRole('link', { name: 'Centro' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
+    expect(within(nav).getByRole('link', { name: 'Qualidade' }).closest('li')).toHaveAttribute(
+      'data-nav-accent',
+      'quality'
+    );
   });
 
   it('no início não há painel de área: a tela é toda da entrada de pedidos', () => {
