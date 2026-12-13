@@ -31,7 +31,7 @@ export function LanguagePage() {
   };
 
   return (
-    <Page title={t('language.title')} description={t('language.description')}>
+    <Page title={t('language.title')} meta="Configurações" description={t('language.description')}>
       <InlineNotice tone="info">{t('language.partialNotice')}</InlineNotice>
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}

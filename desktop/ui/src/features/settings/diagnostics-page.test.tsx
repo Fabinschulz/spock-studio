@@ -61,6 +61,7 @@ describe('DiagnosticsPage · este computador', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Diagnóstico' })).toBeInTheDocument();
+    expect(screen.getByText('Configurações')).toBeVisible();
     const checks = screen.getByRole('region', { name: 'Verificações' });
     expect(within(checks).getAllByText('Indisponível na prévia do navegador.').length).toBeGreaterThanOrEqual(2);
     expect(within(checks).queryByText('Certo')).not.toBeInTheDocument();

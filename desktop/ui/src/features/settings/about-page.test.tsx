@@ -44,6 +44,8 @@ describe('Sobre', () => {
     hostWith({ text: 'MIT License\n\nCopyright (c) Exemplo', components: 484, complete: true });
     const { container } = renderPage();
 
+    expect(screen.getByRole('heading', { level: 1, name: 'Sobre' })).toBeInTheDocument();
+    expect(screen.getByText('Configurações')).toBeVisible();
     expect(screen.getByText('Spock Studio: engenharia de software assistida por IA.')).toBeInTheDocument();
     expect(screen.getByText(new RegExp(`SPOCK quer dizer ${PRODUCT_MEANING}\\.`))).toBeInTheDocument();
     expect(await screen.findByText(/^484 componentes de terceiros\./)).toHaveTextContent(
