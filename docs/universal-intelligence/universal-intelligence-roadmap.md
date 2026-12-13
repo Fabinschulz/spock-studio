@@ -68,13 +68,13 @@ Ordem obrigatória de implementação e validação:
 
 ## Fase 5 — Engineering Governance
 
-| Item | Aceite |
-| --- | --- |
-| Harness unificado Workspace+Gateway | Sem segundo apply |
-| Skills/agents por stack (evolução) | Medidos |
-| LangGraph permanece orquestrador dos workflows atuais | ADR-0018 aceita (**C**: sem MAF no runtime) |
-| POC 5 MAF | **Opcional** — só se o dono quiser medir on-ramp A; não bloqueia a fase |
-| Judges/Evals em caminho crítico | Independentes do executor |
+| Item | Aceite | Status |
+| --- | --- | --- |
+| Harness unificado Workspace+Gateway | Sem segundo apply | Parcial — dual-mode documentado ([harness-unification.md](harness-unification.md)): Workspace e Gateway consomem o mesmo apply; INT-00 e medição de skills/agents ainda abertos |
+| Skills/agents por stack (evolução) | Medidos | Aberto |
+| LangGraph permanece orquestrador dos workflows atuais | ADR-0018 aceita (**C**: sem MAF no runtime) | Feito (ADR-0018 = C) |
+| POC 5 MAF | **Opcional** — só se o dono quiser medir on-ramp A; não bloqueia a fase | Trancado em C |
+| Judges/Evals em caminho crítico | Independentes do executor | Parcial — juízes no BootResult quando `quality.review_*` concluiu |
 
 ## Fase 6 — Universal Quality Pipeline
 
