@@ -116,6 +116,17 @@ public static class BootOutputSchema
             ["omittedCount"] = Whole("Quantos itens desta peça ficaram de fora.")
         }, "Uma peça da política de contexto (Fase 2 v1).");
 
+        var modelObservability = Object(["stage", "provider", "modelId"], new JsonObject
+        {
+            ["stage"] = new JsonObject
+            {
+                ["type"] = new JsonArray("string", "null"),
+                ["enum"] = new JsonArray(ModelStages.Skipped, ModelStages.Unavailable, ModelStages.Failed, ModelStages.Used, null)
+            },
+            ["provider"] = NullableText("Provedor padrão configurado no momento do Boot; nulo se desconhecido nesta sessão."),
+            ["modelId"] = NullableText("Id do modelo que atendeu o reconhecimento; nulo = sem dado (nunca fabricado).")
+        }, "Sinal honesto do modelo no Boot (Fase 3).");
+
         var result = Nullable(Object(
             ["outcome", "headline", "done", "consulted", "changes", "validations", "problems", "pending", "nextStep", "route", "routeLabel", "alternatives"],
             new JsonObject
@@ -137,7 +148,9 @@ public static class BootOutputSchema
                     ["capabilityId"] = Text("Passe em capabilityId para escolher esta."), ["name"] = Text(), ["reason"] = Text()
                 })),
                 // Opcional: Boots anteriores à telemetria não têm o campo; o contrato continua válido.
-                ["selection"] = With(List(selectionEntry), "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos.")
+                ["selection"] = With(List(selectionEntry), "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos."),
+                ["toolsConsulted"] = With(Strings(), "Métodos/passos que o Boot consultou. Ausente nos Boots anteriores à observabilidade."),
+                ["model"] = With(modelObservability, "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade.")
             }));
 
         var boot = Object(
@@ -163,7 +176,9 @@ public static class BootOutputSchema
                 {
                     ["calls"] = Whole(),
                     ["inputTokens"] = Whole(),
-                    ["outputTokens"] = Whole()
+                    ["outputTokens"] = Whole(),
+                    // Opcional: registros anteriores à observabilidade não têm o id.
+                    ["model"] = NullableText("Id do modelo que atendeu a chamada; ausente nos registros antigos.")
                 })),
                 ["plan"] = plan,
                 ["steps"] = List(step),

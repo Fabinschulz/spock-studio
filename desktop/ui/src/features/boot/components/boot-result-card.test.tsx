@@ -64,4 +64,15 @@ describe('BootResultCard · densidade', () => {
 
     expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
   });
+
+  it('mostra tools e modelo na amplificação quando o resultado traz observabilidade', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.toolsConsulted = ['boot.context', 'engineering.profile'];
+    record.result!.model = { stage: 'skipped', provider: null, modelId: null };
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
+    expect(screen.getByText('boot.context, engineering.profile')).toBeInTheDocument();
+    expect(screen.getByText(/id do modelo: sem dado/)).toBeInTheDocument();
+  });
 });

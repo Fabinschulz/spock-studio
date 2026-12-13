@@ -413,6 +413,14 @@ public sealed class BootServiceTests : IDisposable
         Assert.NotNull(boot.Result.Selection);
         Assert.Contains(boot.Result.Selection, entry => entry.State is ContextSelectionStates.Used or ContextSelectionStates.Skipped
             or ContextSelectionStates.Empty);
+        Assert.NotNull(boot.Result.ToolsConsulted);
+        Assert.Contains("boot.context", boot.Result.ToolsConsulted);
+        Assert.Contains(ProtocolMethods.EngineeringAnalyze, boot.Result.ToolsConsulted);
+        Assert.NotNull(boot.Result.Model);
+        // Sem gateway de modelo nesta sessão: provedor e id ficam sem dado; estágio nulo no Project Boot.
+        Assert.Null(boot.Result.Model.Stage);
+        Assert.Null(boot.Result.Model.Provider);
+        Assert.Null(boot.Result.Model.ModelId);
     }
 
     [Fact]
