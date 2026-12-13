@@ -31,7 +31,8 @@ export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: 
   }, [api, projectId]);
 
   useEffect(() => {
-    void load();
+    // Fora do effect síncrono: evita setState em cascata no mesmo tick do React.
+    queueMicrotask(() => void load());
   }, [load]);
 
   const append = useCallback(

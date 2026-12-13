@@ -50,7 +50,7 @@ public sealed class IdeIndexRefresh(
         return await inner.SearchKnowledgeAsync(request, ct);
     }
 
-    /// <summary>Confere o índice sem buscar — hook de sessão e boot usam o mesmo caminho que a primeira busca MCP.</summary>
+    /// <summary>Confere o índice sem buscar - hook de sessão e boot usam o mesmo caminho que a primeira busca MCP.</summary>
     public Task EnsureFreshAsync(string projectId, CancellationToken ct = default) => EnsureAsync(projectId, ct);
 
     public IdeIndexState State(string projectId)

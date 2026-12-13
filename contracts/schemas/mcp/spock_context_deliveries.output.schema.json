@@ -42,7 +42,8 @@
           "runId",
           "taskKey",
           "role",
-          "omittedItems"
+          "omittedItems",
+          "selection"
         ],
         "properties": {
           "id": {
@@ -254,6 +255,67 @@
               "additionalProperties": false
             },
             "description": "Cada item que ficou de fora, com o motivo. Vazio nos registros anteriores, que só sabem a contagem de 'omitted'."
+          },
+          "selection": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Uma peça da política de contexto (Fase 2 v1).",
+              "required": [
+                "piece",
+                "state",
+                "reason",
+                "itemCount",
+                "omittedCount"
+              ],
+              "properties": {
+                "piece": {
+                  "type": "string",
+                  "enum": [
+                    "identity",
+                    "harness",
+                    "connectors",
+                    "lexical",
+                    "brain",
+                    "structural",
+                    "decisions",
+                    "management",
+                    "infrastructure",
+                    "delivery"
+                  ],
+                  "description": "A peça."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "used",
+                    "skipped",
+                    "empty",
+                    "not_applicable"
+                  ],
+                  "description": "used, skipped, empty ou not_applicable."
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Por que a peça ficou de fora ou vazia."
+                },
+                "itemCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Quantos itens desta peça entraram."
+                },
+                "omittedCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Quantos itens desta peça ficaram de fora."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Peças used/skipped/empty. Vazio nos registros anteriores."
           }
         },
         "additionalProperties": false

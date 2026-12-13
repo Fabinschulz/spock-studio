@@ -21,8 +21,7 @@ export function configuredChip(ide: Pick<IdeDiagnostic, 'configured' | 'divergen
   tone: Tone;
 } {
   if (!ide.configured) return { label: 'Não configurada', tone: 'warning' };
-  if (ide.divergences.some((item) => PARTIAL_CODES.has(item.code)))
-    return { label: 'Parcial', tone: 'warning' };
+  if (ide.divergences.some((item) => PARTIAL_CODES.has(item.code))) return { label: 'Parcial', tone: 'warning' };
   return { label: 'Configurada', tone: 'success' };
 }
 

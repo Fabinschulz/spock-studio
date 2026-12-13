@@ -138,12 +138,15 @@ internal static class ContextHookEntry
 
         // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).
         var package = scope.Compose(project, new TiktokenTokenizers(), budget, new ContextDestination(ContextChannels.SessionHook, ide));
+        var selection = ContextSelection.Of(package);
         var detail = new JsonObject
         {
             ["projectId"] = project.ProjectId,
             ["contextVersion"] = package.ContextVersion,
             ["items"] = package.Items.Count,
-            ["usedTokens"] = package.UsedTokens
+            ["usedTokens"] = package.UsedTokens,
+            ["selectionUsed"] = selection.Count(entry => entry.State == ContextSelectionStates.Used),
+            ["selectionSkipped"] = selection.Count(entry => entry.State == ContextSelectionStates.Skipped)
         };
         if (ide is not null) detail["ide"] = ide;
         scope.Audit.Record(AuditAction, detail);
@@ -212,7 +215,7 @@ internal static class ContextHookEntry
         {
             using var transport = new HttpsConnectorTransport();
             // Paridade com MCP: mesmas fontes do motor. Bootstrap não monta development/…; a composição fica pronta
-            // se o orçamento/intent do hook evoluir — sem subir Python neste processo curto.
+            // se o orçamento/intent do hook evoluir, sem subir Python neste processo curto.
             using var composition = new EngineComposition(DataRoot, Clock, Audit, new SystemProcessRunner(), BuildEdition.IacPolicy());
             return ContextComposition.Engine(Workspace, DataRoot, Clock, Audit, transport, tokenizers, composition)
                 .Compose(project.ProjectId, ContextIntents.Bootstrap, budget, destination: destination);

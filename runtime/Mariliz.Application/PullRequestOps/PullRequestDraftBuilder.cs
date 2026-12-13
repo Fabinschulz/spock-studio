@@ -29,7 +29,7 @@ public static class PullRequestDraftBuilder
         var title = Clip(key is null ? summary : $"{key}: {summary}", PrLimits.MaxTitleChars);
 
         var body = new StringBuilder();
-        if (key is not null) body.Append("## Tarefa\n\n").Append(key).Append(ticketTitle is null ? "" : " — " + Clean(ticketTitle)).Append("\n\n");
+        if (key is not null) body.Append("## Tarefa\n\n").Append(key).Append(ticketTitle is null ? "" : " - " + Clean(ticketTitle)).Append("\n\n");
         body.Append("## O que muda\n\n_Descreva aqui a mudança com as suas palavras._\n\n");
 
         if (task is not null)
