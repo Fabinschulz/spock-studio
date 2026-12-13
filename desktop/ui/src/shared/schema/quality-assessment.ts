@@ -344,6 +344,9 @@ export const liveFrameSchema = z.object({
 
 export const frameResultSchema = z.object({ frame: liveFrameSchema.nullable() });
 
+/** A imagem (PNG) de uma evidência guardada, já conferida pelo motor com o hash do resultado. */
+export const evidenceImageSchema = z.object({ mime: z.string(), sha256: z.string(), data: z.string() });
+
 // ---- o relatório e o histórico ----
 
 const totalsSchema = executionSchema.shape.totals;
@@ -569,6 +572,7 @@ export type PlanSubmission = z.infer<typeof planSubmissionSchema>;
 export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
 export type LiveFrame = z.infer<typeof liveFrameSchema>;
+export type EvidenceImage = z.infer<typeof evidenceImageSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;

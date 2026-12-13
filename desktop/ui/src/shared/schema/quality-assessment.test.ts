@@ -1,5 +1,6 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
+import evidenceImageFixture from '@contracts/fixtures/golden/quality-assessment-evidence-image.json';
 import frameFixture from '@contracts/fixtures/golden/quality-assessment-frame.json';
 import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
@@ -19,6 +20,7 @@ import {
   planResultSchema,
   regressionResultSchema,
   executionResultSchema,
+  evidenceImageSchema,
   frameResultSchema,
   historyResultSchema,
   planProposalResultSchema,
@@ -42,6 +44,12 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(frame).toMatchObject({ mime: 'image/jpeg', scenarioId: 'home', stepIndex: 2 });
     expect(frame?.seq).toBeGreaterThan(0);
     expect(frameResultSchema.parse({ frame: null }).frame).toBeNull();
+  });
+
+  it('a imagem de evidência traz o PNG em base64 com a impressão que o resultado registrou', () => {
+    const image = evidenceImageSchema.parse(evidenceImageFixture);
+    expect(image).toMatchObject({ mime: 'image/png' });
+    expect(image.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('a lista traz o resumo de cada avaliação', () => {

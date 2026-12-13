@@ -41,6 +41,8 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         },
         ProtocolMethods.QualityAssessmentFrame => new JsonObject { ["frame"] = Frame(execution.GetFrame(p.Str("projectId"), p.Str("assessmentId"), p.OptionalInt("afterSeq"))) },
         // Pausar não muda o que se executa nem o que se decide: só segura o passo seguinte. O estado volta junto com a leitura da execução.
+        // A imagem sai só do que o resultado registrou, com o hash conferido; o arquivo vem em base64 como o quadro ao vivo.
+        ProtocolMethods.QualityAssessmentEvidenceImage => EvidenceImageNode(execution.GetEvidenceImage(p.Str("projectId"), p.Str("assessmentId"), p.Str("file"))),
         ProtocolMethods.QualityAssessmentPause => new JsonObject { ["paused"] = execution.SetPaused(p.Str("projectId"), p.Str("assessmentId"), p.Flag("paused")) },
         ProtocolMethods.QualityAssessmentExecution => new JsonObject
         {
@@ -58,6 +60,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
                 .SuggestAsync(p.Str("projectId"), p.Str("assessmentId"), p.OptionalStr("baseRef"), ct))
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private static JsonObject EvidenceImageNode(EvidenceImage image) => new()
+    {
+        ["mime"] = image.Mime, ["sha256"] = image.Sha256, ["data"] = Convert.ToBase64String(image.Data)
     };
 
     private static JsonNode? Frame(LiveFrame? frame) => frame is null ? null : new JsonObject

@@ -101,6 +101,16 @@ public interface IBrowserSession : IAsyncDisposable
 /// <param name="Links">Os destinos de <c>a[href]</c> como o navegador os resolve, no máximo o pedido.</param>
 public sealed record PageObservation(string Url, string? Title, IReadOnlyList<string> Links);
 
+/// <param name="Png">A imagem; nulo quando não saiu.</param>
+/// <param name="Refused">Por que o adaptador não deu a imagem de propósito (<see cref="EvidenceRefusals"/>); nulo quando só não saiu.</param>
+public sealed record EvidenceShot(byte[]? Png, string? Refused);
+
+public static class EvidenceRefusals
+{
+    /// <summary>O valor de uma credencial de teste aparece no texto da página: nenhuma máscara de campo cobriria isso.</summary>
+    public const string SecretOnPage = "SECRET_ON_PAGE";
+}
+
 public interface IBrowserScenario : IAsyncDisposable
 {
     Task<BrowserStepResult> ExecuteAsync(BrowserStep step, CancellationToken ct);
@@ -120,6 +130,13 @@ public interface IBrowserScenario : IAsyncDisposable
     // O endereço da página no último quadro tirado: só esquema, nome, porta e caminho, sem consulta, fragmento nem credencial (uma
     // consulta carrega token com frequência). Nulo quando o adaptador não o informa.
     string? LastFrameUrl => null;
+
+    // Uma imagem da página para a evidência, em PNG e sem perda: a QA confere valores e detalhe visual, e um desfoque ou uma tarja
+    // sobre tudo tiraria isso. A única cobertura é pontual: campo de senha e campo onde a credencial de teste foi digitada. O adaptador
+    // não devolve imagem quando o valor da credencial aparece no texto da página, e diz isso em <see cref="EvidenceShot.Refused"/>.
+    // Sem imagem e sem recusa vale "não foi possível": o passo não muda. A imagem só sai daqui para o disco do motor, nunca para a tela
+    // pelo caminho dos quadros.
+    Task<EvidenceShot> CaptureEvidenceAsync(CancellationToken ct) => Task.FromResult(new EvidenceShot(null, null));
 
     // As requisições que o adaptador barrou desde a última chamada.
     IReadOnlyList<RequestViolation> TakeViolations();

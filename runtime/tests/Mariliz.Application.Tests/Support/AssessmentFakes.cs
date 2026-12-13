@@ -144,6 +144,17 @@ internal sealed class FakeBrowserPage(FakeBrowserDriver driver, IReadOnlyList<De
         return Task.FromResult(Frame());
     }
 
+    public int ShotsTaken { get; private set; }
+
+    // O padrão é "não saiu imagem": os testes que não tratam de imagem de evidência não veem nenhuma.
+    public Func<EvidenceShot> Shot { get; set; } = () => new EvidenceShot(null, null);
+
+    public Task<EvidenceShot> CaptureEvidenceAsync(CancellationToken ct)
+    {
+        ShotsTaken++;
+        return Task.FromResult(Shot());
+    }
+
     public void Violate(RequestViolation violation)
     {
         lock (_violations) _violations.Add(violation);
