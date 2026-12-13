@@ -19,7 +19,8 @@ public sealed class IntegrationHub
         OAuthTokenProvider? oauthTokens = null,
         TimeSpan? oauthTimeout = null,
         IAttachmentStorage? attachments = null,
-        AttachmentLimits? attachmentLimits = null)
+        AttachmentLimits? attachmentLimits = null,
+        IAttachmentInsightStore? insights = null)
     {
         var activity = new SyncActivity();
         Audit = audit;
@@ -35,12 +36,16 @@ public sealed class IntegrationHub
         Reach = new ConnectionReachService(store, connectors, workspace);
         ExternalKnowledge = new ExternalKnowledge(store, data, connectors, workspace);
         Sync = new SyncService(Projects, Connections, connectors, data, activity, clock, audit, emit);
+        Insights = insights;
         Tickets = new WorkItemTicketService(Projects, Connections, connectors, data, activity, clock, audit, attachments, attachmentLimits);
         PullRequests = new PullRequestInspector(Projects, Connections, connectors, clock, audit);
     }
 
     /// <summary>O ticket inteiro de um item e o download dos anexos permitidos.</summary>
     public WorkItemTicketService Tickets { get; }
+
+    /// <summary>As leituras dos anexos do ticket (texto extraído, imagem interpretada); nulo quando o motor foi montado sem o armazenamento.</summary>
+    public IAttachmentInsightStore? Insights { get; }
 
     public ConnectorRegistry Connectors { get; }
     public ConnectionService Connections { get; }

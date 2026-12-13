@@ -21,6 +21,7 @@ export * from './model';
 export * from './permission';
 export * from './pull-request';
 export * from './preflight';
+export * from './attachment-insights';
 export * from './qa-handoff';
 export * from './run';
 export * from './run-catalog';

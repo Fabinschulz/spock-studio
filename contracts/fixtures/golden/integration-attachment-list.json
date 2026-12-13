@@ -1,0 +1,113 @@
+{
+  "key": "APP-7",
+  "vision": {
+    "available": true,
+    "provider": "openai",
+    "providerName": "OpenAI",
+    "model": "gpt-4o-mini",
+    "code": null,
+    "reason": null
+  },
+  "attachments": [
+    {
+      "id": "a1",
+      "name": "erro.txt",
+      "mimeType": "text/plain",
+      "size": 40,
+      "state": "downloaded",
+      "code": null,
+      "reason": null,
+      "sha256": "b3f52dde35d052b40eb945986921bd4c6796d4f87bd477f6405b9479c896eb4b",
+      "reader": "text",
+      "stale": false,
+      "insight": {
+        "kind": "text",
+        "basis": "deterministic_extraction",
+        "label": "Texto extraído do arquivo, sem modelo",
+        "status": "ready",
+        "code": null,
+        "reason": null,
+        "method": "text-extract.v1",
+        "provider": null,
+        "model": null,
+        "createdAt": "2026-11-10T12:00:00.0000000+00:00",
+        "summary": "Passo 1: abrir o carrinho Passo 2: pagar",
+        "secretsMasked": 0,
+        "chars": 40,
+        "pages": 0,
+        "truncated": false
+      }
+    },
+    {
+      "id": "a2",
+      "name": "tela.png",
+      "mimeType": "image/png",
+      "size": 12,
+      "state": "downloaded",
+      "code": null,
+      "reason": null,
+      "sha256": "4353a1de7e0dcc4e87350e22d5c9ee9f3e70e8ce9c31533ec991bee8870c4814",
+      "reader": "vision",
+      "stale": false,
+      "insight": {
+        "kind": "vision",
+        "basis": "model_interpretation",
+        "label": "Interpretação por modelo, não é fato verificado",
+        "status": "ready",
+        "code": null,
+        "reason": null,
+        "method": "attachment-vision.v1",
+        "provider": "openai",
+        "model": "gpt-4o-mini",
+        "createdAt": "2026-11-10T12:00:00.0000000+00:00",
+        "summary": "tipo form. componentes: Botão pagar (button). campos: CEP. estados: CEP vazio. erros mostrados: CEP inválido. fluxo: preencher CEP → pagar. incertezas: rodapé ilegível.",
+        "secretsMasked": 0,
+        "chars": null,
+        "pages": null,
+        "truncated": null
+      }
+    },
+    {
+      "id": "a3",
+      "name": "scan.pdf",
+      "mimeType": "application/pdf",
+      "size": 151,
+      "state": "downloaded",
+      "code": null,
+      "reason": null,
+      "sha256": "43a340b8b06a99fea9d21d98348c4d3ab74ffb658278689b117371338d1585a2",
+      "reader": "text",
+      "stale": false,
+      "insight": {
+        "kind": "text",
+        "basis": "deterministic_extraction",
+        "label": "Texto extraído do arquivo, sem modelo",
+        "status": "unavailable",
+        "code": "pdf_no_text_layer",
+        "reason": "O PDF não tem camada de texto (provavelmente é uma digitalização): o Spock não faz OCR.",
+        "method": "text-extract.v1",
+        "provider": null,
+        "model": null,
+        "createdAt": "2026-11-10T12:00:00.0000000+00:00",
+        "summary": null,
+        "secretsMasked": 0,
+        "chars": null,
+        "pages": null,
+        "truncated": null
+      }
+    },
+    {
+      "id": "a4",
+      "name": "video.mp4",
+      "mimeType": "video/mp4",
+      "size": 99000000,
+      "state": "refused",
+      "code": "ATTACHMENT_TOO_LARGE",
+      "reason": "grande",
+      "sha256": null,
+      "reader": null,
+      "stale": false,
+      "insight": null
+    }
+  ]
+}

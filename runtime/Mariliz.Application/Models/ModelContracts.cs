@@ -50,7 +50,7 @@ public sealed record ModelPurposeState(string Id, string Label, string Descripti
 /// <param name="Tokens">O teto que vale agora, escolhido ou padrão.</param>
 public sealed record ModelBudgetState(string Purpose, string Label, string Description, int Tokens, int DefaultTokens, int MinTokens, int MaxTokens, bool IsDefault);
 
-public sealed record ChatMessage(string Role, string Content);
+public sealed record ChatMessage(string Role, string Content, IReadOnlyList<ChatImage>? Images = null);
 
 public sealed record ChatRequest(IReadOnlyList<ChatMessage> Messages, int MaxTokens, bool JsonObject);
 

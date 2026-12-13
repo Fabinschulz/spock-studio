@@ -186,7 +186,8 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
         string? warning = null;
         var now = _clock.UtcNow;
         var tickets = shown.Select(match => WorkItemTicketJson.Build(
-            match.Integration, match.Item, hub.Tickets.Compose(match.Integration.ProjectId, match.Item.ExternalId, match.Item.Detail?.Attachments))).ToList();
+            match.Integration, match.Item, hub.Tickets.Compose(match.Integration.ProjectId, match.Item.ExternalId, match.Item.Detail?.Attachments),
+            hub.Insights?.Read(match.Integration.ProjectId, match.Item.ExternalId))).ToList();
         if (shown.Any(match => match.Item.Detail is { RemoteLinks: null } detail && detail.Gaps?.GetValueOrDefault(WorkItemDetail.RemoteLinksPart) == JiraTicketReader.GapNeedsItemRead))
             limitations.Add("Links externos e anexos baixados só existem depois de o Spock preparar o ticket no provedor (integration.workitem.prepare); a sincronização lê só os metadados.");
         if (shown.Any(match => match.Item.Detail?.Gaps?.Values.Contains(JiraTicketReader.GapOAuthNotSupported) == true))

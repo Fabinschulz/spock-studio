@@ -70,7 +70,8 @@ export const ARTIFACT_LABEL: Record<string, string> = {
   pull_request: 'Pull request',
   qa_handoff: 'Passagem para o QA',
   qa_report: 'Relatório do QA',
-  agent_handoff: 'Tarefa levada ao agente'
+  agent_handoff: 'Tarefa levada ao agente',
+  attachment_insight: 'Anexo do ticket lido'
 };
 
 export const ACTOR_TEXT: Record<string, string> = {

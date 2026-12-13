@@ -20,10 +20,24 @@ internal sealed class OpenAiFormat : IModelFormat
         {
             ["model"] = model,
             ["max_tokens"] = maxTokens,
-            ["messages"] = new JsonArray(messages.Select(m => (JsonNode)new JsonObject { ["role"] = m.Role, ["content"] = m.Content }).ToArray())
+            ["messages"] = new JsonArray(messages.Select(m => (JsonNode)new JsonObject { ["role"] = m.Role, ["content"] = Content(m) }).ToArray())
         };
         if (jsonObject) body["response_format"] = new JsonObject { ["type"] = "json_object" };
         return body;
+    }
+
+    // Com imagem, o conteúdo vira uma lista de partes: o texto e cada imagem como data URI.
+    private static JsonNode Content(ChatMessage message)
+    {
+        if (message.Images is not { Count: > 0 } images) return message.Content;
+        var parts = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = message.Content } };
+        foreach (var image in images)
+            parts.Add(new JsonObject
+            {
+                ["type"] = "image_url",
+                ["image_url"] = new JsonObject { ["url"] = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Data)}" }
+            });
+        return parts;
     }
 
     public ModelReply Read(JsonObject document)

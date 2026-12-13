@@ -234,6 +234,12 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
+// A leitura dos anexos do ticket (EP-10): texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
+var insightStore = new Mariliz.Infrastructure.Integrations.FileAttachmentInsightStore(engine.DataRoot);
+var attachmentInsights = new Mariliz.Application.Integrations.AttachmentInsightService(engine.Workspace, integrations,
+    new Mariliz.Infrastructure.Integrations.FileAttachmentStorage(engine.DataRoot), insightStore,
+    new Mariliz.Application.Integrations.ModelVisionReader(models), engine.Clock, integrations.Audit,
+    new Mariliz.Application.Pipeline.PipelineInsightArtifacts(pipelineStore, insightStore, new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock)));
 // A medição do gabarito usa a mesma busca da IDE, sem gravar no histórico de buscas: por isso o ProjectIndexSearch daqui não leva o registro.
 var searchEvalService = new SearchEvalService(engine.Workspace, engine.Files,
     new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),
@@ -285,6 +291,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     taskEnvironments: taskEnvironments,
     repositories: repositories,
     preflight: preflight,
+    attachmentInsights: attachmentInsights,
     planning: planningService,
     pipeline: pipelineService,
     pipelineCycle: pipelineCycle,

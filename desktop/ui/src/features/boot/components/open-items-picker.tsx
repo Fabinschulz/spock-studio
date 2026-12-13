@@ -2,7 +2,7 @@ import { InlineNotice, SkeletonList } from '@/shared/components';
 import { useAsyncResource, useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import type { OpenWorkItem } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
 import { hiddenTaskId } from '../domain/open-items';
@@ -25,6 +25,8 @@ interface OpenItemsPickerProps {
   onPick: (item: OpenWorkItem) => void;
   /** Avisa a Home de que a pessoa tirou uma tarefa da lista, com o caminho de volta. */
   onRemoved: (notice: UndoNotice) => void;
+  /** Algo a mais na prévia da tarefa aberta, de outra frente (os anexos lidos): o seletor não sabe o que é. */
+  renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
 }
 
 /**
@@ -34,7 +36,7 @@ interface OpenItemsPickerProps {
  *
  * A lixeira só esconde a tarefa desta lista, por projeto: o item no Jira ou no GitHub e os dados recebidos não mudam.
  */
-export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItemsPickerProps) {
+export function OpenItemsPicker({ api, projectId, onPick, onRemoved, renderPreviewExtras }: OpenItemsPickerProps) {
   const titleId = useId();
   // O teto pedido vai por ref para `load` continuar o mesmo: trocá-lo voltaria ao esqueleto e desmontaria a lista com a seleção dentro.
   const requested = useRef<number | undefined>(undefined);
@@ -100,6 +102,7 @@ export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItems
           now={now}
           onPick={onPick}
           onRemove={remove}
+          renderPreviewExtras={renderPreviewExtras}
         />
       ) : null}
       {ready && visible.length === 0 ? <NoOpenTasks removed={removedCount > 0} /> : null}
