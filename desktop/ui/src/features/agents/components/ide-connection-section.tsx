@@ -365,8 +365,7 @@ function IdeHonestyPanel({
   ideName: string;
 }) {
   const diagnostics = useAsyncResource(useCallback(() => api.ideDiagnostics(projectId), [api, projectId]));
-  const ide =
-    diagnostics.status === 'ready' ? diagnostics.value.ides.find((row) => row.id === ideId) : undefined;
+  const ide = diagnostics.status === 'ready' ? diagnostics.value.ides.find((row) => row.id === ideId) : undefined;
   const limits = honestyLimits(ideId, ide?.capabilities);
   if (limits.length === 0) return null;
 
