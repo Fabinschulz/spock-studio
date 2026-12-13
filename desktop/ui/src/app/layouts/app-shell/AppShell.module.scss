@@ -987,13 +987,35 @@ a.statusButton {
   }
 }
 
-// O ícone acompanha o texto: o aviso não depende só da cor.
+// O ícone acompanha o texto: o aviso não depende só da cor. Pílula com fundo de tom, no nível visual da presença.
 a.statusAttention {
   gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-warning-bg);
   color: var(--tone-warning-fg);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
 
   @include hover {
+    background-color: color-mix(in srgb, var(--tone-warning-bg) 80%, var(--tone-warning-fg));
     color: var(--tone-warning-fg);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone-warning-fg) 35%, transparent);
+  }
+}
+
+a.statusPresence {
+  background-color: var(--tone-info-bg);
+  color: var(--tone-info-fg);
+
+  @include hover {
+    background-color: color-mix(in srgb, var(--tone-info-bg) 80%, var(--tone-info-fg));
+    color: var(--tone-info-fg);
   }
 }
 

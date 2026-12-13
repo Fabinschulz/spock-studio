@@ -1,4 +1,5 @@
-import { Disclosure, ErrorState, PageSection, SkeletonList } from '@/shared/components';
+import { Disclosure, ErrorState, PageSection, SkeletonList, StatusChip } from '@/shared/components';
+import { CheckRectangleIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import type { ReviewItem, ReviewSource } from '../domain/review-item';
@@ -42,13 +43,16 @@ function ReviewRow({ item }: { item: ReviewItem }) {
   const meta = [item.projectName, item.note, ageLabel(item.since)].filter(Boolean).join(' · ');
 
   return (
-    <li className={styles.row}>
-      <div className={styles.text}>
-        <span className={styles.title}>{item.title}</span>
-        <span className={styles.meta}>{meta}</span>
-      </div>
-      <Link to={item.href} className={styles.open} aria-label={`Abrir ${item.title}`}>
-        Abrir
+    <li className={styles.item}>
+      <Link to={item.href} className={styles.row} aria-label={`Abrir ${item.title}`}>
+        <span className={styles.icon} aria-hidden="true">
+          <CheckRectangleIcon fontSize="inherit" />
+        </span>
+        <span className={styles.text}>
+          <span className={styles.title}>{item.title}</span>
+          <span className={styles.meta}>{meta}</span>
+        </span>
+        {item.urgent ? <StatusChip tone="warning">Urgente</StatusChip> : null}
       </Link>
     </li>
   );
