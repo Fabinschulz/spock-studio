@@ -36,6 +36,9 @@ public static partial class PlanValidator
     public const int MaxProblems = 50;
     public const int MaxBody = 2000;
     public const int MaxShape = 20;
+    public const int MaxScenarioText = 300;
+    public const int MaxAcceptance = 10;
+    public const int MaxOrigin = 120;
 
     private static readonly string[] WriteMethods = ["POST", "PUT", "PATCH", "DELETE"];
     private static readonly string[] ResponseMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
@@ -143,12 +146,60 @@ public static partial class PlanValidator
                 if (!writes.Any(write => write.Method == requested.Method && write.Path == bare))
                     Add(PlanProblems.ApiWriteNotDeclared, $"{at}.steps[{stepIndex}]", $"A requisição {requested.Method} {bare} altera dados e o cenário não a declarou em writes, com método e caminho exatos.");
             }
-            scenarios.Add(new PlanScenario(scenario.Id ?? "", scenario.Title ?? "", normalizedSteps, writes));
+            var meta = CheckMeta(scenario, at, secrets, Add);
+            scenarios.Add(new PlanScenario(scenario.Id ?? "", scenario.Title ?? "", normalizedSteps, writes, meta.Objective, meta.Criticality, meta.Risk, meta.Acceptance, meta.Origin));
         }
 
         if (problems.Count > 0) return new PlanCheck(null, null, problems);
         var normalized = new AssessmentPlan(PlanContract.Version, scenarios);
         return new PlanCheck(normalized, PlanHash.Of(normalized), problems);
+    }
+
+    private sealed record ScenarioMeta(string? Objective, string? Criticality, string? Risk, IReadOnlyList<string>? Acceptance, string? Origin);
+
+    // Os campos que dizem por que o cenário existe. Todos opcionais; o que vem vazio sai do plano, para o plano antigo seguir com o mesmo hash.
+    private static ScenarioMeta CheckMeta(PlanScenario scenario, string at, ValueRedactor? secrets, Action<string, string, string> add)
+    {
+        string? Text(string? value, string field, int max)
+        {
+            var trimmed = value?.Trim();
+            if (string.IsNullOrEmpty(trimmed)) return null;
+            if (trimmed.Length > max || trimmed.Any(char.IsControl))
+            {
+                add(PlanProblems.ScenarioField, $"{at}.{field}", $"O campo {field} do cenário tem no máximo {max} caracteres e não leva quebra de linha.");
+                return null;
+            }
+            if (Leaks(secrets, trimmed))
+            {
+                add(PlanProblems.SecretInText, $"{at}.{field}", SecretMessage);
+                return null;
+            }
+            return trimmed;
+        }
+
+        string? criticality = null;
+        if (!string.IsNullOrWhiteSpace(scenario.Criticality))
+        {
+            criticality = scenario.Criticality.Trim().ToLowerInvariant();
+            if (!Criticalities.All.Contains(criticality))
+            {
+                add(PlanProblems.ScenarioField, $"{at}.criticality", $"A criticidade do cenário é {string.Join(", ", Criticalities.All)}.");
+                criticality = null;
+            }
+        }
+
+        var criteria = new List<string>();
+        var declared = scenario.Acceptance ?? [];
+        if (declared.Count > MaxAcceptance)
+            add(PlanProblems.ScenarioField, $"{at}.acceptance", $"Um cenário tem no máximo {MaxAcceptance} critérios de aceite.");
+        for (var i = 0; i < declared.Count && i < MaxAcceptance; i++)
+        {
+            if (Text(declared[i], $"acceptance[{i}]", MaxScenarioText) is { } criterion) criteria.Add(criterion);
+        }
+
+        return new ScenarioMeta(
+            Text(scenario.Objective, "objective", MaxScenarioText), criticality, Text(scenario.Risk, "risk", MaxScenarioText),
+            criteria.Count > 0 ? criteria : null, Text(scenario.Origin, "origin", MaxOrigin));
     }
 
     private const string SecretMessage = "O texto traz a senha de teste. Use a referência à credencial (secret) em vez de escrevê-la no plano.";
@@ -357,6 +408,7 @@ public static class PlanProblems
     public const string ScenarioId = "SCENARIO_ID_INVALID";
     public const string ScenarioDuplicate = "SCENARIO_ID_DUPLICATE";
     public const string ScenarioTitle = "SCENARIO_TITLE_INVALID";
+    public const string ScenarioField = "SCENARIO_FIELD_INVALID";
     public const string ScenarioSteps = "SCENARIO_STEPS_INVALID";
     public const string NoExpectation = "SCENARIO_WITHOUT_EXPECTATION";
     public const string OpenFirst = "SCENARIO_OPEN_FIRST";

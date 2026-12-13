@@ -9,6 +9,7 @@ import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planGetFixture from '@contracts/fixtures/golden/quality-assessment-plan-get.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
+import regressionFixture from '@contracts/fixtures/golden/quality-assessment-regression.json';
 import reportFixture from '@contracts/fixtures/golden/quality-assessment-report.json';
 import { describe, expect, it } from 'vitest';
 
@@ -16,6 +17,7 @@ import {
   assessmentListSchema,
   assessmentViewSchema,
   planResultSchema,
+  regressionResultSchema,
   executionResultSchema,
   frameResultSchema,
   historyResultSchema,
@@ -82,6 +84,30 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(read.versions[0]).toMatchObject({ number: 1, changes: null });
     expect(read.versions[0]?.scenarios[0]?.hash).toMatch(/^[0-9a-f]{12}$/);
     expect(planResultSchema.parse({ plan: null }).versions).toEqual([]);
+  });
+
+  it('um plano escrito antes dos campos do cenário segue lendo, e os campos novos são lidos quando existem', () => {
+    const old = planResultSchema.parse(planGetFixture).plan?.plan.scenarios[0];
+    expect(old).toBeDefined();
+    expect(old).not.toHaveProperty('criticality');
+
+    const scenario = { ...old, criticality: 'critical', acceptance: ['Mostra o título'], origin: 'tela /a' };
+    const read = planResultSchema.parse({
+      plan: { ...planGetFixture.plan, plan: { ...planGetFixture.plan.plan, scenarios: [scenario] } }
+    });
+    expect(read.plan?.plan.scenarios[0]).toMatchObject({
+      criticality: 'critical',
+      acceptance: ['Mostra o título'],
+      origin: 'tela /a'
+    });
+  });
+
+  it('a regressão traz o impacto com natureza, confiança e fonte, e um motor sem ele vale como lista vazia', () => {
+    const { regression } = regressionResultSchema.parse(regressionFixture);
+    expect(regression.impact[0]).toMatchObject({ nature: 'fact', confidence: 'high', scenarioIds: ['pedidos'] });
+    expect(regression.unknown).toEqual([]);
+    const legacy = { ...regressionFixture.regression, impact: undefined, unknown: undefined };
+    expect(regressionResultSchema.parse({ regression: legacy }).regression.impact).toEqual([]);
   });
 
   it('a execução diz o estado de cada cenário e passo, e um passo feito não leva código de erro', () => {

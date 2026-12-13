@@ -106,7 +106,36 @@ public sealed record PlanStep(
 /// <summary>Uma requisição que não é de leitura e que o cenário declara que vai acontecer, com método e caminho exatos.</summary>
 public sealed record DeclaredWrite(string Method, string Path);
 
-public sealed record PlanScenario(string Id, string Title, IReadOnlyList<PlanStep> Steps, IReadOnlyList<DeclaredWrite>? Writes = null);
+/// <summary>O quanto o resultado do cenário pesa. É dito por quem escreveu o plano; o motor não o infere.</summary>
+public static class Criticalities
+{
+    public const string Critical = "critical";
+    public const string High = "high";
+    public const string Medium = "medium";
+    public const string Low = "low";
+
+    public static readonly IReadOnlyList<string> All = [Critical, High, Medium, Low];
+}
+
+/// <param name="Objective">O que o cenário quer provar, em uma frase.</param>
+/// <param name="Criticality">critical, high, medium ou low.</param>
+/// <param name="Risk">O que acontece se isto quebrar sem ninguém ver.</param>
+/// <param name="Acceptance">Critérios de aceite, um por item.</param>
+/// <param name="Origin">De onde o cenário veio (por exemplo, o item do impacto que o pediu). Texto livre e curto.</param>
+/// <remarks>
+/// Os campos depois de <c>Writes</c> são opcionais e saem do JSON quando vazios: um plano escrito antes deles continua lendo, e o hash
+/// dele não muda (a aprovação e as versões já gravadas seguem valendo).
+/// </remarks>
+public sealed record PlanScenario(
+    string Id,
+    string Title,
+    IReadOnlyList<PlanStep> Steps,
+    IReadOnlyList<DeclaredWrite>? Writes = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Objective = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Criticality = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Risk = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Acceptance = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Origin = null);
 
 public sealed record AssessmentPlan(string Contract, IReadOnlyList<PlanScenario> Scenarios);
 

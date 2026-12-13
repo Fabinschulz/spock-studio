@@ -1,12 +1,19 @@
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
-import type { RegressionSuggestion } from '@/shared/schema';
+import type { ImpactItem, PlanScenario, RegressionSuggestion } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, TextField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
-import { regressionReasonLabel, surfaceRefLabel } from '../domain/labels';
+import {
+  impactConfidenceLabel,
+  impactNatureLabel,
+  impactSourcesLabel,
+  regressionReasonLabel,
+  surfaceRefLabel
+} from '../domain/labels';
+import { canOpenPath } from '../domain/plan-draft';
 import { readRegression } from '../service/assessment-api';
 import styles from './assessment.module.scss';
 
@@ -14,13 +21,24 @@ interface RegressionPanelProps {
   client: EngineClient;
   projectId: string;
   assessmentId: string;
+  /** Os cenários do plano em edição, para dar nome aos que cobrem cada item. */
+  scenarios: PlanScenario[];
+  /** Cria, no rascunho do plano, um cenário de partida para uma tela. Ausente quando o plano não pode ser editado. */
+  onCreateScenario?: (path: string, origin: string) => void;
 }
 
 /**
- * A regressão pelo diff: do que mudou no git e do mapa de rotas, quais cenários do plano vale rodar de novo e quais telas mudaram sem
- * cenário. É só uma sugestão calculada na hora pelo motor, sem modelo: nada é guardado e nada é executado por aqui.
+ * A análise de impacto: do que mudou no git e do mapa de rotas, o que foi afetado (e se isso foi lido ou deduzido), quais cenários do
+ * plano vale rodar de novo e quais telas mudaram sem cenário. É só uma sugestão calculada na hora pelo motor, sem modelo: nada é
+ * guardado e nada é executado por aqui. Criar um cenário a partir de um item só mexe no rascunho do plano, que a pessoa revisa e salva.
  */
-export function RegressionPanel({ client, projectId, assessmentId }: RegressionPanelProps) {
+export function RegressionPanel({
+  client,
+  projectId,
+  assessmentId,
+  scenarios,
+  onCreateScenario
+}: RegressionPanelProps) {
   const [base, setBase] = useState('');
   const [result, setResult] = useState<RegressionSuggestion | null>(null);
   const action = useAction(() => undefined);
@@ -31,10 +49,10 @@ export function RegressionPanel({ client, projectId, assessmentId }: RegressionP
     }, 'Não foi possível comparar as alterações com o plano.');
 
   return (
-    <SectionCard title="O que rodar de novo (regressão pelo diff)">
+    <SectionCard title="Impacto da mudança e o que rodar de novo">
       <p className={styles.muted}>
-        Cruza o que mudou no projeto com o mapa de rotas e diz quais cenários do plano vale rodar de novo e quais telas
-        mudaram sem cenário. É uma sugestão: nada é executado.
+        Cruza o que mudou no projeto com o mapa de rotas e diz o que foi afetado, quais cenários do plano vale rodar de
+        novo e quais telas mudaram sem cenário. Cada item diz se foi lido ou deduzido. É uma sugestão: nada é executado.
       </p>
       <TextField
         label="Comparar com (branch, tag ou commit)"
@@ -50,12 +68,23 @@ export function RegressionPanel({ client, projectId, assessmentId }: RegressionP
           {action.busy ? 'Lendo as alterações…' : 'Sugerir o que rodar de novo'}
         </Button>
       </div>
-      {result ? <Suggestion suggestion={result} /> : null}
+      {result ? <Suggestion suggestion={result} scenarios={scenarios} onCreateScenario={onCreateScenario} /> : null}
     </SectionCard>
   );
 }
 
-function Suggestion({ suggestion }: { suggestion: RegressionSuggestion }) {
+const itemKey = (item: { file: string; line: number; method: string | null; path: string | null }) =>
+  `${item.file}:${item.line}:${item.method ?? ''}:${item.path ?? ''}`;
+
+function Suggestion({
+  suggestion,
+  scenarios,
+  onCreateScenario
+}: {
+  suggestion: RegressionSuggestion;
+  scenarios: PlanScenario[];
+  onCreateScenario?: (path: string, origin: string) => void;
+}) {
   const source = suggestion.base ? `contra ${suggestion.base}` : 'nas alterações locais';
   return (
     <div className={styles.stack}>
@@ -107,20 +136,45 @@ function Suggestion({ suggestion }: { suggestion: RegressionSuggestion }) {
         ) : null}
       </section>
 
-      <section aria-label="Mudou sem cenário">
-        <h4>Mudou sem cenário</h4>
-        {suggestion.uncovered.length === 0 ? (
-          <p className={styles.muted}>Toda tela ou endpoint que mudou no próprio código tem cenário no plano.</p>
+      <section aria-label="Itens afetados">
+        <h4>Itens afetados</h4>
+        {suggestion.impact.length === 0 ? (
+          <p className={styles.muted}>Nenhuma tela ou endpoint do mapa foi tocado pelo que mudou.</p>
         ) : (
-          <ul className={styles.problems}>
-            {suggestion.uncovered.map((entry) => (
-              <li key={`${entry.item.file}:${entry.item.line}:${entry.item.method ?? ''}:${entry.item.path ?? ''}`}>
-                {`${surfaceRefLabel(entry.item)} (${entry.item.file}:${entry.item.line}): ${regressionReasonLabel(entry.reason)}`}
-              </li>
-            ))}
-          </ul>
+          <>
+            {suggestion.uncovered.length === 0 ? (
+              <p className={styles.muted}>Toda tela ou endpoint que mudou no próprio código tem cenário no plano.</p>
+            ) : null}
+            <ul className={styles.problems} aria-label="Itens afetados pela mudança">
+              {suggestion.impact.map((entry) => (
+                <ImpactEntry
+                  key={`${itemKey(entry.item)}:${entry.reason}`}
+                  entry={entry}
+                  scenarios={scenarios}
+                  onCreateScenario={onCreateScenario}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </section>
+
+      {suggestion.unknown.length > 0 ? (
+        <section aria-label="Perguntas em aberto">
+          <h4>Perguntas em aberto</h4>
+          <p className={styles.muted}>
+            O caminho destes itens é montado em tempo de execução: o motor não sabe se a mudança os afeta, e por isso
+            não sugere cenário. Quem conhece o código decide.
+          </p>
+          <ul className={styles.problems}>
+            {suggestion.unknown.map((item) => (
+              <li
+                key={itemKey(item)}
+              >{`${surfaceRefLabel(item)} (${item.file}:${item.line}): qual cenário cobre isto?`}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <p className={styles.muted}>{`Mapa lido em ${formatEngineDate(suggestion.mapScannedAt)}.`}</p>
       <ul className={styles.problems}>
@@ -129,5 +183,55 @@ function Suggestion({ suggestion }: { suggestion: RegressionSuggestion }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+function ImpactEntry({
+  entry,
+  scenarios,
+  onCreateScenario
+}: {
+  entry: ImpactItem;
+  scenarios: PlanScenario[];
+  onCreateScenario?: (path: string, origin: string) => void;
+}) {
+  const label = surfaceRefLabel(entry.item);
+  const linked = entry.scenarioIds.map((id) => scenarios.find((scenario) => scenario.id === id)?.title ?? id);
+  const gap = linked.length === 0;
+  const path = entry.item.kind === 'page' && canOpenPath(entry.item.path) ? entry.item.path : null;
+  return (
+    <li className={styles.impactItem}>
+      <span>
+        <strong>{label}</strong>
+        {` (${entry.item.file}:${entry.item.line}) `}
+        <StatusChip tone={entry.nature === 'fact' ? 'info' : 'neutral'}>
+          {impactNatureLabel(entry.nature)}
+        </StatusChip>{' '}
+        <StatusChip>{impactConfidenceLabel(entry.confidence)}</StatusChip>
+      </span>
+      <span className={styles.muted}>
+        {`${regressionReasonLabel(entry.reason)}. Fonte: ${impactSourcesLabel(entry.sources)}.`}
+        {entry.nature === 'inference' ? ' Dedução: o motor não sabe se a mudança afeta este item.' : ''}
+      </span>
+      {gap ? (
+        <span>
+          <StatusChip tone="warning">Sem cenário</StatusChip>
+          {' Lacuna de cobertura: nada no plano percorre este item. '}
+          {path && onCreateScenario ? (
+            <Button
+              type="button"
+              variant="text"
+              size="small"
+              aria-label={`Criar cenário para ${label}`}
+              onClick={() => onCreateScenario(path, `${label}, mudou no diff`)}
+            >
+              Criar cenário no rascunho
+            </Button>
+          ) : null}
+        </span>
+      ) : (
+        <span className={styles.muted}>{`Cenários: ${linked.join(', ')}.`}</span>
+      )}
+    </li>
   );
 }

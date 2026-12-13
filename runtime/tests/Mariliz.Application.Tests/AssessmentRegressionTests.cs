@@ -226,6 +226,45 @@ public sealed class AssessmentRegressionTests : IDisposable
     }
 
     [Fact]
+    public void Impacto_direto_e_fato_com_confianca_alta_e_diz_de_onde_veio_e_quais_cenarios_o_cobrem()
+    {
+        var items = new[] { Page("/a", "src/r.tsx", 10), Page("/b", "src/r.tsx", 20) };
+
+        var selection = RegressionSelector.Select(items, [Changed("src/r.tsx", 11), Changed("src/r.tsx", 21)], true, PlanOf(Scenario("a", Open("/a"))));
+
+        var covered = Assert.Single(selection.Impact, entry => entry.Item.Path == "/a");
+        Assert.Equal((ImpactNatures.Fact, ImpactConfidences.High), (covered.Nature, covered.Confidence));
+        Assert.Equal([ImpactSources.DiffLines, ImpactSources.RouteMap], covered.Sources);
+        Assert.Equal(["a"], covered.ScenarioIds);
+        var gap = Assert.Single(selection.Impact, entry => entry.Item.Path == "/b");
+        Assert.Empty(gap.ScenarioIds);
+    }
+
+    [Fact]
+    public void Impacto_por_relacao_e_inferencia_com_confianca_media_e_nao_cita_a_linha()
+    {
+        var items = new[] { Page("/a", "src/r.tsx", 10) };
+
+        var selection = RegressionSelector.Select(items, [Changed("src/r.tsx", 3)], true, PlanOf(Scenario("a", Open("/a"))));
+
+        var related = Assert.Single(selection.Impact);
+        Assert.Equal((ImpactNatures.Inference, ImpactConfidences.Medium, RegressionReasons.File), (related.Nature, related.Confidence, related.Reason));
+        Assert.Equal([ImpactSources.DiffFile, ImpactSources.RouteMap], related.Sources);
+    }
+
+    [Fact]
+    public void Item_de_caminho_montado_em_execucao_e_desconhecido_e_nao_entra_no_impacto()
+    {
+        var dynamic = new SurfaceItem(SurfaceKinds.Page, "react-router", null, "src/r.tsx", 10, SurfaceOrigins.Code, null, false, "`/p/${id}`", null, null, null, false, "linha");
+
+        var selection = RegressionSelector.Select([dynamic], [Changed("src/r.tsx", 10)], true, PlanOf(Scenario("a", Open("/p/1"))));
+
+        Assert.Empty(selection.Impact);
+        var unknown = Assert.Single(selection.Unknown);
+        Assert.Equal(("src/r.tsx", 10), (unknown.File, unknown.Line));
+    }
+
+    [Fact]
     public void O_curinga_sozinho_nao_casa_com_toda_tela_do_plano()
     {
         var items = new[] { Page("*", "src/r.tsx", 10) };

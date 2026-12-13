@@ -34,7 +34,7 @@ public sealed class AssessmentRegressionService(
         return new RegressionSuggestion(
             RegressionContract.Version, assessmentId, clock.UtcNow, fromBase ? RegressionSources.Branch : RegressionSources.WorkingTree,
             fromBase ? baseRef!.Trim() : null, plan?.Hash, map.ScannedAt, changes.Files.Count, selection.Changed, selection.Rerun, selection.Untouched,
-            selection.Uncovered, Limitations(fromBase, changes, map, plan, selection));
+            selection.Uncovered, Limitations(fromBase, changes, map, plan, selection), selection.Impact, selection.Unknown);
     }
 
     private static List<string> Limitations(bool fromBase, ChangeSet changes, StoredSurface map, StoredPlan? plan, RegressionSelection selection)

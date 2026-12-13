@@ -180,7 +180,13 @@ export const planScenarioSchema = z.object({
   id: z.string(),
   title: z.string(),
   steps: z.array(planStepSchema),
-  writes: z.array(z.object({ method: z.string(), path: z.string() }))
+  writes: z.array(z.object({ method: z.string(), path: z.string() })),
+  // Por que o cenário existe. O motor omite o que está vazio, e um plano escrito antes destes campos segue lendo.
+  objective: z.string().optional(),
+  criticality: z.string().optional(),
+  risk: z.string().optional(),
+  acceptance: z.array(z.string()).optional(),
+  origin: z.string().optional()
 });
 
 export const storedPlanSchema = z.object({
@@ -498,6 +504,18 @@ const surfaceRefSchema = z.object({
 
 const changedSurfaceSchema = z.object({ item: surfaceRefSchema, reason: z.string(), changedFile: z.string() });
 
+/** Um item afetado pela mudança, com o que o motor sabe dele e de onde: `fact` foi lido, `inference` foi deduzido. */
+const impactItemSchema = z.object({
+  item: surfaceRefSchema,
+  reason: z.string(),
+  changedFile: z.string(),
+  nature: z.string(),
+  confidence: z.string(),
+  sources: z.array(z.string()),
+  /** Vazio é lacuna de cobertura: nada no plano percorre o item. */
+  scenarioIds: z.array(z.string())
+});
+
 /** O que rodar de novo e o que mudou sem cenário, calculado na hora pelo motor a partir do diff e do mapa: nada é guardado. */
 export const regressionSchema = z.object({
   contract: z.string(),
@@ -519,7 +537,10 @@ export const regressionSchema = z.object({
   ),
   untouched: z.array(z.string()),
   uncovered: z.array(z.object({ item: surfaceRefSchema, reason: z.string() })),
-  limitations: z.array(z.string())
+  limitations: z.array(z.string()),
+  impact: z.array(impactItemSchema).default([]),
+  /** Itens que mudaram com o caminho montado em execução: a natureza do impacto é desconhecida, e isso vira pergunta. */
+  unknown: z.array(surfaceRefSchema).default([])
 });
 
 export const regressionResultSchema = z.object({ regression: regressionSchema });
@@ -551,6 +572,7 @@ export type LiveFrame = z.infer<typeof liveFrameSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;
+export type ImpactItem = z.infer<typeof impactItemSchema>;
 export type AssessmentHistoryItem = z.infer<typeof historyItemSchema>;
 export type DataTarget = z.infer<typeof dataTargetSchema>;
 export type TestDataView = z.infer<typeof dataViewSchema>;

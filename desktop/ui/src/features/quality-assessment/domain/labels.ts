@@ -56,6 +56,37 @@ const REASON_LABELS: Record<string, string> = {
 
 export const regressionReasonLabel = (reason: string): string => REASON_LABELS[reason] ?? reason;
 
+export const CRITICALITIES = [
+  { value: 'critical', label: 'Crítico' },
+  { value: 'high', label: 'Alto' },
+  { value: 'medium', label: 'Médio' },
+  { value: 'low', label: 'Baixo' }
+] as const;
+
+export const criticalityLabel = (value: string): string =>
+  CRITICALITIES.find((item) => item.value === value)?.label ?? value;
+
+export function criticalityTone(value: string): Tone {
+  if (value === 'critical') return 'danger';
+  if (value === 'high') return 'warning';
+  return 'neutral';
+}
+
+/** Fato foi lido do diff e do mapa; inferência foi deduzida, e o texto nunca a diz com a voz de certeza. */
+export const impactNatureLabel = (nature: string): string => (nature === 'fact' ? 'Fato' : 'Inferência');
+
+export const impactConfidenceLabel = (confidence: string): string =>
+  confidence === 'high' ? 'Confiança alta' : confidence === 'medium' ? 'Confiança média' : 'Confiança baixa';
+
+const IMPACT_SOURCE_LABELS: Record<string, string> = {
+  git_diff_lines: 'linhas alteradas no git',
+  git_diff_file: 'arquivo alterado no git',
+  route_map: 'mapa de rotas do código'
+};
+
+export const impactSourcesLabel = (sources: string[]): string =>
+  sources.map((source) => IMPACT_SOURCE_LABELS[source] ?? source).join(' e ');
+
 /** Uma tela ou um endpoint do mapa, como a pessoa o leria: "GET /api/pedidos" ou "tela /pedidos". */
 export function surfaceRefLabel(ref: { kind: string; path: string | null; method: string | null }): string {
   const target = ref.path ?? 'caminho montado em execução';
