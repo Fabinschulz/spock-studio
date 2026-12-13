@@ -53,4 +53,15 @@ describe('BootResultCard · densidade', () => {
     const details = screen.getByText('Ver o que foi conferido e alterado').closest('details');
     expect(details).not.toHaveAttribute('open');
   });
+
+  it('mostra a amplificação de contexto quando o resultado traz selection', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.selection = [
+      { piece: 'identity', state: 'used', reason: null, itemCount: 1, omittedCount: 0 },
+      { piece: 'harness', state: 'skipped', reason: 'budget: orçamento', itemCount: 0, omittedCount: 1 }
+    ];
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
+  });
 });

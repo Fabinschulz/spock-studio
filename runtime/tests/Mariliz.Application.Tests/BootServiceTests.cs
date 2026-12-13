@@ -410,6 +410,9 @@ public sealed class BootServiceTests : IDisposable
         Assert.Equal("/configurar", boot.Result.Route);
         Assert.Equal(before, _project.Fingerprint());
         Assert.NotNull(boot.ContextVersion);
+        Assert.NotNull(boot.Result.Selection);
+        Assert.Contains(boot.Result.Selection, entry => entry.State is ContextSelectionStates.Used or ContextSelectionStates.Skipped
+            or ContextSelectionStates.Empty);
     }
 
     [Fact]
