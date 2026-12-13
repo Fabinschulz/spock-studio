@@ -1,0 +1,18 @@
+{
+  "targets": [
+    {
+      "integrationId": "pint-659ed3577784",
+      "connectionName": "Jira da equipe",
+      "provider": "jira",
+      "site": "acme.atlassian.net",
+      "projectKey": "APP",
+      "projectName": "Aplicativo",
+      "accessMode": "classic",
+      "writable": true,
+      "reason": null,
+      "requiredScopes": [
+        "write:jira-work"
+      ]
+    }
+  ]
+}

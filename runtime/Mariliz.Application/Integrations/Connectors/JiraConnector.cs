@@ -10,8 +10,8 @@ namespace Mariliz.Application.Integrations;
 
 // O site precisa ser *.atlassian.net: a credencial nunca é enviada a outro domínio, só ao site ou, no token com escopos, ao gateway
 // api.atlassian.com. Jira Server e Data Center não são atendidos.
-public sealed partial class JiraConnector(ConnectorClient client, IClock clock, McpClient? mcp = null, IAttachmentTransport? attachments = null)
-    : IOAuthConnector, IWorkItemDetailConnector, IAttachmentConnector
+public sealed partial class JiraConnector(ConnectorClient client, IClock clock, McpClient? mcp = null, IAttachmentTransport? attachments = null, IConnectorWriteTransport? writes = null)
+    : IOAuthConnector, IWorkItemDetailConnector, IAttachmentConnector, IIssuePublisher
 {
     public const int PageSize = 100;
 
@@ -33,6 +33,9 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
     public const string ClassicMode = "classic";
     public const string OAuthMode = "oauth";
     public static readonly string[] RequiredScopes = ["read:jira-work", "read:jira-user"];
+
+    /// <summary>Só para publicar o resultado de uma avaliação (comentar, criar defeito, anexar imagem). Ler não precisa dele.</summary>
+    public static readonly string[] PublishScopes = ["write:jira-work"];
 
     // O servidor MCP entrega um conjunto fixo de campos por visão e descarta o resto sem erro: resolutiondate e duedate não chegam.
     // statuscategorychangedate e o histórico chegam, e deles sai a data de fechamento.
@@ -65,8 +68,10 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
         ScopedToken: new ConnectorScopedToken(
             "Token com escopos",
             "O token só alcança o que os escopos permitem (leitura de tarefas e de perfis). É o tipo que a Atlassian recomenda: " +
-            "o clássico tem o alcance inteiro da sua conta.",
-            RequiredScopes),
+            "o clássico tem o alcance inteiro da sua conta. Para o Spock publicar o resultado de uma avaliação (comentar e abrir defeitos), " +
+            "inclua também write:jira-work; sem ele o Spock só lê.",
+            RequiredScopes,
+            PublishScopes),
         OAuth: new ConnectorOAuth(
             "Entrar com a conta Atlassian",
             "Você entra pelo navegador, na página da Atlassian, e escolhe o que o Spock pode ler. O Spock guarda uma autorização " +

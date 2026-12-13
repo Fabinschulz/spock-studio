@@ -21,7 +21,18 @@ export const connectorSchema = z.object({
   /** Nulo quando o conector só se conecta com uma credencial colada; senão, a ferramenta de linha de comando cujo login ele pode usar. */
   cli: z.object({ label: z.string(), hint: z.string() }).nullable(),
   /** Nulo quando o provedor só tem um tipo de token; senão, o token com escopos, que a pessoa escolhe ao lado do clássico. */
-  scopedToken: z.object({ label: z.string(), hint: z.string(), scopes: z.array(z.string()) }).nullable(),
+  scopedToken: z
+    .object({
+      label: z.string(),
+      hint: z.string(),
+      scopes: z.array(z.string()),
+      /** Os escopos a mais, só para publicar no provedor (comentar, abrir defeito). Vazio quando o conector não escreve. */
+      publishScopes: z
+        .array(z.string())
+        .nullish()
+        .transform((value) => value ?? [])
+    })
+    .nullable(),
   /**
    * Nulo quando o conector não entra pela conta do provedor. `settings` são os campos que esse acesso pede (não há credencial a
    * colar) e `limits` o que ele não entrega, dito antes de a pessoa escolher.

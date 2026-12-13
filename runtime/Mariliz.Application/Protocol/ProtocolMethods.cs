@@ -234,6 +234,11 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
     public const string QualityAssessmentRegression = "quality.assessment.regression";
+    // Publicar o resultado no Jira (fase 8 da avaliação). Só a interface chama: a prévia e a confirmação são da pessoa, e nenhum destes entra no Boot nem no MCP.
+    public const string QualityPublicationTargets = "quality.publication.targets";
+    public const string QualityPublicationPreview = "quality.publication.preview";
+    public const string QualityPublicationConfirm = "quality.publication.confirm";
+    public const string QualityPublicationList = "quality.publication.list";
     // A passagem da tarefa implementada para o QA (EP-9): detecta na worktree, prepara o handoff, confere o ambiente e liga o relatório à tarefa.
     public const string QualityHandoffPrepare = "quality.handoff.prepare";
     public const string QualityHandoffGet = "quality.handoff.get";
@@ -390,6 +395,8 @@ public static class ProtocolMethods
         QualityDeliveryEvaluate,
         // Resolvem nomes (no máximo 15 s) e abrem conexões à aplicação em teste (no máximo 45 s).
         QualityAssessmentCreate, QualityAssessmentCheck,
+        // Escreve no Jira (comentário, itens novos e anexos), em sequência.
+        QualityPublicationConfirm,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
         DatabaseCheck,
         // Cria a worktree no git, o que faz o checkout do projeto (no máximo 3 min).
@@ -506,6 +513,9 @@ public static class ProtocolMethods
     ];
 
     // Só a interface chama: o ambiente remoto e a credencial de teste são decisão da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> QualityPublication =
+        [QualityPublicationTargets, QualityPublicationPreview, QualityPublicationConfirm, QualityPublicationList];
+
     public static readonly IReadOnlyList<string> QualityHandoff = [QualityHandoffPrepare, QualityHandoffGet, QualityHandoffEnvironment, QualityHandoffReport];
 
     // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão
