@@ -89,6 +89,23 @@ describe('StageTimeline', () => {
     expect(first).toHaveTextContent('1PlanoSó analisa');
     expect(second).toHaveTextContent('2AplicaçãoMuda a nuvem');
   });
+
+  it('marca a etapa atual com aria-current=step', () => {
+    render(
+      <StageTimeline
+        aria-label="Ciclo"
+        currentId="b"
+        stages={[
+          { id: 'a', label: 'Plano', tone: 'success' },
+          { id: 'b', label: 'Aplicação', tone: 'info' }
+        ]}
+      />
+    );
+
+    const items = within(screen.getByRole('list', { name: 'Ciclo' })).getAllByRole('listitem');
+    expect(items[0]).not.toHaveAttribute('aria-current');
+    expect(items[1]).toHaveAttribute('aria-current', 'step');
+  });
 });
 
 describe('StepList', () => {

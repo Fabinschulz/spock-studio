@@ -109,14 +109,14 @@ function Absent() {
   );
 }
 
-function TimelineStrip({ stages }: { stages: readonly CycleStage[] }) {
+function TimelineStrip({ stages, currentId = null }: { stages: readonly CycleStage[]; currentId?: string | null }) {
   const items: TimelineStage[] = stages.map((stage) => ({
     id: stage.id,
     label: stage.title,
     tone: STAGE_STATE_TONE[stage.state],
     status: <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
   }));
-  return <StageTimeline aria-label="Etapas do ciclo" stages={items} />;
+  return <StageTimeline aria-label="Etapas do ciclo" stages={items} currentId={currentId} />;
 }
 
 function Ready({
@@ -159,7 +159,7 @@ function Ready({
             ? `Etapa atual: ${current.title} (${STAGE_STATE_LABEL[current.state].toLowerCase()}). ${current.next}`
             : 'Nenhuma etapa pede nada agora.'}
         </p>
-        <TimelineStrip stages={stages} />
+        <TimelineStrip stages={stages} currentId={current?.id ?? null} />
       </SurfaceCard>
       <ol className={styles.stages} aria-label="Detalhe de cada etapa">
         {STAGE_ORDER.map((id, index) => {

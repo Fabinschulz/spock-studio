@@ -1,5 +1,13 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, Page, ResourceView, ScrollRegion, StatusLabel } from '@/shared/components/ui';
+import {
+  EmptyState,
+  MetricGrid,
+  MetricItem,
+  Page,
+  ResourceView,
+  ScrollRegion,
+  StatusLabel
+} from '@/shared/components/ui';
 import { cyclePath, pathTo } from '@/shared/routing';
 import { CLASSIFICATION_LABEL } from '@/features/task-planning';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
@@ -50,6 +58,7 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
             </EmptyState>
           ) : (
             <>
+              <OverviewMetrics rows={value.rows} total={value.total} unread={value.unread} />
               {value.total > OVERVIEW_LIMIT ? (
                 <p className={styles.muted} role="status">
                   Mostrando {value.rows.length} de {value.total} tarefas.
@@ -88,6 +97,32 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
         }
       </ResourceView>
     </Page>
+  );
+}
+
+/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado — sem métricas inventadas. */
+function OverviewMetrics({
+  rows,
+  total,
+  unread
+}: {
+  rows: readonly OverviewRow[];
+  total: number;
+  unread: number;
+}) {
+  let needing = 0;
+  let blocked = 0;
+  for (const row of rows) {
+    if (row.current) needing += 1;
+    if (row.stages?.some((stage) => stage.state === 'blocked' || stage.state === 'failed')) blocked += 1;
+  }
+  return (
+    <MetricGrid aria-label="Resumo do ciclo" density="compact" className={styles.metrics}>
+      <MetricItem label="Tarefas" value={total} />
+      <MetricItem label="Pedem algo" value={needing} tone={needing > 0 ? 'info' : 'neutral'} />
+      <MetricItem label="Bloqueadas ou falhas" value={blocked} tone={blocked > 0 ? 'warning' : 'neutral'} />
+      {unread > 0 ? <MetricItem label="Não lidas" value={unread} tone="danger" /> : null}
+    </MetricGrid>
   );
 }
 
