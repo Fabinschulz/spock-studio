@@ -1,5 +1,6 @@
 using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Management;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
@@ -119,7 +120,9 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
         return store.Locked(projectId, () => Apply(Require(projectId, taskId), definition, evidence, ArtifactSources.Spock, ArtifactBasis.Observed, PipelineActors.Engine, null));
     }
 
-    private PipelineOutcome Apply(PipelineTask task, StepDefinition definition, PipelineEvidence read, string source, string basis, string actor, PipelineClassification? reclassify)
+    private PipelineOutcome Apply(
+        PipelineTask task, StepDefinition definition, PipelineEvidence read, string source, string basis, string actor, PipelineClassification? reclassify,
+        PipelineTransition? lead = null)
     {
         var step = PipelineGuard.Step(task, definition.Id);
         if (step.Applicability == Applicability.Dismissed || step.State is StepStates.Done or StepStates.Skipped or StepStates.Failed)
@@ -141,6 +144,7 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
         var artifact = new PipelineArtifact($"a{task.Artifacts.Count + 1}", step.Id, read.Kind, read.Hash, read.Ref, basis, source,
             read.Facts.OrderBy(fact => fact.Key, StringComparer.Ordinal).ToDictionary(fact => fact.Key, fact => fact.Value, StringComparer.Ordinal), now, actor, false);
         events.Insert(0, new(now, actor, "artifact", step.Id, null, read.Kind, $"Artefato '{read.Kind}' registrado ({basis}, {source}); hash {read.Hash[..12]}."));
+        if (lead is not null) events.Insert(0, lead);
 
         var next = bound with
         {
@@ -281,6 +285,62 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
             store.Save(next);
             return PipelineGuard.ViewOf(next);
         });
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------------------
+    // Religar o ambiente
+    // ------------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// O ambiente nasce do pedido: mudar o título do pedido muda a branch e cria outro ambiente para a MESMA tarefa. Troca a branch e a worktree ligadas
+    /// pelas do ambiente que o pedido atual usa, e só quando ele é da mesma tarefa (a chave dela nomeia a branch), existe de verdade, não pertence a outra
+    /// tarefa do projeto e o passo do ambiente ainda não foi concluído nem serviu de entrada a um passo que já andou. Quando alguma dessas condições falha, a
+    /// ligação fica como estava e o motivo sobe como erro: um passo concluído só muda reabrindo (a guarda do EP-7 não é contornada aqui). A troca entra na
+    /// história da tarefa com as duas branches, e o artefato do ambiente antigo fica como substituído.
+    /// </summary>
+    public async Task<PipelineOutcome> RebindEnvironmentAsync(string projectId, string taskId, string branch, string actorName, CancellationToken ct)
+    {
+        workspace.RequireRoot(projectId);
+        if (evidence is null) throw new EngineException(PipelineErrors.SourceUnavailable, "Este motor não tem leitores de evidência ligados ao ciclo.");
+        var actor = PipelineInput.Actor(actorName);
+        var wanted = PipelineInput.Branch(branch, "branch");
+        var definition = Definition(StepIds.Workspace);
+        var task = store.Locked(projectId, () => Require(projectId, taskId));
+        RequireRebindable(task, wanted);
+
+        // Lê fora da trava (toca o disco e o git); a conferência e a troca rodam de novo dentro dela.
+        var read = await evidence.ReadAsync(task, ArtifactSources.TaskEnvironment, new EvidenceQuery(null, null, wanted), ct);
+        return store.Locked(projectId, () =>
+        {
+            var current = Require(projectId, taskId);
+            RequireRebindable(current, wanted);
+            var now = clock.UtcNow;
+            var lead = new PipelineTransition(now, actor, "binding", StepIds.Workspace, current.Branch, wanted,
+                $"Ambiente trocado: a tarefa deixa a branch '{current.Branch}' e passa à '{wanted}' (outro pedido da mesma tarefa).");
+            var released = current with
+            {
+                Branch = null,
+                WorktreePath = null,
+                Artifacts = [.. current.Artifacts.Select(item => item.StepId == StepIds.Workspace && item.Kind == ArtifactKinds.TaskEnvironment && !item.Superseded ? item with { Superseded = true } : item)]
+            };
+            return Apply(released, definition, read, ArtifactSources.TaskEnvironment, ArtifactBasis.Observed, actor, null, lead);
+        });
+    }
+
+    private static void RequireRebindable(PipelineTask task, string branch)
+    {
+        if (task.Branch is null || string.Equals(task.Branch, branch, StringComparison.Ordinal)) return;
+        if (!task.Keys.Any(key => TaskDeliveryMatcher.KeyPattern(key).IsMatch(branch)))
+            throw new EngineException(PipelineErrors.BindingConflict,
+                $"A branch '{branch}' não leva a chave desta tarefa ({task.Key}): o ambiente é de outra tarefa, e o Spock não o adota. A tarefa segue na branch '{task.Branch}'.");
+
+        var step = PipelineGuard.Step(task, StepIds.Workspace);
+        if (step.Applicability == Applicability.Dismissed || step.State is StepStates.Done or StepStates.Skipped or StepStates.Failed)
+            throw new EngineException(PipelineErrors.BindingConflict,
+                $"O passo do ambiente está {(step.Applicability == Applicability.Dismissed ? "dispensado" : step.State)} na branch '{task.Branch}': reabra o passo do ambiente antes de ligar a tarefa à branch '{branch}'.");
+        if (PipelineGuard.Dependents(task, step).Count > 0)
+            throw new EngineException(PipelineErrors.BindingConflict,
+                $"Passos que partiram do ambiente da branch '{task.Branch}' já andaram: reabra o passo do ambiente antes de ligar a tarefa à branch '{branch}'.");
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------

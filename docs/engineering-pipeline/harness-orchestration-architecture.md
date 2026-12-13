@@ -350,6 +350,30 @@ O `taskId` é carimbado como `traceId` (campo opcional, aditivo) nas linhas de a
 leituras das ferramentas da tarefa; o agrupamento por `connectionId` continua. O Execution Trace devolve `traceId` e
 `handoffRecorded` por sessão, e a pendência `handoff_not_recorded` só some quando todas as sessões devolvidas têm o handoff gravado.
 
+### A tarefa acompanha o ambiente do pedido atual (defeito #5 da prova real do EP-14)
+
+O ambiente nasce do **pedido**, e a branch dele vem do título do pedido. Mudar o título cria outra branch e outro ambiente para a
+**mesma** tarefa do ciclo (a tarefa é a do item, `(projeto, chave)`). Antes, a tarefa ficava ligada à branch do primeiro pedido: a
+leitura do ambiente novo recusava com `TASK_BINDING_CONFLICT` e o ambiente antigo seguia valendo como o dela.
+
+Agora, `pipeline.task.sync` (com `branch`) chama `PipelineService.RebindEnvironmentAsync` quando a branch do pedido difere da ligada. A
+troca só acontece quando **todas** estas condições valem; senão a ligação fica como estava e o item da sincronização diz o motivo:
+
+| Condição | Se falha |
+| --- | --- |
+| A chave da tarefa (ou de uma relacionada) nomeia a branch (`ABC-1` em `spock/fix/ABC-1-...`, sem colar em `ABC-12` nem `XABC-1`) | `failed`, `TASK_BINDING_CONFLICT`: ambiente de outra tarefa, nunca adotado |
+| A branch não pertence a outra tarefa do projeto (guarda de sempre) | `failed`, `TASK_BRANCH_DUPLICATE` |
+| O ambiente existe de verdade (worktree que o git conhece) | `pending`: a tarefa segue na branch antiga e o item diz qual |
+| O passo do ambiente não está concluído, dispensado, pulado nem falho, e nenhum passo que partiu dele já andou | `failed`, `TASK_BINDING_CONFLICT`: **reabra o passo do ambiente**; depois disso a leitura seguinte liga o ambiente atual sozinha |
+
+- **A guarda do EP-7 não muda.** Passo concluído só muda reabrindo, com motivo, por quem decide (a pessoa); o motor não reabre nem
+  contorna. Por isso a troca automática vale só enquanto o passo do ambiente está em aberto.
+- **Explícito e auditável.** A troca entra na história da tarefa (evento `binding` com as duas branches), o artefato do ambiente antigo
+  fica `superseded` (continua na história) e a trilha de auditoria registra `environment_rebound` com o `taskId`, sem nome de branch.
+- **Idempotente.** Ler de novo com a mesma branch dá `unchanged`, sem evento novo.
+- **Sem cruzar tarefas.** Duas tarefas nunca dividem branch nem worktree, e o motor não escolhe um ambiente por conta própria: quem diz
+  qual é o do pedido atual é a branch que a Execução manda (`branchFor(task, runId)`).
+
 ### O que o EP-15 prova de verdade
 
 - **Serviços reais, disco e git reais** (`PipelineCycleTests`, `TaskCycleToolsTests`, `ExecutionTraceCycleTests`, `PipelineHubAdaptersTests`): abertura
