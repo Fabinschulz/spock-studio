@@ -12,7 +12,7 @@ describe('HomeHeader · indicadores do Workspace', () => {
       </MemoryRouter>
     );
 
-    const region = screen.getByRole('list', { name: 'Estado do Workspace' });
+    const region = screen.getByRole('list', { name: 'Estado da inteligência' });
     expect(region).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Harness: Não configurado' })).toHaveAttribute('href', '/configurar');
     expect(screen.getByRole('link', { name: 'Modelo: Provedor' })).toHaveAttribute('href', '/conexoes/modelos');

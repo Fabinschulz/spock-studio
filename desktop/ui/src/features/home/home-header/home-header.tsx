@@ -103,7 +103,7 @@ export function HomeHeader({
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
       {facts ? (
-        <ul className={styles.indicators} aria-label="Estado do Workspace">
+        <ul className={styles.indicators} aria-label="Estado da inteligência">
           {projectName ? (
             <Indicator to={paths.configure} label="Harness" value={harnessLabel(facts.harness)} ready={facts.harness} />
           ) : null}

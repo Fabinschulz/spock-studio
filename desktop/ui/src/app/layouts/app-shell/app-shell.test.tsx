@@ -589,7 +589,9 @@ describe('AppShell · busca', () => {
   it('o botão do topo abre a paleta, que se fecha com Esc', async () => {
     renderShell();
 
-    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Buscar/ }));
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('button', { name: /Ir para tela, pedido ou comando/ })
+    );
     expect(screen.getByRole('combobox', { name: 'Tela, projeto, comando ou pedido' })).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
