@@ -9,6 +9,9 @@
 
 Estados: **Supported** · **PartiallySupported** · **Unsupported** · **NotVerified**
 
+> **Fonte viva (código):** `IIdeAdapter` / `IdeAdapterCatalog` em `runtime/Mariliz.Application/Ide/`,
+> exposta em `ide.diagnostics` → `ides[].capabilities`. Esta tabela resume; o motor é a verdade.
+
 ## 1. Matriz resumida (capacidade × IDE × Spock)
 
 | Capacidade | Claude Code (docs) | Cursor / Grok Build (docs) | Codex (docs) | No Spock hoje |

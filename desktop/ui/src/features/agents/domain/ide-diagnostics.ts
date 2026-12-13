@@ -78,3 +78,14 @@ export function mostFrequentDenial(byCode: IdeDiagnostic['denials']['byCode']): 
   for (const item of byCode) if (!best || item.count > best.count) best = item;
   return best?.code ?? null;
 }
+
+const SUPPORT_LABEL: Record<string, string> = {
+  supported: 'suportado',
+  partially_supported: 'parcial',
+  unsupported: 'não suportado',
+  not_verified: 'não verificado'
+};
+
+export function capabilitySupportLabel(support: string): string {
+  return SUPPORT_LABEL[support] ?? support;
+}

@@ -18,7 +18,7 @@ import { ArrowBackIcon, Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 
-import { CURSOR_LIMITS, CURSOR_MCP_PATHS } from '../domain/cursor-limits';
+import { CURSOR_MCP_PATHS, cursorHonestyLimits } from '../domain/cursor-limits';
 import {
   IDE_GUIDE_STEPS,
   ideSetups,
@@ -271,7 +271,7 @@ function Setup({
               </span>
             </div>
           </SurfaceCard>
-          {setup.id === 'cursor' ? <CursorHonestyPanel /> : null}
+          {setup.id === 'cursor' ? <CursorHonestyPanel api={api} projectId={project.projectId} /> : null}
         </section>
 
         <section id="ide-step-restart" className={styles.block} aria-labelledby="ide-restart-title">
@@ -351,7 +351,10 @@ function IdePickCard({ setup, selected, onSelect }: { setup: IdeSetup; selected:
   );
 }
 
-function CursorHonestyPanel() {
+function CursorHonestyPanel({ api, projectId }: { api: AgentApi; projectId: string }) {
+  const diagnostics = useAsyncResource(useCallback(() => api.ideDiagnostics(projectId), [api, projectId]));
+  const cursor = diagnostics.status === 'ready' ? diagnostics.value.ides.find((ide) => ide.id === 'cursor') : undefined;
+  const limits = cursorHonestyLimits(cursor?.capabilities);
   return (
     <div className={styles.honesty}>
       <InlineNotice tone="info" title="Cursor e Spock: o que cada caminho faz">
@@ -359,7 +362,7 @@ function CursorHonestyPanel() {
       </InlineNotice>
       <Disclosure summary="Como o Cursor e o Spock se falam (limites reais)">
         <ul className={styles.limitList}>
-          {CURSOR_LIMITS.map((item) => (
+          {limits.map((item) => (
             <li key={item.id} className={styles.limitItem}>
               <span className={styles.limitTitle}>{item.title}</span>
               <span className={styles.limitBody}>{item.body}</span>

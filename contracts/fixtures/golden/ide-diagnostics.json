@@ -38,7 +38,161 @@
             "message": "O Spock recusou 2 pedidos do Claude Code nos últimos 14 dias; o motivo mais frequente foi POLICY_DENIED: a política do projeto não libera esta leitura para agentes. Ajuste o que a conexão libera na tela do projeto."
           }
         ],
-        "endOfTurn": "suggested"
+        "endOfTurn": "suggested",
+        "capabilities": [
+          {
+            "capability": "discovery",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "configuration",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "CLAUDE.md, .mcp.json, hooks e skills via Harness.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "session",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "initial_context",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "prompt_injection",
+            "support": "supported",
+            "evidence": "docs",
+            "note": "UserPromptSubmit projetado pelo Harness.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "mcp",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_session_start",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_prompt",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_stop",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "Stop com decision/reason; endOfTurn=enforced quando íntegro.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "tools",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "events",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "agent_execution",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "SDK existe; Spock não o usa como API de controle.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "streaming",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "history",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "approvals",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "cancel",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "recovery",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "result",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "observability",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          }
+        ]
       },
       {
         "id": "cursor",
@@ -57,11 +211,177 @@
         },
         "divergences": [
           {
+            "code": "agents-md-missing",
+            "message": "Falta o bloco do Spock no AGENTS.md: o terminal do Cursor não carrega a regra .mdc. Reaplique o Harness na tela Configurar com o Cursor entre os ambientes (sem o Codex, ou o Codex assume o AGENTS.md)."
+          },
+          {
             "code": "no-prompt-hook",
-            "message": "O Cursor não tem hook por prompt: se o contexto mudar no meio da sessão, o aviso só chega ao abrir uma nova sessão."
+            "message": "O Cursor não tem hook por prompt: o contexto de sessão pode chegar depois do primeiro pedido; se mudar no meio, chame spock_context_bootstrap. A revisão ao fim do turno é só sugerida (não há hook de stop)."
           }
         ],
-        "endOfTurn": "suggested"
+        "endOfTurn": "suggested",
+        "capabilities": [
+          {
+            "capability": "discovery",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "Detectado pela conexão MCP e pela tela Agentes.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "configuration",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "mcp.json do usuário e Harness (.cursor/mcp.json, regra .mdc, AGENTS.md).",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "session",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "Sessão na janela e no terminal; sem controle programático do agente da UI.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "initial_context",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "A regra .mdc (alwaysApply) e o MCP spock entregam o contexto. O hook de sessão pode chegar depois do primeiro pedido.",
+            "surface": "window",
+            "title": "Janela de agentes"
+          },
+          {
+            "capability": "initial_context",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "O terminal não carrega .mdc. O bloco do Spock no AGENTS.md (e o MCP) é o que vale ali.",
+            "surface": "terminal",
+            "title": "Terminal"
+          },
+          {
+            "capability": "prompt_injection",
+            "support": "unsupported",
+            "evidence": "docs",
+            "note": "Não há hook por prompt. Se o contexto mudar, chame spock_context_bootstrap de novo.",
+            "surface": "mid_session",
+            "title": "Contexto no meio da sessão"
+          },
+          {
+            "capability": "mcp",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "Servidor MCP do projeto via stdio.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_session_start",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "sessionStart da janela é fire-and-forget: o Spock projeta o hook, mas a janela não espera o bootstrap.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_prompt",
+            "support": "unsupported",
+            "evidence": "docs",
+            "note": "Cursor não documenta hook por prompt.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_stop",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "A revisão ao encerrar é só sugerida: o Cursor ainda não tem hook de stop imposto pelo Spock.",
+            "surface": "end_of_turn",
+            "title": "Fim do turno"
+          },
+          {
+            "capability": "tools",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "Ferramentas agentFacing do catálogo MCP.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "events",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": "Auditoria de hooks/MCP; sem stream de eventos da UI do Cursor.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "agent_execution",
+            "support": "unsupported",
+            "evidence": "docs",
+            "note": "Sem API pública para dirigir o agente da janela.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "streaming",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "history",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "approvals",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "cancel",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "recovery",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "result",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "observability",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": "ide.diagnostics + audit MCP; sem observabilidade nativa da sessão Cursor.",
+            "surface": null,
+            "title": null
+          }
+        ]
       },
       {
         "id": "codex",
@@ -84,7 +404,161 @@
             "message": "O Spock ainda não preparou os arquivos do Codex neste projeto. Aplique o Harness com esta IDE na tela Configurar."
           }
         ],
-        "endOfTurn": "suggested"
+        "endOfTurn": "suggested",
+        "capabilities": [
+          {
+            "capability": "discovery",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "configuration",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": "AGENTS.md, .codex/config.toml, hooks SessionStart/UserPromptSubmit.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "session",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "initial_context",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "prompt_injection",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "mcp",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_session_start",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_prompt",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "hook_stop",
+            "support": "partially_supported",
+            "evidence": "docs",
+            "note": "Docs: Stop com decision/reason; Spock ainda não projeta Stop no Harness Codex.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "tools",
+            "support": "supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "events",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "agent_execution",
+            "support": "supported",
+            "evidence": "docs",
+            "note": "App Server/SDK documentados; Spock ainda não integra o controle.",
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "streaming",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "history",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "approvals",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "cancel",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "recovery",
+            "support": "not_verified",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "result",
+            "support": "supported",
+            "evidence": "docs",
+            "note": null,
+            "surface": null,
+            "title": null
+          },
+          {
+            "capability": "observability",
+            "support": "partially_supported",
+            "evidence": "spock_projection",
+            "note": null,
+            "surface": null,
+            "title": null
+          }
+        ]
       }
     ],
     "other": {
