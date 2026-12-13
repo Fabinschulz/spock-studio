@@ -28,13 +28,22 @@ internal sealed class GoogleFormat : IModelFormat
             ["contents"] = new JsonArray(layout.Conversation.Select(m => (JsonNode)new JsonObject
             {
                 ["role"] = m.Role == "assistant" ? "model" : "user",
-                ["parts"] = new JsonArray(new JsonObject { ["text"] = m.Content })
+                ["parts"] = Parts(m)
             }).ToArray()),
             ["generationConfig"] = generation
         };
         if (layout.System is not null)
             body["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = layout.System }) };
         return body;
+    }
+
+    private static JsonArray Parts(ChatMessage message)
+    {
+        var parts = new JsonArray();
+        foreach (var image in message.Images ?? [])
+            parts.Add(new JsonObject { ["inlineData"] = new JsonObject { ["mimeType"] = image.MimeType, ["data"] = Convert.ToBase64String(image.Data) } });
+        parts.Add(new JsonObject { ["text"] = message.Content });
+        return parts;
     }
 
     // Sem candidato, o pedido foi barrado antes de gerar texto: não há resposta a devolver.

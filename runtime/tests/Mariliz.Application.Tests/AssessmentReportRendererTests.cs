@@ -28,8 +28,9 @@ public sealed class AssessmentReportRendererTests
         var markdown = AssessmentReportRenderer.Render(Assessment(), Execution(ExecutionStates.Finished, Scenario(hostile)), null);
 
         var headings = markdown.Split('\n').Where(line => line.StartsWith('#')).ToList();
-        Assert.Equal(5, headings.Count);
-        Assert.StartsWith("### 1. ", headings[3], StringComparison.Ordinal);
+        // O título, as 15 seções e o único cenário: o título hostil continua sendo uma linha de cenário, e não abre seção nova.
+        Assert.Equal(17, headings.Count);
+        Assert.StartsWith("### 1. ", Assert.Single(headings, line => line.StartsWith("### ", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.DoesNotContain("\n## Aprovado", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("<script>", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("[clique](", markdown, StringComparison.Ordinal);

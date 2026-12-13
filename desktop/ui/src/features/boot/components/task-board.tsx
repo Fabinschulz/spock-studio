@@ -1,7 +1,7 @@
 import { InlineNotice, SplitView } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
 import { PlanPanel } from '@/features/task-planning';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { groupOpenItems, taskGroupOf, taskKeyOf } from '../domain/open-items';
 import { facetsOf, isMine, matchesFilters } from '../domain/task-filters';
@@ -33,6 +33,8 @@ interface TaskBoardProps {
   now: Date;
   onPick: (item: OpenWorkItem) => void;
   onRemove: (item: OpenWorkItem) => void;
+  /** Algo a mais na prévia da tarefa aberta (por exemplo, os anexos lidos). */
+  renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
 }
 
 /** Resumo, busca e filtros em cima; embaixo a lista por situação e, ao lado, a prévia da tarefa escolhida. */
@@ -45,7 +47,8 @@ export function TaskBoard({
   limitations,
   now,
   onPick,
-  onRemove
+  onRemove,
+  renderPreviewExtras
 }: TaskBoardProps) {
   const { filters, update, clear } = useTaskFilters();
   // A tarefa aberta na prévia e as tarefas marcadas para o plano são coisas separadas: abrir o detalhe não marca nem desmarca.
@@ -139,6 +142,7 @@ export function TaskBoard({
               now={now}
               signals={signalsOf(selected, signals)}
               onPick={() => onPick(selected)}
+              extras={renderPreviewExtras?.(selected)}
             />
           ) : null
         }

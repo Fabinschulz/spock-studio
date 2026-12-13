@@ -19,7 +19,7 @@ real; o que foi visto foi um ambiente temporário com motor simulado (seção 5)
 | Aprovação | **Existe** | Aprovação presa ao hash SHA-256 do plano; mudou o plano, perde a aprovação. Confirmação de escrita por cenário. **Falta:** histórico de versões aprovadas (hoje só a vigente) |
 | Preparação de dados | **Existe (SQLite real; PostgreSQL só com dublê)** | T6: operações `insert` tipadas, inventário gravado antes de escrever, limpeza só do inventário em ordem inversa, credencial de escrita separada só na memória. **Falta:** MySQL/SQL Server escrevendo, editor guiado, ficha do Boot |
 | Execução | **Existe** | Vocabulário fechado de passos, executor no motor (sem modelo no laço), juiz determinístico (`passed/failed/blocked/inconclusive/not_run`), guarda de rede. Esta sessão: pausa entre passos, tamanho da janela |
-| Evidências | **Parcial, e é o maior buraco** | Só texto: snapshots de acessibilidade `.txt` por hash. Screenshot, vídeo e trace **não são gravados**; a tela só mostra uma contagem |
+| Evidências | **Parcial, e é o maior buraco** | Snapshots de acessibilidade `.txt` por hash e, desde a fase 5 (2026-12-12), **imagem PNG da tela por passo** com central na tela e card de logs. Vídeo e trace **não são gravados** (decisão QD-14). Falta retenção entre avaliações e pacote exportável |
 | Relatório | **Parcial** | Markdown com Resultado / Cenários / Limites. O pedido tem 15 seções |
 
 ## 2. Lacunas contra o pedido, por tema

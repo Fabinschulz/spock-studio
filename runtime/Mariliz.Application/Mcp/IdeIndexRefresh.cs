@@ -60,6 +60,12 @@ public sealed class IdeIndexRefresh(
         return last.Pending > 0 ? IdeIndexState.Partial : IdeIndexState.Current;
     }
 
+    /// <summary>Força a próxima busca a conferir o índice de novo (ex.: frescor git Behind depois de um fast refresh).</summary>
+    public void Invalidate(string projectId)
+    {
+        lock (_gate) _attempts.Remove(projectId);
+    }
+
     // A busca espera um tempo curto. Passado dele, a atualização continua em segundo plano e a busca responde com o índice que existe.
     private async Task EnsureAsync(string projectId, CancellationToken ct)
     {

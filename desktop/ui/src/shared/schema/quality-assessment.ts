@@ -344,6 +344,9 @@ export const liveFrameSchema = z.object({
 
 export const frameResultSchema = z.object({ frame: liveFrameSchema.nullable() });
 
+/** A imagem (PNG) de uma evidência guardada, já conferida pelo motor com o hash do resultado. */
+export const evidenceImageSchema = z.object({ mime: z.string(), sha256: z.string(), data: z.string() });
+
 // ---- o relatório e o histórico ----
 
 const totalsSchema = executionSchema.shape.totals;
@@ -359,6 +362,14 @@ export const assessmentReportSchema = z.object({
 
 export const reportResultSchema = z.object({ report: assessmentReportSchema.nullable() });
 
+const surfaceRefSchema = z.object({
+  kind: z.string(),
+  path: z.string().nullable(),
+  method: z.string().nullable(),
+  file: z.string(),
+  line: z.number()
+});
+
 export const historyItemSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -369,10 +380,61 @@ export const historyItemSchema = z.object({
   executionState: z.string().nullable(),
   finishedAt: z.string().nullable(),
   totals: totalsSchema.nullable(),
-  hasReport: z.boolean()
+  hasReport: z.boolean(),
+  /** O veredito por regra (`approved`, `approved_with_caveats`, `inconclusive`, `rejected`); nulo sem execução terminada. */
+  verdict: z.string().nullable().default(null),
+  /** A taxa de aprovação (de 0 a 1); nula quando nenhum cenário passou, falhou ou ficou sem conclusão. */
+  passRate: z.number().nullable().default(null)
 });
 
-/** Só contagens que saem do que está gravado: não há tendência, cobertura nem risco, que ainda não têm definição. */
+/** Uma execução terminada na série de tendência: a última de uma avaliação. */
+export const trendPointSchema = z.object({
+  assessmentId: z.string(),
+  finishedAt: z.string(),
+  totals: totalsSchema,
+  rate: z.number().nullable(),
+  verdict: z.string()
+});
+
+/** Uma tela ou um endpoint do mapa com os três sinais de risco lado a lado. Não há nota que os some. */
+export const coverageItemSchema = z.object({
+  item: surfaceRefSchema,
+  /** Quantas vezes o arquivo que declara o item mudou no git; nulo quando o git não foi lido. */
+  changes: z.number().nullable(),
+  hasScenario: z.boolean(),
+  /** O pior resultado entre os cenários que percorrem o item, ou `none`. */
+  lastResult: z.string(),
+  covered: z.boolean(),
+  scenarioIds: z.array(z.string())
+});
+
+export const coverageSummarySchema = z.object({
+  total: z.number(),
+  withScenario: z.number(),
+  covered: z.number(),
+  pages: z.number(),
+  pagesCovered: z.number(),
+  endpoints: z.number(),
+  endpointsCovered: z.number(),
+  outOfCalculation: z.number(),
+  rate: z.number().nullable()
+});
+
+/** A cobertura do mapa (QD-13) de uma avaliação de referência: a mais recente do projeto com o mapa de rotas lido. */
+export const historyCoverageSchema = z.object({
+  assessmentId: z.string(),
+  mapScannedAt: z.string(),
+  /** O plano gravado é o que rodou na última execução; falso zera a cobertura. */
+  resultsValid: z.boolean(),
+  formula: z.string(),
+  summary: coverageSummarySchema,
+  items: z.array(coverageItemSchema),
+  itemsShown: z.number(),
+  changes: z.object({ read: z.boolean(), commits: z.number(), complete: z.boolean() }),
+  limitations: z.array(z.string())
+});
+
+/** As contagens e a tendência saem do que está gravado; a cobertura e os sinais de risco, do mapa de rotas, do plano e do git. */
 export const historySchema = z.object({
   counts: z.object({
     assessments: z.number(),
@@ -381,7 +443,12 @@ export const historySchema = z.object({
     executed: z.number(),
     scenarios: totalsSchema
   }),
-  items: z.array(historyItemSchema)
+  items: z.array(historyItemSchema),
+  /** As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com `trendMinimum` delas (QD-16). */
+  trend: z.array(trendPointSchema).default([]),
+  trendMinimum: z.number().default(10),
+  passRateFormula: z.string().default(''),
+  coverage: historyCoverageSchema.nullable().default(null)
 });
 
 export const historyResultSchema = z.object({ history: historySchema });
@@ -494,14 +561,6 @@ export const dataPlanSubmissionSchema = z.object({
 
 // ---- regressão pelo diff ----
 
-const surfaceRefSchema = z.object({
-  kind: z.string(),
-  path: z.string().nullable(),
-  method: z.string().nullable(),
-  file: z.string(),
-  line: z.number()
-});
-
 const changedSurfaceSchema = z.object({ item: surfaceRefSchema, reason: z.string(), changedFile: z.string() });
 
 /** Um item afetado pela mudança, com o que o motor sabe dele e de onde: `fact` foi lido, `inference` foi deduzido. */
@@ -569,11 +628,15 @@ export type PlanSubmission = z.infer<typeof planSubmissionSchema>;
 export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
 export type LiveFrame = z.infer<typeof liveFrameSchema>;
+export type EvidenceImage = z.infer<typeof evidenceImageSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;
 export type ImpactItem = z.infer<typeof impactItemSchema>;
 export type AssessmentHistoryItem = z.infer<typeof historyItemSchema>;
+export type TrendPoint = z.infer<typeof trendPointSchema>;
+export type CoverageItem = z.infer<typeof coverageItemSchema>;
+export type HistoryCoverage = z.infer<typeof historyCoverageSchema>;
 export type DataTarget = z.infer<typeof dataTargetSchema>;
 export type TestDataView = z.infer<typeof dataViewSchema>;
 export type StoredDataPlan = z.infer<typeof storedDataPlanSchema>;

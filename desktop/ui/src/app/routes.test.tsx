@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ProjectSelectionProvider } from '@/features/project-selection';
 import { AppProviders } from '@/shared/components';
-import { executionPath, paths } from '@/shared/routing';
+import { cyclePath, executionPath, paths } from '@/shared/routing';
 
 import { routes } from './routes';
 
@@ -29,7 +29,9 @@ describe('rotas', () => {
     ['infraestrutura', paths.infrastructure],
     ['para revisar', paths.review],
     ['uso de modelos', paths.usage],
-    ['execução', executionPath('run-000000000000')]
+    ['execução', executionPath('run-000000000000')],
+    ['ciclo de engenharia', paths.cycle],
+    ['tarefa do ciclo', cyclePath('ABC-123')]
   ])('no navegador, %s diz que precisa do aplicativo em vez de falhar', async (_, path) => {
     renderAt(path);
 

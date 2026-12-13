@@ -6,7 +6,7 @@ using Mariliz.Application.Quality.Assessment;
 namespace Mariliz.Application.Protocol;
 
 internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null,
-    AssessmentPlanProposalService? proposals = null, AssessmentRegressionService? regression = null) : IRequestHandler
+    AssessmentPlanProposalService? proposals = null, AssessmentRegressionService? regression = null, AssessmentPanelService? panel = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -41,6 +41,8 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         },
         ProtocolMethods.QualityAssessmentFrame => new JsonObject { ["frame"] = Frame(execution.GetFrame(p.Str("projectId"), p.Str("assessmentId"), p.OptionalInt("afterSeq"))) },
         // Pausar não muda o que se executa nem o que se decide: só segura o passo seguinte. O estado volta junto com a leitura da execução.
+        // A imagem sai só do que o resultado registrou, com o hash conferido; o arquivo vem em base64 como o quadro ao vivo.
+        ProtocolMethods.QualityAssessmentEvidenceImage => EvidenceImageNode(execution.GetEvidenceImage(p.Str("projectId"), p.Str("assessmentId"), p.Str("file"))),
         ProtocolMethods.QualityAssessmentPause => new JsonObject { ["paused"] = execution.SetPaused(p.Str("projectId"), p.Str("assessmentId"), p.Flag("paused")) },
         ProtocolMethods.QualityAssessmentExecution => new JsonObject
         {
@@ -48,7 +50,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
             ["paused"] = execution.IsPaused(p.Str("projectId"), p.Str("assessmentId"))
         },
         ProtocolMethods.QualityAssessmentReport => new JsonObject { ["report"] = IntegrationJson.Node(execution.GetReport(p.Str("projectId"), p.Str("assessmentId"))) },
-        ProtocolMethods.QualityAssessmentHistory => new JsonObject { ["history"] = IntegrationJson.Node(execution.History(p.Str("projectId"))) },
+        // A cobertura do mapa e o risco entram na mesma resposta; sem o serviço do painel (sessão sem git), o histórico segue inteiro e sem eles.
+        ProtocolMethods.QualityAssessmentHistory => new JsonObject
+        {
+            ["history"] = IntegrationJson.Node(panel is null ? execution.History(p.Str("projectId")) : await panel.WithCoverageAsync(p.Str("projectId"), execution.History(p.Str("projectId")), ct))
+        },
         ProtocolMethods.QualityAssessmentMapScan => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ScanAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapObserve => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ObserveAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapGet => new JsonObject { ["map"] = IntegrationJson.Node(Surface().Get(p.Str("projectId"), p.Str("assessmentId"))) },
@@ -58,6 +64,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
                 .SuggestAsync(p.Str("projectId"), p.Str("assessmentId"), p.OptionalStr("baseRef"), ct))
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private static JsonObject EvidenceImageNode(EvidenceImage image) => new()
+    {
+        ["mime"] = image.Mime, ["sha256"] = image.Sha256, ["data"] = Convert.ToBase64String(image.Data)
     };
 
     private static JsonNode? Frame(LiveFrame? frame) => frame is null ? null : new JsonObject

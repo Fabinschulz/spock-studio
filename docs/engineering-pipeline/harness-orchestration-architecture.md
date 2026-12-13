@@ -329,4 +329,4 @@ leituras das ferramentas da tarefa; o agrupamento por `connectionId` continua. O
   escondido.
 - **O Spock não vê a edição nem os testes do agente**: `implementation` e `tests` são só declarados.
 - **Sem observação em segundo plano**: o estado só atualiza quando a tela sincroniza ou o agente registra.
-- A tela é mínima (um cartão na Execução); a tela única do ciclo é o EP-13. Visto só em testes de componente, não no app real.
+- A Execução mostra só um cartão-resumo; a tela única do ciclo (EP-13) está em [engineering-cycle-screen.md](engineering-cycle-screen.md). Visto só em testes de componente, não no app real.

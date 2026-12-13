@@ -118,6 +118,7 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService? qualityProposals = null,
         Mariliz.Application.Quality.Assessment.Data.TestDataService? qualityData = null,
         Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null,
+        Mariliz.Application.Quality.Assessment.AssessmentPanelService? qualityPanel = null,
         Mariliz.Application.Quality.Delivery.DeliveryEvaluationService? qualityDelivery = null,
         Mariliz.Application.TaskEnvironments.TaskEnvironmentService? taskEnvironments = null,
         Mariliz.Application.Repositories.RepositoryServices? repositories = null,
@@ -128,7 +129,8 @@ public sealed class EngineSession
         Mariliz.Application.Learning.LessonService? learning = null,
         Mariliz.Application.Preflight.PreflightService? preflight = null,
         Mariliz.Application.Quality.Handoff.QaHandoffService? qualityHandoff = null,
-        Mariliz.Application.PullRequestOps.PullRequestOpsService? pullRequestOps = null)
+        Mariliz.Application.PullRequestOps.PullRequestOpsService? pullRequestOps = null,
+        Mariliz.Application.Integrations.AttachmentInsightService? attachmentInsights = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -166,6 +168,7 @@ public sealed class EngineSession
             iteration is null ? null : new IterationRequestHandler(iteration),
             learning is null ? null : new LearningRequestHandler(learning),
             preflight is null ? null : new PreflightRequestHandler(preflight),
+            attachmentInsights is null ? null : new AttachmentInsightRequestHandler(attachmentInsights),
             qualityHandoff is null ? null : new QualityHandoffRequestHandler(qualityHandoff),
             pullRequestOps is null ? null : new PullRequestOpsRequestHandler(pullRequestOps),
             ide is null ? null : new IdeRequestHandler(ide),
@@ -185,7 +188,7 @@ public sealed class EngineSession
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             qualityDelivery is null ? null : new DeliveryEvaluationRequestHandler(qualityDelivery),
-            qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression),
+            qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression, qualityPanel),
             qualityData is null || qualityExecution is null ? null : new QualityDataRequestHandler(qualityData, qualityExecution),
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),

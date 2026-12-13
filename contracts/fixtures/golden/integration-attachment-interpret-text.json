@@ -1,0 +1,37 @@
+{
+  "status": "ready",
+  "cached": false,
+  "code": null,
+  "reason": null,
+  "insight": {
+    "kind": "text",
+    "basis": "deterministic_extraction",
+    "label": "Texto extraído do arquivo, sem modelo",
+    "status": "ready",
+    "code": null,
+    "reason": null,
+    "method": "text-extract.v1",
+    "provider": null,
+    "model": null,
+    "createdAt": "2026-11-10T12:00:00.0000000+00:00",
+    "summary": "Passo 1: abrir o carrinho Passo 2: pagar",
+    "secretsMasked": 0,
+    "chars": 40,
+    "pages": 0,
+    "truncated": false,
+    "projectId": "p-000000000000",
+    "key": "APP-7",
+    "attachmentId": "a1",
+    "attachmentName": "erro.txt",
+    "attachmentSha256": "b3f52dde35d052b40eb945986921bd4c6796d4f87bd477f6405b9479c896eb4b",
+    "size": 40,
+    "mimeType": "text/plain",
+    "text": {
+      "text": "Passo 1: abrir o carrinho\nPasso 2: pagar",
+      "pages": 0,
+      "chars": 40,
+      "truncated": false
+    },
+    "vision": null
+  }
+}

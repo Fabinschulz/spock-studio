@@ -1,0 +1,88 @@
+import type { Tone } from '@/shared/components';
+
+import type { StageId, StageState } from './cycle-stages';
+
+export const STAGE_TITLE: Record<StageId, string> = {
+  demand: 'Demanda',
+  planning: 'Planejamento',
+  engineering: 'Engenharia',
+  quality: 'Qualidade',
+  pullRequest: 'Pull request',
+  qa: 'QA',
+  delivery: 'Entrega'
+};
+
+/** O que cada etapa responde, em uma frase: aparece sob o título para a pessoa saber o que procurar ali. */
+export const STAGE_QUESTION: Record<StageId, string> = {
+  demand: 'O que foi pedido e se o Spock consegue lê-lo por inteiro.',
+  planning: 'Como a tarefa foi classificada, planejada e aprovada.',
+  engineering: 'O que o agente recebeu, onde trabalha e o que o Spock viu de fato.',
+  quality: 'O que foi medido sobre a mudança e o que ainda ninguém mede.',
+  pullRequest: 'O pull request como o provedor o mostra. Aprovar e mesclar acontecem lá.',
+  qa: 'O que precisa ser validado na interface e o que já foi validado.',
+  delivery: 'A sua decisão sobre a avaliação do Spock, as iterações e as lições.'
+};
+
+export const STAGE_STATE_LABEL: Record<StageState, string> = {
+  pending: 'Pendente',
+  in_progress: 'Em andamento',
+  done: 'Concluída',
+  blocked: 'Bloqueada',
+  dismissed: 'Dispensada',
+  failed: 'Falhou',
+  no_data: 'Sem dado'
+};
+
+export const STAGE_STATE_TONE: Record<StageState, Tone> = {
+  pending: 'neutral',
+  in_progress: 'info',
+  done: 'success',
+  blocked: 'warning',
+  dismissed: 'neutral',
+  failed: 'danger',
+  no_data: 'warning'
+};
+
+/** Quem alimenta o passo (`readiness.feed` do motor), em palavras. */
+export const FEED_TEXT: Record<string, string> = {
+  spock_observes: 'O Spock lê o registro',
+  agent_declares: 'O agente declara',
+  person_decides: 'A pessoa decide',
+  no_producer: 'Ninguém produz isto ainda'
+};
+
+export const ARTIFACT_LABEL: Record<string, string> = {
+  ticket_snapshot: 'Retrato do ticket',
+  context_package: 'Contexto entregue',
+  feasibility_assessment: 'Viabilidade',
+  knowledge_refs: 'Conhecimento consultado',
+  impact_map: 'Mapa de impacto',
+  risk_assessment: 'Risco',
+  technical_plan: 'Plano técnico',
+  plan_approval: 'Aprovação do plano',
+  task_environment: 'Ambiente da tarefa',
+  change_set: 'Mudança',
+  test_report: 'Testes',
+  review_report: 'Revisão de código',
+  judge_verdict: 'Parecer dos juízes',
+  eval_report: 'Evals',
+  delivery_evaluation: 'Avaliação da entrega',
+  pull_request: 'Pull request',
+  qa_handoff: 'Passagem para o QA',
+  qa_report: 'Relatório do QA',
+  agent_handoff: 'Tarefa levada ao agente',
+  attachment_insight: 'Anexo do ticket lido'
+};
+
+export const ACTOR_TEXT: Record<string, string> = {
+  engine: 'o Spock',
+  agent: 'o agente',
+  person: 'você'
+};
+
+/** Depois de "Declarado": a preposição já vem contraída. */
+export const DECLARED_BY_TEXT: Record<string, string> = {
+  engine: 'pelo Spock',
+  agent: 'pelo agente',
+  person: 'por você'
+};

@@ -10,6 +10,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
@@ -33,7 +34,8 @@ public sealed partial class ProjectContextTools(
     IdeIndexRefresh? upkeep = null,
     Registry.IKnowledgeStore? registry = null,
     Registry.SharedKnowledgeAccess? shared = null,
-    SearchExecutionRecorder? executions = null)
+    SearchExecutionRecorder? executions = null,
+    Func<WorkspaceAuthorizer, ProjectIndexCheck>? indexCheck = null)
 {
     public const int DefaultBriefingChars = 6000;
     public const int MinChars = 1000;
@@ -317,9 +319,11 @@ public sealed partial class ProjectContextTools(
         var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared, executions)
             .SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct, origin: new SearchOrigin(SearchOrigins.IdeSearch, call.Client));
         var state = upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked;
+        var freshness = await IndexFreshnessNoteAsync(workspace, project.ProjectId, call.Ct);
         // O aviso é de quem perguntou num idioma e achou o código em outro: não muda o que a busca devolve, só diz como perguntar melhor.
         var languageNote = CodeLanguages.MismatchNote(found.Language);
         string Note() => languageNote is null ? "" : $" {languageNote}";
+        string Stale() => IndexNote(state) + freshness + Note();
         JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
         {
             ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query, ["indexed"] = found.Indexed,
@@ -328,8 +332,8 @@ public sealed partial class ProjectContextTools(
         if (found.Found == 0)
         {
             return new McpReply(found.Indexed
-                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{IndexNote(state)}{Note()}"
-                : NotIndexed(project.DisplayName, state),
+                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{Stale()}"
+                : NotIndexed(project.DisplayName, state) + freshness,
                 Structured([], 0, false));
         }
 
@@ -354,7 +358,7 @@ public sealed partial class ProjectContextTools(
         var header = $"{Count(blocks.Count, "trecho", "trechos")} do índice de {project.DisplayName} para '{query}', do mais ao menos relevante.";
         if (found.Withheld > 0)
             header += $" {Count(found.Withheld, "trecho ficou", "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.";
-        header += IndexNote(state) + Note();
+        header += Stale();
         Audit(project.ProjectId, Search.Name, call.Client, blocks.Count, found.Delivered.Select(hit => hit.Path).ToList());
         // O JSON leva os trechos que o texto entrega inteiros (o cabeçalho conta como o primeiro bloco), não mais que isso.
         var (kept, truncated) = McpText.Split(blocks.Prepend(header), MaxChars);
@@ -374,8 +378,13 @@ public sealed partial class ProjectContextTools(
 
         var mentions = new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared);
         var report = await new ProjectImpact(files, search, indexRoot, mentions).AnalyzeAsync(workspace, project.ProjectId, target!, limit, call.Ct);
-        if (IndexNote(upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked).Trim() is { Length: > 0 } stale)
-            report = report with { Limitations = [.. report.Limitations, stale] };
+        var notes = new List<string>();
+        if (IndexNote(upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked).Trim() is { Length: > 0 } upkeepNote)
+            notes.Add(upkeepNote);
+        if ((await IndexFreshnessNoteAsync(workspace, project.ProjectId, call.Ct)).Trim() is { Length: > 0 } gitNote)
+            notes.Add(gitNote.Trim());
+        if (notes.Count > 0)
+            report = report with { Limitations = [.. report.Limitations, .. notes] };
         // A trilha guarda os arquivos entregues, não o alvo pedido.
         Audit(project.ProjectId, ImpactTool.Name, call.Client, report.Dependents.Count,
             [.. report.Definitions.Select(item => item.Path), .. report.Dependents.Select(item => item.Path)]);
@@ -386,18 +395,34 @@ public sealed partial class ProjectContextTools(
     private static string IndexNote(IdeIndexState state) => state switch
     {
         IdeIndexState.Running => " A atualização do índice ainda não terminou: o que mudou há pouco pode não aparecer. Repita a busca em instantes.",
-        IdeIndexState.Failed => " O índice não pôde ser conferido agora: o que mudou desde a última conferência pode não aparecer.",
-        IdeIndexState.Partial => " O índice está incompleto: parte das fontes do projeto ainda não foi indexada.",
+        IdeIndexState.Failed => " O índice não pôde ser conferido agora: o que mudou desde a última conferência pode não aparecer. Chame spock_boot com capabilityId engineering.knowledge_refresh.",
+        IdeIndexState.Partial => " O índice está incompleto: parte das fontes do projeto ainda não foi indexada. Chame spock_boot com capabilityId engineering.knowledge_refresh.",
         _ => ""
     };
+
+    private async Task<string> IndexFreshnessNoteAsync(WorkspaceAuthorizer workspace, string projectId, CancellationToken ct)
+    {
+        if (indexCheck is null) return "";
+        try
+        {
+            var freshness = await indexCheck(workspace).CheckAsync(projectId, ct);
+            if (freshness.State is IndexStates.Current or IndexStates.Unknown) return "";
+            upkeep?.Invalidate(projectId);
+            return $" {freshness.Message} Chame spock_boot com capabilityId engineering.knowledge_refresh (ou busque de novo) para atualizar o índice.";
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
 
     private static string NotIndexed(string name, IdeIndexState state) => state switch
     {
         IdeIndexState.Running =>
             $"O índice de {name} está sendo montado agora, a pedido desta busca. Num projeto grande leva alguns minutos: repita a busca em instantes.",
         IdeIndexState.Failed =>
-            $"O Spock não conseguiu montar o índice de {name} agora e tenta de novo numa próxima busca. No aplicativo, em Conhecimento, 'Atualizar agora' monta o índice.",
-        _ => $"O índice de {name} ainda não foi montado. O Spock monta o índice quando o projeto é aberto no aplicativo; em Conhecimento, 'Atualizar agora' faz na hora."
+            $"O Spock não conseguiu montar o índice de {name} agora. Chame spock_boot com capabilityId engineering.knowledge_refresh, ou no aplicativo use Conhecimento → Atualizar agora.",
+        _ => $"O índice de {name} ainda não foi montado. A próxima busca tenta montar; ou chame spock_boot com capabilityId engineering.knowledge_refresh."
     };
 
     private static string Classification(IndexedHitKind kind) => kind switch

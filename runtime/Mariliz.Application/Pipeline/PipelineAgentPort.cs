@@ -29,7 +29,9 @@ public static class AgentTaskPolicy
 
     public static bool MayRegister(string stepId) => RegistrableSteps.Contains(stepId, StringComparer.Ordinal);
 
-    public static string FeedOf(StepDefinition step) => step.Id switch
+    public static string FeedOf(StepDefinition step) => FeedOfStep(step.Id);
+
+    public static string FeedOfStep(string stepId) => stepId switch
     {
         StepIds.Intake or StepIds.Context or StepIds.Workspace or StepIds.CodeReview or StepIds.Evidence => StepFeeds.SpockObserves,
         StepIds.PlanValidation => StepFeeds.PersonDecides,

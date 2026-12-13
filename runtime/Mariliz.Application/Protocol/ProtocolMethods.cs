@@ -58,6 +58,9 @@ public static class ProtocolMethods
     public const string IntegrationHistory = "integration.history";
     public const string IntegrationWorkItemPrepare = "integration.workitem.prepare";
     public const string IntegrationPreflight = "integration.preflight";
+    public const string IntegrationAttachmentInterpret = "integration.attachment.interpret";
+    public const string IntegrationAttachmentGet = "integration.attachment.get";
+    public const string IntegrationAttachmentList = "integration.attachment.list";
     public const string ManagementPortfolio = "management.portfolio";
     public const string ManagementMetrics = "management.metrics";
     public const string ManagementForecast = "management.forecast";
@@ -222,6 +225,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentExecution = "quality.assessment.execution";
     public const string QualityAssessmentFrame = "quality.assessment.frame";
     public const string QualityAssessmentPause = "quality.assessment.pause";
+    public const string QualityAssessmentEvidenceImage = "quality.assessment.evidence.image";
     public const string QualityAssessmentReport = "quality.assessment.report";
     public const string QualityAssessmentHistory = "quality.assessment.history";
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
@@ -334,6 +338,10 @@ public static class ProtocolMethods
     // Só a interface chama: conferir o que uma execução vai precisar é leitura, mas não entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> Preflight = [IntegrationPreflight];
 
+    // Só a interface chama: interpretar um anexo pode enviar a imagem ao provedor do modelo, e isso é decisão da pessoa na tela, com confirmação. Nenhum destes
+    // entra no catálogo do Boot nem no MCP; o agente só lê a interpretação pelo contexto do ticket que já recebe.
+    public static readonly IReadOnlyList<string> AttachmentInsights = [IntegrationAttachmentInterpret, IntegrationAttachmentGet, IntegrationAttachmentList];
+
     // O laço da sessão despacha estes pedidos sem esperar por eles: enquanto um roda, o motor segue respondendo e consegue cancelar, aprovar ou encerrar.
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -356,6 +364,8 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
         // Roda o git (diff) no projeto.
         QualityAssessmentRegression,
+        // Lê o histórico de commits do projeto para o sinal de mudanças da cobertura (o resultado de um commit fica em memória).
+        QualityAssessmentHistory,
         // Leem o git da worktree e o mapa de rotas (texto ao runtime de IA), ou a rede do ambiente remoto.
         QualityHandoffPrepare, QualityHandoffEnvironment,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
@@ -401,7 +411,9 @@ public static class ProtocolMethods
         // A avaliação da lição roda o eval existente da camada (a busca do projeto lê o índice e o gabarito).
         LearningLessonEvaluate,
         // Lê o Jira e o GitHub (até dez chamadas, cada uma com teto) e o disco, dentro de um orçamento total.
-        IntegrationPreflight
+        IntegrationPreflight,
+        // Lê o arquivo baixado (PDF, texto) ou chama o modelo com visão (até 90 s) para a imagem.
+        IntegrationAttachmentInterpret
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
@@ -483,7 +495,7 @@ public static class ProtocolMethods
     [
         QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
-        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause, QualityAssessmentEvidenceImage,
         QualityAssessmentReport, QualityAssessmentHistory,
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
         QualityAssessmentRegression

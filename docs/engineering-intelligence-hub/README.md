@@ -14,6 +14,8 @@ matriz, o catálogo MCP e o roadmap. Base original: a auditoria estratégica de 
 | [CURRENT_STATE_REASSESSMENT.md](CURRENT_STATE_REASSESSMENT.md) | Achados da auditoria hoje; inventário reutilizar, ampliar, corrigir | §18 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Diagrama atual e proposto; fluxos de dados, autenticação, autorização, contexto, gestão | §21.1 |
 | [IDE_COMPATIBILITY_MATRIX.md](IDE_COMPATIBILITY_MATRIX.md) | Claude Code, Cursor, Codex, Gemini CLI, Copilot: versões, mecanismos, fontes e datas | IDE_COMPATIBILITY_MATRIX |
+| [ide-adapter-compatibility.md](ide-adapter-compatibility.md) | Reconsulta 2026-12-12 (docs públicas): janela×terminal Grok Build, Stop/hooks, o que o Spock grava | — |
+| [microsoft-agent-framework-assessment.md](microsoft-agent-framework-assessment.md) | MAF 1.29.0: estável vs preview, capacidades, sobreposição com Spock | — |
 | [CONTEXT_ENGINE.md](CONTEXT_ENGINE.md) | Modelo canônico, classificação da origem, composição por intenção, frescor, RAG | Partes I e VI, CONTEXT_RETRIEVAL_STRATEGY |
 | [CONTEXT_PERSISTENCE_AND_ADAPTERS.md](CONTEXT_PERSISTENCE_AND_ADAPTERS.md) | Bloco de bootstrap, vínculo do projeto, adaptadores, blocos gerenciados, sincronização, ciclo de vida | Partes II e VIII, CONTEXT_CONFIGURATION_STRATEGY |
 | [MCP_CAPABILITY_CATALOG.md](MCP_CAPABILITY_CATALOG.md) | Ferramentas existentes e problemas; catálogo recomendado; resources e prompts; contrato | Parte VII, MCP_CAPABILITY_CATALOG |

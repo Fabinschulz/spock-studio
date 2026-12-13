@@ -19,7 +19,9 @@ public sealed class CursorAdapterTests : IDisposable
     private const string TeamMcp = """{"mcpServers":{"outro":{"command":"outro"}}}""";
     private const string TeamHooks = """{"version":1,"hooks":{"afterFileEdit":[{"command":"./formatar.sh"}]}}""";
 
-    private static readonly string[] CursorComponents = [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession];
+    // AGENTS.md (IdeCodexBootstrap) entra com Cursor sozinho: o terminal não carrega .mdc.
+    private static readonly string[] CursorComponents =
+        [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession];
 
     private Journey JourneyWith(bool launcher)
     {
@@ -41,9 +43,11 @@ public sealed class CursorAdapterTests : IDisposable
         foreach (var id in CursorComponents)
             Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == id).Decision);
         Assert.DoesNotContain(plan.Changes, c => c.Path.StartsWith(".claude/", StringComparison.Ordinal) || c.Path is "CLAUDE.md" or ".mcp.json");
+        Assert.Contains(plan.Changes, c => c.Path == Catalog.PathAgentsMd);
         Assert.Contains(plan.Limitations, l => l.Code == LimitationCodes.PromptHookUnavailable);
         Assert.Contains(plan.Limitations, l => l.Code == LimitationCodes.EnvironmentPartial);
         Assert.Contains(plan.Risks, r => r.Contains("workspace confiável"));
+        Assert.Contains(plan.Observations, o => o.Text.Contains("terminal não carrega .mdc", StringComparison.Ordinal));
 
         await journey.ApplyAsync(plan);
 
@@ -52,6 +56,10 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Contains("\nalwaysApply: true\n---\n", rule);
         Assert.Contains("spock_context_bootstrap", rule);
         Assert.Contains("spock_review_changes", rule);
+        Assert.Contains("AGENTS.md", rule);
+        Assert.Contains("spock_impact", rule);
+        Assert.True(_project.Exists(Catalog.PathAgentsMd));
+        Assert.Contains("spock_context_bootstrap", _project.Read(Catalog.PathAgentsMd)!);
         var servers = JsonNode.Parse(_project.Read(Catalog.PathCursorMcp)!)!["mcpServers"]!;
         Assert.Equal("outro", servers["outro"]!["command"]!.GetValue<string>());
         Assert.Equal(["mcp", "--project-dir", "${workspaceFolder}"], servers["spock"]!["args"]!.AsArray().Select(a => a!.GetValue<string>()));
@@ -85,7 +93,12 @@ public sealed class CursorAdapterTests : IDisposable
         var plan = await journey.PlanAsync();
         await journey.ApplyAsync(plan);
 
-        Assert.All(CursorComponents.Concat([Catalog.IdeCodexBootstrap, Catalog.HookCodexSession]),
+        Assert.All(
+            new[]
+            {
+                Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.IdeCodexBootstrap,
+                Catalog.IdeCodexMcp, Catalog.HookCodexSession
+            },
             id => Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == id).Decision));
         Assert.True(_project.Exists(Catalog.PathCursorRule));
         Assert.True(_project.Exists(Catalog.PathCodexHooks));
@@ -104,9 +117,32 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Single(plan.Limitations, l => l.Code == LimitationCodes.LauncherMissing);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCursorMcp).Decision);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookCursorSession).Decision);
+        Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCodexBootstrap).Decision);
         Assert.True(_project.Exists(Catalog.PathCursorRule));
+        Assert.True(_project.Exists(Catalog.PathAgentsMd));
         Assert.False(_project.Exists(Catalog.PathCursorMcp));
         Assert.False(_project.Exists(Catalog.PathCursorHooks));
+    }
+
+    // O bloco é do Codex enquanto ele está na lista. Sem ele, o Cursor continua dono: o plano seguinte não apaga o AGENTS.md.
+    [Fact]
+    public async Task Tirar_o_Codex_deixa_o_AGENTS_md_com_o_Cursor()
+    {
+        var journey = JourneyWith(launcher: true);
+        await journey.ApplyAsync(await journey.Service.PlanAsync(journey.ProjectId,
+            new PlanOptions(null, AiEnvironments: ["cursor", "codex"]), CancellationToken.None));
+        Assert.Contains("spock_context_bootstrap", _project.Read(Catalog.PathAgentsMd)!);
+
+        var plan = await journey.Service.PlanAsync(journey.ProjectId,
+            new PlanOptions(null, AiEnvironments: ["cursor"]), CancellationToken.None);
+
+        Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCodexBootstrap).Decision);
+        Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeCodexMcp).Decision);
+        await journey.ApplyAsync(plan);
+
+        Assert.Contains("spock_context_bootstrap", _project.Read(Catalog.PathAgentsMd)!);
+        var again = await journey.PlanAsync("cursor");
+        Assert.All(again.Changes, change => Assert.Equal(ChangeAction.Preserve, change.Action));
     }
 
     [Fact]

@@ -92,7 +92,9 @@ export const pipelineReadinessSchema = z.object({
   stepId: z.string(),
   canStart: z.boolean(),
   canComplete: z.boolean(),
-  missing: z.array(pipelineGapSchema)
+  missing: z.array(pipelineGapSchema),
+  /** Quem alimenta o passo (`spock_observes`, `agent_declares`, `person_decides` ou `no_producer`). Ausente em motor anterior ao EP-13: a tela então não afirma nada. */
+  feed: z.string().optional()
 });
 
 export const pipelineTaskResultSchema = z.object({

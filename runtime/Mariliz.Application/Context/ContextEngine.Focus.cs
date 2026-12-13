@@ -143,6 +143,7 @@ public sealed partial class ContextEngine
         var statement = Item("focus", $"Foco do pedido: item {Quoted(key, 60)}.", "spock", info.Value, ContextClassifications.Declared, now, ContextFreshness.Fresh);
         var focus = new List<ContextItem> { statement };
         var titles = new List<string>();
+        var attachmentSkipped = new List<ContextOmission>();
 
         if (integrations is null)
             limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o item do foco não pôde ser lido.");
@@ -157,6 +158,7 @@ public sealed partial class ContextEngine
             foreach (var match in shown)
             {
                 focus.AddRange(ItemItems(match, now, limitations));
+                focus.AddRange(AttachmentItems(match, now, limitations, attachmentSkipped));
                 titles.Add(Cleaned(match.Item.Title, MaxQueryTitle));
             }
             if (shown.Count > 0)
@@ -172,13 +174,13 @@ public sealed partial class ContextEngine
         if (terms.Count == 0)
         {
             limitations.Add($"Sem o item sincronizado, {Quoted(key, 60)} não dá o que buscar no índice: não há evidência por busca.");
-            return new FocusResolution(info, focus, [], limitations);
+            return new FocusResolution(info, focus, [], limitations, Skipped: attachmentSkipped.Count == 0 ? null : attachmentSkipped);
         }
 
         var query = string.Join(' ', terms);
         var found = await EvidenceAsync(projectId, query.Length > ContextFocusInput.MaxLength ? query[..ContextFocusInput.MaxLength] : query, limit,
             stacks, null, ct);
-        return new FocusResolution(info, focus, found.Items, [.. limitations, .. found.Limitations], found.Complete, null, null, found.KnowledgeIds, found.Shared, found.Skipped);
+        return new FocusResolution(info, focus, found.Items, [.. limitations, .. found.Limitations], found.Complete, null, null, found.KnowledgeIds, found.Shared, [.. attachmentSkipped, .. found.Skipped]);
     }
 
     // Os metadados a partir do nível Items e a descrição só no Full, pela mesma regra da ferramenta. Tudo o que vem da fonte sai como dado.

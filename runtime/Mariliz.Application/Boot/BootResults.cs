@@ -184,8 +184,33 @@ public static class BootResults
         result.Headline = $"Pronto para continuar em \"{capability.Name}\".";
         result.Validations.Add("Nada foi alterado: o Spock só preparou o caminho.");
         if (decision?.NeedsApproval == true) result.Pending.Add(decision.Reason);
-        result.NextStep = decision?.NeedsApproval == true ? $"Abra \"{capability.Name}\", revise o que muda e aprove." : $"Abra \"{capability.Name}\".";
+        ApplyHarnessAwareness(result, capability, facts);
+        if (result.NextStep is null)
+            result.NextStep = decision?.NeedsApproval == true ? $"Abra \"{capability.Name}\", revise o que muda e aprove." : $"Abra \"{capability.Name}\".";
         return result;
+    }
+
+    // Pedidos de engenharia e qualidade sem Harness: explica o risco e oferece configurar pelo fluxo real (sem segundo apply).
+    private static bool NeedsHarnessGuidance(Capability capability) =>
+        capability.Id is RequestId or "engineering.code_question" or "engineering.modernization"
+        || capability.Id.StartsWith("quality.", StringComparison.Ordinal);
+
+    private static void ApplyHarnessAwareness(BootResult result, Capability capability, BootFacts facts)
+    {
+        if (facts.HarnessApplied || !NeedsHarnessGuidance(capability)) return;
+
+        result.Problems.Add(
+            "Este projeto ainda não tem um Harness de Engenharia configurado. Sem ele, agentes e IDEs podem trabalhar sem as regras arquiteturais, padrões de código e validações específicas do projeto.");
+        result.Pending.Add("Recomendado: configurar o Harness antes (descoberta, plano com diff, aprovação e aplicação).");
+        if (result.Alternatives.All(alternative => alternative.CapabilityId != "engineering.configure"))
+            result.Alternatives.Insert(0, new BootAlternative
+            {
+                CapabilityId = "engineering.configure",
+                Name = "Configurar o ambiente de engenharia",
+                Reason = "Aplica o Harness pelo fluxo Configurar; nada é gravado sem a sua aprovação."
+            });
+        result.NextStep =
+            $"Você pode configurar o Harness agora ou abrir \"{capability.Name}\" sem ele (com as limitações acima).";
     }
 
     // Com tarefas, a pessoa escolhe no cartão; sem nenhuma, o que resta é conferir se a fonte foi sincronizada.

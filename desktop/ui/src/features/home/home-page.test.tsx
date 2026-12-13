@@ -279,6 +279,15 @@ describe('Início · tirar da lista', () => {
   });
 });
 
+function activityKindsDetails() {
+  const summary = screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/);
+  return summary.closest('details')!;
+}
+
+function expectActivityKindsClosed() {
+  expect(activityKindsDetails()).not.toHaveAttribute('open');
+}
+
 describe('Início · cartões de começo', () => {
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
   const entry = () => screen.getByLabelText('O que você deseja fazer?') as HTMLTextAreaElement;
@@ -300,7 +309,8 @@ describe('Início · cartões de começo', () => {
     await userEvent.click(within(cards).getByRole('button', { name: /Entender o código/ }));
 
     expect(entry()).toHaveValue('Explique como funciona o fluxo de um pedido neste projeto');
-    expect(screen.getByRole('radio', { name: 'Pergunta sobre o código' })).toBeChecked();
+    // O cartão só preenche o texto: o Boot interpreta; o tipo fica opcional e fechado.
+    expectActivityKindsClosed();
     expect(entry()).toHaveFocus();
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
   });
@@ -319,7 +329,7 @@ describe('Início · cartões de começo', () => {
     await userEvent.click(card);
 
     expect(entry()).toHaveValue('Verifique o impacto de trocar o contrato de autenticação');
-    expect(screen.getByRole('radio', { name: 'Pedido de engenharia' })).toBeChecked();
+    expectActivityKindsClosed();
   });
 });
 
@@ -482,20 +492,24 @@ describe('Início · com projeto aberto', () => {
 describe('Início · entrada de pedidos', () => {
   const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
 
-  it('sugere o tipo de atividade pelo texto, e a escolha da pessoa passa a valer', async () => {
+  async function openActivityKinds() {
+    const details = activityKindsDetails();
+    if (!details.hasAttribute('open')) await userEvent.click(screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/));
+  }
+
+  it('o tipo fica fechado; ao abrir, a pessoa marca e a escolha passa a valer', async () => {
     renderHome();
-    expect(screen.getByRole('radio', { name: 'Pedido de engenharia' })).toBeChecked();
+    expectActivityKindsClosed();
 
-    await userEvent.type(field(), 'Quais são os riscos do projeto?');
-    expect(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' })).toBeChecked();
-
+    await openActivityKinds();
     await userEvent.click(screen.getByRole('radio', { name: 'Nova ideia' }));
-    await userEvent.type(field(), ' e os prazos');
     expect(screen.getByRole('radio', { name: 'Nova ideia' })).toBeChecked();
+    expect(screen.getByText(/Tipo marcado: Nova ideia/)).toBeInTheDocument();
   });
 
-  it('oferece os quatro caminhos, com nomes que dizem para que servem', () => {
+  it('oferece os quatro caminhos sob o avançado, com nomes que dizem para que servem', async () => {
     renderHome();
+    await openActivityKinds();
 
     expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
       'request',
@@ -515,11 +529,12 @@ describe('Início · entrada de pedidos', () => {
     expect(screen.getByTestId('handoff')).toHaveTextContent('Como funciona a autenticação?');
   });
 
-  it('avisa quando o caminho escolhido usa um modelo de IA e nenhum está conectado, e diz onde conectar', async () => {
+  it('avisa quando o caminho marcado usa um modelo de IA e nenhum está conectado, e diz onde conectar', async () => {
     hosted();
     renderHome({ client: engine({ model: false, agent: true }) });
 
-    await userEvent.type(field(), 'Quais são os riscos do projeto?');
+    await openActivityKinds();
+    await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' }));
 
     const notice = await screen.findByRole('note');
     expect(notice).toHaveTextContent(/usa um modelo de IA.*nenhum está conectado/);
@@ -534,23 +549,22 @@ describe('Início · entrada de pedidos', () => {
     hosted();
     renderHome({ client: engine({ model: true, agent: false }) });
 
+    await openActivityKinds();
     await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o código' }));
 
     expect(await screen.findByRole('note')).toHaveTextContent(/nenhuma foi encontrada/);
   });
 
-  it('não avisa nada para o caminho que não depende do que falta', async () => {
+  it('não avisa nada enquanto o tipo não foi marcado; avisa ao marcar um que depende do que falta', async () => {
     hosted();
     const { client } = renderHome({ client: engine({ model: false, agent: false }) });
     await userEvent.type(field(), 'trocar a cor do botão');
-    // O motor já respondeu que não há modelo nem ferramenta: o pedido de engenharia roda sem os dois.
     await waitFor(() => expect(client.request).toHaveBeenCalledWith('aitool.list', {}, expect.anything()));
     await waitFor(() => expect(client.request).toHaveBeenCalledWith('model.status', {}, expect.anything()));
 
-    expect(screen.getByRole('radio', { name: 'Pedido de engenharia' })).toBeChecked();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
 
-    // Com a mesma resposta do motor, trocar para um caminho que depende do modelo faz o aviso aparecer.
+    await openActivityKinds();
     await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' }));
     expect(await screen.findByRole('note')).toBeInTheDocument();
   });
@@ -641,7 +655,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     await userEvent.type(field(), 'Quais tecnologias o projeto usa?');
 
     expect(screen.getByRole('status', { name: 'Prévia ao continuar' })).toHaveTextContent(
-      /neste Início.*plano.*próximo passo/i
+      /interpreta o pedido.*plano.*próximo passo/i
     );
   });
 
@@ -661,10 +675,10 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(params).toMatchObject({
       projectId: 'p-1',
       text: 'Quais tecnologias o projeto usa?',
-      hint: 'agent',
       source: 'home'
     });
     expect(params).not.toHaveProperty('capabilityId');
+    expect(params).not.toHaveProperty('hint');
   });
 
   it('abrir a tela sugerida leva o texto junto, como antes', async () => {
@@ -811,6 +825,8 @@ describe('Início · o pedido passa pelo Boot', () => {
     const client = engine({ boot: () => bootAnswered });
     renderHome({ picker: withProject, client });
 
+    const kinds = screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/);
+    await userEvent.click(kinds);
     await userEvent.click(screen.getByRole('radio', { name: 'Nova ideia' }));
     await userEvent.type(field(), 'um aplicativo de entregas{Enter}');
 

@@ -103,17 +103,26 @@ public sealed class AssessmentExecutionService(
     {
         var items = new List<AssessmentHistoryItem>();
         var totals = new List<ScenarioResult>();
+        var trend = new List<TrendPoint>();
         foreach (var record in assessments.List(projectId, QualityAssessmentService.MaxStored))
         {
             var execution = artifacts.FindExecution(projectId, record.Id);
             if (execution is { State: not ExecutionStates.Running }) totals.AddRange(execution.Scenarios);
+            var verdict = execution is null ? null : VerdictRules.Decide(execution, artifacts.FindPlan(projectId, record.Id));
+            var rate = execution is null || verdict is null ? null : PassRate.Of(execution.Totals).Rate;
+            // Só a execução que chegou ao fim entra na série: a cancelada, a interrompida e a que não rodou têm resultado parcial ou nenhum.
+            if (execution is { State: ExecutionStates.Finished, FinishedAt: { } finished } && verdict is not null)
+                trend.Add(new TrendPoint(record.Id, finished, execution.Totals, rate, verdict.Code));
             items.Add(new AssessmentHistoryItem(record.Id, record.CreatedAt, record.State, record.Environment.Kind, record.Environment.BaseUrl, execution?.State,
-                execution?.FinishedAt, execution?.Totals, artifacts.FindReport(projectId, record.Id) is not null));
+                execution?.FinishedAt, execution?.Totals, artifacts.FindReport(projectId, record.Id) is not null, verdict?.Code, rate));
         }
         var counts = new AssessmentHistoryCounts(items.Count, items.Count(item => item.State == AssessmentStates.Open), items.Count(item => item.State == AssessmentStates.Cancelled),
             items.Count(item => item.ExecutionState is not null and not ExecutionStates.Running), ExecutionTotals.Of(totals));
-        return new AssessmentHistory(counts, items);
+        return new AssessmentHistory(counts, items, [.. trend.OrderBy(point => point.FinishedAt)], TrendMinimum, PassRate.Formula);
     }
+
+    /// <summary>O gráfico de tendência só aparece com este número de execuções terminadas (QD-16); abaixo dele, só a tabela de contagens.</summary>
+    public const int TrendMinimum = 10;
 
     /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
     /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda os últimos quadros na memória, e só lá.</param>
@@ -246,7 +255,7 @@ public sealed class AssessmentExecutionService(
                 // O quadro de uma execução anterior sai em toda execução nova, peça ou não a visualização.
                 var sink = frames?.Begin(record.Id);
                 var pause = pauses?.Begin(record.Id);
-                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size, timeline), run.Cancellation.Token);
+                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size, timeline, EvidenceImages: true), run.Cancellation.Token);
                 await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
@@ -294,6 +303,21 @@ public sealed class AssessmentExecutionService(
     {
         var view = assessments.Detail(projectId, assessmentId);
         return frames?.Next(view.Assessment.Id, afterSeq);
+    }
+
+    /// <summary>
+    /// A imagem de uma evidência (PNG) desta avaliação, pelo arquivo que o resultado registrou. Só lê o que o resultado aponta e que ainda
+    /// confere com o hash: um caminho qualquer não abre arquivo nenhum.
+    /// </summary>
+    public EvidenceImage GetEvidenceImage(string projectId, string assessmentId, string file)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        var evidence = artifacts.FindExecution(projectId, view.Assessment.Id)?.Scenarios?.SelectMany(scenario => scenario.Evidence)
+            .FirstOrDefault(item => item.Kind == "screenshot" && item.File == file)
+            ?? throw new EngineException(ExecutionErrors.EvidenceNotFound, "Esta avaliação não tem essa imagem.");
+        var bytes = artifacts.ReadEvidence(projectId, view.Assessment.Id, evidence)
+            ?? throw new EngineException(ExecutionErrors.EvidenceNotFound, "A imagem não está mais no disco ou não confere com o hash registrado.");
+        return new EvidenceImage("image/png", bytes, evidence.Sha256);
     }
 
     /// <summary>Pausa ou retoma a execução em curso desta avaliação. O passo que roda agora termina; o seguinte espera.</summary>
@@ -373,7 +397,7 @@ public sealed class AssessmentExecutionService(
         try
         {
             if (assessments.Find(projectId, assessmentId) is not { } record) return;
-            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId), InventoryOf(projectId, assessmentId, finished), artifacts.FindPlanVersions(projectId, assessmentId)));
+            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId), InventoryOf(projectId, assessmentId, finished), artifacts.FindPlanVersions(projectId, assessmentId), artifacts.FindSurface(projectId, assessmentId)));
             assessments.SetStage(projectId, assessmentId, StageNames.Report, StageStates.Done, null);
         }
         catch (InvalidOperationException)

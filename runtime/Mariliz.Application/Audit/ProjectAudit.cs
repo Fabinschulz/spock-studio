@@ -137,6 +137,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Read, $"Ticket lido por inteiro em {names.GetValueOrDefault(integrationId) ?? "uma fonte vinculada"}",
                     $"{Count(Count(d, "comments"), "comentário", "comentários")}, {Count(Count(d, "attachments"), "anexo", "anexos")} ({Count(Count(d, "downloaded"), "baixado", "baixados")}, {Count(Count(d, "refused"), "recusado ou adiado", "recusados ou adiados")}).");
                 break;
+            case AuditActions.IntegrationAttachmentInterpreted:
+                yield return Entry("", AuditCategories.Read,
+                    Flag(d, "leftComputer") ? "Anexo do ticket interpretado por um modelo externo" : "Anexo do ticket lido pelo Spock",
+                    Flag(d, "leftComputer")
+                        ? $"A imagem foi enviada ao provedor {Clean(Text(d, "provider"))} (modelo {Clean(Text(d, "model"))}), a pedido e com a confirmação da pessoa; resultado: {Clean(Text(d, "status"))}."
+                        : $"Texto extraído no computador, sem modelo; {Count(Count(d, "secretsMasked"), "trecho com segredo mascarado", "trechos com segredo mascarado")}.");
+                break;
             case AuditActions.IntegrationPullRequestRead:
                 yield return Entry("", AuditCategories.Read, $"Leitura do pull request {Text(d, "number")} de {names.GetValueOrDefault(integrationId) ?? "uma fonte vinculada"}",
                     $"Só leitura, a pedido da pessoa; nada foi gravado no provedor. {Count(Count(d, "gaps"), "parte não lida", "partes não lidas")}.");

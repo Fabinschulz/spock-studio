@@ -4,9 +4,19 @@ import type { AssessmentHistory } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
-import { assessmentStateLabel, executionStateLabel, executionTone, kindLabel } from '../domain/labels';
+import {
+  assessmentStateLabel,
+  executionStateLabel,
+  executionTone,
+  kindLabel,
+  rateLabel,
+  verdictLabel,
+  verdictTone
+} from '../domain/labels';
 import { useHistory } from '../hooks/use-assessments';
 import styles from './assessment.module.scss';
+import { CoverageSection } from './coverage-section';
+import { TrendSection } from './trend-section';
 
 interface HistoryPanelProps {
   client: EngineClient;
@@ -16,8 +26,9 @@ interface HistoryPanelProps {
 }
 
 /**
- * O painel do projeto: contagens que saem do que o motor gravou (avaliações e cenários por estado) e o histórico, com o
- * resultado da última execução de cada avaliação. Não há tendência, cobertura nem risco aqui: isso ainda não tem definição.
+ * O painel do projeto: contagens que saem do que o motor gravou, a tendência da taxa de aprovação (gráfico só com execuções
+ * suficientes), a cobertura do mapa com os três sinais de risco por item e o histórico, com o veredito e a taxa da última
+ * execução de cada avaliação. Nada aqui é uma nota única: cada número diz de onde vem.
  */
 export function HistoryPanel({ client, projectId, onOpen }: HistoryPanelProps) {
   const resource = useHistory(client, projectId);
@@ -29,7 +40,7 @@ export function HistoryPanel({ client, projectId, onOpen }: HistoryPanelProps) {
 }
 
 function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: (assessmentId: string) => void }) {
-  const { counts, items } = history;
+  const { counts, items, trend, trendMinimum, passRateFormula, coverage } = history;
   if (items.length === 0) {
     return <EmptyState>Nenhuma avaliação neste projeto ainda. Crie uma em “Nova avaliação”.</EmptyState>;
   }
@@ -62,6 +73,10 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
         </p>
       </SectionCard>
 
+      <TrendSection trend={trend} minimum={trendMinimum} formula={passRateFormula} />
+
+      <CoverageSection coverage={coverage} onOpen={onOpen} />
+
       <SectionCard title="Histórico">
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -71,6 +86,8 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
                 <th scope="col">Ambiente</th>
                 <th scope="col">Última execução</th>
                 <th scope="col">Cenários</th>
+                <th scope="col">Veredito</th>
+                <th scope="col">Taxa</th>
                 <th scope="col">
                   <span className="visually-hidden">Ações</span>
                 </th>
@@ -107,6 +124,12 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
                         } passaram`
                       : ''}
                   </td>
+                  <td>
+                    {item.verdict ? (
+                      <StatusChip tone={verdictTone(item.verdict)}>{verdictLabel(item.verdict)}</StatusChip>
+                    ) : null}
+                  </td>
+                  <td>{item.verdict ? rateLabel(item.passRate) : ''}</td>
                   <td>
                     <Button
                       type="button"

@@ -1,0 +1,164 @@
+import type { EngineClient } from '@/shared/api';
+import {
+  EmptyState,
+  Page,
+  ResourceView,
+  StageTimeline,
+  StatusLabel,
+  SurfaceCard,
+  type TimelineStage
+} from '@/shared/components/ui';
+import { pathTo } from '@/shared/routing';
+import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
+import { Button } from '@mariliz/ui-kit';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+
+import {
+  currentStage,
+  deriveCycle,
+  emptyCycle,
+  STAGE_ORDER,
+  type CycleStage,
+  type StageId
+} from '../domain/cycle-stages';
+import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
+import { useCycle } from '../hooks/use-cycle';
+import type { CycleSnapshot } from '../service/cycle-api';
+import styles from './engineering-cycle.module.scss';
+import { StageSection } from './stage-section';
+import { DemandContent } from './stages/demand-content';
+import { DeliveryContent } from './stages/delivery-content';
+import { EngineeringContent } from './stages/engineering-content';
+import { PlanningContent } from './stages/planning-content';
+import { PullRequestContent } from './stages/pull-request-content';
+import { QaContent } from './stages/qa-content';
+import { QualityContent } from './stages/quality-content';
+import type { StageContentProps } from './stages/types';
+import { TechnicalDetails } from './technical-details';
+
+const CONTENT: Record<StageId, (props: StageContentProps) => ReactNode> = {
+  demand: (props) => <DemandContent {...props} />,
+  planning: (props) => <PlanningContent {...props} />,
+  engineering: (props) => <EngineeringContent {...props} />,
+  quality: (props) => <QualityContent {...props} />,
+  pullRequest: (props) => <PullRequestContent {...props} />,
+  qa: (props) => <QaContent {...props} />,
+  delivery: (props) => <DeliveryContent {...props} />
+};
+
+const ABSENT = 'Esta tarefa ainda não entrou no ciclo do Spock.';
+
+interface CycleDetailProps {
+  client: EngineClient;
+  projectId: string;
+  taskKey: string;
+}
+
+/** A tarefa do começo ao fim: sete etapas na ordem do ciclo, com o painel que já existia para cada uma por dentro. Só lê: nenhuma decisão passa por aqui, a não ser as que o painel de Entrega já oferecia. */
+export function CycleDetail({ client, projectId, taskKey }: CycleDetailProps) {
+  const cycle = useCycle(client, projectId, taskKey);
+  return (
+    <Page
+      title={`Ciclo de ${taskKey}`}
+      width="wide"
+      description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa. O que não tem dado aparece como “sem dado”."
+      actions={
+        <>
+          <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
+            {cycle.refreshing ? 'Atualizando…' : 'Atualizar'}
+          </Button>
+          <Link to={pathTo('cycle')}>Todas as tarefas</Link>
+        </>
+      }
+    >
+      <ResourceView
+        resource={cycle}
+        loading="Lendo o ciclo da tarefa…"
+        fallbackError="Não consegui ler o ciclo da tarefa agora."
+      >
+        {(snapshot) =>
+          snapshot ? (
+            <Ready client={client} projectId={projectId} snapshot={snapshot} onChanged={() => cycle.reload()} />
+          ) : (
+            <Absent />
+          )
+        }
+      </ResourceView>
+    </Page>
+  );
+}
+
+function Absent() {
+  const stages = emptyCycle(ABSENT);
+  return (
+    <>
+      <TimelineStrip stages={stages} />
+      <EmptyState>
+        {ABSENT} Ela entra quando o pedido é aberto a partir da tarefa (em Pedidos, escolhendo a tarefa) ou quando um
+        plano de várias tarefas é aprovado.
+      </EmptyState>
+    </>
+  );
+}
+
+function TimelineStrip({ stages }: { stages: readonly CycleStage[] }) {
+  const items: TimelineStage[] = stages.map((stage) => ({
+    id: stage.id,
+    label: stage.title,
+    tone: STAGE_STATE_TONE[stage.state],
+    status: <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
+  }));
+  return <StageTimeline aria-label="Etapas do ciclo" stages={items} />;
+}
+
+function Ready({
+  client,
+  projectId,
+  snapshot,
+  onChanged
+}: {
+  client: EngineClient;
+  projectId: string;
+  snapshot: CycleSnapshot;
+  onChanged: () => void;
+}) {
+  const { task } = snapshot.result;
+  const stages = useMemo(
+    () => deriveCycle({ task, readiness: snapshot.result.readiness, iterations: snapshot.iterations }),
+    [task, snapshot.result.readiness, snapshot.iterations]
+  );
+  const [open, setOpen] = useState<ReadonlySet<StageId>>(new Set());
+  const toggle = (id: StageId) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const current = currentStage(stages);
+
+  return (
+    <>
+      <SurfaceCard as="section" aria-label="Resumo do ciclo" className={styles.summary}>
+        <p className={styles.where} role="status">
+          {task.key} · {taskKindLabel(task.classification.kind)} · risco {taskRiskLabel(task.classification.risk)}.{' '}
+          {current
+            ? `Etapa atual: ${current.title} (${STAGE_STATE_LABEL[current.state].toLowerCase()}). ${current.next}`
+            : 'Nenhuma etapa pede nada agora.'}
+        </p>
+        <TimelineStrip stages={stages} />
+      </SurfaceCard>
+      <ol className={styles.stages} aria-label="Detalhe de cada etapa">
+        {STAGE_ORDER.map((id, index) => {
+          const stage = stages.find((candidate) => candidate.id === id)!;
+          return (
+            <StageSection key={id} stage={stage} index={index} expanded={open.has(id)} onToggle={() => toggle(id)}>
+              {CONTENT[id]({ client, projectId, snapshot, stage, onChanged })}
+            </StageSection>
+          );
+        })}
+      </ol>
+      <TechnicalDetails client={client} projectId={projectId} task={task} />
+    </>
+  );
+}

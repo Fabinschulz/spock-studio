@@ -153,6 +153,27 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
         return new StoredEvidence(relative, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.Length);
     }
 
+    public StoredEvidence WriteEvidenceImage(string projectId, string assessmentId, string scenarioId, string name, byte[] png)
+    {
+        if (!ScenarioFolder().IsMatch(scenarioId) || !EvidenceName().IsMatch(name) || !name.EndsWith(".png", StringComparison.Ordinal))
+            throw new InvalidOperationException("Nome de evidência inválido.");
+        var relative = $"{EvidenceFolder}/{scenarioId}/{name}";
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), EvidenceFolder, scenarioId, name), png);
+        return new StoredEvidence(relative, Convert.ToHexString(SHA256.HashData(png)).ToLowerInvariant(), png.Length);
+    }
+
+    public byte[]? ReadEvidence(string projectId, string assessmentId, EvidenceRef evidence)
+    {
+        if (!AssessmentIds.IsValid(assessmentId) || !EvidencePath().IsMatch(evidence.File)) return null;
+        lock (_gate)
+        {
+            var path = Path.Combine(FolderOf(projectId, assessmentId), evidence.File.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(path)) return null;
+            var bytes = File.ReadAllBytes(path);
+            return Convert.ToHexString(SHA256.HashData(bytes)).Equals(evidence.Sha256, StringComparison.OrdinalIgnoreCase) ? bytes : null;
+        }
+    }
+
     public bool VerifyEvidence(string projectId, string assessmentId, EvidenceRef evidence)
     {
         if (!AssessmentIds.IsValid(assessmentId) || !EvidencePath().IsMatch(evidence.File)) return false;
@@ -185,10 +206,10 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
     [GeneratedRegex(@"\A[a-z0-9][a-z0-9-]{0,39}\z")]
     private static partial Regex ScenarioFolder();
 
-    [GeneratedRegex(@"\A[0-9]{2}-[a-z]{1,20}\.txt\z")]
+    [GeneratedRegex(@"\A[0-9]{2}-[a-z]{1,20}\.(txt|png)\z")]
     private static partial Regex EvidenceName();
 
-    [GeneratedRegex(@"\Aevidence/[a-z0-9][a-z0-9-]{0,39}/[0-9]{2}-[a-z]{1,20}\.txt\z")]
+    [GeneratedRegex(@"\Aevidence/[a-z0-9][a-z0-9-]{0,39}/[0-9]{2}-[a-z]{1,20}\.(txt|png)\z")]
     private static partial Regex EvidencePath();
 
     private string RootOf(string projectId)

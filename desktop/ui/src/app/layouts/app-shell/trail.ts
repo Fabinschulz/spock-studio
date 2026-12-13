@@ -1,9 +1,10 @@
 import type { Crumb, PageTabSet } from '@/shared/components';
-import { executionPattern, paths } from '@/shared/routing';
+import { cyclePattern, executionPattern, paths } from '@/shared/routing';
 
 import { AREAS, tabOwner, type NavArea } from './navigation';
 
 const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
+const CYCLE_PREFIX = cyclePattern.split('/:')[0] ?? '';
 
 const areaCrumb = (area: NavArea): Crumb => ({ label: area.label, to: area.to });
 
@@ -14,6 +15,13 @@ function executionTrail(): Crumb[] {
   return [...(review ? [areaCrumb(review)] : []), { label: runs?.label ?? '', to: paths.runs }, { label: 'Execução' }];
 }
 
+// A tarefa do ciclo abre-se a partir da visão geral e não está no menu: a trilha dela passa pela visão geral.
+function cycleTrail(): Crumb[] {
+  const work = AREAS.find((area) => area.id === 'work');
+  const overview = work?.items.find((item) => item.to === paths.cycle);
+  return [...(work ? [areaCrumb(work)] : []), { label: overview?.label ?? '', to: paths.cycle }, { label: 'Tarefa' }];
+}
+
 export function tabSetOf(pathname: string): PageTabSet | null {
   const owner = tabOwner(pathname);
   return owner?.item.tabs ? { label: owner.item.label, tabs: owner.item.tabs } : null;
@@ -21,6 +29,7 @@ export function tabSetOf(pathname: string): PageTabSet | null {
 
 export function trailOf(pathname: string): Crumb[] {
   if (pathname.startsWith(`${EXECUTION_PREFIX}/`)) return executionTrail();
+  if (pathname.startsWith(`${CYCLE_PREFIX}/`)) return cycleTrail();
 
   const owner = tabOwner(pathname);
   if (owner) return [areaCrumb(owner.area), { label: owner.item.label, to: owner.item.to }, { label: owner.tab.label }];

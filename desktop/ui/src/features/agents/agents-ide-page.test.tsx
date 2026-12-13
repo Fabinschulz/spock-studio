@@ -105,6 +105,11 @@ describe('Agentes de IA · Usar na IDE', () => {
     expect(JSON.parse(cursor.textContent ?? '')).toEqual({
       mcpServers: { [scopedServerName(loja)]: { command: ENGINE, args: ['mcp', '--project', loja.projectId] } }
     });
+    expect(within(section).getByText(/Cursor e Spock: o que cada caminho faz/)).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'Abrir Configurar' })).toHaveAttribute('href', '/configurar');
+    await userEvent.click(within(section).getByText(/Como o Cursor e o Spock se falam/));
+    expect(within(section).getByText('Janela de agentes')).toBeInTheDocument();
+    expect(within(section).getByText(/terminal não carrega .mdc/i)).toBeInTheDocument();
 
     await userEvent.click(within(section).getByRole('button', { name: 'Copiar' }));
     expect(writeText).toHaveBeenCalledWith(cursor.textContent);

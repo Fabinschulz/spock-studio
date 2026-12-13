@@ -14,6 +14,7 @@ public static class AuditActions
     public const string IntegrationWorkItemPrepared = "integration.work_item_prepared";
     // Cada tentativa de escrever num pull request (EP-12): quem, qual ação, qual PR, o resultado e o traceId da tarefa; nunca o texto enviado nem a credencial.
     public const string IntegrationPullRequestWrite = "integration.pullrequest_write";
+    public const string IntegrationAttachmentInterpreted = "integration.attachment_interpreted";
 
     public const string ConnectionCreated = "connection.created";
     public const string ConnectionCredentialUpdated = "connection.credential_updated";

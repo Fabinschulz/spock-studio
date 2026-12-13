@@ -439,7 +439,8 @@
                     "code",
                     "reason",
                     "localPath",
-                    "sha256"
+                    "sha256",
+                    "insight"
                   ],
                   "properties": {
                     "id": {
@@ -502,6 +503,63 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "insight": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "required": [
+                        "label",
+                        "kind",
+                        "method",
+                        "provider",
+                        "model",
+                        "createdAt",
+                        "summary",
+                        "untrusted"
+                      ],
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "vision"
+                          ]
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "provider": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "model": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "untrusted": {
+                          "const": true
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false

@@ -131,6 +131,9 @@ internal sealed class SampleApp : IDisposable
                     "<h1>Pedidos</h1><ul id='l'></ul><script>fetch('/api/pedidos').then(r=>r.json()).then(d=>{for(const p of d){const li=document.createElement('li');li.textContent=p;document.getElementById('l').appendChild(li);}});</script>"));
             case ("GET", "/api/pedidos"):
                 return ("200 OK", "Content-Type: application/json\r\n", "[\"Pedido 1\",\"Pedido 2\"]");
+            // Uma página que mostra o usuário de teste: nenhuma tarja sobre um campo cobriria isto, e a imagem não pode sair.
+            case ("GET", "/eco"):
+                return ("200 OK", HtmlType, Html("Eco", $"<h1>Eco</h1><p>Olá, {Email}</p>"));
             case ("GET", "/sobre"):
                 return ("200 OK", HtmlType, Html("Sobre", "<h1>Sobre</h1><p>Uma aplicação de exemplo.</p>"));
             case ("GET", "/quebrada"):

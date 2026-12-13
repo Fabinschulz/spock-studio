@@ -55,6 +55,9 @@ public static class ProtocolDeadlines
     // O git da worktree (diff contra a base, até 60 s por leitura) e o mapa de rotas, que manda o código ao runtime de IA.
     public static readonly TimeSpan QualityHandoffPrepare = TimeSpan.FromMinutes(5);
 
+    // A leitura de imagem espera o modelo com visão (ModelVisionReader.DefaultTimeout) e o PDF tem o orçamento de leitura dele; vale o maior mais a folga.
+    public static readonly TimeSpan AttachmentInterpret = Mariliz.Application.Integrations.ModelVisionReader.DefaultTimeout + InvestigationMargin;
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -85,6 +88,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.ManagementPullRequestConfirm] = PullRequestWrite,
             [ProtocolMethods.LearningLessonEvaluate] = Planning,
             [ProtocolMethods.IntegrationPreflight] = PreflightCheck,
+            [ProtocolMethods.IntegrationAttachmentInterpret] = AttachmentInterpret,
             [ProtocolMethods.QualityHandoffPrepare] = QualityHandoffPrepare
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;

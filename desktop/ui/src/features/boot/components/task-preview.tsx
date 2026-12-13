@@ -3,7 +3,7 @@ import { openExternalLink } from '@/shared/api';
 import type { OpenWorkItem } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
 import type { TaskSignal } from '../domain/task-signals';
@@ -25,10 +25,12 @@ interface TaskPreviewProps {
   signals: readonly TaskSignal[];
   /** A pessoa quer atuar nesta tarefa: quem chama abre o pedido de engenharia com ela. */
   onPick: () => void;
+  /** Painéis de outras frentes (por exemplo, os anexos lidos), logo depois da descrição; a prévia não sabe o que são. */
+  extras?: ReactNode;
 }
 
 /** A tarefa escolhida por inteiro, o que acontece a seguir e o botão que faz acontecer. Selecionar não altera o provedor. */
-export function TaskPreview({ item, now, signals, onPick }: TaskPreviewProps) {
+export function TaskPreview({ item, now, signals, onPick, extras }: TaskPreviewProps) {
   const nextId = useId();
   const provider = providerLabel(item.source);
   const days = daysSinceUpdate(item, now);
@@ -124,6 +126,8 @@ export function TaskPreview({ item, now, signals, onPick }: TaskPreviewProps) {
           <p className={styles.description}>{item.description}</p>
         </Disclosure>
       ) : null}
+
+      {extras}
 
       {item.pullRequest ? (
         <Button

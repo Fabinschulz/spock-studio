@@ -1,0 +1,161 @@
+{
+  "history": {
+    "counts": {
+      "assessments": 1,
+      "open": 1,
+      "cancelled": 0,
+      "executed": 1,
+      "scenarios": {
+        "passed": 2,
+        "failed": 1,
+        "blocked": 0,
+        "inconclusive": 0,
+        "notRun": 0
+      }
+    },
+    "items": [
+      {
+        "id": "asm-000000000000",
+        "createdAt": "2026-11-10T12:00:00+00:00",
+        "state": "open",
+        "kind": "local",
+        "baseUrl": "http://localhost:3000/",
+        "executionState": "finished",
+        "finishedAt": "2026-11-10T12:00:00+00:00",
+        "totals": {
+          "passed": 2,
+          "failed": 1,
+          "blocked": 0,
+          "inconclusive": 0,
+          "notRun": 0
+        },
+        "hasReport": true,
+        "verdict": "rejected",
+        "passRate": 0.6666666666666666
+      }
+    ],
+    "trend": [
+      {
+        "assessmentId": "asm-000000000000",
+        "finishedAt": "2026-11-10T12:00:00+00:00",
+        "totals": {
+          "passed": 2,
+          "failed": 1,
+          "blocked": 0,
+          "inconclusive": 0,
+          "notRun": 0
+        },
+        "rate": 0.6666666666666666,
+        "verdict": "rejected"
+      }
+    ],
+    "trendMinimum": 10,
+    "passRateFormula": "taxa de aprovação = passaram ÷ (passaram + falharam + sem conclusão). Bloqueados e não rodados não entram na conta: têm coluna própria.",
+    "coverage": {
+      "assessmentId": "asm-000000000000",
+      "mapScannedAt": "2026-11-10T12:00:00+00:00",
+      "resultsValid": true,
+      "formula": "cobertura do mapa = telas e endpoints do mapa percorridos por ao menos um cenário que passou na última execução ÷ telas e endpoints do mapa com caminho conhecido",
+      "summary": {
+        "total": 5,
+        "withScenario": 3,
+        "covered": 2,
+        "pages": 4,
+        "pagesCovered": 2,
+        "endpoints": 1,
+        "endpointsCovered": 0,
+        "outOfCalculation": 0,
+        "rate": 0.4
+      },
+      "items": [
+        {
+          "item": {
+            "kind": "page",
+            "path": "/pedidos",
+            "method": null,
+            "file": "web/src/routes.tsx",
+            "line": 8
+          },
+          "changes": 2,
+          "hasScenario": true,
+          "lastResult": "failed",
+          "covered": false,
+          "scenarioIds": [
+            "pedidos"
+          ]
+        },
+        {
+          "item": {
+            "kind": "page",
+            "path": "/relatorios",
+            "method": null,
+            "file": "web/src/routes.tsx",
+            "line": 10
+          },
+          "changes": 2,
+          "hasScenario": false,
+          "lastResult": "none",
+          "covered": false,
+          "scenarioIds": []
+        },
+        {
+          "item": {
+            "kind": "endpoint",
+            "path": "/api/pedidos",
+            "method": "GET",
+            "file": "api/Program.cs",
+            "line": 3
+          },
+          "changes": 1,
+          "hasScenario": false,
+          "lastResult": "none",
+          "covered": false,
+          "scenarioIds": []
+        },
+        {
+          "item": {
+            "kind": "page",
+            "path": "/",
+            "method": null,
+            "file": "web/src/routes.tsx",
+            "line": 7
+          },
+          "changes": 2,
+          "hasScenario": true,
+          "lastResult": "passed",
+          "covered": true,
+          "scenarioIds": [
+            "home"
+          ]
+        },
+        {
+          "item": {
+            "kind": "page",
+            "path": "/clientes",
+            "method": null,
+            "file": "web/src/routes.tsx",
+            "line": 9
+          },
+          "changes": 2,
+          "hasScenario": true,
+          "lastResult": "passed",
+          "covered": true,
+          "scenarioIds": [
+            "clientes"
+          ]
+        }
+      ],
+      "itemsShown": 5,
+      "changes": {
+        "read": true,
+        "commits": 2,
+        "complete": true
+      },
+      "limitations": [
+        "A conta é sobre o mapa de rotas lido do código em 2026-11-10 12:00 UTC (React Router e ASP.NET). Rota montada em execução, curinga e rota que o mapa não leu não entram: não são nem cobertas nem descobertas.",
+        "Percorrer não é testar bem: um cenário fraco, que só abre a tela, conta como cobertura da tela. Cobertura de linhas de teste unitário é outra coisa e não está aqui.",
+        "Mudanças: quantos dos 2 commits mais recentes até o da avaliação tocaram o arquivo que declara o item. Merges ficam de fora, e renomear conta como apagar e criar."
+      ]
+    }
+  }
+}

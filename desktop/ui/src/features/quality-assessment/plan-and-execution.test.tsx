@@ -47,6 +47,8 @@ interface Fake {
   credentials?: boolean;
   /** As versões que o motor já guardou do plano aprovado; sem isso, nenhuma. */
   versions?: unknown[];
+  /** O motor não entrega a imagem de evidência (apagada ou alterada no disco). */
+  evidenceImageFails?: boolean;
 }
 
 const withWrites = (): StoredPlan => ({
@@ -122,7 +124,8 @@ function clientFor({
   frames,
   paused = false,
   credentials = false,
-  versions = []
+  versions = [],
+  evidenceImageFails = false
 }: Fake = {}) {
   const calls: Call[] = [];
   const state = { stored, ran: false, version: 0, paused };
@@ -165,6 +168,10 @@ function clientFor({
             execution: execution ?? (state.ran ? executionFixture.execution : null),
             paused: state.paused
           });
+        case 'quality.assessment.evidence.image':
+          if (evidenceImageFails)
+            throw new EngineError('ASSESSMENT_EVIDENCE_NOT_FOUND', 'A imagem não está mais no disco.');
+          return schema.parse({ mime: 'image/png', sha256: 'a'.repeat(64), data: 'iVBORw0KGgo=' });
         case 'quality.assessment.pause':
           state.paused = params.paused === true;
           return schema.parse({ paused: state.paused });
@@ -277,6 +284,95 @@ describe('Qualidade · Plano de testes', () => {
     expect(within(live).getByText('Último quadro')).toBeVisible();
     expect(within(live).getByText(/nada disso é gravado nem entra no relatório/)).toBeVisible();
     await expectNoA11yViolations(document.body);
+  });
+
+  const withScreenshot = () => {
+    const scenario = executionFixture.execution.scenarios[0]!;
+    return {
+      ...executionFixture.execution,
+      scenarios: [
+        {
+          ...scenario,
+          evidence: [
+            ...scenario.evidence,
+            {
+              id: 'home-01-img',
+              kind: 'screenshot',
+              file: 'evidence/home/01-screenshot.png',
+              sha256: 'a'.repeat(64),
+              bytes: 1200,
+              stepIndex: 0,
+              at: scenario.evidence[0]!.at
+            }
+          ]
+        }
+      ]
+    };
+  };
+
+  async function runPlan(user: ReturnType<typeof userEvent.setup>) {
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+  }
+
+  it('a central de evidências mostra a imagem do passo ao lado do registro do passo a passo', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+
+    await runPlan(user);
+
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+    const image = await within(center).findByRole('img', { name: /A página depois do passo 1 do cenário/ });
+    expect(image).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
+    expect(calls.filter((call) => call.method === 'quality.assessment.evidence.image').at(-1)?.params).toEqual(
+      expect.objectContaining({ file: 'evidence/home/01-screenshot.png' })
+    );
+    const log = within(center).getByRole('complementary', { name: 'Registro do passo a passo' });
+    expect(within(log).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(log).getByRole('button', { name: /2\. Esperar ver um elemento/ })).toBeVisible();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('um passo sem imagem própria mostra a tela do passo anterior e diz isso', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+    await runPlan(user);
+
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+    // Tudo deu certo: abre no último passo, que não mudou a tela, e o anterior é o que tem a imagem própria.
+    expect(await within(center).findByText(/Mesma tela do passo 1: o passo 2 não a mudou/)).toBeVisible();
+    expect(within(center).getByText('Passo 2 de 2')).toBeVisible();
+
+    await user.click(within(center).getByRole('button', { name: 'Passo anterior' }));
+
+    expect(await within(center).findByText(/^Passo 1 · impressão/)).toBeVisible();
+    expect(within(center).getByText('Passo 1 de 2')).toBeVisible();
+  });
+
+  it('cenário sem imagem diz por que e mantém o registro', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+    await runPlan(user);
+
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+    expect(within(center).getByText(/não deixou imagem da tela/)).toBeVisible();
+    expect(within(center).getByRole('complementary', { name: 'Registro do passo a passo' })).toBeVisible();
+  });
+
+  it('uma imagem que o motor não entrega vira aviso, sem derrubar a tela', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: withScreenshot(), evidenceImageFails: true });
+    renderPage(client);
+    await runPlan(user);
+
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+    expect(await within(center).findByText(/não confere com a impressão registrada/)).toBeVisible();
+    expect(within(center).getByRole('complementary', { name: 'Registro do passo a passo' })).toBeVisible();
   });
 
   it('a execução mostra as métricas medidas pelo motor, por cenário', async () => {

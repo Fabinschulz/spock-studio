@@ -46,6 +46,7 @@ public static class IdeDivergenceCodes
     public const string RecentDenials = "recent-denials";
     public const string NoPromptHook = "no-prompt-hook";
     public const string NoConnection = "no-connection";
+    public const string AgentsMdMissing = "agents-md-missing";
 }
 
 public sealed record IdeDenialCount(string Code, int Count);
@@ -99,7 +100,9 @@ public sealed class IdeDiagnosticsService(
     [
         new(IdeIds.ClaudeCode, "Claude Code", Catalog.IdeMcpServer, [Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop],
             [Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop], Catalog.HookStop),
-        new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
+        // IdeCodexBootstrap (AGENTS.md) entra quando o Cursor é o dono do bloco (sem Codex): o terminal não carrega .mdc.
+        new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp,
+            [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
         new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
             [Catalog.HookCodexSession, Catalog.HookCodexPrompt])
     ];
@@ -186,9 +189,12 @@ public sealed class IdeDiagnosticsService(
         if (denied.Count > 0)
             divergences.Add(new(IdeDivergenceCodes.RecentDenials,
                 $"O Spock recusou {(denied.Count == 1 ? "1 pedido" : $"{denied.Count} pedidos")} do {kind.Name} nos últimos {Window.Days} dias; o motivo mais frequente foi {byCode[0].Code}: {DenialAdvice(byCode[0].Code)}"));
+        if (kind.Id == IdeIds.Cursor && present.Count > 0 && !states.ContainsKey(Catalog.IdeCodexBootstrap))
+            divergences.Add(new(IdeDivergenceCodes.AgentsMdMissing,
+                "Falta o bloco do Spock no AGENTS.md: o terminal do Cursor não carrega a regra .mdc. Reaplique o Harness na tela Configurar com o Cursor entre os ambientes (sem o Codex, ou o Codex assume o AGENTS.md)."));
         if (kind.Id == IdeIds.Cursor && configured)
             divergences.Add(new(IdeDivergenceCodes.NoPromptHook,
-                "O Cursor não tem hook por prompt: se o contexto mudar no meio da sessão, o aviso só chega ao abrir uma nova sessão."));
+                "O Cursor não tem hook por prompt: o contexto de sessão pode chegar depois do primeiro pedido; se mudar no meio, chame spock_context_bootstrap. A revisão ao fim do turno é só sugerida (não há hook de stop)."));
 
         // Imposto só com o hook de fim de turno gravado e íntegro; sem ele (inclusive Cursor e Codex, que ainda não o têm), a revisão é só pedida no texto.
         var endOfTurn = kind.StopHook is { } stopHook && states.TryGetValue(stopHook, out var stopState) && !Broken.Contains(stopState)
