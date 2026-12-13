@@ -208,23 +208,6 @@ jobs:
         env:
           MARILIZ_REQUIRE_PACKAGED: '1'
         run: dotnet test runtime/tests/Mariliz.Application.Tests --filter "FullyQualifiedName~PackagedEngineE2ETests" --nologo --logger "trx;LogFileName=motor.trx" --results-directory "${{ runner.temp }}/smoke"
-      # TEMPORARIO: mede a intermitencia do passo acima (investigacao do timeout de 240 s). Sai antes do merge.
-      - name: ESTRESSE TEMPORARIO do motor instalado
-        if: always() && runner.os == 'Windows'
-        continue-on-error: true
-        shell: bash
-        env:
-          MARILIZ_REQUIRE_PACKAGED: '1'
-        run: |
-          fails=0
-          for i in $(seq 1 25); do
-            echo "=== rodada $i $(date -u +%T)"
-            if ! dotnet test runtime/tests/Mariliz.Application.Tests --no-build --filter "FullyQualifiedName~PackagedEngineE2ETests" --nologo; then
-              fails=$((fails+1))
-              [ $fails -ge 5 ] && break
-            fi
-          done
-          echo "falhas: $fails"
       - name: o teste do motor instalado rodou e passou
         run: python scripts/assert-test-passed.py "${{ runner.temp }}/smoke/motor.trx" PackagedEngineE2ETests --min 2
       # Os instaladores não são assinados na primeira versão: o SHA-256 de cada um sai junto, para conferir o arquivo baixado.
