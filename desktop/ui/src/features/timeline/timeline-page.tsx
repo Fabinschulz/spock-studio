@@ -26,7 +26,8 @@ export function TimelinePage({ client, project }: { client: EngineClient; projec
     <Fragment key={project.projectId}>
       <Page
         title="Linha do tempo"
-        description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo. Só leitura: cada área continua guardando o que é dela.`}
+        description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo.`}
+        details="Só leitura: cada área continua guardando o que é dela."
       >
         <TracesView client={client} projectId={project.projectId} />
         <TimelineView client={client} projectId={project.projectId} />
@@ -82,7 +83,15 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
           ) : null}
 
           {state.events.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={
+                kinds.length > 0 ? (
+                  <Button type="button" variant="outlined" size="small" onClick={() => setKinds([])}>
+                    Mostrar todos os tipos
+                  </Button>
+                ) : undefined
+              }
+            >
               {kinds.length > 0
                 ? 'Nenhum acontecimento destes tipos.'
                 : 'Ainda não aconteceu nada neste projeto que a linha do tempo conte.'}

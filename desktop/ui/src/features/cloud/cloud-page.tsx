@@ -114,7 +114,8 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
             {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
             {hub.value.connections.length === 0 ? (
               <EmptyState title="Nenhuma conexão cloud">
-                Adicione um provedor acima. A credencial fica no mecanismo oficial, fora do Spock.
+                Escolha um provedor na seção acima para gravar a primeira conexão. A credencial fica no mecanismo
+                oficial, fora do Spock.
               </EmptyState>
             ) : (
               <ul className={styles.rows}>

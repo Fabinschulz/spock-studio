@@ -865,7 +865,7 @@ describe('Integrações · «Gerenciar vínculo» sempre responde', () => {
     expect(screen.queryByRole('form', { name: /Vincular GitHub/ })).not.toBeInTheDocument();
   });
 
-  it('sem projeto aberto, o cartão explica que o vínculo é com um projeto e leva à tela inicial', async () => {
+  it('sem projeto aberto, o cartão explica que o vínculo é com um projeto e leva ao Centro', async () => {
     const engine = fakeIntegrationEngine({ connections: [githubConnection] });
     render(page(engine.client, null));
 
@@ -873,7 +873,7 @@ describe('Integrações · «Gerenciar vínculo» sempre responde', () => {
 
     const notice = screen.getByRole('status');
     expect(notice).toHaveTextContent('nenhum projeto está aberto');
-    expect(within(notice).getByRole('link', { name: 'tela inicial' })).toBeInTheDocument();
+    expect(within(notice).getByRole('link', { name: 'Centro' })).toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'integration.list')).toBe(false);
   });
 

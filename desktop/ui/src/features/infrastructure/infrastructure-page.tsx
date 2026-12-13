@@ -82,7 +82,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
       meta={
         hub.value ? `${connected} ${connected === 1 ? 'conexão cloud ligada' : 'conexões cloud ligadas'}` : undefined
       }
-      description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
+      description="Valide, planeje e aplique a infraestrutura do projeto com OpenTofu ou Terraform."
       details="O OpenTofu é gratuito e o padrão. Conectar uma conta não autoriza criar recursos; gerar arquivos não autoriza executá-los; um plano não autoriza a aplicação."
     >
       {!hub.settled ? (
@@ -156,8 +156,8 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
               ) : (
                 <EmptyState title="Nenhum projeto aberto">
-                  Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem
-                  e qual versão ele usa.
+                  Abra um projeto no <Link to={pathTo('home')}>Centro</Link> para ver o que os arquivos .tf exigem e
+                  qual versão ele usa.
                 </EmptyState>
               )}
             </PageSection>
@@ -189,8 +189,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
               </PageSection>
             ) : (
               <EmptyState title="Abra um projeto">
-                O desenho dos arquivos .tf precisa de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>
-                .
+                O desenho dos arquivos .tf precisa de um projeto aberto no <Link to={pathTo('home')}>Centro</Link>.
               </EmptyState>
             )}
           </div>
@@ -226,8 +225,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
               </>
             ) : (
               <EmptyState title="Abra um projeto">
-                Validar, planejar e aplicar precisam de um projeto aberto na{' '}
-                <Link to={pathTo('home')}>tela inicial</Link>.
+                Validar, planejar e aplicar precisam de um projeto aberto no <Link to={pathTo('home')}>Centro</Link>.
               </EmptyState>
             )}
           </div>

@@ -65,7 +65,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
           </>
         ) : undefined
       }
-      description="Gerencie as conexões e os serviços externos vinculados ao seu projeto."
+      description="Conexões e serviços externos ligados ao projeto aberto."
       actions={
         hub.value ? (
           <Button

@@ -74,8 +74,8 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
     <Page
       width="wide"
       title="Segurança"
-      description={`Credenciais no código, arquivos sem proteção e permissões arriscadas das ferramentas de IA em ${project.displayName}.`}
-      details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito. O valor de uma credencial nunca aparece: só onde ela está e o que fazer."
+      description={`Credenciais, arquivos sem proteção e permissões arriscadas em ${project.displayName}.`}
+      details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito. O valor de uma credencial nunca aparece."
       actions={actions}
     >
       <FixPanel
