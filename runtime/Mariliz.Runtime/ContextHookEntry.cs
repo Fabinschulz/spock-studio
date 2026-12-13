@@ -138,12 +138,15 @@ internal static class ContextHookEntry
 
         // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).
         var package = scope.Compose(project, new TiktokenTokenizers(), budget, new ContextDestination(ContextChannels.SessionHook, ide));
+        var selection = ContextSelection.Of(package);
         var detail = new JsonObject
         {
             ["projectId"] = project.ProjectId,
             ["contextVersion"] = package.ContextVersion,
             ["items"] = package.Items.Count,
-            ["usedTokens"] = package.UsedTokens
+            ["usedTokens"] = package.UsedTokens,
+            ["selectionUsed"] = selection.Count(entry => entry.State == ContextSelectionStates.Used),
+            ["selectionSkipped"] = selection.Count(entry => entry.State == ContextSelectionStates.Skipped)
         };
         if (ide is not null) detail["ide"] = ide;
         scope.Audit.Record(AuditAction, detail);
