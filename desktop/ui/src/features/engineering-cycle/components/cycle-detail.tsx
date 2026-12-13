@@ -4,7 +4,7 @@ import {
   Page,
   ResourceView,
   StageTimeline,
-  StatusLabel,
+  StatusChip,
   SurfaceCard,
   type TimelineStage
 } from '@/shared/components/ui';
@@ -52,15 +52,17 @@ const ABSENT = 'Esta tarefa ainda não entrou no ciclo do Spock.';
 interface CycleDetailProps {
   client: EngineClient;
   projectId: string;
+  projectName: string;
   taskKey: string;
 }
 
 /** A tarefa do começo ao fim: sete etapas na ordem do ciclo, com o painel que já existia para cada uma por dentro. Só lê: nenhuma decisão passa por aqui, a não ser as que o painel de Entrega já oferecia. */
-export function CycleDetail({ client, projectId, taskKey }: CycleDetailProps) {
+export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDetailProps) {
   const cycle = useCycle(client, projectId, taskKey);
   return (
     <Page
       title={`Ciclo de ${taskKey}`}
+      meta={`Engenharia · ${projectName}`}
       width="wide"
       description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa."
       details="O que não tem dado aparece como “sem dado”."
@@ -114,7 +116,7 @@ function TimelineStrip({ stages, currentId = null }: { stages: readonly CycleSta
     id: stage.id,
     label: stage.title,
     tone: STAGE_STATE_TONE[stage.state],
-    status: <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
+    status: <StatusChip tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusChip>
   }));
   return <StageTimeline aria-label="Etapas do ciclo" stages={items} currentId={currentId} />;
 }

@@ -41,7 +41,7 @@ const MORE_LINKS: readonly { to: string; title: string; blurb: string }[] = [
 /** O Harness aplicado e o conhecimento têm tela própria, para esta não virar um relatório sem fim. */
 export function ProjectPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Resumo do projeto">
+    <ProjectPageFrame project={project} title="Resumo do projeto" meta="Engenharia">
       {(selected) => <ProjectOverview client={client} project={selected} />}
     </ProjectPageFrame>
   );
@@ -55,6 +55,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
   return (
     <Page
       title={project.displayName}
+      meta={`Engenharia · ${project.displayName}`}
       description={<span className={styles.path}>{project.displayPath}</span>}
       details="Resumo do projeto aberto: inventário, perfil, execuções recentes e o próximo passo sugerido."
       width="wide"

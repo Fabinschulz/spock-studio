@@ -7,7 +7,7 @@ import type { DatabaseOverview, DatabaseSchemaResult } from '@/shared/schema';
 import { Button, PlusIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
-import { formatDatabasesMeta, MAX_DECLARED_DATABASES } from '../domain/connection-form';
+import { MAX_DECLARED_DATABASES } from '../domain/connection-form';
 import { previewSql } from '../domain/database-sql';
 import { useConnectionForm } from '../hooks/use-connection-form';
 import { useDatabaseActions } from '../hooks/use-database-actions';
@@ -168,7 +168,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
 
   if (!overview) {
     return (
-      <Workspace {...workspaceProps}>
+      <Workspace {...workspaceProps} meta={`Engenharia · ${project.displayName}`}>
         <div className={styles.state}>
           {overviewResource.status === 'error' ? (
             <ErrorState onRetry={reload}>
@@ -201,7 +201,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
   return (
     <Workspace
       {...workspaceProps}
-      meta={formatDatabasesMeta(databases.length)}
+      meta={`Engenharia · ${project.displayName}`}
       actions={
         databases.length > 0 ? (
           <Button

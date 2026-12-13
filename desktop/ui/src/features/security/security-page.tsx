@@ -22,7 +22,7 @@ export function SecurityPage({ client, project }: { client: EngineClient; projec
   const api = useMemo(() => createSecurityApi(client), [client]);
   if (!project) {
     return (
-      <Page title="Segurança">
+      <Page title="Segurança" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -74,6 +74,7 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
     <Page
       width="wide"
       title="Segurança"
+      meta={`Engenharia · ${project.displayName}`}
       description={`Credenciais, arquivos sem proteção e permissões arriscadas em ${project.displayName}.`}
       details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito. O valor de uma credencial nunca aparece."
       actions={actions}

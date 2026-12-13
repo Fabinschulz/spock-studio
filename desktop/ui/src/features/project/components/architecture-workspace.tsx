@@ -35,7 +35,7 @@ export function ArchitectureWorkspace({ client, project }: ArchitectureWorkspace
     <Workspace
       title="Arquitetura"
       section={labelOfItem(groups, area)}
-      meta={project.displayName}
+      meta={`Engenharia · ${project.displayName}`}
       sidebarLabel="Áreas de arquitetura"
       panelKey="architecture"
       sidebar={

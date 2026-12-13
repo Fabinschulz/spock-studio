@@ -6,7 +6,7 @@ import {
   MetricItem,
   PageSection,
   ResourceView,
-  StatusLabel,
+  StatusChip,
   StepList
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
@@ -130,15 +130,15 @@ function AssessmentView({ assessment }: { assessment: Assessment }) {
     <section aria-label="Avaliação gravada" className={styles.assessment}>
       <div className={styles.resultHead}>
         {assessment.valid ? (
-          <StatusLabel tone="success">Conferida pelo Spock</StatusLabel>
+          <StatusChip tone="success">Conferida pelo Spock</StatusChip>
         ) : (
-          <StatusLabel tone="warning">{failed.length} verificação(ões) falhando</StatusLabel>
+          <StatusChip tone="warning">{failed.length} verificação(ões) falhando</StatusChip>
         )}
         <code className={styles.resultPath}>{assessment.path}</code>
       </div>
       {assessment.summary ? <p className={styles.lead}>{assessment.summary}</p> : null}
 
-      <MetricGrid aria-label="Resumo da avaliação">
+      <MetricGrid aria-label="Resumo da avaliação" density="compact">
         {CLASSIFICATIONS.map((kind) => {
           const count = assessment.divergences.filter((divergence) => divergence.classification === kind.id).length;
           return (
@@ -217,7 +217,7 @@ function DivergenceGroup({
     <div className={styles.group}>
       <div className={styles.groupHead}>
         <h3 className={styles.groupTitle}>
-          <StatusLabel tone={tone}>{label}</StatusLabel>
+          <StatusChip tone={tone}>{label}</StatusChip>
         </h3>
         <span className={styles.groupHint}>{plural(divergences.length, 'divergência', 'divergências')}</span>
       </div>

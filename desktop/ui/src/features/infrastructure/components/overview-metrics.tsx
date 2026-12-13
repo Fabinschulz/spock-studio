@@ -27,7 +27,7 @@ export function OverviewMetrics({ runtime, connected, connectionsTotal, projectN
   const available = LIFECYCLE.filter((stage) => stage.available).length;
 
   return (
-    <MetricGrid aria-label="Resumo da infraestrutura">
+    <MetricGrid aria-label="Resumo da infraestrutura" density="compact">
       <MetricItem label="Ferramenta" value={tool} hint={engineHint} />
       <MetricItem
         label="Projeto"

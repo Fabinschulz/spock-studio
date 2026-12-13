@@ -16,7 +16,7 @@ import styles from './timeline-page.module.scss';
 export function TimelinePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   if (!project) {
     return (
-      <Page title="Linha do tempo">
+      <Page title="Linha do tempo" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -26,6 +26,7 @@ export function TimelinePage({ client, project }: { client: EngineClient; projec
     <Fragment key={project.projectId}>
       <Page
         title="Linha do tempo"
+        meta={`Engenharia · ${project.displayName}`}
         description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo.`}
         details="Só leitura: cada área continua guardando o que é dela."
       >
