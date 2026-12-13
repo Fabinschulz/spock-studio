@@ -66,7 +66,7 @@ export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspacePr
   return (
     <Workspace
       title="Avaliações do sistema"
-      meta={project.displayName}
+      meta={`Qualidade · ${project.displayName}`}
       sidebarLabel="Avaliações"
       panelKey="quality-assessments"
       sidebar={<WorkspaceList label="Avaliações" groups={groupsOf(assessments)} value={value} onChange={setChosen} />}

@@ -69,7 +69,7 @@ export function QualityPage({ client, project }: { client: EngineClient; project
   const api = useMemo(() => createQualityApi(client), [client]);
   if (!project) {
     return (
-      <Page title="Revisão de código">
+      <Page title="Revisão de código" meta="Qualidade">
         <NoProjectState />
       </Page>
     );
@@ -163,7 +163,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
     <Page
       title="Revisão de código"
       width="wide"
-      meta={historyMeta}
+      meta={historyMeta ? `Qualidade · ${historyMeta}` : 'Qualidade'}
       description={`Revise o que mudou em ${project.displayName}.`}
       details="Não altera arquivos nem roda comandos; modelo e verificações só entram se você marcar. O que não foi visto vira limitação."
       actions={
