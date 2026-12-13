@@ -141,9 +141,14 @@ public sealed class PreflightService(
             }
 
             var note = NoteFor(connection);
+            var level = provider == IntegrationProviders.Jira ? integration.Policy.Ide : (IdeLevel?)null;
             var request = new PreflightRequest(wanted.ToHashSet(StringComparer.Ordinal), taskKey, _budget.PerCall);
             await connector.ProbeCapabilitiesAsync(access, integration.Scope, request,
-                finding => found[finding.Capability] = new Found(finding.Status, finding.Reason, note is not null && IsWrite(finding.Capability) ? note : null),
+                finding =>
+                {
+                    var gated = level is { } ide ? IdeGate(finding, ide) : finding;
+                    found[gated.Capability] = new Found(gated.Status, gated.Reason, note is not null && IsWrite(gated.Capability) ? note : null);
+                },
                 totalToken);
         }
         catch (OperationCanceledException) when (!caller.IsCancellationRequested)
@@ -160,6 +165,21 @@ public sealed class PreflightService(
                     : new Found(failure.Status, failure.Reason));
             }
         }
+    }
+
+    // A leitura do provedor funcionar não basta: o agente lê o ticket pelo Spock, e o nível da IDE do vínculo decide o que sai. Item pede
+    // «Items»; comentários e anexos só saem em «Full». Falta já provada (credencial, permissão) fica como está: é a causa mais funda.
+    private static ProbeFinding IdeGate(ProbeFinding finding, IdeLevel level)
+    {
+        if (finding.Status == PreflightStatus.Missing) return finding;
+        return finding.Capability switch
+        {
+            PreflightCapabilities.JiraReadItem or PreflightCapabilities.JiraReadComments or PreflightCapabilities.JiraReadAttachments
+                when level < IdeLevel.Items => ProbeFinding.Missing(finding.Capability, PreflightReasons.IdeLevelTooLow),
+            PreflightCapabilities.JiraReadComments or PreflightCapabilities.JiraReadAttachments when level < IdeLevel.Full
+                => ProbeFinding.Missing(finding.Capability, PreflightReasons.IdeLevelNeedsFull),
+            _ => finding
+        };
     }
 
     private static bool IsWrite(string capability) => capability is PreflightCapabilities.GitPush or PreflightCapabilities.GitOpenPullRequest;

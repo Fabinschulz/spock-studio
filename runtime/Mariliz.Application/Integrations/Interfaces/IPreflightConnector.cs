@@ -39,6 +39,8 @@ public static class PreflightReasons
     public const string HookMissing = "hook_missing";
     public const string HookModified = "hook_modified";
     public const string CheckFailed = "check_failed";
+    public const string IdeLevelTooLow = "ide_level_too_low";
+    public const string IdeLevelNeedsFull = "ide_level_needs_full";
 }
 
 public static class PreflightCapabilities

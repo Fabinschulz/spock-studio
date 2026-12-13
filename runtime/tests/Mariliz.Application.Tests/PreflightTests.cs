@@ -52,6 +52,61 @@ public sealed class PreflightTests : IDisposable
         Assert.DoesNotContain("media.atlassian.com", text);
     }
 
+    // Defeito #3 da prova real: com o nível «Números e datas» (o padrão de um vínculo novo) a leitura no Jira funciona, mas o agente não
+    // recebe o item. A pré-checagem dizia «ok» e o pedido avisava que não havia item nas fontes liberadas.
+    [Theory]
+    [InlineData(IdeLevel.None)]
+    [InlineData(IdeLevel.Summary)]
+    public async Task Nivel_da_ide_abaixo_de_items_nao_entrega_o_item_nem_comentarios_nem_anexos(IdeLevel level)
+    {
+        await _f.LinkJiraAsync(level);
+
+        var report = await _f.CheckAsync(PreflightPurposes.Implement, key: "APP-1");
+
+        foreach (var id in new[] { PreflightCapabilities.JiraReadItem, PreflightCapabilities.JiraReadComments, PreflightCapabilities.JiraReadAttachments })
+        {
+            var capability = Cap(report, id);
+            Assert.Equal(PreflightStatus.Missing, capability.Status);
+            Assert.Equal(PreflightReasons.IdeLevelTooLow, capability.Reason!.Code);
+            Assert.Equal("connections", capability.Target);
+            Assert.Contains("Serviços", capability.Fix);
+        }
+        Assert.Equal(PreflightStatus.Ok, Cap(report, PreflightCapabilities.JiraConnected).Status);
+        Assert.False(report.CanProceed);
+        Assert.Contains(PreflightCapabilities.JiraReadItem, report.Blocking);
+        // O nível não é mudado pelo Spock: quem decide é a pessoa.
+        Assert.Equal(level, _f.IdeLevelOfJira());
+    }
+
+    [Fact]
+    public async Task Nivel_items_entrega_o_item_mas_comentarios_e_anexos_pedem_full()
+    {
+        await _f.LinkJiraAsync(IdeLevel.Items);
+
+        var implement = await _f.CheckAsync(PreflightPurposes.Implement, key: "APP-1");
+        Assert.Equal(PreflightStatus.Ok, Cap(implement, PreflightCapabilities.JiraReadItem).Status);
+        Assert.Equal(PreflightReasons.IdeLevelNeedsFull, Cap(implement, PreflightCapabilities.JiraReadComments).Reason!.Code);
+        Assert.Equal(PreflightReasons.IdeLevelNeedsFull, Cap(implement, PreflightCapabilities.JiraReadAttachments).Reason!.Code);
+        Assert.False(implement.CanProceed);
+
+        // Para só ler tarefas, comentários e anexos apenas avisam.
+        var read = await _f.CheckAsync(PreflightPurposes.ReadTasks, key: "APP-1");
+        Assert.Equal(PreflightStatus.Missing, Cap(read, PreflightCapabilities.JiraReadComments).Status);
+        Assert.False(Cap(read, PreflightCapabilities.JiraReadComments).Required);
+        Assert.True(read.CanProceed);
+    }
+
+    [Fact]
+    public async Task Nivel_baixo_nao_esconde_uma_falta_mais_funda_como_a_credencial_recusada()
+    {
+        await _f.LinkJiraAsync(IdeLevel.Summary);
+        _f.JiraOverride = _ => new ConnectorResponse(401, FakeConnectorTransport.Headers(), "{}");
+
+        var report = await _f.CheckAsync(PreflightPurposes.ReadTasks, key: null);
+
+        Assert.All(report.Capabilities, item => Assert.Equal(PreflightReasons.CredentialRejected, item.Reason!.Code));
+    }
+
     [Fact]
     public async Task Anexo_proibido_vira_falta_obrigatoria_no_implement_e_so_aviso_no_read_tasks()
     {
@@ -508,12 +563,17 @@ public sealed class PreflightTests : IDisposable
             return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{}");
         }
 
-        public async Task LinkJiraAsync()
+        // O vínculo nasce no nível Summary; os testes da leitura em si precisam da IDE vendo o ticket inteiro (Full), que é o que o
+        // agente exige. Os testes do corte por nível passam o nível que querem.
+        public async Task LinkJiraAsync(IdeLevel ide = IdeLevel.Full)
         {
             var connection = await _hub.Connections.CreateAsync(IntegrationProviders.Jira, "Jira",
                 new Dictionary<string, string> { ["site"] = FakeJira.Site, ["email"] = FakeJira.Email }, FakeJira.Token, CancellationToken.None);
-            await _hub.Projects.LinkAsync(_h.ProjectId, connection.Id, "app", [DataKinds.Issues], CancellationToken.None);
+            var link = await _hub.Projects.LinkAsync(_h.ProjectId, connection.Id, "app", [DataKinds.Issues], CancellationToken.None);
+            _hub.Projects.Configure(_h.ProjectId, link.Id, null, null, ide);
         }
+
+        public IdeLevel IdeLevelOfJira() => _hub.Projects.List(_h.ProjectId).Single(item => item.Provider == IntegrationProviders.Jira).Policy.Ide;
 
         public async Task LinkGitHubAsync()
         {
