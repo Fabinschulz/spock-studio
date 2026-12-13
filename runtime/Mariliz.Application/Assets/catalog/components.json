@@ -294,6 +294,14 @@
       "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH."
     },
     {
+      "id": "mariliz.hook.cursor-stop",
+      "whatItDoes": "Quando o Cursor termina de responder na janela, confere se a pasta de trabalho tem alteração que a revisão do Spock ainda não viu e, se tiver, devolve followup_message com o lembrete de chamar spock_review_changes. Só age com status=completed e loop_count=0; aborted, error ou loop já continuado ficam quietos.",
+      "whenItActs": "No fim de cada turno na janela do Cursor, com status completed. No máximo uma reabertura por pendência, sem modelo e sem rede. Sem prova RealSession ainda.",
+      "reads": ["A lista de arquivos alterados e o diff do git, só em modo leitura, e as revisões que o Spock já gravou. Nada disso sai do computador"],
+      "canChange": ["Nada no projeto. Guarda, fora do repositório, só a identidade (hash) das alterações já lembradas; é registrado em .cursor/hooks.json e chama o comando spock context stop --ide cursor."],
+      "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH."
+    },
+    {
       "id": "mariliz.skill.agents-harness-contract",
       "whatItDoes": "A mesma skill do contrato de evidência em .agents/skills, a pasta de skills que o Codex e o Cursor leem: o que vale como prova, como classificar cada afirmação e a escala de confiança.",
       "whenItActs": "Quando o agente do Codex ou do Cursor precisa declarar confiança, citar evidência ou resolver um conflito entre fontes.",
