@@ -12,7 +12,7 @@ import {
   PathList,
   ResourceView,
   SearchField,
-  StatusLabel
+  StatusChip
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
@@ -122,6 +122,7 @@ function CatalogBody({
   projectOpen: boolean;
   detected: readonly string[];
 }) {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<string | 'all'>('all');
   const [stack, setStack] = useState<StackChoice>('all');
@@ -179,9 +180,15 @@ function CatalogBody({
           nele.
         </EmptyState>
       ) : catalog.applied === false ? (
-        <EmptyState title="Harness ainda não aplicado">
-          Este projeto ainda não tem o Harness aplicado. Use <Link to={pathTo('configure')}>Configurar</Link> para
-          escolher e aprovar o que aplicar.
+        <EmptyState
+          title="Harness ainda não aplicado"
+          action={
+            <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
+              Abrir Configurar
+            </Button>
+          }
+        >
+          Este projeto ainda não tem o Harness aplicado. Use Configurar para escolher e aprovar o que aplicar.
         </EmptyState>
       ) : null}
 
@@ -319,7 +326,7 @@ function GroupList({ groups, onOpen }: { groups: readonly KindGroup[]; onOpen: (
 function CatalogSummary({ entries }: { entries: readonly CatalogEntry[] }) {
   const summary = summarizeCatalog(entries);
   return (
-    <MetricGrid aria-label="Resumo da biblioteca">
+    <MetricGrid aria-label="Resumo da biblioteca" density="compact">
       <MetricItem
         label="No catálogo"
         icon={<LayersIcon fontSize="inherit" />}
@@ -361,18 +368,18 @@ function Presence({ entry }: { entry: CatalogEntry }) {
   if (entry.presence === 'applied')
     return (
       <>
-        <StatusLabel tone="success">Aplicado</StatusLabel>
-        {state && entry.state !== 'intact' ? <StatusLabel tone={state.tone}>{state.label}</StatusLabel> : null}
+        <StatusChip tone="success">Aplicado</StatusChip>
+        {state && entry.state !== 'intact' ? <StatusChip tone={state.tone}>{state.label}</StatusChip> : null}
       </>
     );
   if (entry.presence === 'excluded')
     return (
       <>
-        <StatusLabel tone="neutral">Dispensado na declaração</StatusLabel>
-        {entry.state !== null ? <StatusLabel tone="warning">Os arquivos saem na próxima aplicação</StatusLabel> : null}
+        <StatusChip tone="neutral">Dispensado na declaração</StatusChip>
+        {entry.state !== null ? <StatusChip tone="warning">Os arquivos saem na próxima aplicação</StatusChip> : null}
       </>
     );
-  if (entry.presence === 'not_applied') return <StatusLabel tone="neutral">Não aplicado neste projeto</StatusLabel>;
+  if (entry.presence === 'not_applied') return <StatusChip tone="neutral">Não aplicado neste projeto</StatusChip>;
   return null;
 }
 

@@ -56,7 +56,7 @@ function ProjectHarness({
     <Workspace
       title="Regras e assistentes"
       section={labelOfItem(groups, area)}
-      meta={project.displayName}
+      meta={`Inteligência · ${project.displayName}`}
       actions={<ConfigureButton />}
       sidebarLabel="Áreas de regras e assistentes"
       panelKey="harness"
@@ -82,7 +82,7 @@ function GeneralCatalog({ client }: { client: EngineClient }) {
   return (
     <Workspace
       title="Regras e assistentes"
-      meta="Catálogo geral"
+      meta="Inteligência"
       sidebarLabel="Áreas de regras e assistentes"
       panelKey="harness"
       sidebar={
