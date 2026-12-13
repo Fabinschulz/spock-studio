@@ -1,12 +1,15 @@
-import { lighten, type ThemeOptions } from '@mui/material/styles';
+import type { ThemeOptions } from '@mui/material/styles';
 
-import { brandPalette as c, overlay, veil } from './brand-palette';
+import { overlay } from './brand-palette';
 import { RouterLinkBehavior } from './router-link';
 
 const overlaySurface = {
-  backgroundColor: overlay.background,
+  backgroundColor: 'var(--color-overlay)',
   backdropFilter: overlay.backdrop,
-  '@media (prefers-reduced-transparency: reduce)': { backgroundColor: c.raised, backdropFilter: 'none' }
+  '@media (prefers-reduced-transparency: reduce)': {
+    backgroundColor: 'var(--color-surface-raised)',
+    backdropFilter: 'none'
+  }
 };
 
 // Fonte de verdade: --control-height e --control-height-sm em _tokens.scss.
@@ -65,32 +68,32 @@ export const components: ThemeOptions['components'] = {
             '&:active': { backgroundColor: 'var(--color-primary-active)' }
           }),
         ...(isNeutralOutlined(ownerState) && {
-          borderColor: c.borderStrong,
-          color: c.text,
-          '&:hover': { borderColor: c.textMuted, backgroundColor: veil.hover },
-          '&:active': { backgroundColor: veil.selected }
+          borderColor: 'var(--color-border-strong)',
+          color: 'var(--color-text)',
+          '&:hover': { borderColor: 'var(--color-text-muted)', backgroundColor: 'var(--veil-hover)' },
+          '&:active': { backgroundColor: 'var(--veil-selected)' }
         }),
         ...(ownerState.color === 'inherit' &&
           ownerState.variant === 'text' && {
-            color: c.textMuted,
-            '&:hover': { backgroundColor: veil.hover, color: c.text },
-            '&:active': { backgroundColor: veil.selected }
+            color: 'var(--color-text-muted)',
+            '&:hover': { backgroundColor: 'var(--veil-hover)', color: 'var(--color-text)' },
+            '&:active': { backgroundColor: 'var(--veil-selected)' }
           }),
         ...(ownerState.variant === 'outlined' &&
           ownerState.color === 'error' && {
-            borderColor: c.error,
-            color: c.error,
-            '&:hover': { borderColor: lighten(c.error, 0.15), backgroundColor: 'var(--tone-danger-bg)' }
+            borderColor: 'var(--color-error)',
+            color: 'var(--color-error)',
+            '&:hover': { borderColor: 'var(--color-error-hover)', backgroundColor: 'var(--tone-danger-bg)' }
           }),
-        // O vermelho do tema escuro é claro: o texto branco do MUI fica em 2,8:1. Texto escuro passa de 6:1, e o hover
-        // clareia em vez de escurecer para não perder esse contraste.
+        // O vermelho do tema escuro é claro: o texto branco do MUI fica em 2,8:1. O texto sobre o perigo segue o token
+        // do tema (escuro no carvão, claro no tema claro) para passar de 4,5:1.
         ...(ownerState.color === 'error' &&
           ownerState.variant === 'contained' && {
-            color: c.background,
-            '&:hover': { backgroundColor: lighten(c.error, 0.15) }
+            color: 'var(--color-on-danger)',
+            '&:hover': { backgroundColor: 'var(--color-error-hover)' }
           }),
         '&.Mui-disabled': {
-          ...(ownerState.variant === 'outlined' && { borderColor: veil.disabledFill })
+          ...(ownerState.variant === 'outlined' && { borderColor: 'var(--veil-disabled-fill)' })
         }
       }),
       sizeSmall: ({ ownerState }) => ({
@@ -130,8 +133,8 @@ export const components: ThemeOptions['components'] = {
       tooltip: {
         ...overlaySurface,
         padding: '4px 8px',
-        border: `1px solid ${c.line}`,
-        color: c.text,
+        border: '1px solid var(--color-border)',
+        color: 'var(--color-text)',
         fontSize: '0.75rem',
         fontWeight: 500
       }

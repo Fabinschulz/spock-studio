@@ -1,6 +1,6 @@
 import { EnvironmentCleanupCard } from '@/features/task-environments';
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, Page, PageSection } from '@/shared/components';
+import { InlineNotice, Page, PageSection, useAppearance } from '@/shared/components';
 import { readRestoreLastProject, writeRestoreLastProject } from '@/shared/utils';
 import { useState } from 'react';
 
@@ -9,6 +9,8 @@ import { PreferenceList, PreferenceRow } from './components/preference-row';
 /** O comportamento do aplicativo neste computador. O que mexe no sistema (segundo plano, iniciar com o Windows) fica para o host. */
 export function GeneralPage({ client }: { client: EngineClient }) {
   const [restoreLast, setRestoreLast] = useState(readRestoreLastProject);
+  const { appearance, setAppearance } = useAppearance();
+  const light = appearance === 'light';
 
   const change = (on: boolean) => {
     writeRestoreLastProject(on);
@@ -26,9 +28,16 @@ export function GeneralPage({ client }: { client: EngineClient }) {
             stateLabel={restoreLast ? 'Ativado' : 'Desativado'}
             onChange={change}
           />
+          <PreferenceRow
+            label="Tema claro"
+            description="O padrão é o tema escuro. A escolha fica neste computador."
+            checked={light}
+            stateLabel={light ? 'Claro' : 'Escuro'}
+            onChange={(on) => setAppearance(on ? 'light' : 'dark')}
+          />
         </PreferenceList>
         <InlineNotice tone="info">
-          Desativado, o Spock abre no Início e você escolhe o projeto na lista de recentes.
+          Desativado, o Spock abre no Centro e você escolhe o projeto na lista de recentes.
         </InlineNotice>
       </PageSection>
       <EnvironmentCleanupCard client={client} />

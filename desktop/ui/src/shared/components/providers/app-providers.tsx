@@ -1,13 +1,12 @@
 import { LocaleProvider } from '@/shared/i18n';
-import { Provider } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
-import { theme } from './theme';
+import { AppearanceProvider } from './theme/appearance';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <Provider theme={theme} cssBaseline={false}>
+    <AppearanceProvider>
       <LocaleProvider>{children}</LocaleProvider>
-    </Provider>
+    </AppearanceProvider>
   );
 }
