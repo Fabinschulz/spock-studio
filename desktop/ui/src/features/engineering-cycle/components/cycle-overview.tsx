@@ -100,7 +100,7 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
   );
 }
 
-/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado — sem métricas inventadas. */
+/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado, sem métricas inventadas. */
 function OverviewMetrics({
   rows,
   total,

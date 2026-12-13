@@ -1,4 +1,4 @@
-import { attentionLabel } from '@/features/connections-hub/domain/attention';
+import { attentionLabel } from '@/features/connections-hub';
 import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
 import {
