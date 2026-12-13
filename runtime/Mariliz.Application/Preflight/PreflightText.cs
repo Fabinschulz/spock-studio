@@ -92,6 +92,12 @@ internal static class PreflightText
                 "Vincule o projeto do Jira em Serviços.", Connections),
             PreflightReasons.TasksFromGitHub => new(
                 "As tarefas deste projeto vêm do GitHub, não do Jira.", null, null),
+            PreflightReasons.IdeLevelTooLow => new(
+                "O vínculo com o Jira está no nível «Nada» ou «Números e datas» para as IDEs: o agente recebe contagens, não o item da tarefa.",
+                "Em Serviços, suba o nível das IDEs deste vínculo para «Números, dados e descrição de cada item» (o Spock não muda isso sozinho).", Connections),
+            PreflightReasons.IdeLevelNeedsFull => new(
+                "O vínculo com o Jira entrega à IDE só os dados do item, sem descrição, comentários nem anexos.",
+                "Em Serviços, suba o nível das IDEs deste vínculo para «Números, dados e descrição de cada item» (o Spock não muda isso sozinho).", Connections),
             PreflightReasons.CannotVerifyWithoutWriting => new(
                 "Aprovar um PR só se prova aprovando de verdade, e o Spock não escreve no GitHub para testar. Quem aprova é sempre uma pessoa, na conta dela.",
                 "Se o agente precisar aprovar, confira nas regras da branch quem pode.", null),

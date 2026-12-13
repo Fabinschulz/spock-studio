@@ -71,6 +71,32 @@ Dizemos isso na tela e no resultado, em vez de fingir:
   `not_verified` (`no_sample`). No modo "entrar com a conta" (OAuth) o download não é suportado e aparece como `missing`.
 - Só a primeira integração Jira e a primeira GitHub do projeto são sondadas.
 
+## 3b. O nível da IDE do vínculo (defeito #3 da prova real)
+
+Ler o Jira com a credencial da conexão não basta: o agente lê a tarefa **pelo Spock** (`spock_work_item_context`), e o que sai é
+decidido pelo nível «IDE» do vínculo, em Serviços. Um vínculo novo nasce em «Números e datas» (`summary`), que não entrega item
+nenhum. Antes, a pré-checagem dava `ok` para `jira.read_item` nesse caso e o pedido ao agente avisava que não havia item nas fontes
+liberadas. Agora o nível entra na conclusão (`PreflightService.IdeGate`), depois da leitura:
+
+| Nível do vínculo | O que a IDE recebe | `jira.read_item` | `jira.read_comments` e `jira.read_attachments` |
+| --- | --- | --- | --- |
+| `none` («Nada») | nada da fonte | `missing`, `ide_level_too_low` | `missing`, `ide_level_too_low` |
+| `summary` («Números e datas») | contagens e datas, nenhum item | `missing`, `ide_level_too_low` | `missing`, `ide_level_too_low` |
+| `items` («Números e dados de cada item») | título, situação, prioridade etc. do item pedido pelo id; sem descrição, comentários, anexos | segue o que a leitura concluiu (`ok`) | `missing`, `ide_level_needs_full` |
+| `full` («… e descrição de cada item») | tudo o que o ticket tem | segue a leitura | segue a leitura |
+
+Os cortes vêm do código que entrega o ticket: `WorkItemLookup.Find` exige `Items`; comentários, links externos, anexos e o campo de
+critérios só saem em `Full` (`WorkItemTicketJson.Build`). Daí `implement`, que exige comentários e anexos, só passa em `Full`, e
+`read_tasks`, que os trata como aviso, passa em `Items` com o aviso.
+
+- A ação sugerida é subir o nível em Serviços (`target: connections`). **O Spock nunca muda o nível sozinho**: ele decide o que sai
+  da máquina para a IDE.
+- Falta já provada pela leitura (credencial recusada, sem permissão, redirecionamento recusado) continua com o seu motivo; o nível
+  só entra quando a leitura funcionou ou não deu para provar (`not_verified`), porque o nível é fato de configuração, não de rede.
+- Não se aplica ao GitHub: criar branch, abrir PR e ler o repositório são feitos pelo agente com o login dele (`gh`/`git`), sem
+  passar pelo nível da IDE. O nível também vale para as issues do GitHub e para o PR lido por `spock_pull_request_status`
+  (`Items`/`Full`), mas a pré-checagem não tem capacidade para elas hoje; ver §7.
+
 ## 4. Segurança
 
 - **Só leitura.** As sondas usam GET (o mesmo `ConnectorClient`, com os mesmos limites); nada é escrito no Jira nem no GitHub.
@@ -106,5 +132,6 @@ versus Cloud); `gh` e login real do agente; o cartão visto no app real.
 ## 7. Limites e próximos passos
 
 - Não lê o login do agente nem a proteção de branch.
+- Não há capacidade de pré-checagem para as issues do GitHub nem para o PR lido pela IDE, que também dependem do nível da IDE do vínculo (§3b).
 - O cartão só está na página de Execução; a fila de N tarefas (EP-2/EP-7) pode chamar o mesmo método por tarefa.
 - Não há cache: cada abertura confere de novo (o botão "Conferir de novo" refaz).
