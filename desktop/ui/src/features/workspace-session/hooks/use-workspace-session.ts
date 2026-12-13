@@ -2,7 +2,11 @@ import { errorMessage } from '@/shared/api';
 import type { WorkspaceSession } from '@/shared/schema';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { WorkspaceSessionApi, WorkspaceSessionAppendInput } from '../service/workspace-session-api';
+import type {
+  WorkspaceSessionApi,
+  WorkspaceSessionAppendInput,
+  WorkspaceSessionCrumbInput
+} from '../service/workspace-session-api';
 
 type SessionState =
   | { status: 'idle' }
@@ -11,7 +15,8 @@ type SessionState =
   | { status: 'failed'; message: string };
 
 /**
- * Carrega a sessão do projeto e aceita turnos depois do Boot. Falha de gravação não apaga o que já está na tela.
+ * Carrega a sessão do projeto e aceita turnos / crumbs depois do Boot.
+ * Falha de gravação não apaga o que já está na tela.
  */
 export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: string | null) {
   const [state, setState] = useState<SessionState>({ status: 'idle' });
@@ -50,11 +55,28 @@ export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: 
     [api, projectId]
   );
 
+  const appendCrumbs = useCallback(
+    async (crumbs: readonly WorkspaceSessionCrumbInput[]) => {
+      if (!api || !projectId || crumbs.length === 0) return null;
+      try {
+        const session = await api.append(projectId, [], crumbs);
+        setState({ status: 'ready', session });
+        return session;
+      } catch {
+        // A navegação já aconteceu (ou vai acontecer); a trilha em memória fica até a próxima leitura.
+        return null;
+      }
+    },
+    [api, projectId]
+  );
+
   return {
     state,
     append,
+    appendCrumbs,
     reload: load,
     messages: state.status === 'ready' ? state.session.messages : [],
+    crumbs: state.status === 'ready' ? (state.session.crumbs ?? []) : [],
     available: api !== null && projectId !== null
   };
 }

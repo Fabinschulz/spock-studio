@@ -3,5 +3,6 @@ export { useWorkspaceSession } from './hooks/use-workspace-session';
 export {
   createWorkspaceSessionApi,
   type WorkspaceSessionApi,
-  type WorkspaceSessionAppendInput
+  type WorkspaceSessionAppendInput,
+  type WorkspaceSessionCrumbInput
 } from './service/workspace-session-api';

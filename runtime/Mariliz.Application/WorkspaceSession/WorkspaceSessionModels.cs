@@ -25,6 +25,8 @@ public sealed class WorkspaceSessionDocument
     public int Version { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public List<WorkspaceSessionMessage> Messages { get; set; } = [];
+    /// <summary>Telas abertas a partir do Boot nesta conversa; ausente em sessões antigas.</summary>
+    public List<WorkspaceSessionCrumb> Crumbs { get; set; } = [];
 }
 
 public sealed class WorkspaceSessionMessage
@@ -36,8 +38,20 @@ public sealed class WorkspaceSessionMessage
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>Trilha de navegação correlacionada a um Boot (rota + rótulo).</summary>
+public sealed class WorkspaceSessionCrumb
+{
+    public string Route { get; set; } = "";
+    public string Label { get; set; } = "";
+    public DateTimeOffset At { get; set; }
+    public string? BootId { get; set; }
+}
+
 /// <summary>Rascunho de mensagem a acrescentar; o serviço gera id e carimbo.</summary>
 public sealed record WorkspaceSessionAppendDraft(string Role, string? Text, string? BootId);
+
+/// <summary>Rascunho de crumb; o serviço gera o carimbo.</summary>
+public sealed record WorkspaceSessionCrumbDraft(string Route, string Label, string? BootId);
 
 public interface IWorkspaceSessionStore
 {
