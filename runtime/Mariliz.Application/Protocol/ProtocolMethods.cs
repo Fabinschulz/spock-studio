@@ -354,6 +354,8 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
         // Roda o git (diff) no projeto.
         QualityAssessmentRegression,
+        // Lê o histórico de commits do projeto para o sinal de mudanças da cobertura (o resultado de um commit fica em memória).
+        QualityAssessmentHistory,
         // Leem o git da worktree e o mapa de rotas (texto ao runtime de IA), ou a rede do ambiente remoto.
         QualityHandoffPrepare, QualityHandoffEnvironment,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.

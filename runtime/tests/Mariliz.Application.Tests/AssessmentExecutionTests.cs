@@ -1504,12 +1504,14 @@ public sealed class AssessmentExecutionTests : IDisposable
     }
 
     [Fact]
-    public void Os_metodos_novos_so_a_interface_chama_e_nenhum_e_lento()
+    public void Os_metodos_novos_so_a_interface_chama_e_so_o_historico_e_lento()
     {
         string[] added = [ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentRun, ProtocolMethods.QualityAssessmentExecution,
-            ProtocolMethods.QualityAssessmentReport, ProtocolMethods.QualityAssessmentHistory];
+            ProtocolMethods.QualityAssessmentReport];
 
         Assert.All(added, method => Assert.Contains(method, ProtocolMethods.QualityAssessment));
         Assert.All(added, method => Assert.DoesNotContain(method, ProtocolMethods.Slow));
+        // O histórico lê o git para o sinal de mudanças da cobertura: roda fora do laço, como a regressão pelo diff.
+        Assert.Contains(ProtocolMethods.QualityAssessmentHistory, ProtocolMethods.Slow);
     }
 }

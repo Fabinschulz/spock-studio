@@ -1,4 +1,5 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
+import coverageFixture from '@contracts/fixtures/golden/quality-assessment-history-coverage.json';
 import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import reportFixture from '@contracts/fixtures/golden/quality-assessment-report.json';
@@ -126,6 +127,106 @@ describe('Qualidade · Painel e histórico', () => {
     expect(within(row).getByText('Terminou')).toBeVisible();
     expect(within(row).getByText('1 de 1 passaram')).toBeVisible();
     expect(calls.map((call) => call.method)).toContain('quality.assessment.history');
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('mostra o veredito e a taxa da última execução com a fórmula escrita', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ history: coverageFixture.history });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    const row = await screen.findByRole('row', { name: /localhost:3000/ });
+    expect(within(row).getByText('Reprovado')).toBeVisible();
+    expect(within(row).getByText('67%')).toBeVisible();
+    expect(screen.getByText(/taxa de aprovação = passaram ÷ \(passaram \+ falharam \+ sem conclusão\)/)).toBeVisible();
+  });
+
+  it('mostra a cobertura do mapa com a data dele e os três sinais de risco lado a lado, sem nota', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ history: coverageFixture.history });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    const group = await screen.findByRole('group', { name: 'Cobertura do mapa' });
+    expect(within(group).getByText('Cobertura: 40% (2 de 5)')).toBeVisible();
+    expect(within(group).getByText('Telas: 2 de 4')).toBeVisible();
+    expect(within(group).getByText('Endpoints: 0 de 1')).toBeVisible();
+    expect(screen.getByText(/Calculado sobre o mapa lido em/)).toBeVisible();
+    expect(screen.getByRole('list', { name: 'Limites desta cobertura' })).toBeVisible();
+
+    const table = screen.getByRole('table', { name: 'Telas e endpoints do mapa com os três sinais de risco.' });
+    for (const header of ['Mudanças no git', 'Cenário', 'Último resultado']) {
+      expect(within(table).getByRole('columnheader', { name: header })).toBeVisible();
+    }
+    const failed = within(table).getByRole('row', { name: /^Tela\s*\/pedidos/ });
+    expect(within(failed).getByText('Falhou')).toBeVisible();
+    expect(within(failed).getByText('Tem')).toBeVisible();
+    const uncovered = within(table).getByRole('row', { name: /\/relatorios/ });
+    expect(within(uncovered).getByText('Nenhum cenário')).toBeVisible();
+    expect(within(uncovered).getByText('Não tem')).toBeVisible();
+    expect(screen.queryByText(/pontuação|score|nota de risco/i)).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('diz que o git não foi lido em vez de mostrar zero mudanças', async () => {
+    const user = userEvent.setup();
+    const history = {
+      ...coverageFixture.history,
+      coverage: {
+        ...coverageFixture.history.coverage,
+        items: coverageFixture.history.coverage.items.map((entry) => ({ ...entry, changes: null }))
+      }
+    };
+    const { client } = clientFor({ history });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    const table = await screen.findByRole('table', { name: /sinais de risco/ });
+    expect(within(table).getAllByText('não lido')).toHaveLength(5);
+  });
+
+  it('sem o mapa lido, não inventa cobertura e diz onde ele é lido', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor();
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    expect(await screen.findByText(/Nenhuma avaliação deste projeto tem o mapa de rotas lido ainda/)).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'Cobertura do mapa' })).not.toBeInTheDocument();
+  });
+
+  it('com menos de 10 execuções não desenha o gráfico, só a tabela, e diz por quê', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ history: coverageFixture.history });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    expect(await screen.findByText(/O gráfico aparece a partir de 10 execuções terminadas; há 1\./)).toBeVisible();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
+  it('com 10 execuções ou mais, desenha o gráfico com resumo em texto e a mesma série em tabela', async () => {
+    const user = userEvent.setup();
+    const base = coverageFixture.history.trend[0]!;
+    const trend = Array.from({ length: 10 }, (_, index) => ({
+      ...base,
+      assessmentId: `asm-${index}`,
+      finishedAt: `2026-11-${String(index + 10).padStart(2, '0')}T12:00:00+00:00`
+    }));
+    const { client } = clientFor({ history: { ...coverageFixture.history, trend } });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
+
+    const figure = await screen.findByRole('figure');
+    expect(figure).toHaveAccessibleName(/Taxa de aprovação em 10 execuções terminadas.*de 67% para 67%/);
+    expect(screen.queryByText(/O gráfico aparece a partir de/)).not.toBeInTheDocument();
     await expectNoA11yViolations(document.body);
   });
 

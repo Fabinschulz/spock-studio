@@ -6,7 +6,7 @@ using Mariliz.Application.Quality.Assessment;
 namespace Mariliz.Application.Protocol;
 
 internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null,
-    AssessmentPlanProposalService? proposals = null, AssessmentRegressionService? regression = null) : IRequestHandler
+    AssessmentPlanProposalService? proposals = null, AssessmentRegressionService? regression = null, AssessmentPanelService? panel = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -50,7 +50,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
             ["paused"] = execution.IsPaused(p.Str("projectId"), p.Str("assessmentId"))
         },
         ProtocolMethods.QualityAssessmentReport => new JsonObject { ["report"] = IntegrationJson.Node(execution.GetReport(p.Str("projectId"), p.Str("assessmentId"))) },
-        ProtocolMethods.QualityAssessmentHistory => new JsonObject { ["history"] = IntegrationJson.Node(execution.History(p.Str("projectId"))) },
+        // A cobertura do mapa e o risco entram na mesma resposta; sem o serviço do painel (sessão sem git), o histórico segue inteiro e sem eles.
+        ProtocolMethods.QualityAssessmentHistory => new JsonObject
+        {
+            ["history"] = IntegrationJson.Node(panel is null ? execution.History(p.Str("projectId")) : await panel.WithCoverageAsync(p.Str("projectId"), execution.History(p.Str("projectId")), ct))
+        },
         ProtocolMethods.QualityAssessmentMapScan => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ScanAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapObserve => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ObserveAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapGet => new JsonObject { ["map"] = IntegrationJson.Node(Surface().Get(p.Str("projectId"), p.Str("assessmentId"))) },
