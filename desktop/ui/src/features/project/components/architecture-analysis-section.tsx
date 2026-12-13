@@ -13,7 +13,7 @@ import {
   PathList,
   ResourceView,
   SearchField,
-  StatusLabel
+  StatusChip
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
@@ -172,7 +172,7 @@ function AnalysisSummary({ report }: { report: Report }) {
   return (
     <div className={styles.summary}>
       <p className={styles.stamp}>Última análise: {formatEngineDate(report.analyzedAt)}</p>
-      <MetricGrid aria-label="Resumo da análise">
+      <MetricGrid aria-label="Resumo da análise" density="compact">
         <MetricItem
           label="Projetos analisados"
           value={analysedProjects(report)}
@@ -323,9 +323,9 @@ function AnalysedProjects({ report }: { report: Report }) {
               <div className={styles.projectHead}>
                 <span className={styles.projectName}>{project.name}</span>
                 <span className={styles.layer}>{layerLabel(project.layer)}</span>
-                <StatusLabel tone={project.tested ? 'success' : 'neutral'}>
+                <StatusChip tone={project.tested ? 'success' : 'neutral'}>
                   {project.tested ? 'Com projeto de teste' : 'Sem projeto de teste'}
-                </StatusLabel>
+                </StatusChip>
               </div>
               <code className={styles.projectPath}>{project.path}</code>
               {project.references.length > 0 ? (
@@ -342,9 +342,9 @@ function AnalysedProjects({ report }: { report: Report }) {
               <div className={styles.projectHead}>
                 <span className={styles.projectName}>{frontend.root === '.' ? 'Frontend na raiz' : frontend.root}</span>
                 <span className={styles.layer}>frontend</span>
-                <StatusLabel tone={frontend.layerLint ? 'success' : 'neutral'}>
+                <StatusChip tone={frontend.layerLint ? 'success' : 'neutral'}>
                   {frontend.layerLint ? 'Com lint de camadas' : 'Sem lint de camadas'}
-                </StatusLabel>
+                </StatusChip>
               </div>
               <code className={styles.projectPath}>{frontend.source}</code>
               <p className={styles.projectMeta}>

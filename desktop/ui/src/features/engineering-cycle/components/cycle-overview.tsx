@@ -6,7 +6,7 @@ import {
   Page,
   ResourceView,
   ScrollRegion,
-  StatusLabel
+  StatusChip
 } from '@/shared/components/ui';
 import { cyclePath, pathTo } from '@/shared/routing';
 import { CLASSIFICATION_LABEL } from '@/features/task-planning';
@@ -24,12 +24,21 @@ import styles from './engineering-cycle.module.scss';
  * Uma linha por tarefa do projeto, com o estado resumido de cada etapa, o que bloqueia e o que o plano aprovado diz. Só lê: não
  * executa nada, nem em paralelo, e cada linha leva ao detalhe da tarefa.
  */
-export function CycleOverview({ client, projectId }: { client: EngineClient; projectId: string }) {
+export function CycleOverview({
+  client,
+  projectId,
+  projectName
+}: {
+  client: EngineClient;
+  projectId: string;
+  projectName: string;
+}) {
   const overview = useCycleOverview(client, projectId);
   const navigate = useNavigate();
   return (
     <Page
       title="Ciclo de engenharia"
+      meta={`Engenharia · ${projectName}`}
       width="wide"
       description="As tarefas do ciclo, da demanda à entrega."
       details="Aqui só se lê: nada roda em paralelo."
@@ -143,7 +152,7 @@ function Row({ row }: { row: OverviewRow }) {
             const stage = row.stages!.find((candidate) => candidate.id === id) as CycleStage;
             return (
               <td key={id} className={styles.cellState}>
-                <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
+                <StatusChip tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusChip>
               </td>
             );
           })}

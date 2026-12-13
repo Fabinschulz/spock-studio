@@ -1,5 +1,5 @@
 import type { McpStatus } from '@/features/agents';
-import { StatusLabel, SurfaceCard } from '@/shared/components';
+import { StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo, returnState } from '@/shared/routing';
 import { formatEngineDate } from '@/shared/utils';
 import { Button, PlugIcon, SettingIcon, SparkIcon, useFormContext, type Tone } from '@mariliz/ui-kit';
@@ -93,7 +93,7 @@ function Connection({
         </div>
         <p className={styles.what}>{what}</p>
         <div className={styles.state}>
-          <StatusLabel tone={status.tone}>{status.label}</StatusLabel>
+          <StatusChip tone={status.tone}>{status.label}</StatusChip>
           {status.detail ? <p className={styles.detail}>{status.detail}</p> : null}
         </div>
         <div className={styles.foot}>

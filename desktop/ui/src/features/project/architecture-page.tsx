@@ -5,7 +5,7 @@ import { ArchitectureWorkspace } from './components/architecture-workspace';
 
 export function ArchitecturePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Arquitetura">
+    <ProjectPageFrame project={project} title="Arquitetura" meta="Engenharia">
       {(selected) => <ArchitectureWorkspace key={selected.projectId} client={client} project={selected} />}
     </ProjectPageFrame>
   );

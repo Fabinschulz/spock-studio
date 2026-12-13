@@ -184,6 +184,7 @@ describe('Projeto · visão geral', () => {
   it('o resumo rápido lê o git e a stack em palavras, não só em contagem', async () => {
     renderPage(clientWith([]));
 
+    expect(screen.getByText('Engenharia · Loja')).toBeVisible();
     const summary = await screen.findByRole('list', { name: 'Resumo rápido' });
     expect(summary).toHaveTextContent('Limpo');
     expect(summary).toHaveTextContent('Stack');
@@ -259,6 +260,7 @@ describe('Projeto · visão geral', () => {
 
   it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null);
+    expect(screen.getByText('Engenharia')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });

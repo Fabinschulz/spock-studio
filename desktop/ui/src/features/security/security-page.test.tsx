@@ -201,6 +201,7 @@ describe('Segurança', () => {
     renderPage(engine.client, null);
 
     expect(await screen.findByRole('heading', { name: 'Segurança' })).toBeInTheDocument();
+    expect(screen.getByText('Engenharia')).toBeVisible();
     expect(engine.calls).toHaveLength(0);
   });
 });

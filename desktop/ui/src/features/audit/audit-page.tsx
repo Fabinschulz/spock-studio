@@ -17,7 +17,7 @@ import { useAudit } from './hooks/use-audit';
 export function AuditPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   if (!project) {
     return (
-      <Page title="Auditoria">
+      <Page title="Auditoria" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -27,6 +27,7 @@ export function AuditPage({ client, project }: { client: EngineClient; project: 
     <Fragment key={project.projectId}>
       <Page
         title="Auditoria"
+        meta={`Engenharia · ${project.displayName}`}
         description={`${project.displayName} · o que mudou o acesso e as permissões neste projeto.`}
         details="Só leitura: a trilha só acrescenta. Nunca traz credencial nem texto de pedido ou de decisão."
       >

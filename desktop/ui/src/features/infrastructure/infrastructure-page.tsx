@@ -79,9 +79,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   return (
     <Page
       title="Infraestrutura"
-      meta={
-        hub.value ? `${connected} ${connected === 1 ? 'conexão cloud ligada' : 'conexões cloud ligadas'}` : undefined
-      }
+      meta={project ? `Engenharia · ${project.displayName}` : 'Engenharia'}
       description="Valide, planeje e aplique a infraestrutura do projeto com OpenTofu ou Terraform."
       details="O OpenTofu é gratuito e o padrão. Conectar uma conta não autoriza criar recursos; gerar arquivos não autoriza executá-los; um plano não autoriza a aplicação."
     >

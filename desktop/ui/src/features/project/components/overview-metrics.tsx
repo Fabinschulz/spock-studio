@@ -10,7 +10,7 @@ export function OverviewMetrics({ discovery, runs }: { discovery: Discovery; run
   const stack = stackMetric(discovery.stacks);
 
   return (
-    <MetricGrid aria-label="Resumo rápido">
+    <MetricGrid aria-label="Resumo rápido" density="compact">
       <MetricItem
         label="Capacidades"
         icon={<LayersIcon fontSize="inherit" />}

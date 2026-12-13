@@ -51,7 +51,10 @@ function show(engine: ReturnType<typeof fakeCycleEngine>) {
   return render(
     <MemoryRouter initialEntries={['/ciclo']}>
       <Routes>
-        <Route path="/ciclo" element={<CycleOverview client={engine.client} projectId={PROJECT} />} />
+        <Route
+          path="/ciclo"
+          element={<CycleOverview client={engine.client} projectId={PROJECT} projectName="loja" />}
+        />
         <Route path="/ciclo/:key" element={<p>detalhe aberto</p>} />
       </Routes>
     </MemoryRouter>
