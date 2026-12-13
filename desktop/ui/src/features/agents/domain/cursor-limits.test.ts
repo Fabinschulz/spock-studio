@@ -16,7 +16,7 @@ describe('honestyLimits', () => {
       honestyLimits('claude-code', [
         {
           capability: 'hook_stop',
-          support: 'supported',
+          support: 'partially_supported',
           evidence: 'spock_projection',
           note: 'Stop com decision/reason'
         }
@@ -63,6 +63,26 @@ describe('honestyLimits', () => {
         id: 'end_of_turn',
         title: 'Fim do turno',
         body: 'O Spock projeta Stop com decision/reason (mesmo formato Claude). Ainda sem prova RealSession.'
+      }
+    ]);
+  });
+
+  it('no Claude Code mostra o fim de turno com decision/reason quando há surface', () => {
+    const limits = honestyLimits('claude-code', [
+      {
+        capability: 'hook_stop',
+        support: 'partially_supported',
+        evidence: 'spock_projection',
+        note: 'O Spock projeta Stop com decision/reason. Ainda sem prova RealSession.',
+        surface: 'end_of_turn',
+        title: 'Fim do turno'
+      }
+    ]);
+    expect(limits).toEqual([
+      {
+        id: 'end_of_turn',
+        title: 'Fim do turno',
+        body: 'O Spock projeta Stop com decision/reason. Ainda sem prova RealSession.'
       }
     ]);
   });

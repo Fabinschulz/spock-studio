@@ -16,7 +16,7 @@ public static class IdeAdapterCatalog
     public static IReadOnlyList<IdeCapabilityDeclaration> CapabilitiesOf(string ideId) =>
         Find(ideId)?.Capabilities ?? [];
 
-    /// <summary>Limites de honestidade com Surface (Cursor, Codex e qualquer IDE que declare superfície).</summary>
+    /// <summary>Limites de honestidade com Surface (Cursor, Codex, Claude e qualquer IDE que declare superfície).</summary>
     public static IReadOnlyList<IdeCapabilityDeclaration> HonestyLimits(string ideId) =>
         CapabilitiesOf(ideId).Where(row => row.Surface is not null).ToList();
 }
