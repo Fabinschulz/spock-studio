@@ -78,8 +78,7 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
           <StatusChip>{plural(scenarios.notRun, 'não rodou', 'não rodaram')}</StatusChip>
         </div>
         <p className={styles.muted}>
-          Os números vêm da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da
-          conta.
+          Números da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da conta.
         </p>
       </SectionCard>
 

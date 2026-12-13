@@ -10,3 +10,4 @@ export * from './run-handoff-memory';
 export * from './run-labels';
 export * from './run-request-memory';
 export * from './run-state-label';
+export * from './theme-color';

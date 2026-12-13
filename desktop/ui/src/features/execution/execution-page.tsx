@@ -7,10 +7,11 @@ import { CreatePullRequestAction } from '@/features/pr-actions';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
-import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -135,17 +136,22 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
 
   if (error && !view) {
     return (
-      <Page title="Execução">
+      <Page
+        title="Execução"
+        description="Tente de novo ou volte à lista de execuções."
+        actions={
+          <Button type="button" variant="outlined" onClick={() => navigate(pathTo('runs'))}>
+            Voltar para Execuções
+          </Button>
+        }
+      >
         <ErrorState onRetry={retry}>{error}</ErrorState>
-        <p>
-          <Link to={pathTo('runs')}>Voltar para Execuções</Link>
-        </p>
       </Page>
     );
   }
   if (!view) {
     return (
-      <Page title="Execução">
+      <Page title="Execução" description="Lendo o que o motor registrou desta execução.">
         <LoadingState>Lendo a execução…</LoadingState>
       </Page>
     );
@@ -234,7 +240,17 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     livePhase === 'waiting' ? 'waiting' : livePhase === 'working' ? 'working' : stages.length > 0 ? 'done' : 'idle';
 
   return (
-    <Page title="Execução" width="wide">
+    <Page
+      title="Execução"
+      width="wide"
+      description="Aprovação, entrega e o que esta execução registrou."
+      details="Abrir esta tela não dispara nem reverte nada. Aprovar, desfazer e entregar o PR continuam nas ações abaixo."
+      actions={
+        <Button type="button" variant="outlined" color="inherit" size="small" onClick={() => navigate(pathTo('runs'))}>
+          Todas as execuções
+        </Button>
+      }
+    >
       <p role="status">
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
@@ -428,7 +444,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
               <EvidenceList items={evidence} />
             </>
           ) : (
-            <p>Nenhuma evidência nesta execução.</p>
+            <EmptyState>Nenhuma evidência nesta execução.</EmptyState>
           )}
         </PageSection>
       ) : null}
