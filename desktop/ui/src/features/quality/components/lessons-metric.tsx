@@ -15,7 +15,7 @@ export function LessonsMetric({ lessons }: { lessons: TraceLessons | null }) {
   const reappeared = lessons.reappearedApproved;
   return (
     <>
-      <MetricGrid aria-label="Lições dos agentes">
+      <MetricGrid aria-label="Lições dos agentes" density="compact">
         <MetricItem
           label="Propostas"
           value={lessons.proposed}

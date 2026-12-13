@@ -71,6 +71,7 @@ describe('Revisão de código', () => {
     renderPage(fakeEngine().client, null);
 
     expect(screen.getByRole('heading', { name: 'Revisão de código' })).toBeInTheDocument();
+    expect(screen.getByText('Qualidade')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Revisar alterações locais' })).not.toBeInTheDocument();
   });
 
@@ -848,6 +849,7 @@ describe('Revisão de código', () => {
       const engine = fakeEngine();
       renderPage(engine.client);
 
+      expect(await screen.findByText('Qualidade · 1 revisão')).toBeVisible();
       const metrics = await screen.findByRole('list', { name: 'Lições dos agentes' });
 
       const item = (label: string) => within(metrics).getByText(label).closest('li')!;
