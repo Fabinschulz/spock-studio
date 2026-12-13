@@ -52,16 +52,16 @@ public sealed class IterationContractTests : IDisposable
         public Task<IterationFacts> ReadAsync(PipelineTask task, IReadOnlyList<DeliveryPlanStep>? explicitPlan, CancellationToken ct) => Task.FromResult(Facts);
     }
 
-    private Task<JsonObject> Decide(string method, JsonObject body)
+    private Task<JsonObject> Decide(string method, JsonObject body, ChannelIdentity? who = null)
     {
         body["projectId"] = _projectId;
-        return _decisions.HandleAsync(method, new RequestParams(body), CancellationToken.None);
+        return _decisions.HandleAsync(method, new RequestParams(body, who), CancellationToken.None);
     }
 
-    private Task<JsonObject> Lesson(string method, JsonObject body)
+    private Task<JsonObject> Lesson(string method, JsonObject body, ChannelIdentity? who = null)
     {
         body["projectId"] = _projectId;
-        return _lessons.HandleAsync(method, new RequestParams(body), CancellationToken.None);
+        return _lessons.HandleAsync(method, new RequestParams(body, who), CancellationToken.None);
     }
 
     private JsonObject Normalized(JsonNode node)
@@ -317,15 +317,17 @@ public sealed class IterationContractTests : IDisposable
     public async Task O_agente_pelo_protocolo_nao_decide_nem_promove_e_nada_e_gravado()
     {
         var id = await Delivered();
+        // O ator é o do canal: aqui o canal é o do agente (o do Boot), então o serviço recusa por baixo do portão da sessão (defesa em profundidade).
+        var agent = ChannelIdentity.Boot;
         var rejection = Rejection(id);
-        rejection["actor"] = "agent";
+        rejection.Remove("actor");
 
-        var decision = await Assert.ThrowsAsync<EngineException>(() => Decide(ProtocolMethods.PipelineDecisionReject, rejection));
+        var decision = await Assert.ThrowsAsync<EngineException>(() => Decide(ProtocolMethods.PipelineDecisionReject, rejection, agent));
         var lesson = (await Lesson(ProtocolMethods.LearningLessonPropose, new JsonObject
         {
-            ["layer"] = "agent_learning", ["title"] = "t", ["problem"] = "p", ["improvement"] = "i", ["actor"] = "agent"
-        }))["lesson"]!["lesson"]!["id"]!.GetValue<string>();
-        var promote = await Assert.ThrowsAsync<EngineException>(() => Lesson(ProtocolMethods.LearningLessonPromote, new JsonObject { ["lessonId"] = lesson, ["actor"] = "agent", ["approval"] = "Promovo por conta própria." }));
+            ["layer"] = "agent_learning", ["title"] = "t", ["problem"] = "p", ["improvement"] = "i"
+        }, agent))["lesson"]!["lesson"]!["id"]!.GetValue<string>();
+        var promote = await Assert.ThrowsAsync<EngineException>(() => Lesson(ProtocolMethods.LearningLessonPromote, new JsonObject { ["lessonId"] = lesson, ["approval"] = "Promovo por conta própria." }, agent));
 
         Assert.Equal(IterationErrors.PersonRequired, decision.Code);
         Assert.Equal(LearningErrors.PersonRequired, promote.Code);

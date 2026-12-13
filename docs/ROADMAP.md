@@ -315,7 +315,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e
   `spock_task_register` dão ao agente leitura e progresso **declarado** (nunca decisão), `taskId` vira `traceId` na auditoria e no Execution Trace e a Execução mostra
-  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco, autenticar `actor`. A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
+  um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco. `actor` agora vem do canal autenticado ([actor-authentication.md](engineering-pipeline/actor-authentication.md); resta o processo do mesmo usuário com motor e credencial próprios). A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
   [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#ligar-o-ciclo-ep-15).
 - **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
   (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar
@@ -330,7 +330,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   risco, sempre com motivo na dispensa); a guarda só deixa um passo ir a `done` com a saída registrada (tipo e hash), as entradas
   dos passos obrigatórios e o critério atendido, e diz o que falta. Artefatos **observados** (contexto, revisão, avaliação da
   entrega, ambiente, plano) × **declarados** (o resto). Persistência atômica com trava entre processos, histórico preservado.
-  **Falta:** carimbar `taskId` como `traceId` na auditoria e no Execution Trace; autenticar o `actor`; conferir o PR no provedor;
+  **Falta:** carimbar `taskId` como `traceId` na auditoria e no Execution Trace; conferir o PR no provedor (o `actor` já é autenticado por canal, ver [actor-authentication.md](engineering-pipeline/actor-authentication.md));
   expor ao agente via MCP (decisão à parte); tela (EP-2/EP-8); rodar um agente de verdade pelo ciclo. Detalhe e limites em
   [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#estado-da-tarefa-e-contrato-dos-16-passos).
 - **EP-4 (contexto por tarefa no pedido ao agente), feito no código, a conferir (2026-12-12):** o pedido ao agente leva o foco (chave do

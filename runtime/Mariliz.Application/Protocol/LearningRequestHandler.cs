@@ -16,10 +16,10 @@ internal sealed class LearningRequestHandler(LessonService service) : IRequestHa
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
         ProtocolMethods.LearningLessonPropose => Outcome(service.Propose(Proposal(p))),
-        ProtocolMethods.LearningLessonEvaluate => View(await service.EvaluateAsync(p.Str("projectId"), p.Str("lessonId"), p.OptionalStr("actor"), ct)),
-        ProtocolMethods.LearningLessonVersion => View(service.Version(p.Str("projectId"), p.Str("lessonId"), p.OptionalStr("actor"))),
-        ProtocolMethods.LearningLessonPromote => View(service.Promote(p.Str("projectId"), p.Str("lessonId"), p.OptionalStr("actor"), p.OptionalStr("approval"))),
-        ProtocolMethods.LearningLessonReject => View(service.Reject(p.Str("projectId"), p.Str("lessonId"), p.OptionalStr("actor"), p.OptionalStr("note"))),
+        ProtocolMethods.LearningLessonEvaluate => View(await service.EvaluateAsync(p.Str("projectId"), p.Str("lessonId"), p.Actor(), ct)),
+        ProtocolMethods.LearningLessonVersion => View(service.Version(p.Str("projectId"), p.Str("lessonId"), p.Actor())),
+        ProtocolMethods.LearningLessonPromote => View(service.Promote(p.Str("projectId"), p.Str("lessonId"), p.Actor(), p.OptionalStr("approval"))),
+        ProtocolMethods.LearningLessonReject => View(service.Reject(p.Str("projectId"), p.Str("lessonId"), p.Actor(), p.OptionalStr("note"))),
         ProtocolMethods.LearningLessonGet => View(service.Get(p.Str("projectId"), p.Str("lessonId"))),
         ProtocolMethods.LearningLessonList => new JsonObject
         {
@@ -32,7 +32,7 @@ internal sealed class LearningRequestHandler(LessonService service) : IRequestHa
     private static LessonProposal Proposal(RequestParams p) => new(
         p.Str("projectId"), p.Str("layer"), p.Str("title"), p.Str("problem"), p.Str("improvement"), Targets(p), Knowledge(p),
         p.OptionalStr("originKind") ?? LessonOriginKinds.Manual, p.OptionalStr("taskId"), p.OptionalStr("decisionId"), p.OptionalInt("iteration"),
-        Evidence(p), p.OptionalStr("actor"));
+        Evidence(p), p.Actor());
 
     private static List<LessonTarget> Targets(RequestParams p)
     {

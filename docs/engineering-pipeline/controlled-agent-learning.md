@@ -20,8 +20,10 @@ Aprovar o **pull request** e fazer o **merge** não fazem parte desta decisão: 
 própria confirmação, e aparecem aqui como "no painel do pull request, com a própria confirmação". A resposta do motor continua trazendo a
 lista em `outsideSpock`, para nenhum cliente sugerir que aprovar a avaliação aprova o PR ou mescla.
 
-`actor` precisa ser `person`. Qualquer outro valor (inclusive `agent`) volta `DECISION_PERSON_REQUIRED`. **O motor não autentica a
-pessoa**: `actor` é uma declaração do cliente, e o que impede um agente de decidir é o que descreve a §6, não essa checagem sozinha.
+`actor` precisa ser `person`. Qualquer outro valor (inclusive `agent`) volta `DECISION_PERSON_REQUIRED`. **O ator agora vem do canal, não do
+pedido**: o motor deriva quem chamou pela credencial da sessão (só a interface a tem), recusa todo método da pessoa com
+`ACTOR_NOT_PERMITTED` quando o canal não é o dela e ignora (recusa, se divergir) o `actor` do corpo. Veja
+[actor-authentication.md](actor-authentication.md), inclusive o que isso **não** impede.
 
 ## 2. O que fica registrado
 
@@ -115,7 +117,7 @@ O que impede o agente de alterar as próprias regras de produção:
   `CapabilityCatalog` e `McpToolGuide` não têm nenhum deles. O agente só chega ao motor pelas ferramentas do MCP.
 - `spock_knowledge_propose` continua só propondo **candidato**; a lição de projeto reaproveita o mesmo registro, e promover chama a
   **aprovação do registro** (`KnowledgeRegistryService.Approve`), sem caminho paralelo.
-- Um `actor` que não seja `person` só consegue **propor** lição, e com teto: não avalia, não versiona, não promove, não rejeita.
+- Um canal que não seja o da pessoa (antes: um `actor` que não fosse `person`) só consegue **propor** lição, e com teto: não avalia, não versiona, não promove, não rejeita.
 - Promover na camada de agente, de configuração ou do Harness **registra a decisão e não escreve arquivo nenhum**: aplicar é um passo
   separado e explícito (`requiresHarnessApply`), pelo caminho do Harness que já existe.
 - Rejeitar uma implementação **não** altera instrução global; só gera lição proposta.
@@ -132,8 +134,11 @@ colidir. Lições são gravadas em `projects/<id>/learning/`.
 
 - **Nenhum agente real, Jira real ou GitHub real.** Tudo foi testado com disco e git reais, a avaliação final real (EP-6) e eventos
   construídos à mão para os casos de causa.
-- **O motor não autentica quem decide.** `actor: "person"` é uma declaração do cliente; a proteção contra o agente é ele **não ter
-  caminho** até estes métodos (§6), não uma verificação de identidade.
+- **O canal de quem decide é verificado, com limite.** A lacuna "o motor não autentica `actor`" foi fechada por canal e credencial por
+  sessão ([actor-authentication.md](actor-authentication.md)): um agente que sobe o próprio motor sem a credencial é tratado como agente
+  e recusado. **Resta:** um processo do mesmo usuário que sobe um motor próprio e apresenta a própria credencial, ou edita os arquivos
+  de dados, não é barrado pelo motor; a defesa nesse caso é o sistema operacional e o isolamento do agente, além de ele não ter
+  caminho até estes métodos (§6).
 - **O eval prova ausência de regressão entre duas leituras do mesmo eval, não que a lição ajudou.** O eval do Harness lê o diário de
   validações já executado e **não roda** o `Validate` por conta própria; o teste com eval real executa duas validações reais pelo
   serviço do Harness e a leitura do diário comprova `no_regression`. O eval de busca foi exercitado com índice **simulado**, não

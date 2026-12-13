@@ -45,6 +45,9 @@ public sealed class EngineSession
     private readonly IErrorReporter _errors;
     private readonly Dictionary<string, IRequestHandler> _routes;
     private readonly SemaphoreSlim _outputGate = new(1, 1);
+    private readonly ChannelAuthenticator _channels;
+    private readonly Mariliz.Application.Integrations.IAuditLog? _channelAudit;
+    private int _deniedRecorded;
     private TextWriter? _output;
 
     public EngineSession(
@@ -132,9 +135,13 @@ public sealed class EngineSession
         Mariliz.Application.Preflight.PreflightService? preflight = null,
         Mariliz.Application.Quality.Handoff.QaHandoffService? qualityHandoff = null,
         Mariliz.Application.PullRequestOps.PullRequestOpsService? pullRequestOps = null,
-        Mariliz.Application.Integrations.AttachmentInsightService? attachmentInsights = null)
+        Mariliz.Application.Integrations.AttachmentInsightService? attachmentInsights = null,
+        ChannelAuthenticator? channels = null,
+        Mariliz.Application.Integrations.IAuditLog? channelAudit = null)
     {
         _engineVersion = engineVersion;
+        _channels = channels ?? ChannelAuthenticator.InProcess();
+        _channelAudit = channelAudit ?? integrations?.Audit;
         _errors = errors ?? NullErrorReporter.Instance;
         _workspace = workspace;
         _tracker = tracker;
@@ -202,9 +209,10 @@ public sealed class EngineSession
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
-        boot?.BindEngine(new HashSet<string>(_routes.Keys, StringComparer.Ordinal), DispatchForBootAsync);
-        // As rotinas reutilizam o mesmo despacho de leituras Direct do Boot.
-        routines?.BindEngine(DispatchForBootAsync);
+        boot?.BindEngine(new HashSet<string>(_routes.Keys, StringComparer.Ordinal),
+            (method, parameters, ct) => DispatchInternalAsync(ChannelIdentity.Boot, method, parameters, ct));
+        // As rotinas reutilizam o mesmo despacho de leituras Direct do Boot, com o papel do próprio motor.
+        routines?.BindEngine((method, parameters, ct) => DispatchInternalAsync(ChannelIdentity.Routine, method, parameters, ct));
         _capabilities =
         [
             .. capabilities ?? [],
@@ -224,11 +232,19 @@ public sealed class EngineSession
         return routes;
     }
 
-    // O Boot só chega aqui com o método que a ficha do catálogo autoriza (leitura ou preparação); os próprios métodos dele ficam de fora.
-    private async Task<JsonObject> DispatchForBootAsync(string method, JsonObject parameters, CancellationToken ct) =>
-        !ProtocolMethods.Boot.Contains(method) && _routes.TryGetValue(method, out var handler)
-            ? await handler.HandleAsync(method, new RequestParams(parameters), ct)
-            : throw new EngineException(ProtocolErrorCodes.MethodNotFound, "Método desconhecido.");
+    // O Boot e as rotinas só chegam aqui com o método que a ficha do catálogo autoriza (leitura ou preparação); os próprios métodos do Boot ficam de fora.
+    // Nenhum dos dois é a pessoa: um método só da pessoa é recusado aqui mesmo que um catálogo errado o oferecesse.
+    internal async Task<JsonObject> DispatchInternalAsync(ChannelIdentity who, string method, JsonObject parameters, CancellationToken ct)
+    {
+        if (ProtocolMethods.Boot.Contains(method) || !_routes.TryGetValue(method, out var handler))
+            throw new EngineException(ProtocolErrorCodes.MethodNotFound, "Método desconhecido.");
+        if (Denial(method, parameters, who) is { } reason)
+        {
+            RecordDenied(method, who, reason);
+            throw new EngineException(ProtocolErrorCodes.ActorNotPermitted, DeniedMessage);
+        }
+        return await handler.HandleAsync(method, new RequestParams(parameters, who), ct);
+    }
 
     public async Task RunAsync(TextReader input, TextWriter output, CancellationToken ct)
     {
@@ -291,7 +307,7 @@ public sealed class EngineSession
         return request is null ? Reply(error!) : await ExecuteAsync(request, ct);
     }
 
-    private sealed record Request(string Id, string Method, JsonObject? Params);
+    private sealed record Request(string Id, string Method, JsonObject? Params, string? Auth);
 
     // O envelope vem de fora: campo com tipo errado vira erro de protocolo, nunca exceção que derruba o processo.
     private static (Request? Request, JsonObject? Error) ParseRequest(string line)
@@ -313,7 +329,9 @@ public sealed class EngineSession
         if (JsonRead.Text(message, "kind") != "request" || id is null || method is null)
             return (null, ProtocolMessages.Error(id, ProtocolErrorCodes.InvalidMessage, "Requisição malformada."));
 
-        return (new Request(id, method, message["params"] as JsonObject), null);
+        // A credencial do canal é do envelope, não dos params: nenhum tratador a vê, e um texto longo demais ou que não é texto vale como ausente.
+        var auth = JsonRead.Text(message, "auth") is { Length: <= ChannelAuthenticator.MaxCredentialChars } text ? text : null;
+        return (new Request(id, method, message["params"] as JsonObject, auth), null);
     }
 
     private const int IdPrefixChars = 4096;
@@ -359,7 +377,7 @@ public sealed class EngineSession
     {
         try
         {
-            return await DispatchAsync(request.Id, request.Method, request.Params, ct);
+            return await DispatchAsync(request, ct);
         }
         catch (ParamException ex)
         {
@@ -393,17 +411,72 @@ public sealed class EngineSession
         }
     }
 
-    private async Task<(JsonObject Response, bool Shutdown)> DispatchAsync(string id, string method, JsonObject? parameters, CancellationToken ct) =>
-        method switch
+    private async Task<(JsonObject Response, bool Shutdown)> DispatchAsync(Request request, CancellationToken ct)
+    {
+        var (id, method, parameters) = (request.Id, request.Method, request.Params);
+        if (method == ProtocolMethods.Hello) return Reply(Hello(id, parameters, request.Auth));
+
+        var channel = _channels.Identify(request.Auth);
+        if (IsServed(method) && Denial(method, parameters, channel) is { } reason)
         {
-            ProtocolMethods.Hello => Reply(Hello(id, parameters)),
+            RecordDenied(method, channel, reason);
+            return Reply(ProtocolMessages.Error(id, ProtocolErrorCodes.ActorNotPermitted, DeniedMessage));
+        }
+
+        return method switch
+        {
             ProtocolMethods.Shutdown => (ProtocolMessages.Ok(id, new JsonObject()), true),
             ProtocolMethods.AuthorizeWorkspace when _workspace is not null => Reply(Authorize(id, parameters)),
             ProtocolMethods.RuntimeHealth when _workflows is not null => Reply(Health(id)),
             _ when _routes.TryGetValue(method, out var handler) =>
-                Reply(ProtocolMessages.Ok(id, await handler.HandleAsync(method, new RequestParams(parameters), ct))),
+                Reply(ProtocolMessages.Ok(id, await handler.HandleAsync(method, new RequestParams(parameters, channel), ct))),
             _ => Reply(ProtocolMessages.Error(id, ProtocolErrorCodes.MethodNotFound, "Método desconhecido."))
         };
+    }
+
+    private const string DeniedMessage = "Esta ação é só da pessoa, pela interface do Spock: o canal deste pedido não é o dela.";
+
+    // Um método que o motor nem serve continua dando METHOD_NOT_FOUND, para quem for.
+    private bool IsServed(string method) =>
+        method == ProtocolMethods.Shutdown
+        || (method == ProtocolMethods.AuthorizeWorkspace && _workspace is not null)
+        || (method == ProtocolMethods.RuntimeHealth && _workflows is not null)
+        || _routes.ContainsKey(method);
+
+    // O papel do canal decide; o "actor" do pedido só é conferido contra ele: declarar outro ator é tentativa de forjar, e é recusado.
+    private static string? Denial(string method, JsonObject? parameters, ChannelIdentity channel)
+    {
+        if (MethodRoles.Required(method) == MethodRoles.Person && !channel.IsPerson) return channel.Why ?? "person_required";
+        if (parameters?["actor"] is JsonValue claimed && claimed.TryGetValue<string>(out var actor) && !string.IsNullOrWhiteSpace(actor)
+            && !string.Equals(actor, channel.Actor, StringComparison.Ordinal))
+            return "actor_mismatch";
+        return null;
+    }
+
+    // Só método, canal e motivo vão para a trilha: os parâmetros do pedido e a credencial nunca. Passado o teto, uma linha avisa que o resto foi omitido.
+    private const int MaxDeniedRecords = 50;
+
+    private void RecordDenied(string method, ChannelIdentity channel, string reason)
+    {
+        if (_channelAudit is null) return;
+        var number = Interlocked.Increment(ref _deniedRecorded);
+        if (number > MaxDeniedRecords + 1) return;
+        var detail = number > MaxDeniedRecords
+            ? new JsonObject { ["suppressed"] = true, ["limit"] = MaxDeniedRecords }
+            : new JsonObject
+            {
+                ["method"] = method.Length <= 80 ? method : method[..80], ["channel"] = channel.Channel, ["role"] = channel.Role,
+                ["required"] = MethodRoles.Required(method), ["reason"] = reason
+            };
+        try
+        {
+            _channelAudit.Record(Mariliz.Application.Audit.AuditActions.ChannelDenied, detail);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A trilha é complemento: perdê-la não muda a recusa.
+        }
+    }
 
     private JsonObject Health(string id) =>
         ProtocolMessages.Ok(id, new JsonObject
@@ -438,7 +511,7 @@ public sealed class EngineSession
         finally { _outputGate.Release(); }
     }
 
-    private JsonObject Hello(string id, JsonObject? parameters)
+    private JsonObject Hello(string id, JsonObject? parameters, string? auth)
     {
         if (parameters?["protocol"] is not JsonArray offered || parameters["hostVersion"] is null)
             return ProtocolMessages.Error(id, ProtocolErrorCodes.InvalidParams, "Parâmetros de engine.hello inválidos.");
@@ -446,10 +519,15 @@ public sealed class EngineSession
         if (!offered.Any(n => n is JsonValue v && v.TryGetValue<int>(out var version) && version == ProtocolMessages.Version))
             return ProtocolMessages.Error(id, ProtocolErrorCodes.UnsupportedProtocol, "Nenhuma versão de protocolo em comum.");
 
+        // O hello é onde a credencial do canal da pessoa nasce; o resultado diz qual papel o motor reconheceu, para o host falhar alto se não foi o da pessoa.
+        var channel = _channels.Bind(auth);
+        if (channel.Why == "credential_invalid") RecordDenied(ProtocolMethods.Hello, channel, channel.Why);
+
         return ProtocolMessages.Ok(id, new JsonObject
         {
             ["protocol"] = ProtocolMessages.Version,
             ["engineVersion"] = _engineVersion,
+            ["channel"] = new JsonObject { ["role"] = channel.Role, ["channel"] = channel.Channel },
             ["capabilities"] = new JsonArray(_capabilities.Select(c => (JsonNode)JsonValue.Create(c)!).ToArray()),
             // Em segundos. O host passa a esperar isso por esses métodos; o resto fica com o padrão dele.
             ["deadlines"] = new JsonObject(ProtocolDeadlines.ByMethod

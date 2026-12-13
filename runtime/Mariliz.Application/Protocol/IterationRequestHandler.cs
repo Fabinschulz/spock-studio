@@ -27,7 +27,7 @@ internal sealed class IterationRequestHandler(IterationService service) : IReque
     };
 
     private static DecisionRequest Request(RequestParams p, string kind) => new(
-        p.Str("projectId"), p.Str("taskId"), kind, p.OptionalStr("actor"), p.OptionalStr("reason"), p.OptionalStr("problem"), p.OptionalStr("expected"),
+        p.Str("projectId"), p.Str("taskId"), kind, p.Actor(), p.OptionalStr("reason"), p.OptionalStr("problem"), p.OptionalStr("expected"),
         p.OptionalStr("guidance"), Evidence(p), p.OptionalStr("reopenFrom"), p.StringList("scopeRemove"), ScopeAdd(p), Limit(p));
 
     private static List<DivergenceRef> Evidence(RequestParams p)

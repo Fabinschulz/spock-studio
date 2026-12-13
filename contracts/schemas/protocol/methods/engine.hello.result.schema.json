@@ -7,6 +7,16 @@
     "protocol": { "type": "integer", "minimum": 1 },
     "engineVersion": { "type": "string", "minLength": 1 },
     "capabilities": { "type": "array", "items": { "type": "string" } },
+    "channel": {
+      "description": "O papel que o motor reconheceu para quem fez este hello. O host de produção só segue se for person; um cliente antigo ou sem credencial recebe agent e o motor recusa o que é só da pessoa.",
+      "type": "object",
+      "required": ["role", "channel"],
+      "properties": {
+        "role": { "enum": ["person", "agent", "system"] },
+        "channel": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
     "deadlines": {
       "description": "Quanto o host espera, em segundos, por cada método longo. O método que não está aqui fica com o padrão do host.",
       "type": "object",
