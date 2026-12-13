@@ -163,7 +163,8 @@ public sealed partial class PipelineEvidenceReader(
     private PipelineEvidence ReadPlan(PipelineTask task, EvidenceQuery query)
     {
         if (plans is null) throw Unavailable("os planos aprovados");
-        var planId = query.SourceId ?? task.Plan?.PlanId ?? throw new EngineException("INVALID_PARAMS", "'sourceId' é obrigatório: o id do plano a ler.");
+        var planId = query.SourceId ?? task.Plan?.PlanId
+            ?? throw NotFound("Esta tarefa ainda não está num plano aprovado: a validação do plano só avança quando a pessoa aprova o plano de várias tarefas.");
         if (!PlanIds.IsValid(planId)) throw NotFound("O plano não existe.");
         var versions = plans.Versions(task.ProjectId, planId);
         var record = query.Version is { } wanted ? versions.FirstOrDefault(item => item.Version == wanted) : versions.LastOrDefault();
