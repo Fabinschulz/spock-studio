@@ -11,7 +11,16 @@ internal sealed class BootRequestHandler(BootService service) : IRequestHandler
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
         ProtocolMethods.BootStart => Wrap(await service.StartAsync(
-            new BootStartRequest(p.OptionalStr("projectId"), p.OptionalStr("text"), p.OptionalStr("hint"), p.OptionalStr("capabilityId"), Autonomy(p), "ui", Source(p)), ct)),
+            new BootStartRequest(
+                p.OptionalStr("projectId"),
+                p.OptionalStr("text"),
+                p.OptionalStr("hint"),
+                p.OptionalStr("capabilityId"),
+                Autonomy(p),
+                "ui",
+                Source(p),
+                AttachmentDrafts(p)),
+            ct)),
         ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct)),
         ProtocolMethods.BootResume => Wrap(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct)),
         ProtocolMethods.BootDetail => Wrap(service.Detail(p.OptionalStr("projectId"), p.Str("bootId"))),
@@ -30,6 +39,36 @@ internal sealed class BootRequestHandler(BootService service) : IRequestHandler
 
     private static string? Source(RequestParams p) =>
         p.OptionalStr("source") is { Length: <= 40 } source ? source : null;
+
+    private static IReadOnlyList<BootAttachmentDraft>? AttachmentDrafts(RequestParams p)
+    {
+        if (p.Values?["attachments"] is null) return null;
+        if (p.Values["attachments"] is not JsonArray array)
+            throw new ParamException("'attachments' precisa ser uma lista de objetos.");
+
+        var drafts = new List<BootAttachmentDraft>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonObject body)
+                throw new ParamException("'attachments' precisa ser uma lista de objetos.");
+            drafts.Add(new BootAttachmentDraft(
+                Text(body, "name") ?? throw new ParamException("'attachments[].name' é obrigatório."),
+                Text(body, "mediaType"),
+                Long(body, "byteLength")));
+        }
+        return drafts;
+    }
+
+    private static string? Text(JsonObject body, string name) =>
+        body[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static long? Long(JsonObject body, string name)
+    {
+        if (body[name] is not JsonValue value) return null;
+        if (value.TryGetValue<long>(out var number)) return number;
+        if (value.TryGetValue<int>(out var asInt)) return asInt;
+        throw new ParamException($"'{name}' precisa ser um número inteiro.");
+    }
 
     private static JsonObject Wrap(BootRecord record) => new() { ["boot"] = IntegrationJson.Node(record) };
 

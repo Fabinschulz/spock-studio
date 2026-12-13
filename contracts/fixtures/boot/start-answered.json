@@ -10,6 +10,7 @@
     "state": "completed",
     "autonomy": "preparation",
     "request": "Quais tecnologias o projeto usa?",
+    "requestAttachments": [],
     "requestRedacted": false,
     "hint": null,
     "intent": {
@@ -237,6 +238,12 @@
         "capabilityId": null,
         "summary": null,
         "notes": []
+      },
+      "harness": {
+        "state": "absent",
+        "modified": 0,
+        "missing": 0,
+        "summary": "O Harness de Engenharia ainda não foi aplicado neste projeto."
       }
     },
     "contextVersion": "ctx-0000000000000000",

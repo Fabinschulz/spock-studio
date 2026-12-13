@@ -24,7 +24,9 @@ public sealed record BootFacts(
     DateTimeOffset? ProfileAnalyzedAt,
     IReadOnlyList<string> Unknown,
     IReadOnlyList<string>? AgentTools = null,
-    string? ModelProvider = null)
+    string? ModelProvider = null,
+    int HarnessModified = 0,
+    int HarnessMissing = 0)
 {
     /// <summary>Os agentes de IA com suporte do Harness que estão instalados neste computador (Claude Code, Cursor Agent, Codex).</summary>
     public IReadOnlyList<string> Agents => AgentTools ?? [];
@@ -80,15 +82,23 @@ public sealed class BootFactsProbe(
         else if (authorized) cloudLinks = cloud.Projects.List(projectId!).Count;
 
         var harnessApplied = false;
+        var harnessModified = 0;
+        var harnessMissing = 0;
         if (harness is null) unknown.Add("harness");
-        else if (authorized) harnessApplied = harness.Inspect(projectId!).Applied;
+        else if (authorized)
+        {
+            var status = harness.Inspect(projectId!);
+            harnessApplied = status.Applied;
+            harnessModified = status.Modified;
+            harnessMissing = status.Missing;
+        }
 
         DateTimeOffset? analyzed = null;
         if (profiles is null) unknown.Add("profile");
         else if (authorized) analyzed = profiles.Read(projectId!)?.AnalyzedAt;
 
         return new BootFacts(projectId, authorized, name, routedMethods, modelConfigured, links, portfolio, cloudLinks, harnessApplied, analyzed, unknown,
-            InstalledAgents(), modelProvider);
+            InstalledAgents(), modelProvider, harnessModified, harnessMissing);
     }
 
     // Só procura o executável no PATH, sem rodá-lo: os fatos são lidos a cada pedido e não podem esperar um processo.

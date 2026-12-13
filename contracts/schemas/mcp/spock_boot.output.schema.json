@@ -110,6 +110,43 @@
           ],
           "description": "O texto do pedido, devolvido como foi enviado; só serve para escolher uma capacidade."
         },
+        "requestAttachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "mediaType",
+              "byteLength"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id do anexo no pedido."
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome do arquivo indicado; sem conteúdo."
+              },
+              "mediaType": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "byteLength": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "description": "Metadados de anexo no pedido do Boot (sem bytes)."
+          },
+          "description": "Metadados de anexos enviados com o pedido. Ausente nos Boots antigos."
+        },
         "requestRedacted": {
           "type": "boolean",
           "description": "Uma linha do pedido parecia um segredo e foi omitida antes de usar e de guardar o texto."
@@ -731,6 +768,80 @@
               },
               "additionalProperties": false,
               "description": "Juízes só se quality.review_* concluiu neste Boot. Ausente nos Boots anteriores."
+            },
+            "attachmentRefs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "mediaType",
+                  "byteLength"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Id do anexo no pedido."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nome do arquivo indicado; sem conteúdo."
+                  },
+                  "mediaType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "byteLength": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Metadados de anexo no pedido do Boot (sem bytes)."
+              },
+              "description": "Anexos indicados no pedido. Ausente nos Boots anteriores."
+            },
+            "harness": {
+              "type": "object",
+              "required": [
+                "state",
+                "modified",
+                "missing",
+                "summary"
+              ],
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "unknown",
+                    "absent",
+                    "applied",
+                    "drift"
+                  ]
+                },
+                "modified": {
+                  "type": "integer",
+                  "description": "Arquivos gerenciados alterados no disco."
+                },
+                "missing": {
+                  "type": "integer",
+                  "description": "Arquivos gerenciados ausentes no disco."
+                },
+                "summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Resumo para a UI; nulo quando sem dado."
+                }
+              },
+              "additionalProperties": false,
+              "description": "Harness no momento do Boot. Ausente nos Boots anteriores."
             }
           },
           "additionalProperties": false

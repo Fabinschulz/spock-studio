@@ -83,6 +83,12 @@ public sealed class BootResult
     /// <summary>Sinal honesto dos juízes: só se este Boot concluiu quality.review_*. Ausente em Boots anteriores.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BootJudgesObservability? Judges { get; set; }
+    /// <summary>Refs de anexos do pedido (sem bytes). Ausente em Boots anteriores.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BootRequestAttachmentRef>? AttachmentRefs { get; set; }
+    /// <summary>Estado honesto do Harness no projeto. Ausente em Boots anteriores.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BootHarnessObservability? Harness { get; set; }
 }
 
 /// <summary>
@@ -103,6 +109,16 @@ public sealed class BootModelObservability
 /// Observabilidade dos juízes no Boot: só o que um passo quality.review_* já gravou (resumo e notas do motor).
 /// Sem revisão neste Boot, capabilityId e summary ficam nulos - nunca inventa veredito.
 /// </summary>
+/// <summary>Harness no momento do Boot: ausente, aplicado, drift (arquivos alterados/ausentes) ou desconhecido.</summary>
+public sealed class BootHarnessObservability
+{
+    public string State { get; set; } = BootHarnessStates.Unknown;
+    public int Modified { get; set; }
+    public int Missing { get; set; }
+    /// <summary>Resumo para a UI; nulo quando sem dado.</summary>
+    public string? Summary { get; set; }
+}
+
 public sealed class BootJudgesObservability
 {
     /// <summary>Capacidade quality.review_* concluída neste Boot; nulo = sem dado.</summary>
@@ -144,6 +160,8 @@ public sealed class BootRecord
     public string State { get; set; } = BootStates.Created;
     public AutonomyLevel Autonomy { get; set; } = AutonomyLevel.Observation;
     public string? Request { get; set; }
+    /// <summary>Metadados de anexos enviados com o pedido; ausente em Boots antigos.</summary>
+    public List<BootRequestAttachmentRef> RequestAttachments { get; set; } = [];
     // O pedido tinha uma linha com cara de segredo: ela foi omitida antes de reconhecer a intenção e de gravar o registro.
     public bool RequestRedacted { get; set; }
     public string? Hint { get; set; }
