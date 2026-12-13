@@ -71,6 +71,7 @@ public static class AuditActions
     public const string QualityAssessmentPlanSet = "quality.assessment_plan_set";
     public const string QualityAssessmentSurfaceScanned = "quality.assessment_surface_scanned";
     public const string QualityAssessmentSurfaceObserved = "quality.assessment_surface_observed";
+    public const string QualityAssessmentPlanApproved = "quality.assessment_plan_approved";
     public const string QualityAssessmentRunStarted = "quality.assessment_run_started";
     public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
     public const string QualityAssessmentRunPaused = "quality.assessment_run_paused";

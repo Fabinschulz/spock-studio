@@ -1,0 +1,551 @@
+{
+  "decision": {
+    "id": "dec-000000000000",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "iteration": 1,
+    "kind": "reject",
+    "state": "applied",
+    "at": "2026-11-10T12:00:00+00:00",
+    "actor": "person",
+    "reason": "A entrega não cobre o pedido do ticket.",
+    "problem": "O frete sai sem o desconto combinado.",
+    "expected": "O frete sai com o desconto aplicado.",
+    "guidance": "Aplicar o desconto antes do imposto.",
+    "evidence": [
+      {
+        "kind": "file",
+        "ref": "src/Billing/Invoice.cs",
+        "note": "Calcula sem desconto."
+      }
+    ],
+    "evaluationRef": "rev-000000000001",
+    "evaluationInputsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "gates": "needs_input",
+    "planVersion": null,
+    "analysis": {
+      "method": "iteration-analysis/1",
+      "taskId": "tsk-000000000000",
+      "iteration": 1,
+      "evaluationRef": "rev-000000000001",
+      "evaluationInputsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "gates": "needs_input",
+      "planVersion": null,
+      "planStatus": null,
+      "divergences": [
+        {
+          "id": "D1",
+          "kind": "tests_not_observed",
+          "ref": "tests",
+          "description": "Nenhuma execução de testes foi observada.",
+          "cause": "validation",
+          "ruleId": "R-VAL-01",
+          "evidence": [
+            {
+              "kind": "indicator",
+              "ref": "test-quality",
+              "detail": "Nenhuma execução de testes foi observada."
+            }
+          ],
+          "startStep": "tests",
+          "proposal": "Rodar os testes de forma que o Spock observe a execução."
+        },
+        {
+          "id": "D2",
+          "kind": "reported",
+          "ref": "src/Billing/Invoice.cs",
+          "description": "Calcula sem desconto.",
+          "cause": "undetermined",
+          "ruleId": "R-UND-01",
+          "evidence": [
+            {
+              "kind": "person",
+              "ref": "src/Billing/Invoice.cs",
+              "detail": "A pessoa apontou (file); nenhum indicador mediu isto."
+            }
+          ],
+          "startStep": null,
+          "proposal": "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+        }
+      ],
+      "causes": [
+        {
+          "cause": "validation",
+          "count": 1
+        },
+        {
+          "cause": "undetermined",
+          "count": 1
+        }
+      ],
+      "primaryCause": "validation",
+      "startSteps": [
+        "implementation",
+        "tests"
+      ],
+      "startBasis": "cause",
+      "reopen": [
+        {
+          "stepId": "implementation",
+          "name": "Implementação",
+          "state": "done",
+          "reason": "Início da reabertura (decisão da pessoa)."
+        },
+        {
+          "stepId": "tests",
+          "name": "Testes",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        },
+        {
+          "stepId": "code_review",
+          "name": "Revisão de código",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        },
+        {
+          "stepId": "judges",
+          "name": "Juízes",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        },
+        {
+          "stepId": "evals",
+          "name": "Evals",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        },
+        {
+          "stepId": "evidence_consolidation",
+          "name": "Consolidação das evidências",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        },
+        {
+          "stepId": "pr_prepare",
+          "name": "Preparo do pull request",
+          "state": "done",
+          "reason": "Depende da saída de 'Implementação'."
+        }
+      ],
+      "proposals": [
+        "Rodar os testes de forma que o Spock observe a execução.",
+        "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+      ],
+      "limitations": [
+        "Regra escrita, sem modelo: classifica só o que os indicadores da avaliação final e o estado da tarefa mostram. Não lê o código nem o ticket.",
+        "Causa indeterminada quando a regra não tem dado para decidir; o Spock não adivinha. A classificação é uma hipótese a conferir, não um veredito.",
+        "O plano só é conferível contra o diff quando declara arquivos; sem isso, divergência de plano aparece como 'sem plano conferível'.",
+        "Uma divergência que a pessoa apontou e nenhum indicador mediu entra como 'reported', de causa indeterminada."
+      ]
+    },
+    "preserved": [
+      {
+        "artifactId": "a1",
+        "stepId": "intake",
+        "kind": "ticket_snapshot",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-intake"
+      },
+      {
+        "artifactId": "a2",
+        "stepId": "context",
+        "kind": "context_package",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-context"
+      },
+      {
+        "artifactId": "a3",
+        "stepId": "feasibility",
+        "kind": "feasibility_assessment",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-feasibility"
+      },
+      {
+        "artifactId": "a4",
+        "stepId": "knowledge",
+        "kind": "knowledge_refs",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-knowledge"
+      },
+      {
+        "artifactId": "a5",
+        "stepId": "impact",
+        "kind": "impact_map",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-impact"
+      },
+      {
+        "artifactId": "a6",
+        "stepId": "risk",
+        "kind": "risk_assessment",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-risk"
+      },
+      {
+        "artifactId": "a7",
+        "stepId": "tech_plan",
+        "kind": "technical_plan",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-tech_plan"
+      },
+      {
+        "artifactId": "a8",
+        "stepId": "plan_validation",
+        "kind": "plan_approval",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-plan_validation"
+      },
+      {
+        "artifactId": "a9",
+        "stepId": "workspace",
+        "kind": "task_environment",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "feat/tsk-000000000000"
+      },
+      {
+        "artifactId": "a10",
+        "stepId": "implementation",
+        "kind": "change_set",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-implementation"
+      },
+      {
+        "artifactId": "a11",
+        "stepId": "tests",
+        "kind": "test_report",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-tests"
+      },
+      {
+        "artifactId": "a12",
+        "stepId": "code_review",
+        "kind": "review_report",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-code_review"
+      },
+      {
+        "artifactId": "a13",
+        "stepId": "judges",
+        "kind": "judge_verdict",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-judges"
+      },
+      {
+        "artifactId": "a14",
+        "stepId": "evals",
+        "kind": "eval_report",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-evals"
+      },
+      {
+        "artifactId": "a15",
+        "stepId": "evidence_consolidation",
+        "kind": "delivery_evaluation",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "ref-evidence_consolidation"
+      },
+      {
+        "artifactId": "a16",
+        "stepId": "pr_prepare",
+        "kind": "pull_request",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ref": "#1"
+      }
+    ],
+    "reopened": [
+      {
+        "stepId": "implementation",
+        "result": "reopened",
+        "note": "Reaberto com a cascata do EP-7."
+      },
+      {
+        "stepId": "tests",
+        "result": "already_pending",
+        "note": "Já estava pendente (reaberto pela cascata de outro passo)."
+      }
+    ],
+    "scope": null,
+    "maxIterations": 3
+  },
+  "iterations": {
+    "taskId": "tsk-000000000000",
+    "iteration": 2,
+    "maxIterations": 3,
+    "exhausted": false,
+    "decisions": [
+      {
+        "id": "dec-000000000000",
+        "key": "0000000000000000000000000000000000000000000000000000000000000000",
+        "iteration": 1,
+        "kind": "reject",
+        "state": "applied",
+        "at": "2026-11-10T12:00:00+00:00",
+        "actor": "person",
+        "reason": "A entrega não cobre o pedido do ticket.",
+        "problem": "O frete sai sem o desconto combinado.",
+        "expected": "O frete sai com o desconto aplicado.",
+        "guidance": "Aplicar o desconto antes do imposto.",
+        "evidence": [
+          {
+            "kind": "file",
+            "ref": "src/Billing/Invoice.cs",
+            "note": "Calcula sem desconto."
+          }
+        ],
+        "evaluationRef": "rev-000000000001",
+        "evaluationInputsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "gates": "needs_input",
+        "planVersion": null,
+        "analysis": {
+          "method": "iteration-analysis/1",
+          "taskId": "tsk-000000000000",
+          "iteration": 1,
+          "evaluationRef": "rev-000000000001",
+          "evaluationInputsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "gates": "needs_input",
+          "planVersion": null,
+          "planStatus": null,
+          "divergences": [
+            {
+              "id": "D1",
+              "kind": "tests_not_observed",
+              "ref": "tests",
+              "description": "Nenhuma execução de testes foi observada.",
+              "cause": "validation",
+              "ruleId": "R-VAL-01",
+              "evidence": [
+                {
+                  "kind": "indicator",
+                  "ref": "test-quality",
+                  "detail": "Nenhuma execução de testes foi observada."
+                }
+              ],
+              "startStep": "tests",
+              "proposal": "Rodar os testes de forma que o Spock observe a execução."
+            },
+            {
+              "id": "D2",
+              "kind": "reported",
+              "ref": "src/Billing/Invoice.cs",
+              "description": "Calcula sem desconto.",
+              "cause": "undetermined",
+              "ruleId": "R-UND-01",
+              "evidence": [
+                {
+                  "kind": "person",
+                  "ref": "src/Billing/Invoice.cs",
+                  "detail": "A pessoa apontou (file); nenhum indicador mediu isto."
+                }
+              ],
+              "startStep": null,
+              "proposal": "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+            }
+          ],
+          "causes": [
+            {
+              "cause": "validation",
+              "count": 1
+            },
+            {
+              "cause": "undetermined",
+              "count": 1
+            }
+          ],
+          "primaryCause": "validation",
+          "startSteps": [
+            "implementation",
+            "tests"
+          ],
+          "startBasis": "cause",
+          "reopen": [
+            {
+              "stepId": "implementation",
+              "name": "Implementação",
+              "state": "done",
+              "reason": "Início da reabertura (decisão da pessoa)."
+            },
+            {
+              "stepId": "tests",
+              "name": "Testes",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            },
+            {
+              "stepId": "code_review",
+              "name": "Revisão de código",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            },
+            {
+              "stepId": "judges",
+              "name": "Juízes",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            },
+            {
+              "stepId": "evals",
+              "name": "Evals",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            },
+            {
+              "stepId": "evidence_consolidation",
+              "name": "Consolidação das evidências",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            },
+            {
+              "stepId": "pr_prepare",
+              "name": "Preparo do pull request",
+              "state": "done",
+              "reason": "Depende da saída de 'Implementação'."
+            }
+          ],
+          "proposals": [
+            "Rodar os testes de forma que o Spock observe a execução.",
+            "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+          ],
+          "limitations": [
+            "Regra escrita, sem modelo: classifica só o que os indicadores da avaliação final e o estado da tarefa mostram. Não lê o código nem o ticket.",
+            "Causa indeterminada quando a regra não tem dado para decidir; o Spock não adivinha. A classificação é uma hipótese a conferir, não um veredito.",
+            "O plano só é conferível contra o diff quando declara arquivos; sem isso, divergência de plano aparece como 'sem plano conferível'.",
+            "Uma divergência que a pessoa apontou e nenhum indicador mediu entra como 'reported', de causa indeterminada."
+          ]
+        },
+        "preserved": [
+          {
+            "artifactId": "a1",
+            "stepId": "intake",
+            "kind": "ticket_snapshot",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-intake"
+          },
+          {
+            "artifactId": "a2",
+            "stepId": "context",
+            "kind": "context_package",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-context"
+          },
+          {
+            "artifactId": "a3",
+            "stepId": "feasibility",
+            "kind": "feasibility_assessment",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-feasibility"
+          },
+          {
+            "artifactId": "a4",
+            "stepId": "knowledge",
+            "kind": "knowledge_refs",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-knowledge"
+          },
+          {
+            "artifactId": "a5",
+            "stepId": "impact",
+            "kind": "impact_map",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-impact"
+          },
+          {
+            "artifactId": "a6",
+            "stepId": "risk",
+            "kind": "risk_assessment",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-risk"
+          },
+          {
+            "artifactId": "a7",
+            "stepId": "tech_plan",
+            "kind": "technical_plan",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-tech_plan"
+          },
+          {
+            "artifactId": "a8",
+            "stepId": "plan_validation",
+            "kind": "plan_approval",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-plan_validation"
+          },
+          {
+            "artifactId": "a9",
+            "stepId": "workspace",
+            "kind": "task_environment",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "feat/tsk-000000000000"
+          },
+          {
+            "artifactId": "a10",
+            "stepId": "implementation",
+            "kind": "change_set",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-implementation"
+          },
+          {
+            "artifactId": "a11",
+            "stepId": "tests",
+            "kind": "test_report",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-tests"
+          },
+          {
+            "artifactId": "a12",
+            "stepId": "code_review",
+            "kind": "review_report",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-code_review"
+          },
+          {
+            "artifactId": "a13",
+            "stepId": "judges",
+            "kind": "judge_verdict",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-judges"
+          },
+          {
+            "artifactId": "a14",
+            "stepId": "evals",
+            "kind": "eval_report",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-evals"
+          },
+          {
+            "artifactId": "a15",
+            "stepId": "evidence_consolidation",
+            "kind": "delivery_evaluation",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "ref-evidence_consolidation"
+          },
+          {
+            "artifactId": "a16",
+            "stepId": "pr_prepare",
+            "kind": "pull_request",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ref": "#1"
+          }
+        ],
+        "reopened": [
+          {
+            "stepId": "implementation",
+            "result": "reopened",
+            "note": "Reaberto com a cascata do EP-7."
+          },
+          {
+            "stepId": "tests",
+            "result": "already_pending",
+            "note": "Já estava pendente (reaberto pela cascata de outro passo)."
+          }
+        ],
+        "scope": null,
+        "maxIterations": 3
+      }
+    ],
+    "outsideSpock": [
+      "approve_pull_request",
+      "merge"
+    ]
+  },
+  "created": true
+}

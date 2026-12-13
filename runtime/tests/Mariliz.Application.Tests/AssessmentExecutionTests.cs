@@ -416,6 +416,112 @@ public sealed class AssessmentExecutionTests : IDisposable
         Assert.Equal([1], home.Evidence.Select(item => item.StepIndex));
     }
 
+    private const string Second = """
+        { "contract": "quality.plan.v1", "scenarios": [ { "id": "sobre", "title": "Abrir a página sobre", "steps": [
+            { "kind": "open", "path": "/sobre" },
+            { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Sobre" } } ] } ] }
+        """;
+
+    // O plano Home com um segundo cenário: os dois ids, na mesma ordem.
+    private static string HomeAndSecond()
+    {
+        var plan = JsonNode.Parse(Home)!.AsObject();
+        plan["scenarios"]!.AsArray().Add(JsonNode.Parse(Second)!["scenarios"]![0]!.DeepClone());
+        return plan.ToJsonString();
+    }
+
+    [Fact]
+    public async Task Mandar_executar_guarda_a_versao_aprovada_uma_vez_e_o_relatorio_diz_qual_rodou()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+
+        await Run(id, plan);
+        await Run(id, plan);
+
+        var versions = _store.FindPlanVersions(_projectId, id);
+        var first = Assert.Single(versions);
+        Assert.Equal((1, plan.Hash), (first.Number, first.Hash));
+        Assert.Null(first.Changes);
+        Assert.Equal(["home"], first.Scenarios.Select(item => item.Id));
+        // Aprovar de novo o mesmo plano não é uma aprovação nova.
+        Assert.Single(_audit.Entries, entry => entry.Action == Audit.AuditActions.QualityAssessmentPlanApproved);
+        Assert.Contains("- Plano: versão 1, `", _execution.GetReport(_projectId, id)!.Markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Um_plano_diferente_cria_a_versao_seguinte_com_o_que_mudou_e_a_anterior_fica_como_estava()
+    {
+        var id = await NewAssessment();
+        var one = SetPlan(id, Home);
+        await Run(id, one);
+        string Written(PlanVersion version) => System.Text.Json.JsonSerializer.Serialize(version, Integrations.IntegrationJson.Options);
+        var before = Written(_store.FindPlanVersions(_projectId, id)[0]);
+
+        var two = SetPlan(id, Home.Replace("Abrir o painel", "Abrir o painel inicial"));
+        await Run(id, two);
+        var three = SetPlan(id, HomeAndSecond());
+        await Run(id, three);
+
+        var versions = _store.FindPlanVersions(_projectId, id);
+        Assert.Equal([1, 2, 3], versions.Select(version => version.Number));
+        Assert.Equal(before, Written(versions[0]));
+        Assert.Equal(["home"], versions[1].Changes!.Changed);
+        Assert.Empty(versions[1].Changes!.Added);
+        Assert.Equal(["sobre"], versions[2].Changes!.Added);
+        Assert.Empty(versions[2].Changes!.Removed);
+        Assert.Equal(3, _audit.Entries.Count(entry => entry.Action == Audit.AuditActions.QualityAssessmentPlanApproved));
+    }
+
+    [Fact]
+    public async Task Voltar_a_um_plano_antigo_e_uma_aprovacao_nova_e_o_plano_so_salvo_nao_cria_versao()
+    {
+        var id = await NewAssessment();
+        var one = SetPlan(id, Home);
+        await Run(id, one);
+        var changed = SetPlan(id, Home.Replace("Abrir o painel", "Abrir o painel inicial"));
+        await Run(id, changed);
+
+        // Salvar um plano não é aprová-lo: só executar é.
+        SetPlan(id, HomeAndSecond());
+        Assert.Equal(2, _store.FindPlanVersions(_projectId, id).Count);
+
+        await Run(id, SetPlan(id, Home));
+
+        var versions = _store.FindPlanVersions(_projectId, id);
+        Assert.Equal(3, versions.Count);
+        Assert.Equal(versions[0].Hash, versions[2].Hash);
+        Assert.Equal(["home"], versions[2].Changes!.Changed);
+        // O relatório diz a versão mais nova que tem aquela impressão.
+        Assert.Contains("- Plano: versão 3, `", _execution.GetReport(_projectId, id)!.Markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Uma_execucao_recusada_nao_deixa_versao_aprovada()
+    {
+        var id = await NewAssessment();
+        SetPlan(id, Home);
+
+        Assert.Throws<EngineException>(() => _execution.Start(_projectId, id, "x", []));
+
+        Assert.Empty(_store.FindPlanVersions(_projectId, id));
+    }
+
+    [Fact]
+    public async Task Pelo_protocolo_a_leitura_do_plano_traz_as_versoes()
+    {
+        var session = Session();
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+        await Run(id, plan);
+
+        var read = Call(session, ProtocolMethods.QualityAssessmentPlanGet, new JsonObject { ["projectId"] = _projectId, ["assessmentId"] = id });
+
+        var version = read["result"]!["versions"]![0]!;
+        Assert.Equal((1, plan.Hash), (version["number"]!.GetValue<int>(), version["hash"]!.GetValue<string>()));
+        Assert.Equal("home", version["scenarios"]![0]!["id"]!.GetValue<string>());
+    }
+
     [Fact]
     public void Todo_codigo_de_motivo_tem_um_tipo_de_problema_ou_esta_na_lista_dos_que_nao_sao_falha()
     {
@@ -1340,6 +1446,8 @@ public sealed class AssessmentExecutionTests : IDisposable
         await _tracker.Find(runId)!.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
         var execution = Call(session, ProtocolMethods.QualityAssessmentExecution, target.DeepClone().AsObject());
         var report = Call(session, ProtocolMethods.QualityAssessmentReport, target.DeepClone().AsObject());
+        // Depois de executar, a leitura do plano traz a versão que foi aprovada.
+        var readAfterRun = Call(session, ProtocolMethods.QualityAssessmentPlanGet, target.DeepClone().AsObject());
         var history = Call(session, ProtocolMethods.QualityAssessmentHistory, new JsonObject { ["projectId"] = _projectId });
 
         Assert.False(rejected["result"]!["accepted"]!.GetValue<bool>());
@@ -1354,6 +1462,7 @@ public sealed class AssessmentExecutionTests : IDisposable
         // O que a tela lê: o desenho vem do motor de verdade, então a interface não confere contra um formato escrito à mão.
         GoldenFixtures.Check("quality-assessment-plan", Scrub(accepted["result"]!.AsObject()));
         GoldenFixtures.Check("quality-assessment-plan-rejected", Scrub(rejected["result"]!.AsObject()));
+        GoldenFixtures.Check("quality-assessment-plan-get", Scrub(readAfterRun["result"]!.AsObject()));
         GoldenFixtures.Check("quality-assessment-execution", Scrub(execution["result"]!.AsObject()));
         Assert.Equal("finished", report["result"]!["report"]!["state"]!.GetValue<string>());
         Assert.StartsWith("# Relatório da avaliação do sistema", report["result"]!["report"]!["markdown"]!.GetValue<string>(), StringComparison.Ordinal);

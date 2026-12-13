@@ -1,9 +1,11 @@
 import type { SelectedProject } from '@/features/project-selection';
+import { HandoffPrefillPanel, readQaPrefill } from '@/features/qa-handoff';
 import type { EngineClient } from '@/shared/api';
 import { Workspace, WorkspaceList, WorkspacePanel, type WorkspaceListGroup } from '@/shared/components';
 import type { AssessmentSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 
 import { kindLabel } from '../domain/labels';
 import { useAssessments } from '../hooks/use-assessments';
@@ -51,9 +53,11 @@ function groupsOf(assessments: readonly AssessmentSummary[]): WorkspaceListGroup
 export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspaceProps) {
   const list = useAssessments(client, project.projectId);
   const [chosen, setChosen] = useState<string | null>(null);
+  // Quem chega pelo "Abrir no QA" de uma tarefa traz o ambiente e o rascunho do plano; quem chega por outro caminho vê a tela como sempre foi.
+  const prefill = readQaPrefill(useLocation().state, project.projectId);
   const assessments = list.status === 'ready' ? list.value : [];
-  // Sem escolha, abre a mais recente; sem nenhuma avaliação, abre o formulário.
-  const current = chosen ?? assessments[0]?.id ?? NEW;
+  // Sem escolha, abre a mais recente; sem nenhuma avaliação, abre o formulário (e quem veio de uma tarefa cai direto nele).
+  const current = chosen ?? (prefill ? NEW : assessments[0]?.id) ?? NEW;
   const value =
     current === NEW || current === HISTORY || assessments.some((item) => item.id === current)
       ? current
@@ -71,14 +75,27 @@ export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspacePr
         {value === HISTORY ? (
           <HistoryPanel client={client} projectId={project.projectId} onOpen={setChosen} />
         ) : value === NEW ? (
-          <NewAssessmentForm
-            client={client}
-            projectId={project.projectId}
-            onCreated={(view) => {
-              list.reload();
-              setChosen(view.assessment.id);
-            }}
-          />
+          <>
+            {prefill ? (
+              <HandoffPrefillPanel
+                client={client}
+                projectId={project.projectId}
+                prefill={prefill}
+                onCreated={(view) => {
+                  list.reload();
+                  setChosen(view.assessment.id);
+                }}
+              />
+            ) : null}
+            <NewAssessmentForm
+              client={client}
+              projectId={project.projectId}
+              onCreated={(view) => {
+                list.reload();
+                setChosen(view.assessment.id);
+              }}
+            />
+          </>
         ) : (
           <AssessmentDetail
             key={value}

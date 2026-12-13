@@ -228,6 +228,11 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
     public const string QualityAssessmentRegression = "quality.assessment.regression";
+    // A passagem da tarefa implementada para o QA (EP-9): detecta na worktree, prepara o handoff, confere o ambiente e liga o relatório à tarefa.
+    public const string QualityHandoffPrepare = "quality.handoff.prepare";
+    public const string QualityHandoffGet = "quality.handoff.get";
+    public const string QualityHandoffEnvironment = "quality.handoff.environment";
+    public const string QualityHandoffReport = "quality.handoff.report";
     // Dados de teste (T6): marcar o banco de teste, o plano de dados, o inventário e a limpeza. Só a interface escreve; nada disto entra no Boot nem no MCP.
     public const string QualityDataGet = "quality.assessment.data.get";
     public const string QualityDataTargetSet = "quality.assessment.data.target.set";
@@ -281,6 +286,18 @@ public static class ProtocolMethods
     public const string PipelineTaskRegister = "pipeline.task.register";
     public const string PipelineTaskSkip = "pipeline.task.skip";
     public const string PipelineTaskReopen = "pipeline.task.reopen";
+    public const string PipelineDecisionApprove = "pipeline.decision.approve";
+    public const string PipelineDecisionRequestChanges = "pipeline.decision.requestChanges";
+    public const string PipelineDecisionReject = "pipeline.decision.reject";
+    public const string PipelineDecisionAnalyze = "pipeline.decision.analyze";
+    public const string PipelineDecisionGet = "pipeline.decision.get";
+    public const string LearningLessonPropose = "learning.lesson.propose";
+    public const string LearningLessonEvaluate = "learning.lesson.evaluate";
+    public const string LearningLessonVersion = "learning.lesson.version";
+    public const string LearningLessonPromote = "learning.lesson.promote";
+    public const string LearningLessonReject = "learning.lesson.reject";
+    public const string LearningLessonGet = "learning.lesson.get";
+    public const string LearningLessonList = "learning.lesson.list";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -333,6 +350,8 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
         // Roda o git (diff) no projeto.
         QualityAssessmentRegression,
+        // Leem o git da worktree e o mapa de rotas (texto ao runtime de IA), ou a rede do ambiente remoto.
+        QualityHandoffPrepare, QualityHandoffEnvironment,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
         QualityDataSchema, QualityDataPlanSet, QualityDataCleanup,
         // Os quatro falam com o provedor de cloud.
@@ -367,6 +386,10 @@ public static class ProtocolMethods
         PlanningAnalyze, PlanningAdjust,
         // Os adaptadores de leitura do registrar leem o git (a avaliação da entrega e o ambiente da tarefa).
         PipelineTaskRegister,
+        // A análise crítica e a decisão leem o git (a avaliação da entrega); a decisão ainda pode criar a versão do plano e reabrir passos.
+        PipelineDecisionAnalyze, PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject,
+        // A avaliação da lição roda o eval existente da camada (a busca do projeto lê o índice e o gabarito).
+        LearningLessonEvaluate,
         // Lê o Jira e o GitHub (até dez chamadas, cada uma com teto) e o disco, dentro de um orçamento total.
         IntegrationPreflight
     };
@@ -456,6 +479,9 @@ public static class ProtocolMethods
         QualityAssessmentRegression
     ];
 
+    // Só a interface chama: o ambiente remoto e a credencial de teste são decisão da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> QualityHandoff = [QualityHandoffPrepare, QualityHandoffGet, QualityHandoffEnvironment, QualityHandoffReport];
+
     // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão
     // da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> QualityData =
@@ -479,6 +505,14 @@ public static class ProtocolMethods
     // Só a interface chama por enquanto: expor o registro de artefatos ao agente (MCP) é decisão à parte, porque é por aqui que a tarefa vira "feita".
     public static readonly IReadOnlyList<string> Pipeline =
         [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen];
+
+    // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge (EP-12).
+    public static readonly IReadOnlyList<string> PipelineDecision =
+        [PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject, PipelineDecisionAnalyze, PipelineDecisionGet];
+
+    // Só a interface chama, e de propósito: promover uma lição muda o que os agentes seguem, então não há ferramenta do MCP que a promova.
+    public static readonly IReadOnlyList<string> Learning =
+        [LearningLessonPropose, LearningLessonEvaluate, LearningLessonVersion, LearningLessonPromote, LearningLessonReject, LearningLessonGet, LearningLessonList];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

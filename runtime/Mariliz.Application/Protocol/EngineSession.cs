@@ -123,7 +123,10 @@ public sealed class EngineSession
         Mariliz.Application.Repositories.RepositoryServices? repositories = null,
         Mariliz.Application.Planning.PlanningService? planning = null,
         Mariliz.Application.Pipeline.PipelineService? pipeline = null,
-        Mariliz.Application.Preflight.PreflightService? preflight = null)
+        Mariliz.Application.Iteration.IterationService? iteration = null,
+        Mariliz.Application.Learning.LessonService? learning = null,
+        Mariliz.Application.Preflight.PreflightService? preflight = null,
+        Mariliz.Application.Quality.Handoff.QaHandoffService? qualityHandoff = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -158,7 +161,10 @@ public sealed class EngineSession
             repositories is null ? null : new RepositoryRequestHandler(repositories),
             planning is null ? null : new PlanningRequestHandler(planning),
             pipeline is null ? null : new PipelineRequestHandler(pipeline),
+            iteration is null ? null : new IterationRequestHandler(iteration),
+            learning is null ? null : new LearningRequestHandler(learning),
             preflight is null ? null : new PreflightRequestHandler(preflight),
+            qualityHandoff is null ? null : new QualityHandoffRequestHandler(qualityHandoff),
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),

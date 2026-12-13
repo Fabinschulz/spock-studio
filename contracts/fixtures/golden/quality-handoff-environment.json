@@ -1,0 +1,104 @@
+{
+  "environment": {
+    "local": {
+      "worktreeExists": true,
+      "canStart": false,
+      "checklist": [
+        {
+          "id": "worktree",
+          "label": "A worktree da tarefa existe",
+          "status": "ok",
+          "detail": null,
+          "fix": null
+        },
+        {
+          "id": "templates",
+          "label": "Arquivos de modelo de configuração lidos",
+          "status": "ok",
+          "detail": "api/appsettings.json, docker-compose.yml, web/.env.example, web/package.json",
+          "fix": null
+        },
+        {
+          "id": "deps:web",
+          "label": "Dependências do frontend instaladas (web/)",
+          "status": "missing",
+          "detail": "A pasta node_modules não existe na worktree.",
+          "fix": "Instale as dependências em web/: o Spock só instala se você autorizar."
+        },
+        {
+          "id": "start",
+          "label": "Há um comando para iniciar a aplicação",
+          "status": "ok",
+          "detail": "npm run dev  (em web/)",
+          "fix": null
+        },
+        {
+          "id": "port",
+          "label": "A porta da aplicação está declarada",
+          "status": "ok",
+          "detail": "5173, 5432",
+          "fix": null
+        },
+        {
+          "id": "service:db",
+          "label": "Serviço externo declarado: db (postgresql)",
+          "status": "not_verified",
+          "detail": "Declarado em docker-compose.yml, porta 5432. O Spock não verifica se está no ar.",
+          "fix": "Suba o serviço antes de testar (docker compose up)."
+        },
+        {
+          "id": "env:web/.env.example",
+          "label": "Arquivo .env ao lado de web/.env.example",
+          "status": "missing",
+          "detail": "Não existe. 4 variável(is) do modelo precisam de valor.",
+          "fix": "Crie o .env a partir do modelo e preencha os valores: eles ficam com você, nunca no Spock."
+        }
+      ],
+      "missing": [
+        "Dependências do frontend instaladas (web/)",
+        "Arquivo .env ao lado de web/.env.example"
+      ],
+      "startCommands": [
+        {
+          "source": "web/package.json",
+          "name": "dev",
+          "command": "npm run dev  (em web/)",
+          "port": 5173
+        }
+      ],
+      "services": [
+        {
+          "name": "db",
+          "kind": "postgresql",
+          "source": "docker-compose.yml",
+          "port": 5432
+        }
+      ],
+      "ports": [
+        5173,
+        5432
+      ],
+      "limitations": [
+        "O checklist lê arquivos e confere pastas: não prova que a aplicação sobe nem que um serviço está no ar. O Spock não instala dependências nem inicia a aplicação.",
+        "Só os nomes das variáveis são lidos, de arquivos de modelo. O .env de verdade nunca é aberto e nenhum valor é guardado."
+      ]
+    },
+    "remote": {
+      "kind": "staging",
+      "baseUrl": "https://homolog.example.com/",
+      "allowed": true,
+      "code": null,
+      "message": null,
+      "check": {
+        "at": "2026-11-10T12:00:00+00:00",
+        "reachable": true,
+        "status": 200,
+        "finalUrl": "https://homolog.example.com/",
+        "redirects": [],
+        "authenticationHint": "none",
+        "problemCode": null,
+        "problem": null
+      }
+    }
+  }
+}

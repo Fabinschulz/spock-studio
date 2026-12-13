@@ -9,6 +9,7 @@ import styles from './assessment.module.scss';
 import { DataPanel } from './data-panel';
 import { ExecutionPanel } from './execution-panel';
 import { MapPanel } from './map-panel';
+import { NO_APPROVAL, type PlanApprovalState } from '../domain/approval';
 import { PlanPanel } from './plan-panel';
 import { ReportPanel } from './report-panel';
 import { StageRail } from './stage-rail';
@@ -43,6 +44,8 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
   // O id da execução que esta tela começou, para acompanhá-la; ao reabrir a avaliação ele não existe e só o resultado aparece.
   const [runId, setRunId] = useState<string | null>(null);
   const [liveView, setLiveView] = useState(false);
+  // O que a pessoa aprovou no plano mora aqui, e não na aba: trocar de aba e voltar não a faz aprovar de novo.
+  const [approval, setApproval] = useState<PlanApprovalState>(NO_APPROVAL);
   const reload = resource.reload;
   const onFinished = useCallback(() => {
     reload();
@@ -90,6 +93,8 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                 client={client}
                 projectId={projectId}
                 view={view}
+                approval={approval}
+                onApproval={setApproval}
                 onStarted={(id, live) => {
                   setRunId(id);
                   setLiveView(live);

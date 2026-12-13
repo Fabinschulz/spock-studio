@@ -6,15 +6,18 @@ import type {
   PlanDocument,
   PlanProblem,
   PlanProposal,
+  AssessmentPlanVersion,
   StoredPlan,
   TestDataView
 } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
-import { useState } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
-import { dataReady, dataRunApproval, NO_DATA_APPROVAL, type DataApprovalState } from '../domain/data-approval';
+import type { PlanApprovalState } from '../domain/approval';
+import { dataReady, dataRunApproval, type DataApprovalState } from '../domain/data-approval';
 import { shortHash } from '../domain/labels';
+import { changeSummary, versionLabel, versionOf } from '../domain/plan-versions';
 import { BROWSER_VIEWPORTS, DEFAULT_VIEWPORT, viewportLabel } from '../domain/viewports';
 import {
   addStep,
@@ -42,6 +45,9 @@ interface PlanPanelProps {
   /** A execução começou: a tela passa a acompanhá-la. */
   onStarted: (runId: string, liveView: boolean) => void;
   onChanged: () => void;
+  /** O que a pessoa já aprovou e confirmou. Mora acima das abas para não sumir quando ela troca de aba. */
+  approval: PlanApprovalState;
+  onApproval: Dispatch<SetStateAction<PlanApprovalState>>;
 }
 
 /**
@@ -49,16 +55,15 @@ interface PlanPanelProps {
  * motor confere tudo e devolve todos os problemas de uma vez) e só então aprova. A aprovação vale para a impressão do plano
  * salvo: mudar uma vírgula gera outra impressão, a aprovação some, e o motor recusa rodar um plano que não é o aprovado.
  */
-export function PlanPanel({ client, projectId, view, onStarted, onChanged }: PlanPanelProps) {
+export function PlanPanel({ client, projectId, view, onStarted, onChanged, approval, onApproval }: PlanPanelProps) {
   const assessmentId = view.assessment.id;
   const stored = useStoredPlan(client, projectId, assessmentId);
   const proposal = useProposal(client, projectId);
   // O que a pessoa editou vale só para o plano guardado de que partiu: uma releitura que troca a impressão a descarta.
   const [edited, setEdited] = useState<{ base: string | null; plan: PlanDocument } | null>(null);
   const [problems, setProblems] = useState<PlanProblem[]>([]);
-  // A impressão que a pessoa aprovou. Trocar o plano troca a impressão e a aprovação deixa de valer sozinha.
-  const [approvedHash, setApprovedHash] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<string[]>([]);
+  const { approvedHash, confirmed, data: dataApproval } = approval;
+  const approvalRef = useRef<HTMLDivElement>(null);
   // Acompanhar a página ao vivo vem ligado no ambiente local e desligado nos demais: lá a página pode mostrar dados de gente de verdade.
   const [liveChoice, setLiveChoice] = useState<boolean | null>(null);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
@@ -67,9 +72,9 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
   // o motor recusa sozinho uma execução com plano de dados que não foi aprovado.
   const testData = useTestData(client, projectId, assessmentId);
   const dataView = testData.status === 'ready' ? testData.value : null;
-  const [dataApproval, setDataApproval] = useState<DataApprovalState>(NO_DATA_APPROVAL);
   const closed = view.assessment.state !== 'open';
-  const storedPlan = stored.status === 'ready' ? stored.value : null;
+  const storedPlan = stored.status === 'ready' ? stored.value.plan : null;
+  const versions = stored.status === 'ready' ? stored.value.versions : [];
   const storedHash = storedPlan?.hash ?? null;
   const draft = edited && edited.base === storedHash ? edited.plan : (storedPlan?.plan ?? null);
 
@@ -127,11 +132,33 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
     if (!ok) {
       stored.reload();
       testData.reload();
-    } else if (outcome.runId) onStarted(outcome.runId, liveView);
+    } else if (outcome.runId) {
+      // Mandar executar é a aprovação: a versão nasce no motor, e a lista de versões precisa vir de novo.
+      stored.reload();
+      onStarted(outcome.runId, liveView);
+    }
+  };
+
+  const goToApproval = () => {
+    const region = approvalRef.current;
+    if (!region) return;
+    region.scrollIntoView({ block: 'start' });
+    region.querySelector<HTMLElement>('input[type="checkbox"], button')?.focus();
   };
 
   return (
     <div className={styles.stack}>
+      {storedPlan ? (
+        <ApprovalStrip
+          approved={approved}
+          dirty={dirty}
+          closed={closed}
+          hash={storedPlan.hash}
+          version={versionOf(versions, storedPlan.hash)?.number ?? null}
+          onGo={goToApproval}
+        />
+      ) : null}
+
       <SectionCard
         title="Plano que o agente gravou"
         aside={
@@ -218,41 +245,113 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
       <RegressionPanel client={client} projectId={projectId} assessmentId={assessmentId} />
 
       {storedPlan ? (
-        <SectionCard title="Aprovar e executar">
-          {dirty ? (
-            <InlineNotice tone="info">
-              Há alterações que ainda não foram salvas. A aprovação vale para o plano salvo, então salve antes de
-              aprovar.
-            </InlineNotice>
-          ) : (
-            <Approval
-              plan={storedPlan}
-              view={view}
-              closed={closed}
-              environmentReady={environmentReady}
-              approved={approved}
-              confirmed={confirmed}
-              liveView={liveView}
-              onLiveView={setLiveChoice}
-              viewport={viewport}
-              onViewport={setViewport}
-              busy={running.busy}
-              error={running.error}
-              dataView={dataView}
-              dataApproval={dataApproval}
-              onDataApproval={setDataApproval}
-              onApprove={(value) => setApprovedHash(value ? storedPlan.hash : null)}
-              onConfirm={(scenarioId, value) =>
-                setConfirmed((current) =>
-                  value ? [...current, scenarioId] : current.filter((id) => id !== scenarioId)
-                )
-              }
-              onRun={() => void run(storedPlan)}
-            />
-          )}
-        </SectionCard>
+        <div ref={approvalRef} className={styles.stack}>
+          <SectionCard title="Aprovar e executar">
+            {dirty ? (
+              <InlineNotice tone="info">
+                Há alterações que ainda não foram salvas. A aprovação vale para o plano salvo, então salve antes de
+                aprovar.
+              </InlineNotice>
+            ) : (
+              <Approval
+                plan={storedPlan}
+                view={view}
+                closed={closed}
+                environmentReady={environmentReady}
+                approved={approved}
+                confirmed={confirmed}
+                liveView={liveView}
+                onLiveView={setLiveChoice}
+                viewport={viewport}
+                onViewport={setViewport}
+                busy={running.busy}
+                error={running.error}
+                dataView={dataView}
+                dataApproval={dataApproval}
+                onDataApproval={(next) => onApproval((current) => ({ ...current, data: next }))}
+                onApprove={(value) =>
+                  onApproval((current) => ({ ...current, approvedHash: value ? storedPlan.hash : null }))
+                }
+                onConfirm={(scenarioId, value) =>
+                  onApproval((current) => ({
+                    ...current,
+                    confirmed: value
+                      ? [...current.confirmed, scenarioId]
+                      : current.confirmed.filter((id) => id !== scenarioId)
+                  }))
+                }
+                onRun={() => void run(storedPlan)}
+              />
+            )}
+          </SectionCard>
+          <VersionsCard versions={versions} />
+        </div>
       ) : null}
     </div>
+  );
+}
+
+function ApprovalStrip({
+  approved,
+  dirty,
+  closed,
+  hash,
+  version,
+  onGo
+}: {
+  approved: boolean;
+  dirty: boolean;
+  closed: boolean;
+  hash: string;
+  version: number | null;
+  onGo: () => void;
+}) {
+  return (
+    <div className={styles.approvalStrip} role="region" aria-label="Aprovação do plano">
+      {dirty ? (
+        <StatusChip tone="warning">Alterações sem salvar</StatusChip>
+      ) : approved ? (
+        <StatusChip tone="success">Aprovado nesta tela</StatusChip>
+      ) : (
+        <StatusChip tone="warning">Sem aprovação</StatusChip>
+      )}
+      <span className={styles.muted}>
+        {`Plano salvo, impressão ${shortHash(hash)}${version ? ` · versão ${version} já aprovada antes` : ' · ainda sem versão aprovada'}`}
+      </span>
+      <span className={styles.stageSpacer} />
+      {closed ? null : (
+        <Button type="button" variant="outlined" size="small" onClick={onGo}>
+          {approved ? 'Ir para Executar' : 'Ir para a aprovação'}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function VersionsCard({ versions }: { versions: AssessmentPlanVersion[] }) {
+  return (
+    <SectionCard title="Versões aprovadas">
+      {versions.length === 0 ? (
+        <p className={styles.muted}>
+          Nenhuma versão aprovada ainda. A versão nasce quando você aprova e manda executar, e fica guardada como foi
+          aprovada.
+        </p>
+      ) : (
+        <ol className={styles.versions} aria-label="Versões aprovadas do plano">
+          {[...versions].reverse().map((version) => (
+            <li key={version.number} className={styles.versionItem}>
+              <strong>{versionLabel(version)}</strong>
+              <span className={styles.muted}>
+                {`Aprovada ${formatEngineDate(version.approvedAt)}. ${changeSummary(
+                  version,
+                  versions.find((item) => item.number === version.number - 1)
+                )}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </SectionCard>
   );
 }
 

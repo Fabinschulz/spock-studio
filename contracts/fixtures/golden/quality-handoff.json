@@ -1,0 +1,279 @@
+{
+  "handoff": {
+    "contract": "quality.handoff.v1",
+    "projectId": "p-000000000000",
+    "taskId": "tsk-021ed07da487",
+    "key": "ABC-1",
+    "createdAt": "2026-11-10T12:00:00+00:00",
+    "involvesFrontend": true,
+    "change": {
+      "branch": "spock/abc-1-pedidos",
+      "base": "5cb880d2bb0ea3a11852ff3736bbe4b0f70975a5",
+      "baseCommit": "5cb880d2bb0ea3a11852ff3736bbe4b0f70975a5",
+      "head": "ddb3abd430e883c5c112dcf08398fcd895e1ab96",
+      "changedFiles": 1,
+      "truncated": false,
+      "uncommittedChanges": false,
+      "files": [
+        {
+          "path": "web/src/pages/Pedidos.tsx",
+          "status": "modified",
+          "frontend": true
+        }
+      ]
+    },
+    "frontend": {
+      "present": true,
+      "changed": true,
+      "frameworks": [
+        "react",
+        "vite"
+      ],
+      "reason": "A mudança toca arquivo de interface."
+    },
+    "stacks": [
+      "node"
+    ],
+    "routeMap": {
+      "available": true,
+      "reason": null,
+      "pages": 4,
+      "endpoints": 0,
+      "lineAccurate": true
+    },
+    "screens": [
+      {
+        "path": "/pedidos",
+        "kind": "page",
+        "reason": "direct",
+        "file": "web/src/routes.tsx",
+        "line": 8,
+        "param": false
+      }
+    ],
+    "endpoints": [],
+    "journeys": [
+      {
+        "id": "j1",
+        "title": "Telas de /pedidos",
+        "screens": [
+          "/pedidos"
+        ]
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "ticket-1",
+        "title": "Mostrar o frete na lista de pedidos",
+        "origin": "ticket_criterion",
+        "source": "Mostrar o frete na lista de pedidos",
+        "path": null,
+        "executable": false
+      },
+      {
+        "id": "rota-1",
+        "title": "Abrir /pedidos e conferir que carrega sem erro no console",
+        "origin": "route_smoke",
+        "source": null,
+        "path": "/pedidos",
+        "executable": true
+      }
+    ],
+    "environment": {
+      "recommended": "local",
+      "reason": "A mudança está na branch da tarefa, que o Spock não sabe se foi publicada: só a aplicação rodando a partir da worktree prova este código.",
+      "alternatives": [
+        "development",
+        "staging"
+      ],
+      "baseUrlHint": "http://localhost:5173",
+      "baseUrlBasis": "Porta declarada nos arquivos de configuração do projeto; confira antes de usar."
+    },
+    "variables": [
+      {
+        "name": "API_TOKEN",
+        "secret": true,
+        "needsValue": true,
+        "sources": [
+          "web/.env.example"
+        ]
+      },
+      {
+        "name": "ConnectionStrings__Default",
+        "secret": true,
+        "needsValue": true,
+        "sources": [
+          "api/appsettings.json"
+        ]
+      },
+      {
+        "name": "DB_PASSWORD",
+        "secret": true,
+        "needsValue": true,
+        "sources": [
+          "web/.env.example"
+        ]
+      },
+      {
+        "name": "POSTGRES_PASSWORD",
+        "secret": true,
+        "needsValue": true,
+        "sources": [
+          "docker-compose.yml"
+        ]
+      },
+      {
+        "name": "FEATURE_LABEL",
+        "secret": false,
+        "needsValue": false,
+        "sources": [
+          "web/.env.example"
+        ]
+      },
+      {
+        "name": "VITE_API_URL",
+        "secret": false,
+        "needsValue": false,
+        "sources": [
+          "web/.env.example"
+        ]
+      }
+    ],
+    "credentials": [],
+    "data": [
+      {
+        "description": "Um postgresql com massa de teste (serviço 'db')",
+        "basis": "declarado em docker-compose.yml"
+      },
+      {
+        "description": "Um banco de testes apontado por ConnectionStrings__Default",
+        "basis": "variável em api/appsettings.json"
+      }
+    ],
+    "readiness": {
+      "worktreeExists": true,
+      "canStart": false,
+      "checklist": [
+        {
+          "id": "worktree",
+          "label": "A worktree da tarefa existe",
+          "status": "ok",
+          "detail": null,
+          "fix": null
+        },
+        {
+          "id": "templates",
+          "label": "Arquivos de modelo de configuração lidos",
+          "status": "ok",
+          "detail": "api/appsettings.json, docker-compose.yml, web/.env.example, web/package.json",
+          "fix": null
+        },
+        {
+          "id": "deps:web",
+          "label": "Dependências do frontend instaladas (web/)",
+          "status": "missing",
+          "detail": "A pasta node_modules não existe na worktree.",
+          "fix": "Instale as dependências em web/: o Spock só instala se você autorizar."
+        },
+        {
+          "id": "start",
+          "label": "Há um comando para iniciar a aplicação",
+          "status": "ok",
+          "detail": "npm run dev  (em web/)",
+          "fix": null
+        },
+        {
+          "id": "port",
+          "label": "A porta da aplicação está declarada",
+          "status": "ok",
+          "detail": "5173, 5432",
+          "fix": null
+        },
+        {
+          "id": "service:db",
+          "label": "Serviço externo declarado: db (postgresql)",
+          "status": "not_verified",
+          "detail": "Declarado em docker-compose.yml, porta 5432. O Spock não verifica se está no ar.",
+          "fix": "Suba o serviço antes de testar (docker compose up)."
+        },
+        {
+          "id": "env:web/.env.example",
+          "label": "Arquivo .env ao lado de web/.env.example",
+          "status": "missing",
+          "detail": "Não existe. 4 variável(is) do modelo precisam de valor.",
+          "fix": "Crie o .env a partir do modelo e preencha os valores: eles ficam com você, nunca no Spock."
+        }
+      ],
+      "missing": [
+        "Dependências do frontend instaladas (web/)",
+        "Arquivo .env ao lado de web/.env.example"
+      ],
+      "startCommands": [
+        {
+          "source": "web/package.json",
+          "name": "dev",
+          "command": "npm run dev  (em web/)",
+          "port": 5173
+        }
+      ],
+      "services": [
+        {
+          "name": "db",
+          "kind": "postgresql",
+          "source": "docker-compose.yml",
+          "port": 5432
+        }
+      ],
+      "ports": [
+        5173,
+        5432
+      ],
+      "limitations": [
+        "O checklist lê arquivos e confere pastas: não prova que a aplicação sobe nem que um serviço está no ar. O Spock não instala dependências nem inicia a aplicação.",
+        "Só os nomes das variáveis são lidos, de arquivos de modelo. O .env de verdade nunca é aberto e nenhum valor é guardado."
+      ]
+    },
+    "draftPlan": {
+      "contract": "quality.plan.v1",
+      "scenarios": [
+        {
+          "id": "rota-1",
+          "title": "Abrir /pedidos e conferir que carrega sem erro no console",
+          "steps": [
+            {
+              "kind": "open",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/pedidos",
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "console_clean",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            }
+          ],
+          "writes": null
+        }
+      ]
+    },
+    "limitations": [
+      "Tudo aqui é leitura do git, de arquivos de modelo e do texto do ticket: nenhum modelo foi chamado e nada foi executado. Os cenários são sugestões; só o plano que a pessoa aprovar roda.",
+      "Cenário de critério é o texto que a pessoa escreveu: o Spock não o transforma em passos. Só a abertura de uma tela detectada entra no rascunho do plano.",
+      "O que está publicado em desenvolvimento ou homologação o Spock não prova: só o ambiente local roda o código da worktree."
+    ],
+    "hash": "40ad3172d9982500dbb8deb7daa9487cd96987846069ca8e8b3db7ba94932ac6"
+  },
+  "registered": {
+    "taskId": "tsk-021ed07da487",
+    "artifactId": "a2",
+    "changed": true
+  },
+  "notRegisteredReason": null
+}

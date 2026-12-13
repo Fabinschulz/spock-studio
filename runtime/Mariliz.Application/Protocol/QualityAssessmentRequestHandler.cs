@@ -24,7 +24,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         ProtocolMethods.QualityAssessmentCancel => Wrap(execution.Cancel(p.Str("projectId"), p.Str("assessmentId"))),
         ProtocolMethods.QualityAssessmentRemove => Remove(p),
         ProtocolMethods.QualityAssessmentPlanSet => SetPlan(p),
-        ProtocolMethods.QualityAssessmentPlanGet => new JsonObject { ["plan"] = IntegrationJson.Node(execution.GetPlan(p.Str("projectId"), p.Str("assessmentId"))) },
+        ProtocolMethods.QualityAssessmentPlanGet => new JsonObject
+        {
+            ["plan"] = IntegrationJson.Node(execution.GetPlan(p.Str("projectId"), p.Str("assessmentId"))),
+            ["versions"] = IntegrationJson.Node(execution.GetPlanVersions(p.Str("projectId"), p.Str("assessmentId")))
+        },
         ProtocolMethods.QualityAssessmentPlanProposal => new JsonObject
         {
             ["proposal"] = IntegrationJson.Node((proposals ?? throw new EngineException("PLAN_PROPOSAL_UNAVAILABLE", "A leitura do plano gravado no projeto não está disponível nesta sessão.")).Read(p.Str("projectId")))

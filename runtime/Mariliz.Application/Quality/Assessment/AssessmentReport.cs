@@ -35,7 +35,7 @@ public static class AssessmentReportRenderer
 {
     private const int MaxText = 160;
 
-    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, DataInventory? data = null)
+    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, DataInventory? data = null, IReadOnlyList<PlanVersion>? versions = null)
     {
         var text = new StringBuilder();
         void Line(string value = "") => text.Append(value).Append('\n');
@@ -45,7 +45,9 @@ public static class AssessmentReportRenderer
         Line($"- Avaliação: `{assessment.Id}`");
         Line($"- Ambiente: {Inline(EnvironmentLabel(assessment.Environment.Kind))}, {Inline(assessment.Environment.BaseUrl)}");
         Line($"- Código: {SourceText(assessment.Source)}");
-        Line($"- Plano: `{Short(execution.PlanHash)}`");
+        // A versão que rodou, pela impressão do plano: um resultado de antes das versões não tem, e o relatório só diz a impressão.
+        var version = versions is null ? null : PlanVersions.Of(versions, execution.PlanHash);
+        Line($"- Plano: {(version is null ? "" : $"versão {version.Number}, ")}`{Short(execution.PlanHash)}`");
         Line($"- Execução: `{execution.RunId}`, {ExecutionLabel(execution.State)}");
         Line($"- Início: {At(execution.StartedAt)}");
         if (execution.FinishedAt is { } finished) Line($"- Fim: {At(finished)}");

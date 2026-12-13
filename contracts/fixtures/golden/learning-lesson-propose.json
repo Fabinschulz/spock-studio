@@ -1,0 +1,62 @@
+{
+  "lesson": {
+    "lesson": {
+      "contract": "learning.lesson.v1",
+      "id": "les-000000000000",
+      "projectId": "p-000000000000",
+      "layer": "agent_learning",
+      "state": "proposed",
+      "createdBy": "person",
+      "createdAt": "2026-11-10T12:00:00+00:00",
+      "updatedAt": "2026-11-10T12:00:00+00:00",
+      "origin": {
+        "kind": "manual",
+        "taskId": null,
+        "decisionId": null,
+        "iteration": null,
+        "evidence": []
+      },
+      "content": {
+        "title": "Pedir os testes antes",
+        "problem": "O agente entrega sem teste.",
+        "improvement": "Exigir o teste antes de concluir.",
+        "targets": [
+          {
+            "kind": "agent",
+            "ref": "implementer"
+          }
+        ],
+        "knowledge": null
+      },
+      "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "impact": null,
+      "evidences": [],
+      "versions": [],
+      "promotion": null,
+      "rejectionNote": null,
+      "history": [
+        {
+          "at": "2026-11-10T12:00:00+00:00",
+          "actor": "person",
+          "from": null,
+          "to": "proposed",
+          "note": "Lição proposta na camada agent_learning (manual)."
+        }
+      ]
+    },
+    "info": {
+      "id": "agent_learning",
+      "scope": "agent",
+      "evalRunner": "harness_validation",
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "decision_record",
+      "description": "Aprendizado sobre como um agente trabalha. Muda arquivos do Harness só pelo fluxo próprio dele, depois de promovido.",
+      "evalNotRequired": false
+    },
+    "verdict": null,
+    "eligible": false,
+    "blocker": "Ainda não foi avaliada: falta o eval de regressão."
+  },
+  "created": true
+}

@@ -1,0 +1,93 @@
+{
+  "analysis": {
+    "method": "iteration-analysis/1",
+    "taskId": "tsk-000000000000",
+    "iteration": 1,
+    "evaluationRef": "rev-000000000001",
+    "evaluationInputsHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "gates": "needs_input",
+    "planVersion": null,
+    "planStatus": null,
+    "divergences": [
+      {
+        "id": "D1",
+        "kind": "tests_not_observed",
+        "ref": "tests",
+        "description": "Nenhuma execução de testes foi observada.",
+        "cause": "validation",
+        "ruleId": "R-VAL-01",
+        "evidence": [
+          {
+            "kind": "indicator",
+            "ref": "test-quality",
+            "detail": "Nenhuma execução de testes foi observada."
+          }
+        ],
+        "startStep": "tests",
+        "proposal": "Rodar os testes de forma que o Spock observe a execução."
+      },
+      {
+        "id": "D2",
+        "kind": "reported",
+        "ref": "AC-7",
+        "description": "Não vi o e-mail.",
+        "cause": "undetermined",
+        "ruleId": "R-UND-01",
+        "evidence": [
+          {
+            "kind": "person",
+            "ref": "AC-7",
+            "detail": "A pessoa apontou (criterion); nenhum indicador mediu isto."
+          }
+        ],
+        "startStep": null,
+        "proposal": "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+      }
+    ],
+    "causes": [
+      {
+        "cause": "validation",
+        "count": 1
+      },
+      {
+        "cause": "undetermined",
+        "count": 1
+      }
+    ],
+    "primaryCause": "validation",
+    "startSteps": [
+      "tests"
+    ],
+    "startBasis": "cause",
+    "reopen": [
+      {
+        "stepId": "tests",
+        "name": "Testes",
+        "state": "done",
+        "reason": "Início da reabertura (validation)."
+      },
+      {
+        "stepId": "evidence_consolidation",
+        "name": "Consolidação das evidências",
+        "state": "done",
+        "reason": "Depende da saída de 'Testes'."
+      },
+      {
+        "stepId": "pr_prepare",
+        "name": "Preparo do pull request",
+        "state": "done",
+        "reason": "Depende da saída de 'Testes'."
+      }
+    ],
+    "proposals": [
+      "Rodar os testes de forma que o Spock observe a execução.",
+      "Dizer, na decisão, de que passo o trabalho deve recomeçar: a causa não saiu de nenhum indicador."
+    ],
+    "limitations": [
+      "Regra escrita, sem modelo: classifica só o que os indicadores da avaliação final e o estado da tarefa mostram. Não lê o código nem o ticket.",
+      "Causa indeterminada quando a regra não tem dado para decidir; o Spock não adivinha. A classificação é uma hipótese a conferir, não um veredito.",
+      "O plano só é conferível contra o diff quando declara arquivos; sem isso, divergência de plano aparece como 'sem plano conferível'.",
+      "Uma divergência que a pessoa apontou e nenhum indicador mediu entra como 'reported', de causa indeterminada."
+    ]
+  }
+}

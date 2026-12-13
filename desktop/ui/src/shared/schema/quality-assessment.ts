@@ -199,7 +199,22 @@ export const planSubmissionSchema = z.object({
   problems: z.array(planProblemSchema)
 });
 
-export const planResultSchema = z.object({ plan: storedPlanSchema.nullable() });
+/** Uma aprovação do plano, guardada como foi: nunca é alterada depois. `changes` é nulo na primeira versão. */
+export const assessmentPlanVersionSchema = z.object({
+  number: z.number(),
+  hash: z.string(),
+  approvedAt: z.string(),
+  scenarios: z.array(z.object({ id: z.string(), title: z.string(), hash: z.string() })),
+  changes: z
+    .object({ added: z.array(z.string()), removed: z.array(z.string()), changed: z.array(z.string()) })
+    .nullish()
+});
+
+/** `versions` vem vazio quando nenhum plano foi aprovado ainda (ou de um motor anterior às versões). */
+export const planResultSchema = z.object({
+  plan: storedPlanSchema.nullable(),
+  versions: z.array(assessmentPlanVersionSchema).default([])
+});
 
 /**
  * O plano que o agente da sessão gravou no projeto, conferido pelo motor com o mesmo validador. É só uma proposta: ler não
@@ -524,6 +539,7 @@ export type SurfaceMap = z.infer<typeof surfaceMapSchema>;
 export type SurfaceComparison = z.infer<typeof surfaceComparisonSchema>;
 export type StoredPlan = z.infer<typeof storedPlanSchema>;
 export type PlanDocument = StoredPlan['plan'];
+export type AssessmentPlanVersion = z.infer<typeof assessmentPlanVersionSchema>;
 export type PlanScenario = z.infer<typeof planScenarioSchema>;
 export type PlanStep = z.infer<typeof planStepSchema>;
 export type PlanLocator = z.infer<typeof planLocatorSchema>;
