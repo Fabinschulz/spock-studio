@@ -107,11 +107,13 @@ public static class MethodRoles
             ProtocolMethods.QualityAssessmentRemove, ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentRun,
             ProtocolMethods.QualityAssessmentFrame, ProtocolMethods.QualityAssessmentPause, ProtocolMethods.QualityAssessmentEvidenceImage,
             ProtocolMethods.QualityAssessmentMapScan, ProtocolMethods.QualityAssessmentMapObserve, ProtocolMethods.QualityAssessmentRegression,
+            // Publicação Jira (fase 8): só Person — não repetir em Open (TypeInitializationException).
+            ProtocolMethods.QualityPublicationTargets, ProtocolMethods.QualityPublicationPreview, ProtocolMethods.QualityPublicationConfirm, ProtocolMethods.QualityPublicationList,
             ProtocolMethods.QualityHandoffPrepare, ProtocolMethods.QualityHandoffGet, ProtocolMethods.QualityHandoffEnvironment, ProtocolMethods.QualityHandoffReport,
             ProtocolMethods.QualityDataGet, ProtocolMethods.QualityDataTargetSet, ProtocolMethods.QualityDataTargetClear, ProtocolMethods.QualityDataCredentialsSet,
             ProtocolMethods.QualityDataCredentialsDiscard, ProtocolMethods.QualityDataSchema, ProtocolMethods.QualityDataPlanSet, ProtocolMethods.QualityDataPlanClear,
             ProtocolMethods.QualityDataCleanup,
-            // Pacote em Downloads e comentário sobre evidência (fase 5): decisão da pessoa. Publicação Jira: leitura em Open; Confirm já está em Person acima.
+            // Pacote em Downloads e comentário sobre evidência (fase 5): decisão da pessoa.
             ProtocolMethods.QualityPackagePreview, ProtocolMethods.QualityPackageExport, ProtocolMethods.QualityEvidenceComments, ProtocolMethods.QualityEvidenceCommentSet,
             ProtocolMethods.DatabaseList, ProtocolMethods.DatabaseSave, ProtocolMethods.DatabaseRemove, ProtocolMethods.DatabaseCheck, ProtocolMethods.DatabaseQuery,
             ProtocolMethods.DatabaseSchema, ProtocolMethods.DatabaseExplain,
