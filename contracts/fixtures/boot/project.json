@@ -361,7 +361,20 @@
           "itemCount": 1,
           "omittedCount": 0
         }
-      ]
+      ],
+      "toolsConsulted": [
+        "boot.context",
+        "engineering.analyze",
+        "engineering.profile",
+        "engineering.harness",
+        "connection.list",
+        "run.list"
+      ],
+      "model": {
+        "stage": null,
+        "provider": null,
+        "modelId": null
+      }
     },
     "contextVersion": "ctx-0000000000000000",
     "recoversBootId": null,

@@ -1,6 +1,6 @@
 import type { IdeCapabilityDeclaration } from '@/shared/schema';
 
-/** Limites honestos do Cursor↔Spock (fallback local se o motor ainda não manda capabilities). */
+/** Limites honestos do Cursor↔Spock (fallback local se o motor ainda não manda capabilities com surface). */
 export const CURSOR_LIMITS = [
   {
     id: 'window',
@@ -32,10 +32,13 @@ export const CURSOR_MCP_PATHS = {
 
 const SURFACE_ORDER = ['window', 'terminal', 'mid_session', 'end_of_turn'] as const;
 
-/** Prefere as linhas com Surface do motor; senão o fallback estático. */
-export function cursorHonestyLimits(
+export type HonestyLimitCard = { id: string; title: string; body: string };
+
+/** Prefere as linhas com Surface do motor; Cursor cai no fallback estático; demais IDEs ficam vazias sem surface. */
+export function honestyLimits(
+  ideId: string,
   capabilities: readonly IdeCapabilityDeclaration[] | undefined
-): readonly { id: string; title: string; body: string }[] {
+): readonly HonestyLimitCard[] {
   const fromMotor = (capabilities ?? [])
     .filter((row) => row.surface && row.title && row.note)
     .map((row) => ({
@@ -43,10 +46,20 @@ export function cursorHonestyLimits(
       title: row.title!,
       body: row.note!
     }));
-  if (fromMotor.length === 0) return CURSOR_LIMITS;
-  return [...fromMotor].sort(
-    (a, b) =>
-      SURFACE_ORDER.indexOf(a.id as (typeof SURFACE_ORDER)[number]) -
-      SURFACE_ORDER.indexOf(b.id as (typeof SURFACE_ORDER)[number])
-  );
+  if (fromMotor.length > 0) {
+    return [...fromMotor].sort(
+      (a, b) =>
+        SURFACE_ORDER.indexOf(a.id as (typeof SURFACE_ORDER)[number]) -
+        SURFACE_ORDER.indexOf(b.id as (typeof SURFACE_ORDER)[number])
+    );
+  }
+  if (ideId === 'cursor') return CURSOR_LIMITS;
+  return [];
+}
+
+/** @deprecated Prefer `honestyLimits('cursor', …)`. Mantido para chamadas Cursor-only. */
+export function cursorHonestyLimits(
+  capabilities: readonly IdeCapabilityDeclaration[] | undefined
+): readonly HonestyLimitCard[] {
+  return honestyLimits('cursor', capabilities);
 }

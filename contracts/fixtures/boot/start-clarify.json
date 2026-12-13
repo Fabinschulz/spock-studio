@@ -89,7 +89,13 @@
           "name": "Conhecimento do projeto",
           "reason": "O que a IA pode ler do projeto e o que foi indexado."
         }
-      ]
+      ],
+      "toolsConsulted": [],
+      "model": {
+        "stage": "unavailable",
+        "provider": null,
+        "modelId": null
+      }
     },
     "contextVersion": null,
     "recoversBootId": null,

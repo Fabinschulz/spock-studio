@@ -53,6 +53,12 @@ public sealed class IdeAdapterMatrixTests
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.Terminal && row.Note!.Contains("AGENTS.md", StringComparison.Ordinal));
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.MidSession);
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.EndOfTurn && row.Note!.Contains("followup_message", StringComparison.Ordinal));
+
+        var codexHonesty = IdeAdapterCatalog.HonestyLimits(IdeIds.Codex);
+        Assert.Contains(codexHonesty, row => row.Surface == IdeHonestySurfaces.EndOfTurn
+            && row.Title == "Fim do turno"
+            && row.Note!.Contains("decision/reason", StringComparison.Ordinal));
+        Assert.Empty(IdeAdapterCatalog.HonestyLimits(IdeIds.ClaudeCode));
     }
 
     [Fact]

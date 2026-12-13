@@ -221,7 +221,8 @@
           "required": [
             "calls",
             "inputTokens",
-            "outputTokens"
+            "outputTokens",
+            "model"
           ],
           "properties": {
             "calls": {
@@ -232,6 +233,13 @@
             },
             "outputTokens": {
               "type": "integer"
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Id do modelo que atendeu a chamada; nulo quando desconhecido."
             }
           },
           "additionalProperties": false
@@ -644,6 +652,52 @@
                 "description": "Uma peça da política de contexto (Fase 2 v1)."
               },
               "description": "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos."
+            },
+            "toolsConsulted": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Métodos/passos que o Boot consultou. Ausente nos Boots anteriores à observabilidade."
+            },
+            "model": {
+              "type": "object",
+              "required": [
+                "stage",
+                "provider",
+                "modelId"
+              ],
+              "properties": {
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "skipped",
+                    "unavailable",
+                    "failed",
+                    "used",
+                    null
+                  ]
+                },
+                "provider": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Provedor padrão configurado no momento do Boot; nulo se desconhecido nesta sessão."
+                },
+                "modelId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Id do modelo que atendeu o reconhecimento; nulo = sem dado (nunca fabricado)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade."
             }
           },
           "additionalProperties": false

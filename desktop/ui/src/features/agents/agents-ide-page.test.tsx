@@ -110,9 +110,20 @@ describe('Agentes de IA · Usar na IDE', () => {
     await userEvent.click(within(section).getByText(/Como o Cursor e o Spock se falam/));
     expect(within(section).getByText('Janela de agentes')).toBeInTheDocument();
     expect(within(section).getByText(/terminal não carrega .mdc/i)).toBeInTheDocument();
+    expect(within(section).getByText(/followup_message/i)).toBeInTheDocument();
 
+    await userEvent.click(await within(section).findByRole('button', { name: /^Codex CLI/ }));
+    expect(within(section).queryByText(/Cursor e Spock: o que cada caminho faz/)).not.toBeInTheDocument();
+    await userEvent.click(within(section).getByText(/Como o Codex CLI e o Spock se falam/));
+    expect(within(section).getByText('Fim do turno')).toBeInTheDocument();
+    expect(within(section).getByText(/decision\/reason/i)).toBeInTheDocument();
+
+    await userEvent.click(await within(section).findByRole('button', { name: /^Claude Code/ }));
+    expect(within(section).queryByText(/limites reais/)).not.toBeInTheDocument();
+
+    await userEvent.click(await within(section).findByRole('button', { name: /^Cursor/ }));
     await userEvent.click(within(section).getByRole('button', { name: 'Copiar' }));
-    expect(writeText).toHaveBeenCalledWith(cursor.textContent);
+    expect(writeText).toHaveBeenCalledWith(within(section).getByLabelText('Configuração para Cursor').textContent);
     expect(within(section).getByRole('button', { name: 'Copiado' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
