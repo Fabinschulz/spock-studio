@@ -46,7 +46,7 @@ export function AnalysisSection({ architecture }: { architecture: ArchitectureRe
   return (
     <PageSection
       title="Análise do Spock"
-      description="Feita sem modelo, direto do código: descreve o que existe, com evidência; não é regra nem recomendação."
+      description="Sem modelo, direto do código: descreve o que existe, com evidência."
       action={
         <Button type="button" variant="outlined" size="small" onClick={architecture.reload}>
           Ler de novo

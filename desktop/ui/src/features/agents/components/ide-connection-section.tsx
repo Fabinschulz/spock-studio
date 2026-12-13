@@ -54,7 +54,7 @@ export function IdeConnectionSection({
   return (
     <PageSection
       title="O Spock dentro da sua ferramenta"
-      description="Use o Spock na IDE ou no CLI: a ferramenta consulta o projeto aberto, sem você colar contexto."
+      description="Use o Spock na IDE ou no CLI: a ferramenta consulta o projeto aberto."
     >
       <ResourceView
         resource={connection}

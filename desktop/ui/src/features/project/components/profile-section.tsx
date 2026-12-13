@@ -45,7 +45,7 @@ export function ProfileSection({ client, projectId }: { client: EngineClient; pr
     <PageSection
       variant="panel"
       title="Perfil tecnológico"
-      description="O que o projeto usa hoje: linguagens, frameworks e bibliotecas. É só leitura, nada é alterado."
+      description="Linguagens, frameworks e bibliotecas do projeto. Só leitura."
       action={
         profile.status === 'ready' ? (
           <Button type="button" variant="outlined" size="small" disabled={busy} onClick={() => void refresh()}>

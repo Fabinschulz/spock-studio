@@ -119,7 +119,7 @@ function TracesView({ client, projectId }: { client: EngineClient; projectId: st
   return (
     <PageSection
       title="Sessões da IDE"
-      description="O que cada sessão da IDE fez neste projeto, em que ponto está e o que o Spock não viu. Só vale o que ficou gravado."
+      description="O que cada sessão da IDE fez neste projeto e o que o Spock não viu."
     >
       <ResourceView
         resource={traces}

@@ -17,8 +17,7 @@ export function NoSourcesState() {
         }
       >
         Sem uma ferramenta de tarefas ou de código vinculada, não há andamento para acompanhar. Depois de vincular e
-        sincronizar, esta tela mostra as atividades, a previsão de entrega, o fluxo, os marcos e os riscos detectados
-        por regra.
+        sincronizar, aparecem atividades, previsão, fluxo, marcos e riscos.
       </EmptyState>
     </PageSection>
   );

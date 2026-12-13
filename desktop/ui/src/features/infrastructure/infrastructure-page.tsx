@@ -177,7 +177,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
             {project ? (
               <PageSection
                 title="Desenhar a infraestrutura"
-                description="Monte o desenho, revise os arquivos que o Spock gera e grave no projeto. Nada é criado na nuvem nesta área: isso acontece em Operar, com plano e aprovação."
+                description="Monte o desenho, revise o que o Spock gera e grave no projeto. Criar na nuvem fica em Operar, com plano e aprovação."
               >
                 <GeneratePanel
                   key={`generate-${project.projectId}`}

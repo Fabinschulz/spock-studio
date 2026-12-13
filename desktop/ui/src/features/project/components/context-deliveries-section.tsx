@@ -47,7 +47,7 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
   return (
     <PageSection
       title="Contexto entregue"
-      description="O contexto que o Spock entregou a IDEs e ao fluxo de engenharia, com a origem de cada item. O texto não é guardado."
+      description="O contexto entregue a IDEs e ao fluxo de engenharia, com a origem de cada item."
       action={
         <Button type="button" variant="outlined" size="small" onClick={() => deliveries.reload?.()}>
           Ler de novo

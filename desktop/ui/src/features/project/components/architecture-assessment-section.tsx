@@ -44,7 +44,7 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
   return (
     <PageSection
       title="Avaliação do seu agente"
-      description="Seu agente avalia o código contra as referências da pasta Organização e grava no projeto; o Spock confere o que ele citou. Nada aqui muda o código."
+      description="O agente avalia o código contra a pasta Organização; o Spock confere as citações. Nada aqui muda o código."
       action={
         <Button type="button" variant="outlined" size="small" onClick={architecture.reload}>
           Ler de novo
