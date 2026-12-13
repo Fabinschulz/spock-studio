@@ -66,7 +66,7 @@ export function canResume(item: Pick<BootListItem, 'resumable'>): boolean {
 
 /**
  * Rótulo de relação na timeline da Home: retomada de Boot interrompido, ou continuação do 2º turno em diante.
- * Sem anexos — só o chip de relação.
+ * Sem anexos - só o chip de relação.
  */
 export function turnRelationLabel(input: {
   recoversBootId?: string | null;

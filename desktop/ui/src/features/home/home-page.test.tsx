@@ -783,7 +783,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     const base = engine({});
     const client = {
       ...base,
-      request: vi.fn(async (method: string, params: Record<string, unknown>, schema: never) => {
+      request: vi.fn(async (method: string, params: Record<string, unknown>, schema) => {
         if (method === 'workspace.session.read') {
           return schema.parse({
             session: {
