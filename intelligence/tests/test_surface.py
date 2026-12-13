@@ -290,7 +290,7 @@ class CoverageTests(unittest.TestCase):
 
 
 # O gabarito das telas do próprio aplicativo, escrito à mão a partir do menu e da tela de cada uma, sem olhar o que o extrator
-# acha: as 37 chaves de ``shared/routing/paths.ts`` mais o padrão da execução.
+# acha: as 38 chaves de ``shared/routing/paths.ts`` mais os padrões da execução e do ciclo.
 SPOCK_UI_GABARITO = [
     "/",
     "/projeto",
@@ -312,6 +312,7 @@ SPOCK_UI_GABARITO = [
     "/gestao/assistente",
     "/gestao/relatorio",
     "/execucoes",
+    "/ciclo",
     "/rotinas",
     "/para-revisar",
     "/uso-de-modelos",
@@ -331,6 +332,7 @@ SPOCK_UI_GABARITO = [
     "/configuracoes/atualizacoes",
     "/configuracoes/sobre",
     "/execucao/:runId",
+    "/ciclo/:key",
 ]
 
 

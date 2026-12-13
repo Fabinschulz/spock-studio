@@ -244,6 +244,7 @@ Diagnóstico.
 | `/portfolio` | Portfólio | Linhas abrem o projeto |
 | `/gestao`, `/gestao/assistente`, `/gestao/relatorio` | Acompanhamento, Assistente, Relatório | Vazio e sem projeto; aviso quando falta chave de modelo |
 | `/execucoes`, `/execucao/:runId` | Central de execuções e execução | Filtros, detalhe em `Drawer`, Desfazer, volta para a lista |
+| `/ciclo`, `/ciclo/:key` | Ciclo de engenharia (EP-13) | Sete etapas por tarefa e visão geral multi-tarefa; só leitura; visto só em testes |
 | `/linha-do-tempo`, `/auditoria` | Linha do tempo e auditoria | Carregando, erro e vazio; ligam para a execução |
 | `/integracoes`, `/cloud` | Integrações e conexões cloud | Aviso de cofre indisponível; estados completos |
 | `/infraestrutura` | Infraestrutura: ferramenta, versão por projeto, validação e plano | Ciclo da mudança com as etapas que ainda não existem marcadas como próxima entrega |
