@@ -6,6 +6,7 @@ import {
   assessmentViewSchema,
   cancelSchema,
   executionResultSchema,
+  evidenceImageSchema,
   frameResultSchema,
   historyResultSchema,
   pauseResultSchema,
@@ -20,6 +21,7 @@ import {
   type AssessmentReport,
   type AssessmentSummary,
   type AssessmentView,
+  type EvidenceImage,
   type LiveFrame,
   type PlanDocument,
   type PlanProposal,
@@ -211,6 +213,16 @@ export async function readFrame(
 ): Promise<LiveFrame | null> {
   const params = afterSeq === null ? { projectId, assessmentId } : { projectId, assessmentId, afterSeq };
   return (await client.request('quality.assessment.frame', params, frameResultSchema)).frame;
+}
+
+/** A imagem de uma evidência, pelo caminho que o resultado registrou. O motor só entrega o que o resultado aponta e que confere com o hash. */
+export function readEvidenceImage(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  file: string
+): Promise<EvidenceImage> {
+  return client.request('quality.assessment.evidence.image', { projectId, assessmentId, file }, evidenceImageSchema);
 }
 
 export interface ExecutionReading {

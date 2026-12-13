@@ -223,3 +223,35 @@ export const FAILURE_CLASS_ORDER = [
   'data',
   'plan'
 ] as const;
+
+const VERDICT_LABELS: Record<string, string> = {
+  approved: 'Aprovado',
+  approved_with_caveats: 'Aprovado com ressalvas',
+  inconclusive: 'Não conclusivo',
+  rejected: 'Reprovado'
+};
+
+/** O veredito sai de regra fixa sobre a criticidade dos cenários; um código que a tela não conhece aparece como veio. */
+export const verdictLabel = (verdict: string): string => VERDICT_LABELS[verdict] ?? verdict;
+
+export function verdictTone(verdict: string): Tone {
+  if (verdict === 'approved') return 'success';
+  if (verdict === 'rejected') return 'danger';
+  if (verdict === 'approved_with_caveats' || verdict === 'inconclusive') return 'warning';
+  return 'neutral';
+}
+
+/** A taxa vira porcentagem inteira; sem cenário que conte, nenhum número, porque zero seria uma afirmação. */
+export const rateLabel = (rate: number | null): string => (rate === null ? 'sem base' : `${Math.round(rate * 100)}%`);
+
+/** O pior resultado entre os cenários que percorrem um item do mapa, ou a falta deles. */
+export const coverageResultLabel = (result: string): string =>
+  result === 'none' ? 'Nenhum cenário' : scenarioStateLabel(result);
+
+export function coverageResultTone(result: string): Tone {
+  if (result === 'none') return 'neutral';
+  return scenarioTone(result);
+}
+
+export const surfaceKindLabel = (kind: string): string =>
+  kind === 'page' ? 'Tela' : kind === 'endpoint' ? 'Endpoint' : kind;

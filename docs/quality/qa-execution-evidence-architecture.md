@@ -19,18 +19,19 @@
 
 ## 2. Evidência hoje
 
-Só texto: snapshot de acessibilidade por passo, gravado por hash, sem valor de credencial. **Quadros nunca vão para o disco**
-(teste varre a pasta de dados atrás dos bytes). Isto é uma decisão de privacidade, não um esquecimento: persistir imagem exige
-retenção, descarte e revisão do que a imagem mostra (ver 3).
+Snapshot de acessibilidade por passo, gravado por hash, sem valor de credencial, e (desde 2026-12-12, QD-14) **imagem PNG da tela
+por passo**, também por hash, sem vídeo nem trace (ver [seção 8.18](AVALIACAO_DO_SISTEMA.md)). **Os quadros da visualização ao vivo
+continuam fora do disco** (teste varre a pasta de dados atrás dos bytes); a imagem de evidência é outro caminho, com a máscara só sobre a
+senha e o campo da credencial de teste, e recusada quando o valor da credencial aparece no texto da página.
 
 ## 3. Central de evidências (proposta)
 
 | Tipo | Estado | Condição para existir |
 | --- | --- | --- |
 | Snapshot de acessibilidade | existe | já gravado |
-| Screenshot por passo | não existe | decisão do dono sobre persistir imagem; só com tarja de campo + aviso de que texto da página não é mascarado; retenção curta e apagável por avaliação |
+| Screenshot por passo | **existe (2026-12-12)** | decisão do dono tomada (QD-14: sim, sem borrão). Máscara só na credencial e recusa se o segredo está no texto da página; apagável com a avaliação; retenção de 20 avaliações por projeto (a mais antiga sai inteira) |
 | Vídeo / trace | não existe | mesma decisão, mais forte: trace do Playwright contém corpo de requisição e cabeçalhos; só com redação própria ou desligado em ambiente não local |
-| Log do passo | parcial (tempo e resultado) | expor na tela |
+| Log do passo | **existe (2026-12-12)** | card "Registro do passo a passo" na tela, ao lado da imagem |
 | Comentário | não existe | texto livre local, passa pelo redator |
 | Pacote exportável | não existe | zip com relatório + evidências permitidas + manifesto de hashes |
 

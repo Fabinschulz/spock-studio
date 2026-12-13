@@ -9,6 +9,8 @@ namespace Mariliz.Application.Quality.Assessment;
 public sealed record AssessmentReportView(string Markdown, string RunId, string PlanHash, string State, DateTimeOffset? FinishedAt);
 
 /// <summary>Uma linha do histórico: a avaliação e o que a última execução dela deu. O resultado é o gravado, sem reexecutar nada.</summary>
+/// <param name="Verdict">O veredito por regra (<see cref="VerdictCodes"/>); nulo sem execução ou com ela em andamento.</param>
+/// <param name="PassRate">A taxa de aprovação (<see cref="PassRate.Formula"/>); nula quando nenhum cenário passou, falhou ou ficou sem conclusão.</param>
 public sealed record AssessmentHistoryItem(
     string Id,
     DateTimeOffset CreatedAt,
@@ -18,93 +20,66 @@ public sealed record AssessmentHistoryItem(
     string? ExecutionState,
     DateTimeOffset? FinishedAt,
     ExecutionTotals? Totals,
-    bool HasReport);
+    bool HasReport,
+    string? Verdict = null,
+    double? PassRate = null);
 
 /// <param name="Executed">Avaliações com uma execução que chegou ao fim (terminou, foi cancelada, interrompida ou falhou).</param>
 /// <param name="Scenarios">Soma dos cenários da última execução de cada avaliação.</param>
 public sealed record AssessmentHistoryCounts(int Assessments, int Open, int Cancelled, int Executed, ExecutionTotals Scenarios);
 
-public sealed record AssessmentHistory(AssessmentHistoryCounts Counts, IReadOnlyList<AssessmentHistoryItem> Items);
+/// <summary>Uma execução que terminou, na série de tendência. É a última execução de uma avaliação: executar de novo apaga a anterior.</summary>
+public sealed record TrendPoint(string AssessmentId, DateTimeOffset FinishedAt, ExecutionTotals Totals, double? Rate, string Verdict);
+
+/// <param name="Read">O histórico do git foi lido. Falso sem repositório, sem commit na avaliação ou com o git indisponível.</param>
+/// <param name="Complete">Falso quando o git devolveu mais commits do que o motor lê: a contagem é a dos mais recentes.</param>
+public sealed record ChangeSource(bool Read, int Commits, bool Complete);
+
+/// <summary>
+/// A cobertura do mapa e o risco (QD-13) de uma avaliação de referência: a mais recente do projeto que tem o mapa de rotas lido. Mostra a
+/// data do mapa, quantos itens ficaram fora da conta e diz quando o resultado não vale (o plano mudou depois da execução).
+/// </summary>
+/// <param name="ResultsValid">O plano gravado é o que rodou na última execução. Falso: o resultado não é ligado aos itens, e a cobertura é zero.</param>
+/// <param name="ItemsShown">O motor devolve no máximo <see cref="CoverageCalculator.MaxItems"/> itens, nesta ordem: último resultado falhou, sem cenário, mais mudanças.</param>
+public sealed record HistoryCoverage(
+    string AssessmentId, DateTimeOffset MapScannedAt, bool ResultsValid, string Formula, CoverageSummary Summary, IReadOnlyList<CoverageItem> Items,
+    int ItemsShown, ChangeSource Changes, IReadOnlyList<string> Limitations);
+
+/// <param name="Trend">As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com <paramref name="TrendMinimum"/> delas (QD-16).</param>
+/// <param name="Coverage">Nulo quando nenhuma avaliação do projeto tem o mapa de rotas lido, ou quando o painel não foi pedido (leitura sem git).</param>
+public sealed record AssessmentHistory(
+    AssessmentHistoryCounts Counts, IReadOnlyList<AssessmentHistoryItem> Items, IReadOnlyList<TrendPoint> Trend, int TrendMinimum, string PassRateFormula,
+    HistoryCoverage? Coverage = null);
 
 /// <summary>
 /// O relatório em Markdown, montado só do que o motor gravou: o registro da avaliação, o plano e o resultado. Nada aqui consulta a
 /// aplicação nem a memória de credenciais, então ler o relatório depois não traz segredo nenhum. O texto que veio do plano ou da
 /// página é dado: sai numa linha só e sem marcação, para não virar estrutura do relatório.
 /// </summary>
-public static class AssessmentReportRenderer
+public static partial class AssessmentReportRenderer
 {
     private const int MaxText = 160;
 
-    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, DataInventory? data = null, IReadOnlyList<PlanVersion>? versions = null)
+    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, DataInventory? data = null, IReadOnlyList<PlanVersion>? versions = null, StoredSurface? map = null)
     {
         var text = new StringBuilder();
-        void Line(string value = "") => text.Append(value).Append('\n');
-
-        Line("# Relatório da avaliação do sistema");
-        Line();
-        Line($"- Avaliação: `{assessment.Id}`");
-        Line($"- Ambiente: {Inline(EnvironmentLabel(assessment.Environment.Kind))}, {Inline(assessment.Environment.BaseUrl)}");
-        Line($"- Código: {SourceText(assessment.Source)}");
-        // A versão que rodou, pela impressão do plano: um resultado de antes das versões não tem, e o relatório só diz a impressão.
-        var version = versions is null ? null : PlanVersions.Of(versions, execution.PlanHash);
-        Line($"- Plano: {(version is null ? "" : $"versão {version.Number}, ")}`{Short(execution.PlanHash)}`");
-        Line($"- Execução: `{execution.RunId}`, {ExecutionLabel(execution.State)}");
-        Line($"- Início: {At(execution.StartedAt)}");
-        if (execution.FinishedAt is { } finished) Line($"- Fim: {At(finished)}");
-        Line();
-
-        Line("## Resultado");
-        Line();
-        Line(Verdict(execution));
-        Line();
-        Line("| Passou | Falhou | Bloqueado | Sem conclusão | Não rodou |");
-        Line("| --- | --- | --- | --- | --- |");
-        var totals = execution.Totals;
-        Line($"| {totals.Passed} | {totals.Failed} | {totals.Blocked} | {totals.Inconclusive} | {totals.NotRun} |");
-        Line();
-        var classes = FailureClassifier.Count(execution.Scenarios);
-        if (classes.Count > 0)
-        {
-            Line("Os cenários que não passaram, por tipo de problema:");
-            Line();
-            Line("| Tipo | Cenários | O que fazer |");
-            Line("| --- | --- | --- |");
-            foreach (var (name, count) in classes) Line($"| {FailureClassifier.Label(name)} | {count} | {FailureClassifier.Hint(name)} |");
-            Line();
-            Line("O tipo sai do código de motivo de cada cenário, por uma tabela do Spock. Um problema de infraestrutura não diz nada sobre a aplicação.");
-            Line();
-        }
-        Line("O estado de cada cenário vem de uma regra do Spock, que olha o que cada passo devolveu e o que está gravado como evidência. "
-            + "\"Passou\" quer dizer que as expectativas do plano se cumpriram. Não quer dizer que o sistema inteiro foi coberto.");
-        Line();
-
-        Line("## Cenários");
-        Line();
-        if (execution.Scenarios.Count == 0) Line("Nenhum cenário chegou a ser executado.");
-        for (var index = 0; index < execution.Scenarios.Count; index++)
-            Scenario(text, index + 1, execution.Scenarios[index], plan?.Plan.Scenarios.FirstOrDefault(item => item.Id == execution.Scenarios[index].ScenarioId));
-
-        if (execution.Timeline is { Count: > 0 } timeline) Timeline(text, timeline, execution);
-
-        // Só aparece quando o plano de dados rodou: sem ele, o relatório é o mesmo de antes.
-        if (data is not null) DataReportSection.Write(text, data);
-
-        Line("## Limites desta avaliação");
-        Line();
-        foreach (var limit in assessment.Limitations.Concat(execution.Limitations).Distinct(StringComparer.Ordinal))
-            Line($"- {Inline(limit)}");
-        if (data is not null)
-            Line("- O Spock não confirma que o banco marcado como de teste é de teste: vale o que a pessoa marcou. A credencial de escrita ficou só na memória e não está neste relatório nem em nenhum arquivo da avaliação.");
-        Line($"- {CredentialsText(execution.State)}");
-        Line("- As evidências são o texto que a página mostrou, guardadas na pasta de dados do Spock, e não no repositório do projeto. Apagar a avaliação apaga as evidências.");
+        text.Append("# Relatório da avaliação do sistema\n\n");
+        text.Append("Este relatório tem sempre as mesmas 15 seções, cada uma com o dado gravado ou dizendo que não há. Nas seções 1 a 11 e na 13, tudo é **fato** lido do resultado gravado. "
+            + "O que é dedução vem marcado como **inferência** e o que é sugestão como **recomendação** (seções 12 e 14).\n\n");
+        Sections(text, new ReportContext(assessment, execution, plan, data, versions, map));
         return text.ToString();
     }
 
-    private static void Scenario(StringBuilder text, int number, ScenarioResult scenario, PlanScenario? planned)
+    private static void Scenario(StringBuilder text, int number, ScenarioResult scenario, PlanScenario? planned, PlanScenario? current)
     {
         void Line(string value = "") => text.Append(value).Append('\n');
         Line($"### {number}. {Inline(scenario.Title)}: {ScenarioLabel(scenario.State)}");
         Line();
+        // O que o plano diz do cenário só vale para este resultado quando o plano é o que rodou.
+        if (current is { Criticality: { } criticality }) Line($"Criticidade: {CriticalityLabel(criticality)}.");
+        if (current?.Objective is { Length: > 0 } objective) Line($"Objetivo: {Inline(objective)}");
+        if (current?.Risk is { Length: > 0 } risk) Line($"Risco se quebrar sem ninguém ver: {Inline(risk)}");
+        if (current is { Criticality: not null } || current?.Objective is { Length: > 0 } || current?.Risk is { Length: > 0 }) Line();
         if (scenario.Reason is { } reason) Line($"{Inline(reason)}" + (scenario.Code is { } code ? $" (`{Code(code)}`)" : ""));
         if (scenario.Reason is not null) Line();
         if (scenario.FailureClass is { } failureClass)
@@ -146,15 +121,6 @@ public static class AssessmentReportRenderer
             if (step.Accessibility!.Any(rule => rule.Findings.Count > 0)) Line();
         }
 
-        if (scenario.Evidence.Count > 0)
-        {
-            Line("Evidências:");
-            Line();
-            foreach (var evidence in scenario.Evidence)
-                Line($"- passo {evidence.StepIndex + 1}, `{Code(evidence.File)}`, {evidence.Bytes} bytes, sha256 `{Short(evidence.Sha256)}`");
-            Line();
-        }
-
         foreach (var note in scenario.Notes) Line($"> {Inline(note)}");
         if (scenario.Notes.Count > 0) Line();
     }
@@ -165,7 +131,7 @@ public static class AssessmentReportRenderer
     {
         void Line(string value = "") => text.Append(value).Append('\n');
         var shown = timeline.Where(item => !(item.Kind == TimelineKinds.StepFinished && item.State == StepStates.Done)).ToList();
-        Line("## Linha do tempo");
+        Line("### Linha do tempo");
         Line();
         Line("O que aconteceu na execução, com o horário em que o Spock viu cada coisa. Os passos que deram certo ficam só na tabela de cada cenário.");
         Line();

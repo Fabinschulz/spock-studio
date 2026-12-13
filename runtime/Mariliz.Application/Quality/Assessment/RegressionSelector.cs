@@ -23,7 +23,7 @@ public static class RegressionSelector
 
     private static readonly HashSet<string> CatchAll = new(StringComparer.Ordinal) { "/*", "*" };
 
-    private sealed record Target(bool Endpoint, string Path, string? Method);
+    internal sealed record Target(bool Endpoint, string Path, string? Method);
 
     /// <param name="LineAccurate">As linhas do diff são as mesmas do arquivo que o mapa leu. Só vale para as alterações locais.</param>
     public static RegressionSelection Select(IReadOnlyList<SurfaceItem> items, IReadOnlyList<ChangedFile> files, bool lineAccurate, AssessmentPlan? plan)
@@ -173,7 +173,7 @@ public static class RegressionSelector
     }
 
     // O que o cenário percorre: as telas que abre e as que espera, as chamadas que espera ou faz e as escritas que declara.
-    private static List<Target> TargetsOf(PlanScenario scenario)
+    internal static List<Target> TargetsOf(PlanScenario scenario)
     {
         var targets = new List<Target>();
         foreach (var step in scenario.Steps)
@@ -195,7 +195,7 @@ public static class RegressionSelector
         return targets;
     }
 
-    private static bool Matches(SurfaceRef item, Target target)
+    internal static bool Matches(SurfaceRef item, Target target)
     {
         if (item.Path is null || CatchAll.Contains(item.Path)) return false;
         if ((item.Kind == SurfaceKinds.Endpoint) != target.Endpoint) return false;

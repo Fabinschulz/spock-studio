@@ -265,6 +265,7 @@ export const ENGINE_METHODS = [
   'quality.assessment.run',
   'quality.assessment.execution',
   'quality.assessment.frame',
+  'quality.assessment.evidence.image',
   'quality.assessment.pause',
   'quality.assessment.map.scan',
   'quality.assessment.map.get',

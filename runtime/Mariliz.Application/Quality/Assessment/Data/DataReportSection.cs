@@ -15,7 +15,7 @@ public static class DataReportSection
     public static void Write(StringBuilder text, DataInventory inventory)
     {
         void Line(string value = "") => text.Append(value).Append('\n');
-        Line("## Dados de teste");
+        Line("### Dados de teste");
         Line();
         Line($"O Spock escreveu no banco de teste `{Code(inventory.ConnectionId)}` ({Code(inventory.Engine)}) só pelo plano de dados que a pessoa aprovou (`{Short(inventory.PlanHash)}`), "
             + "por inserções tipadas e sem SQL livre, e só apagou linhas do inventário abaixo.");

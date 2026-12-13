@@ -96,6 +96,61 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         return "";
     }
 
+    private async Task<(string Id, ExecutionRecord Execution)> RunReal(string plan, bool credentials)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+        var submission = _execution.SetPlan(_projectId, id, JsonNode.Parse(plan));
+        Assert.True(submission.Accepted);
+        if (credentials) _service.SetCredentials(_projectId, id, Email, Password);
+        var run = _execution.Start(_projectId, id, submission.Stored!.Hash, ["login"]);
+        await run.Completion!.WaitAsync(TimeSpan.FromMinutes(3));
+        var execution = _execution.GetExecution(_projectId, id)!;
+        if (execution.Code == "BROWSER_LAUNCH_FAILED") Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+        return (id, execution);
+    }
+
+    // A imagem de evidência com o navegador de verdade: PNG sem perda, da página como ela está, e sem imagem do passo que digita a credencial.
+    [Fact]
+    public async Task A_imagem_de_evidencia_e_um_png_de_verdade_e_o_passo_da_credencial_nao_deixa_imagem()
+    {
+        var (id, execution) = await RunReal(Plan, credentials: true);
+
+        var login = execution.Scenarios.Single(scenario => scenario.ScenarioId == "login");
+        var shots = login.Evidence.Where(item => item.Kind == "screenshot").ToList();
+        Assert.DoesNotContain(shots, item => item.StepIndex is 1 or 2);
+        Assert.NotEmpty(shots);
+        foreach (var shot in execution.Scenarios.SelectMany(scenario => scenario.Evidence).Where(item => item.Kind == "screenshot"))
+        {
+            var image = _execution.GetEvidenceImage(_projectId, id, shot.File);
+            Assert.Equal([0x89, 0x50, 0x4E, 0x47], image.Data[..4]);
+            Assert.True(image.Data.Length > 500, $"imagem de {image.Data.Length} bytes");
+        }
+        Assert.Contains(execution.Scenarios.Single(scenario => scenario.ScenarioId == "pedidos").Evidence, item => item.Kind == "screenshot");
+    }
+
+    [Fact]
+    public async Task Uma_pagina_que_mostra_o_usuario_de_teste_nao_vira_imagem()
+    {
+        const string plan = """
+            { "contract": "quality.plan.v1", "scenarios": [
+              { "id": "login", "title": "Entrar e ver o eco", "writes": [ { "method": "POST", "path": "/login" } ], "steps": [
+                  { "kind": "open", "path": "/" },
+                  { "kind": "fill", "target": { "by": "label", "value": "E-mail" }, "secret": "username" },
+                  { "kind": "fill", "target": { "by": "label", "value": "Senha" }, "secret": "password" },
+                  { "kind": "open", "path": "/eco" },
+                  { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Eco" } } ] } ] }
+            """;
+
+        var (_, execution) = await RunReal(plan, credentials: true);
+
+        var result = execution.Scenarios.Single(scenario => scenario.ScenarioId == "login");
+        Assert.Equal(ScenarioStates.Passed, result.State);
+        Assert.DoesNotContain(result.Evidence, item => item.Kind == "screenshot" && item.StepIndex >= 3);
+        Assert.Contains(result.Notes, note => note.Contains("credencial de teste aparece no texto da página", StringComparison.Ordinal));
+    }
+
     // O quadro da visualização ao vivo com o navegador de verdade: sai uma imagem JPEG depois de cada passo, e só na memória.
     [Fact]
     public async Task A_visualizacao_ao_vivo_entrega_um_quadro_jpeg_do_navegador_de_verdade()

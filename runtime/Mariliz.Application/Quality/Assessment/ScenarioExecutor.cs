@@ -23,10 +23,11 @@ public interface IExecutionProgress
 /// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
 /// <param name="Pause">Quando a pessoa pode pausar: antes de cada passo o executor espera aqui, e o tempo parado não conta nos prazos.</param>
 /// <param name="Viewport">O tamanho da janela do navegador nesta execução; nulo vale o padrão.</param>
+/// <param name="EvidenceImages">Guardar uma imagem da tela (PNG) depois de cada passo do navegador que não usa a credencial, como evidência. Nunca vídeo.</param>
 /// <param name="Timeline">Onde o executor anota o que acontece; a pausa da pessoa escreve nela por fora. Nulo: o executor cria a sua.</param>
 public sealed record ExecutionRequest(
     AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null,
-    ILiveFrameSink? Frames = null, IExecutionPause? Pause = null, BrowserViewport? Viewport = null, ExecutionTimeline? Timeline = null);
+    ILiveFrameSink? Frames = null, IExecutionPause? Pause = null, BrowserViewport? Viewport = null, ExecutionTimeline? Timeline = null, bool EvidenceImages = false);
 
 /// <summary>
 /// Executa o plano aprovado, um cenário por vez, cada um num contexto de navegador novo. O motor dirige: nenhum modelo participa,
@@ -72,7 +73,7 @@ public sealed class ScenarioExecutor(
         var results = new List<ScenarioResult>();
         ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
             ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
-            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null, request.Viewport), timeline.Snapshot());
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null, request.Viewport, request.EvidenceImages), timeline.Snapshot());
         void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
 
         ExecutionRecord Close(string state, string? code, string? notRunCode)
@@ -236,6 +237,7 @@ public sealed class ScenarioExecutor(
         var scenarioClock = Stopwatch.StartNew();
         string? interruption = null;
         IBrowserScenario? browser = null;
+        var images = new ImageTally();
         try
         {
             for (var index = 0; index < scenario.Steps.Count; index++)
@@ -282,6 +284,14 @@ public sealed class ScenarioExecutor(
                     : ownEvidence is { } own ? WriteStepEvidence(assessment, scenario, index, own, redact, used)
                     : browser is not null ? await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, used, budget.Token) : null;
                 if (captured is not null) evidence.Add(captured);
+
+                // Um passo que usa a credencial nunca deixa imagem: é onde a senha está na tela.
+                if (request.EvidenceImages && browser is not null && plan.Kind != StepKinds.Request && plan.Kind != StepKinds.A11y && plan.Secret is null
+                    && outcome.State is StepStates.Done or StepStates.Unmet)
+                {
+                    var shot = await CaptureImageAsync(assessment, browser, scenario, index, images, notes, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token);
+                    if (shot is not null) evidence.Add(shot);
+                }
 
                 if (outcome.State != StepStates.Done) break;
             }
@@ -505,20 +515,79 @@ public sealed class ScenarioExecutor(
         return new EvidenceRef($"{scenario.Id}-{index + 1:00}", "snapshot", stored.File, stored.Sha256, stored.Bytes, index, at);
     }
 
+    // Imagens por cenário: um fluxo longo não pode encher o disco com quadros quase iguais.
+    public const int MaxImagesPerScenario = 12;
+
+    private sealed class ImageTally
+    {
+        public int Count;
+        public string? LastHash;
+        public bool Stopped;
+    }
+
+    // A imagem é evidência do que a página mostrou depois do passo. O que ela não pode ser: um segredo em arquivo. Por isso o adaptador
+    // cobre os campos da credencial e recusa a imagem se o valor dela está no texto da página. Quando não sai imagem, o cenário
+    // segue como estava e uma nota diz por quê: faltar a foto não reprova nem aprova ninguém.
+    private async Task<EvidenceRef?> CaptureImageAsync(
+        AssessmentRecord assessment, IBrowserScenario browser, PlanScenario scenario, int index, ImageTally tally, List<string> notes, long used, CancellationToken ct)
+    {
+        if (tally.Stopped) return null;
+        if (tally.Count >= MaxImagesPerScenario)
+        {
+            tally.Stopped = true;
+            notes.Add($"Imagens da tela: só as {MaxImagesPerScenario} primeiras deste cenário foram guardadas.");
+            return null;
+        }
+        EvidenceShot shot;
+        try
+        {
+            shot = await browser.CaptureEvidenceAsync(ct);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return null;
+        }
+        if (shot.Refused == EvidenceRefusals.SecretOnPage)
+        {
+            tally.Stopped = true;
+            notes.Add($"Imagem da tela do passo {index + 1} não guardada, nem as dos passos seguintes: o valor da credencial de teste aparece no texto da página, e uma tarja sobre um campo não o cobriria.");
+            return null;
+        }
+        if (shot.Png is not { Length: > 0 } png) return null;
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png));
+        // A tela que não mudou desde o passo anterior não é outra evidência.
+        if (hash == tally.LastHash) return null;
+        if (used + png.Length > _limits.MaxEvidenceBytes)
+        {
+            tally.Stopped = true;
+            notes.Add("Imagens da tela: o limite de tamanho das evidências da avaliação foi atingido, e as imagens deste ponto em diante não foram guardadas.");
+            return null;
+        }
+        var at = clock.UtcNow;
+        var stored = artifacts.WriteEvidenceImage(assessment.ProjectId, assessment.Id, scenario.Id, $"{index + 1:00}-screenshot.png", png);
+        tally.Count++;
+        tally.LastHash = hash;
+        return new EvidenceRef($"{scenario.Id}-{index + 1:00}-img", "screenshot", stored.File, stored.Sha256, stored.Bytes, index, at);
+    }
+
     private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];
 
-    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan, bool liveView, BrowserViewport? viewport)
+    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan, bool liveView, BrowserViewport? viewport, bool images)
     {
         var list = new List<string>
         {
             "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
-            "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
+            images
+                ? "As evidências são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador, e imagens da tela (PNG). Não há vídeo."
+                : "As evidências desta execução são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
         };
+        if (images)
+            list.Add("As imagens mostram o que a página mostrou, com os valores digitados no plano. Só a senha e o campo em que a credencial de teste foi digitada saem cobertos, e a imagem não é guardada se o valor da credencial aparece no texto da página.");
         // O tamanho padrão não precisa de aviso; um tamanho escolhido muda o que a página mostra, e o relatório diz qual foi.
         if (viewport is not null && viewport.Id != BrowserViewports.Default.Id)
             list.Add($"Janela do navegador: {viewport.Width}×{viewport.Height}. Um layout que muda com a largura só foi visto neste tamanho.");
         if (liveView)
-            list.Add("A visualização ao vivo mostrou quadros da página, só na memória do motor e com os campos de texto cobertos. Nenhum quadro foi gravado nem entra no relatório.");
+            list.Add("A visualização ao vivo mostrou quadros da página, só na memória do motor e com a senha e o campo da credencial de teste cobertos. Nenhum quadro foi gravado nem entra no relatório.");
         // O relatório corta cada limite em uma frase curta: dois limites curtos dizem mais que um comprido cortado.
         if (plan.Scenarios.Any(scenario => scenario.Steps.Any(step => step.Kind == StepKinds.A11y)))
         {

@@ -1,6 +1,8 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
+import evidenceImageFixture from '@contracts/fixtures/golden/quality-assessment-evidence-image.json';
 import frameFixture from '@contracts/fixtures/golden/quality-assessment-frame.json';
+import historyCoverageFixture from '@contracts/fixtures/golden/quality-assessment-history-coverage.json';
 import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import mapFixture from '@contracts/fixtures/golden/quality-assessment-map.json';
@@ -19,6 +21,7 @@ import {
   planResultSchema,
   regressionResultSchema,
   executionResultSchema,
+  evidenceImageSchema,
   frameResultSchema,
   historyResultSchema,
   planProposalResultSchema,
@@ -42,6 +45,12 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(frame).toMatchObject({ mime: 'image/jpeg', scenarioId: 'home', stepIndex: 2 });
     expect(frame?.seq).toBeGreaterThan(0);
     expect(frameResultSchema.parse({ frame: null }).frame).toBeNull();
+  });
+
+  it('a imagem de evidência traz o PNG em base64 com a impressão que o resultado registrou', () => {
+    const image = evidenceImageSchema.parse(evidenceImageFixture);
+    expect(image).toMatchObject({ mime: 'image/png' });
+    expect(image.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('a lista traz o resumo de cada avaliação', () => {
@@ -128,6 +137,31 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     const { history } = historyResultSchema.parse(historyFixture);
     expect(history.counts).toMatchObject({ assessments: 1, executed: 1, scenarios: { passed: 1, failed: 0 } });
     expect(history.items[0]).toMatchObject({ executionState: 'finished', hasReport: true });
+  });
+
+  it('o histórico traz veredito, taxa e a série de tendência; sem cobertura a cobertura é nula', () => {
+    const { history } = historyResultSchema.parse(historyFixture);
+    expect(history.coverage).toBeNull();
+    expect(history.trendMinimum).toBe(10);
+    expect(history.items[0]).toMatchObject({ verdict: expect.any(String) });
+    expect(history.trend).toHaveLength(history.counts.executed);
+  });
+
+  it('a cobertura traz a data do mapa e os três sinais de risco por item, sem nota', () => {
+    const { history } = historyResultSchema.parse(historyCoverageFixture);
+    const coverage = history.coverage;
+    expect(coverage?.mapScannedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(coverage?.summary).toMatchObject({ total: 5, covered: 2, pages: 4, endpoints: 1 });
+    expect(Object.keys(coverage?.items[0] ?? {}).sort()).toEqual(
+      ['changes', 'covered', 'hasScenario', 'item', 'lastResult', 'scenarioIds'].sort()
+    );
+  });
+
+  it('um histórico de um motor sem a fase 7 ainda é aceito, com a cobertura nula e a série vazia', () => {
+    const { history } = historyResultSchema.parse({
+      history: { counts: historyFixture.history.counts, items: [] }
+    });
+    expect(history).toMatchObject({ trend: [], trendMinimum: 10, coverage: null });
   });
 
   it('recusa um formato inesperado em vez de aceitar em silêncio', () => {

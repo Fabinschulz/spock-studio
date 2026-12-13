@@ -225,6 +225,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentExecution = "quality.assessment.execution";
     public const string QualityAssessmentFrame = "quality.assessment.frame";
     public const string QualityAssessmentPause = "quality.assessment.pause";
+    public const string QualityAssessmentEvidenceImage = "quality.assessment.evidence.image";
     public const string QualityAssessmentReport = "quality.assessment.report";
     public const string QualityAssessmentHistory = "quality.assessment.history";
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
@@ -360,6 +361,8 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
         // Roda o git (diff) no projeto.
         QualityAssessmentRegression,
+        // Lê o histórico de commits do projeto para o sinal de mudanças da cobertura (o resultado de um commit fica em memória).
+        QualityAssessmentHistory,
         // Leem o git da worktree e o mapa de rotas (texto ao runtime de IA), ou a rede do ambiente remoto.
         QualityHandoffPrepare, QualityHandoffEnvironment,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
@@ -487,7 +490,7 @@ public static class ProtocolMethods
     [
         QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
-        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution, QualityAssessmentFrame, QualityAssessmentPause, QualityAssessmentEvidenceImage,
         QualityAssessmentReport, QualityAssessmentHistory,
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
         QualityAssessmentRegression
