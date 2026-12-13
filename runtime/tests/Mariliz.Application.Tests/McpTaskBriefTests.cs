@@ -55,7 +55,8 @@ public sealed class McpTaskBriefTests : IDisposable
         var harness = new HarnessStatusService(workspace, files, _clock);
         return McpBootComposer.Create(projectId, workspace, _clock, _audit, new FileBootStore(_project.DataDir),
             new ContextEngine(workspace, harness, profiles, Tokenizers, _clock, hub), files, profiles, new FileRunStore(_project.DataDir), hub,
-            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock));
+            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock),
+            (id, _) => Task.FromResult(new KnowledgeRefresh(id, KnowledgeRefreshOutcomes.UpToDate, Now, 0, 0, 0, 0, 0, 0, 0, true)));
     }
 
     private TaskBriefReader? Reader(WorkspaceAuthorizer workspace)

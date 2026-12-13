@@ -386,7 +386,7 @@ public sealed class IdeDiagnosticsTests : IDisposable
     public void Cursor_preparado_traz_a_limitacao_do_hook_por_prompt_como_informativa()
     {
         var projectId = Authorize();
-        Prepare(Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession);
+        Prepare(Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession);
         Session(projectId, Current, ide: "cursor");
 
         var cursor = Of(Service().Read(projectId), "cursor");
@@ -394,6 +394,19 @@ public sealed class IdeDiagnosticsTests : IDisposable
         Assert.True(cursor.Configured);
         Assert.Equal(["no-prompt-hook"], Codes(cursor));
         Assert.False(Codes(Of(Service().Read(projectId), "claude-code")).Contains("no-prompt-hook"));
+    }
+
+    [Fact]
+    public void Cursor_sem_AGENTS_md_avisa_que_o_terminal_fica_sem_o_bloco()
+    {
+        var projectId = Authorize();
+        Prepare(Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession);
+
+        var cursor = Of(Service().Read(projectId), "cursor");
+
+        Assert.True(cursor.Configured);
+        Assert.Contains("agents-md-missing", Codes(cursor));
+        Assert.Contains("AGENTS.md", cursor.Divergences.Single(item => item.Code == "agents-md-missing").Message);
     }
 
     [Fact]

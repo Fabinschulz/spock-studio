@@ -115,13 +115,19 @@ export function askNotice(kind: AskKind, readiness: AskReadiness): AskNotice | n
 }
 
 /**
- * Prévia do próximo passo ainda no Início: o que acontece ao Continuar, sem sair da tela. Com preparo no Início, o plano
- * aparece aqui; sem ele, o texto segue direto para a tela do tipo escolhido.
+ * Prévia do próximo passo ainda no Início: o que acontece ao Continuar, sem sair da tela. Com preparo no Início, o Boot
+ * interpreta o texto (tipo só entra se a pessoa marcar). Sem Boot, o texto segue para a tela do tipo escolhido ou sugerido.
  */
-export function askNextStep(kind: AskKind, options: { preparesOnHome: boolean }): string {
+export function askNextStep(
+  kind: AskKind,
+  options: { preparesOnHome: boolean; kindExplicit?: boolean }
+): string {
   const option = ASK_OPTIONS[kind];
   if (options.preparesOnHome) {
-    return `Prepara neste Início (${option.label.toLowerCase()}) e mostra o plano e o próximo passo antes de abrir a tela.`;
+    if (options.kindExplicit) {
+      return `Prepara neste Início como ${option.label.toLowerCase()} e mostra o plano e o próximo passo antes de abrir a tela.`;
+    }
+    return 'O Spock interpreta o pedido neste Início, escolhe a capacidade adequada e mostra o plano e o próximo passo.';
   }
   return `Abre ${option.label}: ${option.description}`;
 }

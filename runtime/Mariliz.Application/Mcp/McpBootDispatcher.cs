@@ -17,11 +17,13 @@ namespace Mariliz.Application.Mcp;
 public sealed class McpBootDispatcher
 {
     // Dado do projeto autorizado, só leitura. Ficam de fora o que é da máquina inteira (portfólio, conexões, modelos, contas de
-    // nuvem), o que sobe processo ou runtime (agentes, conhecimento, infraestrutura) e o que depende de serviços que gravam
+    // nuvem), o que sobe processo ou runtime (agentes, infraestrutura) e o que depende de serviços que gravam
     // (decisões, relatório, linha do tempo, execuções): aparecem como indisponíveis, nunca como prontos.
+    // engineering.knowledge_refresh é a exceção DD-PB-8: só grava o índice na pasta de dados do Spock.
     private static readonly string[] Mounted =
     [
         "engineering.project_overview", "engineering.harness_status", "engineering.harness_revisions", "engineering.harness_evals", "engineering.catalog", "engineering.mcp_inventory",
+        "engineering.knowledge_refresh",
         "standards.architecture", "standards.agent_policy",
         "management.tracking", "management.risks", "management.risk_history", "management.forecast", "management.milestones",
         "platform.audit"
@@ -31,13 +33,15 @@ public sealed class McpBootDispatcher
     private readonly string _projectId;
 
     public McpBootDispatcher(string projectId, WorkspaceAuthorizer workspace, IProjectFilesFactory files, IClock clock, ITechnologyProfileStore profiles,
-        IRunStore runs, IntegrationHub integrations, ManagementService management)
+        IRunStore runs, IntegrationHub integrations, ManagementService management,
+        Func<string, CancellationToken, Task<KnowledgeRefresh>> knowledgeRefresh)
     {
         _projectId = projectId;
         IRequestHandler[] handlers =
         [
             new EngineeringReadHandler(workspace, files, clock, profiles, new HarnessStatusService(workspace, files, clock),
                 new HarnessRevisionService(workspace, files, runs), new HarnessEvalService(workspace, runs), new McpInventoryService(workspace, files)),
+            new KnowledgeRefreshHandler(knowledgeRefresh),
             new ManagementRequestHandler(management, assistant: null),
             new AuditRequestHandler(new ProjectAuditService(workspace, clock, runs, integrations.AuditReader, integrations))
         ];
@@ -49,7 +53,7 @@ public sealed class McpBootDispatcher
     /// <summary>Os ids das capacidades que o Boot executa por MCP.</summary>
     public static IReadOnlyList<string> Capabilities => Mounted;
 
-    /// <summary>Os métodos que o Boot pode executar por MCP: o de cada capacidade acima, sempre leitura direta.</summary>
+    /// <summary>Os métodos que o Boot pode executar por MCP: leituras diretas e a atualização do índice (só pasta de dados).</summary>
     public static IReadOnlySet<string> ReadMethods { get; } = Methods();
 
     /// <summary>
@@ -72,7 +76,8 @@ public sealed class McpBootDispatcher
         foreach (var id in Mounted)
         {
             var capability = CapabilityCatalog.Find(id) ?? throw new InvalidOperationException($"A capacidade {id} não está no catálogo.");
-            if (capability.Mode != ExecutionMode.Direct || capability.Operation > OperationClass.Analysis)
+            var indexPrep = id == "engineering.knowledge_refresh" && capability.Operation == OperationClass.Preparation;
+            if (capability.Mode != ExecutionMode.Direct || (capability.Operation > OperationClass.Analysis && !indexPrep))
                 throw new InvalidOperationException($"{id} não é uma leitura direta: o Boot por MCP não a executa.");
             methods.Add(capability.Method!);
         }
@@ -88,7 +93,7 @@ public sealed class McpBootDispatcher
         return CapabilityCatalog.All
             .Where(capability => capability.Mode != ExecutionMode.Direct || capability.Operation > OperationClass.Analysis)
             .SelectMany(capability => capability.Methods)
-            .Where(method => !unmounted.Contains(method))
+            .Where(method => !unmounted.Contains(method) && !ReadMethods.Contains(method))
             .ToHashSet(StringComparer.Ordinal);
     }
 }

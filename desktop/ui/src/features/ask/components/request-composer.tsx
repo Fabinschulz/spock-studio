@@ -1,5 +1,5 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
-import { InlineNotice, Radio } from '@/shared/components';
+import { Disclosure, InlineNotice, Radio } from '@/shared/components';
 import { handoffState } from '@/shared/routing';
 import { ArrowRightIcon, Button, TextField } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -59,8 +59,8 @@ interface RequestComposerProps {
 }
 
 /**
- * A pessoa escreve o que quer e escolhe (ou aceita) o caminho. Nada é executado aqui: o pedido vai para o Boot, que o
- * interpreta e mostra o plano; sem Boot, o texto segue para a tela que trata aquele tipo de pedido.
+ * A pessoa escreve o que quer. Com Boot, o Spock interpreta o texto; o tipo de atividade fica opcional (avançado).
+ * Sem Boot, o texto segue para a tela do tipo escolhido ou sugerido.
  */
 export function RequestComposer({
   findShortcuts,
@@ -74,16 +74,17 @@ export function RequestComposer({
   const navigate = useNavigate();
   const { selected, pick, busy, unavailableReason } = useProjectSelectionContext();
   const [text, setText] = useState('');
-  // Enquanto a pessoa não escolhe um tipo, vale o sugerido pelo texto; depois da escolha, a dela fica.
+  // Só vale quando a pessoa marca de propósito; com Boot, ausência de escolha = interpretação pura do texto.
   const [chosen, setChosen] = useState<AskKind | null>(null);
   const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
 
-  // Um preenchimento novo troca o texto e o tipo na mesma renderização, sem um quadro com o texto antigo.
+  // Um preenchimento novo troca o texto na mesma renderização. O tipo do cartão não força o Boot: a pessoa ainda pode
+  // só editar e enviar para o reconhecedor.
   if (prefill && prefill.nonce !== appliedPrefill) {
     setAppliedPrefill(prefill.nonce);
     setText(prefill.text);
-    setChosen(prefill.kind);
+    setChosen(null);
   }
 
   // O foco vai para a entrada com o cursor no fim: a pessoa continua a frase ou troca o assunto.
@@ -95,9 +96,11 @@ export function RequestComposer({
   }, [prefill]);
 
   const trimmed = text.trim();
-  const kind = chosen ?? suggestAskKind(trimmed);
+  const suggested = suggestAskKind(trimmed);
+  const kind = chosen ?? suggested;
   const option = ASK_OPTIONS[kind];
-  const notice = readiness ? askNotice(kind, readiness) : null;
+  const bootPrepares = onRequest !== undefined;
+  const notice = readiness && chosen ? askNotice(chosen, readiness) : null;
   const hasText = trimmed.length >= MIN_TEXT;
   const ready = hasText && !busy && !preparing && !unavailableReason;
   const shortcuts = hasText ? (findShortcuts?.(trimmed).slice(0, MAX_SHORTCUTS) ?? []) : [];
@@ -137,19 +140,39 @@ export function RequestComposer({
         slotProps={{ htmlInput: { 'aria-describedby': notice ? `${hintId} ${noticeId}` : hintId } }}
       />
 
-      <fieldset className={styles.kinds}>
-        <legend className={styles.legend}>Tipo de atividade</legend>
-        {ASK_KINDS.map((entry) => (
-          <Radio
-            key={entry}
-            name="tipo-de-atividade"
-            value={entry}
-            label={ASK_OPTIONS[entry].label}
-            checked={entry === kind}
-            onChange={() => setChosen(entry)}
-          />
-        ))}
-      </fieldset>
+      <Disclosure
+        summary={
+          chosen
+            ? `Tipo marcado: ${ASK_OPTIONS[chosen].label}`
+            : bootPrepares
+              ? 'Avançado: marcar um tipo de atividade (opcional)'
+              : 'Escolher o tipo de atividade'
+        }
+      >
+        <fieldset className={styles.kinds}>
+          <legend className={styles.legend}>Tipo de atividade</legend>
+          <p className={styles.kindsHint}>
+            {bootPrepares
+              ? 'O Spock já entende o pedido pelo texto. Marque um tipo só se quiser forçar o caminho.'
+              : 'Sem o preparo do Início, o tipo define para qual tela o texto vai.'}
+          </p>
+          {ASK_KINDS.map((entry) => (
+            <Radio
+              key={entry}
+              name="tipo-de-atividade"
+              value={entry}
+              label={ASK_OPTIONS[entry].label}
+              checked={chosen === entry}
+              onChange={() => setChosen(entry)}
+            />
+          ))}
+          {chosen ? (
+            <Button type="button" variant="text" color="inherit" size="small" onClick={() => setChosen(null)}>
+              Deixar o Spock interpretar
+            </Button>
+          ) : null}
+        </fieldset>
+      </Disclosure>
 
       {notice ? (
         <div id={noticeId} className={styles.notice}>
@@ -168,14 +191,17 @@ export function RequestComposer({
       {hasText ? (
         <p className={styles.preview} role="status" aria-label="Prévia ao continuar" aria-live="polite">
           <span className={styles.previewLabel}>Ao continuar</span>
-          {askNextStep(kind, { preparesOnHome: onRequest !== undefined })}
+          {askNextStep(kind, { preparesOnHome: bootPrepares, kindExplicit: chosen !== null })}
         </p>
       ) : null}
 
       <div className={styles.footer}>
         <p id={hintId} className={styles.hint} aria-live="polite">
-          {/* Com texto, a prévia já diz o que acontece; a descrição do tipo só repetiria o assunto. */}
-          {hasText ? null : `${option.description} `}
+          {hasText
+            ? null
+            : bootPrepares
+              ? 'Escreva o que deseja; o Spock interpreta e prepara o próximo passo. '
+              : `${option.description} `}
           {unavailableReason ??
             (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
           Enter continua; Shift+Enter quebra a linha.

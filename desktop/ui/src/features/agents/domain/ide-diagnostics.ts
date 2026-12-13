@@ -9,8 +9,22 @@ const DIVERGENCE_LABEL: Record<string, string> = {
   'never-seen': 'Nunca consultou o Spock',
   'recent-denials': 'Recusas recentes',
   'no-prompt-hook': 'Sem a checagem a cada pedido',
-  'no-connection': 'Sem conexão com o Spock'
+  'no-connection': 'Sem conexão com o Spock',
+  'agents-md-missing': 'Falta o AGENTS.md'
 };
+
+const PARTIAL_CODES = new Set(['no-prompt-hook', 'agents-md-missing', 'no-connection', 'files-outdated']);
+
+/** Configurada, mas com limite conhecido (ex.: Cursor sem hook por prompt). */
+export function configuredChip(ide: Pick<IdeDiagnostic, 'configured' | 'divergences'>): {
+  label: string;
+  tone: Tone;
+} {
+  if (!ide.configured) return { label: 'Não configurada', tone: 'warning' };
+  if (ide.divergences.some((item) => PARTIAL_CODES.has(item.code)))
+    return { label: 'Parcial', tone: 'warning' };
+  return { label: 'Configurada', tone: 'success' };
+}
 
 /** Motivos de recusa do acesso ao projeto. */
 const DENIAL_LABEL: Record<string, string> = {

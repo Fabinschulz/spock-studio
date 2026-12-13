@@ -324,7 +324,7 @@ public sealed class McpImpactTests : IDisposable
     public void O_contrato_do_schema_e_a_entrada_do_guia_existem()
     {
         McpContracts.AssertSchemaIsContract(ImpactTool.Name, ImpactTool.Info.OutputSchema!);
-        Assert.Contains(McpToolGuide.Entries, entry => entry.Name == ImpactTool.Name && entry.Tier == McpGuideTier.Situational);
+        Assert.Contains(McpToolGuide.Entries, entry => entry.Name == ImpactTool.Name && entry.Tier == McpGuideTier.Core);
     }
 
     // De ponta a ponta: o índice que o Python do aplicativo monta é o que o mapa lê, e a pergunta "quem usa a Tabela?" acha os chamadores.

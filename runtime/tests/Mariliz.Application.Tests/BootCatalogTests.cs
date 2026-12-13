@@ -51,6 +51,21 @@ public class BootCatalogTests
     }
 
     [Fact]
+    public void Atualizar_o_indice_pode_no_nivel_0_a_analise_do_projeto_nao()
+    {
+        var registry = new CapabilityRegistry();
+        var methods = new HashSet<string>(registry.All.SelectMany(capability => capability.Methods));
+        var facts = new BootFacts("p-1", true, "loja", methods, true, 1, 1, 0, true, DateTimeOffset.UtcNow, []);
+        var refresh = CapabilityCatalog.Find("engineering.knowledge_refresh")!;
+        var analyze = CapabilityCatalog.Find("engineering.analyze_project")!;
+
+        Assert.Equal(PermissionVerdict.Allowed,
+            PermissionEvaluator.Evaluate(refresh, registry.Resolve(refresh, facts), AutonomyLevel.Observation).Verdict);
+        Assert.Equal(PermissionVerdict.HandoffOnly,
+            PermissionEvaluator.Evaluate(analyze, registry.Resolve(analyze, facts), AutonomyLevel.Observation).Verdict);
+    }
+
+    [Fact]
     public void Os_metodos_de_escrita_so_aparecem_em_capacidades_que_abrem_a_tela()
     {
         string[] writers =

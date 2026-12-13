@@ -9,6 +9,7 @@ using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
@@ -38,6 +39,9 @@ public sealed class McpBootTests : IDisposable
 
     private bool _checkIndex;
 
+    private static Task<KnowledgeRefresh> StubRefresh(string projectId, CancellationToken _) =>
+        Task.FromResult(new KnowledgeRefresh(projectId, KnowledgeRefreshOutcomes.UpToDate, Now, 0, 0, 0, 0, 0, 0, 0, true));
+
     private BootService Compose(WorkspaceAuthorizer workspace, string projectId)
     {
         var files = new TestFilesFactory();
@@ -47,8 +51,17 @@ public sealed class McpBootTests : IDisposable
         var harness = new HarnessStatusService(workspace, files, _clock);
         return McpBootComposer.Create(projectId, workspace, _clock, _audit, new FileBootStore(_project.DataDir),
             new ContextEngine(workspace, harness, profiles, Tokenizers, _clock, hub), files, profiles, new FileRunStore(_project.DataDir), hub,
-            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock),
+            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock), StubRefresh,
             _checkIndex ? RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), _project.DataDir, new FileKnowledgeRefreshStore(_project.DataDir)) : null);
+    }
+
+    private McpBootDispatcher Dispatcher(string projectId, WorkspaceAuthorizer workspace, IProjectFilesFactory? files = null,
+        ITechnologyProfileStore? profiles = null, IRunStore? runs = null, IntegrationHub? hub = null)
+    {
+        hub ??= new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(), new ConnectorRegistry([]),
+            workspace, _clock, _audit);
+        return new McpBootDispatcher(projectId, workspace, files ?? new TestFilesFactory(), _clock, profiles ?? new FileTechnologyProfileStore(_project.DataDir),
+            runs ?? new FileRunStore(_project.DataDir), hub, new ManagementService(workspace, hub, _clock), StubRefresh);
     }
 
     private McpServer Server(IReadOnlySet<string>? scope = null) =>
@@ -403,18 +416,19 @@ public sealed class McpBootTests : IDisposable
         Assert.Null(new FileTechnologyProfileStore(_project.DataDir).Read(projectId));
     }
 
-    // O processo que a IDE inicia só lê o índice que o aplicativo gravou: atualizar por aqui depende de decisão do dono (DD-PB-8).
+    // DD-PB-8 / Intelligence Gateway: atualizar o índice grava só na pasta de dados; o Boot da IDE executa no nível 0.
     [Fact]
-    public void Atualizar_o_indice_nao_e_executado_por_MCP_e_vira_a_tela()
+    public void Atualizar_o_indice_e_executado_por_MCP_sem_abrir_a_tela()
     {
-        var projectId = Authorize();
+        Authorize();
 
         var result = Call(Server(), Args(capabilityId: "engineering.knowledge_refresh"));
 
         var boot = Boot(result);
-        Assert.Equal(("handoff", "/projeto/conhecimento"), (boot["result"]!["outcome"]!.GetValue<string>(), boot["result"]!["route"]!.GetValue<string>()));
-        Assert.Empty(StepsOf(boot, "capability"));
-        Assert.False(Directory.Exists(Path.Combine(_project.DataDir, "projects", projectId, "knowledge")));
+        Assert.Equal("answered", boot["result"]!["outcome"]!.GetValue<string>());
+        Assert.Contains(StepsOf(boot, "capability"), step => step.Contains("engineering.knowledge_refresh", StringComparison.Ordinal));
+        Assert.DoesNotContain(StepsOf(boot, "handoff"), step => step.Contains("knowledge_refresh", StringComparison.Ordinal));
+        Assert.Contains("índice", Text(result), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -438,8 +452,7 @@ public sealed class McpBootTests : IDisposable
         var workspace = Workspace();
         var hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(), new ConnectorRegistry([]),
             workspace, _clock, _audit);
-        var dispatcher = new McpBootDispatcher(projectId, workspace, new TestFilesFactory(), _clock, new FileTechnologyProfileStore(_project.DataDir),
-            new FileRunStore(_project.DataDir), hub, new ManagementService(workspace, hub, _clock));
+        var dispatcher = Dispatcher(projectId, workspace, hub: hub);
         var parameters = new JsonObject { ["projectId"] = projectId };
 
         // Nada que grave, nada da máquina inteira e nada do próprio Boot.
@@ -461,16 +474,17 @@ public sealed class McpBootTests : IDisposable
     }
 
     [Fact]
-    public void Toda_capacidade_montada_e_leitura_direta_e_nenhuma_e_de_preparacao()
+    public void Toda_capacidade_montada_e_direta_e_so_o_indice_e_preparacao()
     {
         var mounted = McpBootDispatcher.Capabilities.Select(id => CapabilityCatalog.Find(id)!).ToList();
 
-        Assert.Equal(14, mounted.Count);
+        Assert.Equal(15, mounted.Count);
         Assert.All(mounted, capability =>
         {
             Assert.Equal(ExecutionMode.Direct, capability.Mode);
-            Assert.True(capability.Operation <= OperationClass.Analysis, capability.Id);
+            Assert.True(capability.Operation <= OperationClass.Preparation, capability.Id);
         });
+        Assert.Equal(["engineering.knowledge_refresh"], mounted.Where(c => c.Operation == OperationClass.Preparation).Select(c => c.Id));
         Assert.Equal(mounted.Select(capability => capability.Method).Order(), McpBootDispatcher.ReadMethods.Order());
         Assert.DoesNotContain("engineering.analyze", McpBootDispatcher.ReadMethods);
         Assert.DoesNotContain(mounted, capability => capability.Id is "management.portfolio" or "connections.list" or "connections.cloud");
@@ -493,7 +507,7 @@ public sealed class McpBootTests : IDisposable
         var session = new Mariliz.Application.Protocol.EngineSession("t", workspace: workspace, configure: configure,
             profiles: new TechnologyProfileService(configure, hub, workspace, profileStore, _clock), harness: harness,
             revisions: new HarnessRevisionService(workspace, files, store), harnessEvals: new HarnessEvalService(workspace, store), mcp: new McpInventoryService(workspace, files));
-        var dispatcher = new McpBootDispatcher(projectId, workspace, files, _clock, profileStore, store, hub, new ManagementService(workspace, hub, _clock));
+        var dispatcher = Dispatcher(projectId, workspace, files, profileStore, store, hub);
 
         foreach (var method in new[] { "engineering.profile", "engineering.harness", "engineering.catalog", "engineering.policy", "engineering.mcp", "engineering.revisions", "engineering.harness_evals", "project.architecture" })
         {
@@ -511,7 +525,7 @@ public sealed class McpBootTests : IDisposable
         try
         {
             var other = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir)).Authorize(empty.Root).Project!.ProjectId;
-            var none = await new McpBootDispatcher(other, Workspace(), files, _clock, profileStore, store, hub, new ManagementService(workspace, hub, _clock))
+            var none = await Dispatcher(other, Workspace(), files, profileStore, store, hub)
                 .DispatchAsync("engineering.profile", new JsonObject { ["projectId"] = other }, CancellationToken.None);
             Assert.Null(none["profile"]);
             Assert.Null(none["compatibility"]);

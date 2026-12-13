@@ -130,10 +130,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     // Já há um pedido em preparo: este é descartado, e a tela não navega no lugar do primeiro.
     if (boot.isRunning()) return true;
     lastProject.current = request.projectId;
+    // Sem tipo marcado, o Boot interpreta só o texto (Universal Intelligence). Hint/capacidade só quando a pessoa escolheu.
     const record = await boot.request({
       projectId: request.projectId,
       text: request.text,
-      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : { hint: request.kind })
+      ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {})
     });
     return record !== null;
   };
