@@ -25,6 +25,7 @@ import { failureCounts, timelineRows } from '../domain/timeline';
 import { setRunPaused, stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
 import { ExecutionMetrics } from './execution-metrics';
+import { EvidenceCenter } from './evidence-center';
 import { LiveBrowser } from './live-browser';
 
 interface ExecutionPanelProps {
@@ -136,6 +137,14 @@ export function ExecutionPanel({
               ) : null}
               {problem ? <InlineNotice tone="danger">{problem}</InlineNotice> : null}
               <ExecutionView execution={execution} />
+              {running ? null : (
+                <EvidenceCenter
+                  client={client}
+                  projectId={projectId}
+                  assessmentId={assessmentId}
+                  execution={execution}
+                />
+              )}
             </>
           ) : (
             <p className={styles.muted}>
@@ -281,7 +290,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
               ))}
             {scenario.evidence.length > 0 ? (
               <p className={styles.muted}>
-                {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste.`}
+                {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste${scenario.evidence.some((item) => item.kind === 'screenshot') ? ' (as imagens estão em Evidências, abaixo)' : ''}.`}
               </p>
             ) : null}
             {scenario.notes.length > 0 ? (

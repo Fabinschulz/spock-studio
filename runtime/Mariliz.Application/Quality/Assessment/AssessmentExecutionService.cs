@@ -246,7 +246,7 @@ public sealed class AssessmentExecutionService(
                 // O quadro de uma execução anterior sai em toda execução nova, peça ou não a visualização.
                 var sink = frames?.Begin(record.Id);
                 var pause = pauses?.Begin(record.Id);
-                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size, timeline), run.Cancellation.Token);
+                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size, timeline, EvidenceImages: true), run.Cancellation.Token);
                 await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
@@ -294,6 +294,21 @@ public sealed class AssessmentExecutionService(
     {
         var view = assessments.Detail(projectId, assessmentId);
         return frames?.Next(view.Assessment.Id, afterSeq);
+    }
+
+    /// <summary>
+    /// A imagem de uma evidência (PNG) desta avaliação, pelo arquivo que o resultado registrou. Só lê o que o resultado aponta e que ainda
+    /// confere com o hash: um caminho qualquer não abre arquivo nenhum.
+    /// </summary>
+    public EvidenceImage GetEvidenceImage(string projectId, string assessmentId, string file)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        var evidence = artifacts.FindExecution(projectId, view.Assessment.Id)?.Scenarios?.SelectMany(scenario => scenario.Evidence)
+            .FirstOrDefault(item => item.Kind == "screenshot" && item.File == file)
+            ?? throw new EngineException(ExecutionErrors.EvidenceNotFound, "Esta avaliação não tem essa imagem.");
+        var bytes = artifacts.ReadEvidence(projectId, view.Assessment.Id, evidence)
+            ?? throw new EngineException(ExecutionErrors.EvidenceNotFound, "A imagem não está mais no disco ou não confere com o hash registrado.");
+        return new EvidenceImage("image/png", bytes, evidence.Sha256);
     }
 
     /// <summary>Pausa ou retoma a execução em curso desta avaliação. O passo que roda agora termina; o seguinte espera.</summary>

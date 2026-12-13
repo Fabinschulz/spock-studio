@@ -98,6 +98,14 @@ public sealed class ProcessBrowserDriver(string adapterPath) : IBrowserDriver
             return response.Ok && response.Image is { Length: > 0 } image ? Convert.FromBase64String(image) : null;
         }
 
+        public async Task<EvidenceShot> CaptureEvidenceAsync(CancellationToken ct)
+        {
+            var response = await channel.CallAsync(new WireRequest(channel.NextId(), BrowserCommands.Evidence), ct);
+            if (response.Ok && response.Image is { Length: > 0 } image) return new EvidenceShot(Convert.FromBase64String(image), null);
+            // Só o código fechado de recusa sobe; qualquer outro texto do adaptador pode ter vindo da página.
+            return new EvidenceShot(null, response.Code == EvidenceRefusals.SecretOnPage ? EvidenceRefusals.SecretOnPage : null);
+        }
+
         public IReadOnlyList<RequestViolation> TakeViolations()
         {
             try

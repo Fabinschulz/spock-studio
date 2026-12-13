@@ -71,7 +71,11 @@ public static class ExecutionErrors
     public const string BrowserUnavailable = "ASSESSMENT_BROWSER_UNAVAILABLE";
     public const string ViewportUnknown = "ASSESSMENT_VIEWPORT_UNKNOWN";
     public const string NotRunning = "ASSESSMENT_NOT_RUNNING";
+    public const string EvidenceNotFound = "ASSESSMENT_EVIDENCE_NOT_FOUND";
 }
+
+/// <summary>A imagem de uma evidência, já conferida com o hash do resultado.</summary>
+public sealed record EvidenceImage(string Mime, byte[] Data, string Sha256);
 
 /// <param name="File">Caminho relativo à pasta da avaliação.</param>
 /// <param name="Sha256">Do conteúdo gravado: é com ele que o juiz confere que a evidência está no disco.</param>
@@ -156,7 +160,13 @@ public interface IAssessmentArtifacts
 
     StoredEvidence WriteEvidence(string projectId, string assessmentId, string scenarioId, string name, string text);
 
+    // Uma imagem da tela (PNG). Mesmo destino e mesma regra de nome do texto; só muda o que se grava.
+    StoredEvidence WriteEvidenceImage(string projectId, string assessmentId, string scenarioId, string name, byte[] png);
+
     bool VerifyEvidence(string projectId, string assessmentId, EvidenceRef evidence);
+
+    // Os bytes de uma evidência, só se o arquivo existe no lugar certo e confere com o hash registrado; senão, nulo.
+    byte[]? ReadEvidence(string projectId, string assessmentId, EvidenceRef evidence);
 
     long EvidenceSize(string projectId, string assessmentId);
 

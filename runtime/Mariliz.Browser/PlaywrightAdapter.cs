@@ -23,6 +23,10 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
     private readonly List<RequestViolation> _violations = [];
     private readonly List<(string Method, string Path, int Status)> _responses = [];
     private int _consoleErrors;
+    // O que a credencial de teste tocou neste cenário: onde foi digitada (para cobrir o campo na imagem) e o valor (para saber se ele
+    // aparece no texto da página). O valor fica só aqui, em memória, e nunca vai para log nem para arquivo.
+    private readonly List<StepLocator> _credentialFields = [];
+    private readonly HashSet<string> _credentialValues = new(StringComparer.Ordinal);
 
     public bool Closed { get; private set; }
 
@@ -48,6 +52,8 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
                 }
             case BrowserCommands.Frame:
                 return await FrameAsync(request);
+            case BrowserCommands.Evidence:
+                return await EvidenceAsync(request);
             case BrowserCommands.End:
                 await EndScenarioAsync();
                 return new WireResponse(request.Id, true);
@@ -88,8 +94,14 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
             : new WireResponse(request.Id, true);
     }
 
-    // Todo campo de texto sai coberto da imagem, tenha ou não passado pela credencial: a imagem não passa pelo redator do motor.
-    private const string TextFields = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([type=image]), textarea";
+    // A cobertura é pontual: a imagem não passa pelo redator do motor, então o que é segredo tem de sair coberto aqui. Todo campo de
+    // senha, e todo campo onde a credencial de teste foi digitada (o usuário é texto comum na tela). O resto, inclusive o que a pessoa
+    // do plano digitou de propósito, fica como a página mostra: a QA confere valores e detalhe visual.
+    private ILocator[] CredentialMasks() =>
+        [_page!.Locator("input[type=password]"), .. _credentialFields.Select(Locate)];
+
+    // Menos que isto e um valor curto demais (um "1") acharia a credencial em qualquer texto; o motor já recusa credencial assim.
+    private const int MinCredentialLength = 4;
 
     // O endereço que vai ao quadro leva só esquema, nome, porta e caminho: a consulta e o fragmento carregam token com frequência.
     private static string? PublicUrl(string address)
@@ -109,9 +121,40 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
                 // Qualidade alta: o quadro é o que a pessoa lê para entender a página, e um JPEG muito comprimido borra o texto pequeno.
                 // A única cobertura é a tarja lisa sobre os campos de texto, que é proteção de segredo e não enfeite.
                 Type = ScreenshotType.Jpeg, Quality = 82, Timeout = 3000, Caret = ScreenshotCaret.Hide,
-                Mask = [_page.Locator(TextFields)], MaskColor = "#334155"
+                Mask = CredentialMasks(), MaskColor = "#334155"
             });
             return new WireResponse(request.Id, true, Url: PublicUrl(_page.Url), Image: Convert.ToBase64String(image));
+        }
+        catch (PlaywrightException)
+        {
+            return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
+        }
+    }
+
+    // O PNG da página inteira (até um teto de altura), para a evidência. Recusa a imagem quando o valor da credencial está no texto da
+    // página: uma tarja sobre o campo não cobre um "Olá, <usuário>" no cabeçalho.
+    private const int MaxEvidenceHeight = 6000;
+
+    private async Task<WireResponse> EvidenceAsync(WireRequest request)
+    {
+        if (_page is null) return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
+        try
+        {
+            if (_credentialValues.Count > 0)
+            {
+                var visible = await _page.EvaluateAsync<string>("() => document.body ? document.body.innerText : ''") ?? "";
+                if (_credentialValues.Any(value => visible.Contains(value, StringComparison.Ordinal)))
+                    return new WireResponse(request.Id, false, Code: EvidenceRefusals.SecretOnPage);
+            }
+            var height = await _page.EvaluateAsync<int>("() => Math.ceil(document.documentElement.scrollHeight)");
+            var width = _page.ViewportSize?.Width ?? BrowserViewports.Default.Width;
+            var image = await _page.ScreenshotAsync(new PageScreenshotOptions
+            {
+                Type = ScreenshotType.Png, Timeout = 5000, Caret = ScreenshotCaret.Hide, FullPage = true, Animations = ScreenshotAnimations.Disabled,
+                Clip = height > MaxEvidenceHeight ? new Clip { X = 0, Y = 0, Width = width, Height = MaxEvidenceHeight } : null,
+                Mask = CredentialMasks(), MaskColor = "#334155"
+            });
+            return new WireResponse(request.Id, true, Image: Convert.ToBase64String(image));
         }
         catch (PlaywrightException)
         {
@@ -122,6 +165,8 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
     private async Task<WireResponse> BeginAsync(WireRequest request)
     {
         await EndScenarioAsync();
+        _credentialFields.Clear();
+        _credentialValues.Clear();
         _writes = request.Writes ?? [];
         lock (_violations) _violations.Clear();
         _responses.Clear();
@@ -287,7 +332,15 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
                     switch (step.Kind)
                     {
                         case StepKinds.Click: await locator!.ClickAsync(new LocatorClickOptions { Timeout = ms }); break;
-                        case StepKinds.Fill: await locator!.FillAsync(step.Text!, new LocatorFillOptions { Timeout = ms }); break;
+                        case StepKinds.Fill:
+                            // Antes de digitar: se o passo falhar no meio, o campo e o valor já estão na lista.
+                            if (step.Sensitive)
+                            {
+                                _credentialFields.Add(step.Target!);
+                                if (step.Text is { Length: >= MinCredentialLength } secret) _credentialValues.Add(secret);
+                            }
+                            await locator!.FillAsync(step.Text!, new LocatorFillOptions { Timeout = ms });
+                            break;
                         case StepKinds.Select: await locator!.SelectOptionAsync(new SelectOptionValue { Label = step.Text }, new LocatorSelectOptionOptions { Timeout = ms }); break;
                         default: await locator!.CheckAsync(new LocatorCheckOptions { Timeout = ms }); break;
                     }
