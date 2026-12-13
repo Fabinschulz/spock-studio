@@ -61,7 +61,7 @@ Ordem obrigatória de implementação e validação:
 | --- | --- | --- |
 | `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (honesty UI por surface: Cursor + Codex); INT-00 RealSession ainda aberto |
 | POC 2 MCP companion | Tools + Brain + busca + Harness + audit | Parcial — MCP + refresh + guia |
-| POC 3 Codex App Server/SDK | Controles reais documentados | Aberto |
+| POC 3 Codex App Server/SDK | Controles reais documentados | Documentado sem integração — [poc-3-codex-app-server.md](poc-3-codex-app-server.md); cliente App Server/SDK ainda ausente |
 | POC 4 Cursor | Limites comprovados | Parcial — honesty UI multi-IDE + gateway context parity MCP/Boot; falta INT-00 E2E real |
 | Stop hook / task brief (INT) | Onde Supported | Claude/Codex = enforced (`decision`/`reason`); Cursor = enforced com `followup_message` (sem RealSession) |
 | ≥1 IDE E2E | Critério de aceite global | Aberto |
@@ -100,7 +100,7 @@ Ordem obrigatória de implementação e validação:
 | --- | --- | --- | --- |
 | 1 Workspace | suporte | boot protocol | capacidade real no app |
 | 2 IDE MCP | não suficiente | schemas MCP | IDE instalada |
-| 3 Codex control | não | SDK/App Server docs | processo Codex |
+| 3 Codex control | não | SDK/App Server docs ([stub](poc-3-codex-app-server.md)) | processo Codex (aberto) |
 | 4 Cursor | evidência negativa conta | — | Cursor instalado |
 | 5 MAF | opcional | NuGet 1.29+ | só se reabrir A; default = ADR-0018 C |
 | 6 Quality | fixtures | — | repo teste + evidências |
