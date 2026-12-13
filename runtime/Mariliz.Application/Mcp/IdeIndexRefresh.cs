@@ -39,7 +39,7 @@ public sealed class IdeIndexRefresh(
     private readonly object _gate = new();
     private readonly Dictionary<string, Task<Attempt>> _attempts = new(StringComparer.Ordinal);
 
-    internal TimeSpan Wait { get; init; } = DefaultWait;
+    public TimeSpan Wait { get; init; } = DefaultWait;
     internal TimeSpan Recheck { get; init; } = DefaultRecheck;
     internal TimeSpan Retry { get; init; } = DefaultRetry;
 
@@ -49,6 +49,9 @@ public sealed class IdeIndexRefresh(
             await EnsureAsync(projectId, ct);
         return await inner.SearchKnowledgeAsync(request, ct);
     }
+
+    /// <summary>Confere o índice sem buscar — hook de sessão e boot usam o mesmo caminho que a primeira busca MCP.</summary>
+    public Task EnsureFreshAsync(string projectId, CancellationToken ct = default) => EnsureAsync(projectId, ct);
 
     public IdeIndexState State(string projectId)
     {

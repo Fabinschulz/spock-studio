@@ -10,13 +10,12 @@ using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Runtime;
 
-// O mesmo Context Engine para o MCP (spock_context_bootstrap) e para o hook de sessão (context session): a IDE recebe o
-// mesmo pacote, com a mesma versão, pelos dois caminhos. Listar vínculos não lê conta nenhuma.
+// O mesmo Context Engine para MCP, Boot da IDE e hook de sessão (IntelligenceGatewayComposition): a IDE recebe o mesmo Brain.
+// Listar vínculos não lê conta nenhuma.
 internal static class ContextComposition
 {
-    // As intenções além do bootstrap e da arquitetura só existem quando quem monta passa a composição do motor (o servidor MCP passa); o
-    // hook de sessão só pede o bootstrap e não passa, então não paga por elas. O runtime de busca é o do foco (evidência do índice).
-    // O motor é montado a cada chamada: o cache de pacotes só serve se quem monta guardar um e o passar sempre (o servidor MCP guarda).
+    // As intenções além do bootstrap só entram com a composição do motor (MCP, Boot e hook passam via IdeContextStack).
+    // O runtime de busca é o do foco (evidência do índice). O cache de pacotes só serve se quem monta guardar um e o passar sempre.
     public static ContextEngine Engine(WorkspaceAuthorizer workspace, string dataRoot, IClock clock, IAuditLog audit, IConnectorTransport transport,
         ITokenizers tokenizers, EngineComposition? composition = null, IKnowledgeSearchRuntime? search = null, ContextPackageCache? cache = null)
     {
