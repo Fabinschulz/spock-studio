@@ -63,15 +63,16 @@ logada de Claude Code. Esta consulta também não executou nenhuma IDE.
 | --- | --- | --- | --- |
 | Instrução | Bloco gerenciado em `CLAUDE.md` | `.cursor/rules/spock.mdc` (`alwaysApply`) | Bloco gerenciado em `AGENTS.md` |
 | MCP | `.mcp.json`, comando `spock mcp --project-dir` | `.cursor/mcp.json` | tabela no `.codex/config.toml` |
-| Hooks que o Harness mescla | `SessionStart`, `UserPromptSubmit` e `Stop` em `.claude/settings.json`, mais o hook de política | só `sessionStart` em `.cursor/hooks.json`, com `--ide cursor` para sair `{"additional_context": …}` | `SessionStart` e `UserPromptSubmit` em `.codex/hooks.json`. Não há componente de `Stop` |
-| Fim de turno no diagnóstico | modo enforced quando o hook está aplicado | modo suggested | modo suggested |
+| Hooks que o Harness mescla | `SessionStart`, `UserPromptSubmit` e `Stop` em `.claude/settings.json`, mais o hook de política | `sessionStart` e `stop` em `.cursor/hooks.json` (`--ide cursor`; Stop emite `followup_message`, #690) | `SessionStart`, `UserPromptSubmit` e `Stop` em `.codex/hooks.json` (`decision`/`reason`, #693) |
+| Fim de turno no diagnóstico | PartiallySupported / SpockProjection — surface `EndOfTurn` (`decision`/`reason`; sem RealSession) | PartiallySupported / SpockProjection — `followup_message` só se `completed` (sem RealSession) | PartiallySupported / SpockProjection — surface `EndOfTurn` (`decision`/`reason`; sem RealSession) |
+| Honesty UI (limites) | Painel via `surface` em `ide.diagnostics` quando o adaptador declara EndOfTurn (#697 em aberto) | Cartões a partir de `surface`/`title`/`note` (janela × terminal; aviso MCP) | Disclosure Fim do turno com `decision`/`reason` (#694 em aberto) |
 | Skills do contrato | `.claude/skills` | `.agents/skills` | `.agents/skills` |
 | Subagentes do catálogo | `.claude/agents` (Harness Engineer, Code Reviewer, Verifier) | não há projeção própria | não há projeção própria |
 
-O `Stop` do Claude Code chama `spock context stop` e, quando há alteração sem revisão, escreve
-`{"decision":"block","reason":…}`. Esse JSON não é o que a janela de agentes do Grok Build lê (`followup_message`, e só
-com `status: "completed"`). Por isso o fim de turno do Cursor continua suggested: a página não descreve um equivalente
-que o comando atual já emita.
+O `Stop` do Claude Code e do Codex chama `spock context stop` e, quando há alteração sem revisão, escreve
+`{"decision":"block","reason":…}`. A janela de agentes do Grok Build / Cursor lê outro JSON: `spock context stop --ide cursor`
+emite `{"followup_message":…}` só com `status: "completed"` e `loop_count=0` (#690). Projeção ≠ sessão real:
+nenhum destes três carrega rótulo `Supported` / `RealSession` sem prova INT-00.
 
 O bootstrap de sessão deixa de ser determinístico na janela de agentes. A página de 2026-12-09 diz que `sessionStart` não
 segura o loop. O arquivo de regra (`.mdc` com `alwaysApply`) continua sendo o caminho que a janela carrega no início. O
@@ -100,9 +101,10 @@ documenta que consome essa notificação.
 | `sessionStart` da janela de agentes é fire-and-forget | O plano não pode tratar esse hook como entrega garantida antes do primeiro prompt. A regra `.mdc` continua sendo a entrega da janela |
 | O terminal não carrega `.mdc` | Quem usa o terminal `grok` não vê `.cursor/rules/spock.mdc`. `AGENTS.md` é a projeção que as duas superfícies leem |
 | `beforeSubmitPrompt` / `UserPromptSubmit` do Grok Build não injetam contexto | Nada a acrescentar no Cursor. O que o Spock faz hoje (só sessão) continua alinhado com a página |
-| `stop` da janela só continua quando `status` é `completed`, e o campo é `followup_message` | Um componente de fim de turno para o Cursor precisaria de outro JSON. O `spock context stop` atual não serve |
+| `stop` da janela só continua quando `status` é `completed`, e o campo é `followup_message` | Feito (#690): `spock context stop --ide cursor` emite `followup_message` nesse caso; sem RealSession |
 | Claude Code 2.1.346: teto de 8 continuações do `Stop` zera quando há chamada de ferramenta; dá para subir com `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` | A guarda "uma reabertura por pendência" continua tendo de morar no Spock. O teto do cliente não é um contrato estável |
-| Codex 0.177.4: `Stop` documentado com `decision: "block"`, saída 2, `stop_hook_active` e `Interrupt` separado | O formato que o Claude Code já usa cabe no Codex. O Harness ainda não grava esse hook |
+| Codex 0.177.4: `Stop` documentado com `decision: "block"`, saída 2, `stop_hook_active` e `Interrupt` separado | Feito (#693): Harness grava Stop em `.codex/hooks.json` no formato `decision`/`reason`; sem RealSession |
+| Honesty UI deixa de ser só Cursor | Em aberto (#694/#697): painel de limites lê `surface` de `ide.diagnostics` (Cursor + Codex; Claude EndOfTurn) |
 | Codex: resources, prompts, elicitation e `list_changed` não estão na lista de recursos MCP suportados | Não desenhar o adaptador em cima deles |
 | Skills da janela também leem `.claude/skills` e `.codex/skills`; o terminal não | `.agents/skills` segue a pasta comum da janela e do Codex. Não é a pasta do terminal |
 
