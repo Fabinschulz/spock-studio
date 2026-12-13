@@ -5,7 +5,7 @@ import { AssessmentsWorkspace } from './components/assessments-workspace';
 
 export function AssessmentsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Avaliações do sistema">
+    <ProjectPageFrame project={project} title="Avaliações do sistema" meta="Qualidade">
       {(selected) => <AssessmentsWorkspace key={selected.projectId} client={client} project={selected} />}
     </ProjectPageFrame>
   );

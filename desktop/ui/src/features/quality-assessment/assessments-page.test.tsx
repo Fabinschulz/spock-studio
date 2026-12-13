@@ -85,11 +85,26 @@ const renderPage = (client: EngineClient) =>
 const methods = (calls: Call[]) => calls.map((call) => call.method);
 
 describe('Qualidade · Avaliações do sistema', () => {
+  it('sem projeto aberto, mostra o domínio Qualidade e pede um projeto', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <AssessmentsPage client={clientFor().client} project={null} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(screen.getByRole('heading', { name: 'Avaliações do sistema' })).toBeInTheDocument();
+    expect(screen.getByText('Qualidade')).toBeVisible();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
+  });
+
   it('sem avaliação nenhuma abre o formulário, que recusa o endereço vazio antes de falar com o motor', async () => {
     const user = userEvent.setup();
     const { client, calls } = clientFor({ existing: false });
     renderPage(client);
 
+    expect(screen.getByText('Qualidade · Svc')).toBeVisible();
     const form = await screen.findByRole('form', { name: 'Nova avaliação' });
     expect(within(form).getByText(/Produção não é um ambiente aceito/)).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Criar avaliação' }));
