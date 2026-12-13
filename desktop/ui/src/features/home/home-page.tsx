@@ -20,11 +20,7 @@ import {
 } from '@/features/boot';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
-import {
-  ConversationTimeline,
-  createWorkspaceSessionApi,
-  useWorkspaceSession
-} from '@/features/workspace-session';
+import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo, paths } from '@/shared/routing';
 import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
@@ -134,7 +130,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     navigate(journey.to);
   };
 
-  const rememberTurn = async (projectId: string | undefined, text: string, record: { id: string; result?: { headline?: string } | null }) => {
+  const rememberTurn = async (
+    projectId: string | undefined,
+    text: string,
+    record: { id: string; result?: { headline?: string } | null }
+  ) => {
     if (!projectId) return;
     await session.append([
       { role: 'user', text },

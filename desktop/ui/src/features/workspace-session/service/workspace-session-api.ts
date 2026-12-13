@@ -1,9 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import {
-  workspaceSessionResponseSchema,
-  type WorkspaceSession,
-  type WorkspaceSessionMessage
-} from '@/shared/schema';
+import { workspaceSessionResponseSchema, type WorkspaceSession, type WorkspaceSessionMessage } from '@/shared/schema';
 
 export type WorkspaceSessionAppendInput = {
   role: WorkspaceSessionMessage['role'];

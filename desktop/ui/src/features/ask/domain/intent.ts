@@ -118,10 +118,7 @@ export function askNotice(kind: AskKind, readiness: AskReadiness): AskNotice | n
  * Prévia do próximo passo ainda no Início: o que acontece ao Continuar, sem sair da tela. Com preparo no Início, o Boot
  * interpreta o texto (tipo só entra se a pessoa marcar). Sem Boot, o texto segue para a tela do tipo escolhido ou sugerido.
  */
-export function askNextStep(
-  kind: AskKind,
-  options: { preparesOnHome: boolean; kindExplicit?: boolean }
-): string {
+export function askNextStep(kind: AskKind, options: { preparesOnHome: boolean; kindExplicit?: boolean }): string {
   const option = ASK_OPTIONS[kind];
   if (options.preparesOnHome) {
     if (options.kindExplicit) {
