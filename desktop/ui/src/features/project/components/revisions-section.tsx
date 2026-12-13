@@ -1,6 +1,6 @@
 import { formatEngineDate } from '@/shared/utils';
 import type { EngineClient } from '@/shared/api';
-import { PageSection, ResourceView, StatusLabel } from '@/shared/components';
+import { PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { HarnessRevision, HarnessRevisions } from '@/shared/schema';
 import { Button, Drawer } from '@mariliz/ui-kit';
@@ -102,14 +102,14 @@ function RevisionList({
                 </span>
               </span>
               {revision.rolledBack ? (
-                <StatusLabel tone="danger">Falhou e foi desfeita na hora</StatusLabel>
+                <StatusChip tone="danger">Falhou e foi desfeita na hora</StatusChip>
               ) : revision.revertedByRunId ? (
-                <StatusLabel tone="neutral">
+                <StatusChip tone="neutral">
                   Revertida
                   {numberOf.has(revision.revertedByRunId)
                     ? ` na revisão ${numberOf.get(revision.revertedByRunId)}`
                     : ''}
-                </StatusLabel>
+                </StatusChip>
               ) : null}
             </div>
             <p className={styles.meta}>{summaryOf(revision)}</p>

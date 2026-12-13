@@ -82,6 +82,7 @@ describe('Catálogo do Harness', () => {
     renderPage(clientWith(parsed).client);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Regras e assistentes' })).toBeInTheDocument();
+    expect(screen.getByText('Inteligência · Loja')).toBeVisible();
     expect(await screen.findByRole('heading', { level: 2, name: 'Biblioteca de capacidades' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Biblioteca de capacidades' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByText(/Só leitura: o que muda no projeto muda pela jornada Configurar/)).toBeInTheDocument();
@@ -107,6 +108,7 @@ describe('Catálogo do Harness', () => {
     renderPage(general.client, null);
     await screen.findByRole('heading', { name: 'Agente verificador' });
     expect(general.request).toHaveBeenCalledWith('engineering.catalog', {}, expect.anything());
+    expect(screen.getByText('Inteligência')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
   });
 
@@ -313,9 +315,7 @@ describe('Catálogo do Harness', () => {
     );
 
     expect(await screen.findByText(/ainda não tem o Harness aplicado/)).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('link', { name: 'Configurar' }).every((link) => link.getAttribute('href') === '/configurar')
-    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Abrir Configurar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Editar|Salvar|Aplicar/ })).toBeNull();
   });
 

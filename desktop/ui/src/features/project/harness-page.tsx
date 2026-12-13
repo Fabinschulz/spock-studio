@@ -5,7 +5,7 @@ import { HarnessWorkspace } from './components/harness-workspace';
 
 export function HarnessPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Regras e assistentes">
+    <ProjectPageFrame project={project} title="Regras e assistentes" meta="Inteligência">
       {(selected) => <HarnessWorkspace key={selected.projectId} client={client} project={selected} />}
     </ProjectPageFrame>
   );
