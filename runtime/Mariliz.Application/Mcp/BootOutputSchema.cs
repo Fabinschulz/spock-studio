@@ -106,7 +106,7 @@ public static class BootOutputSchema
             ["at"] = Time(), ["state"] = Text(), ["stepId"] = NullableText(), ["note"] = Text()
         });
 
-        var selectionEntry = Object(["piece", "state"], new JsonObject
+        var selectionEntry = Object(["piece", "state", "reason", "itemCount", "omittedCount"], new JsonObject
         {
             ["piece"] = Enum([.. ContextPieces.All]),
             ["state"] = Enum(ContextSelectionStates.Used, ContextSelectionStates.Skipped, ContextSelectionStates.Empty,

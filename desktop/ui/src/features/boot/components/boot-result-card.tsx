@@ -1,4 +1,4 @@
-import { ContextSelectionSummary } from '@/features/context/components/context-selection-summary';
+import { ContextSelectionSummary } from '@/features/context';
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { BootRecord, BootStep } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';

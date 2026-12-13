@@ -1,4 +1,4 @@
-import { ContextSelectionSummary } from '@/features/context/components/context-selection-summary';
+import { ContextSelectionSummary } from '@/features/context';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
