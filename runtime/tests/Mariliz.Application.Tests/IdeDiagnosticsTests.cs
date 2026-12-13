@@ -73,18 +73,18 @@ public sealed class IdeDiagnosticsTests : IDisposable
 
     // INT-05: "imposto" só para quem tem o hook de fim de turno gravado e íntegro; o resto é texto que o agente pode ignorar.
     [Fact]
-    public void Revisao_ao_encerrar_e_imposta_no_Claude_Code_e_no_Cursor_com_o_hook_gravado()
+    public void Revisao_ao_encerrar_e_imposta_nas_tres_IDEs_com_o_hook_gravado()
     {
         var projectId = Authorize();
         Prepare(Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop,
             Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop,
-            Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession);
+            Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexStop);
 
         var report = Service().Read(projectId);
 
         Assert.Equal(IdeEndOfTurnModes.Enforced, Of(report, "claude-code").EndOfTurn);
         Assert.Equal(IdeEndOfTurnModes.Enforced, Of(report, "cursor").EndOfTurn);
-        Assert.Equal(IdeEndOfTurnModes.Suggested, Of(report, "codex").EndOfTurn);
+        Assert.Equal(IdeEndOfTurnModes.Enforced, Of(report, "codex").EndOfTurn);
     }
 
     [Fact]

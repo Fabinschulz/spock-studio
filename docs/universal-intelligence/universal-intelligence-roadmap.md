@@ -63,7 +63,7 @@ Ordem obrigatória de implementação e validação:
 | POC 2 MCP companion | Tools + Brain + busca + Harness + audit | Parcial — MCP + refresh + guia |
 | POC 3 Codex App Server/SDK | Controles reais documentados | Aberto |
 | POC 4 Cursor | Limites comprovados | Parcial — honesty UI + gateway context parity MCP/Boot; falta INT-00 E2E real |
-| Stop hook / task brief (INT) | Onde Supported | Claude = enforced; Cursor = enforced com projeção `followup_message` (sem RealSession); Codex = suggested |
+| Stop hook / task brief (INT) | Onde Supported | Claude/Codex = enforced (`decision`/`reason`); Cursor = enforced com `followup_message` (sem RealSession) |
 | ≥1 IDE E2E | Critério de aceite global | Aberto |
 
 ## Fase 5 — Engineering Governance
