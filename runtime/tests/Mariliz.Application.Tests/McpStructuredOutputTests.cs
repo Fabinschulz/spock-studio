@@ -57,7 +57,7 @@ public sealed class McpStructuredOutputTests
     private static readonly Dictionary<string, string[]> AddedLater = new()
     {
         ["search_project"] = ["endLine", "score", "channel"],
-        ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model"],
+        ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model", "judges"],
         ["spock_delivery_check"] = ["evaluation"]
     };
 

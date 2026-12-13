@@ -698,6 +698,39 @@
               },
               "additionalProperties": false,
               "description": "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade."
+            },
+            "judges": {
+              "type": "object",
+              "required": [
+                "capabilityId",
+                "summary",
+                "notes"
+              ],
+              "properties": {
+                "capabilityId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Capacidade quality.review_* concluída neste Boot; nulo = sem dado."
+                },
+                "summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Resumo do motor da revisão; nulo = sem dado (nunca inventa veredito)."
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Evidências do passo sobre juízes (ex. Não rodaram). Vazio sem revisão."
+                }
+              },
+              "additionalProperties": false,
+              "description": "Juízes só se quality.review_* concluiu neste Boot. Ausente nos Boots anteriores."
             }
           },
           "additionalProperties": false

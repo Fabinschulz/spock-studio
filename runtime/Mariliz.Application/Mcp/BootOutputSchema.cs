@@ -127,6 +127,13 @@ public static class BootOutputSchema
             ["modelId"] = NullableText("Id do modelo que atendeu o reconhecimento; nulo = sem dado (nunca fabricado).")
         }, "Sinal honesto do modelo no Boot (Fase 3).");
 
+        var judgesObservability = Object(["capabilityId", "summary", "notes"], new JsonObject
+        {
+            ["capabilityId"] = NullableText("Capacidade quality.review_* concluída neste Boot; nulo = sem dado."),
+            ["summary"] = NullableText("Resumo do motor da revisão; nulo = sem dado (nunca inventa veredito)."),
+            ["notes"] = With(Strings(), "Evidências do passo sobre juízes (ex. Não rodaram). Vazio sem revisão.")
+        }, "Sinal honesto dos juízes no Boot (Fase 3).");
+
         var result = Nullable(Object(
             ["outcome", "headline", "done", "consulted", "changes", "validations", "problems", "pending", "nextStep", "route", "routeLabel", "alternatives"],
             new JsonObject
@@ -150,7 +157,8 @@ public static class BootOutputSchema
                 // Opcional: Boots anteriores à telemetria não têm o campo; o contrato continua válido.
                 ["selection"] = With(List(selectionEntry), "Peças used/skipped/empty do passo de contexto. Ausente nos Boots antigos."),
                 ["toolsConsulted"] = With(Strings(), "Métodos/passos que o Boot consultou. Ausente nos Boots anteriores à observabilidade."),
-                ["model"] = With(modelObservability, "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade.")
+                ["model"] = With(modelObservability, "Modelo no reconhecimento do Boot. Ausente nos Boots anteriores à observabilidade."),
+                ["judges"] = With(judgesObservability, "Juízes só se quality.review_* concluiu neste Boot. Ausente nos Boots anteriores.")
             }));
 
         var boot = Object(
