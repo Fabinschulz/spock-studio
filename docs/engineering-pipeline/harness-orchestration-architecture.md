@@ -257,24 +257,70 @@ reescrever os serviços existentes.
 Ou seja: numa execução normal nenhuma tarefa era criada, e a nota "QA (EP-9, já feito)" do roteiro valia para o artefato auxiliar, não
 para o passo.
 
-### Quem escreve cada passo hoje
+### Quem escreve cada passo (mapa final, depois do ticket de lacunas, 2026-12-13)
 
 `observed` = o Spock leu o registro e calculou o hash (`PipelineCycle.SyncAsync`, ator `engine`). `declared` = o agente afirmou
-(`spock_task_register`, ator `agent`). O campo `basis` do artefato e a tela mostram a diferença.
+(`spock_task_register`, ator `agent`) ou a pessoa decidiu. O campo `basis` do artefato e a tela mostram a diferença. A coluna "Antes" é o
+que o EP-15 entregou; a verificação foi feita no código, passo a passo, e cada produtor novo só lê um registro que o Spock já grava.
 
-| Passo | Quem alimenta | Como |
-| --- | --- | --- |
-| `intake` | Spock observa | ticket já preparado pelo EP-1 (`integration.workitem.prepare`), lido da sincronização do projeto (`ticket_snapshot`); sem preparação, fica `pending` |
-| `context` | Spock observa | entrega de contexto da tarefa (EP-4), `context_delivery` |
-| `feasibility`, `knowledge`, `impact`, `tech_plan` | agente declara | sem produtor no Spock |
-| `risk` | **ninguém** | não há produtor; fica `pending` |
-| `plan_validation` | pessoa decide | o plano aprovado (EP-3) é lido do registro e o passo avança com ator `person` e a razão registrada: a decisão foi da pessoa, na tela |
-| `workspace` | Spock observa | ambiente `ready` da tarefa (EP-9), `task_environment`; precisa da branch (a tela a informa na sincronização) |
-| `implementation`, `tests` | agente declara | o Spock não vê a edição nem roda testes por ele |
-| `code_review` | Spock observa | revisão da Qualidade da chave ou da branch, `review` |
-| `judges`, `evals` | **ninguém** | os juízes por modelo e os evals só rodam na tela; ficam `pending` |
-| `evidence_consolidation` | Spock observa | avaliação da entrega (EP-6), só tentada depois de haver revisão |
-| `pr_prepare` | Spock observa / agente declara | PR sincronizado da branch (`pull_request`) ou declarado pelo agente com número e URL |
+| # | Passo | Quem escreve hoje | Fonte real (adaptador) | Antes | Se não há fonte |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `intake` | Spock observa | ticket preparado pelo EP-1, lido da sincronização do projeto (`ticket_snapshot`) | igual | `pending`: sem preparação não há retrato |
+| 2 | `context` | Spock observa | entrega de contexto da tarefa (EP-4), `context_delivery` | igual | `pending` |
+| 3 | `feasibility` | **agente declara; sem produtor no Spock** | nenhuma: a viabilidade é um parecer do agente e nada o grava para o Spock ler | igual | continua `agent_declares`; a tela diz "Sem produtor no Spock: motivo" |
+| 4 | `knowledge` | Spock observa (novo); o agente ainda pode declarar | `context_knowledge`: fontes `knowledge` aprovadas e `decisions` da entrega de contexto da tarefa (ref = id da entrega) | agente | `pending`: a entrega não trouxe conhecimento aprovado nem decisão |
+| 5 | `impact` | Spock observa (novo); o agente ainda pode declarar | `context_impact`: o mapa estrutural do índice (o mesmo de `spock_impact`) para até 3 arquivos da evidência da entrega | agente | `pending`: sem índice, ou a entrega não apontou arquivo |
+| 6 | `risk` | Spock observa (novo), **só se a classificação foi derivada do pedido** | `risk_rules`: tipo e risco que o leitor de sinais do Boot derivou (`task-signals/1`, sem o índice, porque o texto do pedido não é guardado) | ninguém | `pending`: tipo e risco declarados na criação ou o padrão sem pedido não são avaliação |
+| 7 | `tech_plan` | **agente declara; sem produtor no Spock** | nenhuma: o plano do EP-3 ordena tarefas em fases, não detalha arquivos e passos de uma tarefa | igual | continua `agent_declares`; a tela diz "Sem produtor no Spock: motivo" |
+| 8 | `plan_validation` | pessoa decide | o plano aprovado (EP-3) é lido do registro; o passo avança com ator `person` | igual | `pending` |
+| 9 | `workspace` | Spock observa | ambiente `ready` da tarefa (EP-9), `task_environment`; precisa da branch | igual | `pending` |
+| 10 | `implementation` | Spock observa (novo); o agente ainda pode declarar | `branch_changes`: commits da branch da tarefa a mais que a base **e** alterações não commitadas da worktree, lidos com os comandos de leitura do git; hash sobre HEAD e os dois conjuntos | agente | `pending`: sem branch, sem worktree ou sem nenhuma mudança que o git veja |
+| 11 | `tests` | Spock observa (novo) **só quando a revisão rodou testes que a pessoa autorizou**; o agente ainda pode declarar | `review_tests`: as verificações de teste que a revisão gravou (`passed`/`failed`) | agente | `pending` com `tests_not_observed` |
+| 12 | `code_review` | Spock observa | revisão da Qualidade da chave ou da branch, `review` | igual | `pending` |
+| 13 | `judges` | Spock observa (novo) | `review_judges`: os juízes **determinísticos** que a revisão gravou, com o parecer final; o artefato diz `independence=deterministic` (DD-EP-5). Nenhum juiz por modelo é inventado: o de modelo só aparece se a pessoa o pediu na revisão, e vem marcado | ninguém | `pending`: sem revisão, ou nenhum juiz opinou |
+| 14 | `evals` | Spock observa (novo) | `harness_evals`: os evals de conformidade do Harness que a última validação ou aplicação gravou (`result` = `passed`/`failed`/`incomplete`, `scope=project`); só valem se rodaram **depois** do registro da mudança | ninguém | `pending` com `TASK_EVAL_NOT_RUN` ("eval não executado: …") e o método para pedir a execução (abaixo) |
+| 15 | `evidence_consolidation` | Spock observa | avaliação da entrega (EP-6), só tentada depois de haver revisão | igual | `pending` |
+| 16 | `pr_prepare` | Spock observa / agente declara | PR sincronizado da branch (`pull_request`) ou declarado pelo agente com número e URL | igual | `pending` |
+
+Nenhum passo é mais `no_producer` no motor: o valor continua no vocabulário (`StepFeeds.NoProducer`, no schema e na tela) para o dia em que
+um passo novo nascer sem fonte.
+
+### Os produtores novos (ticket "passos do ciclo sem produtor")
+
+Todos estão em `PipelineEvidenceReader.Producers.cs`, entram em `pipeline.task.sync` na ordem do ciclo (a revisão antes dos testes e dos
+juízes) e seguem as regras do EP-15: sob demanda, sem observação em segundo plano, idempotentes (o mesmo hash dá `unchanged`), o EP-7
+continua decidindo (a guarda confere ordem, entradas, hash e critérios), e `basis` distingue `observed` de `declared`. Nenhum deles roda juiz,
+eval ou teste: só leem o que um serviço dono já gravou.
+
+- **Risco (`risk_rules`).** Hash sobre método, tarefa, tipo, risco e base; fatos `kind`, `risk`, `basis`, `rule=task-signals/1`. Só existe
+  se `Classification.Basis == "derived"`.
+- **Eval não executado e como pedir a execução.** O Spock não executa eval por conta própria. Sem validação do Harness (ou com uma anterior
+  à mudança), o item volta `pending` com o código `TASK_EVAL_NOT_RUN` e a mensagem "eval não executado: …", que cita o método existente
+  **`harness.validate`** (o fluxo Validar da tela). Depois de validar, `pipeline.task.sync` registra o resultado. Não foi criado método
+  novo nem eval novo. Os evals de busca (`search.evals.run`) produzem métricas sem limiar, e a medição da revisão de código (SZZ) não tem
+  executor no motor: nenhum dos dois dá `passou`/`falhou` honesto, e por isso não alimentam o ciclo.
+- **O eval é do projeto, não da mudança.** Os evals do Harness checam a configuração do projeto (arquivos do Harness, regras, hooks,
+  segredos…), não o diff da tarefa. O fato `scope=project` diz isso, e o artefato só vale se a validação é posterior ao registro da mudança.
+  Isso prova "o Harness do projeto estava em ordem depois da mudança", não "a mudança passou nos evals".
+
+### Lacunas que continuam abertas (verificadas, não escondidas)
+
+1. **`feasibility` e `tech_plan` não têm produtor no Spock.** Seguem declarados pelo agente (e, para tipos/riscos em que são obrigatórios,
+   o ciclo não chega a `done` sem essa declaração). Não existe registro de viabilidade nem de plano técnico por tarefa; criá-lo é decisão
+   de produto, não de adaptador.
+2. **Testes na worktree da tarefa.** A revisão de branch ou de commit **não roda** verificações do projeto (`REVIEW_GATES_NOT_FOR_BRANCH/COMMIT`),
+   e a avaliação da entrega nunca recebe resultados extras do motor (`ExtraGates` não é preenchido). Logo `DG-004` (testes observados e
+   passando, piso obrigatório) só passa quando uma revisão **da pasta de trabalho do projeto** rodou testes autorizados. Uma tarefa que vive
+   só na worktree e na branch dela não chega a `done` pelo caminho normal. Proposta de ticket: rodar as verificações autorizadas dentro da
+   worktree da tarefa.
+3. **Critérios (`DG-001`, `DG-005`).** Sem critérios conhecidos e sem juiz de requisitos (precisa de modelo), esses dois gates ficam
+   `needs_input`. O motor não passa o id da integração ao ler a avaliação, então critérios inferidos do ticket não entram. Um projeto pode
+   rebaixá-los a informativos em `spock.yaml` (`deliveryGates`); o piso (`DG-002`, `DG-003`, `DG-004`) não cede. Os testes de ponta a ponta usam
+   esse rebaixamento.
+4. **Impacto depende do índice.** Sem índice do projeto (ou com arquivo novo), `impact` volta `pending`; o agente pode declarar.
+5. **Risco só quando derivado.** O texto do pedido não é guardado, então o risco não é recalculado com os módulos do índice; tipo e risco
+   declarados na criação exigem registro do agente/pessoa.
+6. **`intake` e `pr_prepare`** continuam dependendo do Jira/GitHub sincronizados (nos testes, declarados).
 
 ### Como a tarefa nasce e é alimentada
 
@@ -287,7 +333,7 @@ para o passo.
   plano**: nada muda enquanto ninguém lê.
 - **Handoff:** ao levar a tarefa ao agente, `pipeline.task.handoff` grava o artefato auxiliar `agent_handoff` (hash sobre taskId,
   branch, worktree e hash do contexto; nunca o texto do pedido).
-- Passo sem produtor no Spock **continua `pending`**; nunca vira `done` sem artefato.
+- Passo sem produtor no Spock **continua `pending`**, com o motivo no item da sincronização; nunca vira `done` sem artefato.
 
 ### Ferramentas MCP (`spock_task_status` e `spock_task_register`)
 
@@ -325,8 +371,30 @@ leituras das ferramentas da tarefa; o agrupamento por `connectionId` continua. O
   dados do disco e transporte falso.
 - **`actor` continua declarado, não autenticado** (EP-7): quem fala com o motor poderia dizer `person`. A garantia do agente é que a
   ferramenta MCP **fixa** o ator e o tipo.
-- **Juízes, evals e risco não têm produtor.** O ciclo não chega a `done` sem alguém registrá-los; isso é honesto, não um defeito
-  escondido.
-- **O Spock não vê a edição nem os testes do agente**: `implementation` e `tests` são só declarados.
+- ~~Juízes, evals e risco não têm produtor.~~ *(Resolvido para o que tem fonte: ver "Os produtores novos" acima; ficam as lacunas listadas lá.)*
+- ~~O Spock não vê a edição nem os testes do agente.~~ *(Agora ele lê a mudança no git da branch e os testes que a revisão rodou; ver as lacunas 2 e 3.)*
 - **Sem observação em segundo plano**: o estado só atualiza quando a tela sincroniza ou o agente registra.
 - A Execução mostra só um cartão-resumo; a tela única do ciclo (EP-13) está em [engineering-cycle-screen.md](engineering-cycle-screen.md). Visto só em testes de componente, não no app real.
+
+### O que o ticket de lacunas prova (2026-12-13)
+
+- **Cada produtor** (`PipelineProducersTests`): artefato com tipo, hash de 64 hex, `basis=observed`, fonte e ator `engine`; segunda sincronização `unchanged`;
+  sem fonte → `pending` com código e motivo (risco declarado/padrão, entrega sem conhecimento, branch sem mudança, revisão sem teste observado,
+  nenhum juiz que opinou, validação do Harness ausente ou anterior à mudança); eval obrigatório que falhou, foi bloqueado ou não rodou **nunca** vira `passed`;
+  fonte hostil recusada com `INVALID_PARAMS`; um projeto vazio lido por inteiro não cria artefato nenhum.
+- **Chegada a `done` com serviços reais** (`PipelineDoneEndToEndTests`): git e worktree reais (o Spock prepara a branch, o commit é feito nela), revisão de código real com o
+  teste autorizado, avaliação da entrega do EP-6 real e, para o tipo `security`, juízes da revisão e **evals do Harness rodados de verdade** (aplicação e
+  validação reais). O caso inverso também: sem o teste autorizado, ou sem validação do Harness depois da mudança, a tarefa **não** chega a `done` e o item diz por quê.
+  O mapa de impacto é lido do índice real (`PipelineImpactEndToEndTests`, exige `git` e o Python do projeto).
+- **O que continua declarado nesses testes**: retrato do ticket, PR, viabilidade, plano técnico, mapa de impacto (no caso de segurança) e a decisão da pessoa sobre o plano.
+  O único processo falso é o comando de teste do projeto; o resultado que o ciclo lê é o que a revisão gravou.
+- **Contratos**: golden das rotas do ciclo regenerado pelo motor (`MARILIZ_UPDATE_GOLDEN=1`); nenhuma rota nova (só mais valores em `sources`), então a paridade com `protocol.rs`
+  e `HostProtocolTests` não muda.
+
+### O que o ticket de lacunas não prova
+
+- Nenhuma rodada com agente real, Jira ou GitHub reais, e a tela só foi vista em Vitest.
+- **Os evals do Harness são do projeto**, não da mudança; o de modelo (juiz por modelo) continua fora.
+- A lacuna 2 acima (testes na worktree) e a 3 (critérios) impedem `done` pelo caminho normal de um projeto sem o rebaixamento em `spock.yaml`.
+- Os testes de ponta a ponta montam a entrega de contexto como registro gravado (o motor de contexto de verdade está provado nos testes do EP-4), e aplicam o mesmo
+  ajuste na pasta do projeto para a revisão com testes autorizados rodar.

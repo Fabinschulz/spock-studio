@@ -7,6 +7,7 @@ import {
   done,
   noDecisions,
   withArtifacts,
+  withoutProducer,
   withSteps
 } from '@/test/cycle-engine';
 
@@ -120,7 +121,7 @@ describe('deriveCycle', () => {
       judges: { applicability: 'required', state: 'pending', stateReason: null },
       evals: { applicability: 'required', state: 'pending', stateReason: null }
     });
-    const quality = stageOf(derive(task), 'quality');
+    const quality = stageOf(derive(task, noDecisions, withoutProducer('judges', 'evals')), 'quality');
     expect(quality.state).toBe('no_data');
     expect(quality.headline).toMatch(/Falta só o que ninguém produz ainda/);
     expect(quality.gaps.join(' ')).toContain('ainda sem produtor');
@@ -152,6 +153,47 @@ describe('deriveCycle', () => {
     const row = stageOf(derive(task), 'engineering').steps.find((step) => step.id === 'context')!;
     expect(row.feed).toBe('spock_observes');
     expect(row.basis).toBe('observed');
+  });
+
+  it('o passo sem produtor no Spock diz o motivo, e o que o Spock lê traz o que a última leitura disse', () => {
+    const task = withSteps(baseTask, {
+      judges: { applicability: 'required', state: 'pending', stateReason: null },
+      evals: { applicability: 'required', state: 'pending', stateReason: null }
+    });
+    const syncItems = [
+      {
+        source: 'harness_evals',
+        stepId: 'evals',
+        result: 'pending' as const,
+        advanced: false,
+        code: 'TASK_EVAL_NOT_RUN',
+        detail: 'eval não executado: nenhuma validação do Harness rodou neste projeto.'
+      },
+      {
+        source: 'review_judges',
+        stepId: 'judges',
+        result: 'registered' as const,
+        advanced: false,
+        code: null,
+        detail: null
+      }
+    ];
+    const stages = deriveCycle({ task, readiness: baseReadiness, iterations: noDecisions, syncItems });
+    const planning = stageOf(stages, 'planning');
+    const quality = stageOf(stages, 'quality');
+
+    expect(planning.steps.find((row) => row.id === 'feasibility')?.note).toMatch(/^Sem produtor no Spock: /);
+    expect(planning.steps.find((row) => row.id === 'tech_plan')?.note).toMatch(/plano técnico/);
+    expect(quality.steps.find((row) => row.id === 'evals')?.note).toBe(syncItems[0]!.detail);
+    expect(quality.steps.find((row) => row.id === 'judges')?.note).toBeNull();
+    expect(quality.gaps.join(' ')).toContain('eval não executado');
+  });
+
+  it('sem a leitura do motor (ou com o passo concluído) não há motivo inventado', () => {
+    const none = derive();
+    expect(stageOf(none, 'quality').steps.find((row) => row.id === 'evals')?.note).toBeNull();
+    const concluded = derive(done(baseTask, 'feasibility'));
+    expect(stageOf(concluded, 'planning').steps.find((row) => row.id === 'feasibility')?.note).toBeNull();
   });
 
   it('sem o campo de quem alimenta (motor mais velho), o passo não inventa um dono', () => {

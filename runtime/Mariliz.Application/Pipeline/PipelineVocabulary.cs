@@ -86,10 +86,33 @@ public static class ArtifactSources
     public const string TicketSnapshot = "ticket_snapshot";
     public const string PullRequest = "pull_request";
 
+    // Produtores do Spock para os passos que antes só o agente declarava (ou que ninguém produzia): cada um lê um registro que já existe.
+    /// <summary>O tipo e o risco da tarefa, derivados do pedido pelas regras de sinais do Boot (<c>task-signals/1</c>).</summary>
+    public const string RiskRules = "risk_rules";
+
+    /// <summary>O conhecimento aprovado e as decisões que a entrega de contexto da tarefa trouxe.</summary>
+    public const string ContextKnowledge = "context_knowledge";
+
+    /// <summary>Quem usa e os testes dos arquivos que a evidência da entrega de contexto aponta (o mapa de <c>spock_impact</c>).</summary>
+    public const string ContextImpact = "context_impact";
+
+    /// <summary>A mudança da branch da tarefa lida do git (commits à frente da base e alterações ainda não commitadas na worktree).</summary>
+    public const string BranchChanges = "branch_changes";
+
+    /// <summary>O resultado das verificações de teste que a pessoa autorizou na revisão da tarefa.</summary>
+    public const string ReviewTests = "review_tests";
+
+    /// <summary>O parecer dos juízes determinísticos gravado na revisão da tarefa.</summary>
+    public const string ReviewJudges = "review_judges";
+
+    /// <summary>Os evals de conformidade do Harness, como a última validação ou aplicação os deixou no diário do projeto.</summary>
+    public const string HarnessEvals = "harness_evals";
+
     /// <summary>O pull request que o próprio Spock criou ou atualizou no provedor, a pedido da pessoa (EP-12). Não é adaptador de leitura: só o serviço das operações de PR grava com esta origem.</summary>
     public const string Spock = "spock";
 
-    public static readonly IReadOnlyList<string> Adapters = [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest];
+    public static readonly IReadOnlyList<string> Adapters =
+        [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest, RiskRules, ContextKnowledge, ContextImpact, BranchChanges, ReviewTests, ReviewJudges, HarnessEvals];
 }
 
 public static class StepIds
@@ -160,6 +183,9 @@ public static class PipelineErrors
     public const string SourceMismatch = "TASK_SOURCE_MISMATCH";
     public const string SourceUnavailable = "TASK_SOURCE_UNAVAILABLE";
     public const string PlanMismatch = "TASK_PLAN_MISMATCH";
+
+    /// <summary>O eval existe no Spock, mas não rodou (ou rodou antes da mudança da tarefa): o passo fica pendente com este motivo.</summary>
+    public const string EvalNotRun = "TASK_EVAL_NOT_RUN";
     public const string TooMany = "TASK_LIMIT_REACHED";
 }
 

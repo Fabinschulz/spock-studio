@@ -125,8 +125,14 @@ function Ready({
 }) {
   const { task } = snapshot.result;
   const stages = useMemo(
-    () => deriveCycle({ task, readiness: snapshot.result.readiness, iterations: snapshot.iterations }),
-    [task, snapshot.result.readiness, snapshot.iterations]
+    () =>
+      deriveCycle({
+        task,
+        readiness: snapshot.result.readiness,
+        iterations: snapshot.iterations,
+        syncItems: snapshot.result.items
+      }),
+    [task, snapshot.result.readiness, snapshot.result.items, snapshot.iterations]
   );
   const [open, setOpen] = useState<ReadonlySet<StageId>>(new Set());
   const toggle = (id: StageId) =>

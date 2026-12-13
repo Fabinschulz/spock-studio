@@ -232,7 +232,9 @@ public sealed class PipelineCycleTests : IDisposable
 
         Assert.Equal(PipelineCatalog.All.Count, status.Steps.Count);
         Assert.Equal(StepFeeds.PersonDecides, status.Steps.Single(step => step.Id == StepIds.PlanValidation).Feed);
-        Assert.Equal(StepFeeds.NoProducer, status.Steps.Single(step => step.Id == StepIds.Judges).Feed);
+        Assert.Equal(StepFeeds.SpockObserves, status.Steps.Single(step => step.Id == StepIds.Judges).Feed);
+        Assert.Equal(StepFeeds.AgentDeclares, status.Steps.Single(step => step.Id == StepIds.Feasibility).Feed);
+        Assert.DoesNotContain(status.Steps, step => step.Feed == StepFeeds.NoProducer);
         Assert.Equal(StepFeeds.SpockObserves, status.Steps.Single(step => step.Id == StepIds.Context).Feed);
         Assert.All(status.Steps.Where(step => step.AgentMayRegister), step => Assert.Contains(step.Id, AgentTaskPolicy.RegistrableSteps));
         Assert.DoesNotContain(StepIds.PlanValidation, status.Next);

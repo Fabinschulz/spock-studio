@@ -147,8 +147,8 @@ public sealed class TaskCycleTools(Func<WorkspaceAuthorizer> workspaces, Func<Wo
     private static readonly string[] Limitations =
     [
         "Um passo 'declarado' vale como a palavra do agente que o registrou: o Spock confere o formato e o critério, não que o trabalho aconteceu.",
-        "O Spock lê os registros dele (contexto, plano, ambiente, revisão, avaliação da entrega, pull request) quando o aplicativo sincroniza a tarefa; um passo dele pode demorar a aparecer.",
-        "Juízes e evals ainda não têm produtor no Spock: passos obrigatórios que dependem deles ficam pendentes até a pessoa resolver na tela."
+        "O Spock lê os registros dele (contexto, conhecimento, impacto, risco, ambiente, mudança no git, revisão, testes e juízes da revisão, evals do Harness, avaliação da entrega, pull request) quando o aplicativo sincroniza a tarefa; um passo dele pode demorar a aparecer.",
+        "Viabilidade e plano técnico não têm fonte no Spock: só você os declara. Os testes só aparecem se a pessoa autorizou as verificações na revisão, e os evals só valem se o Harness foi validado depois da mudança."
     ];
 
     private McpReply ReadStatus(McpCall call)

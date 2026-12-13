@@ -1,7 +1,13 @@
 import { DECISION_LABEL } from '@/features/delivery-decision';
-import { STEP_STATE_LABEL } from '@/features/pipeline-task';
+import { NO_SPOCK_SOURCE, STEP_STATE_LABEL } from '@/features/pipeline-task';
 import type { IterationView } from '@/shared/schema/delivery-decision';
-import type { PipelineArtifact, PipelineReadiness, PipelineStep, PipelineTask } from '@/shared/schema/pipeline';
+import type {
+  PipelineArtifact,
+  PipelineReadiness,
+  PipelineStep,
+  PipelineSyncItem,
+  PipelineTask
+} from '@/shared/schema/pipeline';
 
 import { ARTIFACT_LABEL, STAGE_TITLE } from './labels';
 
@@ -50,6 +56,11 @@ export interface StepRow {
   basis: 'observed' | 'declared' | null;
   /** O que o motor diz que falta para o passo andar. */
   missing: string[];
+  /**
+   * Por que o passo ainda não tem registro, em uma frase: o que a última leitura do motor disse (`pipeline.task.sync`) ou, para o passo que o Spock não lê
+   * de lugar nenhum, "sem produtor". `null` quando não há o que dizer.
+   */
+  note: string | null;
 }
 
 export interface StageEvidence {
@@ -82,10 +93,12 @@ export interface CycleInput {
   readiness: readonly PipelineReadiness[];
   /** As decisões da pessoa; `null` quando não deu para ler (a etapa Entrega diz isso em vez de supor). */
   iterations: IterationView | null;
+  /** O que cada adaptador leu na última sincronização; sem ele, só o passo sem produtor traz motivo. */
+  syncItems?: readonly PipelineSyncItem[];
 }
 
-export function deriveCycle({ task, readiness, iterations }: CycleInput): CycleStage[] {
-  const byStage = (id: StageId) => stepStage(id, task, readiness);
+export function deriveCycle({ task, readiness, iterations, syncItems = [] }: CycleInput): CycleStage[] {
+  const byStage = (id: StageId) => stepStage(id, task, readiness, syncItems);
   const quality = byStage('quality');
   return [
     byStage('demand'),
@@ -122,7 +135,24 @@ function liveArtifact(task: PipelineTask, predicate: (artifact: PipelineArtifact
   return task.artifacts.findLast((artifact) => !artifact.superseded && predicate(artifact)) ?? null;
 }
 
-function stepRow(task: PipelineTask, step: PipelineStep, readiness: readonly PipelineReadiness[]): StepRow {
+function noteOf(
+  step: PipelineStep,
+  artifact: PipelineArtifact | null,
+  syncItems: readonly PipelineSyncItem[]
+): string | null {
+  if (artifact || step.state === 'done' || step.applicability === 'dismissed' || step.state === 'skipped') return null;
+  const source = NO_SPOCK_SOURCE[step.id];
+  if (source) return `Sem produtor no Spock: ${source}.`;
+  const read = syncItems.find((item) => item.stepId === step.id && item.result === 'pending' && item.detail);
+  return read?.detail ?? null;
+}
+
+function stepRow(
+  task: PipelineTask,
+  step: PipelineStep,
+  readiness: readonly PipelineReadiness[],
+  syncItems: readonly PipelineSyncItem[]
+): StepRow {
   const artifact = liveArtifact(task, (item) => item.stepId === step.id && item.kind === step.output);
   const ready = readiness.find((item) => item.stepId === step.id);
   return {
@@ -138,7 +168,8 @@ function stepRow(task: PipelineTask, step: PipelineStep, readiness: readonly Pip
           : null,
     feed: ready?.feed ?? null,
     basis: artifact ? artifact.basis : null,
-    missing: ready ? ready.missing.slice(0, 3).map((gap) => gap.detail) : []
+    missing: ready ? ready.missing.slice(0, 3).map((gap) => gap.detail) : [],
+    note: noteOf(step, artifact, syncItems)
   };
 }
 
@@ -232,11 +263,11 @@ function gapText(task: PipelineTask, row: StepRow, readiness: readonly PipelineR
   }
   switch (row.feed) {
     case 'agent_declares':
-      return `${row.name}: o agente ainda não registrou.`;
+      return `${row.name}: ${row.note ?? 'o agente ainda não registrou.'}`;
     case 'person_decides':
       return `${row.name}: espera a sua decisão.`;
     case 'spock_observes':
-      return `${row.name}: o Spock ainda não achou o registro.`;
+      return `${row.name}: ${row.note ?? 'o Spock ainda não achou o registro.'}`;
     default:
       return `${row.name}: ${STEP_STATE_LABEL[row.state].toLowerCase()}.`;
   }
@@ -266,10 +297,15 @@ function progressText(done: number, total: number): string {
   return `${done} de ${total} ${total === 1 ? 'passo obrigatório concluído' : 'passos obrigatórios concluídos'}.`;
 }
 
-function stepStage(id: StageId, task: PipelineTask, readiness: readonly PipelineReadiness[]): CycleStage {
+function stepStage(
+  id: StageId,
+  task: PipelineTask,
+  readiness: readonly PipelineReadiness[],
+  syncItems: readonly PipelineSyncItem[]
+): CycleStage {
   const steps = STAGE_STEPS[id].flatMap((stepId) => {
     const step = task.steps.find((item) => item.id === stepId);
-    return step ? [stepRow(task, step, readiness)] : [];
+    return step ? [stepRow(task, step, readiness, syncItems)] : [];
   });
   const live = steps.filter((row) => row.applicability !== 'dismissed' && row.state !== 'skipped');
   const required = live.filter((row) => row.applicability === 'required');

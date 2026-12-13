@@ -125,8 +125,13 @@ sincronizar. Tarefa ilegível mostra "estado desconhecido", não estados suposto
 
 ## 4. O que a tela deixa claro que **não tem produtor**
 
-Juízes (`judges`), evals (`evals`) e risco (`risk`) não têm produtor no Spock. A tela diz isso na etapa Qualidade e nunca os
-trata como feitos. Registrado como lacuna; esta entrega não cria produtores.
+*(Atualizado em 2026-12-13, ticket "passos do ciclo sem produtor".)* Quando esta tela foi entregue, juízes (`judges`), evals (`evals`) e risco
+(`risk`) não tinham produtor. Agora o Spock lê os três de registros que já grava (juízes determinísticos da revisão, evals do Harness rodados depois da mudança,
+risco derivado do pedido) e o motor não devolve mais `no_producer` para nenhum passo; o aviso "Sem produtor no Spock" da etapa Qualidade só aparece se um passo voltar a
+ficar sem fonte. Os dois passos que continuam sem fonte no Spock, **viabilidade** e **plano técnico**, seguem declarados pelo agente e a tela os marca com
+"Sem produtor no Spock: motivo" (etapa Planejamento e cartão da Execução). Quando o Spock leu e não achou o registro, a linha do passo mostra o motivo que o motor
+devolveu em `pipeline.task.sync` (por exemplo "eval não executado: …"). Mapa completo em
+[harness-orchestration-architecture.md](harness-orchestration-architecture.md#quem-escreve-cada-passo-mapa-final-depois-do-ticket-de-lacunas-2026-12-13).
 
 ## 5. Avaliação heurística
 
