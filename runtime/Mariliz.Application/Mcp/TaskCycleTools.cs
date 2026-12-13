@@ -30,7 +30,7 @@ public sealed class TaskCycleTools(Func<WorkspaceAuthorizer> workspaces, Func<Wo
         ["description"] = "O id da tarefa do ciclo (tsk-...), como vem no pedido, ou a chave do item (ABC-123)."
     };
 
-    private static JsonObject ProjectArgument() => new() { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." };
+    private static JsonObject ProjectArgument() => new() { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." };
 
     private static JsonObject GapSchema() => Object("O que falta.", new JsonObject
     {

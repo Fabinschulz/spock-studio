@@ -24,7 +24,7 @@ public sealed class AssessmentPlanTools(Func<WorkspaceAuthorizer> workspaces, IP
             ["project"] = new JsonObject
             {
                 ["type"] = "string",
-                ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual."
+                ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
             }
         },
         ["additionalProperties"] = false

@@ -584,9 +584,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
 
     private static string IdeReadTitle(string tool) => tool switch
     {
-        "search_project" => "Trechos do índice entregues à IDE",
-        "project_briefing" => "Resumo do projeto entregue à IDE",
-        "decisions" => "Decisões registradas entregues à IDE",
+        "search_project" or "spock_search_project" => "Trechos do índice entregues à IDE",
+        "project_briefing" or "spock_project_briefing" => "Resumo do projeto entregue à IDE",
+        "decisions" or "spock_decisions" => "Decisões registradas entregues à IDE",
         _ => $"Contexto entregue à IDE: {Clean(tool)}"
     };
 
@@ -701,10 +701,10 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
         var files = Count(d, "files");
         var what = tool switch
         {
-            "search_project" when paths.Count > 0 =>
+            "search_project" or "spock_search_project" when paths.Count > 0 =>
                 $"{Count(Count(d, "items"), "trecho", "trechos")} de {Count(files, "arquivo ou decisão", "arquivos ou decisões")}: {string.Join(", ", paths.Take(ShownPaths))}{(files > ShownPaths ? $" e mais {files - ShownPaths}" : "")}.",
-            "decisions" => $"{Count(Count(d, "items"), "decisão", "decisões")}.",
-            "project_briefing" => "Tecnologias, comandos, estado do Harness e decisões recentes.",
+            "decisions" or "spock_decisions" => $"{Count(Count(d, "items"), "decisão", "decisões")}.",
+            "project_briefing" or "spock_project_briefing" => "Tecnologias, comandos, estado do Harness e decisões recentes.",
             _ => $"{Count(Count(d, "items"), "item", "itens")}."
         };
         var client = Clean(Text(d, "client"));

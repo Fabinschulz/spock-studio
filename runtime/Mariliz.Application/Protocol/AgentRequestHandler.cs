@@ -3,7 +3,7 @@ using Mariliz.Application.AiTools;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class AgentRequestHandler(AgentRunService service) : IRequestHandler
+internal sealed class AgentRequestHandler(IAgentRuntime runtime) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Agent;
 
@@ -11,10 +11,19 @@ internal sealed class AgentRequestHandler(AgentRunService service) : IRequestHan
 
     public JsonObject Handle(string method, RequestParams p) => method switch
     {
+        ProtocolMethods.AgentRuntimeDescribe => Describe(runtime.Honesty),
         ProtocolMethods.AgentRun => new JsonObject
         {
-            ["runId"] = service.Start(p.Str("projectId"), p.Str("tool"), p.Str("prompt")).RunId
+            ["runId"] = runtime.Start(p.Str("projectId"), p.Str("tool"), p.Str("prompt")).RunId
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private static JsonObject Describe(AgentRuntimeHonesty honesty) => new()
+    {
+        ["readOnlyCli"] = honesty.ReadOnlyCli,
+        ["write"] = honesty.Write,
+        ["appServer"] = honesty.AppServer,
+        ["surface"] = honesty.Surface
     };
 }

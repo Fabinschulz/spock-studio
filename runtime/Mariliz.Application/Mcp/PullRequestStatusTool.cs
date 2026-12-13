@@ -178,7 +178,7 @@ public sealed class PullRequestStatusTool(Func<WorkspaceAuthorizer> workspaces, 
                     ["type"] = "string", ["maxLength"] = MaxNumberChars,
                     ["description"] = "O número do pull request, como 45 ou #45."
                 },
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." }
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["required"] = new JsonArray("number"),
             ["additionalProperties"] = false

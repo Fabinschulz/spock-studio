@@ -54,11 +54,14 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
     public TimeSpan WatchInterval => watchInterval ?? DefaultWatchInterval;
 
     // A lista fixa, mais a viva de agora. Quem pede a lista passa a ser quem a IDE conhece: o que mudar depois é avisado.
+    // Nomes antigos (sem spock_) aparecem como alias na mesma lista, por uma versão.
     public IReadOnlyList<McpTool> ListTools()
     {
         var live = Live();
         Interlocked.Exchange(ref announcedTools, Signature(live));
-        return [.. tools, .. live];
+        var listed = ExpandAliases([.. tools, .. live]);
+        foreach (var tool in listed) everOffered[tool.Info.Name] = tool;
+        return listed;
     }
 
     public IReadOnlyList<McpResourceEntry> ListResources()
@@ -89,7 +92,7 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         try
         {
             var live = liveTools();
-            foreach (var tool in live) everOffered[tool.Info.Name] = tool;
+            foreach (var tool in ExpandAliases(live)) everOffered[tool.Info.Name] = tool;
             return lastLive = live;
         }
         // Um registro ilegível agora não pode esvaziar a lista da IDE nem derrubar o servidor: vale a última leitura boa.
@@ -179,10 +182,33 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         audit.Record(AuditActions.IdeDenied, detail);
     }
 
+    private static IReadOnlyList<McpTool> ExpandAliases(IReadOnlyList<McpTool> source)
+    {
+        var listed = new List<McpTool>(source.Count + 8);
+        foreach (var tool in source)
+        {
+            listed.Add(tool);
+            if (tool.Info.Aliases is not { Count: > 0 } aliases) continue;
+            foreach (var alias in aliases)
+            {
+                if (string.IsNullOrWhiteSpace(alias) || alias == tool.Info.Name) continue;
+                listed.Add(tool.Reply is { } reply
+                    ? McpTool.Structured(tool.Info with { Name = alias, Aliases = null }, reply)
+                    : new McpTool(tool.Info with { Name = alias, Aliases = null }, tool.Call));
+            }
+        }
+        return listed;
+    }
+
+    private static bool Matches(McpToolInfo info, string name) =>
+        info.Name == name || (info.Aliases is { Count: > 0 } aliases && aliases.Contains(name, StringComparer.Ordinal));
+
     private McpTool? Find(string? name)
     {
-        var tool = tools.FirstOrDefault(item => item.Info.Name == name);
-        if (tool is not null || name is null || liveTools is null) return tool;
+        if (name is null) return null;
+        var tool = tools.FirstOrDefault(item => Matches(item.Info, name));
+        if (tool is not null) return tool;
+        if (liveTools is null) return everOffered.GetValueOrDefault(name);
         // Relê a lista viva: uma leitura liberada agora já pode ser chamada, mesmo que a IDE ainda não tenha relido a lista.
         Live();
         return everOffered.GetValueOrDefault(name);
@@ -220,7 +246,7 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         // cancelado nada: sem este caso o SDK devolvia "An error occurred invoking", sem código. Cancelamento pedido pela IDE segue como estava.
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            (text, errorCode) = ("A leitura demorou mais do que o Spock espera e foi interrompida. Chame de novo; se repetir, use search_project ou um foco menor.", McpErrorCodes.Timeout);
+            (text, errorCode) = ("A leitura demorou mais do que o Spock espera e foi interrompida. Chame de novo; se repetir, use spock_search_project ou um foco menor.", McpErrorCodes.Timeout);
         }
         // Uma falha de leitura não pode derrubar o servidor: a IDE perderia o Spock até reiniciar.
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -233,8 +259,10 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         }
 
         // Uma recusa do Spock vira ide.denied e só ele: o mesmo pedido em dois eventos seria contado duas vezes no diagnóstico.
-        if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(tool.Info.Name, call, errorCode, clock.ElapsedMilliseconds);
-        else if (tool.Info.ServerAudits) RecordCall(tool.Info.Name, call, errorCode, clock.ElapsedMilliseconds);
+        // O nome pedido (canônico ou alias) é o que entra na trilha, para a IDE antiga continuar reconhecível.
+        var recorded = name ?? tool.Info.Name;
+        if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(recorded, call, errorCode, clock.ElapsedMilliseconds);
+        else if (tool.Info.ServerAudits) RecordCall(recorded, call, errorCode, clock.ElapsedMilliseconds);
         return new McpToolOutcome(
             SecretScanner.RedactLines(errorCode is null ? text : $"[{errorCode}] {text}"),
             structured is null || errorCode is not null ? null : Redact(structured),

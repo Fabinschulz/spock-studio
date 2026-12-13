@@ -38,7 +38,7 @@ public sealed class GitChangesTool(Func<WorkspaceAuthorizer> workspaces, IProces
                     ["type"] = "string", ["maxLength"] = GitChangesSchema.MaxBase,
                     ["description"] = "Branch, tag ou commit contra o qual comparar a branch atual, como main ou origin/main. Sem ele: o upstream, senão main ou master."
                 },
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." }
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["additionalProperties"] = false
         },

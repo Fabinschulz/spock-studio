@@ -123,7 +123,7 @@ public static class ContextBootstrapTool
                 ["project"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual."
+                    ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
                 },
                 ["intent"] = new JsonObject
                 {
@@ -169,7 +169,7 @@ public static class ContextBootstrapTool
 
         var selection = ContextSelection.Of(package);
         if (selection.Any(entry => entry.State == ContextSelectionStates.Skipped))
-            limitations.Add("Há peças de contexto puladas: leia 'selection' e 'omitted[].code'; use search_project ou focus se faltar evidência.");
+            limitations.Add("Há peças de contexto puladas: leia 'selection' e 'omitted[].code'; use spock_search_project ou focus se faltar evidência.");
 
         return new McpReply(package.Text, Structured(package, limitations, selection), warning);
     }

@@ -46,6 +46,7 @@ public static class MethodRoles
             ProtocolMethods.EngineeringRevisions, ProtocolMethods.EngineeringHarnessEvals, ProtocolMethods.EngineeringMcp, ProtocolMethods.EngineeringPolicy,
             ProtocolMethods.EngineeringCatalog,
             ProtocolMethods.TimelineRead, ProtocolMethods.TimelineTraces, ProtocolMethods.AuditRead, ProtocolMethods.AiToolList,
+            ProtocolMethods.AgentRuntimeDescribe,
             ProtocolMethods.IdeConnection, ProtocolMethods.IdeDiagnostics,
             ProtocolMethods.ContextReview, ProtocolMethods.ContextPromptBrief, ProtocolMethods.ContextDeliveriesList, ProtocolMethods.ContextDeliveriesGet,
             ProtocolMethods.ContextTaskContext,

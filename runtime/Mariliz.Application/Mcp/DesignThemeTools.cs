@@ -29,7 +29,7 @@ public sealed class DesignThemeTools(Func<WorkspaceAuthorizer> workspaces, IProj
                 ["reference"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["description"] = "Nome ou id do projeto de referência, como em list_projects."
+                    ["description"] = "Nome ou id do projeto de referência, como em spock_list_projects."
                 }
             },
             ["required"] = new JsonArray("reference"),

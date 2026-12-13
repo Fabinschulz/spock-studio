@@ -54,17 +54,17 @@ public sealed partial class ProjectContextTools(
     private static readonly JsonObject ProjectArgument = new()
     {
         ["type"] = "string",
-        ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual."
+        ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
     };
 
     public static readonly McpToolInfo ListProjects = new(
-        "list_projects", "Projetos desta conexão",
+        "spock_list_projects", "Projetos desta conexão",
         "Lista os projetos desta conexão que a pessoa abriu no Spock Studio e marca o da pasta atual. Só eles têm contexto disponível.",
         new JsonObject { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false },
-        OutputSchema: ProjectContextSchemas.ListProjects());
+        OutputSchema: ProjectContextSchemas.ListProjects(), Aliases: ["list_projects"]);
 
     public static readonly McpToolInfo Briefing = new(
-        "project_briefing", "Resumo do projeto",
+        "spock_project_briefing", "Resumo do projeto",
         "Resumo compacto do projeto: tecnologias e versões, comandos de build e teste, estado do Harness, integrações vinculadas, " +
         "indicadores de entrega, riscos e marcos calculados pelo Spock, e decisões recentes. " +
         "Diz em que idioma o código do projeto está quando ele não é o português: pergunte nesse idioma. " +
@@ -83,10 +83,10 @@ public sealed partial class ProjectContextTools(
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: ProjectContextSchemas.Briefing());
+        OutputSchema: ProjectContextSchemas.Briefing(), Aliases: ["project_briefing"]);
 
     public static readonly McpToolInfo Decisions = new(
-        "decisions", "Decisões registradas",
+        "spock_decisions", "Decisões registradas",
         "Decisões que a equipe registrou no Spock, das mais recentes para as mais antigas, com o que se decidiu e por quê. " +
         "Filtre por texto com 'query'.",
         new JsonObject
@@ -104,10 +104,10 @@ public sealed partial class ProjectContextTools(
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: ProjectContextSchemas.Decisions());
+        OutputSchema: ProjectContextSchemas.Decisions(), Aliases: ["decisions"]);
 
     public static readonly McpToolInfo Search = new(
-        "search_project", "Busca no índice do projeto",
+        "spock_search_project", "Busca no índice do projeto",
         "Trechos do código, da documentação e das decisões do projeto que falam do assunto, do mais ao menos relevante, com arquivo e linha. " +
         "Use nomes de classes, métodos, ids de requisito ou termos do domínio. O Spock confere o índice antes de buscar (na primeira busca da sessão e, depois, " +
         "a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação. A busca casa palavras e não traduz: se a resposta disser que o código " +
@@ -128,7 +128,7 @@ public sealed partial class ProjectContextTools(
             ["required"] = new JsonArray("query"),
             ["additionalProperties"] = false
         },
-        OutputSchema: ProjectContextSchemas.Search());
+        OutputSchema: ProjectContextSchemas.Search(), Aliases: ["search_project"]);
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
         [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];

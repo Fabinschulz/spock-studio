@@ -1,7 +1,7 @@
 ---
 name: {{agents}}verifier
 description: Independent post-feature verifier. Checks a finished feature against the acceptance criteria of its spec with evidence for every claim. With the Spock specification structure installed it writes .specs/features/<feature>/validation.md; otherwise it returns the report without writing. Use after the last task of a feature, as the validation step of the project's process. Do not use to write code, to review a diff outside the cycle, or to diagnose a bug.
-tools: Read, Grep, Glob, Bash, Write, mcp__spock__spock_delivery_check, mcp__spock__spock_review_changes, mcp__spock__spock_version_check, mcp__spock__spock_git_changes, mcp__spock__search_project, mcp__spock__decisions
+tools: Read, Grep, Glob, Bash, Write, mcp__spock__spock_delivery_check, mcp__spock__spock_review_changes, mcp__spock__spock_version_check, mcp__spock__spock_git_changes, mcp__spock__spock_search_project, mcp__spock__spock_decisions
 model: inherit
 ---
 

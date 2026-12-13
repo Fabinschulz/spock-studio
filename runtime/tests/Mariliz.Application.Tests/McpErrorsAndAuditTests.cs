@@ -186,7 +186,7 @@ public sealed class McpErrorsAndAuditTests : IDisposable
         Assert.False(validate["readOnlyHint"]!.GetValue<bool>());
         Assert.False(validate["destructiveHint"]!.GetValue<bool>());
         Assert.True(status["readOnlyHint"]!.GetValue<bool>());
-        Assert.False(IacMcpTools.Validate.ReadOnly, "A informação padrão do iac_validate já deve dizer que ele grava no histórico.");
+        Assert.False(IacMcpTools.Validate.ReadOnly, "A informação padrão do spock_iac_validate já deve dizer que ele grava no histórico.");
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class McpErrorsAndAuditTests : IDisposable
         var names = McpCatalog.Fixed.Select(tool => tool.Name).ToList();
 
         Assert.Equal(names.Count, names.Distinct().Count());
-        Assert.All(new[] { "spock_context_bootstrap", "spock_boot", "iac_validate", "cloud_connections", "spock_project_scaffold_check" },
+        Assert.All(new[] { "spock_context_bootstrap", "spock_boot", "spock_iac_validate", "spock_cloud_connections", "spock_project_scaffold_check" },
             name => Assert.Contains(name, names));
         var described = new IdeConnection("C:/spock/mariliz-runtime.exe").Describe()["tools"]!.AsArray();
         Assert.Equal(names, described.Select(tool => tool!["name"]!.GetValue<string>()));

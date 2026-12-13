@@ -310,7 +310,7 @@ public sealed class IdeDiagnosticsService(
     private static string DenialAdvice(string code) => code switch
     {
         McpErrorCodes.ProjectNotFound => "o projeto pedido não está aberto no Spock ou está fora do escopo da conexão. Abra a pasta no Spock Studio ou confira o projeto do servidor MCP.",
-        McpErrorCodes.ProjectAmbiguous => "mais de uma cópia responde pelo mesmo nome. Peça pelo id da cópia (p-), que list_projects mostra.",
+        McpErrorCodes.ProjectAmbiguous => "mais de uma cópia responde pelo mesmo nome. Peça pelo id da cópia (p-), que spock_list_projects mostra.",
         McpErrorCodes.ProjectNotAuthorized => "o projeto não está autorizado no Spock. Autorize a pasta pelo aplicativo.",
         McpErrorCodes.PolicyDenied => "a política do projeto não libera esta leitura para agentes. Ajuste o que a conexão libera na tela do projeto.",
         _ => "veja a trilha de auditoria do projeto."

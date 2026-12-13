@@ -105,7 +105,7 @@ public static class PromptBriefComposer
         if (search.Withheld > 0)
             lines.Add($"{search.Withheld} trecho(s) casaram e ficaram de fora (regras de conhecimento, arquivo ausente ou fonte externa).");
         if (search.Found > shown)
-            lines.Add($"Só os {shown} trechos mais relevantes entram no brief; peça search_project com limit maior se precisar de mais.");
+            lines.Add($"Só os {shown} trechos mais relevantes entram no brief; peça spock_search_project com limit maior se precisar de mais.");
         return lines;
     }
 

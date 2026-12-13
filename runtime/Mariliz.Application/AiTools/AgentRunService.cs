@@ -18,8 +18,10 @@ public sealed class AgentRunService(
     WorkspaceAuthorizer workspace,
     RunTracker tracker,
     IRunStore store,
-    IClock clock)
+    IClock clock) : IAgentRuntime
 {
+    public AgentRuntimeHonesty Honesty { get; } = new(ReadOnlyCli: true, Write: false, AppServer: false, Surface: "cli");
+
     public const int MaxPromptChars = 8000;
     public const int MaxStreamedLines = 2000;
     public const string OutputEvent = "agent.output";

@@ -117,8 +117,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Plataforma de engenharia com IA e hub
 
-- **C-1 / F3 MCP v2, parcial**: erros tipados, `iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)
-  de todas as ferramentas fixas estão feitos. Falta o prefixo `spock_` nas ferramentas antigas e conferir tudo com uma IDE
+- **C-1 / F3 MCP v2, parcial**: erros tipados, `spock_iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)
+  de todas as ferramentas fixas estão feitos. Prefixo `spock_` nas ferramentas antigas com alias da versão anterior.
+  Falta conferir tudo com uma IDE
   real (nenhuma foi usada).
 - **C-2 telemetria mínima**: **feita** em 2026-12 (`docs/auditoria-estrategica/TELEMETRIA_MINIMA_2026-12.md`) — `durationMs`, `failedRuns`, erros no Uso; MCP audita latência. **C-4 revisão do catálogo**: contínua, a cada 6 meses.
 - **H0-6**: CI de release com `SpockEdition` obrigatório (`-Edition commercial`), junto com as decisões de identidade e

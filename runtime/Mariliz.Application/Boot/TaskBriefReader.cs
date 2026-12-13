@@ -66,7 +66,7 @@ public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProf
                 return null;
             }
             if (found.Evidence.Count == 0)
-                limitations.Add("[NO_EVIDENCE] Nada no índice casou com o pedido; o brief não inventa escopo. Refine com search_project.");
+                limitations.Add("[NO_EVIDENCE] Nada no índice casou com o pedido; o brief não inventa escopo. Refine com spock_search_project.");
             return [.. found.Evidence.Select(item => new TaskBriefEvidence(item.Path, item.StartLine, item.Heading))];
         }
         // O cliente desistiu: não há a quem responder.
@@ -76,7 +76,7 @@ public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProf
         }
         catch (OperationCanceledException)
         {
-            limitations.Add($"[CONTEXT_TIMEOUT] O índice demorou mais de {(int)Math.Ceiling(window.TotalSeconds)} s: o brief sai sem evidências. Chame search_project ou spock_context_bootstrap com foco.");
+            limitations.Add($"[CONTEXT_TIMEOUT] O índice demorou mais de {(int)Math.Ceiling(window.TotalSeconds)} s: o brief sai sem evidências. Chame spock_search_project ou spock_context_bootstrap com foco.");
             return null;
         }
         catch (EngineException ex)

@@ -356,7 +356,7 @@ public sealed partial class ContextEngine(
     private IEnumerable<ContextItem> KnowledgeIndex(KnowledgeRefreshState? state, DateTimeOffset now)
     {
         if (index is null) yield break;
-        const string name = "Índice de busca do projeto (search_project)";
+        const string name = "Índice de busca do projeto (spock_search_project)";
         var last = state?.Last;
         if (last is null)
         {
