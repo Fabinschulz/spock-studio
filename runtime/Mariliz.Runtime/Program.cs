@@ -238,6 +238,14 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
+// As operações de PR no provedor (EP-12): só a interface chama, cada ação com confirmação própria. A escrita tem transporte à parte do de leitura, que continua só GET.
+using var providerWriteTransport = new Mariliz.Infrastructure.Integrations.HttpsProviderWriteTransport();
+var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsService(integrations.Projects, integrations.Connections,
+    new Mariliz.Application.PullRequestOps.PullRequestProviders([new Mariliz.Application.PullRequestOps.GitHubPullRequestProvider(
+        new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), providerWriteTransport)]),
+    new Mariliz.Application.PullRequestOps.PrConfirmationStore(engine.Clock), Mariliz.Application.PullRequestOps.PrConfirmationPolicy.Parse(
+        File.Exists(Path.Combine(engine.DataRoot, "pr-confirmation.json")) ? File.ReadAllText(Path.Combine(engine.DataRoot, "pr-confirmation.json")) : null),
+    integrations.Audit, engine.Clock, pipelineService, new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock));
 // A leitura dos anexos do ticket (EP-10): texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
 var insightStore = new Mariliz.Infrastructure.Integrations.FileAttachmentInsightStore(engine.DataRoot);
 var attachmentInsights = new Mariliz.Application.Integrations.AttachmentInsightService(engine.Workspace, integrations,
@@ -300,6 +308,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     pipeline: pipelineService,
     pipelineCycle: pipelineCycle,
     iteration: iterationService,
+    pullRequestOps: pullRequestOps,
     learning: lessonService,
     ide: ideConnection,
     ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, integrations.Audit,

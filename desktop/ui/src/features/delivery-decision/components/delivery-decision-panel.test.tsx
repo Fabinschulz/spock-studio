@@ -94,7 +94,7 @@ describe('DeliveryDecisionPanel', () => {
     expect(within(meanings).getByText('Aprovar a avaliação do Spock')).toBeInTheDocument();
     expect(within(meanings).getByText('Aprovar o pull request')).toBeInTheDocument();
     expect(within(meanings).getByText('Fazer o merge')).toBeInTheDocument();
-    expect(within(meanings).getAllByText('No provedor, fora do Spock.')).toHaveLength(2);
+    expect(within(meanings).getAllByText('No painel do pull request, com a própria confirmação.')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Aprovar avaliação do Spock' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pedir alterações' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rejeitar' })).toBeInTheDocument();

@@ -1,4 +1,4 @@
-# Inteligência de pull request e guarda de merge (EP-5)
+# Inteligência de pull request, guarda de merge (EP-5) e operações no provedor (EP-12)
 
 O Spock lê o pull request da tarefa no GitHub e mostra o que aconteceu nele (commits, diff, checks, revisões, comentários) sem
 a pessoa sair do aplicativo. Na outra ponta, o hook de política do Claude Code recusa que o agente faça merge. As duas partes
@@ -53,23 +53,33 @@ corta o tamanho; só endereços `https` sem usuário viram link; a tela mostra t
 vira instrução para o Spock nem para um modelo. A trilha de auditoria (`integration.pullrequest_read`) guarda o projeto, a fonte,
 o número, as partes não lidas e o erro, **sem** conteúdo do PR e **sem** credencial; o token só vai no cabeçalho da chamada.
 
-## 2. O que o Spock não faz
+## 2. O que o Spock faz e não faz
 
-Neste módulo o Spock **não** cria nem atualiza pull request, não comenta, não aprova, não pede mudanças e não mescla. Não há
-nenhum botão, método de protocolo ou chamada que escreva no provedor. Essas operações são a entrega **EP-12** do roteiro e
-dependem da decisão **DD-EP-1** (o Spock pode escrever no provedor Git, e com qual confirmação?). Até lá, quem abre o PR é o
-agente, com o login dele, e quem revisa e mescla é a pessoa, no GitHub.
+**Lê** o pull request (seção 1) sem pedir nada à pessoa. **Escreve** no provedor Git só nas seis operações da seção 7, só a pedido
+da pessoa, uma por vez, cada uma com a própria confirmação na tela (decisão do dono **DD-EP-1**, 2026-12-13). O Spock **não**:
+
+- escreve no provedor sem a pessoa: não há merge automático, aprovação automática nem ação disparada pelo agente (nenhum método de
+  escrita está no MCP nem no Boot);
+- tem um modo "sem confirmação": o nível de confirmação é configurável por ação no motor, mas o único valor que existe é `always`
+  (seção 7.3);
+- mescla junto de uma aprovação: o merge é sempre uma confirmação separada;
+- escreve no Jira, nem em provedores que não sejam o GitHub;
+- comenta em linha de código (revisão por linha) nem ressincroniza o PR por webhook.
+
+O agente continua abrindo o PR com o login dele quando a pessoa quiser; o hook (seção 4) continua recusando `gh pr merge` e push
+para branch protegido feitos pelo agente.
 
 ## 3. Três decisões diferentes
 
 | Decisão | Quem toma | O que significa | O que **não** significa |
 |---|---|---|---|
 | **Aprovar a avaliação do Spock** | a pessoa, no Spock | "o relatório do Spock (revisão, critérios, juízes) está certo e pode seguir" | não aprova o PR no GitHub e não mescla |
-| **Aprovar o pull request** | a pessoa (ou quem a regra do repositório exige), no GitHub | uma revisão registrada no PR; pode ser exigida pela proteção do branch | não mescla |
-| **Fazer o merge** | a pessoa, no GitHub | o código entra no branch base | nada do Spock faz isso, e o agente é impedido pelo hook (seção 4) |
+| **Aprovar o pull request** | a pessoa (ou quem a regra do repositório exige), no GitHub **ou** pelo Spock, com confirmação própria (EP-12) | uma revisão registrada no PR; pode ser exigida pela proteção do branch | não aprova a avaliação do Spock e não mescla |
+| **Fazer o merge** | a pessoa, no GitHub **ou** pelo Spock, com confirmação própria e separada (EP-12) | o código entra no branch base | nunca vem encadeado a uma aprovação; o agente é impedido pelo hook (seção 4) e não tem método para isso |
 
-O painel do PR repete isso com um aviso fixo. Um agente que veja "avaliação aprovada" não tem, por isso, nenhuma autorização para
-aprovar ou mesclar.
+O painel do PR e os diálogos repetem isso com avisos fixos. Cada decisão tem o próprio botão, o próprio diálogo e o próprio
+token de confirmação: o token de uma não vale para outra. Um agente que veja "avaliação aprovada" não tem, por isso, nenhuma
+autorização para aprovar ou mesclar.
 
 ## 4. A guarda de merge no hook
 
@@ -109,7 +119,77 @@ onde `.git` é um arquivo), sem chamar o git, para que o hook continue sem rede,
 - O hook é uma proteção de apoio, não um limite de segurança: o texto da "Política do hook" no aplicativo
   diz o mesmo.
 
-## 5. O que foi provado de verdade e o que não foi
+## 5. Operações de escrita no provedor (EP-12)
+
+Provedor: **GitHub**, atrás de `IPullRequestProvider` (outros provedores ficam para outra entrega). Métodos do protocolo, só para a
+interface (`management.pullrequest.prepare`, `.confirm`, `.cancel`; `actor` precisa ser `person`, senão `PR_PERSON_REQUIRED`).
+
+### 5.1 Duas etapas, sempre
+
+1. **Revisar** (`prepare`): o motor lê o provedor (só leituras), avalia as pré-condições e devolve **exatamente** o que seria enviado
+   (título, texto, rascunho, método de merge), o repositório, o PR, o efeito e o que a ação *não* é. Nada é escrito.
+   Se `canConfirm` é falso, não existe `confirmationId`: não há o que confirmar.
+2. **Confirmar** (`confirm`): a pessoa vê a revisão e confirma. O motor reavalia as pré-condições (o PR pode ter mudado) e só então
+   envia ao provedor.
+
+| Operação | Texto | Pré-condições além das comuns |
+| --- | --- | --- |
+| `create` | rascunho do Spock (tarefa e evidências do ciclo), editável | branches de origem e destino existem, há commits entre elas, não há PR aberto para a mesma branch (idempotência), branch bate com a tarefa |
+| `update` | título e descrição | PR aberto |
+| `comment` | comentário escrito pela pessoa | PR aberto |
+| `approve` | comentário opcional | PR aberto, não é rascunho, não é PR da própria conta |
+| `request_changes` | motivo obrigatório | PR aberto, não é rascunho, não é PR da própria conta |
+| `merge` | nenhum | aberto, fora de rascunho, mesclável (sem conflito), checks lidos e passando, sem alterações pedidas por revisor, commit revisado = commit atual, método permitido pelo repositório |
+
+Comuns: permissão da conta (lida de `permissions`/escopos do token), repositório não arquivado, conteúdo sem segredo.
+
+### 5.2 Confirmação de uso único
+
+Token em memória, ligado a **projeto, integração, ação, alvo (número ou branch), ator e hash SHA-256 do conteúdo canônico** (e ao
+commit, em aprovar, pedir alterações e mesclar). Validade de 5 minutos (2 no merge). Consome-se na primeira tentativa:
+
+- confirmar com outro conteúdo, outra ação, outro PR, outro projeto ou outro ator **queima** o token (`PR_CONFIRMATION_MISMATCH`);
+- reusar (`PR_CONFIRMATION_USED`), expirar (`PR_CONFIRMATION_EXPIRED`) ou revisar de novo a mesma ação no mesmo alvo (o token antigo
+  deixa de valer) obrigam a revisar outra vez;
+- o token de *aprovar* não confirma *mesclar*, nem o contrário: o merge é sempre uma confirmação separada e a tela exige ainda uma
+  caixa de ciência ("o Spock não desfaz o merge").
+
+### 5.3 Nível de confirmação por ação
+
+`PrConfirmationPolicy` (arquivo opcional `pr-confirmation.json` na pasta de dados do motor, `{"actions":{"comment":"always"}}`).
+O padrão e o **único valor existente** é `always`; qualquer outro valor (`none`, `auto`…) volta para `always`. O merge não
+depende desta tabela. Não existe nem foi pedido modo automático.
+
+### 5.4 Segurança
+
+- **Credencial**: só a do armazenamento já usado pelo conector; vai apenas no cabeçalho `Authorization`. Nunca em log, trilha,
+  resultado, erro, corpo do PR ou URL (teste com segredo sentinela em todas as saídas).
+- **Transporte**: `IProviderWriteTransport` separado do transporte de leitura (que continua só `GET`). Só `POST`/`PATCH`/`PUT`, só
+  HTTPS, corpo até 1 MiB, 30 s, sem seguir redirecionamento.
+- **Erros do provedor** viram códigos estruturados (`PR_PERMISSION_DENIED`, `PR_BRANCH_PROTECTED`, `PR_NOT_MERGEABLE`,
+  `PR_CONFLICT`, `PR_VALIDATION_FAILED`, `PR_RATE_LIMITED`, `PR_NETWORK`, `PR_TIMEOUT`…); o texto do provedor só classifica e nunca
+  é repetido. Proteção de branch é recusa clara: o Spock não tenta contornar.
+- **Auditoria** (`integration.pullrequest_write`): quem, ação, PR, resultado, `taskId`; sem texto do PR e sem credencial.
+- **Agente**: nenhum método de escrita aparece no MCP nem no Boot (teste de isolamento do EP-11 estendido); o hook de política não
+  mudou.
+- **Conteúdo**: texto com padrão de segredo é recusado antes de ir ao provedor (`PR_CONTENT_SECRET`).
+
+### 5.5 Ligação com o ciclo da tarefa
+
+Ao criar ou atualizar, o motor registra o artefato "PR criado/preparado" na `PipelineTask` (número, URL, branch, hash do corpo,
+origem `spock`) e conclui o passo do PR pela guarda existente. Se o passo já está concluído, a guarda não aceita outra saída: a
+resposta traz `cycle.registered = false` com a nota, e o passo **não** é reaberto. O merge só registra um artefato auxiliar
+`pr_merge`; não muda o estado dos 16 passos.
+
+### 5.6 Tela
+
+`features/pr-actions` (diálogos) montada no painel do PR (`writable`) e, para criar, na Execução. Botões distintos: **Criar PR**,
+**Comentar**, **Aprovar PR no provedor**, **Pedir alterações no provedor**, **Mesclar PR** (grupo separado, vermelho). Cada diálogo
+mostra o texto exato, o repositório e o PR, as pré-condições (ok/pendente/bloqueada com motivo), o efeito e, no merge, o resumo e a
+caixa de ciência. Editar depois de revisar invalida a revisão. A decisão sobre a entrega (EP-11) diz que aprovar o PR e mesclar são
+ações do painel do PR, com confirmação própria.
+
+## 6. O que foi provado de verdade e o que não foi
 
 **Executado de verdade:**
 
@@ -117,19 +197,30 @@ onde `.git` é um arquivo), sem chamar o git, para que o hook continue sem rede,
   mais de 70 variações (aspas, espaços e tabulações, `--auto`, `-R`/`--repo`, `bash -c`, PowerShell, merge por API e GraphQL,
   push explícito e implícito, worktree) e para os falsos positivos que não podem bloquear (mensagem de commit, corpo de PR, ler o
   PR, `git push origin feature/x`);
-- o parsing e o contrato: fixtures `pullrequest-detail*.json` geradas pelo motor e conferidas pelo Zod da interface; a tela é
-  testada com essas fixtures, com texto hostil, com erro e com tentativa de novo.
+- o parsing e o contrato: fixtures `pullrequest-detail*.json` e `pr-ops-*.json` geradas pelo motor e conferidas pelo Zod da
+  interface; a tela é testada com essas fixtures, com texto hostil, com erro e com tentativa de novo;
+- a escrita (EP-12), **contra um GitHub falso com estado** (`FakeProviderRepo`, em processo): cada operação e cada falha (401, 403,
+  SSO, 404, 409, 422, 429, 5xx, rede, tempo esgotado, branch protegido, checks pendentes, PR fechado ou rascunho), a idempotência,
+  o token (uso único, validade, hash, outra ação, outro PR, outro projeto, outro ator), o merge não encadeado, a independência
+  entre aprovar a avaliação do Spock, aprovar o PR e mesclar (nenhuma chamada ao provedor na avaliação), a trilha, o artefato na
+  tarefa, a ausência do segredo sentinela, `HttpsProviderWriteTransport` com manipulador falso, e a varredura de parâmetros hostis
+  pelo processo real do motor.
 
-**Só com dublê:**
+**Só com dublê (nada disto foi provado contra o GitHub real):**
 
-- o GitHub: o conector foi testado contra um transporte falso (`FakePullRequestApi`) que reproduz a forma da API (paginação,
-  `403`, `429`, `404`, patches grandes). **Nenhuma leitura foi feita num pull request real do GitHub.**
+- o GitHub: leitura e escrita foram testadas contra transportes falsos que reproduzem a forma da API. **Nenhum PR real foi lido,
+  criado, comentado, aprovado nem mesclado. Nenhum branch real foi usado.** Mensagens reais de erro, regras de proteção, merge
+  queue, `mergeable_state` e escopos de token fine-grained do GitHub podem diferir do dublê;
 - a tela: **não foi vista no aplicativo real**; só em teste de componente.
 
-## 6. Pendências
+## 7. Pendências
 
-- Ver o painel no aplicativo real, com um PR de verdade (diff longo, checks falhando, comentários antigos).
+- Ver o painel e os diálogos no aplicativo real, com um PR de verdade (diff longo, checks falhando, comentários antigos).
+- Provar a escrita com GitHub real, em repositório de teste, com token de escopo mínimo e um branch protegido (EP-14).
 - Testar o conector com GitHub real, em repositório privado e com token sem permissão para ver os checks.
-- Decidir DD-EP-1 e só então fazer EP-12 (escrita).
-- Lista de branches protegidos configurável, ou lida do GitHub, se a lista fixa se mostrar curta.
+- **Decisão pendente:** outro nível de confirmação (por exemplo, dispensar a confirmação de comentário). Hoje só existe `always`.
+- **Decisão pendente:** revisão em linha de código (comentários por arquivo e linha na revisão).
+- **Decisão pendente:** outros provedores Git (GitLab, Azure DevOps, Bitbucket) atrás de `IPullRequestProvider`.
+- `actor` ainda não é autenticado pelo protocolo; o isolamento do agente depende de nenhum método de escrita estar no MCP/Boot.
+- Lista de branches protegidos configurável, ou lida do GitHub, se a lista fixa do hook se mostrar curta.
 - Cursor e Codex: sem hook, só texto; avaliar se o Spock pode orientar a regra de proteção do repositório.

@@ -154,6 +154,63 @@ public sealed partial class ProtocolSweepTests : IAsyncLifetime
         await engine.ShutdownAsync();
     }
 
+    // As rotas de escrita no pull request (EP-12) têm campos próprios que a varredura geral não preenche. Aqui cada um recebe valores hostis com o
+    // projeto válido, pelo processo real: a resposta é sempre um erro de domínio estável (nunca INTERNAL_ERROR, nunca pilha) e nada sai da máquina,
+    // porque nenhuma integração existe neste projeto e, sem ela, o motor nem tenta falar com o provedor.
+    private static readonly string[] PullRequestWriteMethods =
+        ["management.pullrequest.prepare", "management.pullrequest.confirm", "management.pullrequest.cancel"];
+
+    private static readonly (string Key, JsonNode? Value)[] PullRequestHostile =
+    [
+        ("action", "'; DROP TABLE"), ("action", 42), ("action", new JsonArray()), ("action", "merge"), ("action", "create"),
+        ("number", "7"), ("number", -1), ("number", 0), ("number", 99999999999L), ("number", 1.5), ("number", new JsonObject()),
+        ("head", "../../etc/passwd"), ("head", "feat/\u0000x"), ("head", new string('h', 100_000)),
+        ("base", "refs/heads/..//x"), ("title", new string('t', 300_000)), ("body", new string('b', 3_000_000)), ("body", new JsonObject()),
+        ("draft", "sim"), ("mergeMethod", "force"), ("mergeMethod", 3),
+        ("taskId", "../tarefa"), ("integrationId", "../../x"), ("actor", "agent"), ("actor", "person"),
+        ("confirmationId", "prc-0"), ("confirmationId", new JsonObject()), ("contentHash", "zz"), ("contentHash", 5)
+    ];
+
+    [Fact]
+    public async Task As_rotas_de_escrita_no_pull_request_recusam_parametros_hostis_com_erro_estavel_e_o_motor_continua_vivo()
+    {
+        var data = NewFolder("spock-varredura-dados-");
+        var project = NewProject();
+        var engine = EngineClient.Start(data);
+        _engines.Add(engine);
+        await engine.HelloAsync();
+        var projectId = await engine.AuthorizeAsync(project);
+        var findings = new List<string>();
+
+        foreach (var method in PullRequestWriteMethods)
+        {
+            foreach (var (key, value) in PullRequestHostile)
+            {
+                var parameters = new JsonObject { ["projectId"] = projectId, ["action"] = "comment", ["number"] = 7, ["body"] = "x", ["actor"] = "person", ["confirmationId"] = "prc-" + new string('0', 32), ["contentHash"] = new string('a', 64) };
+                parameters[key] = value?.DeepClone();
+                var response = await engine.CallAsync(method, parameters, PerCall);
+                var error = response["error"] as JsonObject;
+                var code = error?["code"]?.GetValue<string>();
+                var message = error?["message"]?.GetValue<string>() ?? "";
+                // Cancelar só olha o confirmationId e não é erro desfazer o que não existe: responde revoked=false.
+                if (error is null && method.EndsWith(".cancel", StringComparison.Ordinal))
+                {
+                    if (response["result"]?["revoked"]?.GetValue<bool>() is not false) findings.Add($"{method} [{key}]: cancelou algo que não existe");
+                    continue;
+                }
+                if (error is null) findings.Add($"{method} [{key}]: respondeu sem erro");
+                if (code is null or "INTERNAL_ERROR") findings.Add($"{method} [{key}]: {code ?? "erro sem código"}: {message}");
+                if (StackTrace().IsMatch(message)) findings.Add($"{method} [{key}]: pilha no texto do erro");
+                if (message.Contains("Bearer", StringComparison.OrdinalIgnoreCase)) findings.Add($"{method} [{key}]: o texto do erro cita credencial");
+            }
+        }
+
+        Assert.False(engine.HasExited, "O motor morreu.");
+        Assert.True(findings.Count == 0, string.Join(Environment.NewLine, findings.Distinct().Take(40)));
+        Assert.NotNull(await engine.HelloAsync());
+        await engine.ShutdownAsync();
+    }
+
     [Fact]
     public async Task Toda_rota_responde_com_erro_estruturado_a_parametros_hostis_e_o_motor_continua_vivo()
     {

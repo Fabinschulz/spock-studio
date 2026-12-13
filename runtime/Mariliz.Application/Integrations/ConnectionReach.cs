@@ -2,7 +2,8 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Integrations;
 
-// Hoje todo conector só lê (o transporte só tem GET); o vocabulário já distingue "altera dados" para que uma escrita futura nunca possa ser descrita como leitura.
+// O transporte dos conectores só tem GET, então eles só leem. O GitHub declara "altera dados" porque as operações de pull request (EP-12) escrevem por um
+// transporte à parte, só por ação confirmada da pessoa: uma escrita nunca pode ser descrita como leitura.
 public static class ImpactKinds
 {
     public const string Read = "read";

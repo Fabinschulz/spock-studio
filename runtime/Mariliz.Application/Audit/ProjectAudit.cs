@@ -148,6 +148,10 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Read, $"Leitura do pull request {Text(d, "number")} de {names.GetValueOrDefault(integrationId) ?? "uma fonte vinculada"}",
                     $"Só leitura, a pedido da pessoa; nada foi gravado no provedor. {Count(Count(d, "gaps"), "parte não lida", "partes não lidas")}.");
                 break;
+            case AuditActions.IntegrationPullRequestWrite:
+                yield return Entry("", AuditCategories.Decision, PullRequestWriteTitle(d, names.GetValueOrDefault(integrationId)),
+                    "Ação da pessoa no provedor Git, com confirmação por ação. O texto enviado e a credencial não ficam no registro: só o resumo (hash) do conteúdo.");
+                break;
             case AuditActions.IntegrationSyncListenerFailed:
                 yield return Entry("", AuditCategories.Read, "Um ouvinte do fim da sincronização falhou", "A sincronização foi gravada; o erro ficou no tipo registrado.");
                 break;
@@ -762,6 +766,33 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     };
 
     private static string Text(JsonObject d, string name) => JsonRead.Text(d, name) ?? "";
+
+    // Só valores de vocabulário fixo entram no texto; o resto vira um rótulo genérico.
+    private static string PullRequestWriteTitle(JsonObject d, string? source)
+    {
+        var action = Text(d, "action") switch
+        {
+            "create" => "criar o pull request",
+            "update" => "atualizar o pull request",
+            "comment" => "comentar no pull request",
+            "approve" => "aprovar o pull request no provedor",
+            "request_changes" => "pedir alterações no pull request",
+            "merge" => "mesclar o pull request",
+            _ => "operar o pull request"
+        };
+        var outcome = Text(d, "outcome") switch
+        {
+            "prepared" => "Preparada a ação de ",
+            "sending" => "Enviando a ação de ",
+            "done" => "Feita a ação de ",
+            "failed" => "Falhou a ação de ",
+            "refused" => "Recusada a ação de ",
+            _ => "Ação de "
+        };
+        var number = Text(d, "number");
+        var target = number.Length > 0 ? $" {number}" : "";
+        return $"{outcome}{action}{target} em {source ?? "uma fonte vinculada"}";
+    }
 
     private static string Clean(string text)
     {

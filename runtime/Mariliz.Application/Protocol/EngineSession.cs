@@ -131,6 +131,7 @@ public sealed class EngineSession
         Mariliz.Application.Learning.LessonService? learning = null,
         Mariliz.Application.Preflight.PreflightService? preflight = null,
         Mariliz.Application.Quality.Handoff.QaHandoffService? qualityHandoff = null,
+        Mariliz.Application.PullRequestOps.PullRequestOpsService? pullRequestOps = null,
         Mariliz.Application.Integrations.AttachmentInsightService? attachmentInsights = null)
     {
         _engineVersion = engineVersion;
@@ -171,6 +172,7 @@ public sealed class EngineSession
             preflight is null ? null : new PreflightRequestHandler(preflight),
             attachmentInsights is null ? null : new AttachmentInsightRequestHandler(attachmentInsights),
             qualityHandoff is null ? null : new QualityHandoffRequestHandler(qualityHandoff),
+            pullRequestOps is null ? null : new PullRequestOpsRequestHandler(pullRequestOps),
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),

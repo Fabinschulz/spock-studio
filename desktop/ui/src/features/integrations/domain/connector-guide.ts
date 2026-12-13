@@ -26,7 +26,7 @@ const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
     ],
     link: { label: 'Abrir o GitHub para criar o token', url: 'https://github.com/settings/personal-access-tokens/new' },
     afterNote:
-      'O Spock Studio só lê. O token fica guardado no cofre deste computador e você pode revogá-lo quando quiser em github.com/settings/personal-access-tokens.'
+      'Com “Read-only”, o Spock Studio só lê. Para criar, comentar, aprovar ou mesclar pull requests por aqui, o token precisa de “Pull requests: Read and write”, e o Spock só escreve quando você confirma cada ação na tela. O token fica guardado no cofre deste computador e você pode revogá-lo quando quiser em github.com/settings/personal-access-tokens.'
   },
   jira: {
     summary: 'Deixa o Spock Studio ler as tarefas e o andamento dos seus projetos no Jira.',

@@ -3,6 +3,7 @@ import { DeliveryDecisionPanel } from '@/features/delivery-decision';
 import { PipelineTaskSummary, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
 import { PreflightCard } from '@/features/preflight';
 import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
+import { CreatePullRequestAction } from '@/features/pr-actions';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
@@ -244,7 +245,18 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           number={String(pullRequest.number)}
           taskKey={searchKey(task)}
           branch={branch}
+          taskId={handoffInput.taskId}
+          writable
           onClose={() => setPullRequestOpen(false)}
+        />
+      ) : null}
+      {handedOff && !pullRequest ? (
+        <CreatePullRequestAction
+          client={client}
+          projectId={snapshot.projectId}
+          taskId={handoffInput.taskId}
+          head={branch}
+          onDone={() => void search()}
         />
       ) : null}
       {handedOff && delivery && !pullRequest && delivery.limitations.length > 0 ? (

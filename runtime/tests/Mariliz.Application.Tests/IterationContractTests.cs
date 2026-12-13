@@ -350,10 +350,11 @@ public sealed class IterationContractTests : IDisposable
     [Fact]
     public void Nenhum_destes_metodos_chega_ao_agente_pelo_mcp_nem_ao_boot()
     {
-        var mine = All.ToHashSet(StringComparer.Ordinal);
+        // Inclui as operações de escrita no pull request (EP-12): escrever no provedor Git também é decisão da pessoa, nunca do agente.
+        var mine = All.Concat(ProtocolMethods.PullRequestWrite).ToHashSet(StringComparer.Ordinal);
 
         Assert.DoesNotContain(CapabilityCatalog.All, capability => capability.Methods.Any(mine.Contains) || (capability.Method is { } method && mine.Contains(method)));
-        Assert.DoesNotContain(McpToolGuide.Entries, entry => Regex.IsMatch(entry.Name, "lesson|learning|iteration|promote|reject|approve", RegexOptions.IgnoreCase));
+        Assert.DoesNotContain(McpToolGuide.Entries, entry => Regex.IsMatch(entry.Name, "lesson|learning|iteration|promote|reject|approve|merge", RegexOptions.IgnoreCase));
         // As escritas do agente são duas: o candidato do registro (ele propõe, a pessoa aprova na tela) e o progresso declarado de um passo seu na tarefa do ciclo.
         Assert.Contains(McpToolGuide.Entries, entry => entry.Name == KnowledgeProposeTool.Name);
         Assert.Contains(McpToolGuide.Entries, entry => entry.Name == TaskCycleTools.RegisterName);

@@ -20,6 +20,7 @@ export * from './management';
 export * from './model';
 export * from './permission';
 export * from './pull-request';
+export * from './pull-request-actions';
 export * from './preflight';
 export * from './attachment-insights';
 export * from './qa-handoff';

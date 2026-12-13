@@ -316,6 +316,13 @@ limite de gasto, ou uma pessoa na frente da tela:
   `spock_task_register` dão ao agente leitura e progresso **declarado** (nunca decisão), `taskId` vira `traceId` na auditoria e no Execution Trace e a Execução mostra
   um resumo. **Falta:** rodada com agente real (INT-00/EP-14), produtor para juízes, evals e risco, autenticar `actor`. A tela única (EP-13) está em PR, vista só em testes; estudo de UX com pessoas pendente ([engineering-cycle-screen.md](engineering-pipeline/engineering-cycle-screen.md)). Detalhe e limites em
   [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#ligar-o-ciclo-ep-15).
+- **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
+  (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar
+  (rascunho do Spock a partir da tarefa), atualizar, comentar, aprovar, pedir alterações e mesclar. O merge é sempre uma confirmação separada, nunca encadeada a uma aprovação, e
+  aprovar a avaliação do Spock (EP-11) não aprova nem mescla o PR. Nenhum método está no MCP nem no Boot; o hook não mudou; o nível de confirmação é configurável por ação, mas só
+  existe `always`. Criar e atualizar registram o PR na tarefa do ciclo. **Provado só contra um GitHub falso com estado; nada foi provado no GitHub real e a tela só foi vista em
+  Vitest.** Isto substitui o "escrita no provedor é a EP-12" da linha da EP-5 acima. **Decisões pendentes:** outro nível de confirmação, revisão em linha, outros provedores.
+  Detalhe e limites em [pull-request-intelligence.md](engineering-pipeline/pull-request-intelligence.md#5-operações-de-escrita-no-provedor-ep-12).
 - **EP-7 (estado da tarefa e contrato dos 16 passos), feito no motor, PR aberto, sem tela (2026-12-12):** métodos `pipeline.task.*` (create, get, list, advance, register, skip, reopen).
   A tarefa tem `taskId` estável, é idempotente por (projeto, chave) e recusa branch, worktree ou PR já
   ligados a outra (`TASK_*_DUPLICATE`). Os 16 passos são dado versionado (dono, entrada, saída, critério, aplicabilidade por tipo e

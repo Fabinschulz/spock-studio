@@ -18,14 +18,16 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
         "1.0.0",
         Settings: [],
         Secret: new ConnectorField("token", "Token de acesso pessoal",
-            "Um token com leitura de issues e pull requests dos repositórios que você vai vincular."),
+            "Leitura de issues e pull requests dos repositórios que você vai vincular. Para criar, comentar, aprovar ou mesclar pull requests pelo Spock, " +
+            "o token também precisa de escrita em pull requests; sem ela o Spock só lê e recusa a ação com o motivo."),
         Resource: new ConnectorField("repository", "Repositório", "No formato dono/repositório."),
         DataKinds: [new ConnectorDataKind(DataKinds.Issues, "Issues"), new ConnectorDataKind(DataKinds.PullRequests, "Pull requests")],
         ScopesNote: "Tokens clássicos informam os escopos. Tokens de acesso refinado não informam: o alcance é o configurado no GitHub.",
         Cli: new ConnectorCli(
             "GitHub CLI (gh)",
-            "Usa o login do gh deste computador: o Spock pede o token ao gh a cada leitura e não o guarda. O Spock só lê, " +
-            "mas o login do gh costuma ter mais permissões do que a leitura de issues e pull requests."));
+            "Usa o login do gh deste computador: o Spock pede o token ao gh a cada uso e não o guarda. O Spock lê sempre e só escreve no pull request " +
+            "quando você confirma a ação na tela; o login do gh costuma ter mais permissões do que isso exige."),
+        Impact: ImpactKinds.Write);
 
     public IReadOnlyDictionary<string, string> NormalizeSettings(IReadOnlyDictionary<string, string> settings) =>
         new Dictionary<string, string>();

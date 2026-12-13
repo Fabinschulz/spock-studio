@@ -105,6 +105,20 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
         return store.Locked(request.ProjectId, () => Apply(Require(request.ProjectId, request.TaskId), definition, read, request.Source, basis, actor, reclassify));
     }
 
+    /// <summary>
+    /// Registra o pull request que o Spock criou ou atualizou no provedor a pedido da pessoa (EP-12): artefato <c>pull_request</c> do passo de preparo,
+    /// observado (o motor leu a resposta do provedor) e com origem <see cref="ArtifactSources.Spock"/>. Passa pela mesma guarda de qualquer registro
+    /// (duplicidade, ligação da branch e do PR à tarefa, passo já concluído); o hash é o do corpo enviado.
+    /// </summary>
+    public PipelineOutcome RecordProviderPullRequest(string projectId, string taskId, int number, string url, string bodyHash, IReadOnlyDictionary<string, string> facts)
+    {
+        workspace.RequireRoot(projectId);
+        var definition = Definition(StepIds.PullRequest);
+        var evidence = new PipelineEvidence(definition.Id, definition.Output, PipelineInput.Hash(bodyHash, "hash"), PipelineInput.PullRequestUrl(url, "url"),
+            PipelineInput.Facts(facts), PullRequestNumber: number, PullRequestUrl: url);
+        return store.Locked(projectId, () => Apply(Require(projectId, taskId), definition, evidence, ArtifactSources.Spock, ArtifactBasis.Observed, PipelineActors.Engine, null));
+    }
+
     private PipelineOutcome Apply(PipelineTask task, StepDefinition definition, PipelineEvidence read, string source, string basis, string actor, PipelineClassification? reclassify)
     {
         var step = PipelineGuard.Step(task, definition.Id);

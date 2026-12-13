@@ -300,6 +300,9 @@ public static class ProtocolMethods
     public const string PipelineDecisionReject = "pipeline.decision.reject";
     public const string PipelineDecisionAnalyze = "pipeline.decision.analyze";
     public const string PipelineDecisionGet = "pipeline.decision.get";
+    public const string ManagementPullRequestPrepare = "management.pullrequest.prepare";
+    public const string ManagementPullRequestConfirm = "management.pullrequest.confirm";
+    public const string ManagementPullRequestCancel = "management.pullrequest.cancel";
     public const string LearningLessonPropose = "learning.lesson.propose";
     public const string LearningLessonEvaluate = "learning.lesson.evaluate";
     public const string LearningLessonVersion = "learning.lesson.version";
@@ -405,6 +408,8 @@ public static class ProtocolMethods
         PipelineTaskSync,
         // A análise crítica e a decisão leem o git (a avaliação da entrega); a decisão ainda pode criar a versão do plano e reabrir passos.
         PipelineDecisionAnalyze, PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject,
+        // Preparar lê o provedor (usuário, repositório, branches, PR, checks, revisões) e confirmar relê tudo e escreve, cada chamada com teto próprio.
+        ManagementPullRequestPrepare, ManagementPullRequestConfirm,
         // A avaliação da lição roda o eval existente da camada (a busca do projeto lê o índice e o gabarito).
         LearningLessonEvaluate,
         // Lê o Jira e o GitHub (até dez chamadas, cada uma com teto) e o disco, dentro de um orçamento total.
@@ -530,6 +535,10 @@ public static class ProtocolMethods
     // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge (EP-12).
     public static readonly IReadOnlyList<string> PipelineDecision =
         [PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject, PipelineDecisionAnalyze, PipelineDecisionGet];
+
+    // Só a interface chama (EP-12): escrever no provedor Git é ação da pessoa, com confirmação por ação, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> PullRequestWrite =
+        [ManagementPullRequestPrepare, ManagementPullRequestConfirm, ManagementPullRequestCancel];
 
     // Só a interface chama, e de propósito: promover uma lição muda o que os agentes seguem, então não há ferramenta do MCP que a promova.
     public static readonly IReadOnlyList<string> Learning =

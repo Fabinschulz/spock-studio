@@ -126,11 +126,11 @@ export function DeliveryDecisionPanel({ client, projectId, taskKey, onChanged }:
                 </li>
                 <li className={`${styles.scopeItem} ${styles.scopeOutside}`}>
                   <strong>Aprovar o pull request</strong>
-                  <p>No provedor, fora do Spock.</p>
+                  <p>No painel do pull request, com a própria confirmação.</p>
                 </li>
                 <li className={`${styles.scopeItem} ${styles.scopeOutside}`}>
                   <strong>Fazer o merge</strong>
-                  <p>No provedor, fora do Spock.</p>
+                  <p>No painel do pull request, com a própria confirmação.</p>
                 </li>
               </ul>
 
