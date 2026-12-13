@@ -1,4 +1,5 @@
 import { AiWaysCard, hasAiWay, useAiToolList, usableAgents } from '@/features/agents';
+import { useRunActivity } from '@/features/runs';
 import { AttachmentInsightsPanel } from '@/features/attachment-insights';
 import {
   ASK_STARTERS,
@@ -29,12 +30,9 @@ import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { HomeExplore, type HomeArea } from './explore';
 import { HomeHeader } from './home-header';
 import styles from './home-page.module.scss';
-import { journeysFor, type Journey } from './journey-grid';
-import { capabilitiesFor, type SpockCapability } from './spock-capabilities/capabilities';
-import { SpockCapabilitiesGrid } from './spock-capabilities/spock-capabilities-grid';
+import { IntentShortcuts } from './intent-shortcuts';
 import { HomeOverview } from './overview';
 import {
   countDone,
@@ -54,17 +52,13 @@ const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   assistant: 'management.assistant',
   idea: 'ideas.idea_to_project'
 };
-const PROJECT_JOURNEY = 'project-overview';
-
 interface HomePageProps {
   client: EngineClient;
   /** Telas que combinam com o texto da entrada de pedidos; quem conhece o menu é a camada de cima. */
   findShortcuts?: (text: string) => readonly ComposerShortcut[];
-  /** As áreas do menu para o diretório "Explorar o Spock"; sem elas o bloco não aparece. */
-  areas?: readonly HomeArea[];
 }
 
-export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
+export function HomePage({ client, findShortcuts }: HomePageProps) {
   const navigate = useNavigate();
   const { selected, recents, pick, error, setSwitcherOpen } = useProjectSelectionContext();
   const engine = useEngineStatus();
@@ -88,47 +82,13 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const pickStarter = (starter: AskStarter) =>
     setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text: starter.example, kind: starter.kind }));
 
-  const capabilityContext = {
-    hasProject: selected !== null,
-    hasRecents: recents.length > 0
+  const fillStarter = (kind: AskKind) => {
+    const starter = ASK_STARTERS.find((entry) => entry.kind === kind);
+    if (starter) pickStarter(starter);
   };
 
-  const activateCapability = async (capability: SpockCapability) => {
-    const action = capability.action;
-    if (action.type === 'pickProject') {
-      await pickAndConfigure();
-      return;
-    }
-    if (action.type === 'starter') {
-      const starter = ASK_STARTERS.find((entry) => entry.kind === action.kind);
-      if (starter) pickStarter(starter);
-      return;
-    }
-    if (action.type === 'journey') {
-      const journey = journeysFor(capabilityContext).find((entry) => entry.id === action.id);
-      if (journey) await startJourney(journey);
-      return;
-    }
-    if (action.type === 'navigate') {
-      if (action.needsProject && !selected) {
-        const project = await pick();
-        if (!project) return;
-      }
-      navigate(action.to);
-    }
-  };
-
-  const startJourney = async (journey: Journey) => {
-    const project = journey.needsProject ? (selected ?? (await pick())) : selected;
-    if (journey.needsProject && !project) return;
-    // "Analisar o projeto" é o Project Boot: reúne o contexto e diz o que está pronto. Se o motor não responder, abre a tela.
-    if (journey.id === PROJECT_JOURNEY && project) {
-      if (boot.isRunning()) return;
-      lastProject.current = project.projectId;
-      if (await boot.project(project.projectId)) return;
-    }
-    navigate(journey.to);
-  };
+  const runActivity = useRunActivity(client, engineReady, selected?.projectId ?? 'centro');
+  const ideReady = hasAiWay(setup.model, usableAgents(aiTools)) === true;
 
   // Boots que recuperam outro: chip "Retomada" na timeline (sem persistir no contrato da sessão).
   const [recoveries, setRecoveries] = useState<Record<string, string>>({});
@@ -239,7 +199,9 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
                   harness: setup.prepare,
                   model: setup.model,
                   agent: agentInstalled,
-                  connections: setup.tools
+                  connections: setup.tools,
+                  awaitingApproval: runActivity?.awaitingApproval ?? null,
+                  running: runActivity?.running ?? null
                 }
               : null
           }
@@ -359,12 +321,14 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           </p>
         ) : null}
 
+        {selected ? <IntentShortcuts onStarter={fillStarter} showIde={ideReady} /> : null}
+
         <HomeOverview
           client={client}
           engineReady={engineReady}
-          recentProjects={recents.length}
+          recentProjects={selected ? 0 : recents.length}
           onRemoved={feedback.announce}
-          projects={<RecentProjectsList onRemoved={feedback.announce} />}
+          projects={selected ? null : <RecentProjectsList onRemoved={feedback.announce} />}
           requests={
             bootApi && selected ? (
               <RecentBoots
@@ -379,13 +343,6 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
             ) : null
           }
         />
-
-        <SpockCapabilitiesGrid
-          capabilities={capabilitiesFor(capabilityContext)}
-          onActivate={(capability) => void activateCapability(capability)}
-        />
-
-        <HomeExplore areas={areas} hasProject={selected !== null} />
       </div>
       <UndoFeedback feedback={feedback} />
     </div>

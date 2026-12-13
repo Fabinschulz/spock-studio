@@ -62,9 +62,9 @@ export function createBootApi(client: EngineClient) {
           {
             projectId: input.projectId,
             text: input.text,
-            hint: input.hint,
-            capabilityId: input.capabilityId,
             source: SOURCE,
+            ...(input.hint ? { hint: input.hint } : {}),
+            ...(input.capabilityId ? { capabilityId: input.capabilityId } : {}),
             ...(input.attachments && input.attachments.length > 0
               ? {
                   attachments: input.attachments.map((attachment) => ({
