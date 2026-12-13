@@ -20,18 +20,32 @@ internal sealed class EngineClient : IAsyncDisposable
     private readonly Dictionary<string, TaskCompletionSource<JsonObject>> _pending = [];
     private readonly Task _stdoutPump;
     private readonly Task _stderrPump;
+    private readonly string? _credential;
     private int _next;
 
-    private EngineClient(Process process)
+    private EngineClient(Process process, string? credential)
     {
         _process = process;
+        _credential = credential;
         _stdoutPump = Task.Run(PumpStdoutAsync);
         _stderrPump = Task.Run(PumpStderrAsync);
     }
 
     public int ProcessId => _process.Id;
 
-    public static EngineClient Start(string dataDir)
+    // Só para o teste adversarial apresentar a credencial desta sessão a outro motor; nunca vai a log nem a mensagem de falha.
+    internal string? Credential => _credential;
+
+    // A credencial do canal da pessoa, como o host faz: 256 bits aleatórios por processo, só na memória do teste.
+    public static string NewCredential() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
+    // Canal da pessoa: o motor sobe, o hello apresenta a credencial desta sessão e todo pedido a leva.
+    public static EngineClient Start(string dataDir) => Start(dataDir, NewCredential());
+
+    // Sem credencial é o canal de quem subiu um motor próprio sem ser o host: o motor o trata como agente.
+    public static EngineClient StartUnattested(string dataDir) => Start(dataDir, null);
+
+    private static EngineClient Start(string dataDir, string? credential)
     {
         // O motor chega à saída dos testes pela ProjectReference; é o mesmo build que está sendo testado.
         var dll = Path.Combine(AppContext.BaseDirectory, "Mariliz.Runtime.dll");
@@ -45,7 +59,7 @@ internal sealed class EngineClient : IAsyncDisposable
             WorkingDirectory = Path.GetTempPath()
         };
         psi.ArgumentList.Add(dll);
-        return new EngineClient(Process.Start(psi)!);
+        return new EngineClient(Process.Start(psi)!, credential);
     }
 
     public IReadOnlyList<string> StdoutLines
@@ -61,12 +75,17 @@ internal sealed class EngineClient : IAsyncDisposable
     // Tudo o que o motor publicou fora de uma resposta (progresso de execução, por exemplo).
     public IReadOnlyList<JsonObject> Events => [.. StdoutLines.Select(Parse).OfType<JsonObject>().Where(message => message["kind"]?.GetValue<string>() == "event")];
 
-    public async Task<JsonObject> CallAsync(string method, JsonObject? parameters = null, TimeSpan? timeout = null)
+    public Task<JsonObject> CallAsync(string method, JsonObject? parameters = null, TimeSpan? timeout = null) =>
+        CallAsync(method, parameters, timeout, _credential);
+
+    // `auth` explícito: a credencial de outra sessão, uma errada ou nenhuma, para o teste adversarial.
+    public async Task<JsonObject> CallAsync(string method, JsonObject? parameters, TimeSpan? timeout, string? auth)
     {
         var id = $"t{Interlocked.Increment(ref _next)}";
         var completion = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate) _pending[id] = completion;
         var request = new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = id, ["method"] = method };
+        if (auth is not null) request["auth"] = auth;
         if (parameters is not null) request["params"] = parameters;
         var limit = timeout ?? Step;
         try

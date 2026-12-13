@@ -1,6 +1,7 @@
 //! O motor .NET como processo filho: `process` sobe e encerra, `rpc` correlaciona pedidos e respostas, `lifecycle`
 //! decide o que cada transição faz e `timeouts` diz quanto o host espera por método. Aqui só se liga uma coisa à outra.
 
+mod credential;
 mod lifecycle;
 mod process;
 mod rpc;
@@ -20,11 +21,12 @@ use crate::diagnostic_log::Diagnostics;
 use crate::error_reporting::ErrorReporting;
 use crate::lock;
 use crate::protocol::{
-    encode_request, error_code, method, parse_engine_line, EngineMessage, HostError,
+    error_code, hello_is_person_channel, method, parse_engine_line, EngineMessage, HostError,
     PROTOCOL_VERSION,
 };
 use crate::status::Status;
 use crate::writer::Writer;
+use credential::Credential;
 use lifecycle::Lifecycle;
 use process::Process;
 use rpc::Rpc;
@@ -130,6 +132,14 @@ impl Engine {
     }
 
     async fn start_and_handshake(&self, app: &AppHandle) -> Result<(), HostError> {
+        // Antes do processo: o primeiro pedido do motor já leva a credencial, e uma que não pôde ser gerada impede a partida.
+        let credential = Credential::generate().map_err(|_| {
+            HostError::new(
+                error_code::ENGINE_START_FAILED,
+                "Não foi possível gerar a credencial do canal do motor.",
+            )
+        })?;
+        self.0.rpc.set_credential(credential);
         let (process, events) = process::spawn(app)?;
         let pid = process.pid;
         *lock(&self.0.process) = Some(process);
@@ -150,6 +160,13 @@ impl Engine {
             return Err(HostError::new(
                 error_code::UNSUPPORTED_PROTOCOL,
                 "O motor não fala a versão de protocolo esperada.",
+            ));
+        }
+        // Sem este canal as ações da pessoa seriam recusadas uma a uma; melhor parar aqui e dizer o motivo.
+        if !hello_is_person_channel(&hello) {
+            return Err(HostError::new(
+                error_code::CHANNEL_NOT_AUTHENTICATED,
+                "O motor não reconheceu o canal da pessoa neste início. Feche e abra o Spock de novo.",
             ));
         }
         *lock(&self.0.deadlines) = timeouts::announced(&hello);
@@ -305,7 +322,11 @@ impl Engine {
         let Some(writer) = self.writer() else {
             return;
         };
-        writer.send(encode_request("h-shutdown", method::ENGINE_SHUTDOWN, None));
+        writer.send(
+            self.0
+                .rpc
+                .encode("h-shutdown", method::ENGINE_SHUTDOWN, None),
+        );
 
         let deadline = Instant::now() + SHUTDOWN_GRACE;
         while Instant::now() < deadline && *self.0.lifecycle.borrow() != Lifecycle::Stopped {

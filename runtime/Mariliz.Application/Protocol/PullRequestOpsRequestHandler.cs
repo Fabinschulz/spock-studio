@@ -32,10 +32,10 @@ internal sealed class PullRequestOpsRequestHandler(PullRequestOpsService service
 
     private static PrPrepareRequest Prepare(RequestParams p) => new(
         p.Str("projectId"), p.Str("action"), p.OptionalStr("integrationId"), p.OptionalStr("taskId"), Number(p), p.OptionalStr("head"), p.OptionalStr("base"),
-        p.OptionalStr("title"), p.OptionalStr("body"), p.OptionalFlag("draft"), p.OptionalStr("mergeMethod"), p.OptionalStr("actor"));
+        p.OptionalStr("title"), p.OptionalStr("body"), p.OptionalFlag("draft"), p.OptionalStr("mergeMethod"), p.Actor());
 
     private static PrConfirmRequest Confirm(RequestParams p) => new(
-        p.Str("projectId"), p.Str("confirmationId"), p.Str("action"), Number(p), p.Str("contentHash"), p.OptionalStr("actor"));
+        p.Str("projectId"), p.Str("confirmationId"), p.Str("action"), Number(p), p.Str("contentHash"), p.Actor());
 
     private static int? Number(RequestParams p) =>
         p.OptionalInt("number") is { } number ? (number >= 1 ? number : throw new ParamException("'number' precisa ser um inteiro a partir de 1.")) : null;

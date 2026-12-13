@@ -365,6 +365,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     locales: localePrefs,
     updatePrefs: updatePrefs,
     updates: updateChecker,
+    // O motor que o host sobe só reconhece a pessoa em quem apresenta a credencial do hello (ver ChannelAuthenticator); sem ela o canal é o do agente.
+    channels: ChannelAuthenticator.RequireCredential(),
     errors: errorReporter);
 var previousRelay = relay.Target;
 relay.Target = (runId, seq, type, data, at) =>

@@ -31,10 +31,10 @@ public sealed class PullRequestOpsContractTests : IDisposable
 
     public void Dispose() => _p?.Dispose();
 
-    private Task<JsonObject> Call(string method, JsonObject body)
+    private Task<JsonObject> Call(string method, JsonObject body, ChannelIdentity? who = null)
     {
         body["projectId"] = _p!.ProjectId;
-        return _handler.HandleAsync(method, new RequestParams(body), CancellationToken.None);
+        return _handler.HandleAsync(method, new RequestParams(body, who), CancellationToken.None);
     }
 
     private JsonObject Normalized(JsonNode node)
@@ -240,9 +240,10 @@ public sealed class PullRequestOpsContractTests : IDisposable
     {
         var p = await Start();
         var body = Prepare(PrActions.Merge, 7);
-        body["actor"] = "agent";
+        body.Remove("actor");
 
-        var error = await Assert.ThrowsAsync<EngineException>(() => Call(ProtocolMethods.ManagementPullRequestPrepare, body));
+        // O ator vem do canal: com o canal do agente (Boot) o serviço recusa por baixo do portão da sessão (defesa em profundidade).
+        var error = await Assert.ThrowsAsync<EngineException>(() => Call(ProtocolMethods.ManagementPullRequestPrepare, body, ChannelIdentity.Boot));
 
         Assert.Equal(PrErrors.PersonRequired, error.Code);
         Assert.Empty(p.Repo.Reads);
