@@ -347,6 +347,53 @@ export const frameResultSchema = z.object({ frame: liveFrameSchema.nullable() })
 /** A imagem (PNG) de uma evidência guardada, já conferida pelo motor com o hash do resultado. */
 export const evidenceImageSchema = z.object({ mime: z.string(), sha256: z.string(), data: z.string() });
 
+/** O comentário da pessoa sobre um passo. Já chega sem o valor da credencial de teste, que o motor troca por um marcador. */
+export const evidenceCommentSchema = z.object({
+  scenarioId: z.string(),
+  stepIndex: z.number().int(),
+  text: z.string(),
+  at: z.string()
+});
+
+export const evidenceCommentsResultSchema = z.object({ comments: z.array(evidenceCommentSchema) });
+
+export const evidenceCommentSetResultSchema = z.object({
+  comments: z.array(evidenceCommentSchema),
+  /** O motor cobriu o valor da credencial de teste no texto. */
+  redacted: z.boolean()
+});
+
+/** Um arquivo que ficou de fora do pacote, e por quê. */
+const packageOmissionSchema = z.object({ file: z.string(), reason: z.string() });
+
+/** O que vai no pacote, antes de gravar nada. */
+export const packagePreviewSchema = z.object({
+  environmentKind: z.string(),
+  /** O ambiente não é o desta máquina: as imagens podem mostrar dados pessoais de verdade. */
+  nonLocal: z.boolean(),
+  files: z.number().int(),
+  images: z.number().int(),
+  comments: z.number().int(),
+  bytes: z.number(),
+  folder: z.string(),
+  omitted: z.array(packageOmissionSchema)
+});
+
+export const packagePreviewResultSchema = z.object({ package: packagePreviewSchema });
+
+/** O zip gravado na pasta Downloads. */
+export const packageResultSchema = z.object({
+  fileName: z.string(),
+  path: z.string(),
+  bytes: z.number(),
+  sha256: z.string(),
+  files: z.number().int(),
+  nonLocal: z.boolean(),
+  omitted: z.array(packageOmissionSchema)
+});
+
+export const packageExportResultSchema = z.object({ package: packageResultSchema });
+
 // ---- o relatório e o histórico ----
 
 const totalsSchema = executionSchema.shape.totals;
@@ -629,6 +676,9 @@ export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
 export type LiveFrame = z.infer<typeof liveFrameSchema>;
 export type EvidenceImage = z.infer<typeof evidenceImageSchema>;
+export type EvidenceComment = z.infer<typeof evidenceCommentSchema>;
+export type PackagePreview = z.infer<typeof packagePreviewSchema>;
+export type PackageResult = z.infer<typeof packageResultSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;

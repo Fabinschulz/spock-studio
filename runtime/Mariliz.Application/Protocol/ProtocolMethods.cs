@@ -228,6 +228,11 @@ public static class ProtocolMethods
     public const string QualityAssessmentFrame = "quality.assessment.frame";
     public const string QualityAssessmentPause = "quality.assessment.pause";
     public const string QualityAssessmentEvidenceImage = "quality.assessment.evidence.image";
+    // O pacote para levar para fora do Spock e o comentário da pessoa sobre uma evidência (fase 5 da avaliação).
+    public const string QualityPackagePreview = "quality.assessment.package.preview";
+    public const string QualityPackageExport = "quality.assessment.package.export";
+    public const string QualityEvidenceComments = "quality.assessment.evidence.comments";
+    public const string QualityEvidenceCommentSet = "quality.assessment.evidence.comment.set";
     public const string QualityAssessmentReport = "quality.assessment.report";
     public const string QualityAssessmentHistory = "quality.assessment.history";
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
@@ -360,6 +365,8 @@ public static class ProtocolMethods
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
         // Lê o ticket no provedor e baixa os anexos permitidos (até 20 arquivos de 10 MB).
         IntegrationWorkItemPrepare,
+        // Leem e conferem pelo hash todas as evidências da avaliação; o segundo ainda compacta e grava o zip.
+        QualityPackagePreview, QualityPackageExport,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
@@ -517,6 +524,10 @@ public static class ProtocolMethods
         [QualityPublicationTargets, QualityPublicationPreview, QualityPublicationConfirm, QualityPublicationList];
 
     public static readonly IReadOnlyList<string> QualityHandoff = [QualityHandoffPrepare, QualityHandoffGet, QualityHandoffEnvironment, QualityHandoffReport];
+
+    // Só a interface chama: gravar um arquivo na pasta Downloads da pessoa e escrever o comentário dela são decisões dela, e nenhum destes entra no Boot nem no MCP.
+    public static readonly IReadOnlyList<string> QualityPackage =
+        [QualityPackagePreview, QualityPackageExport, QualityEvidenceComments, QualityEvidenceCommentSet];
 
     // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão
     // da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.

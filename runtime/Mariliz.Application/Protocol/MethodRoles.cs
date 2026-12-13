@@ -111,6 +111,9 @@ public static class MethodRoles
             ProtocolMethods.QualityDataGet, ProtocolMethods.QualityDataTargetSet, ProtocolMethods.QualityDataTargetClear, ProtocolMethods.QualityDataCredentialsSet,
             ProtocolMethods.QualityDataCredentialsDiscard, ProtocolMethods.QualityDataSchema, ProtocolMethods.QualityDataPlanSet, ProtocolMethods.QualityDataPlanClear,
             ProtocolMethods.QualityDataCleanup,
+            // Pacote em Downloads e comentário sobre evidência (fase 5), publicação no Jira (fase 8): são decisões da pessoa, e o agente nunca as pede.
+            ProtocolMethods.QualityPackagePreview, ProtocolMethods.QualityPackageExport, ProtocolMethods.QualityEvidenceComments, ProtocolMethods.QualityEvidenceCommentSet,
+            ProtocolMethods.QualityPublicationTargets, ProtocolMethods.QualityPublicationPreview, ProtocolMethods.QualityPublicationConfirm, ProtocolMethods.QualityPublicationList,
             ProtocolMethods.DatabaseList, ProtocolMethods.DatabaseSave, ProtocolMethods.DatabaseRemove, ProtocolMethods.DatabaseCheck, ProtocolMethods.DatabaseQuery,
             ProtocolMethods.DatabaseSchema, ProtocolMethods.DatabaseExplain,
             ProtocolMethods.PermissionRuleList, ProtocolMethods.PermissionRuleAdd, ProtocolMethods.PermissionRuleRevoke,

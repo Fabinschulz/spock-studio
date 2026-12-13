@@ -1387,8 +1387,7 @@ credencial; uma página que mostra o usuário de teste não vira imagem). Tela: 
   pasta inteira da mais antiga (registro, texto e imagens), menos a que está rodando ou que ainda tem linhas de teste a limpar no banco.
   Teste novo cobre as imagens. As imagens também saem quando a avaliação é apagada ou roda de novo (a execução nova limpa a anterior).
   Não há retenção por idade nem por tamanho total do projeto.
-- **Pacote exportável** (relatório, imagens permitidas e manifesto de hashes): não existe.
-- **Comentário em evidência:** não existe.
+- **Pacote exportável e comentário em evidência:** feitos depois, na seção 8.21.
 - **A página que mostra um segredo que o motor não conhece** (dado pessoal que o ambiente mostra): a imagem guarda o que a página mostrou.
   Em ambiente que não é local o limite da execução já avisa que o ambiente pode ter dados pessoais reais; quem controla os dados decide se
   aquele ambiente pode ser registrado.
@@ -1550,10 +1549,69 @@ e o catálogo de integrações regenerado. Tela: 11 testes do painel e 5 do cont
   campos. **O tipo do item é digitado**, e não escolhido numa lista lida do projeto.
 - **OAuth (login pela conta Atlassian) continua só leitura.**
 - **Sem veredito no texto** (fase 7) e **sem o relatório inteiro** no Jira: o comentário é o resumo; o Markdown completo não é anexado.
-- **Sem destino GitHub, sem pacote exportável e sem agendamento.** Só Jira, só por gesto da pessoa na tela.
+- **Sem destino GitHub e sem agendamento** (o pacote exportável existe desde a seção 8.21, e não é enviado a lugar nenhum). Só Jira, só por gesto da pessoa na tela.
 - **Sem preencher a partir da tarefa de origem**: a chave da tarefa é digitada; ligar a avaliação à tarefa do ciclo de engenharia (EP-9) não foi feito.
 - **Sem repetição automática, de propósito**; um envio incerto exige conferir no Jira.
 - **Sem retenção própria do histórico**: ele vive e morre com a avaliação (20 por projeto, §8.18) e guarda até 100 publicações por avaliação.
+
+### 8.21 Pacote exportável e comentário em evidência (2026-12-13)
+
+Fase 5, o que sobrou da primeira fatia (§8.18; decisão QD-14, e do dono em 2026-12-12: o zip fica na pasta Downloads). Motor, protocolo e
+tela; **não visto no app real**. O zip foi gerado e aberto só em teste, e a pasta Downloads de verdade só foi resolvida (não gravada).
+
+**O que é.** Um zip que a pessoa leva para fora do Spock. Nada é enviado a lugar nenhum: quem o manda a alguém é ela.
+
+| Arquivo no zip | O que é |
+| --- | --- |
+| `relatorio.md` | O relatório de 15 seções da última execução, passado pelo redator de valor |
+| `evidencias/<cenário>/<arquivo>` | Só as evidências que o **resultado registrou** e que ainda **conferem com o hash** (imagens PNG e retratos de texto). Um arquivo largado na pasta ou alterado depois não entra |
+| `comentarios.md` | O que a pessoa escreveu sobre as evidências; só existe se houver comentário |
+| `manifest.json` | Contrato `spock.assessment-package/1`: avaliação, execução, hash do plano, ambiente e, para cada arquivo, cenário, passo, SHA-256, tamanho e comentário. Também lista o que ficou **de fora e por quê** |
+| `LEIAME.txt` | O que cada arquivo é e como conferir um hash |
+
+**Regras que o motor impõe.**
+
+- **A credencial nunca entra.** As evidências já saem do executor sem ela (texto redigido; imagem recusada se a página a mostra). O pacote
+  confere de novo: um texto de evidência que ainda tem o valor da credencial (enquanto ela está na memória) fica **inteiro de fora**, com o
+  motivo `secret_found`, porque trocar o valor mudaria o hash e o arquivo deixaria de ser a evidência. Relatório, comentários e manifesto passam
+  pelo redator. Depois do prazo de 4 h a credencial não está mais na memória e essa segunda conferência não tem o que procurar: vale a
+  primeira.
+- **Ambiente que não é local exige o aviso confirmado.** As imagens mostram o que a página mostrou e podem ter dados pessoais de verdade. A tela
+  mostra o aviso e uma caixa de confirmação; o motor **recusa** (`PACKAGE_NEEDS_ACKNOWLEDGEMENT`) sem o `acknowledgeNonLocal`, e o `LEIAME.txt` e
+  o manifesto dizem de que ambiente vieram.
+- **Só com a execução terminada**, e só quando há resultado e relatório. Limite de 200 MB de evidências por pacote.
+- **Nunca sobrescreve.** O nome é `spock-avaliacao-<id>-<aaaammdd-hhmm>.zip`; um pacote da mesma hora ganha `-2`, `-3`. O zip é montado num arquivo
+  temporário na mesma pasta e movido para o nome final, então um pacote pela metade não aparece em Downloads.
+- **A pasta Downloads vem do sistema.** No Windows, `SHGetKnownFolderPath` (ela pode estar redirecionada para o OneDrive ou outro disco); no Linux,
+  o `XDG_DOWNLOAD_DIR` da sessão; no macOS, `~/Downloads`. Sem pasta, o motor recusa com `PACKAGE_DOWNLOADS_UNAVAILABLE` e não escolhe outro lugar.
+- **O mesmo resultado dá o mesmo conteúdo:** a hora de cada arquivo no zip é a do fim da execução, não a do clique.
+
+**Comentário em evidência.** Texto livre da pessoa sobre o que a evidência de um **passo** mostra, um por passo (texto vazio o remove), até 1000
+caracteres, só neste computador. Passa pela redação antes de gravar: uma senha colada por engano é trocada por um marcador e a tela diz isso.
+Fica em `comments.json` na pasta da avaliação (apagar a avaliação o apaga) e **só vale para a execução que o gerou**: rodar de novo troca as
+evidências, e os comentários da anterior deixam de aparecer e de entrar no pacote. A auditoria registra os ids e o tamanho, nunca o texto.
+
+**Protocolo** (só a interface chama; nenhum entra no Boot nem no MCP): `quality.assessment.package.preview` e `.export` (lentos: leem e conferem
+todas as evidências), `quality.assessment.evidence.comments` e `.comment.set`. Auditoria: `quality.package_exported` e
+`quality.evidence_commented`. Goldens: `quality-package-preview`, `quality-package-export` e `quality-evidence-comment-set`.
+
+**Tela.** Na aba onde está a central de evidências: uma caixa de comentário sob a imagem de cada passo e o cartão "Pacote para levar", que diz
+quantos arquivos, imagens e comentários vão, o tamanho, a pasta de destino e o que ficaria de fora, e salva com um botão. Depois de salvar mostra
+o nome, o tamanho e a impressão do zip.
+
+**Medido.** Motor: 19 testes novos (zip aberto e conferido contra o manifesto; arquivo largado e imagem alterada ficam de fora; senha ausente de
+todos os arquivos; texto com a senha omitido; ambiente remoto recusado sem o aviso; prévia que não grava; nome que não sobrescreve; sem resultado
+e com a execução rodando; comentário que grava, troca e sai; redação e auditoria sem o texto; comentário que não acompanha uma nova execução;
+apagar a avaliação; protocolo com golden; resolução da pasta Downloads desta máquina). Tela: 7 testes de componente, 2 de contrato.
+
+**Fora desta fatia, e dito com todas as letras.**
+
+- **Não escolhe arquivos.** O pacote leva tudo o que confere; não há seleção de imagens. Quem quiser menos abre o zip.
+- **Não cifra nem protege com senha.** É um zip comum, em Downloads, legível por quem usa o computador.
+- **O zip e a Downloads real não foram vistos no app.** A resolução da pasta foi chamada neste computador; a gravação foi feita só em pasta de teste.
+- **Linux e macOS não foram exercidos** (o `XDG_DOWNLOAD_DIR` é lido e o macOS usa `~/Downloads`, sem teste em máquina real).
+- **A segunda conferência de segredo depende da credencial estar na memória**; depois de 4 h só vale o que o executor já fez.
+- Publicar o zip em outro lugar (Jira, GitHub) continua sendo outra coisa: a publicação da §8.20 anexa só as imagens que a pessoa marcar.
 
 ## 9. Decisões do dono
 
@@ -1572,7 +1630,7 @@ indicado; isso só é necessário na fase T5.
 | **QD-10** | "Qualidade" vira área própria no menu, com a Revisão de código dentro? | Sim | Fica em Projeto, com abas |
 | **QD-11** | Qual projeto real e qual ambiente valem como prova do primeiro fluxo? | Um projeto seu com ambiente local e usuário de teste | Sem isso, T5 só fecha contra a aplicação de exemplo, e o pedido diz que isso não basta |
 | **QD-12** | Retenção padrão das evidências | 20 avaliações por projeto e um teto de tamanho, ajustáveis | |
-| **QD-14** | O Spock pode guardar imagem da tela como evidência? (decidida em 2026-12-12) | **Screenshot sim, vídeo e trace não.** A imagem é prova da implementação: tarefa de campo novo mostra o campo no layout; tarefa de bug mostra o fluxo (por exemplo, salvar funcionando). **Sem borrão** na tela nem na imagem, porque a QA valida valores e detalhe visual; só máscara pontual de segurança sobre a credencial de teste. Um card à direita mostra os logs do passo a passo até a conclusão. Retenção: a da QD-12 (20 avaliações por projeto), confirmada em 2026-12-12 | Só texto (a situação de hoje) |
+| **QD-14** | O Spock pode guardar imagem da tela como evidência? (decidida em 2026-12-12) | **Screenshot sim, vídeo e trace não.** A imagem é prova da implementação: tarefa de campo novo mostra o campo no layout; tarefa de bug mostra o fluxo (por exemplo, salvar funcionando). **Sem borrão** na tela nem na imagem, porque a QA valida valores e detalhe visual; só máscara pontual de segurança sobre a credencial de teste. Um card à direita mostra os logs do passo a passo até a conclusão. Retenção: a da QD-12 (20 avaliações por projeto), confirmada em 2026-12-12. O pacote exportável vai para a pasta Downloads da pessoa, e o comentário em evidência é texto local que passa pelo redator | Só texto (a situação de hoje) |
 | **QD-13** | Definição de cobertura e risco no painel (decidida em 2026-12-12; a proposta está em §8.10.4) | Cobertura do **mapa**: telas e endpoints que ao menos um cenário aprovado percorre. Risco em **três sinais lado a lado** (quantas vezes o arquivo mudou, tem cenário, último resultado falhou), sem nota única; o painel mostra a data do mapa | Cobertura só dos itens do impacto, ou as duas contas |
 | **QD-15** | Para onde o Spock publica relatório e defeitos? (decidida em 2026-12-12) | **Jira primeiro**, com prévia, confirmação explícita e histórico; exige criar o caminho de escrita na integração do Jira, que hoje só lê. **Feita no motor e na tela (2026-12-12), nunca contra um Jira de verdade** ([seção 8.20](AVALIACAO_DO_SISTEMA.md)) | Só exportar pacote, ou GitHub |
 | **QD-16** | Amostra mínima para o gráfico de tendência (decidida em 2026-12-12) | 10 execuções; abaixo disso só a tabela de contagens | 5 execuções, ou nunca |

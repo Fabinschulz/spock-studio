@@ -432,6 +432,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Change, "Execução de testes pausada pela pessoa",
                     $"Execução {Clean(Text(d, "runId"))}. O passo que estava rodando termina e o seguinte espera; o tempo parado não conta nos prazos.");
                 break;
+            case AuditActions.QualityPackageExported:
+                yield return Entry("", AuditCategories.Change, "Pacote da avaliação salvo em Downloads",
+                    $"{Count(Count(d, "files"), "arquivo", "arquivos")}, {Count(Count(d, "omitted"), "fora do pacote", "fora do pacote")}. O pacote fica só neste computador, até a pessoa mandá-lo a alguém.");
+                break;
+            case AuditActions.QualityEvidenceCommented:
+                yield return Entry("", AuditCategories.Change, "Comentário sobre uma evidência da avaliação", "O texto fica só neste computador e passa pela redação de segredos antes de gravar.");
+                break;
             case AuditActions.QualityAssessmentRunResumed:
                 yield return Entry("", AuditCategories.Change, "Execução de testes retomada pela pessoa", $"Execução {Clean(Text(d, "runId"))}.");
                 break;

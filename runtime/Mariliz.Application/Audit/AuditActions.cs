@@ -79,6 +79,9 @@ public static class AuditActions
     public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
     public const string QualityAssessmentRunPaused = "quality.assessment_run_paused";
     public const string QualityAssessmentRunResumed = "quality.assessment_run_resumed";
+    // Pacote exportável e comentário da pessoa sobre uma evidência. Só ids, contagens e tamanhos: nem o texto do comentário nem o caminho da pasta entram.
+    public const string QualityPackageExported = "quality.package_exported";
+    public const string QualityEvidenceCommented = "quality.evidence_commented";
     // Publicação no Jira: a confirmação da pessoa (antes de qualquer envio) e o desfecho. Leva chaves e endereços do que foi criado, nunca o texto.
     public const string QualityPublicationConfirmed = "quality.publication_confirmed";
     public const string QualityPublicationFinished = "quality.publication_finished";

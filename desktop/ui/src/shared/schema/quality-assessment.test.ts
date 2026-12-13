@@ -1,6 +1,9 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import evidenceImageFixture from '@contracts/fixtures/golden/quality-assessment-evidence-image.json';
+import commentSetFixture from '@contracts/fixtures/golden/quality-evidence-comment-set.json';
+import packageExportFixture from '@contracts/fixtures/golden/quality-package-export.json';
+import packagePreviewFixture from '@contracts/fixtures/golden/quality-package-preview.json';
 import frameFixture from '@contracts/fixtures/golden/quality-assessment-frame.json';
 import historyCoverageFixture from '@contracts/fixtures/golden/quality-assessment-history-coverage.json';
 import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
@@ -21,9 +24,12 @@ import {
   planResultSchema,
   regressionResultSchema,
   executionResultSchema,
+  evidenceCommentSetResultSchema,
   evidenceImageSchema,
   frameResultSchema,
   historyResultSchema,
+  packageExportResultSchema,
+  packagePreviewResultSchema,
   planProposalResultSchema,
   planSubmissionSchema,
   reportResultSchema,
@@ -51,6 +57,21 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     const image = evidenceImageSchema.parse(evidenceImageFixture);
     expect(image).toMatchObject({ mime: 'image/png' });
     expect(image.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('o comentário gravado volta com a lista da execução e o aviso de segredo coberto', () => {
+    const set = evidenceCommentSetResultSchema.parse(commentSetFixture);
+    expect(set.redacted).toBe(false);
+    expect(set.comments[0]).toMatchObject({ scenarioId: 'home', stepIndex: 1 });
+  });
+
+  it('o pacote diz o que leva e, depois de gravado, onde ficou e com que impressão', () => {
+    const preview = packagePreviewResultSchema.parse(packagePreviewFixture).package;
+    expect(preview).toMatchObject({ nonLocal: false, environmentKind: 'local' });
+    expect(preview.images).toBeGreaterThan(0);
+    const made = packageExportResultSchema.parse(packageExportFixture).package;
+    expect(made.fileName).toMatch(/^spock-avaliacao-asm-[0-9a-f]+-\d{8}-\d{4}\.zip$/);
+    expect(made.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('a lista traz o resumo de cada avaliação', () => {

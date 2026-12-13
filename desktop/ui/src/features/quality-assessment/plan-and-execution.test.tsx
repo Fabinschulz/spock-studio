@@ -8,7 +8,7 @@ import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
 import regressionFixture from '@contracts/fixtures/golden/quality-assessment-regression.json';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +49,13 @@ interface Fake {
   versions?: unknown[];
   /** O motor não entrega a imagem de evidência (apagada ou alterada no disco). */
   evidenceImageFails?: boolean;
+  /** O motor cobre o texto "SEGREDO" no comentário, como faria com o valor da credencial de teste. */
+  commentsRedact?: boolean;
+  /** O ambiente da avaliação não é local: o pacote exige o aviso confirmado. */
+  packageNonLocal?: boolean;
+  /** Arquivos que o motor deixaria fora do pacote. */
+  packageOmitted?: { file: string; reason: string }[];
+  packageFails?: boolean;
 }
 
 const withWrites = (): StoredPlan => ({
@@ -125,10 +132,21 @@ function clientFor({
   paused = false,
   credentials = false,
   versions = [],
-  evidenceImageFails = false
+  evidenceImageFails = false,
+  commentsRedact = false,
+  packageNonLocal = false,
+  packageOmitted = [],
+  packageFails = false
 }: Fake = {}) {
   const calls: Call[] = [];
-  const state = { stored, ran: false, version: 0, paused };
+  const state = {
+    stored,
+    ran: false,
+    version: 0,
+    paused,
+    savedAt: 0,
+    comments: [] as { scenarioId: string; stepIndex: number; text: string; at: string }[]
+  };
   const client: EngineClient = {
     async request(method, params, schema) {
       calls.push({ method, params });
@@ -172,6 +190,56 @@ function clientFor({
           if (evidenceImageFails)
             throw new EngineError('ASSESSMENT_EVIDENCE_NOT_FOUND', 'A imagem não está mais no disco.');
           return schema.parse({ mime: 'image/png', sha256: 'a'.repeat(64), data: 'iVBORw0KGgo=' });
+        case 'quality.assessment.evidence.comments':
+          return schema.parse({ comments: state.comments });
+        case 'quality.assessment.evidence.comment.set': {
+          const text = String(params.text ?? '').trim();
+          const redacted = commentsRedact && text.includes('SEGREDO');
+          const kept = state.comments.filter(
+            (item) => item.scenarioId !== params.scenarioId || item.stepIndex !== params.stepIndex
+          );
+          state.savedAt += 1;
+          state.comments = text
+            ? [
+                ...kept,
+                {
+                  scenarioId: String(params.scenarioId),
+                  stepIndex: Number(params.stepIndex),
+                  text: text.replace('SEGREDO', '[segredo omitido]'),
+                  at: `2026-12-13T10:00:0${state.savedAt}+00:00`
+                }
+              ]
+            : kept;
+          return schema.parse({ comments: state.comments, redacted });
+        }
+        case 'quality.assessment.package.preview':
+          return schema.parse({
+            package: {
+              environmentKind: packageNonLocal ? 'staging' : 'local',
+              nonLocal: packageNonLocal,
+              files: 5,
+              images: 1,
+              comments: state.comments.length,
+              bytes: 4200,
+              folder: 'C:\\Users\\pessoa\\Downloads',
+              omitted: packageOmitted
+            }
+          });
+        case 'quality.assessment.package.export':
+          if (packageFails) throw new EngineError('PACKAGE_DOWNLOADS_UNAVAILABLE', 'Não achei a pasta Downloads.');
+          if (packageNonLocal && params.acknowledgeNonLocal !== true)
+            throw new EngineError('PACKAGE_NEEDS_ACKNOWLEDGEMENT', 'Confirme o aviso.');
+          return schema.parse({
+            package: {
+              fileName: 'spock-avaliacao-asm-1-20261213-1000.zip',
+              path: 'C:\\Users\\pessoa\\Downloads\\spock-avaliacao-asm-1-20261213-1000.zip',
+              bytes: 4300,
+              sha256: 'b'.repeat(64),
+              files: 5,
+              nonLocal: packageNonLocal,
+              omitted: []
+            }
+          });
         case 'quality.assessment.pause':
           state.paused = params.paused === true;
           return schema.parse({ paused: state.paused });
@@ -373,6 +441,154 @@ describe('Qualidade · Plano de testes', () => {
     const center = await screen.findByRole('region', { name: 'Evidências' });
     expect(await within(center).findByText(/não confere com a impressão registrada/)).toBeVisible();
     expect(within(center).getByRole('complementary', { name: 'Registro do passo a passo' })).toBeVisible();
+  });
+
+  it('o comentário de um passo grava, mostra o que foi gravado e sai com Remover', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+    await runPlan(user);
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+
+    await user.type(
+      await within(center).findByRole('textbox', { name: 'Comentário sobre o passo 2' }),
+      'O título veio certo.'
+    );
+    await user.click(within(center).getByRole('button', { name: 'Salvar comentário' }));
+
+    expect(await within(center).findByText('Comentário gravado.')).toBeVisible();
+    expect(calls.filter((call) => call.method === 'quality.assessment.evidence.comment.set').at(-1)?.params).toEqual(
+      expect.objectContaining({ stepIndex: 1, text: 'O título veio certo.' })
+    );
+    expect(within(center).getByRole('textbox', { name: 'Comentário sobre o passo 2' })).toHaveValue(
+      'O título veio certo.'
+    );
+
+    // Cada passo tem o seu: o passo 1 não herda o texto do passo 2.
+    await user.click(within(center).getByRole('button', { name: 'Passo anterior' }));
+    expect(await within(center).findByRole('textbox', { name: 'Comentário sobre o passo 1' })).toHaveValue('');
+    await user.click(within(center).getByRole('button', { name: 'Próximo passo' }));
+    await user.click(await within(center).findByRole('button', { name: 'Remover comentário' }));
+
+    expect(await within(center).findByText('Comentário removido.')).toBeVisible();
+    expect(within(center).getByRole('textbox', { name: 'Comentário sobre o passo 2' })).toHaveValue('');
+    expect(within(center).queryByRole('button', { name: 'Remover comentário' })).toBeNull();
+  });
+
+  it('um comentário com o valor da credencial volta coberto, e a tela diz isso', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: withScreenshot(), commentsRedact: true });
+    renderPage(client);
+    await runPlan(user);
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+
+    await user.type(
+      await within(center).findByRole('textbox', { name: 'Comentário sobre o passo 2' }),
+      'Entrei com SEGREDO'
+    );
+    await user.click(within(center).getByRole('button', { name: 'Salvar comentário' }));
+
+    expect(await within(center).findByText(/foi coberto/)).toBeVisible();
+    expect(within(center).getByRole('textbox', { name: 'Comentário sobre o passo 2' })).toHaveValue(
+      'Entrei com [segredo omitido]'
+    );
+  });
+
+  it('um comentário grande demais não pode ser salvo', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+    await runPlan(user);
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+
+    fireEvent.change(await within(center).findByRole('textbox', { name: 'Comentário sobre o passo 2' }), {
+      target: { value: 'a'.repeat(1001) }
+    });
+
+    expect(within(center).getByText(/passa de 1000 caracteres/)).toBeVisible();
+    expect(within(center).getByRole('button', { name: 'Salvar comentário' })).toBeDisabled();
+  });
+
+  it('o pacote diz o que leva e para onde vai, e salva em Downloads', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+    await runPlan(user);
+
+    const card = await screen.findByRole('region', { name: 'Pacote para levar' });
+    expect(
+      await within(card).findByText(/Vai para C:\\Users\\pessoa\\Downloads; nada é enviado a lugar nenhum/)
+    ).toBeVisible();
+    expect(within(card).queryByRole('checkbox')).toBeNull();
+    await user.click(within(card).getByRole('button', { name: 'Salvar pacote em Downloads' }));
+
+    expect(await within(card).findByText(/Pacote salvo: spock-avaliacao-asm-1-20261213-1000\.zip/)).toBeVisible();
+    expect(within(card).getByText(/Downloads\\spock-avaliacao-asm-1-20261213-1000\.zip/)).toBeVisible();
+    expect(calls.filter((call) => call.method === 'quality.assessment.package.export').at(-1)?.params).toEqual(
+      expect.objectContaining({ acknowledgeNonLocal: false })
+    );
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('o pacote de um ambiente que não é local só sai com o aviso confirmado', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({
+      stored: planFixture.plan,
+      execution: withScreenshot(),
+      packageNonLocal: true
+    });
+    renderPage(client);
+    await runPlan(user);
+
+    const card = await screen.findByRole('region', { name: 'Pacote para levar' });
+    expect(await within(card).findByText(/podem ter dados pessoais de verdade/)).toBeVisible();
+    const save = within(card).getByRole('button', { name: 'Salvar pacote em Downloads' });
+    expect(save).toBeDisabled();
+
+    await user.click(within(card).getByRole('checkbox', { name: /Sei que as imagens podem mostrar dados pessoais/ }));
+    await user.click(save);
+
+    expect(await within(card).findByText(/Pacote salvo/)).toBeVisible();
+    expect(calls.filter((call) => call.method === 'quality.assessment.package.export').at(-1)?.params).toEqual(
+      expect.objectContaining({ acknowledgeNonLocal: true })
+    );
+  });
+
+  it('o pacote diz o que ficaria de fora e por quê, e uma falha ao salvar aparece sem derrubar a tela', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      execution: withScreenshot(),
+      packageOmitted: [{ file: 'evidence/home/01-screenshot.png', reason: 'hash_mismatch' }],
+      packageFails: true
+    });
+    renderPage(client);
+    await runPlan(user);
+
+    const card = await screen.findByRole('region', { name: 'Pacote para levar' });
+    expect(await within(card).findByText(/o arquivo mudou depois de gravado/)).toBeVisible();
+    await user.click(within(card).getByRole('button', { name: 'Salvar pacote em Downloads' }));
+
+    expect(await within(card).findByText('Não achei a pasta Downloads.')).toBeVisible();
+    expect(within(card).queryByText(/Pacote salvo/)).toBeNull();
+    expect(screen.getByRole('region', { name: 'Evidências' })).toBeVisible();
+  });
+
+  it('gravar um comentário atualiza a contagem do pacote', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan, execution: withScreenshot() });
+    renderPage(client);
+    await runPlan(user);
+    const center = await screen.findByRole('region', { name: 'Evidências' });
+    await within(await screen.findByRole('region', { name: 'Pacote para levar' })).findByText(/0 comentários/);
+
+    await user.type(await within(center).findByRole('textbox', { name: 'Comentário sobre o passo 2' }), 'Ok.');
+    await user.click(within(center).getByRole('button', { name: 'Salvar comentário' }));
+
+    expect(
+      await within(await screen.findByRole('region', { name: 'Pacote para levar' })).findByText(/1 comentário\b/)
+    ).toBeVisible();
+    expect(calls.filter((call) => call.method === 'quality.assessment.package.preview').length).toBeGreaterThan(1);
   });
 
   it('a execução mostra as métricas medidas pelo motor, por cenário', async () => {

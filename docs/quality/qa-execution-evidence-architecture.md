@@ -32,8 +32,8 @@ senha e o campo da credencial de teste, e recusada quando o valor da credencial 
 | Screenshot por passo | **existe (2026-12-12)** | decisão do dono tomada (QD-14: sim, sem borrão). Máscara só na credencial e recusa se o segredo está no texto da página; apagável com a avaliação; retenção de 20 avaliações por projeto (a mais antiga sai inteira) |
 | Vídeo / trace | não existe | mesma decisão, mais forte: trace do Playwright contém corpo de requisição e cabeçalhos; só com redação própria ou desligado em ambiente não local |
 | Log do passo | **existe (2026-12-12)** | card "Registro do passo a passo" na tela, ao lado da imagem |
-| Comentário | não existe | texto livre local, passa pelo redator |
-| Pacote exportável | não existe | zip com relatório + evidências permitidas + manifesto de hashes |
+| Comentário | **existe (2026-12-13)** | texto livre local por passo, passa pelo redator, vale só para a execução que o gerou |
+| Pacote exportável | **existe (2026-12-13)** | zip na pasta Downloads com relatório, evidências que conferem com o hash, comentários e manifesto de hashes; ambiente não local exige o aviso confirmado |
 
 Regras fixas: nada com segredo em captura, vídeo, trace, relatório ou log; descarte pela retenção ou fim da sessão; credencial
 de teste nunca confundida com a de produção. Cada evidência liga a **cenário → passo → hash**.
