@@ -11,13 +11,9 @@ describe('omission-codes', () => {
 
   it('resume contagens por código', () => {
     expect(summarizeOmissionCodes([])).toBeNull();
-    expect(
-      summarizeOmissionCodes([
-        { code: 'budget' },
-        { code: 'ide_closed' },
-        { code: 'budget' }
-      ])
-    ).toBe('orçamento (2), fonte fechada à IDE');
+    expect(summarizeOmissionCodes([{ code: 'budget' }, { code: 'ide_closed' }, { code: 'budget' }])).toBe(
+      'orçamento (2), fonte fechada à IDE'
+    );
   });
 
   it('extrai código do motivo skipped no formato code: texto', () => {
