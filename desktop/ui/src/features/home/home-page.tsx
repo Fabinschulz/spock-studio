@@ -232,6 +232,16 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           projectName={selected?.displayName ?? null}
           projectPath={selected?.displayPath ?? null}
           meta={headerMeta}
+          facts={
+            engineReady
+              ? {
+                  harness: setup.prepare,
+                  model: setup.model,
+                  agent: agentInstalled,
+                  connections: setup.tools
+                }
+              : null
+          }
           actions={
             selected ? (
               <Button variant="outlined" size="small" onClick={() => setSwitcherOpen(true)}>

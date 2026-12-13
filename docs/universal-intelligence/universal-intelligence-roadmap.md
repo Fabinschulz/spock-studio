@@ -31,7 +31,7 @@ Ordem obrigatória de implementação e validação:
 | Home centrada no campo conversacional | Sem AskKind obrigatório |
 | Boot integrado (já existe) + resposta contextual | Handoff explicado + ações |
 | Intent híbrido medido | Eval ampliada; clarificação em empate |
-| Seletor projeto/ambiente/modelo/Harness | Indicadores, não formulário de tipo |
+| Seletor projeto/ambiente/modelo/Harness | Indicadores, não formulário de tipo | Feito — chips no cabeçalho da Home (Harness / Modelo / Conexões) ligam ao fluxo existente, sem segundo apply |
 | Sessão mínima (single-turn timeline) | Resultados Boot na conversa |
 | POC 1 | Capacidade real acionada pela Home |
 

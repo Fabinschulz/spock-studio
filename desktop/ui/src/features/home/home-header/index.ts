@@ -1,1 +1,1 @@
-export { HomeHeader } from './home-header';
+export { HomeHeader, type HomeWorkspaceFacts } from './home-header';
