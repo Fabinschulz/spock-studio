@@ -63,6 +63,15 @@ public sealed class ActorAuthenticationTests : IDisposable
     }
 
     [Fact]
+    public void A_tabela_de_papeis_monta_sem_metodo_declarado_duas_vezes()
+    {
+        // Um método em dois papéis derruba o construtor estático e, com ele, todo pedido ao motor (TypeInitializationException).
+        Assert.Null(Record.Exception(() => MethodRoles.IsDeclared(ProtocolMethods.RunList)));
+        Assert.Equal(MethodRoles.Person, MethodRoles.Required(ProtocolMethods.QualityPublicationConfirm));
+        Assert.Equal(MethodRoles.Person, MethodRoles.Required(ProtocolMethods.QualityPublicationPreview));
+    }
+
+    [Fact]
     public void Todo_metodo_do_protocolo_declara_o_papel_que_exige()
     {
         var methods = typeof(ProtocolMethods).GetFields(BindingFlags.Public | BindingFlags.Static)
