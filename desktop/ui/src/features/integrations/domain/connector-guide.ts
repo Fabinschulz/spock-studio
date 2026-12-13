@@ -61,13 +61,13 @@ const SCOPED_GUIDES: Readonly<Record<string, ConnectorGuide>> = {
     steps: [
       'Clique em “Abrir a página de tokens da Atlassian” abaixo e entre com a conta que você usa no Jira.',
       'Clique em “Create API token with scopes”, dê o nome Spock Studio e escolha a validade (até 1 ano).',
-      'Escolha o app Jira e marque os escopos read:jira-work e read:jira-user. Não precisa de mais nenhum.',
+      'Escolha o app Jira e marque os escopos read:jira-work e read:jira-user. Não precisa de mais nenhum, a não ser que queira que o Spock Studio publique o resultado de uma avaliação no Jira: aí marque também write:jira-work.',
       'Clique em “Create” e depois em “Copy”. A Atlassian só mostra o token uma vez.',
       'Preencha o endereço do site: é o endereço que você usa para abrir o Jira, como https://sua-empresa.atlassian.net.',
       'Preencha o e-mail da mesma conta Atlassian, cole o token no campo “Token de API” e clique em Salvar conexão.'
     ],
     afterNote:
-      'O token só alcança o que os escopos permitem e o Spock Studio só lê. Ele fica guardado no cofre deste computador e você pode revogá-lo na mesma página de tokens. A Atlassian revoga tokens pessoais sem uso por 90 dias (a partir de 1º de março de 2027): se isso acontecer, crie outro e use “Atualizar credencial”.'
+      'O token só alcança o que os escopos permitem e o Spock Studio só lê, a menos que você inclua write:jira-work para publicar resultados de avaliação (sempre com prévia e confirmação sua). Ele fica guardado no cofre deste computador e você pode revogá-lo na mesma página de tokens. A Atlassian revoga tokens pessoais sem uso por 90 dias (a partir de 1º de março de 2027): se isso acontecer, crie outro e use “Atualizar credencial”.'
   }
 };
 

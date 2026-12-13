@@ -14,10 +14,10 @@ internal sealed class PipelineRequestHandler(PipelineService service, PipelineCy
         ProtocolMethods.PipelineTaskCreate => Outcome(service.Create(Create(p))),
         ProtocolMethods.PipelineTaskGet => View(service.Get(p.Str("projectId"), p.OptionalStr("taskId"), p.OptionalStr("key"))),
         ProtocolMethods.PipelineTaskList => new JsonObject { ["tasks"] = IntegrationJson.Node(service.List(p.Str("projectId"), p.OptionalStr("status"))) },
-        ProtocolMethods.PipelineTaskAdvance => View(service.Advance(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.Str("to"), p.OptionalStr("reason"), p.OptionalStr("actor"))),
+        ProtocolMethods.PipelineTaskAdvance => View(service.Advance(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.Str("to"), p.OptionalStr("reason"), p.Actor())),
         ProtocolMethods.PipelineTaskRegister => Outcome(await service.RegisterAsync(Register(p), ct)),
-        ProtocolMethods.PipelineTaskSkip => View(service.Skip(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.OptionalStr("actor"))),
-        ProtocolMethods.PipelineTaskReopen => View(service.Reopen(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.OptionalStr("actor"))),
+        ProtocolMethods.PipelineTaskSkip => View(service.Skip(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.Actor())),
+        ProtocolMethods.PipelineTaskReopen => View(service.Reopen(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.Actor())),
         ProtocolMethods.PipelineTaskOpen => Opening(Cycle().Open(p.Str("projectId"), PlanInputParser.Key(p.Str("key"), "key"), p.OptionalStr("request"), p.OptionalStr("runId"))),
         ProtocolMethods.PipelineTaskSync => await SyncAsync(p, ct),
         ProtocolMethods.PipelineTaskHandoff => Handoff(Cycle().RecordHandoff(p.Str("projectId"), p.OptionalStr("taskId"), p.OptionalStr("key"), p.OptionalStr("agent"))),
@@ -41,10 +41,10 @@ internal sealed class PipelineRequestHandler(PipelineService service, PipelineCy
 
     private static PipelineCreateRequest Create(RequestParams p) => new(
         p.Str("projectId"), p.Str("key"), p.StringList("keys"), p.OptionalStr("kind"), p.OptionalStr("risk"), p.OptionalStr("request"),
-        p.OptionalStr("planId"), Positive(p, "planVersion"), p.OptionalStr("actor") ?? PipelineActors.Person);
+        p.OptionalStr("planId"), Positive(p, "planVersion"), p.Actor());
 
     private static PipelineRegisterRequest Register(RequestParams p) => new(
-        p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("source") ?? ArtifactSources.Declared, p.OptionalStr("actor") ?? PipelineActors.Person,
+        p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("source") ?? ArtifactSources.Declared, p.Actor(),
         p.OptionalStr("hash"), p.OptionalStr("ref"), p.StringMap("facts"), Positive(p, "prNumber"), p.OptionalStr("prUrl"), p.OptionalStr("branch"),
         p.OptionalStr("sourceId"), Positive(p, "sourceVersion"), p.OptionalStr("kind"), p.OptionalStr("risk"));
 

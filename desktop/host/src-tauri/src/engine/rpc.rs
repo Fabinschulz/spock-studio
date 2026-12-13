@@ -9,6 +9,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tokio::sync::oneshot;
 
+use super::credential::Credential;
 use crate::lock;
 use crate::protocol::{decode_response, encode_request, error_code, HostError};
 use crate::writer::Writer;
@@ -19,9 +20,26 @@ type Pending = Mutex<HashMap<String, oneshot::Sender<Value>>>;
 pub struct Rpc {
     pending: Pending,
     next_id: AtomicU64,
+    /// A credencial do motor atual; troca a cada partida, então o processo antigo e o novo nunca compartilham uma.
+    credential: Mutex<Option<Credential>>,
 }
 
 impl Rpc {
+    pub fn set_credential(&self, credential: Credential) {
+        *lock(&self.credential) = Some(credential);
+    }
+
+    fn auth(&self) -> Option<String> {
+        lock(&self.credential)
+            .as_ref()
+            .map(|credential| credential.reveal().to_string())
+    }
+
+    /// O pedido de encerramento passa pelo mesmo envelope, com a mesma credencial.
+    pub fn encode(&self, id: &str, method: &str, params: Option<Value>) -> Vec<u8> {
+        encode_request(id, method, params, self.auth().as_deref())
+    }
+
     /// O prazo vale para a escrita e a resposta juntas: um motor que parou de ler o stdin dá ENGINE_TIMEOUT, não trava.
     pub async fn call(
         &self,
@@ -39,7 +57,7 @@ impl Rpc {
         let id = format!("h-{}", self.next_id.fetch_add(1, Ordering::SeqCst) + 1);
         let (tx, rx) = oneshot::channel();
         let _pending = PendingEntry::register(&self.pending, id.clone(), tx);
-        let written = writer.send_acked(encode_request(&id, method, params));
+        let written = writer.send_acked(self.encode(&id, method, params));
 
         let exchange = async {
             if written.await != Ok(true) {
@@ -147,6 +165,25 @@ mod tests {
         assert_eq!(failed.unwrap_err().code, error_code::ENGINE_WRITE_FAILED);
         assert_eq!(absent.unwrap_err().code, error_code::ENGINE_NOT_RUNNING);
         assert_eq!(rpc.waiting(), 0);
+    }
+
+    #[test]
+    fn todo_pedido_leva_a_credencial_da_sessao_e_sem_ela_nao_leva_nada() {
+        let rpc = Rpc::default();
+        let bare: Value = serde_json::from_slice(&rpc.encode("h-1", "a", None)).unwrap();
+        assert!(bare.get("auth").is_none());
+
+        rpc.set_credential(Credential::generate().unwrap());
+        let first: Value = serde_json::from_slice(&rpc.encode("h-2", "a", None)).unwrap();
+        let again: Value =
+            serde_json::from_slice(&rpc.encode("h-3", "b", Some(json!({})))).unwrap();
+        assert_eq!(first["auth"], again["auth"]);
+        assert_eq!(first["auth"].as_str().map(str::len), Some(64));
+
+        // Outra partida, outra credencial: a do processo anterior não vale para o novo.
+        rpc.set_credential(Credential::generate().unwrap());
+        let next: Value = serde_json::from_slice(&rpc.encode("h-4", "a", None)).unwrap();
+        assert_ne!(first["auth"], next["auth"]);
     }
 
     #[test]

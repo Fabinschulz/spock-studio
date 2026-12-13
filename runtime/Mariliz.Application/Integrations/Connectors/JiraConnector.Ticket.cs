@@ -175,5 +175,5 @@ public sealed partial class JiraConnector
             : null;
 
     [GeneratedRegex("^[A-Z][A-Z0-9_]{1,19}-[1-9][0-9]{0,9}$")]
-    private static partial Regex IssueKeyPattern();
+    internal static partial Regex IssueKeyPattern();
 }

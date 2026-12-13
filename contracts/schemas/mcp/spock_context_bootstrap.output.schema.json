@@ -142,6 +142,7 @@
     },
     "omitted": {
       "type": "array",
+      "description": "Itens fora pelo orçamento e por política (limite, duplicado, fonte fechada, papel).",
       "items": {
         "type": "object",
         "required": [
@@ -161,6 +162,17 @@
           "reason": {
             "type": "string",
             "description": "Por quê."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "budget",
+              "limit",
+              "duplicate",
+              "ide_closed",
+              "outside_role",
+              "withheld"
+            ]
           }
         },
         "additionalProperties": false
@@ -170,6 +182,56 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "selection": {
+      "type": "array",
+      "description": "Peças da política de contexto: used/skipped/empty (Fase 2 v1).",
+      "items": {
+        "type": "object",
+        "required": [
+          "piece",
+          "state"
+        ],
+        "properties": {
+          "piece": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "harness",
+              "connectors",
+              "lexical",
+              "brain",
+              "structural",
+              "decisions",
+              "management",
+              "infrastructure",
+              "delivery"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "used",
+              "skipped",
+              "empty",
+              "not_applicable"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemCount": {
+            "type": "integer"
+          },
+          "omittedCount": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "focus": {

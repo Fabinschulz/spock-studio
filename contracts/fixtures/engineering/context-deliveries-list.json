@@ -38,6 +38,29 @@
           "code": "budget",
           "reason": "budget"
         }
+      ],
+      "selection": [
+        {
+          "piece": "identity",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 0
+        },
+        {
+          "piece": "lexical",
+          "state": "skipped",
+          "reason": "sem focus: evidência lexical não pedida",
+          "itemCount": 0,
+          "omittedCount": 0
+        },
+        {
+          "piece": "structural",
+          "state": "skipped",
+          "reason": "budget: budget",
+          "itemCount": 0,
+          "omittedCount": 1
+        }
       ]
     },
     {
@@ -108,6 +131,36 @@
           "code": "budget",
           "reason": "budget"
         }
+      ],
+      "selection": [
+        {
+          "piece": "identity",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 0
+        },
+        {
+          "piece": "lexical",
+          "state": "empty",
+          "reason": "focus sem trechos no índice",
+          "itemCount": 0,
+          "omittedCount": 0
+        },
+        {
+          "piece": "brain",
+          "state": "used",
+          "reason": null,
+          "itemCount": 2,
+          "omittedCount": 0
+        },
+        {
+          "piece": "structural",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 1
+        }
       ]
     },
     {
@@ -147,6 +200,22 @@
           "ref": "run-9",
           "code": "budget",
           "reason": "budget"
+        }
+      ],
+      "selection": [
+        {
+          "piece": "identity",
+          "state": "used",
+          "reason": null,
+          "itemCount": 1,
+          "omittedCount": 0
+        },
+        {
+          "piece": "structural",
+          "state": "skipped",
+          "reason": "budget: budget",
+          "itemCount": 0,
+          "omittedCount": 1
         }
       ]
     }

@@ -334,6 +334,7 @@ public sealed class BootService(
         var package = context.Compose(record.ProjectId, ContextIntents.Bootstrap, destination: new ContextDestination(ContextChannels.Internal, "boot"));
         // Na recuperação este é o contexto de agora; o do Boot interrompido continua no registro dele.
         record.ContextVersion = package.ContextVersion;
+        record.ContextPieceSelection = ContextSelection.Of(package);
         step.Status = StepStatuses.Completed;
         step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens.";
         step.Evidence = [.. package.Limitations, .. package.Omitted.Select(omission => $"Ficou de fora ({omission.Section}): {omission.Ref}.")];

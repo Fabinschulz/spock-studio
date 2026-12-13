@@ -232,6 +232,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "boot.list",
     "boot.detail",
     "boot.capabilities",
+    "workspace.session.read",
+    "workspace.session.append",
     "quality.review.start",
     "quality.review.list",
     "quality.review.detail",
@@ -263,6 +265,10 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.assessment.package.export",
     "quality.assessment.evidence.comments",
     "quality.assessment.evidence.comment.set",
+    "quality.publication.targets",
+    "quality.publication.preview",
+    "quality.publication.confirm",
+    "quality.publication.list",
     "quality.assessment.pause",
     "quality.assessment.map.scan",
     "quality.assessment.map.get",
@@ -320,6 +326,7 @@ pub mod error_code {
     pub const ENGINE_STOPPED: &str = "ENGINE_STOPPED";
     pub const ENGINE_TIMEOUT: &str = "ENGINE_TIMEOUT";
     pub const ENGINE_WRITE_FAILED: &str = "ENGINE_WRITE_FAILED";
+    pub const CHANNEL_NOT_AUTHENTICATED: &str = "CHANNEL_NOT_AUTHENTICATED";
     pub const INVALID_MESSAGE: &str = "INVALID_MESSAGE";
     pub const INVALID_PARAMS: &str = "INVALID_PARAMS";
     pub const MESSAGE_TOO_LARGE: &str = "MESSAGE_TOO_LARGE";
@@ -462,16 +469,35 @@ pub fn parse_engine_line(line: &[u8]) -> Option<EngineMessage> {
     }
 }
 
-/// O envelope que o host manda ao motor, já com o fim de linha que delimita a mensagem.
-pub fn encode_request(id: &str, method: &str, params: Option<Value>) -> Vec<u8> {
+/// O envelope que o host manda ao motor, já com o fim de linha que delimita a mensagem. `auth` é a credencial da sessão:
+/// é ela, e não um campo do pedido, que faz o motor tratar o canal como o da pessoa.
+pub fn encode_request(
+    id: &str,
+    method: &str,
+    params: Option<Value>,
+    auth: Option<&str>,
+) -> Vec<u8> {
     let mut envelope =
         json!({ "v": PROTOCOL_VERSION, "kind": "request", "id": id, "method": method });
     if let Some(params) = params {
         envelope["params"] = params;
     }
+    if let Some(auth) = auth {
+        envelope["auth"] = json!(auth);
+    }
     let mut line = envelope.to_string().into_bytes();
     line.push(b'\n');
     line
+}
+
+/// O motor diz em que canal tratou o `engine.hello`. Um motor antigo, sem o campo, ou que não reconheceu a credencial é
+/// recusado: a interface nunca segue em frente achando que é a pessoa.
+pub fn hello_is_person_channel(hello: &Value) -> bool {
+    hello
+        .get("channel")
+        .and_then(|channel| channel.get("role"))
+        .and_then(Value::as_str)
+        == Some("person")
 }
 
 /// A resposta do motor vira o `result` ou o erro que ele mandou; o código do motor passa como está.
@@ -617,7 +643,7 @@ mod tests {
 
     #[test]
     fn a_requisicao_ao_motor_e_uma_linha_do_envelope() {
-        let line = encode_request("h-1", "run.list", Some(json!({ "projectId": "p" })));
+        let line = encode_request("h-1", "run.list", Some(json!({ "projectId": "p" })), None);
         assert_eq!(line.last(), Some(&b'\n'));
         let envelope: Value = serde_json::from_slice(&line).unwrap();
         assert_eq!(
@@ -626,8 +652,38 @@ mod tests {
         );
 
         let without: Value =
-            serde_json::from_slice(&encode_request("h-2", method::ENGINE_SHUTDOWN, None)).unwrap();
+            serde_json::from_slice(&encode_request("h-2", method::ENGINE_SHUTDOWN, None, None))
+                .unwrap();
         assert!(without.get("params").is_none());
+        assert!(without.get("auth").is_none());
+    }
+
+    #[test]
+    fn a_credencial_vai_no_envelope_e_so_nele() {
+        let line = encode_request(
+            "h-3",
+            "run.list",
+            Some(json!({ "projectId": "p" })),
+            Some("credencial-de-teste"),
+        );
+        let envelope: Value = serde_json::from_slice(&line).unwrap();
+        assert_eq!(envelope["auth"], json!("credencial-de-teste"));
+        assert!(envelope["params"].get("auth").is_none());
+    }
+
+    #[test]
+    fn so_o_canal_da_pessoa_serve_a_interface() {
+        assert!(hello_is_person_channel(
+            &json!({ "channel": { "role": "person", "channel": "ui" } })
+        ));
+        for refused in [
+            json!({ "channel": { "role": "agent", "channel": "unattested" } }),
+            json!({ "channel": { "role": "system" } }),
+            json!({ "channel": {} }),
+            json!({}),
+        ] {
+            assert!(!hello_is_person_channel(&refused));
+        }
     }
 
     #[test]

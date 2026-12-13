@@ -3,9 +3,14 @@ using System.Text.Json.Nodes;
 
 namespace Mariliz.Application.Protocol;
 
-internal readonly struct RequestParams(JsonObject? values)
+internal readonly struct RequestParams(JsonObject? values, ChannelIdentity? channel = null)
 {
     public JsonObject? Values => values;
+
+    public ChannelIdentity Channel => channel ?? ChannelIdentity.InProcess;
+
+    // O ator vem do canal que o motor reconheceu, nunca do campo "actor" do pedido (a sessão já recusou o pedido que declara outro).
+    public string Actor() => Channel.Actor;
 
     public string Str(string name) =>
         OptionalStr(name) ?? throw new ParamException($"'{name}' é obrigatório.");

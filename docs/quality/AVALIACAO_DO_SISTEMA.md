@@ -1464,6 +1464,95 @@ plano trocado, sem repositório, sem mapa, tendência, golden e relatório pelo 
 (`quality-assessment-history`, `-report`, `-execution`) e um novo (`quality-assessment-history-coverage`). Tela: 6 testes do painel
 (veredito e taxa, cobertura e três sinais, git não lido, sem mapa, abaixo de 10 sem gráfico, com 10 com gráfico) e 3 do schema.
 
+### 8.20 Publicar o resultado no Jira, com prévia, confirmação e histórico (2026-12-12)
+
+Fase 8 (qa-implementation-roadmap.md; decisão QD-15). Motor, protocolo e tela. **Não vista no app real e nunca exercida contra um Jira
+de verdade**: todos os testes usam um transporte de mentira que só guarda o que o motor tentou enviar. O que o Jira faria com cada campo
+(tipo de item obrigatório, campo customizado, permissão da conta) não está provado aqui.
+
+**O caminho de escrita.** A integração do Jira só lia. Agora o conector (`JiraConnector`) também implementa `IIssuePublisher`, com três
+operações, todas REST v3 e todas com o corpo em ADF (o formato de texto do Jira):
+
+| Operação | Chamada |
+| --- | --- |
+| Comentar numa tarefa | `POST /rest/api/3/issue/{chave}/comment` |
+| Criar um item | `POST /rest/api/3/issue` (projeto da integração, tipo, resumo, descrição, etiqueta) |
+| Anexar uma imagem | `POST /rest/api/3/issue/{chave}/attachments` (multipart, com `X-Atlassian-Token: no-check`) |
+
+- **Quem pode escrever.** Token clássico (o site) e token com escopos (o gateway `api.atlassian.com`). O **login pela conta Atlassian
+  (OAuth) continua só leitura**: a destinação aparece com o motivo, e nada é tentado. O token com escopos precisa, além de
+  `read:jira-work` e `read:jira-user`, do escopo **`write:jira-work`** (o descritor do conector o declara em `publishScopes`; o texto do
+  formulário de Serviços, o cartão da conexão e o guia de criação do token passam a dizê-lo).
+- **Transporte de escrita à parte.** `IConnectorWriteTransport` é um transporte novo (só HTTPS, só POST, sem redirecionamento, 60 s, sem
+  repetição automática) e **só o `Program.cs` o entrega ao conector**. O motor que as IDEs chamam por MCP monta o mesmo conector sem ele,
+  e por isso não escreve (teste cobre).
+- **Sem repetição.** Uma escrita que cai no meio não é repetida sozinha: a resposta pode ter se perdido depois de o Jira criar o item. O
+  motor diz `INTEGRATION_WRITE_UNCERTAIN` e manda conferir no Jira.
+- **O que o Jira recusa vira texto do motor, nunca texto do provedor.** 401 e 403 dizem o escopo `write:jira-work`; 404 e 410, que o recurso
+  não existe; 429, o limite; 400, 413 e 422, só os **nomes** dos campos recusados; 5xx, desfecho incerto.
+
+**A prévia, a confirmação e o histórico** (`quality.publication.v1`, em `<dados>/projects/<id>/assessments/<asm>/publications/<pub-id>.json`).
+
+1. `quality.publication.preview` monta o que sairia e **grava a prévia**, sem chamar o Jira. A prévia carrega o texto exato de cada item
+   (blocos título, parágrafo e lista), as imagens marcadas, os avisos e uma **impressão** (`previewHash`) do conjunto. Uma prévia nova apaga a
+   que ninguém confirmou.
+2. `quality.publication.confirm` só envia se vier `confirm: true`, o id da prévia, a impressão que a pessoa viu e se o resultado **ainda gera
+   a mesma impressão**. Se mudou (nova execução, plano diferente), o motor não envia nada, marca a prévia como falha e a tela pede outra.
+3. **A confirmação é de uma publicação só.** Uma prévia confirmada não confirma de novo (`PUBLICATION_ALREADY_USED`). O mesmo conteúdo, numa
+   prévia nova, aparece como **já publicado** e não sai outra vez; só o que ainda não saiu volta a ser pendente.
+4. O envio é um item por vez, na ordem da prévia, e **para no primeiro que falha**; o que não foi tentado fica `not_sent`. O estado final é
+   `published`, `partial` (parte saiu) ou `failed` (nada saiu). Um motor que cai no meio deixa `sending` no disco; ao listar, vira
+   **`unknown`** ("pode ter saído algo, confira no Jira").
+5. **Falha do Jira não derruba nada.** Ela volta como publicação com o motivo, com o texto que ia sair intacto no histórico; a avaliação, o
+   resultado e o relatório não são tocados (teste compara os arquivos antes e depois).
+
+O que sai:
+
+- **Comentário de resumo** numa tarefa que a pessoa informa (contagens, lista de cenários com o estado, ambiente, código, plano). Sem
+  "aprovado" nem "reprovado": o veredito por regra é da fase 7.
+- **Um item novo por cenário que não passou**, que a pessoa marca: título `[QA] <cenário>`, etiqueta `spock-qa`, resultado e motivo, tipo
+  do problema, objetivo e critérios, criticidade e risco, **os passos do plano sem os valores digitados**, ambiente. O tipo do item é digitado
+  (padrão `Bug`).
+- **Imagens**, só as que a pessoa marcou e só as que o **resultado gravado** registrou e que ainda conferem com o hash (a mesma regra da
+  central de evidências). Vão para o item do cenário, ou para o comentário se o cenário não vira item. Até 10 por publicação, 5 MB cada.
+
+**Segredos.** O texto sai por duas barreiras: o redator por valor (a senha de teste, enquanto o motor ainda a tem; ela sai da memória quando a
+execução termina) e o redator por formato de segredo (chaves, tokens). Um trecho omitido vira `[segredo omitido]`, a prévia diz quantos, e um
+**último exame antes do envio recusa** qualquer texto que ainda pareça conter segredo. A senha de teste não é gravada em lugar nenhum. A imagem
+da tela mostra o que a página mostrou (§8.18), e a tela avisa isso ao marcar a imagem.
+
+**Auditoria.** `quality.publication_confirmed` (antes do envio: onde, o que e quantos itens) e `quality.publication_finished` (o desfecho com as
+chaves e endereços devolvidos, nunca o texto). O histórico fica na pasta da avaliação; apagar a avaliação apaga o histórico (a auditoria
+continua).
+
+**Tela.** Aba Relatório, abaixo do relatório: **Publicar no Jira**. A pessoa escolhe o Jira (se há mais de um), se comenta o resumo (e em que
+tarefa), quais cenários que não passaram viram item, o tipo do item e quais imagens anexar (nenhuma vem marcada). **Ver a prévia** mostra o
+texto exato; **Confirmar e publicar no Jira** é o único botão que envia, e mexer em qualquer escolha depois da prévia a descarta. Um Jira
+que não escreve mostra o motivo e desabilita tudo; sem Jira vinculado, manda vincular em Serviços. Abaixo, o **histórico de publicações** da
+avaliação, com a chave e o botão para abrir cada item no Jira. Nada disso roda sozinho: abrir a aba só lê destinos, resultado e histórico.
+
+**Medido.** Motor: 34 testes (`AssessmentPublicationTests`) com transporte de mentira: a prévia não chama o Jira e fica gravada; é
+determinística; sem confirmação, com impressão errada ou id desconhecido nada sai; comentário e item com o corpo, a autenticação e os campos
+certos; auditoria em ordem; confirmação de uma vez só; duplicado e "nada a enviar"; a senha de teste e um token no texto não saem, nem no
+formato quando a senha já não está na memória; imagem só marcada, só registrada, recusa de caminho fora do resultado e de arquivo alterado;
+falha do Jira preserva a prévia e a avaliação; cada código de recusa; rede cortada sem repetição; parcial e reenvio sem duplicar; imagem que
+falha deixa parcial; resultado que muda depois da prévia; conexão só leitura e OAuth; envio interrompido vira desconhecido; apagar a avaliação
+apaga o histórico; histórico forjado é ignorado; o motor dos MCPs não escreve. Golden: `quality-publication-{targets,preview,confirm,list}.json`
+e o catálogo de integrações regenerado. Tela: 11 testes do painel e 5 do contrato, com verificação de acessibilidade.
+
+**Fora desta fatia, e dito com todas as letras.**
+
+- **Jira de verdade não foi exercido, e a tela não foi vista no app real.** Nenhuma chamada saiu para a Atlassian nesta fatia.
+- **O escopo do token só se descobre ao enviar.** Uma leitura não diz se o token tem `write:jira-work`. A tela avisa antes, mas quem
+  descobre é o 401 ou 403 na confirmação, que preserva a prévia no histórico.
+- **Campos obrigatórios do projeto** (campo customizado, componente, versão) não são preenchidos: o Jira recusa e a mensagem lista só o nome dos
+  campos. **O tipo do item é digitado**, e não escolhido numa lista lida do projeto.
+- **OAuth (login pela conta Atlassian) continua só leitura.**
+- **Sem veredito no texto** (fase 7) e **sem o relatório inteiro** no Jira: o comentário é o resumo; o Markdown completo não é anexado.
+- **Sem destino GitHub e sem agendamento** (o pacote exportável existe desde a seção 8.21, e não é enviado a lugar nenhum). Só Jira, só por gesto da pessoa na tela.
+- **Sem preencher a partir da tarefa de origem**: a chave da tarefa é digitada; ligar a avaliação à tarefa do ciclo de engenharia (EP-9) não foi feito.
+- **Sem repetição automática, de propósito**; um envio incerto exige conferir no Jira.
+- **Sem retenção própria do histórico**: ele vive e morre com a avaliação (20 por projeto, §8.18) e guarda até 100 publicações por avaliação.
 
 ### 8.21 Pacote exportável e comentário em evidência (2026-12-13)
 
@@ -1543,7 +1632,7 @@ indicado; isso só é necessário na fase T5.
 | **QD-12** | Retenção padrão das evidências | 20 avaliações por projeto e um teto de tamanho, ajustáveis | |
 | **QD-14** | O Spock pode guardar imagem da tela como evidência? (decidida em 2026-12-12) | **Screenshot sim, vídeo e trace não.** A imagem é prova da implementação: tarefa de campo novo mostra o campo no layout; tarefa de bug mostra o fluxo (por exemplo, salvar funcionando). **Sem borrão** na tela nem na imagem, porque a QA valida valores e detalhe visual; só máscara pontual de segurança sobre a credencial de teste. Um card à direita mostra os logs do passo a passo até a conclusão. Retenção: a da QD-12 (20 avaliações por projeto), confirmada em 2026-12-12. O pacote exportável vai para a pasta Downloads da pessoa, e o comentário em evidência é texto local que passa pelo redator | Só texto (a situação de hoje) |
 | **QD-13** | Definição de cobertura e risco no painel (decidida em 2026-12-12; a proposta está em §8.10.4) | Cobertura do **mapa**: telas e endpoints que ao menos um cenário aprovado percorre. Risco em **três sinais lado a lado** (quantas vezes o arquivo mudou, tem cenário, último resultado falhou), sem nota única; o painel mostra a data do mapa | Cobertura só dos itens do impacto, ou as duas contas |
-| **QD-15** | Para onde o Spock publica relatório e defeitos? (decidida em 2026-12-12) | **Jira primeiro**, com prévia, confirmação explícita e histórico; exige criar o caminho de escrita na integração do Jira, que hoje só lê | Só exportar pacote, ou GitHub |
+| **QD-15** | Para onde o Spock publica relatório e defeitos? (decidida em 2026-12-12) | **Jira primeiro**, com prévia, confirmação explícita e histórico; exige criar o caminho de escrita na integração do Jira, que hoje só lê. **Feita no motor e na tela (2026-12-12), nunca contra um Jira de verdade** ([seção 8.20](AVALIACAO_DO_SISTEMA.md)) | Só exportar pacote, ou GitHub |
 | **QD-16** | Amostra mínima para o gráfico de tendência (decidida em 2026-12-12) | 10 execuções; abaixo disso só a tabela de contagens | 5 execuções, ou nunca |
 
 Decisões já abertas que tocam esta frente, sem bloqueá-la: DD-2 (a auditoria não diz quem aprovou), BP-15 (autonomia acima

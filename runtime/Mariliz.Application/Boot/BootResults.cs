@@ -100,6 +100,8 @@ public static class BootResults
             result.Problems.Add($"{step.Title}: {step.Summary}");
         foreach (var step in record.Steps.Where(step => step.Kind is StepKinds.Context or StepKinds.Index && step.Status == StepStatuses.Completed))
             result.Problems.AddRange(step.Evidence);
+        if (record.ContextPieceSelection is { Count: > 0 } selection)
+            result.Selection = [.. selection];
         return result;
     }
 

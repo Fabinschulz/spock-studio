@@ -18,7 +18,7 @@ namespace Mariliz.Runtime;
 
 /// <summary>
 /// Fachada v1 do Intelligence Gateway (ADR-0017): uma fábrica do índice e do Context Engine para MCP, Boot da IDE e hook de sessão.
-/// UI e adaptadores não montam Brain/índice à parte — amplificam o mesmo núcleo.
+/// UI e adaptadores não montam Brain/índice à parte - amplificam o mesmo núcleo.
 /// </summary>
 internal static class IntelligenceGatewayComposition
 {
@@ -67,7 +67,7 @@ internal static class IntelligenceGatewayComposition
     }
 }
 
-/// <summary>Peças do gateway IDE reutilizadas por MCP e Boot — um só Brain/índice.</summary>
+/// <summary>Peças do gateway IDE reutilizadas por MCP e Boot - um só Brain/índice.</summary>
 internal sealed class IdeContextStack(
     EngineComposition composition,
     IConnectorTransport transport,

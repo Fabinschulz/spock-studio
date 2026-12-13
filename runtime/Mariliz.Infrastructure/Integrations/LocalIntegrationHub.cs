@@ -12,14 +12,16 @@ public static class LocalIntegrationHub
 
     private static readonly Lazy<HttpsAttachmentTransport> AttachmentTransport = new(() => new HttpsAttachmentTransport());
 
+    // writeTransport só vem do motor do aplicativo: os MCPs que as IDEs usam montam o hub sem ele e nunca escrevem num provedor.
     public static IntegrationHub Create(
         string dataRoot, WorkspaceAuthorizer workspace, IClock clock, IConnectorTransport transport,
-        Action<string, int, string, System.Text.Json.Nodes.JsonObject, DateTimeOffset>? emit = null)
+        Action<string, int, string, System.Text.Json.Nodes.JsonObject, DateTimeOffset>? emit = null,
+        IConnectorWriteTransport? writeTransport = null)
     {
         var client = new ConnectorClient(transport, clock);
         var oauthTransport = OAuthTransport.Value;
         var mcp = new McpClient(oauthTransport, AtlassianOAuth.Profile, clock);
-        var connectors = new ConnectorRegistry([new GitHubConnector(client), new JiraConnector(client, clock, mcp, AttachmentTransport.Value)]);
+        var connectors = new ConnectorRegistry([new GitHubConnector(client), new JiraConnector(client, clock, mcp, AttachmentTransport.Value, writeTransport)]);
 
         var vault = SecretVault(dataRoot);
         var oauthClient = new OAuthClient(oauthTransport, clock);

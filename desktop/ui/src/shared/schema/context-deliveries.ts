@@ -24,6 +24,15 @@ export const contextDeliveryOmissionSchema = z.object({
   reason: z.string()
 });
 
+/** Peça da política de contexto (Fase 2 v1): used/skipped/empty. */
+export const contextDeliverySelectionEntrySchema = z.object({
+  piece: z.string(),
+  state: z.string(),
+  reason: z.string().nullable().optional(),
+  itemCount: z.number().int().optional(),
+  omittedCount: z.number().int().optional()
+});
+
 export const contextDeliverySchema = z.object({
   id: z.string(),
   deliveredAt: z.string(),
@@ -46,7 +55,8 @@ export const contextDeliverySchema = z.object({
   runId: z.string().nullable().default(null),
   taskKey: z.string().nullable().default(null),
   role: z.string().default('implementer'),
-  omittedItems: z.array(contextDeliveryOmissionSchema).default([])
+  omittedItems: z.array(contextDeliveryOmissionSchema).default([]),
+  selection: z.array(contextDeliverySelectionEntrySchema).default([])
 });
 
 export const contextDeliveryListSchema = z.object({ deliveries: z.array(contextDeliverySchema) });

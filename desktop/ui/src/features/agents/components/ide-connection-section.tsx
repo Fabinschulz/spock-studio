@@ -355,8 +355,7 @@ function CursorHonestyPanel() {
   return (
     <div className={styles.honesty}>
       <InlineNotice tone="info" title="Cursor e Spock: o que cada caminho faz">
-        {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness}{' '}
-        <Link to={pathTo('configure')}>Abrir Configurar</Link>
+        {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness} <Link to={pathTo('configure')}>Abrir Configurar</Link>
       </InlineNotice>
       <Disclosure summary="Como o Cursor e o Spock se falam (limites reais)">
         <ul className={styles.limitList}>

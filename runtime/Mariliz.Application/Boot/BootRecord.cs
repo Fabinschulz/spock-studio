@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Mariliz.Application.Context;
 
 namespace Mariliz.Application.Boot;
 
@@ -70,6 +71,9 @@ public sealed class BootResult
     public string? Route { get; set; }
     public string? RouteLabel { get; set; }
     public List<BootAlternative> Alternatives { get; set; } = [];
+    /// <summary>Peças used/skipped/empty do passo de contexto (Fase 2); omitido em Boots antigos.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ContextSelectionEntry>? Selection { get; set; }
 }
 
 // O gasto de modelo do reconhecimento de intenção (segundo estágio); o Boot não é uma execução, então o consumo fica no registro dele.
@@ -110,6 +114,9 @@ public sealed class BootRecord
     public BootResult? Result { get; set; }
     // O contexto do projeto no começo: o Boot de recuperação compara com o de agora para dizer o que mudou.
     public string? ContextVersion { get; set; }
+    /// <summary>Staging do passo de contexto até <see cref="BootResults.Build"/> copiar para <see cref="BootResult.Selection"/>.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<ContextSelectionEntry>? ContextPieceSelection { get; set; }
     public string? RecoversBootId { get; set; }
     public string? RecoveredByBootId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

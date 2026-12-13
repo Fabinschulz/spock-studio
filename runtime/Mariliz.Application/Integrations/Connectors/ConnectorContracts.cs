@@ -30,7 +30,8 @@ public sealed record ConnectorCli(string Label, string Hint);
 /// <param name="Label">Como a pessoa chama este tipo de token.</param>
 /// <param name="Hint">O que o token alcança e o que o Spock faz com ele.</param>
 /// <param name="Scopes">Os escopos que a pessoa precisa marcar ao criar o token.</param>
-public sealed record ConnectorScopedToken(string Label, string Hint, IReadOnlyList<string> Scopes);
+/// <param name="PublishScopes">Os escopos a mais, só para quem quer que o Spock publique no provedor (comentar, criar defeito). Vazio quando o conector não escreve.</param>
+public sealed record ConnectorScopedToken(string Label, string Hint, IReadOnlyList<string> Scopes, IReadOnlyList<string>? PublishScopes = null);
 
 /// <param name="Label">Como a pessoa chama o login com a conta do provedor.</param>
 /// <param name="Hint">O que o login faz e o que o Spock guarda.</param>

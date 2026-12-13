@@ -70,6 +70,7 @@ public sealed record ContextDeliveryOmission(string Section, string Ref, string 
 /// <param name="Role">O papel de quem recebeu (<see cref="ContextRoles"/>); nulo nos registros anteriores ao papel, que valem como implementer.</param>
 /// <param name="OmittedItems">Cada item que ficou de fora, com o código e o motivo: o orçamento e também o limite do foco, o duplicado, a fonte fechada à IDE
 /// e a seção que o papel não leva. Nulo nos registros anteriores, que só sabem a contagem de <paramref name="Omitted"/>.</param>
+/// <param name="Selection">Peças used/skipped/empty (Fase 2 v1); nulo em registros anteriores.</param>
 public sealed record ContextDeliveryRecord(
     string Id,
     DateTimeOffset DeliveredAt,
@@ -91,7 +92,8 @@ public sealed record ContextDeliveryRecord(
     string? RunId = null,
     string? TaskKey = null,
     string? Role = null,
-    IReadOnlyList<ContextDeliveryOmission>? OmittedItems = null)
+    IReadOnlyList<ContextDeliveryOmission>? OmittedItems = null,
+    IReadOnlyList<ContextSelectionEntry>? Selection = null)
 {
     public static ContextDeliveryRecord Of(ContextPackage package, ContextDestination destination, ContextConsumer consumer, string? indexGeneration,
         DateTimeOffset deliveredAt, bool reused, ContextRole role = ContextRole.Implementer, ContextTaskRef? task = null) => new(
@@ -100,7 +102,8 @@ public sealed record ContextDeliveryRecord(
         [.. package.Items.Select(item => new ContextDeliverySource(item.Section, item.Source, item.Ref, Fingerprint(item.Text), item.Classification,
             item.Freshness, item.ObservedAt))],
         package.Omitted.Count, task?.RunId, task?.TaskKey, ContextRoles.NameOf(role),
-        [.. package.Omitted.Concat(package.Skipped ?? []).Select(omission => new ContextDeliveryOmission(omission.Section, omission.Ref, omission.Code, omission.Reason))]);
+        [.. package.Omitted.Concat(package.Skipped ?? []).Select(omission => new ContextDeliveryOmission(omission.Section, omission.Ref, omission.Code, omission.Reason))],
+        ContextSelection.Of(package));
 
     private static string Fingerprint(string text) => Hashing.Sha256(text)[..16];
 }

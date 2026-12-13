@@ -9,7 +9,7 @@ namespace Mariliz.Application.WorkspaceSession;
 
 /// <summary>
 /// Sessão conversacional do Workspace: lê e acrescenta mensagens correlacionadas a Boots por id.
-/// Não despacha Boot nem LangGraph — a UI (ou o gateway) corre o Boot e depois grava o turno.
+/// Não despacha Boot nem LangGraph - a UI (ou o gateway) corre o Boot e depois grava o turno.
 /// </summary>
 public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWorkspaceSessionStore store, IClock clock)
 {

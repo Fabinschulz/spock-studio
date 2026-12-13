@@ -74,10 +74,13 @@
       "cli": null,
       "scopedToken": {
         "label": "Token com escopos",
-        "hint": "O token só alcança o que os escopos permitem (leitura de tarefas e de perfis). É o tipo que a Atlassian recomenda: o clássico tem o alcance inteiro da sua conta.",
+        "hint": "O token só alcança o que os escopos permitem (leitura de tarefas e de perfis). É o tipo que a Atlassian recomenda: o clássico tem o alcance inteiro da sua conta. Para o Spock publicar o resultado de uma avaliação (comentar e abrir defeitos), inclua também write:jira-work; sem ele o Spock só lê.",
         "scopes": [
           "read:jira-work",
           "read:jira-user"
+        ],
+        "publishScopes": [
+          "write:jira-work"
         ]
       },
       "oauth": {
