@@ -1,0 +1,60 @@
+{
+  "insight": {
+    "kind": "vision",
+    "basis": "model_interpretation",
+    "label": "Interpretação por modelo, não é fato verificado",
+    "status": "ready",
+    "code": null,
+    "reason": null,
+    "method": "attachment-vision.v1",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "createdAt": "2026-11-10T12:00:00.0000000+00:00",
+    "summary": "tipo form. componentes: Botão pagar (button). campos: CEP. estados: CEP vazio. erros mostrados: CEP inválido. fluxo: preencher CEP → pagar. incertezas: rodapé ilegível.",
+    "secretsMasked": 0,
+    "chars": null,
+    "pages": null,
+    "truncated": null,
+    "projectId": "p-000000000000",
+    "key": "APP-7",
+    "attachmentId": "a2",
+    "attachmentName": "tela.png",
+    "attachmentSha256": "4353a1de7e0dcc4e87350e22d5c9ee9f3e70e8ce9c31533ec991bee8870c4814",
+    "size": 12,
+    "mimeType": "image/png",
+    "text": null,
+    "vision": {
+      "screenKind": "form",
+      "components": [
+        {
+          "name": "Botão pagar",
+          "kind": "button",
+          "text": "Pagar"
+        }
+      ],
+      "fields": [
+        {
+          "label": "CEP",
+          "type": "text",
+          "value": null
+        }
+      ],
+      "states": [
+        "CEP vazio"
+      ],
+      "visibleTexts": [
+        "Frete grátis"
+      ],
+      "errors": [
+        "CEP inválido"
+      ],
+      "flow": [
+        "preencher CEP",
+        "pagar"
+      ],
+      "uncertainties": [
+        "rodapé ilegível"
+      ]
+    }
+  }
+}

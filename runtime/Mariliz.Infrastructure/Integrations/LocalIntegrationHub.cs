@@ -28,7 +28,7 @@ public static class LocalIntegrationHub
         hub = new IntegrationHub(
             new FileIntegrationStore(dataRoot), new FileSyncedDataStore(dataRoot), vault, connectors, workspace, clock,
             new FileAuditLog(dataRoot, clock), emit, new CliCredentialReader(new SystemProcessRunner()),
-            new OAuthLogin(oauthClient, new LoopbackOAuthCallbackHost()), tokens, attachments: new FileAttachmentStorage(dataRoot));
+            new OAuthLogin(oauthClient, new LoopbackOAuthCallbackHost()), tokens, attachments: new FileAttachmentStorage(dataRoot), insights: new FileAttachmentInsightStore(dataRoot));
         return hub;
     }
 

@@ -1,0 +1,7 @@
+{
+  "status": "failed",
+  "cached": false,
+  "code": "provider_rate_limited",
+  "reason": "O provedor limitou o uso agora. Tente de novo em instantes.",
+  "insight": null
+}

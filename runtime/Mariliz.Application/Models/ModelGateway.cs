@@ -306,6 +306,28 @@ public sealed class ModelGateway(
         throw last ?? new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
     }
 
+    // A leitura de imagem vai a um destino só: o que a pessoa viu e confirmou. Sem reserva em outro provedor, mesmo com falha transitória, porque a
+    // imagem sairia para quem ela não autorizou. Modelo sem visão e motor local não contam.
+    public ModelVisionTarget? VisionTarget(string purpose = ModelPurposes.Workflow) =>
+        VisionCandidate(purpose) is { } target ? new ModelVisionTarget(target.Provider.Id, target.Provider.Name, target.Model) : null;
+
+    public async Task<ChatCompletion> VisionChatAsync(ChatRequest request, CancellationToken ct, string purpose = ModelPurposes.Workflow)
+    {
+        if (VisionCandidate(purpose) is not { } target)
+            throw new EngineException("MODEL_VISION_UNAVAILABLE", "Nenhum modelo configurado lê imagens.");
+        TryGetKey(target.Provider, out var key);
+        var completion = await ChatOnceAsync(target.Provider, target.Model, key, request, ct);
+        return completion with { Provider = target.Provider.Id };
+    }
+
+    private (ModelProvider Provider, string Model)? VisionCandidate(string purpose)
+    {
+        if (chat is null) return null;
+        foreach (var candidate in Candidates(purpose))
+            if (ModelVision.Supports(candidate.Provider, candidate.Model) && TryGetKey(candidate.Provider, out _)) return candidate;
+        return null;
+    }
+
     private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
     {
         var messages = request.Messages.Select(m => m with { Content = Redact(m.Content, key) }).ToList();
@@ -393,7 +415,10 @@ public sealed class ModelGateway(
 
     private static string HashOf(IReadOnlyList<ChatMessage> messages)
     {
-        var json = JsonSerializer.Serialize(messages.Select(m => new { role = m.Role, content = m.Content }));
+        // Só a mensagem com imagem leva os hashes dela: o hash das conversas de texto fica como era.
+        var json = JsonSerializer.Serialize(messages.Select(m => m.Images is { Count: > 0 } images
+            ? (object)new { role = m.Role, content = m.Content, images = images.Select(image => Hashing.Sha256(image.Data)).ToArray() }
+            : new { role = m.Role, content = m.Content }));
         return Hashing.Sha256(json);
     }
 

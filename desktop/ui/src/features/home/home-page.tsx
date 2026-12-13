@@ -1,4 +1,5 @@
 import { AiWaysCard, hasAiWay, useAiToolList, usableAgents } from '@/features/agents';
+import { AttachmentInsightsPanel } from '@/features/attachment-insights';
 import {
   ASK_STARTERS,
   RequestComposer,
@@ -243,6 +244,9 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
                   projectId={selected.projectId}
                   onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item)) })}
                   onRemoved={feedback.announce}
+                  renderPreviewExtras={(item) => (
+                    <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
+                  )}
                 />
               ) : null}
             </BootResultCard>

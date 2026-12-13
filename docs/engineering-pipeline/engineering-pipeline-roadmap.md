@@ -71,8 +71,8 @@ métodos novos) e `desktop/ui/src/shared/api/engine-client.ts`. Cada sessão acr
 | # | Decisão | Impacto |
 | --- | --- | --- |
 | DD-EP-1 | O Spock pode **escrever** no provedor Git (criar PR, aprovar, comentar)? Com qual nível de confirmação? | Libera EP-12 |
-| DD-EP-2 | O Spock pode baixar anexos do Jira para disco local? Limite de tamanho e tipos? | EP-1 grava só dentro do limite padrão proposto (10 MB, imagem/PDF/texto) até decidir |
-| DD-EP-3 | Imagens de ticket podem ir a um modelo com visão de provedor externo? | Libera EP-10 |
+| DD-EP-2 | O Spock pode baixar anexos do Jira para disco local? Limite de tamanho e tipos? | **Decidido em 2026-12-13: sim.** O limite de 10 MB e os tipos imagem/PDF/texto ficam; não sobem |
+| DD-EP-3 | Imagens de ticket podem ir a um modelo com visão de provedor externo? | **Decidido em 2026-12-13: sim**, com o provedor que a pessoa já configurou, só com a confirmação dela e dizendo o que sai do computador. Liberou o EP-10 |
 | DD-EP-4 | Estimativa de esforço: só quando houver histórico suficiente, ou nunca? | EP-3 não estima sem dado |
 | DD-EP-5 | Modelo independente para o juiz: exigir outro provedor, ou aceitar regra determinística como independência? | EP-6 |
 
@@ -90,8 +90,9 @@ Atualizado em 2026-12-12. Tudo abaixo está no `master`, mas nada foi provado co
 | EP-11 rejeição, iteração e aprendizado governado | PR aberta | Aguardando revisão | Motor e tela provados com disco e git reais e os evals reais do Harness; sem agente real; o motor não autentica `actor`; causa por regra, não calibrada; `engineering_lesson` sem eval nunca é promovida; histórico próprio, fora do log de auditoria global; tela só vista em Vitest. Detalhe em [controlled-agent-learning.md](controlled-agent-learning.md) |
 | EP-15 ligar o ciclo | PR aberta | Aguardando revisão | Tarefa criada no pedido e no plano aprovado, adaptadores observados e ferramentas MCP de leitura e progresso, `traceId`, resumo na Execução; provado com disco e git reais e Jira/GitHub simulados; **sem agente real; juízes, evals e risco sem produtor; `actor` não autenticado; sem observação em segundo plano; tela só vista em Vitest**. Detalhe em [harness-orchestration-architecture.md](harness-orchestration-architecture.md#ligar-o-ciclo-ep-15) |
 | EP-13 tela única do ciclo | PR aberta | Aguardando revisão | Rota `/ciclo` e `/ciclo/:chave`: sete etapas, estado em texto, evidência com base (observado ou declarado), visão geral multi-tarefa e detalhes técnicos recolhíveis; campo aditivo `feed` na prontidão do motor; **as 10 perguntas foram reconstruídas da auditoria (a lista original não está no repositório); avaliação heurística feita por mim, sem estudo com pessoas; só visto em Vitest; sem agente, Jira ou GitHub reais; juízes, evals e risco continuam sem produtor**. Detalhe em [engineering-cycle-screen.md](engineering-cycle-screen.md) |
+| EP-10 interpretação de anexos | PR aberta | Aguardando revisão | Texto, markdown, CSV, JSON, log e PDF com texto lidos pelo motor (leitor de PDF próprio, sem dependência nova, com limites); imagem por modelo com visão só com a confirmação da pessoa e para o provedor que ela viu; leitura rotulada "não é fato verificado", presa ao ticket, ao anexo (hash) e ao modelo, em cache e no contexto da tarefa, no MCP e no ciclo; tela na prévia da tarefa. **Nenhum modelo de visão, Jira ou anexo reais foram usados: a qualidade da leitura e os formatos reais dos provedores não foram provados; sem OCR, DOCX e XLSX; a tela só foi vista em Vitest; a capacidade na pré-checagem e o brief do Boot ficaram para depois.** Detalhe em [task-context-extraction.md](task-context-extraction.md#10-interpretar-o-conteúdo-dos-anexos-ep-10) |
 
 Pendência de CI no `master`: `ProtocolSweepTests` expira em `context.review` de forma intermitente e o instalador windows-x64
 falhou uma vez; investigação em curso.
 
-Onda 2: EP-7, EP-8 e EP-2. EP-10 espera a decisão DD-EP-3 (imagem de ticket a um modelo com visão).
+Onda 2: EP-7, EP-8, EP-2 e EP-10 (DD-EP-3 decidida em 2026-12-13).

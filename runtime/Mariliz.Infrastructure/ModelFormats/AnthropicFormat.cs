@@ -26,11 +26,26 @@ internal sealed class AnthropicFormat : IModelFormat
             ["messages"] = new JsonArray(layout.Conversation.Select(m => (JsonNode)new JsonObject
             {
                 ["role"] = m.Role == "assistant" ? "assistant" : "user",
-                ["content"] = m.Content
+                ["content"] = Content(m)
             }).ToArray())
         };
         if (layout.System is not null) body["system"] = layout.System;
         return body;
+    }
+
+    // Com imagem, o conteúdo vira blocos: as imagens primeiro e o texto depois, como a documentação do provedor recomenda.
+    private static JsonNode Content(ChatMessage message)
+    {
+        if (message.Images is not { Count: > 0 } images) return message.Content;
+        var blocks = new JsonArray();
+        foreach (var image in images)
+            blocks.Add(new JsonObject
+            {
+                ["type"] = "image",
+                ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = image.MimeType, ["data"] = Convert.ToBase64String(image.Data) }
+            });
+        blocks.Add(new JsonObject { ["type"] = "text", ["text"] = message.Content });
+        return blocks;
     }
 
     public ModelReply Read(JsonObject document)
