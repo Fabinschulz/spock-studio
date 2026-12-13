@@ -38,7 +38,7 @@ export function CycleOverview({
   return (
     <Page
       title="Ciclo de engenharia"
-      meta={`Engenharia · ${projectName}`}
+      meta={`Engenharia (${projectName})`}
       width="wide"
       description="As tarefas do ciclo, da demanda à entrega."
       details="Aqui só se lê: nada roda em paralelo."
@@ -109,7 +109,7 @@ export function CycleOverview({
   );
 }
 
-/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado — sem métricas inventadas. */
+/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado, sem métricas inventadas. */
 function OverviewMetrics({
   rows,
   total,
