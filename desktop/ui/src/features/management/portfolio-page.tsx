@@ -1,16 +1,28 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, Page, ResourceView, SkeletonList } from '@/shared/components';
+import { EmptyState, MetricGrid, MetricItem, Page, ResourceView, SkeletonList } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
+import type { PortfolioProject } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { PortfolioTable } from './components/portfolio-table';
-import { resolveOpenAction } from './domain/open-project';
+import { resolveOpenAction, type OpenAction } from './domain/open-project';
+import { attentionSignals } from './domain/portfolio-signals';
 import styles from './management.module.scss';
 import { createManagementApi } from './service/management-api';
+
+function portfolioMetrics(projects: readonly PortfolioProject[]) {
+  let attention = 0;
+  let withoutTool = 0;
+  for (const project of projects) {
+    if (attentionSignals(project.signals).length > 0) attention += 1;
+    if (project.sources === 0) withoutTool += 1;
+  }
+  return { total: projects.length, attention, withoutTool };
+}
 
 /** Os pontos de atenção saem de regras fixas do motor, não de previsão. */
 export function PortfolioPage({ client }: { client: EngineClient }) {
@@ -25,7 +37,11 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
   }
 
   return (
-    <Page title="Portfólio" description="Os projetos abertos neste computador, com quem pede atenção primeiro.">
+    <Page
+      title="Portfólio"
+      meta="Gestão"
+      description="Os projetos abertos neste computador, com quem pede atenção primeiro."
+    >
       <ResourceView
         resource={portfolio}
         loading="Lendo o portfólio…"
@@ -45,24 +61,56 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
               aqui.
             </EmptyState>
           ) : (
-            <>
-              <PortfolioTable
-                projects={value.projects}
-                weeks={value.periodWeeks}
-                actionOf={(project) => resolveOpenAction(project, selected, recents)}
-                busy={busy}
-                onOpen={(recentId) => void open(recentId)}
-              />
-              {value.projects.length > 1 ? (
-                <p className={styles.muted}>
-                  Para uma pergunta que cruza os projetos, use o <Link to={pathTo('assistant')}>Assistente</Link>, em
-                  "Vários projetos".
-                </p>
-              ) : null}
-            </>
+            <PortfolioReady
+              projects={value.projects}
+              weeks={value.periodWeeks}
+              actionOf={(project) => resolveOpenAction(project, selected, recents)}
+              busy={busy}
+              onOpen={(recentId) => void open(recentId)}
+            />
           )
         }
       </ResourceView>
     </Page>
+  );
+}
+
+function PortfolioReady({
+  projects,
+  weeks,
+  actionOf,
+  busy,
+  onOpen
+}: {
+  projects: PortfolioProject[];
+  weeks: number;
+  actionOf: (project: PortfolioProject) => OpenAction;
+  busy: boolean;
+  onOpen: (recentId: string) => void;
+}) {
+  const metrics = portfolioMetrics(projects);
+  return (
+    <>
+      <MetricGrid aria-label="Resumo do portfólio" density="compact" className={styles.metrics}>
+        <MetricItem label="Projetos" value={metrics.total} />
+        <MetricItem
+          label="Com atenção"
+          value={metrics.attention}
+          tone={metrics.attention > 0 ? 'warning' : 'neutral'}
+        />
+        <MetricItem
+          label="Sem ferramenta"
+          value={metrics.withoutTool}
+          tone={metrics.withoutTool > 0 ? 'info' : 'neutral'}
+        />
+      </MetricGrid>
+      <PortfolioTable projects={projects} weeks={weeks} actionOf={actionOf} busy={busy} onOpen={onOpen} />
+      {projects.length > 1 ? (
+        <p className={styles.muted}>
+          Para uma pergunta que cruza os projetos, use o <Link to={pathTo('assistant')}>Assistente</Link>, em
+          "Vários projetos".
+        </p>
+      ) : null}
+    </>
   );
 }

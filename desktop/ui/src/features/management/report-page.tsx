@@ -2,12 +2,14 @@ import { createIntegrationApi, type IntegrationApi } from '@/features/integratio
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { Disclosure, EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
+import { Disclosure, EmptyState, MetricGrid, MetricItem, Page, PageSection, ResourceView } from '@/shared/components';
+import { pathTo } from '@/shared/routing';
 import { useAsyncResource, useCopyToClipboard, type CopyState } from '@/shared/hooks';
 import type { Connector, ProjectReport } from '@/shared/schema';
 import { formatEngineDate, formatRecentDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import { MilestonesBody } from './components/milestones-section';
 import { ForecastSection } from './components/forecast-section';
@@ -31,7 +33,7 @@ export function ReportPage({ client, project }: { client: EngineClient; project:
 
   if (!project) {
     return (
-      <Page title="Relatório">
+      <Page title="Relatório" meta="Gestão">
         <NoProjectState />
       </Page>
     );
@@ -62,6 +64,7 @@ function ProjectReportView({
   return (
     <Page
       title="Relatório"
+      meta="Gestão"
       description={`${project.displayName} · o que aconteceu no período.`}
       details="Montado a partir do que o motor leu e registrou. Uma seção sem dado diz o que falta, e não some."
       actions={
@@ -102,6 +105,9 @@ function ReportBody({
   report: ProjectReport;
   copyState: CopyState;
 }) {
+  const navigate = useNavigate();
+  const runCount = report.runs.reduce((sum, run) => sum + run.count, 0);
+
   return (
     <>
       <div>
@@ -116,6 +122,15 @@ function ReportBody({
               : ''}
         </p>
       </div>
+      <MetricGrid aria-label="Resumo do relatório" density="compact" className={styles.metrics}>
+        <MetricItem label="Decisões" value={report.decisions.length} />
+        <MetricItem
+          label="Mudanças de risco"
+          value={report.riskChanges.length}
+          tone={report.riskChanges.length > 0 ? 'warning' : 'neutral'}
+        />
+        <MetricItem label="Execuções" value={runCount} tone={runCount > 0 ? 'info' : 'neutral'} />
+      </MetricGrid>
       <ForecastSection forecast={report.forecast} connectors={connectors} />
       <FlowSection metrics={report.metrics} connectors={connectors} />
       <PageSection title="Marcos">
@@ -124,7 +139,7 @@ function ReportBody({
       <RisksSection risks={report.risks} />
       <RiskChangesSection report={report} />
       <DecisionsInPeriod report={report} />
-      <RunsInPeriod report={report} />
+      <RunsInPeriod report={report} onOpenRuns={() => navigate(pathTo('runs'))} />
       <Disclosure summary="De onde vêm estes números">
         <p className={styles.muted}>{report.basis}</p>
       </Disclosure>
@@ -170,11 +185,19 @@ function DecisionsInPeriod({ report }: { report: ProjectReport }) {
   );
 }
 
-function RunsInPeriod({ report }: { report: ProjectReport }) {
+function RunsInPeriod({ report, onOpenRuns }: { report: ProjectReport; onOpenRuns: () => void }) {
   return (
     <PageSection title="Execuções do período">
       {report.runs.length === 0 ? (
-        <EmptyState>Nenhuma execução começou no período.</EmptyState>
+        <EmptyState
+          action={
+            <Button type="button" variant="outlined" onClick={onOpenRuns}>
+              Ver execuções
+            </Button>
+          }
+        >
+          Nenhuma execução começou no período.
+        </EmptyState>
       ) : (
         <ul className={styles.plainList} aria-label="Execuções do período">
           {report.runs.map((run) => (
