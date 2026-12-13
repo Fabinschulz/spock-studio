@@ -4,5 +4,6 @@ export {
   createWorkspaceSessionApi,
   type WorkspaceSessionApi,
   type WorkspaceSessionAppendInput,
+  type WorkspaceSessionAttachmentInput,
   type WorkspaceSessionCrumbInput
 } from './service/workspace-session-api';

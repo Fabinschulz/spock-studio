@@ -18,8 +18,8 @@ interface ConversationTimelineProps {
 }
 
 /**
- * Linha do tempo da sessão: texto do usuário, manchete do Boot e chips das telas abertas,
- * sem misturar com o lock do Harness. Continuação/Retomada marcam multi-turno (sem anexos).
+ * Linha do tempo da sessão: texto do usuário, refs de anexos, manchete do Boot e chips das telas
+ * abertas, sem misturar com o lock do Harness. Continuação/Retomada marcam multi-turno.
  */
 export function ConversationTimeline({
   messages,
@@ -71,11 +71,25 @@ export function ConversationTimeline({
                     bootTurnIndex: bootTurnIndex++
                   })
                 : null;
+            const attachments = message.attachments ?? [];
 
             return (
               <li key={message.id} className={styles.turn}>
                 {message.role === 'user' ? (
-                  <p className={styles.user}>{message.text ?? ''}</p>
+                  <div className={styles.userTurn}>
+                    {message.text ? <p className={styles.user}>{message.text}</p> : null}
+                    {attachments.length > 0 ? (
+                      <ul className={styles.attachments} aria-label="Anexos desta mensagem">
+                        {attachments.map((attachment) => (
+                          <li key={attachment.id}>
+                            <span className={styles.attachment} title={attachment.mediaType ?? undefined}>
+                              {attachment.name}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
                 ) : (
                   <div className={styles.assistant}>
                     {relation ? (

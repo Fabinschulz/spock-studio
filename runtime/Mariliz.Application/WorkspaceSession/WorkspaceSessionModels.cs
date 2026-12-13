@@ -36,6 +36,17 @@ public sealed class WorkspaceSessionMessage
     public string? Text { get; set; }
     public string? BootId { get; set; }
     public DateTimeOffset At { get; set; }
+    /// <summary>Metadados de anexos; sem bytes. Ausente em mensagens antigas.</summary>
+    public List<WorkspaceSessionAttachmentRef> Attachments { get; set; } = [];
+}
+
+/// <summary>Referência honesta a um arquivo escolhido na conversa (sem conteúdo).</summary>
+public sealed class WorkspaceSessionAttachmentRef
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? MediaType { get; set; }
+    public long? ByteLength { get; set; }
 }
 
 /// <summary>Trilha de navegação correlacionada a um Boot (rota + rótulo).</summary>
@@ -48,7 +59,14 @@ public sealed class WorkspaceSessionCrumb
 }
 
 /// <summary>Rascunho de mensagem a acrescentar; o serviço gera id e carimbo.</summary>
-public sealed record WorkspaceSessionAppendDraft(string Role, string? Text, string? BootId);
+public sealed record WorkspaceSessionAppendDraft(
+    string Role,
+    string? Text,
+    string? BootId,
+    IReadOnlyList<WorkspaceSessionAttachmentDraft>? Attachments = null);
+
+/// <summary>Metadados de anexo no append; o serviço gera o id.</summary>
+public sealed record WorkspaceSessionAttachmentDraft(string Name, string? MediaType, long? ByteLength);
 
 /// <summary>Rascunho de crumb; o serviço gera o carimbo.</summary>
 public sealed record WorkspaceSessionCrumbDraft(string Route, string Label, string? BootId);
@@ -68,5 +86,17 @@ public static partial class WorkspaceSessionMessageIds
     public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);
 
     [GeneratedRegex("^msg-[0-9a-f]{12}$")]
+    private static partial Regex Pattern();
+}
+
+public static partial class WorkspaceSessionAttachmentIds
+{
+    public const string Prefix = "att-";
+
+    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+
+    public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);
+
+    [GeneratedRegex("^att-[0-9a-f]{12}$")]
     private static partial Regex Pattern();
 }

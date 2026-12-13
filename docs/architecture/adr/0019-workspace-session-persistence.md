@@ -31,8 +31,13 @@ de leitura. Reusar o Boot store misturaria orquestração de pedido com históri
 
 **Crumbs de navegação:** `crumbs[]` opcional no mesmo contrato (`route` / `label` /
 `at` / `bootId`); gravados no handoff do Boot quando a pessoa abre a tela sugerida.
-Sessões antigas sem `crumbs` continuam válidas. Anexos e retenção avançada ficam
-para entregas seguintes.
+Sessões antigas sem `crumbs` continuam válidas.
+
+**Refs de anexos:** `messages[].attachments[]` opcional (`id` / `name` / `mediaType` /
+`byteLength`) — só metadados, sem bytes no store. Só em mensagens `user`. O Boot ainda
+não consome o arquivo; a UI deixa isso explícito. Retenção avançada e leitura pelo
+Boot/Gateway ficam para entregas seguintes. Sessões antigas sem `attachments` continuam
+válidas.
 
 ## Alternativas rejeitadas
 

@@ -1,8 +1,8 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { Disclosure, InlineNotice, Radio } from '@/shared/components';
 import { handoffState } from '@/shared/routing';
-import { ArrowRightIcon, Button, TextField } from '@mariliz/ui-kit';
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { ArrowRightIcon, Button, CloseIcon, FileIcon, TextField } from '@mariliz/ui-kit';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import {
@@ -18,6 +18,14 @@ import styles from './request-composer.module.scss';
 
 const MIN_TEXT = 3;
 const MAX_SHORTCUTS = 3;
+const MAX_ATTACHMENTS = 8;
+
+/** Metadados do arquivo escolhido; o Boot ainda não recebe os bytes. */
+export interface ComposerAttachment {
+  name: string;
+  mediaType?: string | null;
+  byteLength?: number | null;
+}
 
 /** Uma tela que combina com o que a pessoa escreveu: às vezes ela procurava um lugar, não queria abrir um pedido. */
 export interface ComposerShortcut {
@@ -34,6 +42,8 @@ export interface ComposerRequest {
   kind: AskKind;
   /** A pessoa marcou o tipo de propósito; sem isso, o tipo é só a sugestão feita pelo texto. */
   explicit: boolean;
+  /** Refs de anexos para a sessão; sem conteúdo. */
+  attachments?: readonly ComposerAttachment[];
 }
 
 /** Um texto que quem está acima quer pôr na entrada, como o exemplo de um cartão. `nonce` muda a cada clique: o mesmo cartão pode ser clicado de novo. */
@@ -71,12 +81,15 @@ export function RequestComposer({
 }: RequestComposerProps) {
   const hintId = useId();
   const noticeId = useId();
+  const attachId = useId();
   const navigate = useNavigate();
   const { selected, pick, busy, unavailableReason } = useProjectSelectionContext();
   const [text, setText] = useState('');
   // Só vale quando a pessoa marca de propósito; com Boot, ausência de escolha = interpretação pura do texto.
   const [chosen, setChosen] = useState<AskKind | null>(null);
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
 
   // Um preenchimento novo troca o texto na mesma renderização. O tipo do cartão não força o Boot: a pessoa ainda pode
@@ -105,16 +118,44 @@ export function RequestComposer({
   const ready = hasText && !busy && !preparing && !unavailableReason;
   const shortcuts = hasText ? (findShortcuts?.(trimmed).slice(0, MAX_SHORTCUTS) ?? []) : [];
 
+  const onPickFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+    setAttachments((prev) => {
+      const next = [...prev];
+      for (const file of Array.from(files)) {
+        if (next.length >= MAX_ATTACHMENTS) break;
+        if (next.some((item) => item.name === file.name && item.byteLength === file.size)) continue;
+        next.push({
+          name: file.name,
+          mediaType: file.type || null,
+          byteLength: file.size
+        });
+      }
+      return next;
+    });
+    event.target.value = '';
+  };
+
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready) return;
     const project = selected ?? (await pick());
     if (!project) return;
+    const pending = attachments;
     if (
       onRequest &&
-      (await onRequest({ projectId: project.projectId, text: trimmed, kind, explicit: chosen !== null }))
-    )
+      (await onRequest({
+        projectId: project.projectId,
+        text: trimmed,
+        kind,
+        explicit: chosen !== null,
+        ...(pending.length > 0 ? { attachments: pending } : {})
+      }))
+    ) {
+      setAttachments([]);
       return;
+    }
     navigate(option.to, { state: handoffState(trimmed) });
   };
 
@@ -195,6 +236,37 @@ export function RequestComposer({
         </p>
       ) : null}
 
+      {attachments.length > 0 ? (
+        <ul className={styles.attachments} aria-label="Anexos do pedido">
+          {attachments.map((attachment) => (
+            <li key={`${attachment.name}-${attachment.byteLength ?? 0}`}>
+              <span className={styles.attachmentName}>
+                <FileIcon fontSize="small" aria-hidden />
+                {attachment.name}
+              </span>
+              <Button
+                type="button"
+                variant="text"
+                color="inherit"
+                size="small"
+                aria-label={`Remover ${attachment.name}`}
+                onClick={() =>
+                  setAttachments((prev) =>
+                    prev.filter(
+                      (item) =>
+                        !(item.name === attachment.name && item.byteLength === attachment.byteLength)
+                    )
+                  )
+                }
+                startIcon={<CloseIcon fontSize="small" />}
+              >
+                Remover
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <div className={styles.footer}>
         <p id={hintId} className={styles.hint} aria-live="polite">
           {hasText
@@ -205,10 +277,39 @@ export function RequestComposer({
           {unavailableReason ??
             (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
           Enter continua; Shift+Enter quebra a linha.
+          {bootPrepares
+            ? ' Anexos ficam só como referência na conversa; o Boot ainda não lê o arquivo.'
+            : null}
         </p>
-        <Button type="submit" variant="contained" disabled={!ready} endIcon={<ArrowRightIcon fontSize="small" />}>
-          Continuar
-        </Button>
+        <div className={styles.actions}>
+          {bootPrepares ? (
+            <>
+              <input
+                id={attachId}
+                ref={fileInput}
+                className={styles.fileInput}
+                type="file"
+                multiple
+                aria-label="Anexar arquivos à conversa"
+                onChange={onPickFiles}
+              />
+              <Button
+                type="button"
+                variant="outlined"
+                size="small"
+                disabled={busy || preparing || attachments.length >= MAX_ATTACHMENTS}
+                startIcon={<FileIcon fontSize="small" />}
+                aria-controls={attachId}
+                onClick={() => fileInput.current?.click()}
+              >
+                Anexar
+              </Button>
+            </>
+          ) : null}
+          <Button type="submit" variant="contained" disabled={!ready} endIcon={<ArrowRightIcon fontSize="small" />}>
+            Continuar
+          </Button>
+        </div>
       </div>
 
       {shortcuts.length > 0 ? (
