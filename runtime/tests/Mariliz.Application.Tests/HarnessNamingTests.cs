@@ -58,7 +58,7 @@ public partial class HarnessNamingTests
         var proposed = plan.Changes.Select(c => c.ComponentId)
             .Concat(plan.Decisions.Where(d => d.Decision == ComponentDecisions.Enable).Select(d => d.ComponentId)).ToHashSet(StringComparer.Ordinal);
         // Os do Codex e do Cursor só entram quando eles estão entre os ambientes (CodexAdapterTests, CursorAdapterTests).
-        string[] codex = [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt,
+        string[] codex = [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop,
             Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.SkillAgentsHarnessContract,
             // Projeto .NET e Next: os padrões e a skill Angular não entram (PatternRuleTests, StackSkillTests).
             Catalog.RulePatternsAngular, Catalog.SkillStackAngular,

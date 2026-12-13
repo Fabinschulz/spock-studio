@@ -44,6 +44,8 @@ public static class Catalog
     public const string IdeCodexMcp = "mariliz.ide.codex-mcp";
     public const string HookCodexSession = "mariliz.hook.codex-session";
     public const string HookCodexPrompt = "mariliz.hook.codex-prompt";
+    // INT-05: fim de turno no Codex; mesmo formato Claude (decision/reason) via spock context stop.
+    public const string HookCodexStop = "mariliz.hook.codex-stop";
     // C3: o Cursor tem regra própria em .cursor/rules, MCP em .cursor/mcp.json, sessão e stop (followup_message).
     public const string IdeCursorRule = "mariliz.ide.cursor-rule";
     public const string IdeCursorMcp = "mariliz.ide.cursor-mcp";
@@ -90,6 +92,7 @@ public static class Catalog
         new(IdeCodexMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Codex"),
         new(HookCodexSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Codex"),
         new(HookCodexPrompt, ComponentKind.Hook, ComponentVersion, "Hook por prompt do Codex"),
+        new(HookCodexStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno do Codex"),
         new(IdeCursorRule, ComponentKind.Rule, "0.1.1", "Regra do Spock no Cursor"),
         new(IdeCursorMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Cursor"),
         new(HookCursorSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Cursor"),
@@ -171,7 +174,7 @@ public static class Catalog
         IdeMcpServer => [PathMcpJson],
         IdeCodexBootstrap => [PathAgentsMd],
         IdeCodexMcp => [PathCodexConfig],
-        HookCodexSession or HookCodexPrompt => [PathCodexHooks],
+        HookCodexSession or HookCodexPrompt or HookCodexStop => [PathCodexHooks],
         IdeCursorRule => [PathCursorRule],
         IdeCursorMcp => [PathCursorMcp],
         HookCursorSession or HookCursorStop => [PathCursorHooks],

@@ -20,7 +20,7 @@ public sealed class CodexAdapterTests : IDisposable
     private const string TeamConfig = "model = \"gpt-5\"\n\n[mcp_servers.outro]\ncommand = \"outro\"\n";
 
     private static readonly string[] CodexComponents =
-        [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt];
+        [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop];
 
     private Journey JourneyWith(bool launcher)
     {
@@ -58,6 +58,7 @@ public sealed class CodexAdapterTests : IDisposable
         Assert.Contains("[mcp_servers.spock]\ncommand = \"spock\"\nargs = [\"mcp\", \"--project-dir\", \".\"]", config);
         Assert.Equal(SettingsMerger.SessionCommand, Hooks()["hooks"]!["SessionStart"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.Equal(SettingsMerger.PromptCommand, Hooks()["hooks"]!["UserPromptSubmit"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal(SettingsMerger.StopCommand, Hooks()["hooks"]!["Stop"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.False(_project.Exists(Catalog.PathSettings));
         var lockFile = ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!;
         Assert.Equal("codex", lockFile.AiEnvironment);
@@ -102,7 +103,7 @@ public sealed class CodexAdapterTests : IDisposable
         await journey.ApplyAsync(plan);
 
         Assert.Single(plan.Limitations, l => l.Code == LimitationCodes.LauncherMissing);
-        foreach (var id in new[] { Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt })
+        foreach (var id in new[] { Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop })
             Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == id).Decision);
         Assert.Contains("<!-- spock:begin spock.bootstrap", _project.Read(Catalog.PathAgentsMd));
         Assert.False(_project.Exists(Catalog.PathCodexConfig));
@@ -122,7 +123,24 @@ public sealed class CodexAdapterTests : IDisposable
         var hooks = _project.Read(Catalog.PathCodexHooks);
         Assert.False(SettingsMerger.HasPrompt(hooks));
         Assert.True(SettingsMerger.HasSession(hooks));
+        Assert.True(SettingsMerger.HasStop(hooks));
         Assert.DoesNotContain(ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!.Components, c => c.Id == Catalog.HookCodexPrompt);
+    }
+
+    [Fact]
+    public void Hook_de_stop_do_codex_mescla_e_libera_sem_tocar_na_sessao()
+    {
+        var (withSession, _) = SettingsMerger.MergeSession(null, Catalog.PathCodexHooks);
+        var (withStop, error) = SettingsMerger.MergeStop(withSession, Catalog.PathCodexHooks);
+
+        Assert.Null(error);
+        Assert.True(SettingsMerger.HasSession(withStop));
+        Assert.True(SettingsMerger.HasStop(withStop));
+        Assert.Equal(SettingsMerger.StopCommand, JsonNode.Parse(withStop!)!["hooks"]!["Stop"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
+
+        var released = SettingsMerger.ReleaseStop(withStop)!;
+        Assert.False(SettingsMerger.HasStop(released));
+        Assert.True(SettingsMerger.HasSession(released));
     }
 
     // O .codex/hooks.json da equipe fica: o Spock entra ao lado e a mensagem de erro cita o arquivo certo.

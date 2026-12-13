@@ -41,6 +41,12 @@ public sealed class IdeAdapterMatrixTests
         Assert.Contains(cursor.Capabilities, row => row.Capability == IdeCapabilities.HookStop && row.Support == IdeCapabilitySupport.PartiallySupported);
         Assert.Contains(cursor.Capabilities, row => row.Capability == IdeCapabilities.AgentExecution && row.Support == IdeCapabilitySupport.Unsupported);
 
+        var codex = IdeAdapterCatalog.Find(IdeIds.Codex)!;
+        Assert.Contains(codex.Capabilities, row => row.Capability == IdeCapabilities.HookStop
+            && row.Support == IdeCapabilitySupport.PartiallySupported
+            && row.Evidence == IdeCapabilityEvidence.SpockProjection
+            && row.Note!.Contains("decision/reason", StringComparison.Ordinal));
+
         var honesty = IdeAdapterCatalog.HonestyLimits(IdeIds.Cursor);
         Assert.Equal(4, honesty.Count);
         Assert.Contains(honesty, row => row.Surface == IdeHonestySurfaces.Window && row.Title == "Janela de agentes");

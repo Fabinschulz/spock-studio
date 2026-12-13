@@ -31,6 +31,7 @@ public static class HarnessLabels
         [Catalog.IdeCodexMcp] = "Servidor MCP do Spock (.codex/config.toml)",
         [Catalog.HookCodexSession] = "Hook de início de sessão do Codex",
         [Catalog.HookCodexPrompt] = "Hook por prompt do Codex",
+        [Catalog.HookCodexStop] = "Hook de fim de turno do Codex",
         [Catalog.IdeCursorRule] = "Regra do Spock no Cursor (.cursor/rules/spock.mdc)",
         [Catalog.IdeCursorMcp] = "Servidor MCP do Spock (.cursor/mcp.json)",
         [Catalog.HookCursorSession] = "Hook de início de sessão do Cursor",

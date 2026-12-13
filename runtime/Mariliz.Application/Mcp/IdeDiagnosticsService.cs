@@ -107,8 +107,9 @@ public sealed class IdeDiagnosticsService(
         new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp,
             [Catalog.IdeCursorRule, Catalog.IdeCodexBootstrap, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop],
             [Catalog.HookCursorSession, Catalog.HookCursorStop], Catalog.HookCursorStop),
-        new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
-            [Catalog.HookCodexSession, Catalog.HookCodexPrompt])
+        new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp,
+            [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop],
+            [Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop], Catalog.HookCodexStop)
     ];
 
     private static readonly HashSet<string> IdeActions = new(StringComparer.Ordinal)

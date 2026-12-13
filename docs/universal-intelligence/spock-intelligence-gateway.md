@@ -37,7 +37,7 @@ Hoje o Spock implementa sobretudo **projeção de arquivos** (Harness) + **MCP s
 | MCP `spock_*` | Ferramentas de leitura/análise; `spock_boot`, `spock_context_bootstrap`, busca, revisão… |
 | Hook SessionStart | Bootstrap curto + ponteiro para MCP |
 | Hook UserPromptSubmit | Onde a IDE permitir injeção |
-| Hook Stop | Lembrete de verificação (INT-05: Claude `decision`/`reason`; Cursor `followup_message`; Codex suggested) |
+| Hook Stop | Lembrete de verificação (INT-05: Claude/Codex `decision`/`reason`; Cursor `followup_message`) |
 | Instruções (`CLAUDE.md` / rules / `AGENTS.md`) | Sempre; reserva quando hook falha |
 
 ## 4. Separação dos três gateways

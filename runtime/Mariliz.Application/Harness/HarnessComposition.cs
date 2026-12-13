@@ -117,7 +117,7 @@ internal sealed class HarnessComposition(
 
     private static readonly (string Environment, string[] Components)[] IdeComponents =
     [
-        (AiEnvironments.Codex, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.IdeCodexDatabaseMcp]),
+        (AiEnvironments.Codex, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop, Catalog.IdeCodexDatabaseMcp]),
         (AiEnvironments.Cursor, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.IdeCursorDatabaseMcp])
     ];
 
@@ -517,7 +517,7 @@ internal sealed class HarnessComposition(
         }
 
         MergeLauncherHooks(components, Catalog.PathSettings, Catalog.HookSession, Catalog.HookPrompt, ref text, ref owner, reasons);
-        MergeStopHook(components, ref text, ref owner, reasons);
+        MergeStopHook(components, Catalog.PathSettings, Catalog.HookStop, ref text, ref owner, reasons);
 
         if (owner is not null)
             _desired.Add(new(Catalog.PathSettings, ComponentKind.Hook, owner, DecisionOrigins.Baseline, string.Join(" ", reasons), text!, "merge"));
@@ -569,24 +569,24 @@ internal sealed class HarnessComposition(
         }
     }
 
-    // INT-05: só o Claude Code tem o fim de turno gravado. Mesmas regras do hook por prompt: precisa do lançador e a dispensa tira só o registro.
-    private void MergeStopHook(ComponentSelector components, ref string? text, ref string? owner, List<string> reasons)
+    // INT-05: fim de turno no Claude Code (.claude/settings.json) e no Codex (.codex/hooks.json); mesmo comando e formato.
+    private void MergeStopHook(ComponentSelector components, string path, string stopId, ref string? text, ref string? owner, List<string> reasons)
     {
         var launcher = report.Tools.Spock is not null;
-        if (components.Wants(Catalog.HookStop, launcher,
+        if (components.Wants(stopId, launcher,
                 "Ao fim de cada turno, lembra a revisão das alterações antes de o trabalho ser dado como pronto; sem alteração, não diz nada (spock context stop).", [], LauncherMissing))
         {
-            var (merged, error) = SettingsMerger.MergeStop(text);
+            var (merged, error) = SettingsMerger.MergeStop(text, path);
             if (merged is null)
-                BlockComponent(Catalog.HookStop, LimitationCodes.HookBlocked, error ?? $"{Catalog.PathSettings} não pôde ser mesclado.");
+                BlockComponent(stopId, LimitationCodes.HookBlocked, error ?? $"{path} não pôde ser mesclado.");
             else
             {
                 if (merged != text) reasons.Add("Registra o hook de fim de turno (spock context stop).");
                 text = merged;
-                owner ??= Catalog.HookStop;
+                owner ??= stopId;
             }
         }
-        else if (components.Releasing(Catalog.HookStop) && SettingsMerger.ReleaseStop(text) is { } released)
+        else if (components.Releasing(stopId) && SettingsMerger.ReleaseStop(text) is { } released)
         {
             text = released;
             reasons.Add("O hook de fim de turno foi dispensado: sai só o registro dele.");
@@ -628,13 +628,15 @@ internal sealed class HarnessComposition(
             LauncherMissing, ComponentKind.Tool, Catalog.PathCodexConfig, ManagedRegion.TomlTable, CodexMcpTable, CodexMcpServer,
             "Registra o servidor MCP do Spock (spock mcp --project-dir .) no .codex/config.toml.");
 
-        if (active || components.Releasing(Catalog.HookCodexSession) || components.Releasing(Catalog.HookCodexPrompt))
+        if (active || components.Releasing(Catalog.HookCodexSession) || components.Releasing(Catalog.HookCodexPrompt)
+            || components.Releasing(Catalog.HookCodexStop))
         {
             var current = files.ReadText(Catalog.PathCodexHooks);
             var text = current;
             string? owner = null;
             var reasons = new List<string>();
             MergeLauncherHooks(components, Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, ref text, ref owner, reasons);
+            MergeStopHook(components, Catalog.PathCodexHooks, Catalog.HookCodexStop, ref text, ref owner, reasons);
             if (owner is not null)
                 _desired.Add(new(Catalog.PathCodexHooks, ComponentKind.Hook, owner, DecisionOrigins.Baseline, string.Join(" ", reasons), text!, "merge"));
             else if (text is not null && text != current)

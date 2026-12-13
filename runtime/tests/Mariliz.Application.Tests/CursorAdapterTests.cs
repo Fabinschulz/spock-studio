@@ -98,7 +98,7 @@ public sealed class CursorAdapterTests : IDisposable
             new[]
             {
                 Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.HookCursorStop, Catalog.IdeCodexBootstrap,
-                Catalog.IdeCodexMcp, Catalog.HookCodexSession
+                Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop
             },
             id => Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == id).Decision));
         Assert.True(_project.Exists(Catalog.PathCursorRule));

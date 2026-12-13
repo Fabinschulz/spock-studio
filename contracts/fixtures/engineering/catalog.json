@@ -805,6 +805,31 @@
     },
     {
       "sheet": {
+        "id": "mariliz.hook.codex-stop",
+        "kind": "hook",
+        "title": "Hook de fim de turno do Codex",
+        "version": "0.1.0",
+        "whatItDoes": "Quando o Codex termina de responder, confere se a pasta de trabalho tem alteração que a revisão do Spock ainda não viu e, se tiver, reabre o agente uma vez com decision/reason e o lembrete de chamar spock_review_changes. Com revisão rejeitada e atual, devolve os achados bloqueantes. Sem alteração, não diz nada.",
+        "whenItActs": "No fim de cada turno do Codex, depois que a pessoa revisou o hook com /hooks. No máximo uma reabertura por pendência, sem modelo e sem rede. Ainda sem prova RealSession.",
+        "reads": [
+          "A lista de arquivos alterados e o diff do git, só em modo leitura, e as revisões que o Spock já gravou. Nada disso sai do computador"
+        ],
+        "canChange": [
+          "Nada no projeto. Guarda, fora do repositório, só a identidade (hash) das alterações já lembradas; é registrado em .codex/hooks.json e chama o comando spock context stop."
+        ],
+        "tools": [],
+        "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH.",
+        "files": [
+          ".codex/hooks.json"
+        ],
+        "manageable": true,
+        "stacks": []
+      },
+      "presence": "not_applied",
+      "state": null
+    },
+    {
+      "sheet": {
         "id": "mariliz.ide.cursor-rule",
         "kind": "rule",
         "title": "Regra do Spock no Cursor (.cursor/rules/spock.mdc)",

@@ -39,7 +39,7 @@ public static class LockBuilder
     private static readonly (string Path, string Session, string Prompt, string? Stop)[] LauncherHookFiles =
     [
         (Catalog.PathSettings, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop),
-        (Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, null)
+        (Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.HookCodexStop)
     ];
 
     private static string Write(ComposeResult composed, IEnumerable<ManagedLockFile.ManagedFileEntry> entries, SpecificationStatus specification)
