@@ -319,6 +319,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   `sourceId` ao usuário (#692). **Continua sem prova:** um agente real conduzindo o ciclo (nada dele chegou ao Spock, então só 2 dos 16 passos concluem), testes e evals sobre a mudança,
   leitura de imagem de anexo, juiz por modelo, aprovar/pedir alterações/mesclar no GitHub real, EP-11 com tarefa real, estudo de uso da tela. Relatório com números, os 16 passos e a maturidade antes e
   depois em [real-proof-report.md](engineering-pipeline/real-proof-report.md).
+- **EP-14, defeitos #3 a #6 corrigidos em PR (2026-12-13, sem merge):** a pré-checagem passa a olhar o nível IDE do vínculo Jira (#707, `ide_level_too_low`/`ide_level_needs_full`,
+  sem nunca mudar o nível sozinha); o diálogo de Criar PR escolhe a base e ela entra no hash do token (#708, e `-x` deixa de valer como nome de branch); a tarefa do ciclo acompanha o
+  ambiente do pedido atual, só entre pedidos da mesma tarefa e com trilha (#711); e os cartões Preparação do projeto e do agente leem o mesmo estado do ambiente (#712). Provado com
+  GitHub, Jira e agente falsos e git real; **falta** rodar de novo a prova real (EP-14) com agente e GitHub reais para ver os quatro no app. Relatório:
+  [real-proof-report.md](engineering-pipeline/real-proof-report.md) §3.
 - **EP-15 (ligar o ciclo), em PR (2026-12-12):** antes dele nenhum fluxo criava nem alimentava a tarefa do EP-7 (só o EP-11 chamava `Create`). Agora o pedido
   aberto a partir da tarefa e a aprovação do plano abrem a tarefa (`pipeline.task.open`, falha vira aviso), `pipeline.task.sync` registra como **observado** o que o
   Spock já grava (ticket preparado, contexto, plano aprovado, ambiente, revisão, avaliação, PR) e conclui os passos que a guarda deixa, `spock_task_status` e
