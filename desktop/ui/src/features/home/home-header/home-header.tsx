@@ -1,8 +1,18 @@
+import { paths } from '@/shared/routing';
 import { FolderIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { greetingFor } from './greeting';
 import styles from './home-header.module.scss';
+
+export interface HomeWorkspaceFacts {
+  /** `null` enquanto o motor não confirmou. */
+  harness: boolean | null;
+  model: boolean | null;
+  agent: boolean | null;
+  connections: boolean | null;
+}
 
 interface HomeHeaderProps {
   /** O projeto aberto; sem ele o cabeçalho diz que nenhum está aberto e convida a escolher. */
@@ -10,14 +20,59 @@ interface HomeHeaderProps {
   /** O caminho abreviado pelo host, nunca o completo. Identifica a pasta quando há dois projetos com o mesmo nome. */
   projectPath?: string | null;
   meta?: string | null;
+  /** Indicadores de Workspace (Harness, modelo, conexões): só leitura, sem segundo apply. */
+  facts?: HomeWorkspaceFacts | null;
   /** Ações do cabeçalho (abrir ou trocar de projeto), à direita da identificação do projeto. */
   actions?: ReactNode;
   /** O relógio, para o teste fixar a hora da saudação. */
   now?: Date;
 }
 
+function tone(ok: boolean | null): 'ok' | 'warn' | 'muted' {
+  if (ok === null) return 'muted';
+  return ok ? 'ok' : 'warn';
+}
+
+function Indicator({ to, label, value, ready }: { to: string; label: string; value: string; ready: boolean | null }) {
+  return (
+    <li>
+      <Link className={styles.indicator} data-tone={tone(ready)} to={to} aria-label={`${label}: ${value}`}>
+        <span className={styles.indicatorLabel}>{label}</span>
+        <span className={styles.indicatorValue}>{value}</span>
+      </Link>
+    </li>
+  );
+}
+
+function harnessLabel(applied: boolean | null): string {
+  if (applied === null) return 'Conferindo';
+  return applied ? 'Aplicado' : 'Não configurado';
+}
+
+function modelLabel(model: boolean | null, agent: boolean | null): string {
+  if (model) return 'Provedor';
+  if (agent) return 'Agente';
+  if (model === null && agent === null) return 'Conferindo';
+  return 'Não configurado';
+}
+
+function connectionsLabel(connected: boolean | null): string {
+  if (connected === null) return 'Conferindo';
+  return connected ? 'Vinculadas' : 'Nenhuma';
+}
+
 /** Quem a pessoa é para o Spock agora: a hora, o projeto aberto e o que dá para fazer, numa faixa baixa antes do pedido. */
-export function HomeHeader({ projectName = null, projectPath = null, meta = null, actions, now }: HomeHeaderProps) {
+export function HomeHeader({
+  projectName = null,
+  projectPath = null,
+  meta = null,
+  facts = null,
+  actions,
+  now
+}: HomeHeaderProps) {
+  const modelReady = facts ? Boolean(facts.model || facts.agent) : null;
+  const modelKnown = facts ? facts.model !== null || facts.agent !== null : null;
+
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -39,6 +94,27 @@ export function HomeHeader({ projectName = null, projectPath = null, meta = null
         </p>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
+      {facts ? (
+        <ul className={styles.indicators} aria-label="Estado do Workspace">
+          {projectName ? (
+            <Indicator to={paths.configure} label="Harness" value={harnessLabel(facts.harness)} ready={facts.harness} />
+          ) : null}
+          <Indicator
+            to={paths.connectionsModels}
+            label="Modelo"
+            value={modelLabel(facts.model, facts.agent)}
+            ready={modelKnown ? modelReady : null}
+          />
+          {projectName ? (
+            <Indicator
+              to={paths.integrations}
+              label="Conexões"
+              value={connectionsLabel(facts.connections)}
+              ready={facts.connections}
+            />
+          ) : null}
+        </ul>
+      ) : null}
       <div className={styles.heading}>
         <p className={styles.greeting}>{greetingFor(now ?? new Date())}</p>
         <h1 className={styles.title}>O que você quer realizar?</h1>

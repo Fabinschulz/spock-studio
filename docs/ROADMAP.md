@@ -104,7 +104,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   (Claude depois) → (4) MAF só após PoC (ADR-0018 = C enquanto isso). Detalhe em
   [universal-intelligence/universal-intelligence-roadmap.md](universal-intelligence/universal-intelligence-roadmap.md).
 - **Fase 0 (documentação):** feita em 2026-12-12 — auditoria, visão, ADRs 0017–0019.
-- **Fase 1 (parcial):** Home sem AskKind obrigatório; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
+- **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no
   MCP (#683); UI de amplificação no Boot/Home (#684).
