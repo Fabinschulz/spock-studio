@@ -52,7 +52,7 @@ Ordem obrigatória de implementação e validação:
 | WorkspaceSession store (ADR-0019) | Persiste após restart | Feito — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` + crumbs de navegação |
 | Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn por bootId + crumbs; anexos adiados |
 | AgentRuntime inicial | Via ModelGateway / CLI oficial | Aberto |
-| Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection + toolsConsulted/model (estágio + provedor conhecido + id só se gravado) no BootResult/Home; juízes abertos; id do modelo da sessão IDE continua sem dado |
+| Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection + toolsConsulted/model + juízes (só se `quality.review_*` concluiu neste Boot; senão “sem dado”); id do modelo da sessão IDE continua sem dado |
 | POC 1 completa | Conversação + evidências | Aberto |
 
 ## Fase 4 — IDE Intelligence Gateway *(execução item 3: Cursor primeiro)*

@@ -80,6 +80,9 @@ public sealed class BootResult
     /// <summary>Sinal honesto do modelo no reconhecimento do Boot. Ausente em Boots anteriores à observabilidade.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BootModelObservability? Model { get; set; }
+    /// <summary>Sinal honesto dos juízes: só se este Boot concluiu quality.review_*. Ausente em Boots anteriores.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BootJudgesObservability? Judges { get; set; }
 }
 
 /// <summary>
@@ -94,6 +97,20 @@ public sealed class BootModelObservability
     public string? Provider { get; set; }
     /// <summary>Id do modelo que atendeu o reconhecimento; nulo = sem dado (nunca fabricado).</summary>
     public string? ModelId { get; set; }
+}
+
+/// <summary>
+/// Observabilidade dos juízes no Boot: só o que um passo quality.review_* já gravou (resumo e notas do motor).
+/// Sem revisão neste Boot, capabilityId e summary ficam nulos - nunca inventa veredito.
+/// </summary>
+public sealed class BootJudgesObservability
+{
+    /// <summary>Capacidade quality.review_* concluída neste Boot; nulo = sem dado.</summary>
+    public string? CapabilityId { get; set; }
+    /// <summary>Resumo do motor da revisão (já inclui o parecer dos juízes); nulo = sem dado.</summary>
+    public string? Summary { get; set; }
+    /// <summary>Linhas de evidência do passo sobre juízes (ex. "Não rodaram: …"); vazio sem revisão.</summary>
+    public List<string> Notes { get; set; } = [];
 }
 
 // O gasto de modelo do reconhecimento de intenção (segundo estágio); o Boot não é uma execução, então o consumo fica no registro dele.

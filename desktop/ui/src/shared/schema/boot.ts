@@ -59,6 +59,15 @@ export const bootModelObservabilitySchema = z.object({
   modelId: z.string().nullable()
 });
 
+export const bootJudgesObservabilitySchema = z.object({
+  /** Capacidade quality.review_* concluída neste Boot; nulo = sem dado. */
+  capabilityId: z.string().nullable(),
+  /** Resumo do motor da revisão; nulo = sem dado (nunca inventa veredito). */
+  summary: z.string().nullable(),
+  /** Evidências do passo sobre juízes; vazio sem revisão. */
+  notes: z.array(z.string())
+});
+
 export const bootResultSchema = z.object({
   outcome: bootOutcomeSchema,
   headline: z.string(),
@@ -77,7 +86,9 @@ export const bootResultSchema = z.object({
   /** Métodos/passos consultados; ausente nos Boots anteriores à observabilidade. */
   toolsConsulted: z.array(z.string()).optional(),
   /** Sinal honesto do modelo; ausente nos Boots anteriores à observabilidade. */
-  model: bootModelObservabilitySchema.optional()
+  model: bootModelObservabilitySchema.optional(),
+  /** Juízes só se quality.review_* concluiu neste Boot; ausente nos Boots anteriores. */
+  judges: bootJudgesObservabilitySchema.optional()
 });
 
 export const bootRecordSchema = z.object({

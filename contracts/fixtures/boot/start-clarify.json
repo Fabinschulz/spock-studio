@@ -95,6 +95,11 @@
         "stage": "unavailable",
         "provider": null,
         "modelId": null
+      },
+      "judges": {
+        "capabilityId": null,
+        "summary": null,
+        "notes": []
       }
     },
     "contextVersion": null,
