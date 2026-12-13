@@ -659,7 +659,7 @@ describe('Início · o pedido passa pelo Boot', () => {
       .mocked(client.request)
       .mock.calls.filter(([method]) => String(method).startsWith('boot.') && method !== 'boot.list');
 
-  it('antes de enviar, a prévia diz que o preparo fica no Início', async () => {
+  it('antes de enviar, a prévia diz que o preparo fica no Centro', async () => {
     hosted();
     renderHome({ picker: withProject, client: engine({}) });
 
