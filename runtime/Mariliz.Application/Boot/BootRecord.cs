@@ -101,7 +101,7 @@ public sealed class BootModelObservability
 
 /// <summary>
 /// Observabilidade dos juízes no Boot: só o que um passo quality.review_* já gravou (resumo e notas do motor).
-/// Sem revisão neste Boot, capabilityId e summary ficam nulos — nunca inventa veredito.
+/// Sem revisão neste Boot, capabilityId e summary ficam nulos - nunca inventa veredito.
 /// </summary>
 public sealed class BootJudgesObservability
 {
