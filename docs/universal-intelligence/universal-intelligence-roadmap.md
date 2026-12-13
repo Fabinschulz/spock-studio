@@ -52,17 +52,17 @@ Ordem obrigatória de implementação e validação:
 | WorkspaceSession store (ADR-0019) | Persiste após restart | Em entrega — `projects/{id}/sessions/workspace.json` + `workspace.session.read/append` |
 | Multi-turn + anexos | Separado de Harness lock | Parcial — multi-turn por bootId; anexos adiados |
 | AgentRuntime inicial | Via ModelGateway / CLI oficial | Aberto |
-| Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection no BootResult + Home/`ContextDeliveriesSection` (modelo/tools/juízes abertos) |
+| Observabilidade na conversa | Modelo, tools, fontes, juízes | Parcial — fontes/selection + toolsConsulted/model (estágio + provedor conhecido + id só se gravado) no BootResult/Home; juízes abertos; id do modelo da sessão IDE continua sem dado |
 | POC 1 completa | Conversação + evidências | Aberto |
 
 ## Fase 4 — IDE Intelligence Gateway *(execução item 3: Cursor primeiro)*
 
 | Item | Aceite | Status |
 | --- | --- | --- |
-| `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (Cursor honesty UI); INT-00 RealSession ainda aberto |
+| `IIdeAdapter` + matriz viva | Estados honestos | Parcial — contrato tipado + matriz no `ide.diagnostics` (honesty UI por surface: Cursor + Codex); INT-00 RealSession ainda aberto |
 | POC 2 MCP companion | Tools + Brain + busca + Harness + audit | Parcial — MCP + refresh + guia |
 | POC 3 Codex App Server/SDK | Controles reais documentados | Documentado sem integração — [poc-3-codex-app-server.md](poc-3-codex-app-server.md); cliente App Server/SDK ainda ausente |
-| POC 4 Cursor | Limites comprovados | Parcial — honesty UI + gateway context parity MCP/Boot; falta INT-00 E2E real |
+| POC 4 Cursor | Limites comprovados | Parcial — honesty UI multi-IDE + gateway context parity MCP/Boot; falta INT-00 E2E real |
 | Stop hook / task brief (INT) | Onde Supported | Claude/Codex = enforced (`decision`/`reason`); Cursor = enforced com `followup_message` (sem RealSession) |
 | ≥1 IDE E2E | Critério de aceite global | Aberto |
 

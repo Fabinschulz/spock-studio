@@ -57,6 +57,7 @@ public static class BootResults
             result.Outcome = BootOutcomes.Unsupported;
             result.NextStep = "Descreva o resultado que você quer, ou comece por uma das atividades da tela inicial.";
         }
+        AttachObservability(result, null, facts, intent);
         return result;
     }
 
@@ -83,6 +84,7 @@ public static class BootResults
         result.Alternatives = [.. intent.Candidates.Where(candidate => candidate.CapabilityId != capability.Id)
             .Select(candidate => Alternative(registry, candidate, statuses))
             .Where(alternative => statuses.First(s => s.Capability.Id == alternative.CapabilityId).Availability is CapabilityAvailability.Available or CapabilityAvailability.Partial)];
+        AttachObservability(result, null, facts, intent);
         return result;
     }
 
@@ -102,7 +104,32 @@ public static class BootResults
             result.Problems.AddRange(step.Evidence);
         if (record.ContextPieceSelection is { Count: > 0 } selection)
             result.Selection = [.. selection];
+        AttachObservability(result, record, facts, record.Intent);
         return result;
+    }
+
+    // Tools = métodos/passos que rodaram; modelo = estágio + provedor conhecido + id só se a chamada gravou. Sem inventar.
+    private static void AttachObservability(BootResult result, BootRecord? record, BootFacts facts, IntentResult? intent)
+    {
+        result.ToolsConsulted = record is null ? [] : ToolsConsulted(record);
+        result.Model = new BootModelObservability
+        {
+            Stage = intent?.ModelStage,
+            Provider = facts.Unknown.Contains("model") ? null : facts.ModelProvider,
+            ModelId = record?.ModelUsage?.Model
+        };
+    }
+
+    private static List<string> ToolsConsulted(BootRecord record)
+    {
+        var tools = new List<string>();
+        foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Completed))
+        {
+            if (!string.IsNullOrEmpty(step.Method)) tools.Add(step.Method);
+            else if (step.Kind == StepKinds.Context) tools.Add("boot.context");
+            else if (step.Kind == StepKinds.Index) tools.Add("boot.index");
+        }
+        return [.. tools.Distinct(StringComparer.Ordinal)];
     }
 
     // "Abrir" só serve a nome de tela; nome que já é um verbo ("Configurar o ambiente...") vale sozinho no botão.
