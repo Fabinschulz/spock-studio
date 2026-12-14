@@ -1,7 +1,6 @@
 import { Disclosure, PageSection, StatusChip, Term } from '@/shared/components';
 import type { AiTool } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import { CHECK_STATE, type DiagnosticCheck } from '../domain/diagnostic-checks';
 import { AiToolList } from './ai-tool-list';
@@ -38,7 +37,11 @@ export function DiagnosticChecksSection({ checks, tools, onRecheck }: Diagnostic
                 <StatusChip tone={state.tone}>{state.label}</StatusChip>
               </p>
               <p className={styles.summary}>{check.summary}</p>
-              {check.action ? <Link to={check.action.to}>{check.action.label}</Link> : null}
+              {check.action ? (
+                <Button type="button" variant="outlined" size="small" href={check.action.to}>
+                  {check.action.label}
+                </Button>
+              ) : null}
               {check.id === 'engine' ? <RestartEngine /> : null}
               {check.id === 'aiTools' && tools && tools.length > 0 ? (
                 <Disclosure summary="Ver cada ferramenta">

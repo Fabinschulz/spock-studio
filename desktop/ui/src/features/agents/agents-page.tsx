@@ -20,7 +20,7 @@ import { pathTo, readHandoff } from '@/shared/routing';
 import { runStateLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
 import styles from './agents-page.module.scss';
 import { MAX_PROMPT, RequestField } from './components/request-field';
@@ -42,11 +42,11 @@ export function AgentsPage({ client, project }: { client: EngineClient; project:
       <Page
         title="Pedir"
         description="Escolha uma ferramenta de IA deste computador para ler o projeto e responder."
-        details={
-          <>
-            Para ligar o Spock na Cursor, Claude Code ou outra IDE, use{' '}
-            <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
-          </>
+        details="Para ligar o Spock na Cursor, Claude Code ou outra IDE, use a aba Usar na IDE."
+        actions={
+          <Button type="button" variant="outlined" size="small" href={pathTo('agentsIde')}>
+            Usar na IDE
+          </Button>
         }
       >
         <NoProjectState />
@@ -82,9 +82,13 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
       details={
         <>
           Ela trabalha só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo{' '}
-          <Term id="harness" />, com plano e aprovação. Para o Spock dentro da IDE, use a aba{' '}
-          <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
+          <Term id="harness" />, com plano e aprovação.
         </>
+      }
+      actions={
+        <Button type="button" variant="outlined" size="small" href={pathTo('agentsIde')}>
+          Usar na IDE
+        </Button>
       }
     >
       <form className={styles.form} aria-label="Pedido a um agente" onSubmit={submit}>
@@ -181,7 +185,10 @@ function RunView({ run }: { run: AgentRun }) {
       </Disclosure>
       {finished ? (
         <p className={styles.hint}>
-          O pedido ficou registrado em <Link to={pathTo('runs')}>Execuções</Link>.
+          O pedido ficou registrado em Execuções.{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+            Execuções
+          </Button>
         </p>
       ) : null}
     </PageSection>

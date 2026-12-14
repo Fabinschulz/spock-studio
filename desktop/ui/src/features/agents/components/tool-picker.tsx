@@ -2,7 +2,6 @@ import { EmptyPanel, OptionCard, OptionCardGroup, ProviderLogo, StatusChip } fro
 import { pathTo } from '@/shared/routing';
 import type { AiTool } from '@/shared/schema';
 import { Button, CursorIcon, TerminalIcon } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import { describeToolAvailability, toolBlurb, toolLogoProvider } from '../domain/tool-view';
 import styles from './tool-picker.module.scss';
@@ -76,7 +75,10 @@ function NoToolsState({ tools, onRescan }: Pick<ToolPickerProps, 'tools' | 'onRe
             Procurar de novo
           </Button>
           <span className={styles.alternative}>
-            Prefere usar o Spock dentro da IDE? <Link to={pathTo('agentsIde')}>Usar na IDE</Link>
+            Prefere usar o Spock dentro da IDE?{' '}
+            <Button type="button" variant="text" size="small" href={pathTo('agentsIde')}>
+              Usar na IDE
+            </Button>
           </span>
         </>
       }
