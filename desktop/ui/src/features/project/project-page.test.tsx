@@ -287,7 +287,7 @@ describe('Projeto · conhecimento', () => {
     expect(excluded).toHaveTextContent('Possível segredo no conteúdo');
     expect(excluded).toHaveTextContent('src/Config.cs');
 
-    expect(within(knowledge).getByText('Arquivos que entram').closest('summary')).toHaveTextContent('3');
+    expect(within(knowledge).getByText(/^Arquivos que entram \(/).closest('summary')).toHaveTextContent('3');
     const entering = within(knowledge).getByRole('list', { name: 'Arquivos que entram' });
     expect(within(entering).getByText('src/App.cs').closest('li')).toHaveTextContent('mudou desde a indexação');
   });
