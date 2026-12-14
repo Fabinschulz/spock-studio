@@ -23,6 +23,7 @@ import { RunDetailPanel } from './components/run-detail-panel';
 import { RunStatsRow } from './components/run-stats-row';
 import { RunsBoardView } from './components/runs-board-view';
 import { displayState, KIND_OPTIONS, STATE_OPTIONS, stateTone } from './domain/run-labels';
+import { formatListSummaryMeta } from './domain/list-summary';
 import { matchesRun } from './domain/run-failure';
 import { useRunList } from './hooks/use-run-list';
 import styles from './runs-page.module.scss';
@@ -63,11 +64,11 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
     <Page
       width="wide"
       title="Central de execuções"
-      meta="Operações"
+      meta={
+        list.status === 'ready' ? `Operações · ${formatListSummaryMeta(list.summary)}` : 'Operações'
+      }
       description={
-        scoped
-          ? `${project.displayName}: pedidos, rotinas, agentes e chats no mesmo histórico.`
-          : 'Pedidos, rotinas, agentes e chats nos projetos autorizados.'
+        scoped ? `Histórico de ${project.displayName}.` : 'Histórico nos projetos autorizados.'
       }
       details="Abrir uma execução nunca dispara, reverte nem valida nada: aqui é só leitura."
       actions={
@@ -76,11 +77,11 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
           variant="outlined"
           color="inherit"
           size="small"
-          startIcon={<ReloadCircleIcon fontSize="small" />}
+          aria-label="Atualizar"
           onClick={() => void reload()}
           disabled={list.status === 'loading'}
         >
-          Atualizar
+          <ReloadCircleIcon fontSize="small" aria-hidden="true" />
         </Button>
       }
     >
