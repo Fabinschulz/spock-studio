@@ -10,7 +10,6 @@ import { IntegrationsOverview } from './components/integrations-overview';
 import { ProjectIntegrationsSection, type ManageRequest } from './components/project-integrations-section';
 import { needsAttention, viewCatalog } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
-import styles from './integrations-page.module.scss';
 import { createIntegrationApi } from './service/integration-api';
 
 export function IntegrationsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
