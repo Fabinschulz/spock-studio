@@ -15,7 +15,7 @@ import {
   useFormContext
 } from '@mariliz/ui-kit';
 
-import { CollapsibleSection, Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
+import { Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
 import { readHandoff } from '@/shared/routing';
 import { useId, useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
@@ -129,7 +129,7 @@ function RequestOptions() {
     requiresApproval: Boolean(watch('requiresApproval'))
   });
   return (
-    <CollapsibleSection title="Opções do pedido" hint={summary}>
+    <Disclosure summary={`Opções do pedido${summary ? ` — ${summary}` : ''}`}>
       <div className={styles.options}>
         <CheckboxFormField
           name="impact"
@@ -142,7 +142,7 @@ function RequestOptions() {
           description="A execução para no fim e espera a sua decisão na tela de acompanhamento."
         />
       </div>
-    </CollapsibleSection>
+    </Disclosure>
   );
 }
 

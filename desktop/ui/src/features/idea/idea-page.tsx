@@ -6,7 +6,7 @@ import { pathTo, readHandoff } from '@/shared/routing';
 import { IDEA_STAGES, type IdeaStage } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { SavePanel } from './components/save-panel';
 import { ScopeSection, ScopeSummary } from './components/scope-section';
@@ -159,8 +159,10 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
           <Disclosure summary="Modelo, tokens e execuções">
             <p className={styles.note}>
               Com chave, cada etapa usa o modelo em{' '}
-              <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os
-              tokens gastos.
+              <Button type="button" variant="text" size="small" href={pathTo('connectionsModels')}>
+                Conexões › Modelos de IA
+              </Button>{' '}
+              e aparece em Execuções com os tokens gastos.
             </p>
           </Disclosure>
           {/* Uma releitura que falha traz a tela de volta para cá: o aviso do que falhou não pode nascer recolhido. */}

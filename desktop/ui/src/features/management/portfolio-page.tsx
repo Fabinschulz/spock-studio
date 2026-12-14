@@ -6,7 +6,7 @@ import { pathTo } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { PortfolioTable } from './components/portfolio-table';
 import { resolveOpenAction, type OpenAction } from './domain/open-project';
@@ -107,8 +107,11 @@ function PortfolioReady({
       <PortfolioTable projects={projects} weeks={weeks} actionOf={actionOf} busy={busy} onOpen={onOpen} />
       {projects.length > 1 ? (
         <p className={styles.muted}>
-          Para uma pergunta que cruza os projetos, use o <Link to={pathTo('assistant')}>Assistente</Link>, em "Vários
-          projetos".
+          Para uma pergunta que cruza os projetos, use o{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('assistant')}>
+            Assistente
+          </Button>
+          , em &quot;Vários projetos&quot;.
         </p>
       ) : null}
     </>

@@ -2,7 +2,7 @@ import { StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { FolderIcon } from '@mariliz/ui-kit';
+import { Button, FolderIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import type { OpenAction } from '../domain/open-project';
@@ -86,7 +86,9 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
               {withoutTool ? (
                 <>
                   <StatusChip tone="neutral">Sem ferramenta</StatusChip>
-                  <Link to={pathTo('integrations')}>Vincular uma ferramenta</Link>
+                  <Button type="button" variant="text" size="small" href={pathTo('integrations')}>
+                    Vincular uma ferramenta
+                  </Button>
                 </>
               ) : signals.length === 0 ? (
                 <StatusChip tone="success">Sem pontos de atenção</StatusChip>

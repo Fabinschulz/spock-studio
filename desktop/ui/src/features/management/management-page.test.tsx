@@ -336,7 +336,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     expect(
       await within(section).findByText(/Nenhuma execução foi ligada a um item deste projeto ainda/)
     ).toBeInTheDocument();
-    expect(within(section).getByRole('link', { name: 'Execuções' })).toHaveAttribute('href', '/execucoes');
+    expect(within(section).getByRole('link', { name: 'Abrir Execuções' })).toHaveAttribute('href', '/execucoes');
   });
 
   it('mostra o item com título e situação e as execuções ligadas a ele', async () => {

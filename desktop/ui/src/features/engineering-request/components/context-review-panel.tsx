@@ -11,7 +11,7 @@ import {
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { ContextReview } from '@/shared/schema';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import type { ContextReviewState } from '../hooks/use-context-review';
 import styles from './context-review-panel.module.scss';
@@ -173,7 +173,10 @@ function LeftOut({ review, cut }: { review: ContextReview; cut: string[] }) {
       {excluded > 0 ? (
         <p className={styles.note}>
           O que a política barra nunca vai ao modelo. Para ver ou mudar, abra{' '}
-          <Link to={pathTo('projectKnowledge')}>Conhecimento</Link>.
+          <Button type="button" variant="text" size="small" href={pathTo('projectKnowledge')}>
+            Conhecimento
+          </Button>
+          .
         </p>
       ) : null}
     </Disclosure>

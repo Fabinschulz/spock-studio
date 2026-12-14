@@ -2,7 +2,7 @@ import { Disclosure } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { EvidencePack, ProjectInvestigation } from '@/shared/schema';
 import { plural } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import askStyles from './ask.module.scss';
 import styles from '../management.module.scss';
@@ -48,7 +48,11 @@ export function InvestigationPath({
           </ul>
         ) : null}
         <p className={styles.hint}>
-          Esta investigação ficou guardada em <Link to={pathTo('runs')}>Execuções</Link>, com o mesmo caminho.
+          Esta investigação ficou guardada em{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+            Execuções
+          </Button>
+          , com o mesmo caminho.
         </p>
       </Disclosure>
     </section>

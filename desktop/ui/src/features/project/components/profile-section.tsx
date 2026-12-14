@@ -4,7 +4,6 @@ import { pathTo } from '@/shared/routing';
 import type { Compatibility, ProfileResult, TechnologyProfile } from '@/shared/schema';
 import { Button, Drawer } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 
 import { CONFIDENCE_LABEL, changeText, toolKindLabel } from '../domain/profile-labels';
 import { PageSection, ErrorState, ResourceView, StatusChip } from '@/shared/components';
@@ -226,7 +225,10 @@ function ProfileDetail({
       {profile.connections.length === 0 ? (
         <p className={styles.meta}>
           Nenhuma ferramenta externa vinculada. Vincule repositório e gestão em{' '}
-          <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
+          <Button type="button" variant="text" size="small" href={pathTo('integrations')}>
+            Conexões › Serviços
+          </Button>
+          .
         </p>
       ) : (
         <ul className={styles.plainList}>

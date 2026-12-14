@@ -3,7 +3,6 @@ import { pathTo } from '@/shared/routing';
 import type { IdeaPlan, IdeaSaveResult } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
-import { Link } from 'react-router';
 
 import styles from '../idea-page.module.scss';
 
@@ -25,9 +24,14 @@ export function SavePanel({ plan, saved, reverted, busy, onReview, onSave, onCan
     return (
       <InlineNotice tone="success" title="Documentos gravados">
         A especificação, a arquitetura e o backlog estão na pasta arquitetura do Spock, e a gravação ficou em{' '}
-        <Link to={pathTo('runs')}>Execuções</Link>. Próximo passo:{' '}
-        <Link to={pathTo('configure')}>configurar o Harness</Link> do projeto, para que as ferramentas de IA trabalhem
-        seguindo estes documentos.
+        <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+          Execuções
+        </Button>
+        . Próximo passo:{' '}
+        <Button type="button" variant="text" size="small" href={pathTo('configure')}>
+          configurar o Harness
+        </Button>{' '}
+        do projeto, para que as ferramentas de IA trabalhem seguindo estes documentos.
         <div className={styles.actions}>
           {confirming === 'revert' ? (
             <ConfirmAction

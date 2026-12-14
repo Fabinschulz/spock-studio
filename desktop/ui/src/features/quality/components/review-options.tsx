@@ -1,4 +1,4 @@
-import { CollapsibleSection } from '@/shared/components';
+import { Disclosure } from '@/shared/components';
 import { Checkbox, TextField } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
@@ -67,11 +67,7 @@ export function ReviewOptionsForm({
         />
       </div>
 
-      <CollapsibleSection
-        title="Critérios de revisão"
-        hint="Item sincronizado e critérios de aceite"
-        defaultOpen={hasCriteria}
-      >
+      <Disclosure summary="Critérios de revisão" defaultOpen={hasCriteria}>
         <div className={dashboard.group}>
           <ItemSource
             api={api}
@@ -100,13 +96,14 @@ export function ReviewOptionsForm({
             helperText="Opcional. Só conta se o modelo apontar a linha do diff que atende."
           />
         </div>
-      </CollapsibleSection>
+      </Disclosure>
 
-      <CollapsibleSection
-        title="Verificações adicionais"
-        hint="Regras do Harness e comandos do projeto"
-        count={extraChecks > 0 ? extraChecks : undefined}
-        countLabel="verificações do projeto marcadas"
+      <Disclosure
+        summary={
+          extraChecks > 0
+            ? `Verificações adicionais (${extraChecks} do projeto)`
+            : 'Verificações adicionais'
+        }
       >
         <div className={dashboard.group}>
           <Checkbox
@@ -144,15 +141,12 @@ export function ReviewOptionsForm({
             </div>
           ) : null}
         </div>
-      </CollapsibleSection>
+      </Disclosure>
 
       {advanced ? (
-        <CollapsibleSection
-          title="Opções avançadas"
-          hint="Revisar uma branch ou um commit, em vez das alterações locais"
-        >
+        <Disclosure summary="Opções avançadas (branch ou commit)">
           {advanced}
-        </CollapsibleSection>
+        </Disclosure>
       ) : null}
     </fieldset>
   );

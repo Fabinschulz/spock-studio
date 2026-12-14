@@ -222,7 +222,9 @@ export function RequestComposer({
             {notice.action ? (
               <>
                 {' '}
-                <Link to={notice.action.to}>{notice.action.label}</Link>
+                <Button type="button" variant="text" size="small" href={notice.action.to}>
+                  {notice.action.label}
+                </Button>
               </>
             ) : null}
           </InlineNotice>

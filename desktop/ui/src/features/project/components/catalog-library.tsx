@@ -31,7 +31,7 @@ import {
   WorkflowIcon
 } from '@mariliz/ui-kit';
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import {
   countCatalogByKind,
@@ -175,8 +175,15 @@ function CatalogBody({
   return (
     <>
       {!projectOpen ? (
-        <EmptyState title="Catálogo geral">
-          Nenhum projeto aberto. Abra um no <Link to={pathTo('home')}>Centro</Link> para ver o que está aplicado nele.
+        <EmptyState
+          title="Catálogo geral"
+          action={
+            <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+              Abrir o Centro
+            </Button>
+          }
+        >
+          Nenhum projeto aberto. Abra um no Centro para ver o que está aplicado nele.
         </EmptyState>
       ) : catalog.applied === false ? (
         <EmptyState

@@ -1,12 +1,16 @@
 import { EmptyState, InlineNotice } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
+import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import type { AskError } from '../hooks/use-ask';
 
 function KeySettingsLink() {
-  return <Link to={pathTo('connectionsModels')}>Configurar em Modelos de IA</Link>;
+  return (
+    <Button type="button" variant="outlined" size="small" href={pathTo('connectionsModels')}>
+      Configurar em Modelos de IA
+    </Button>
+  );
 }
 
 /** `children` diz o que o modelo faria nesta tela; o caminho para a chave é sempre o mesmo. */
@@ -26,7 +30,11 @@ export function AskErrorNotice({ error }: { error: AskError }) {
       {error.needsKey ? (
         <>
           {' '}
-          Configure a chave em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
+          Configure a chave em{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('connectionsModels')}>
+            Conexões › Modelos de IA
+          </Button>
+          .
         </>
       ) : null}
     </InlineNotice>

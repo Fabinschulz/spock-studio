@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { CollapsibleSection, EmptyState, PageSection, ResourceView } from '@/shared/components';
+import { Disclosure, EmptyState, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
@@ -55,11 +55,9 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
             ) : (
               <>
                 <SearchSummaryView summary={summary} />
-                <CollapsibleSection
+                <Disclosure
                   defaultOpen
-                  title="Buscas guardadas"
-                  count={summary.executions}
-                  countLabel="buscas guardadas"
+                  summary={`Buscas guardadas (${summary.executions})`}
                 >
                   <SearchExecutionsTable
                     executions={executions}
@@ -75,7 +73,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
                       onClose={() => setSelectedId(null)}
                     />
                   ) : null}
-                </CollapsibleSection>
+                </Disclosure>
               </>
             )}
             <SearchEvalsSection client={client} projectId={projectId} />

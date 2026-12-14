@@ -1,7 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
   AgentPrompt,
-  CollapsibleSection,
   ConfirmGate,
   Disclosure,
   InlineNotice,
@@ -134,9 +133,9 @@ function ModernizationView({
       )}
 
       {value.plan ? (
-        <CollapsibleSection title="Pedir um novo plano">
+        <Disclosure summary="Pedir um novo plano">
           <RequestPlanGuide path={value.planPath} />
-        </CollapsibleSection>
+        </Disclosure>
       ) : null}
     </div>
   );
