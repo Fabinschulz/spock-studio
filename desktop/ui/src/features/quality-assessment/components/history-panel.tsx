@@ -75,7 +75,11 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
         <MetricGrid aria-label="Cenários da última execução de cada avaliação" density="compact">
           <MetricItem label="Passaram" value={scenarios.passed} tone="success" />
           <MetricItem label="Falharam" value={scenarios.failed} tone={scenarios.failed > 0 ? 'danger' : 'neutral'} />
-          <MetricItem label="Bloqueados" value={scenarios.blocked} tone={scenarios.blocked > 0 ? 'warning' : 'neutral'} />
+          <MetricItem
+            label="Bloqueados"
+            value={scenarios.blocked}
+            tone={scenarios.blocked > 0 ? 'warning' : 'neutral'}
+          />
           <MetricItem
             label="Sem conclusão"
             value={scenarios.inconclusive}
