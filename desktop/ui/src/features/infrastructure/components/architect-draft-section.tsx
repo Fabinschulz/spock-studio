@@ -1,4 +1,4 @@
-import { SectionCard, StatusLabel } from '@/shared/components';
+import { Disclosure, PageSection, StatusChip } from '@/shared/components';
 import { cn } from '@/shared/utils';
 import { Button, SparkIcon, TextField } from '@mariliz/ui-kit';
 
@@ -30,10 +30,11 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
 
   return (
     <div hidden={hidden}>
-      <SectionCard
+      <PageSection
+        variant="panel"
         title="Com a IA do Spock"
-        icon={<SparkIcon />}
-        aside={<StatusLabel tone="neutral">Usa o modelo configurado</StatusLabel>}
+        description="A IA sugere componentes e tamanhos; conta e rede continuam sendo as do formulário."
+        action={<StatusChip tone="neutral">Usa o modelo configurado</StatusChip>}
       >
         <TextField
           label="O que o sistema precisa"
@@ -65,21 +66,23 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
           >
             <div className={styles.resultHead}>
               {failed.length === 0 ? (
-                <StatusLabel tone="success">Desenho aplicado ao formulário</StatusLabel>
+                <StatusChip tone="success">Desenho aplicado ao formulário</StatusChip>
               ) : (
-                <StatusLabel tone="warning">Falta completar</StatusLabel>
+                <StatusChip tone="warning">Falta completar</StatusChip>
               )}
               <span className={styles.path}>
                 {draft.attempts} tentativa(s), {draft.inputTokens + draft.outputTokens} tokens
               </span>
             </div>
-            <ul className={styles.list}>
-              {draft.notes.services.map((service) => (
-                <li key={service.name}>
-                  <strong>{service.name}</strong>: {service.reason}
-                </li>
-              ))}
-            </ul>
+            <Disclosure summary="Serviços sugeridos">
+              <ul className={styles.list}>
+                {draft.notes.services.map((service) => (
+                  <li key={service.name}>
+                    <strong>{service.name}</strong>: {service.reason}
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
             <NoteList label="Riscos" items={draft.notes.risks} />
             <NoteList label="Alternativas" items={draft.notes.alternatives} />
             <NoteList label="Premissas" items={draft.notes.assumptions} />
@@ -94,7 +97,7 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
             A resposta da IA não veio no formato esperado. Monte o desenho à mão nos passos abaixo.
           </p>
         ) : null}
-      </SectionCard>
+      </PageSection>
     </div>
   );
 }
@@ -102,13 +105,12 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
 function NoteList({ label, items }: { label: string; items: readonly string[] }) {
   if (items.length === 0) return null;
   return (
-    <div className={styles.labeled}>
-      <span className={styles.label}>{label}</span>
+    <Disclosure summary={label}>
       <ul className={styles.list}>
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-    </div>
+    </Disclosure>
   );
 }

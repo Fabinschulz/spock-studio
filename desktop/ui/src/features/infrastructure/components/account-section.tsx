@@ -2,7 +2,6 @@ import { Radio } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection } from '@/shared/schema';
 import { Button, PlugIcon, SearchIcon } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import pageStyles from '../infrastructure-page.module.scss';
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
@@ -58,10 +57,16 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
       ) : linked === null ? (
         <p className={styles.hint}>{LINKED_UNREADABLE}</p>
       ) : (
-        <p className={styles.hint}>
-          Vincule uma conexão {options.label} ao projeto em <Link to={pathTo('cloud')}>Conexões › Nuvem</Link> para
-          preencher conta e região sem digitar.
-        </p>
+        <>
+          <p className={styles.hint}>
+            Vincule uma conexão {options.label} ao projeto para preencher conta e região sem digitar.
+          </p>
+          <div className={styles.actions}>
+            <Button type="button" variant="outlined" size="small" href={pathTo('cloud')}>
+              Abrir Conexões › Nuvem
+            </Button>
+          </div>
+        </>
       )}
       {vpcs ? (
         vpcs.length === 0 ? (

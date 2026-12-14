@@ -1,6 +1,7 @@
 import {
   AgentPrompt,
-  CollapsibleSection,
+  Disclosure,
+  EmptyState,
   InlineNotice,
   MetricGrid,
   MetricItem,
@@ -60,20 +61,17 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
           value.assessment ? (
             <>
               <AssessmentView assessment={value.assessment} />
-              <CollapsibleSection title="Pedir uma nova avaliação">
+              <Disclosure summary="Pedir uma nova avaliação">
                 <RequestSteps path={value.assessmentPath} />
-              </CollapsibleSection>
+              </Disclosure>
             </>
           ) : (
-            <>
-              <InlineNotice tone="info" title="Ainda não há avaliação gravada">
-                Peça a avaliação ao seu agente seguindo os passos abaixo. Ela aparece aqui assim que for gravada.
-              </InlineNotice>
-              <div className={styles.group}>
-                <h3 className={styles.groupTitle}>Como pedir a avaliação</h3>
+            <EmptyState title="Ainda não há avaliação gravada">
+              <p>Peça a avaliação ao seu agente. Ela aparece aqui assim que for gravada.</p>
+              <Disclosure summary="Como pedir a avaliação">
                 <RequestSteps path={value.assessmentPath} />
-              </div>
-            </>
+              </Disclosure>
+            </EmptyState>
           )
         }
       </ResourceView>

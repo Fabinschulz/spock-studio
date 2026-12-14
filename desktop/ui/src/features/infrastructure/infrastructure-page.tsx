@@ -15,8 +15,8 @@ import {
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacEngine, IacRuntimeOffer, IacRuntimeSource } from '@/shared/schema';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
 
 import { CloudProviders } from './components/cloud-providers';
 import { GeneratePanel } from './components/generate-panel';
@@ -153,9 +153,15 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
               {project ? (
                 <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
               ) : (
-                <EmptyState title="Nenhum projeto aberto">
-                  Abra um projeto no <Link to={pathTo('home')}>Centro</Link> para ver o que os arquivos .tf exigem e
-                  qual versão ele usa.
+                <EmptyState
+                  title="Nenhum projeto aberto"
+                  action={
+                    <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+                      Abrir o Centro
+                    </Button>
+                  }
+                >
+                  Abra um projeto para ver o que os arquivos .tf exigem e qual versão ele usa.
                 </EmptyState>
               )}
             </PageSection>
@@ -186,8 +192,15 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 />
               </PageSection>
             ) : (
-              <EmptyState title="Abra um projeto">
-                O desenho dos arquivos .tf precisa de um projeto aberto no <Link to={pathTo('home')}>Centro</Link>.
+              <EmptyState
+                title="Abra um projeto"
+                action={
+                  <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+                    Abrir o Centro
+                  </Button>
+                }
+              >
+                O desenho dos arquivos .tf precisa de um projeto aberto.
               </EmptyState>
             )}
           </div>
@@ -222,8 +235,15 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 </PageSection>
               </>
             ) : (
-              <EmptyState title="Abra um projeto">
-                Validar, planejar e aplicar precisam de um projeto aberto no <Link to={pathTo('home')}>Centro</Link>.
+              <EmptyState
+                title="Abra um projeto"
+                action={
+                  <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+                    Abrir o Centro
+                  </Button>
+                }
+              >
+                Validar, planejar e aplicar precisam de um projeto aberto.
               </EmptyState>
             )}
           </div>

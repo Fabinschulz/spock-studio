@@ -1,9 +1,8 @@
-import { ConfirmGate, DiffView, StatusLabel, SuccessState } from '@/shared/components';
+import { ConfirmGate, DiffView, StatusChip, SuccessState } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacGeneratePlan } from '@/shared/schema';
 import { ArrowBackIcon, Button, SaveIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import pageStyles from '../infrastructure-page.module.scss';
 import styles from './generate.module.scss';
@@ -18,9 +17,9 @@ export function ReviewedChanges({ changes }: { changes: ReviewedChange[] }) {
         <div key={change.path} className={styles.file}>
           <div className={styles.fileHead}>
             <code className={styles.filePath}>{change.path}</code>
-            <StatusLabel tone={change.op === 'create' ? 'success' : 'warning'}>
+            <StatusChip tone={change.op === 'create' ? 'success' : 'warning'}>
               {change.op === 'create' ? 'Arquivo novo' : 'Alterado'}
-            </StatusLabel>
+            </StatusChip>
           </div>
           <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
         </div>
@@ -88,9 +87,13 @@ export function SavedFiles({
   return (
     <div className={styles.saved}>
       <SuccessState>
-        {what} na execução {runId}, em <Link to={pathTo('runs')}>Execuções</Link> (dá para desfazer por lá). Próximo
-        passo: {next}
+        {what} na execução {runId} (dá para desfazer em Execuções). Próximo passo: {next}
       </SuccessState>
+      <div className={pageStyles.actions}>
+        <Button type="button" variant="outlined" size="small" href={pathTo('runs')}>
+          Ver execuções
+        </Button>
+      </div>
       {action ? <div className={pageStyles.actions}>{action}</div> : null}
     </div>
   );
