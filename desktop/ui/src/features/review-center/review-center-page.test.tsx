@@ -55,6 +55,8 @@ describe('Para revisar', () => {
     expect(
       await screen.findByRole('list', { name: 'Resumo do que espera você: 3 coisas esperam você.' })
     ).toBeInTheDocument();
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    expect(screen.getByText('Como ler este resumo')).toBeInTheDocument();
   });
 
   it('cada linha leva à tela que decide, sem decidir nada aqui', async () => {
