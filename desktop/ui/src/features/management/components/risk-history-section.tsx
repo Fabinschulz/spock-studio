@@ -1,5 +1,13 @@
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Disclosure, EmptyState, ResourceView, StatusChip } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ResourceView,
+  StatusChip
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { ProjectRiskHistory, RiskTrail } from '@/shared/schema';
 import { useCallback } from 'react';
@@ -15,7 +23,10 @@ export function RiskHistorySection({ management, projectId }: { management: Mana
   const history = useAsyncResource(load);
 
   return (
-    <Disclosure summary="Histórico dos riscos">
+    <PageSection
+      title="Histórico dos riscos"
+      description="Registros do motor a cada sincronização completa: trajetória, não previsão."
+    >
       <ResourceView
         resource={history}
         loading="Lendo o histórico dos riscos…"
@@ -23,7 +34,7 @@ export function RiskHistorySection({ management, projectId }: { management: Mana
       >
         {(value) => <HistoryBody value={value} />}
       </ResourceView>
-    </Disclosure>
+    </PageSection>
   );
 }
 
@@ -36,26 +47,32 @@ function HistoryBody({ value }: { value: ProjectRiskHistory }) {
       </EmptyState>
     );
 
+  const active = value.trails.filter((trail) => trail.active).length;
+
   return (
     <>
+      <MetricGrid aria-label="Resumo do histórico de riscos" density="compact">
+        <MetricItem label="Registros" value={value.snapshots} />
+        <MetricItem label="Riscos com trajetória" value={value.trails.length} />
+        <MetricItem label="Ainda ativos no histórico" value={active} tone={active > 0 ? 'warning' : 'neutral'} />
+        {value.omitted > 0 ? (
+          <MetricItem label="Omitidos" value={value.omitted} hint="Há mais riscos no histórico que não aparecem aqui" />
+        ) : null}
+      </MetricGrid>
       <p className={styles.muted}>
-        {plural(value.snapshots, 'registro', 'registros')}, desde {formatEngineDate(value.since!)}; conferido pela
-        última vez {formatEngineDate(value.lastCheckedAt!)}.
+        Desde {formatEngineDate(value.since!)}; conferido pela última vez {formatEngineDate(value.lastCheckedAt!)}.
       </p>
       {value.trails.length === 0 ? (
         <EmptyState>Nenhuma regra de risco disparou nos registros feitos até agora.</EmptyState>
       ) : (
-        <ul className={styles.rows} aria-label="Trajetória de cada risco">
-          {value.trails.map((trail) => (
-            <TrailRow key={trail.id} trail={trail} />
-          ))}
-        </ul>
+        <Disclosure summary="Ver trajetória de cada risco">
+          <ul className={styles.rows} aria-label="Trajetória de cada risco">
+            {value.trails.map((trail) => (
+              <TrailRow key={trail.id} trail={trail} />
+            ))}
+          </ul>
+        </Disclosure>
       )}
-      {value.omitted > 0 ? (
-        <p className={styles.muted}>
-          Há mais {plural(value.omitted, 'risco', 'riscos')} no histórico que não aparecem aqui.
-        </p>
-      ) : null}
       <p className={styles.muted}>{value.basis}</p>
     </>
   );
