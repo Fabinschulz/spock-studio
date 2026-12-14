@@ -620,7 +620,8 @@ describe('Integrações · vínculo com o projeto', () => {
     const engine = fakeIntegrationEngine({ connections: [githubConnection] });
     render(page(engine.client, null));
 
-    expect(await screen.findByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nenhum projeto aberto/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir o Centro' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: /Vincular/ })).not.toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'integration.list')).toBe(false);
   });
@@ -801,7 +802,7 @@ describe('Integrações · o que destrava o projeto fica no topo', () => {
   it('sem projeto aberto, o aviso fica depois das conexões', async () => {
     render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
 
-    const notice = await screen.findByText(/Nenhum projeto selecionado/);
+    const notice = await screen.findByText(/Nenhum projeto aberto/);
     expect(precedes(await connectedHeading(), notice)).toBe(true);
   });
 
@@ -873,7 +874,7 @@ describe('Integrações · «Gerenciar vínculo» sempre responde', () => {
 
     const notice = screen.getByRole('status');
     expect(notice).toHaveTextContent('nenhum projeto está aberto');
-    expect(within(notice).getByRole('link', { name: 'Centro' })).toBeInTheDocument();
+    expect(within(notice).getByRole('link', { name: 'Abrir o Centro' })).toHaveAttribute('href', '/');
     expect(engine.calls.some((call) => call.method === 'integration.list')).toBe(false);
   });
 

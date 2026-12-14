@@ -1,12 +1,4 @@
-import {
-  CollapsibleSection,
-  ConfirmAction,
-  Disclosure,
-  InlineNotice,
-  ProviderLogo,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components';
+import { ConfirmAction, Disclosure, InlineNotice, ProviderLogo, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -19,7 +11,6 @@ import {
   TextField
 } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 
 import { splitResource } from '../domain/catalog-view';
 import { CONNECTION_STATUS } from '../domain/labels';
@@ -174,11 +165,7 @@ export function IntegrationCard({
         ) : null}
 
         {/* Conta, credencial e vínculos só decidem algo quando a conexão falhou: aí o cartão já abre com eles à vista. */}
-        <CollapsibleSection
-          title="Detalhes da conexão"
-          hint="Conta, credencial, permissões e vínculos"
-          defaultOpen={connection.status !== 'connected'}
-        >
+        <Disclosure summary="Detalhes da conexão" defaultOpen={connection.status !== 'connected'}>
           <div className={styles.blocks}>
             <section className={styles.block} aria-label="Conta">
               <h4 className={styles.blockTitle}>Conta</h4>
@@ -265,7 +252,7 @@ export function IntegrationCard({
               </form>
             </Disclosure>
           )}
-        </CollapsibleSection>
+        </Disclosure>
 
         {mode === 'confirming-disconnect' ? (
           <ConfirmAction
@@ -309,8 +296,13 @@ export function IntegrationCard({
           <InlineNotice tone="info" title={`Antes de vincular ${connection.name}`} role="status">
             {manageBlocker === 'no-project' ? (
               <>
-                O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta na{' '}
-                <Link to={pathTo('home')}>Centro</Link> e volte aqui para indicar o recurso que ela pode ler.
+                <p>
+                  O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta no Centro e
+                  volte aqui para indicar o recurso que ela pode ler.
+                </p>
+                <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+                  Abrir o Centro
+                </Button>
               </>
             ) : needsLogin ? (
               'A autorização desta conta se perdeu. Use «Entrar de novo» e, com a conexão ativa, gerencie o vínculo.'

@@ -1,12 +1,19 @@
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { ConfirmGate, ErrorState, InlineNotice, LoadingState, PageSection, SuccessState } from '@/shared/components';
+import {
+  ConfirmGate,
+  EmptyState,
+  ErrorState,
+  InlineNotice,
+  LoadingState,
+  PageSection,
+  SuccessState
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, CloudLink, CloudProvider } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 
 import styles from '../cloud-page.module.scss';
 import { capabilityTitle } from '../domain/labels';
@@ -26,10 +33,16 @@ export function CloudProjectLinks({ project, ...rest }: CloudProjectLinksProps) 
       {project ? (
         <ProjectLinks key={project.projectId} project={project} {...rest} />
       ) : (
-        <p>
-          Nenhum projeto selecionado. Escolha uma pasta no <Link to={pathTo('home')}>Centro</Link> para liberar leituras
-          de cloud a ela.
-        </p>
+        <EmptyState
+          title="Nenhum projeto aberto"
+          action={
+            <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+              Abrir o Centro
+            </Button>
+          }
+        >
+          Escolha uma pasta no Centro para liberar leituras de cloud a ela.
+        </EmptyState>
       )}
     </PageSection>
   );

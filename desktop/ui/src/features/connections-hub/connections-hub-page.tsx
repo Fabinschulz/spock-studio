@@ -13,7 +13,6 @@ import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useId, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import styles from './connections-hub-page.module.scss';
 import { HubCard } from './components/hub-card';
@@ -27,7 +26,6 @@ import { useConnectionsHub } from './hooks/use-connections-hub';
 import { createHubApi } from './service/hub-api';
 
 export function ConnectionsHubPage({ client }: { client: EngineClient }) {
-  const navigate = useNavigate();
   const api = useMemo(() => createHubApi(client), [client]);
   const { hub, now, entries, unavailable, busy, progress, checking, message, recheck, recheckAll } =
     useConnectionsHub(api);
@@ -98,13 +96,13 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                     title="Nenhuma conexão ainda"
                     action={
                       <div className={styles.emptyActions}>
-                        <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+                        <Button type="button" variant="contained" href={pathTo('integrations')}>
                           Conectar um serviço
                         </Button>
-                        <Button type="button" variant="outlined" onClick={() => navigate(pathTo('cloud'))}>
+                        <Button type="button" variant="outlined" href={pathTo('cloud')}>
                           Adicionar conta na nuvem
                         </Button>
-                        <Button type="button" variant="outlined" onClick={() => navigate(pathTo('connectionsModels'))}>
+                        <Button type="button" variant="outlined" href={pathTo('connectionsModels')}>
                           Configurar modelo de IA
                         </Button>
                       </div>
