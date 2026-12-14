@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type {
   AssessmentView,
@@ -161,9 +161,9 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
         />
       ) : null}
 
-      <SectionCard
+      <PageSection
         title="Plano que o agente gravou"
-        aside={
+        action={
           <Button type="button" variant="outlined" size="small" onClick={() => proposal.reload()}>
             Ler de novo
           </Button>
@@ -176,11 +176,11 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
         >
           {(found) => <ProposalView proposal={found} disabled={closed} onUse={replaceDraft} />}
         </ResourceView>
-      </SectionCard>
+      </PageSection>
 
-      <SectionCard
+      <PageSection
         title="Plano de testes"
-        aside={
+        action={
           storedPlan ? (
             <span className={styles.muted}>
               {`Salvo ${formatEngineDate(storedPlan.at)} · impressão ${shortHash(storedPlan.hash)}`}
@@ -243,7 +243,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
             )
           }
         </ResourceView>
-      </SectionCard>
+      </PageSection>
 
       <RegressionPanel
         client={client}
@@ -259,7 +259,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
 
       {storedPlan ? (
         <div ref={approvalRef} className={styles.stack}>
-          <SectionCard title="Aprovar e executar">
+          <PageSection title="Aprovar e executar">
             {dirty ? (
               <InlineNotice tone="info">
                 Há alterações que ainda não foram salvas. A aprovação vale para o plano salvo, então salve antes de
@@ -296,7 +296,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
                 onRun={() => void run(storedPlan)}
               />
             )}
-          </SectionCard>
+          </PageSection>
           <VersionsCard versions={versions} />
         </div>
       ) : null}
@@ -343,7 +343,7 @@ function ApprovalStrip({
 
 function VersionsCard({ versions }: { versions: AssessmentPlanVersion[] }) {
   return (
-    <SectionCard title="Versões aprovadas">
+    <PageSection title="Versões aprovadas">
       {versions.length === 0 ? (
         <p className={styles.muted}>
           Nenhuma versão aprovada ainda. A versão nasce quando você aprova e manda executar, e fica guardada como foi
@@ -364,7 +364,7 @@ function VersionsCard({ versions }: { versions: AssessmentPlanVersion[] }) {
           ))}
         </ol>
       )}
-    </SectionCard>
+    </PageSection>
   );
 }
 

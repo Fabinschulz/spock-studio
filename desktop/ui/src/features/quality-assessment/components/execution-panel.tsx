@@ -1,5 +1,5 @@
 import { engineRunSource, followRun, type EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, SectionCard, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import { assessmentRunSnapshotSchema, type AssessmentExecution } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -163,9 +163,9 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
   const timeline = timelineRows(execution);
   return (
     <>
-      <SectionCard
+      <PageSection
         title="Resultado"
-        aside={
+        action={
           <span className={styles.muted}>
             {`Começou ${formatEngineDate(execution.startedAt)}${execution.finishedAt ? ` · terminou ${formatEngineDate(execution.finishedAt)}` : ''}`}
           </span>
@@ -199,7 +199,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
         {execution.state === 'failed' && execution.code ? (
           <InlineNotice tone="danger">{`A execução não chegou a rodar cenário (${execution.code}).`}</InlineNotice>
         ) : null}
-      </SectionCard>
+      </PageSection>
 
       <ExecutionMetrics execution={execution} />
 
@@ -307,7 +307,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
       ))}
 
       {timeline.length > 0 ? (
-        <SectionCard title="Linha do tempo">
+        <Disclosure summary="Linha do tempo">
           <p className={styles.muted}>
             O que aconteceu na execução, com o horário em que o Spock viu cada coisa. Os passos que deram certo ficam só
             na tabela de cada cenário.
@@ -322,11 +322,11 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
               </li>
             ))}
           </ol>
-        </SectionCard>
+        </Disclosure>
       ) : null}
 
       {execution.limitations.length > 0 ? (
-        <SectionCard title="Limites desta execução">
+        <Disclosure summary="Limites desta execução">
           <ul className={styles.list}>
             {execution.limitations.map((limit) => (
               <li key={limit} className={styles.muted}>
@@ -334,7 +334,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
               </li>
             ))}
           </ul>
-        </SectionCard>
+        </Disclosure>
       ) : null}
     </>
   );

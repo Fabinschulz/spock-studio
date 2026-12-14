@@ -1,6 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
-import { InlineNotice, SectionCard } from '@/shared/components';
+import { InlineNotice, PageSection } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { PackageResult } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
@@ -52,10 +52,10 @@ export function EvidencePackage({ client, projectId, assessmentId, revision }: E
     }, 'Não foi possível salvar o pacote.');
 
   return (
-    <SectionCard title="Pacote para levar">
-      <p className={styles.muted}>
-        {`Um zip com o relatório, ${info.images} ${info.images === 1 ? 'imagem' : 'imagens'} e os textos das evidências, ${info.comments} ${info.comments === 1 ? 'comentário' : 'comentários'} e um manifesto que liga cada arquivo ao cenário, ao passo e ao hash. ${info.files} arquivos, cerca de ${packageSize(info.bytes)}. Vai para ${info.folder}; nada é enviado a lugar nenhum.`}
-      </p>
+    <PageSection
+      title="Pacote para levar"
+      description={`Um zip com o relatório, ${info.images} ${info.images === 1 ? 'imagem' : 'imagens'} e os textos das evidências, ${info.comments} ${info.comments === 1 ? 'comentário' : 'comentários'} e um manifesto que liga cada arquivo ao cenário, ao passo e ao hash. ${info.files} arquivos, cerca de ${packageSize(info.bytes)}. Vai para ${info.folder}; nada é enviado a lugar nenhum.`}
+    >
       {info.nonLocal ? (
         <>
           <InlineNotice tone="warning">
@@ -94,6 +94,6 @@ export function EvidencePackage({ client, projectId, assessmentId, revision }: E
           <span className={styles.mono}>{result.path}</span>
         </InlineNotice>
       ) : null}
-    </SectionCard>
+    </PageSection>
   );
 }

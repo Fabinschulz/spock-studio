@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
@@ -29,9 +29,9 @@ export function ReportPanel({ client, projectId, assessmentId }: ReportPanelProp
         {(report) =>
           report ? (
             <>
-              <SectionCard
+              <PageSection
                 title="Relatório da última execução"
-                aside={
+                action={
                   <Button
                     type="button"
                     variant="outlined"
@@ -60,7 +60,7 @@ export function ReportPanel({ client, projectId, assessmentId }: ReportPanelProp
                 <pre className={styles.reportText} role="region" tabIndex={0} aria-label="Texto do relatório">
                   {report.markdown}
                 </pre>
-              </SectionCard>
+              </PageSection>
               <PublicationPanel client={client} projectId={projectId} assessmentId={assessmentId} />
             </>
           ) : (

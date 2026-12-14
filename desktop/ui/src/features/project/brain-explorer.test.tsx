@@ -136,8 +136,8 @@ describe('Mapa do projeto · exploração', () => {
     expect(within(indicators).queryByText('Última leitura')).toBeNull();
     expect(screen.getByText(/domínio|domínios/i)).toBeVisible();
     expect(screen.getByText(/Última leitura:/)).toBeVisible();
-    expect(screen.getByText('Lacunas declaradas')).toBeVisible();
-    await user.click(screen.getByText('Lacunas declaradas'));
+    expect(screen.getByText(/^Lacunas declaradas/)).toBeVisible();
+    await user.click(screen.getByText(/^Lacunas declaradas/));
     expect(screen.getByText(/nenhum extrator liga arquivos dessa linguagem/)).toBeVisible();
     // Dito uma vez só: o resumo do mapa não repete relações nem o que o mapa não liga.
     expect(screen.getAllByText('Relações mapeadas')).toHaveLength(1);
@@ -597,8 +597,8 @@ describe('Mapa do projeto · exploração', () => {
   it('se uma leitura extra falha, só aquele domínio fica de fora e o resto segue', async () => {
     const { user } = await openMap(['knowledge.shared.list']);
 
-    expect(await screen.findByText('Notas de leitura')).toBeVisible();
-    await user.click(screen.getByText('Notas de leitura'));
+    expect(await screen.findByText(/^Notas de leitura/)).toBeVisible();
+    await user.click(screen.getByText(/^Notas de leitura/));
     expect(screen.getByText(/Não foi possível ler a biblioteca compartilhada/)).toBeVisible();
     expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: named('Biblioteca compartilhada') })).toBeNull();
@@ -692,13 +692,13 @@ describe('Mapa do projeto · exploração', () => {
 
   it('as lacunas do Harness entram nas lacunas declaradas, com a contagem', async () => {
     const { user } = await openMap();
-    await user.click(await screen.findByText('Lacunas declaradas'));
+    await user.click(await screen.findByText(/^Lacunas declaradas/));
     expect(screen.getByText(/arquivos do Harness ficam fora dos módulos que o índice conhece/)).toBeVisible();
   });
 
   it('se o lock do Harness não pode ser lido, o mapa segue sem ele e diz isso', async () => {
     const { user } = await openMap(['engineering.harness']);
-    await user.click(await screen.findByText('Notas de leitura'));
+    await user.click(await screen.findByText(/^Notas de leitura/));
     expect(screen.getByText('Não foi possível ler o Harness: ele não aparece no mapa.')).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: /^Harness/ })).toBeNull();
     expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
@@ -706,7 +706,7 @@ describe('Mapa do projeto · exploração', () => {
 
   it('sem o catálogo os componentes aparecem sem a ficha, e o aviso diz isso', async () => {
     const { user } = await openMap(['engineering.catalog']);
-    await user.click(await screen.findByText('Notas de leitura'));
+    await user.click(await screen.findByText(/^Notas de leitura/));
     expect(screen.getByText(/Não foi possível ler o catálogo do Harness/)).toBeVisible();
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
     await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));

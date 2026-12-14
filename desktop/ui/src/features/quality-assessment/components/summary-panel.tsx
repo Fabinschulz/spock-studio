@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { ConfirmAction, InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { ConfirmAction, InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -50,9 +50,9 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
         <InlineNotice tone="info">Esta avaliação foi cancelada: nada mais roda nela. Dá para apagá-la.</InlineNotice>
       ) : null}
 
-      <SectionCard
+      <PageSection
         title="Ambiente"
-        aside={
+        action={
           <Button
             type="button"
             variant="outlined"
@@ -105,9 +105,9 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
           </p>
         ) : null}
         {hint ? <p className={styles.muted}>{hint}</p> : null}
-      </SectionCard>
+      </PageSection>
 
-      <SectionCard title="Versão do código">
+      <PageSection title="Versão do código">
         <dl className={styles.facts}>
           <dt>Pasta do projeto</dt>
           <dd>{sourceLabel(source.state)}</dd>
@@ -130,7 +130,7 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
             </>
           )}
         </dl>
-      </SectionCard>
+      </PageSection>
 
       <CredentialsCard
         client={client}
@@ -142,7 +142,7 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
         onChanged={onChanged}
       />
 
-      <SectionCard title="Etapas">
+      <PageSection title="Etapas">
         <ul className={styles.list}>
           {assessment.stages.map((stage) => (
             <li key={stage.name} className={styles.row}>
@@ -152,10 +152,10 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
             </li>
           ))}
         </ul>
-      </SectionCard>
+      </PageSection>
 
       {assessment.limitations.length > 0 ? (
-        <SectionCard title="O que esta avaliação não garante">
+        <PageSection title="O que esta avaliação não garante">
           <ul className={styles.list}>
             {assessment.limitations.map((limit) => (
               <li key={limit} className={styles.muted}>
@@ -163,7 +163,7 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
               </li>
             ))}
           </ul>
-        </SectionCard>
+        </PageSection>
       ) : null}
 
       <div className={styles.actions}>
@@ -236,9 +236,9 @@ function CredentialsCard({
   };
 
   return (
-    <SectionCard
+    <PageSection
       title="Credenciais de teste"
-      aside={
+      action={
         provided ? (
           <Button
             type="button"
@@ -299,6 +299,6 @@ function CredentialsCard({
           </Button>
         </div>
       </form>
-    </SectionCard>
+    </PageSection>
   );
 }

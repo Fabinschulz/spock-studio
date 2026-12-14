@@ -1,4 +1,4 @@
-import { CollapsibleSection, Tooltip } from '@/shared/components';
+import { Disclosure, Tooltip } from '@/shared/components';
 import { Link } from 'react-router';
 
 import { visibleScreens, type HomeArea } from './home-areas';
@@ -15,7 +15,7 @@ export function HomeExplore({ areas, hasProject }: HomeExploreProps) {
   return (
     <section className={styles.section} aria-label="Explorar o Spock">
       {/* O mesmo mapa do menu lateral: fica recolhido para a Home não virar um índice. */}
-      <CollapsibleSection title="Explorar todas as áreas">
+      <Disclosure summary="Explorar todas as áreas">
         <div className={styles.grid}>
           {areas.map((area) => {
             const { available, hidden } = visibleScreens(area, hasProject);
@@ -51,7 +51,7 @@ export function HomeExplore({ areas, hasProject }: HomeExploreProps) {
             );
           })}
         </div>
-      </CollapsibleSection>
+      </Disclosure>
     </section>
   );
 }
