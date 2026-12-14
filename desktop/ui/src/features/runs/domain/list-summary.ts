@@ -14,9 +14,7 @@ export function formatListSummaryMeta(summary: Summary): string {
   }
   if (summary.awaitingApproval > 0) {
     parts.push(
-      summary.awaitingApproval === 1
-        ? '1 aguardando aprovação'
-        : `${summary.awaitingApproval} aguardando aprovação`
+      summary.awaitingApproval === 1 ? '1 aguardando aprovação' : `${summary.awaitingApproval} aguardando aprovação`
     );
   }
   return parts.join(' · ');

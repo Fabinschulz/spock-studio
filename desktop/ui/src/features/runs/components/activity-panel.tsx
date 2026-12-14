@@ -128,16 +128,8 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
       <div className={styles.body}>
         {counts ? (
           <MetricGrid aria-label="Resumo da atividade aberta" density="compact" className={styles.metrics}>
-            <MetricItem
-              label="Esperam você"
-              value={counts.waiting}
-              tone={counts.waiting > 0 ? 'warning' : 'neutral'}
-            />
-            <MetricItem
-              label="Em andamento"
-              value={counts.running}
-              tone={counts.running > 0 ? 'info' : 'neutral'}
-            />
+            <MetricItem label="Esperam você" value={counts.waiting} tone={counts.waiting > 0 ? 'warning' : 'neutral'} />
+            <MetricItem label="Em andamento" value={counts.running} tone={counts.running > 0 ? 'info' : 'neutral'} />
           </MetricGrid>
         ) : null}
         <TabBar

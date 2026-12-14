@@ -64,12 +64,8 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
     <Page
       width="wide"
       title="Central de execuções"
-      meta={
-        list.status === 'ready' ? `Operações · ${formatListSummaryMeta(list.summary)}` : 'Operações'
-      }
-      description={
-        scoped ? `Histórico de ${project.displayName}.` : 'Histórico nos projetos autorizados.'
-      }
+      meta={list.status === 'ready' ? `Operações · ${formatListSummaryMeta(list.summary)}` : 'Operações'}
+      description={scoped ? `Histórico de ${project.displayName}.` : 'Histórico nos projetos autorizados.'}
       details="Abrir uma execução nunca dispara, reverte nem valida nada: aqui é só leitura."
       actions={
         <Button
