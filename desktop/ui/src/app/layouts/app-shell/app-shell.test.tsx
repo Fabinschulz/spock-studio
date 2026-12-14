@@ -113,8 +113,6 @@ describe('AppShell · áreas', () => {
       'Gestão',
       'Configurações'
     ]);
-    // Ferramentas é o menu das telas que se fixam; a barra só ganha links quando a pessoa fixa.
-    expect(within(nav).getByRole('button', { name: 'Ferramentas' })).toBeVisible();
     // O nome à vista é o próprio nome do link: nada fica só com ícone.
     for (const link of links) {
       expect(within(link).getByText(link.textContent!)).toBeVisible();

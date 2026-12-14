@@ -3,7 +3,6 @@ import { CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
 import { SETTINGS_AREA, WORK_AREAS, type AreaId, type NavArea, type NavItem } from './navigation';
-import { ToolsMenu } from './ToolsMenu';
 
 interface ActivityBarProps {
   current: AreaId | null;
@@ -25,7 +24,6 @@ export function ActivityBar({ current, notices }: ActivityBarProps) {
         {WORK_AREAS.map(entry)}
       </ul>
       <div className={styles.areasFoot}>
-        <ToolsMenu />
         <ul className={styles.areas} role="list">
           {entry(SETTINGS_AREA)}
         </ul>
