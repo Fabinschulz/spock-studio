@@ -1,6 +1,6 @@
-import { CollapsibleSection, LinkButton, MetricGrid, MetricItem } from '@/shared/components';
+import { LinkButton, MetricGrid, MetricItem } from '@/shared/components';
 import { formatEngineDate } from '@/shared/utils';
-import { FileIcon, SeverityWarningIcon, ShareIcon } from '@mariliz/ui-kit';
+import { Disclosure, FileIcon, SeverityWarningIcon, ShareIcon } from '@mariliz/ui-kit';
 
 import type { BrainIndicators } from '../../domain/brain/brain-indicators';
 import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
@@ -84,12 +84,7 @@ export function BrainIndicatorsView({
         {count(domains.length, 'domínio', 'domínios')}: {domainText}. Última leitura: {lastRead}. {historyHint}
       </p>
       {gaps.length > 0 ? (
-        <CollapsibleSection
-          title="Lacunas declaradas"
-          count={gaps.length}
-          countLabel={count(gaps.length, 'lacuna declarada', 'lacunas declaradas')}
-          tone="warning"
-        >
+        <Disclosure summary={`Lacunas declaradas (${count(gaps.length, 'lacuna', 'lacunas')})`}>
           <p className={styles.gapActions}>
             <LinkButton onClick={onShowGaps}>Ver no mapa só o que tem lacuna</LinkButton>
           </p>
@@ -109,7 +104,7 @@ export function BrainIndicatorsView({
               );
             })}
           </ul>
-        </CollapsibleSection>
+        </Disclosure>
       ) : null}
     </div>
   );

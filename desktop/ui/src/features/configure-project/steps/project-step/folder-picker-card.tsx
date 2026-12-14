@@ -1,7 +1,7 @@
-import { Button, FolderIcon, TerminalIcon } from '@mariliz/ui-kit';
+import { Button, FolderIcon } from '@mariliz/ui-kit';
 
 import { RecentProjects, useProjectSelectionContext } from '@/features/project-selection';
-import { InlineNotice, SectionCard } from '@/shared/components/ui';
+import { InlineNotice, PageSection } from '@/shared/components/ui';
 
 import styles from '../../components/panels.module.scss';
 
@@ -20,9 +20,11 @@ export function FolderPickerCard() {
   const inactive = busy || unavailableReason !== undefined;
 
   return (
-    <SectionCard title="Selecionar pasta do projeto" icon={<TerminalIcon fontSize="small" />}>
-      <p className={styles.muted}>{unavailableReason ?? 'Escolha o diretório do seu projeto no computador.'}</p>
-
+    <PageSection
+      title="Selecionar pasta do projeto"
+      description={unavailableReason ?? 'Escolha o diretório do seu projeto no computador.'}
+      variant="panel"
+    >
       {error ? (
         <InlineNotice tone="danger" title="Não foi possível usar esta pasta">
           {error}
@@ -50,6 +52,6 @@ export function FolderPickerCard() {
       </div>
 
       <RecentProjects recents={recents} currentId={selected?.recentId} busy={busy} onOpen={onOpenRecent} />
-    </SectionCard>
+    </PageSection>
   );
 }

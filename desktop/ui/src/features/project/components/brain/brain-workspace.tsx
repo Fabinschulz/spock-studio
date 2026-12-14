@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { CollapsibleSection, EmptyState, IconAction, LinkButton } from '@/shared/components';
+import { EmptyState, IconAction, LinkButton } from '@/shared/components';
 import { useMediaQuery, useNarrowContainer } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
-import { CloseIcon, RightIcon } from '@mariliz/ui-kit';
+import { CloseIcon, Disclosure, RightIcon } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
@@ -418,18 +418,13 @@ export function BrainWorkspace({
         outdatedSelected={filters.onlyOutdated}
       />
       {readNotes.length > 0 ? (
-        <CollapsibleSection
-          title="Notas de leitura"
-          count={readNotes.length}
-          countLabel={count(readNotes.length, 'nota de leitura', 'notas de leitura')}
-          tone="warning"
-        >
+        <Disclosure summary={`Notas de leitura (${count(readNotes.length, 'nota', 'notas')})`}>
           <ul className={styles.notes}>
             {readNotes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>
-        </CollapsibleSection>
+        </Disclosure>
       ) : null}
       {sources.openError ? (
         <p className={styles.warning} role="alert">

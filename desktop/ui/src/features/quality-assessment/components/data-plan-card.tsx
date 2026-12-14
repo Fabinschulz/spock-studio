@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { PlanProblem, TestDataSchema, TestDataView } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -65,9 +65,9 @@ export function DataPlanCard({ client, projectId, assessmentId, data, closed, on
   };
 
   return (
-    <SectionCard
+    <PageSection
       title="Plano de dados"
-      aside={
+      action={
         stored ? (
           <span
             className={styles.muted}
@@ -170,7 +170,7 @@ export function DataPlanCard({ client, projectId, assessmentId, data, closed, on
           </Button>
         ) : null}
       </div>
-    </SectionCard>
+    </PageSection>
   );
 }
 

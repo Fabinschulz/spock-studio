@@ -20,7 +20,7 @@ function Body({ blocks }: { blocks: PublicationBlock[] }) {
   return (
     <div className={styles.publicationBody}>
       {blocks.map((block, index) => {
-        if (block.kind === 'heading') return <h5 key={index}>{block.text}</h5>;
+        if (block.kind === 'heading') return <h4 key={index}>{block.text}</h4>;
         if (block.kind === 'list') {
           return (
             <ul key={index}>
@@ -102,7 +102,7 @@ export function PublicationView({ publication, heading }: PublicationViewProps) 
   return (
     <section className={styles.publication} aria-label={heading}>
       <div className={styles.row}>
-        <h4 className={styles.publicationHeading}>{heading}</h4>
+        <h3 className={styles.publicationHeading}>{heading}</h3>
         <StatusChip tone={publicationTone(publication.state)}>{publicationStateLabel(publication.state)}</StatusChip>
       </div>
       <p className={styles.muted}>

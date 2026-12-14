@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { TestDataView } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -35,17 +35,17 @@ export function DataInventoryCard({
   const { inventory } = data;
   if (!inventory) {
     return (
-      <SectionCard title="Inventário">
+      <PageSection title="Inventário">
         <p className={styles.muted}>O Spock ainda não criou nenhuma linha nesta avaliação.</p>
-      </SectionCard>
+      </PageSection>
     );
   }
   const unknown = inventory.entries.filter((entry) => entry.state === 'pending').length;
 
   return (
-    <SectionCard
+    <PageSection
       title="Inventário"
-      aside={<span className={styles.muted}>{`Começou ${formatEngineDate(inventory.startedAt)}`}</span>}
+      action={<span className={styles.muted}>{`Começou ${formatEngineDate(inventory.startedAt)}`}</span>}
     >
       <div className={styles.counts}>
         <StatusChip>{plural(inventory.created, 'linha criada', 'linhas criadas')}</StatusChip>
@@ -133,6 +133,6 @@ export function DataInventoryCard({
           </div>
         </>
       ) : null}
-    </SectionCard>
+    </PageSection>
   );
 }
