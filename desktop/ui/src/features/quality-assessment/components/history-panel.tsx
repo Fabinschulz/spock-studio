@@ -13,6 +13,14 @@ import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import {
+  aggregatePassRate,
+  coverageReading,
+  historyGlanceSummary,
+  passRateReading,
+  scenariosReading,
+  trendReading
+} from '../domain/history-readings';
+import {
   assessmentStateLabel,
   executionStateLabel,
   executionTone,
@@ -63,8 +71,72 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
     );
   }
   const scenarios = counts.scenarios;
+  const passRate = aggregatePassRate(scenarios);
+  const coverageRate = coverage?.summary.rate ?? null;
+  const pass = passRateReading(history);
+  const scenarioRead = scenariosReading(history);
+  const cover = coverageReading(history);
+  const trendRead = trendReading(history);
   return (
     <div className={styles.stack}>
+      <div className={styles.glance}>
+        <MetricGrid aria-label="Resumo do painel" density="compact">
+          <MetricItem label="Avaliações" value={counts.assessments} />
+          <MetricItem label="Abertas" value={counts.open} tone={counts.open > 0 ? 'success' : 'neutral'} />
+          <MetricItem
+            label="Cenários que falharam"
+            value={scenarios.failed}
+            tone={scenarios.failed > 0 ? 'danger' : 'neutral'}
+          />
+          <MetricItem
+            label="Cobertura do mapa"
+            value={coverage ? rateLabel(coverageRate) : 'Sem mapa'}
+            hint={
+              coverage
+                ? `${coverage.summary.covered} de ${coverage.summary.total} itens`
+                : 'Ainda sem mapa de referência'
+            }
+          />
+          <MetricItem label="Taxa de aprovação" value={rateLabel(passRate)} hint={passRateFormula || pass.meaning} />
+        </MetricGrid>
+        <p className={styles.glanceSummary} role="status">
+          {historyGlanceSummary(history)}
+        </p>
+        <Disclosure summary="Como ler os números deste painel">
+          <dl className={styles.readingList} aria-label="Como ler os números deste painel">
+            <div>
+              <dt>Taxa de aprovação (projeto)</dt>
+              <dd>
+                {pass.reading} {pass.limits}
+              </dd>
+            </div>
+            <div>
+              <dt>Cenários</dt>
+              <dd>
+                {scenarioRead.reading} {scenarioRead.limits}
+              </dd>
+            </div>
+            <div>
+              <dt>Cobertura do mapa</dt>
+              <dd>
+                {cover.reading} {cover.limits}
+              </dd>
+            </div>
+            <div>
+              <dt>Tendência</dt>
+              <dd>
+                {trendRead.reading} {trendRead.limits}
+              </dd>
+            </div>
+          </dl>
+          <p className={styles.muted}>
+            Contagens e taxa saem da última execução gravada de cada avaliação. A cobertura vem do mapa de rotas da
+            avaliação de referência. A tendência só vira gráfico com {trendMinimum} execuções terminadas. Nada aqui é
+            uma nota única do produto.
+          </p>
+        </Disclosure>
+      </div>
+
       <PageSection title="Contagens">
         <MetricGrid aria-label="Avaliações" density="compact">
           <MetricItem label="Avaliações" value={counts.assessments} />
@@ -95,7 +167,6 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
       </PageSection>
 
       <TrendSection trend={trend} minimum={trendMinimum} formula={passRateFormula} />
-
       <CoverageSection coverage={coverage} onOpen={onOpen} />
 
       <PageSection title="Histórico">

@@ -116,7 +116,15 @@ describe('Qualidade · Painel e histórico', () => {
 
     await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
 
-    const assessments = await screen.findByRole('list', { name: 'Avaliações' });
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    const glance = await screen.findByRole('list', { name: 'Resumo do painel' });
+    expect(within(glance).getByText('Avaliações').nextSibling).toHaveTextContent('1');
+    expect(within(glance).getByText('Abertas').nextSibling).toHaveTextContent('1');
+    expect(within(glance).getByText('Cenários que falharam').nextSibling).toHaveTextContent('0');
+    expect(screen.getByText(/1 avaliação aberta/)).toBeInTheDocument();
+    expect(screen.getByText('Como ler os números deste painel')).toBeInTheDocument();
+
+    const assessments = screen.getByRole('list', { name: 'Avaliações' });
     expect(within(assessments).getByText('Avaliações').nextSibling).toHaveTextContent('1');
     expect(within(assessments).getByText('Abertas').nextSibling).toHaveTextContent('1');
     expect(within(assessments).getByText('Executadas').nextSibling).toHaveTextContent('1');
@@ -140,7 +148,9 @@ describe('Qualidade · Painel e histórico', () => {
     const row = await screen.findByRole('row', { name: /localhost:3000/ });
     expect(within(row).getByText('Reprovado')).toBeVisible();
     expect(within(row).getByText('67%')).toBeVisible();
-    expect(screen.getByText(/taxa de aprovação = passaram ÷ \(passaram \+ falharam \+ sem conclusão\)/)).toBeVisible();
+    expect(
+      screen.getAllByText(/taxa de aprovação = passaram ÷ \(passaram \+ falharam \+ sem conclusão\)/).length
+    ).toBeGreaterThan(0);
   });
 
   it('mostra a cobertura do mapa com a data dele e os três sinais de risco lado a lado, sem nota', async () => {
