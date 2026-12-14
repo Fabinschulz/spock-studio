@@ -179,7 +179,7 @@ describe('Auditoria', () => {
   it('sem entradas, não oferece copiar', async () => {
     renderPage(clientWith(() => ({ ...full, entries: [], nextBefore: null })).client);
 
-    await screen.findByText(/Ainda não há nada a registrar/);
+    await screen.findByText(/Mudanças de permissão e execuções aparecem aqui/);
 
     expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull();
   });
@@ -208,7 +208,9 @@ describe('Auditoria', () => {
       categories: full.categories.map((category) => ({ ...category, count: 0 }))
     };
     const none = renderPage(clientWith(() => empty).client);
-    expect(await screen.findByText('Ainda não há nada a registrar na auditoria deste projeto.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Mudanças de permissão e execuções aparecem aqui depois que algo relevante acontece.')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Categorias da auditoria' })?.children).toHaveLength(0);
     none.unmount();
 
@@ -218,7 +220,7 @@ describe('Auditoria', () => {
       ).client
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Leituras de fontes (1)' }));
-    expect(await screen.findByText('Nenhuma entrada destas categorias.')).toBeInTheDocument();
+    expect(await screen.findByText('Troque o filtro ou mostre todas as categorias de novo.')).toBeInTheDocument();
   });
 
   it('se o motor recusa, mostra o motivo e permite ler de novo', async () => {

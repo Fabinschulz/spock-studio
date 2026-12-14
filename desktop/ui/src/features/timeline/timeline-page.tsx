@@ -1,10 +1,21 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, ErrorState, Page, PageSection, ResourceView, SkeletonList } from '@/shared/components';
+import {
+  EmptyState,
+  ErrorState,
+  MetricGrid,
+  MetricItem,
+  Page,
+  PageSection,
+  ResourceView,
+  SkeletonList
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
+import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useCallback, useState } from 'react';
+import { Link } from 'react-router';
 
 import { SessionTraces } from './components/session-traces';
 import { TimelineEvents } from './components/timeline-events';
@@ -58,6 +69,7 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
       {state.status === 'error' ? <ErrorState onRetry={reload}>{state.message}</ErrorState> : null}
       {state.status === 'ready' ? (
         <>
+          <TimelineMetrics events={state.events} sources={state.sources} kinds={kinds} hasMore={state.next !== null} />
           <div className={styles.filters} role="group" aria-label="Tipos de acontecimento">
             {state.sources.map((source) => (
               <Button
@@ -85,17 +97,22 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
 
           {state.events.length === 0 ? (
             <EmptyState
+              title={kinds.length > 0 ? 'Nenhum acontecimento destes tipos' : 'Linha do tempo vazia'}
               action={
                 kinds.length > 0 ? (
                   <Button type="button" variant="outlined" size="small" onClick={() => setKinds([])}>
                     Mostrar todos os tipos
                   </Button>
-                ) : undefined
+                ) : (
+                  <Button type="button" variant="contained" component={Link} to={pathTo('cycle')}>
+                    Ver o ciclo de engenharia
+                  </Button>
+                )
               }
             >
               {kinds.length > 0
-                ? 'Nenhum acontecimento destes tipos.'
-                : 'Ainda não aconteceu nada neste projeto que a linha do tempo conte.'}
+                ? 'Troque o filtro ou mostre todos os tipos de novo.'
+                : 'Pedidos, decisões e riscos aparecem aqui depois que o projeto começa a se mover.'}
             </EmptyState>
           ) : (
             <TimelineEvents events={state.events} label="Acontecimentos do projeto" />
@@ -112,6 +129,39 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
         </>
       ) : null}
     </PageSection>
+  );
+}
+
+function TimelineMetrics({
+  events,
+  sources,
+  kinds,
+  hasMore
+}: {
+  events: { level: string }[];
+  sources: { count: number; available: boolean }[];
+  kinds: string[];
+  hasMore: boolean;
+}) {
+  const catalogued = sources.reduce((total, source) => total + source.count, 0);
+  const attention = events.filter((event) => event.level === 'attention' || event.level === 'problem').length;
+  const unavailable = sources.filter((source) => !source.available).length;
+  return (
+    <MetricGrid aria-label="Resumo dos acontecimentos" density="compact" className={styles.metrics}>
+      <MetricItem
+        label="Nesta lista"
+        value={events.length}
+        hint={hasMore ? 'Ainda há registros mais antigos' : kinds.length > 0 ? 'Com os filtros ativos' : 'Nesta leitura'}
+      />
+      <MetricItem label="No catálogo" value={catalogued} hint="Soma por tipo de acontecimento" />
+      <MetricItem
+        label="Pedem atenção"
+        value={attention}
+        tone={attention > 0 ? 'warning' : 'neutral'}
+        hint="Atenção ou problema"
+      />
+      {unavailable > 0 ? <MetricItem label="Fontes incompletas" value={unavailable} tone="warning" /> : null}
+    </MetricGrid>
   );
 }
 

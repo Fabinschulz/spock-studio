@@ -1,6 +1,6 @@
 import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, ErrorState, Page, SkeletonList } from '@/shared/components';
+import { ErrorState, Page, PageSection, SkeletonList } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Link } from 'react-router';
 
@@ -81,16 +81,17 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
 
 function MoreSection() {
   return (
-    <Disclosure summary="Mais sobre o projeto">
-      <ul className={styles.moreLinks} aria-label="Mais sobre o projeto">
+    <PageSection title="Outras telas do projeto" description="Atalhos da Engenharia sem sair do projeto aberto.">
+      <ul className={styles.moreNav} aria-label="Outras telas do projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} title={link.blurb}>
-              {link.title}
+            <Link to={link.to} className={styles.moreCard} title={link.blurb}>
+              <span className={styles.moreTitle}>{link.title}</span>
+              <span className={styles.moreBlurb}>{link.blurb}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </Disclosure>
+    </PageSection>
   );
 }

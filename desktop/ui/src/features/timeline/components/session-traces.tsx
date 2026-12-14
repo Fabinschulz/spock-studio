@@ -1,7 +1,9 @@
-import { EmptyState, StatusChip, SurfaceCard } from '@/shared/components';
+import { EmptyState, MetricGrid, MetricItem, StatusChip, SurfaceCard } from '@/shared/components';
+import { pathTo } from '@/shared/routing';
 import type { ExecutionTrace, ExecutionTraces, TraceStep } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Disclosure } from '@mariliz/ui-kit';
+import { Button, Disclosure } from '@mariliz/ui-kit';
+import { Link } from 'react-router';
 
 import {
   gapText,
@@ -30,8 +32,17 @@ export function SessionTraces({
   emptyLabel?: string;
 }) {
   const unavailable = data.sources.filter((source) => !source.available);
+  const open = data.traces.filter((trace) => trace.state === 'open').length;
+  const delivered = data.traces.filter((trace) => trace.state === 'delivered').length;
   return (
     <>
+      {data.traces.length > 0 ? (
+        <MetricGrid aria-label="Resumo das sessões da IDE" density="compact" className={styles.metrics}>
+          <MetricItem label="Sessões" value={data.traces.length} />
+          <MetricItem label="Abertas" value={open} tone={open > 0 ? 'info' : 'neutral'} />
+          <MetricItem label="Entregues" value={delivered} />
+        </MetricGrid>
+      ) : null}
       {unavailable.length > 0 ? (
         <p className={styles.warning} role="status">
           Não foi possível ler: {unavailable.map((source) => source.label).join(', ')}. O que aparece abaixo pode estar
@@ -39,7 +50,16 @@ export function SessionTraces({
         </p>
       ) : null}
       {data.traces.length === 0 ? (
-        <EmptyState>{emptyLabel}</EmptyState>
+        <EmptyState
+          title="Nenhuma sessão registrada"
+          action={
+            <Button type="button" variant="contained" component={Link} to={pathTo('engineeringRequest')}>
+              Fazer um pedido
+            </Button>
+          }
+        >
+          {emptyLabel}
+        </EmptyState>
       ) : (
         <ol className={styles.traces} aria-label="Sessões da IDE">
           {data.traces.map((trace) => (

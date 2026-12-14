@@ -156,11 +156,13 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
             </Button>
           </div>
           {busyNotice}
-          <p className={styles.note}>
-            Com chave, cada etapa usa o modelo configurado em{' '}
-            <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os tokens
-            gastos.
-          </p>
+          <Disclosure summary="Modelo, tokens e execuções">
+            <p className={styles.note}>
+              Com chave, cada etapa usa o modelo em{' '}
+              <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os
+              tokens gastos.
+            </p>
+          </Disclosure>
           {/* Uma releitura que falha traz a tela de volta para cá: o aviso do que falhou não pode nascer recolhido. */}
           <Disclosure summary="Prefiro usar o meu agente, sem chave" defaultOpen={design !== null}>
             <SessionPanel
