@@ -7,7 +7,7 @@ import { readingOf } from '../domain/management-areas';
 import type { ManagementData } from '../hooks/use-management-reading';
 import styles from '../management.module.scss';
 
-/** Números reais da Visão geral num olhar: atenção, riscos, atividades e fontes — sem inventar saúde. */
+/** Numeros reais da Visao geral num olhar: atencao, riscos, atividades e fontes, sem inventar saude. */
 export function OverviewGlance({ value }: { value: ManagementData }) {
   const reading = readingOf(value);
   const activity = summarizeActivity(value.integrations);
