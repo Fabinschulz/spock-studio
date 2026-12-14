@@ -229,7 +229,7 @@ const INTELLIGENCE: NavArea = {
       id: 'integrations',
       group: 'Ferramentas',
       label: 'Serviços',
-      keywords: 'github jira ferramentas conexões',
+      keywords: 'github jira ferramentas conexões integrações',
       summary: 'Ferramentas, como GitHub e Jira',
       icon: <PlugIcon fontSize="small" />,
       description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',

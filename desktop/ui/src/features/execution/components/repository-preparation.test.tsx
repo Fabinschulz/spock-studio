@@ -461,9 +461,8 @@ describe('Preparação do projeto', () => {
       const submodules = section.getByRole('checkbox', { name: SUBMODULES });
       const lfs = section.getByRole('checkbox', { name: LFS });
       expect(submodules).toHaveAccessibleDescription(
-        /Só os de github\.com\. Os de outros servidores o Spock não baixa/
+        /Só github\.com\. Outros servidores ficam de fora; os arquivos vão para a pasta da tarefa\./
       );
-      expect(submodules).toHaveAccessibleDescription(/Os arquivos ficam na pasta da tarefa\./);
       expect(lfs).toHaveAccessibleDescription(/Exige git-lfs neste computador\. O Spock recusa acima de 500 MB\./);
       expect(submodules.getAttribute('aria-describedby')).toBeTruthy();
       expect(lfs.getAttribute('aria-describedby')).toBeTruthy();

@@ -57,7 +57,11 @@ const STOPWORDS = [
   'voce',
   'projeto',
   'spock',
-  'studio'
+  'studio',
+  // "configure/configurar" casa com muitas telas; a frase precisa do destino (integrações, harness…).
+  'configurar',
+  'configure',
+  'configura'
 ];
 
 const stem = (word: string) => word.slice(0, STEM);
