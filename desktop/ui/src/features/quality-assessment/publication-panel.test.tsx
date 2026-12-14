@@ -4,6 +4,7 @@ import targetsFixture from '@contracts/fixtures/golden/quality-publication-targe
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { EngineError, type EngineClient } from '@/shared/api';
@@ -79,7 +80,9 @@ function clientFor({
 const renderPanel = (client: EngineClient) =>
   render(
     <AppProviders>
-      <PublicationPanel client={client} projectId="p-000000000001" assessmentId="asm-000000000000" />
+      <MemoryRouter>
+        <PublicationPanel client={client} projectId="p-000000000001" assessmentId="asm-000000000000" />
+      </MemoryRouter>
     </AppProviders>
   );
 
@@ -200,7 +203,8 @@ describe('Qualidade · Publicar no Jira', () => {
     const { client } = clientFor({ targets: [] });
     renderPanel(client);
 
-    expect(await screen.findByText(/não tem um Jira vinculado/)).toBeVisible();
+    expect(await screen.findByText('Nenhum Jira vinculado')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Abrir Conexões › Serviços' })).toHaveAttribute('href', '/integracoes');
     expect(screen.queryByRole('button', { name: 'Ver a prévia' })).not.toBeInTheDocument();
   });
 

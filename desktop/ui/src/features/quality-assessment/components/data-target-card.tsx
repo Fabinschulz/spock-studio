@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { TestDataView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -52,9 +52,9 @@ export function DataTargetCard({ client, projectId, assessmentId, data, closed, 
   };
 
   return (
-    <SectionCard
+    <PageSection
       title="Banco de teste"
-      aside={
+      action={
         target ? (
           <Button
             type="button"
@@ -165,7 +165,7 @@ export function DataTargetCard({ client, projectId, assessmentId, data, closed, 
           </div>
         </form>
       )}
-    </SectionCard>
+    </PageSection>
   );
 }
 
@@ -211,9 +211,9 @@ export function WriteCredentialsCard({
   };
 
   return (
-    <SectionCard
+    <PageSection
       title="Credencial de escrita"
-      aside={
+      action={
         provided ? (
           <Button
             type="button"
@@ -272,6 +272,6 @@ export function WriteCredentialsCard({
           </Button>
         </div>
       </form>
-    </SectionCard>
+    </PageSection>
   );
 }
