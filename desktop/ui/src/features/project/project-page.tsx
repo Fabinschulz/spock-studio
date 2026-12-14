@@ -85,8 +85,10 @@ function MoreSection() {
       <ul className={styles.moreNav} aria-label="Outras telas do projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} className={styles.moreCard} title={link.blurb}>
-              <span className={styles.moreTitle}>{link.title}</span>
+            <Link to={link.to} className={styles.moreCard} aria-label={link.title} title={link.blurb}>
+              <span className={styles.moreTitle} aria-hidden="true">
+                {link.title}
+              </span>
               <span className={styles.moreBlurb}>{link.blurb}</span>
             </Link>
           </li>
