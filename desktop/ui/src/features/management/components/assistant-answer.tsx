@@ -70,7 +70,7 @@ export function AssistantAnswerView({ answer }: { answer: AssistantAnswer }) {
         </Disclosure>
       ) : null}
 
-      <p className={styles.ruleNote}>
+      <div className={styles.ruleNote}>
         {answer.model ? (
           <>
             Escrito por {answer.model} a partir dos <Term id="fact">fatos</Term> do projeto e conferido pelo Spock
@@ -82,7 +82,7 @@ export function AssistantAnswerView({ answer }: { answer: AssistantAnswer }) {
             esta resposta.
           </>
         )}
-      </p>
+      </div>
     </section>
   );
 }

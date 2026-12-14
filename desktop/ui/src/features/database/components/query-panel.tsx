@@ -66,7 +66,7 @@ export function QueryPanel({ database, schema, session, saved, onSave, onRemoveS
           <Button
             type="button"
             variant="contained"
-            startIcon={<PlayIcon fontSize="small" />}
+            startIcon={<PlayIcon fontSize="small" aria-hidden="true" />}
             disabled={!canRun}
             onClick={() => void run()}
           >

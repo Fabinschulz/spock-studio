@@ -56,9 +56,9 @@ function RiskRow({ risk }: { risk: ProjectRisk }) {
       <p>
         <span className={styles.kindLabel}>O que fazer:</span> {risk.recommendation}
       </p>
-      <p className={styles.ruleNote}>
+      <div className={styles.ruleNote}>
         <Term id="riskRule">Regra</Term>: {risk.rule}
-      </p>
+      </div>
     </li>
   );
 }

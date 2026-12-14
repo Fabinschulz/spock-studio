@@ -38,11 +38,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
     <Page
       title="Modelos de IA"
       meta={connection ? `Inteligência · ${formatProvidersMeta(connected.length, total)}` : 'Inteligência'}
-      description={
-        <>
-          O <Term id="provider">provedor</Term> e o <Term id="model">modelo</Term> que respondem aos pedidos.
-        </>
-      }
+      description="O provedor e o modelo que respondem aos pedidos."
       details={
         <>
           A <Term id="apiKey" /> fica só neste computador, fora do projeto. Guardar a chave de um provedor não mexe nas

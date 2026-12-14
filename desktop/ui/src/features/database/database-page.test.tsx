@@ -630,7 +630,7 @@ describe('Banco de dados do projeto', () => {
       );
       expect(await screen.findByText('2 linhas')).toBeVisible();
       expect(screen.getByText('nulo')).toBeVisible();
-      expect(editorText(screen.getByLabelText('SQL (somente leitura)'))).toBe('SELECT * FROM "clientes" LIMIT 100');
+      expect(editorText(screen.getByLabelText('Consulta SQL'))).toBe('SELECT * FROM "clientes" LIMIT 100');
     });
 
     it('a árvore abre a tabela em colunas e índices, sem rodar consulta', async () => {
@@ -668,7 +668,7 @@ describe('Banco de dados do projeto', () => {
         'database.query': [rows]
       });
       renderPage(client);
-      const editor = await screen.findByLabelText('SQL (somente leitura)');
+      const editor = await screen.findByLabelText('Consulta SQL');
       await screen.findByLabelText('Tabelas de loja');
 
       await user.click(editor);
@@ -819,7 +819,7 @@ describe('Banco de dados do projeto', () => {
       const user = userEvent.setup();
       const { client } = clientWith({ 'database.list': [overview([configured])], 'database.schema': [schema] });
       renderPage(client);
-      const editor = await screen.findByLabelText('SQL (somente leitura)');
+      const editor = await screen.findByLabelText('Consulta SQL');
       await screen.findByLabelText('Tabelas de loja');
 
       await user.click(screen.getByRole('button', { name: 'Salvas e recentes' }));

@@ -27,7 +27,8 @@ function setup(props: Partial<Parameters<typeof SqlEditor>[0]> = {}) {
   const utils = render(
     <SqlEditor value="SELECT 1" onChange={onChange} onRun={onRun} engine="postgres" schema={schema} {...props} />
   );
-  return { onChange, onRun, ...utils, editor: screen.getByLabelText('SQL (somente leitura)') };
+  const label = props.disabled ? 'SQL (somente leitura)' : 'Consulta SQL';
+  return { onChange, onRun, ...utils, editor: screen.getByLabelText(label) };
 }
 
 describe('SqlEditor', () => {

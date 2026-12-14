@@ -208,7 +208,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
             type="button"
             variant="contained"
             size="small"
-            startIcon={<PlusIcon fontSize="small" />}
+            startIcon={<PlusIcon fontSize="small" aria-hidden="true" />}
             disabled={!canCreate}
             onClick={openCreate}
           >

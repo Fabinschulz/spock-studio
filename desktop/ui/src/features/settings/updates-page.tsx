@@ -1,4 +1,4 @@
-import { tauriEngineClient } from '@/shared/api';
+import { openExternalLink, tauriEngineClient } from '@/shared/api';
 import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { useAsyncResource } from '@/shared/hooks';
@@ -144,11 +144,9 @@ export function UpdatesPage() {
             <InlineNotice tone="info">{t('updates.none')}</InlineNotice>
           ) : null}
           {result.releaseUrl ? (
-            <p>
-              <a href={result.releaseUrl} target="_blank" rel="noreferrer">
-                {result.releaseName ?? result.releaseUrl}
-              </a>
-            </p>
+            <Button type="button" variant="text" size="small" onClick={() => void openExternalLink(result.releaseUrl!)}>
+              {result.releaseName ?? result.releaseUrl}
+            </Button>
           ) : null}
           {result.notes ? <pre className={styles.notes}>{result.notes}</pre> : null}
         </PageSection>
