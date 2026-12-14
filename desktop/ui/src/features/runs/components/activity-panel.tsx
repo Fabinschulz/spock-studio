@@ -155,11 +155,11 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
             'Tarefas',
             'Nada espera você agora.',
             counts && counts.waiting === 0 ? (
-              <Button type="button" variant="contained" size="small" component={Link} to={pathTo('runs')}>
+              <Button variant="contained" size="small" href={pathTo('runs')}>
                 Ver execuções
               </Button>
             ) : counts && counts.waiting > 0 ? (
-              <Button type="button" variant="contained" size="small" component={Link} to={pathTo('review')}>
+              <Button variant="contained" size="small" href={pathTo('review')}>
                 Para revisar
               </Button>
             ) : undefined
@@ -168,13 +168,7 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
             feed.status === 'ready' ? feed.value.recent : [],
             'Execuções recentes',
             'Nenhuma execução concluída ainda.',
-            <Button
-              type="button"
-              variant="contained"
-              size="small"
-              component={Link}
-              to={pathTo('engineeringRequest')}
-            >
+            <Button variant="contained" size="small" href={pathTo('engineeringRequest')}>
               Iniciar um pedido
             </Button>
           )}
