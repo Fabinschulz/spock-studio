@@ -3,20 +3,30 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
   padding: var(--space-6) var(--space-4);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   text-align: center;
 }
 
 .icon {
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: var(--radius-md);
   background: var(--color-primary-subtle);
   color: var(--color-primary-text);
+  font-size: 1.5rem;
 }
 
 .title {
@@ -26,45 +36,147 @@
 }
 
 .lead {
-  max-width: 34rem;
+  max-width: 36rem;
   margin: 0;
   color: var(--color-text-muted);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: var(--space-3);
-  width: 100%;
-  max-width: 40rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
+}
 
-  li {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+
+  &[data-state='current'] {
+    background: var(--color-primary-subtle);
+    color: var(--color-text);
+  }
+
+  &[data-state='done'] .marker {
+    color: var(--color-success);
+    border-color: transparent;
+  }
+
+  &[data-state='current'] .marker {
+    border-color: var(--color-primary-text);
+    color: var(--color-primary-text);
   }
 }
 
-.stepTitle {
+.marker {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 50%;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.stepTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+// O estado vai por escrito: a cor sozinha não diz se a etapa está feita, pendente ou bloqueada.
+.stepState {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
 .stepText {
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.capability {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.capabilityIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-sm, var(--radius-md));
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-text);
+}
+
+.capabilityTitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.capabilityText {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  line-height: 1.45;
 }
 
 .note {
-  max-width: 34rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 36rem;
   margin: 0;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  text-align: center;
 }

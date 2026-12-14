@@ -28,7 +28,8 @@ export function ConnectionNotices({ overview, error, notice, warnings, needsPlan
           guarda a senha, então os bancos de rede não podem ser configurados aqui. O SQLite não precisa dele.
         </InlineNotice>
       ) : null}
-      {overview.stableId === null ? (
+      {/* Sem nenhum banco, a explicação e a ação ficam no estado vazio, que mostra a etapa em que o projeto está. */}
+      {overview.stableId === null && overview.databases.length > 0 ? (
         <InlineNotice tone="warning" title="O projeto ainda não tem id">
           Planeje e aplique o Harness em <Link to={paths.configure}>Configurar</Link> para gravar o id no spock.yaml; só
           então o banco pode ser configurado.
