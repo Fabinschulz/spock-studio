@@ -129,6 +129,7 @@ export function TaskBoard({
           selected={selection.items}
           onDeselect={selection.remove}
           onClose={() => setPlanOpen(false)}
+          onOpenFirstWork={onPick}
         />
       ) : null}
       <SplitView
