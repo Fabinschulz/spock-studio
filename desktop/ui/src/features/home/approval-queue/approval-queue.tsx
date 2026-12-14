@@ -1,4 +1,4 @@
-import { runReviewItems } from '@/features/review-center/domain/review-items';
+import { runReviewItems } from '@/features/review-center';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { StatusChip } from '@/shared/components';
