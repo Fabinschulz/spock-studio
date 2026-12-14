@@ -1,4 +1,4 @@
-import { summarizeTask } from '@/features/pipeline-task/domain/task-summary';
+import { summarizeTask } from '@/features/pipeline-task';
 import { Disclosure, MetricGrid, MetricItem } from '@/shared/components';
 import type { PipelineTask } from '@/shared/schema/pipeline';
 
