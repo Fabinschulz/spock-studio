@@ -97,6 +97,17 @@ describe('CycleDetail', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/ABC-1 · .* Etapa atual: Planejamento \(pendente\)\./);
   });
 
+  it('mostra o glance com MetricGrid e ensina a ler os numeros e a faixa', async () => {
+    await ready(fakeCycleEngine());
+
+    expect(screen.getByRole('list', { name: 'Resumo do ciclo da tarefa' })).toBeInTheDocument();
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    expect(screen.getByText('Como ler este resumo')).toBeInTheDocument();
+    expect(screen.getByText('Como ler a faixa de etapas')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Como ler este resumo'));
+    expect(screen.getByText(/Fonte distinta das sete etapas/)).toBeInTheDocument();
+  });
+
   it('sem tarefa no ciclo, diz isso e põe as sete etapas em “sem dado”, sem tratar como erro', async () => {
     const engine = fakeCycleEngine({
       handlers: {

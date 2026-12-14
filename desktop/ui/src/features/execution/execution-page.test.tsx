@@ -530,6 +530,9 @@ describe('Execução', () => {
     );
 
     expect(await screen.findByText(/^Etapas \(/)).toBeInTheDocument();
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Resumo da execução' })).toBeInTheDocument();
+    expect(screen.getByText('Como ler este resumo')).toBeInTheDocument();
     expect(screen.getByText('Contexto do projeto').closest('li')).toHaveTextContent('1 trecho(s) recuperado(s)');
     expect(screen.getByText('Planejamento').closest('li')).toHaveTextContent('Em andamento · Agente, versão 1');
     const evidence = screen.getByText('docs/nota.md').closest('li')!;
