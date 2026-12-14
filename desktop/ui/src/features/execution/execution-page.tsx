@@ -258,7 +258,11 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   return (
     <Page
       title="Execução"
-      meta="Operações"
+      meta={
+        <>
+          Operações · <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
+        </>
+      }
       width="wide"
       description="Aprovação, entrega e o que esta execução registrou."
       details="Abrir esta tela não dispara nem reverte nada. Aprovar, desfazer e entregar o PR continuam nas ações abaixo."
@@ -275,9 +279,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         </Button>
       }
     >
-      <p role="status">
-        Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
-      </p>
       <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
       {pullRequestOpen && pullRequest ? (
         <PullRequestPanel
