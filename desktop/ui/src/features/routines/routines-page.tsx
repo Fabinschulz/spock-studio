@@ -65,6 +65,8 @@ function ProjectRoutines({ client, project }: { client: EngineClient; project: S
   return (
     <Page
       title={t('routines.title')}
+      width="wide"
+      meta={t('routines.meta', { name: project.displayName })}
       description={t('routines.description', { name: project.displayName })}
       details={t('routines.details')}
     >
@@ -129,7 +131,7 @@ function ProjectRoutines({ client, project }: { client: EngineClient; project: S
             >
               {tab === 'mine' ? (
                 <>
-                  <PageSection title={t('routines.sectionEditor')} description={t('routines.editorHint')}>
+                  <PageSection title={t('routines.sectionEditor')}>
                     <RoutineEditor
                       draft={draft}
                       steps={value.steps}
@@ -149,7 +151,7 @@ function ProjectRoutines({ client, project }: { client: EngineClient; project: S
                       onReset={ctrl.resetDraft}
                     />
                   </PageSection>
-                  <PageSection title={t('routines.sectionRun')} description={t('routines.savedHint')}>
+                  <PageSection title={t('routines.sectionRun')}>
                     <RoutineList
                       routines={value.routines}
                       steps={value.steps}

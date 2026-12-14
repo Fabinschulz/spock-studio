@@ -19,7 +19,7 @@ import {
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -146,9 +146,17 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     return (
       <Page
         title="Execução"
+        meta="Operações"
         description="Tente de novo ou volte à lista de execuções."
         actions={
-          <Button type="button" variant="outlined" onClick={() => navigate(pathTo('runs'))}>
+          <Button
+            type="button"
+            variant="outlined"
+            color="inherit"
+            size="small"
+            startIcon={<ArrowBackIcon aria-hidden="true" />}
+            onClick={() => navigate(pathTo('runs'))}
+          >
             Voltar para Execuções
           </Button>
         }
@@ -159,7 +167,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   }
   if (!view) {
     return (
-      <Page title="Execução" description="Lendo o que o motor registrou desta execução.">
+      <Page title="Execução" meta="Operações" description="Lendo o que o motor registrou desta execução.">
         <LoadingState>Lendo a execução…</LoadingState>
       </Page>
     );
@@ -250,11 +258,19 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   return (
     <Page
       title="Execução"
+      meta="Operações"
       width="wide"
       description="Aprovação, entrega e o que esta execução registrou."
       details="Abrir esta tela não dispara nem reverte nada. Aprovar, desfazer e entregar o PR continuam nas ações abaixo."
       actions={
-        <Button type="button" variant="outlined" color="inherit" size="small" onClick={() => navigate(pathTo('runs'))}>
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          size="small"
+          startIcon={<ArrowBackIcon aria-hidden="true" />}
+          onClick={() => navigate(pathTo('runs'))}
+        >
           Todas as execuções
         </Button>
       }

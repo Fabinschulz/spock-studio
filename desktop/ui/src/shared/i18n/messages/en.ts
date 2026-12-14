@@ -30,9 +30,12 @@ export const en: MessageTree = {
   },
   routines: {
     title: 'Routines',
-    description: 'Reusable read sequences for {name}, saved and run on demand.',
-    details: 'Read or preparation only. Project changes still go through their own screens, with approval.',
+    meta: 'Operations ({name})',
+    description: 'Reusable reads for {name}, saved and run when you ask.',
+    details:
+      'Read or preparation only. Intervals and events fire only while the app is open; manual runs always work. Project changes still use their own screens, with approval.',
     keepOpen: 'With the app closed, intervals and events do not fire. Manual runs remain available.',
+    triggerHint: 'Interval and event triggers need the app open.',
     loading: 'Reading routines…',
     loadError: 'Could not read routines.',
     tabs: 'Routine areas',

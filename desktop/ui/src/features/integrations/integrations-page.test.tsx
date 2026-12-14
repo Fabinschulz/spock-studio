@@ -484,7 +484,7 @@ describe('Integrações · conexões', () => {
     const engine = fakeIntegrationEngine();
     render(page(engine.client, null));
 
-    expect(await screen.findByText('Cofre das credenciais: cofre do sistema.')).toBeInTheDocument();
+    expect(await screen.findByText('Cofre: cofre do sistema')).toBeInTheDocument();
     expect(screen.queryByText('Armazenamento protegido indisponível')).not.toBeInTheDocument();
   });
 

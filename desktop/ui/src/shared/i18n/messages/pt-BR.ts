@@ -31,9 +31,12 @@ export const ptBR: MessageTree = {
   },
   routines: {
     title: 'Rotinas',
-    description: 'Sequências reutilizáveis de leituras em {name}, salvas e executadas sob demanda.',
-    details: 'Só leitura ou preparação. Alterações no projeto continuam nas telas próprias, com aprovação.',
+    meta: 'Operações ({name})',
+    description: 'Leituras reutilizáveis em {name}, salvas e executadas quando você pedir.',
+    details:
+      'Só leitura ou preparação. Intervalos e eventos só disparam com o app aberto; manual sempre funciona. Mudanças no projeto ficam nas telas próprias, com aprovação.',
     keepOpen: 'Com o aplicativo fechado, intervalos e eventos não disparam. A execução manual continua disponível.',
+    triggerHint: 'Intervalo e evento exigem o app aberto.',
     loading: 'Lendo as rotinas…',
     loadError: 'Não foi possível ler as rotinas.',
     tabs: 'Áreas de rotinas',
