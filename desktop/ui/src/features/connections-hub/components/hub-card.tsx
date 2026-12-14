@@ -1,4 +1,4 @@
-import { CatalogCard, ProviderLogo, StatusLabel } from '@/shared/components';
+import { CatalogCard, ProviderLogo, StatusChip } from '@/shared/components';
 import { Button, CloudIcon, CpuIcon, PlugIcon } from '@mariliz/ui-kit';
 
 import { KIND_LABEL, type HubEntry, type HubKind } from '../domain/hub-entry';
@@ -27,7 +27,7 @@ export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubC
       icon={<ProviderLogo provider={entry.provider} fallback={<KindIcon sx={{ fontSize: 18 }} />} />}
       title={entry.name}
       description={`${KIND_LABEL[entry.kind]} · ${entry.detail}`}
-      badge={<StatusLabel tone={entry.tone}>{entry.statusLabel}</StatusLabel>}
+      badge={<StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>}
       selected={selected}
       buttonRef={buttonRef}
       onSelect={onSelect}

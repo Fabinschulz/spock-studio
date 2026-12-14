@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router';
 import styles from './connections-hub-page.module.scss';
 import { HubCard } from './components/hub-card';
 import { HubDetail } from './components/hub-detail';
+import { HubOverviewMetrics } from './components/hub-overview-metrics';
 import { HubRecheckAction } from './components/hub-recheck-action';
 import { HubToolbar } from './components/hub-toolbar';
 import { KIND_LABEL_PLURAL, recheckable } from './domain/hub-entry';
@@ -45,9 +46,9 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Visão geral"
-      meta={hub.value ? formatHubMeta(entries.length, statusCounts.attention) : undefined}
-      description="O que está conectado neste computador e o que precisa de atenção."
-      details="A conferência lê do provedor e registra o resultado; ela não altera nada do lado dele. As credenciais ficam protegidas neste computador e não aparecem aqui."
+      meta={hub.value ? `Inteligência · ${formatHubMeta(entries.length, statusCounts.attention)}` : 'Inteligência'}
+      description="Serviços, nuvem e modelos deste computador."
+      details="Conferir só lê do provedor e registra o resultado. Credenciais ficam protegidas aqui e não aparecem na tela. Conectar, vincular e remover continuam em Serviços, Nuvem e Modelos de IA."
       actions={
         hub.value && canRecheck ? (
           <HubRecheckAction busy={busy} progress={progress} onRecheckAll={() => void recheckAll()} />
@@ -74,6 +75,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
           {message ? <InlineNotice tone="warning">{message}</InlineNotice> : null}
 
           <HubToolbar entries={entries} filters={filters} onChange={setFilters} />
+          {entries.length > 0 ? <HubOverviewMetrics counts={statusCounts} /> : null}
 
           <div className={styles.container}>
             <div className={cn(styles.body, selected && styles.withDetail)}>

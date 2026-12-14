@@ -1,4 +1,4 @@
-import { CatalogCard, EmptyState, PageSection, StatusLabel } from '@/shared/components';
+import { CatalogCard, Disclosure, EmptyState, PageSection, StatusChip } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -45,9 +45,9 @@ export function TemplateCatalog({
                     title={template.name}
                     description={template.description}
                     badge={
-                      <StatusLabel tone="neutral">
+                      <StatusChip tone="neutral">
                         {t('routines.stepCount', { count: String(template.steps.length) })}
-                      </StatusLabel>
+                      </StatusChip>
                     }
                     action={
                       <Button
@@ -62,11 +62,13 @@ export function TemplateCatalog({
                       </Button>
                     }
                   >
-                    <ol className={styles.stepPreview} aria-label={t('routines.templateSteps')}>
-                      {names.map((name, index) => (
-                        <li key={`${template.id}-${index}`}>{name}</li>
-                      ))}
-                    </ol>
+                    <Disclosure summary={t('routines.templateSteps')}>
+                      <ol className={styles.stepPreview}>
+                        {names.map((name, index) => (
+                          <li key={`${template.id}-${index}`}>{name}</li>
+                        ))}
+                      </ol>
+                    </Disclosure>
                   </CatalogCard>
                 </li>
               );

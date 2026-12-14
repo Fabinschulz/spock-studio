@@ -17,7 +17,7 @@ export function IntegrationsOverview({
   const pending = withoutCredential + withoutLink;
 
   return (
-    <MetricGrid aria-label="Resumo das integrações">
+    <MetricGrid aria-label="Resumo das integrações" density="compact">
       <MetricItem
         label="Conexões ativas"
         icon={<PlugIcon sx={{ fontSize: 18 }} />}
