@@ -4,12 +4,25 @@ import { Link } from 'react-router';
 
 import styles from './intelligence-posture-strip.module.scss';
 
+interface SetupProgress {
+  /** Quantos primeiros passos o motor já confirmou. */
+  done: number;
+  /** Total de primeiros passos do guia. */
+  total: number;
+  /** Rota do próximo passo; ausente quando o próximo é só abrir projeto. */
+  to?: string;
+  /** Dispara a escolha de pasta quando o próximo passo é o projeto. */
+  onPickProject?: () => void;
+}
+
 interface IntelligencePostureStripProps {
   facts: HomeWorkspaceFacts;
   /** Com projeto aberto, Harness e integrações entram na faixa. */
   projectOpen: boolean;
   /** Conexões que pedem atenção na Visão geral; só aparece quando há pelo menos uma. */
   connectionsAttention?: number;
+  /** Progresso dos primeiros passos: número + atalho para o próximo. */
+  setupProgress?: SetupProgress | null;
 }
 
 function tone(ok: boolean | null): 'ok' | 'warn' | 'muted' {
@@ -54,13 +67,34 @@ function countLabel(count: number | null, none: string): string {
 export function IntelligencePostureStrip({
   facts,
   projectOpen,
-  connectionsAttention = 0
+  connectionsAttention = 0,
+  setupProgress = null
 }: IntelligencePostureStripProps) {
   const modelReady = Boolean(facts.model || facts.agent);
   const modelKnown = facts.model !== null || facts.agent !== null;
+  const setupDone = setupProgress ? setupProgress.done >= setupProgress.total : null;
+  const setupValue = setupProgress ? `${setupProgress.done}/${setupProgress.total}` : null;
 
   return (
     <ul className={styles.strip} aria-label="Postura da inteligência">
+      {setupProgress && setupValue ? (
+        setupProgress.to ? (
+          <Indicator to={setupProgress.to} label="Primeiros passos" value={setupValue} ready={setupDone} />
+        ) : (
+          <li>
+            <button
+              type="button"
+              className={styles.cell}
+              data-tone={tone(setupDone)}
+              aria-label={`Primeiros passos: ${setupValue}`}
+              onClick={setupProgress.onPickProject}
+            >
+              <span className={styles.label}>Primeiros passos</span>
+              <span className={styles.value}>{setupValue}</span>
+            </button>
+          </li>
+        )
+      ) : null}
       {projectOpen ? (
         <Indicator to={paths.configure} label="Harness" value={harnessLabel(facts.harness)} ready={facts.harness} />
       ) : null}

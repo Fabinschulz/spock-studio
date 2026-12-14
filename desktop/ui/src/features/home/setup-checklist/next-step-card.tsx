@@ -1,5 +1,5 @@
 import { SurfaceCard } from '@/shared/components';
-import { Button } from '@mariliz/ui-kit';
+import { Button, Disclosure } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import styles from './next-step-card.module.scss';
@@ -30,7 +30,9 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
         <h2 id={titleId} className={styles.title}>
           {step.title}
         </h2>
-        <p className={styles.description}>{step.description}</p>
+        <Disclosure summary="Por que este passo">
+          <p className={styles.description}>{step.description}</p>
+        </Disclosure>
       </div>
       <div className={styles.footer}>
         <div className={styles.meta}>

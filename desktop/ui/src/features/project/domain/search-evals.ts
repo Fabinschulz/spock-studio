@@ -58,6 +58,10 @@ export function mrrHint(summary: SearchEvalSummary): string {
   return `Soma de 1 ÷ posição do primeiro esperado: ${formatSum(summary.reciprocalSum)} ÷ ${summary.questions}. Algum esperado apareceu em ${summary.answered} de ${questionsOf(summary.questions)}.`;
 }
 
+export function precisionHint(at: SummaryAtK, summary: SearchEvalSummary): string {
+  return `Média das perguntas: dos ${at.k} primeiros resultados, que proporção está no gabarito. Divide sempre por ${at.k}, mesmo quando a busca entregou menos. São ${questionsOf(summary.questions)}.`;
+}
+
 /** Com poucas perguntas, uma só muda muito a média: o texto diz quanto cada uma pesa. */
 export function weightNote(summary: SearchEvalSummary): string {
   if (summary.questions === 0) return 'A medição não tem perguntas.';
