@@ -7,6 +7,7 @@ import { formatEngineDate } from '@/shared/utils';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 
+import { assessmentDetails } from '../domain/assessment-journey';
 import { kindLabel } from '../domain/labels';
 import { useAssessments } from '../hooks/use-assessments';
 import { AssessmentDetail } from './assessment-detail';
@@ -67,6 +68,8 @@ export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspacePr
     <Workspace
       title="Avaliações do sistema"
       meta={`Qualidade (${project.displayName})`}
+      description="Testes no sistema em execução: o motor grava execuções, relatório e este painel. Nada aqui executa de novo."
+      details={assessmentDetails()}
       sidebarLabel="Avaliações"
       panelKey="quality-assessments"
       sidebar={<WorkspaceList label="Avaliações" groups={groupsOf(assessments)} value={value} onChange={setChosen} />}
