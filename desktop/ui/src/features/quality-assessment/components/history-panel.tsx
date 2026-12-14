@@ -1,7 +1,15 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, ResourceView, SectionCard, StatusChip } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ResourceView,
+  StatusChip
+} from '@/shared/components';
 import type { AssessmentHistory } from '@/shared/schema';
-import { formatEngineDate, plural } from '@/shared/utils';
+import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import {
@@ -57,36 +65,36 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
   const scenarios = counts.scenarios;
   return (
     <div className={styles.stack}>
-      <SectionCard title="Contagens">
-        <div className={styles.counts} role="group" aria-label="Avaliações">
-          <StatusChip>{plural(counts.assessments, 'avaliação', 'avaliações')}</StatusChip>
-          <StatusChip tone="success">{plural(counts.open, 'aberta', 'abertas')}</StatusChip>
-          {counts.cancelled > 0 ? <StatusChip>{plural(counts.cancelled, 'cancelada', 'canceladas')}</StatusChip> : null}
-          <StatusChip>{plural(counts.executed, 'executada', 'executadas')}</StatusChip>
-        </div>
-        <div className={styles.counts} role="group" aria-label="Cenários da última execução de cada avaliação">
-          <StatusChip tone="success">{plural(scenarios.passed, 'passou', 'passaram')}</StatusChip>
-          <StatusChip tone={scenarios.failed > 0 ? 'danger' : 'neutral'}>
-            {plural(scenarios.failed, 'falhou', 'falharam')}
-          </StatusChip>
-          <StatusChip tone={scenarios.blocked > 0 ? 'warning' : 'neutral'}>
-            {plural(scenarios.blocked, 'bloqueado', 'bloqueados')}
-          </StatusChip>
-          <StatusChip tone={scenarios.inconclusive > 0 ? 'warning' : 'neutral'}>
-            {plural(scenarios.inconclusive, 'sem conclusão', 'sem conclusão')}
-          </StatusChip>
-          <StatusChip>{plural(scenarios.notRun, 'não rodou', 'não rodaram')}</StatusChip>
-        </div>
-        <p className={styles.muted}>
-          Números da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da conta.
-        </p>
-      </SectionCard>
+      <PageSection title="Contagens">
+        <MetricGrid aria-label="Avaliações" density="compact">
+          <MetricItem label="Avaliações" value={counts.assessments} />
+          <MetricItem label="Abertas" value={counts.open} tone="success" />
+          {counts.cancelled > 0 ? <MetricItem label="Canceladas" value={counts.cancelled} /> : null}
+          <MetricItem label="Executadas" value={counts.executed} />
+        </MetricGrid>
+        <MetricGrid aria-label="Cenários da última execução de cada avaliação" density="compact">
+          <MetricItem label="Passaram" value={scenarios.passed} tone="success" />
+          <MetricItem label="Falharam" value={scenarios.failed} tone={scenarios.failed > 0 ? 'danger' : 'neutral'} />
+          <MetricItem label="Bloqueados" value={scenarios.blocked} tone={scenarios.blocked > 0 ? 'warning' : 'neutral'} />
+          <MetricItem
+            label="Sem conclusão"
+            value={scenarios.inconclusive}
+            tone={scenarios.inconclusive > 0 ? 'warning' : 'neutral'}
+          />
+          <MetricItem label="Não rodaram" value={scenarios.notRun} />
+        </MetricGrid>
+        <Disclosure summary="Como estas contagens são calculadas">
+          <p className={styles.muted}>
+            Números da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da conta.
+          </p>
+        </Disclosure>
+      </PageSection>
 
       <TrendSection trend={trend} minimum={trendMinimum} formula={passRateFormula} />
 
       <CoverageSection coverage={coverage} onOpen={onOpen} />
 
-      <SectionCard title="Histórico">
+      <PageSection title="Histórico">
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -155,7 +163,7 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
             </tbody>
           </table>
         </div>
-      </SectionCard>
+      </PageSection>
     </div>
   );
 }
