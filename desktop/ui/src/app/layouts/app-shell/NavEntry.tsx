@@ -15,7 +15,7 @@ export function NavEntry({ item, className }: { item: NavItem; className?: strin
     const describedBy = item.summary ? summaryId : undefined;
     const content = (
       <>
-        <span className={styles.itemIcon} data-icon-tone={item.iconTone} aria-hidden="true">
+        <span className={styles.itemIcon} aria-hidden="true">
           {item.icon}
         </span>
         <span className={styles.itemBody}>
@@ -66,7 +66,7 @@ export function NavEntry({ item, className }: { item: NavItem; className?: strin
       aria-disabled="true"
       aria-describedby={reasonId}
     >
-      <span className={styles.itemIcon} data-icon-tone={item.iconTone} aria-hidden="true">
+      <span className={styles.itemIcon} aria-hidden="true">
         {item.icon}
       </span>
       <span className={styles.itemText}>

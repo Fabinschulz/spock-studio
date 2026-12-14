@@ -1,15 +1,13 @@
 @use '@/shared/styles/abstracts' as *;
 
-$sidebar-compact: 3.25rem;
-$sidebar-expanded: 16rem;
+$bar-width: 5.5rem;
 $panel-width: 13.5rem;
 
-// A barra de título ocupa a linha de cima inteira; depois vêm a sidebar | conteúdo | painel de atividade, e a barra de
-// status na linha de baixo inteira.
+// A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | atividade.
 .shell {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   height: 100vh;
   background-color: var(--color-background);
 }
@@ -30,7 +28,7 @@ button.skip {
   }
 }
 
-.sidebar {
+.bar {
   position: relative;
   display: flex;
   grid-row: 2;
@@ -38,33 +36,11 @@ button.skip {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
-  width: $sidebar-expanded;
+  width: $bar-width;
   min-height: 0;
-  padding: var(--space-2) var(--space-2) var(--space-3);
+  padding: var(--space-3) 2px;
   border-right: var(--border-width-divider) solid var(--color-divider);
   background-color: var(--color-sidebar);
-}
-
-.sidebarCompact {
-  width: $sidebar-compact;
-  padding-inline: 2px;
-}
-
-.sidebarExpanded .area,
-.sidebarExpanded button.area {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-2);
-  min-height: 2.25rem;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-navigation);
-  line-height: var(--line-height-navigation);
-  text-align: left;
-}
-
-.sidebarCompact .areaLabel {
-  @include visually-hidden;
 }
 
 .brand {
@@ -180,13 +156,13 @@ button.area {
   }
 }
 
-// A área atual se marca por forma (fundo e filete) e pelo estado que o link anuncia, não só por cor.
+// A área atual se marca por forma (fundo e filete); ícones do menu ficam neutros (cinza).
 .area[aria-current] {
   background-color: var(--color-active);
   color: var(--color-text);
 
   .areaIcon {
-    color: var(--color-primary-text);
+    color: var(--color-text-menu);
   }
 
   &::before {
@@ -208,6 +184,8 @@ button.area {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--radius-sm);
+  color: var(--color-text-menu);
+  background-color: transparent;
   font-size: 1.25rem;
   transition:
     color var(--duration-fast) var(--ease),
@@ -225,83 +203,6 @@ button.area {
       color var(--duration-fast) var(--ease),
       background-color var(--duration-fast) var(--ease);
   }
-}
-
-// Sotaque leve por área: tinta + tile suave. Ativo reforça a marca teal sem apagar a cor do domínio.
-@mixin nav-accent($fg, $bg) {
-  .areaIcon,
-  .itemIcon:not([data-icon-tone]) {
-    color: $fg;
-    background-color: $bg;
-  }
-
-  .area[aria-current] .areaIcon {
-    color: var(--color-primary-text);
-    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  }
-
-  .item[aria-current='page'] .itemIcon:not([data-icon-tone]) {
-    color: var(--color-primary-text);
-    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  }
-}
-
-[data-nav-accent='home'] {
-  @include nav-accent(var(--color-primary-text), color-mix(in srgb, var(--color-primary) 14%, transparent));
-}
-
-[data-nav-accent='intelligence'] {
-  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
-}
-
-[data-nav-accent='engineering'] {
-  @include nav-accent(var(--tone-success-fg), var(--tone-success-bg));
-}
-
-[data-nav-accent='quality'] {
-  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
-}
-
-[data-nav-accent='operations'] {
-  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
-}
-
-[data-nav-accent='management'] {
-  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
-}
-
-[data-nav-accent='settings'] {
-  @include nav-accent(var(--tone-neutral-fg), var(--tone-neutral-bg));
-}
-
-.itemIcon[data-icon-tone='primary'] {
-  color: var(--color-primary-text);
-  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
-}
-
-.itemIcon[data-icon-tone='success'] {
-  color: var(--tone-success-fg);
-  background-color: var(--tone-success-bg);
-}
-
-.itemIcon[data-icon-tone='warning'] {
-  color: var(--tone-warning-fg);
-  background-color: var(--tone-warning-bg);
-}
-
-.itemIcon[data-icon-tone='danger'] {
-  color: var(--tone-danger-fg);
-  background-color: var(--tone-danger-bg);
-}
-
-.itemIcon[data-icon-tone='info'] {
-  color: var(--tone-info-fg);
-  background-color: var(--tone-info-bg);
-}
-
-.itemIcon[data-icon-tone='neutral'] {
-  color: var(--tone-neutral-fg);
-  background-color: var(--tone-neutral-bg);
 }
 
 .areaLabel {
@@ -345,154 +246,26 @@ button.area {
   background-color: var(--color-sidebar);
 }
 
-.toolsWrap {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.toolsMenu {
-  position: fixed;
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 20rem;
-  max-height: min(28rem, 70vh);
-  padding: var(--space-3);
-  border: var(--border-width-divider) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised);
-  overflow: hidden auto;
-}
-
-.toolsMenuTitle {
-  margin: 0;
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.toolsMenuList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.toolsRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  border-radius: var(--radius-sm);
-
-  @include hover {
-    background-color: var(--color-menu-hover);
-  }
-}
-
-.toolsRowLink {
-  display: flex;
-  flex: 1;
-  gap: var(--space-3);
-  align-items: flex-start;
-  min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  color: inherit;
-  text-decoration: none;
-
-  &:focus-visible {
-    @include focus-ring(-2px);
-  }
-}
-
-.toolsRowIcon {
-  display: flex;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.toolsRowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.toolsRowLabel {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.toolsRowHint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-caption);
-}
-
-// Fixar é um interruptor: o estado vai ao leitor de tela por aria-pressed e à vista pela cor e pelo ícone cheio.
-button.toolsRowPin {
-  @include plain-button;
-
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--target-min);
-  height: var(--target-min);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-subtle);
-
-  @include hover {
-    color: var(--color-text);
-  }
-
-  &:focus-visible {
-    @include focus-ring(-2px);
-  }
-}
-
-button.toolsRowPinActive {
-  color: var(--color-primary-text);
-}
-
 .panel {
   display: flex;
+  grid-row: 2;
+  grid-column: 2;
   flex-direction: column;
   gap: var(--space-2);
-  width: 100%;
-  min-height: 0;
-  padding: var(--space-1) 0 var(--space-2);
-  background-color: transparent;
-  overflow: hidden auto;
-}
-
-.panelNested {
-  overflow: visible;
-  animation: panel-in var(--duration-base) var(--ease);
-}
-
-.panelTitleHidden {
-  @include visually-hidden;
-}
-
-// Janela estreita: a lista da área abre ao lado da sidebar, por cima do conteúdo.
-.panelOverlay {
-  position: absolute;
-  z-index: 6;
-  top: 0;
-  bottom: 0;
-  left: 100%;
   width: $panel-width;
+  min-height: 0;
   padding: var(--space-4) var(--space-3);
   border-right: var(--border-width-divider) solid var(--color-divider);
   background-color: var(--color-sidebar);
+  overflow: hidden auto;
+  animation: panel-in var(--duration-base) var(--ease);
+}
+
+// Janela estreita: o painel abre por cima do conteúdo, sem espremê-lo.
+.panelOverlay {
+  z-index: 6;
+  grid-column: 3;
+  justify-self: start;
   box-shadow: var(--shadow-raised);
 }
 
@@ -509,7 +282,7 @@ button.toolsRowPinActive {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panelNested {
+  .panel {
     animation: none;
   }
 }
@@ -673,7 +446,7 @@ button.toolsRowPinActive {
   color: var(--color-text);
 
   .itemIcon {
-    color: var(--color-primary-text);
+    color: var(--color-text-menu);
   }
 
   &::before {
@@ -726,6 +499,8 @@ button.item {
   width: 1.625rem;
   height: 1.625rem;
   border-radius: var(--radius-sm);
+  color: var(--color-text-menu);
+  background-color: transparent;
   font-size: 1.125rem;
   transition:
     color var(--duration-fast) var(--ease),
@@ -871,7 +646,7 @@ button.item {
   position: relative;
   display: flex;
   grid-row: 2;
-  grid-column: 2;
+  grid-column: 3;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
@@ -1055,7 +830,7 @@ button.railToggle {
   position: relative;
   display: flex;
   grid-row: 2;
-  grid-column: 3;
+  grid-column: 4;
   max-width: 100%;
   min-height: 0;
   border-left: var(--border-width-divider) solid var(--color-divider);
@@ -1077,7 +852,7 @@ button.railToggle {
 @media (max-width: 67.99rem) {
   .activitySlot {
     z-index: 6;
-    grid-column: 2;
+    grid-column: 3;
     justify-self: end;
     box-shadow: var(--shadow-raised);
   }

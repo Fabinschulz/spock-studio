@@ -113,8 +113,6 @@ describe('AppShell · áreas', () => {
       'Gestão',
       'Configurações'
     ]);
-    // Ferramentas é o menu das telas que se fixam; a barra só ganha links quando a pessoa fixa.
-    expect(within(nav).getByRole('button', { name: 'Ferramentas' })).toBeVisible();
     // O nome à vista é o próprio nome do link: nada fica só com ícone.
     for (const link of links) {
       expect(within(link).getByText(link.textContent!)).toBeVisible();
@@ -127,7 +125,7 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
     expect(within(nav).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
-    // Sotaque por área: a tinta dos ícones vem do data-nav-accent no item da lista.
+    // Domínio marcado no item (estrutura); ícones do menu ficam neutros, sem tinta por área.
     expect(within(nav).getByRole('link', { name: 'Centro' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
     expect(within(nav).getByRole('link', { name: 'Qualidade' }).closest('li')).toHaveAttribute(
       'data-nav-accent',
