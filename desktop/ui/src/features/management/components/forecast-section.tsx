@@ -1,11 +1,10 @@
-import { StatusChip, PageSection, Disclosure, Term } from '@/shared/components';
+import { Disclosure, MetricGrid, MetricItem, PageSection, StatusChip, Term } from '@/shared/components';
 import type { Connector, DeliveryForecast, ProjectForecast } from '@/shared/schema';
 import { useId } from 'react';
 
 import { CONFIDENCE_LABEL } from '../domain/delivery-labels';
 import { formatDay, formatWeeks } from '../domain/format';
 import { FORECAST_TITLE, NO_DATA } from '../domain/section-text';
-import { Figure, Figures } from './figures';
 import styles from '../management.module.scss';
 import { NoData } from './no-data';
 
@@ -64,16 +63,16 @@ function KindForecast({ forecast, label }: { forecast: DeliveryForecast; label: 
         <p className={styles.muted}>Sem previsão. {forecast.unavailable}</p>
       ) : (
         <>
-          <Figures>
+          <MetricGrid aria-label={`Cenários de previsão (${label})`} density="compact">
             {forecast.scenarios.map((scenario) => (
-              <Figure
+              <MetricItem
                 key={scenario.id}
                 label={scenario.label}
                 value={formatDay(scenario.by)}
-                note={`${formatWeeks(scenario.weeks)}; ${scenario.percentile}% de chance de terminar até esta data`}
+                hint={`${formatWeeks(scenario.weeks)} · ${scenario.percentile}% até esta data`}
               />
             ))}
-          </Figures>
+          </MetricGrid>
           <p className={styles.muted}>
             Base: {forecast.historyWeeks} semanas de histórico, com {forecast.weeklyThroughput.join(', ')} entregas por
             semana; {forecast.trials.toLocaleString('pt-BR')} <Term id="simulation" />. As datas valem se o ritmo das

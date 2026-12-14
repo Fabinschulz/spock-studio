@@ -11,14 +11,16 @@ export function UsageReport({ usage }: { usage: RunUsage }) {
   if (usage.totals.runs === 0) return <EmptyState>Nenhum uso de modelo no período.</EmptyState>;
 
   const unrecorded = unrecordedNote(usage.totals);
+  const sharedNote = sharedRunsNote(usage.byProject);
 
   return (
     <>
-      <PageSection title="Ledger do período" description="Números consolidados do diário de execuções neste intervalo.">
+      <PageSection title="Ledger do período">
         <UsageTotals totals={usage.totals} costUsd={usage.costUsd} />
         {unrecorded ? <InlineNotice tone="info">{unrecorded}</InlineNotice> : null}
       </PageSection>
-      <PageSection title="Por projeto" description={sharedRunsNote(usage.byProject) ?? undefined}>
+      <PageSection title="Por projeto">
+        {sharedNote ? <InlineNotice tone="info">{sharedNote}</InlineNotice> : null}
         <ProjectUsageTable byProject={usage.byProject} />
       </PageSection>
       <PageSection title="Por modelo">

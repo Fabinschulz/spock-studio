@@ -266,16 +266,13 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         />
       ) : null}
 
-      <PageSection
-        title="Lições dos agentes"
-        description="O que agentes propuseram e o que você fez com isso. Só o que ficou gravado."
-      >
+      <PageSection title="Lições dos agentes">
         <ResourceView resource={lessons} loading="Lendo as lições…" fallbackError="Não foi possível ler as lições.">
           {(value) => <LessonsMetric lessons={value} />}
         </ResourceView>
       </PageSection>
 
-      <PageSection title="Revisões anteriores" description="O histórico fica só neste computador.">
+      <PageSection title="Revisões anteriores">
         <ResourceView resource={history} loading="Lendo o histórico…" fallbackError="Não foi possível ler o histórico.">
           {(list) => (
             <ReviewHistory
@@ -346,10 +343,7 @@ function ReviewReport({
         }}
       />
 
-      <PageSection
-        title="Panorama"
-        description="Os mesmos números dos indicadores, em gráfico. Cada um tem a tabela ao lado."
-      >
+      <PageSection title="Panorama">
         <div className={dashboard.charts}>
           <ChecksChart totals={totals} />
           <SeverityChart counts={severityCounts(review.findings)} />
@@ -358,10 +352,7 @@ function ReviewReport({
       </PageSection>
 
       <div id={SECTION.dimensions} tabIndex={-1} className={dashboard.anchor}>
-        <PageSection
-          title="Qualidade por dimensão"
-          description="Cada dimensão é um juiz com critérios escritos. Sem nota: vale o estado do juiz."
-        >
+        <PageSection title="Qualidade por dimensão">
           <DimensionCards
             dimensions={dimensions(review)}
             onShowFindings={(dimension) =>
@@ -376,10 +367,7 @@ function ReviewReport({
 
       <RecommendationsCenter view={view} busy={busy} filter={filter} onFilter={setFilter} onDecide={onDecideFinding} />
 
-      <PageSection
-        title="Decisão sobre a entrega"
-        description="O veredito do Spock não muda. Suas decisões dizem o que ainda bloqueia; a assinatura é sua."
-      >
+      <PageSection title="Decisão sobre a entrega">
         <DeliveryPanel view={view} brief={brief} busy={busy} onDecide={onDecideDelivery} onBrief={onBrief} />
       </PageSection>
 

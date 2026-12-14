@@ -1,4 +1,4 @@
-import { InlineNotice, MetricGrid, MetricItem } from '@/shared/components';
+import { Disclosure, InlineNotice, MetricGrid, MetricItem } from '@/shared/components';
 import type { TraceLessons } from '@/shared/schema';
 
 import styles from '../quality-page.module.scss';
@@ -37,10 +37,12 @@ export function LessonsMetric({ lessons }: { lessons: TraceLessons | null }) {
           }
         />
       </MetricGrid>
-      <p className={styles.note}>
-        Reaparecida conta entregas de contexto à IDE depois da aprovação, fora da sessão que propôs. Não conta tarefas,
-        e só alcança as entregas que o Spock ainda guarda.
-      </p>
+      <Disclosure summary="O que conta como reaparecida">
+        <p className={styles.note}>
+          Reaparecida conta entregas de contexto à IDE depois da aprovação, fora da sessão que propôs. Não conta
+          tarefas, e só alcança as entregas que o Spock ainda guarda.
+        </p>
+      </Disclosure>
     </>
   );
 }
