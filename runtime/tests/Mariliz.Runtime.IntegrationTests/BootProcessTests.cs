@@ -214,7 +214,7 @@ public sealed class BootProcessTests : IAsyncLifetime
         Assert.Empty(iac);
         Assert.Empty(events);
 
-        Assert.Equal(("completed", "unsupported", "noMatch"), (Text(unsupported["state"]), Text(unsupported["result"]!["outcome"]), Text(unsupported["intent"]!["resolution"])));
+        Assert.Equal(("completed", "unsupported", "outOfScope"), (Text(unsupported["state"]), Text(unsupported["result"]!["outcome"]), Text(unsupported["intent"]!["resolution"])));
         Assert.Empty(unsupported["steps"]!.AsArray());
 
         Assert.Equal("BOOT_AUTONOMY_NOT_ENABLED", autonomyStart);
