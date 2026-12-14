@@ -16,8 +16,8 @@ const item = (key: string): OpenWorkItem => ({
   status: 'A fazer',
   statusCategory: 'todo',
   priority: null,
-  url: null,
-  updatedAt: null,
+  url: 'https://example.test/' + key,
+  updatedAt: '2026-12-09T12:00:00Z',
   assignees: []
 });
 
