@@ -18,8 +18,7 @@ const DESCRIPTION_WITH_PROJECT = 'Descoberta do projeto, impacto e evidências a
 const DETAILS_WITH_PROJECT =
   'Stacks e trechos vêm da leitura do repositório. Nada é gravado sem a sua aprovação na tela de execução.';
 const DESCRIPTION_WITHOUT_PROJECT = 'Abra o projeto onde o impacto será analisado.';
-const DETAILS_WITHOUT_PROJECT =
-  'O motor trabalha fora do repositório até você aprovar o resultado na execução.';
+const DETAILS_WITHOUT_PROJECT = 'O motor trabalha fora do repositório até você aprovar o resultado na execução.';
 
 export function EngineeringRequestPage({ client }: EngineeringRequestPageProps) {
   const { selected } = useProjectSelectionContext();

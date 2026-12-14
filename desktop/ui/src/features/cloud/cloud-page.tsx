@@ -48,9 +48,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   return (
     <Page
       title="Nuvem"
-      meta={
-        hub.value ? `Inteligência · ${formatCloudMeta(hub.value.connections)}` : 'Inteligência'
-      }
+      meta={hub.value ? `Inteligência · ${formatCloudMeta(hub.value.connections)}` : 'Inteligência'}
       description="Contas AWS, Azure ou Google Cloud para leituras do projeto."
       details="Usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido. Só leitura: nada é criado, alterado ou apagado nas contas."
     >

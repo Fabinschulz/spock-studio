@@ -37,9 +37,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Modelos de IA"
-      meta={
-        connection ? `Inteligência · ${formatProvidersMeta(connected.length, total)}` : 'Inteligência'
-      }
+      meta={connection ? `Inteligência · ${formatProvidersMeta(connected.length, total)}` : 'Inteligência'}
       description={
         <>
           O <Term id="provider">provedor</Term> e o <Term id="model">modelo</Term> que respondem aos pedidos.
