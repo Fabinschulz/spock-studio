@@ -1,5 +1,6 @@
 import { AiWaysCard, hasAiWay, useAiToolList, usableAgents } from '@/features/agents';
-import { useRunActivity } from '@/features/runs';
+import { useConnectionsAttention } from '@/features/connections-hub';
+import { countOpenActivity, useActivityFeed, type ActivityCounts, type ActivityFeed } from '@/features/runs';
 import { AttachmentInsightsPanel } from '@/features/attachment-insights';
 import {
   ASK_STARTERS,
@@ -27,11 +28,13 @@ import { handoffState, pathTo, paths } from '@/shared/routing';
 import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { HomeHeader } from './home-header';
+import { ApprovalQueue } from './approval-queue';
+import { HomeHeader, type HomeWorkspaceFacts } from './home-header';
 import styles from './home-page.module.scss';
+import { IntelligencePostureStrip } from './intelligence-posture';
 import { IntentShortcuts } from './intent-shortcuts';
 import { HomeOverview } from './overview';
 import {
@@ -54,8 +57,29 @@ const CAPABILITY_BY_KIND: Record<AskKind, string> = {
 };
 interface HomePageProps {
   client: EngineClient;
-  /** Telas que combinam com o texto da entrada de pedidos; quem conhece o menu é a camada de cima. */
   findShortcuts?: (text: string) => readonly ComposerShortcut[];
+}
+
+function HomeActivityReader({
+  client,
+  setFeed,
+  setCounts
+}: {
+  client: EngineClient;
+  setFeed: Dispatch<SetStateAction<ActivityFeed | null>>;
+  setCounts: Dispatch<SetStateAction<ActivityCounts | null>>;
+}) {
+  const feedState = useActivityFeed(client);
+  useEffect(() => {
+    if (feedState.status === 'ready') {
+      setFeed(feedState.value);
+      setCounts(countOpenActivity(feedState.value.tasks));
+    } else if (feedState.status === 'error') {
+      setFeed(null);
+      setCounts(null);
+    }
+  }, [feedState, setCounts, setFeed]);
+  return null;
 }
 
 export function HomePage({ client, findShortcuts }: HomePageProps) {
@@ -87,7 +111,9 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     if (starter) pickStarter(starter);
   };
 
-  const runActivity = useRunActivity(client, engineReady, selected?.projectId ?? 'centro');
+  const [activityFeed, setActivityFeed] = useState<ActivityFeed | null>(null);
+  const [activityCounts, setActivityCounts] = useState<ActivityCounts | null>(null);
+  const connectionsAttention = useConnectionsAttention(client, engineReady && Boolean(selected));
   const ideReady = hasAiWay(setup.model, usableAgents(aiTools)) === true;
 
   // Boots que recuperam outro: chip "Retomada" na timeline (sem persistir no contrato da sessão).
@@ -96,6 +122,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   if (selected?.projectId !== recoveriesProjectId) {
     setRecoveriesProjectId(selected?.projectId);
     setRecoveries({});
+    setActivityFeed(null);
+    setActivityCounts(null);
   }
 
   const rememberTurn = async (
@@ -186,6 +214,48 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const headerMeta =
     setupVisible && setupPending ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos` : null;
 
+  const blockingSetup = Boolean(nextStep && !nextStep.optional && !showFullChecklist);
+  const optionalSetup = Boolean(nextStep && nextStep.optional && !showFullChecklist);
+  const postureFacts: HomeWorkspaceFacts | null = engineReady
+    ? {
+        harness: setup.prepare,
+        model: setup.model,
+        agent: agentInstalled,
+        connections: setup.tools,
+        ...(selected
+          ? { awaitingApproval: activityCounts?.waiting ?? null, running: activityCounts?.running ?? null }
+          : {})
+      }
+    : null;
+  const setupCard =
+    nextStep && !showFullChecklist ? (
+      nextStep.id === 'model' ? (
+        <AiWaysCard
+          modelConfigured={setup.model}
+          tools={aiTools}
+          keyTo={paths.connectionsModels}
+          agentTo={paths.agentsIde}
+          footer={
+            <>
+              <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
+                Ver todos os primeiros passos
+              </Button>
+              <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
+                Ocultar
+              </Button>
+            </>
+          }
+        />
+      ) : (
+        <NextStepCard
+          step={nextStep}
+          onPickProject={() => void pickAndConfigure()}
+          onDismiss={dismissSetup}
+          onShowAll={() => setChecklistOpen(true)}
+        />
+      )
+    ) : null;
+
   return (
     <div className={styles.page}>
       <div className={styles.canvas}>
@@ -193,18 +263,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           projectName={selected?.displayName ?? null}
           projectPath={selected?.displayPath ?? null}
           meta={headerMeta}
-          facts={
-            engineReady
-              ? {
-                  harness: setup.prepare,
-                  model: setup.model,
-                  agent: agentInstalled,
-                  connections: setup.tools,
-                  awaitingApproval: runActivity?.awaitingApproval ?? null,
-                  running: runActivity?.running ?? null
-                }
-              : null
-          }
           actions={
             selected ? (
               <Button variant="outlined" size="small" onClick={() => setSwitcherOpen(true)}>
@@ -217,7 +275,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             )
           }
         />
-
+        {engineReady ? (
+          <HomeActivityReader client={client} setFeed={setActivityFeed} setCounts={setActivityCounts} />
+        ) : null}
+        {postureFacts ? (
+          <IntelligencePostureStrip
+            facts={postureFacts}
+            projectOpen={Boolean(selected)}
+            connectionsAttention={connectionsAttention}
+          />
+        ) : null}
+        {activityFeed && selected ? <ApprovalQueue tasks={activityFeed.tasks} /> : null}
+        {blockingSetup ? setupCard : null}
         <ErrorReportingNotice />
         {error ? (
           <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
@@ -282,34 +351,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           ) : null}
         </div>
 
-        {nextStep && !showFullChecklist ? (
-          nextStep.id === 'model' ? (
-            // As duas vias lado a lado, no lugar do cartão de um botão só: é a escolha que destrava o pedido.
-            <AiWaysCard
-              modelConfigured={setup.model}
-              tools={aiTools}
-              keyTo={paths.connectionsModels}
-              agentTo={paths.agentsIde}
-              footer={
-                <>
-                  <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
-                    Ver todos os primeiros passos
-                  </Button>
-                  <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
-                    Ocultar
-                  </Button>
-                </>
-              }
-            />
-          ) : (
-            <NextStepCard
-              step={nextStep}
-              onPickProject={() => void pickAndConfigure()}
-              onDismiss={dismissSetup}
-              onShowAll={() => setChecklistOpen(true)}
-            />
-          )
-        ) : null}
+        {optionalSetup ? setupCard : null}
         {showFullChecklist ? (
           <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
         ) : null}
@@ -326,6 +368,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         <HomeOverview
           client={client}
           engineReady={engineReady}
+          activityFeed={engineReady ? activityFeed : undefined}
           recentProjects={selected ? 0 : recents.length}
           onRemoved={feedback.announce}
           projects={selected ? null : <RecentProjectsList onRemoved={feedback.announce} />}

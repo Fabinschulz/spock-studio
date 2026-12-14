@@ -1,4 +1,4 @@
-import { SectionCard, StatusChip } from '@/shared/components';
+import { Disclosure, MetricGrid, MetricItem, PageSection, StatusChip } from '@/shared/components';
 import type { HistoryCoverage } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
@@ -22,17 +22,17 @@ const where = (item: HistoryCoverage['items'][number]['item']): string =>
 export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
   if (coverage === null) {
     return (
-      <SectionCard title="Cobertura e risco">
+      <PageSection title="Cobertura e risco">
         <p className={styles.muted}>
           Nenhuma avaliação deste projeto tem o mapa de rotas lido ainda. Sem o mapa não há cobertura. Leia o mapa na
           etapa “Conhecer o sistema”.
         </p>
-      </SectionCard>
+      </PageSection>
     );
   }
   const { summary } = coverage;
   return (
-    <SectionCard title="Cobertura e risco">
+    <PageSection title="Cobertura e risco">
       <p className={styles.muted}>
         {`Calculado sobre o mapa lido em ${formatEngineDate(coverage.mapScannedAt)}. `}
         <Button
@@ -46,29 +46,36 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
         </Button>
       </p>
 
-      <div className={styles.counts} role="group" aria-label="Cobertura do mapa">
-        <StatusChip tone={summary.covered > 0 ? 'success' : 'neutral'}>
-          {`Cobertura: ${rateLabel(summary.rate)} (${summary.covered} de ${summary.total})`}
-        </StatusChip>
-        <StatusChip>{`Telas: ${summary.pagesCovered} de ${summary.pages}`}</StatusChip>
-        <StatusChip>{`Endpoints: ${summary.endpointsCovered} de ${summary.endpoints}`}</StatusChip>
-        <StatusChip>{`Com cenário: ${summary.withScenario} de ${summary.total}`}</StatusChip>
+      <MetricGrid aria-label="Cobertura do mapa" density="compact">
+        <MetricItem
+          label="Cobertura"
+          value={rateLabel(summary.rate)}
+          hint={`${summary.covered} de ${summary.total}`}
+          tone={summary.covered > 0 ? 'success' : 'neutral'}
+        />
+        <MetricItem label="Telas" value={summary.pagesCovered} hint={`de ${summary.pages}`} />
+        <MetricItem label="Endpoints" value={summary.endpointsCovered} hint={`de ${summary.endpoints}`} />
+        <MetricItem label="Com cenário" value={summary.withScenario} hint={`de ${summary.total}`} />
         {summary.outOfCalculation > 0 ? (
-          <StatusChip tone="warning">{`Fora da conta: ${summary.outOfCalculation}`}</StatusChip>
+          <MetricItem label="Fora da conta" value={summary.outOfCalculation} tone="warning" />
         ) : null}
-      </div>
-      <p className={styles.muted}>{coverage.formula}</p>
+      </MetricGrid>
 
-      {coverage.limitations.length > 0 ? (
-        <ul className={styles.limits} aria-label="Limites desta cobertura">
-          {coverage.limitations.map((limit) => (
-            <li key={limit}>{limit}</li>
-          ))}
-        </ul>
+      {coverage.formula || coverage.limitations.length > 0 ? (
+        <Disclosure summary="Fórmula e limites desta cobertura">
+          {coverage.formula ? <p className={styles.muted}>{coverage.formula}</p> : null}
+          {coverage.limitations.length > 0 ? (
+            <ul className={styles.limits} aria-label="Limites desta cobertura">
+              {coverage.limitations.map((limit) => (
+                <li key={limit}>{limit}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Disclosure>
       ) : null}
 
       <RiskTable coverage={coverage} />
-    </SectionCard>
+    </PageSection>
   );
 }
 

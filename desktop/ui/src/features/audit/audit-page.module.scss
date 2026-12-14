@@ -1,5 +1,9 @@
 @use '@/shared/styles/abstracts' as *;
 
+.metrics {
+  margin-bottom: var(--space-3);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

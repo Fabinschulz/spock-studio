@@ -211,6 +211,7 @@ describe('Da ideia ao projeto', () => {
     await describeIdea();
 
     expect(await screen.findByText('Nenhum modelo está configurado.')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Modelo, tokens e execuções'));
     expect(screen.getByRole('link', { name: 'Conexões › Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 

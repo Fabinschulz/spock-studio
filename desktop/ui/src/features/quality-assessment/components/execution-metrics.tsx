@@ -1,6 +1,5 @@
-import { SectionCard, StatusChip } from '@/shared/components';
+import { MetricGrid, MetricItem, PageSection, StatusChip } from '@/shared/components';
 import type { AssessmentExecution } from '@/shared/schema';
-import { plural } from '@/shared/utils';
 
 import { executionMetrics, formatDuration } from '../domain/metrics';
 import { scenarioStateLabel, scenarioTone } from '../domain/labels';
@@ -12,17 +11,15 @@ export function ExecutionMetrics({ execution }: { execution: AssessmentExecution
   const metrics = executionMetrics(execution);
   if (metrics.steps === 0) return null;
   return (
-    <SectionCard title="Métricas">
-      <div className={styles.counts}>
-        <StatusChip>{plural(metrics.steps, 'passo', 'passos')}</StatusChip>
-        <StatusChip>{`${formatDuration(metrics.stepsMs)} nos passos`}</StatusChip>
-        <StatusChip>{`${formatDuration(metrics.averageStepMs)} por passo, em média`}</StatusChip>
+    <PageSection title="Métricas">
+      <MetricGrid aria-label="Tempos da execução" density="compact">
+        <MetricItem label="Passos" value={metrics.steps} />
+        <MetricItem label="Tempo nos passos" value={formatDuration(metrics.stepsMs)} />
+        <MetricItem label="Média por passo" value={formatDuration(metrics.averageStepMs)} />
         {metrics.stepsWithProblem > 0 ? (
-          <StatusChip tone="warning">
-            {plural(metrics.stepsWithProblem, 'passo com problema', 'passos com problema')}
-          </StatusChip>
+          <MetricItem label="Passos com problema" value={metrics.stepsWithProblem} tone="warning" />
         ) : null}
-      </div>
+      </MetricGrid>
       {metrics.slowest ? (
         <p className={styles.muted}>
           {`Passo mais lento: ${STEP_KIND_LABELS[metrics.slowest.kind] ?? metrics.slowest.kind}, passo ${metrics.slowest.position} de ${metrics.slowest.scenarioTitle}, ${formatDuration(metrics.slowest.durationMs)}.`}
@@ -52,6 +49,6 @@ export function ExecutionMetrics({ execution }: { execution: AssessmentExecution
           </tbody>
         </table>
       </div>
-    </SectionCard>
+    </PageSection>
   );
 }

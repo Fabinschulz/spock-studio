@@ -1,12 +1,13 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState } from '@/shared/components';
+import { EmptyState, ErrorState, LoadingState, MetricGrid, MetricItem } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { CloseIcon, TabBar } from '@mariliz/ui-kit';
+import { Button, CloseIcon, TabBar } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { countOpenActivity } from '../domain/activity-counts';
 import { useActivityFeed } from '../hooks/use-activity-feed';
 import { ActivityList } from './activity-list';
 import styles from './activity.module.scss';
@@ -58,9 +59,12 @@ export function ActivityPanel({
       className={cn(styles.panel, className)}
     >
       <div className={styles.header}>
-        <h2 id={titleId} className={styles.title}>
-          Atividade
-        </h2>
+        <div className={styles.heading}>
+          <h2 id={titleId} className={styles.title}>
+            Atividade
+          </h2>
+          <p className={styles.kicker}>Operações</p>
+        </div>
         <button type="button" className={styles.close} aria-label="Fechar o painel de atividade" onClick={onClose}>
           <CloseIcon fontSize="small" aria-hidden="true" />
         </button>
@@ -103,16 +107,17 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
   const feed = useActivityFeed(client);
   const [opened, setOpened] = useState<RunItem | null>(null);
   const tasks = feed.status === 'ready' ? feed.value.tasks : [];
+  const counts = feed.status === 'ready' ? countOpenActivity(tasks) : null;
 
   // As duas abas de execuções leem a mesma resposta: enquanto ela não chega, ou se falha, as duas dizem o mesmo.
-  const runs = (list: readonly RunItem[], label: string, empty: string) => {
+  const runs = (list: readonly RunItem[], label: string, empty: string, emptyAction?: ReactNode) => {
     if (feed.status === 'loading') return <LoadingState>Lendo a atividade…</LoadingState>;
     if (feed.status === 'error')
       return (
         <ErrorState onRetry={feed.reload}>{errorMessage(feed.error, 'Não foi possível ler a atividade.')}</ErrorState>
       );
     return list.length === 0 ? (
-      <EmptyState>{empty}</EmptyState>
+      <EmptyState action={emptyAction}>{empty}</EmptyState>
     ) : (
       <ActivityList label={label} runs={list} onOpen={setOpened} />
     );
@@ -121,6 +126,12 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
   return (
     <>
       <div className={styles.body}>
+        {counts ? (
+          <MetricGrid aria-label="Resumo da atividade aberta" density="compact" className={styles.metrics}>
+            <MetricItem label="Esperam você" value={counts.waiting} tone={counts.waiting > 0 ? 'warning' : 'neutral'} />
+            <MetricItem label="Em andamento" value={counts.running} tone={counts.running > 0 ? 'info' : 'neutral'} />
+          </MetricGrid>
+        ) : null}
         <TabBar
           aria-label="Atividade"
           variant="fullWidth"
@@ -134,12 +145,24 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
           {runs(
             tasks,
             'Tarefas',
-            'Nada espera você agora. O que pedir aprovação ou estiver em andamento aparece aqui.'
+            'Nada espera você agora.',
+            counts && counts.waiting === 0 ? (
+              <Button variant="contained" size="small" href={pathTo('runs')}>
+                Ver execuções
+              </Button>
+            ) : counts && counts.waiting > 0 ? (
+              <Button variant="contained" size="small" href={pathTo('review')}>
+                Para revisar
+              </Button>
+            ) : undefined
           )}
           {runs(
             feed.status === 'ready' ? feed.value.recent : [],
             'Execuções recentes',
-            'Nenhuma execução concluída ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'
+            'Nenhuma execução concluída ainda.',
+            <Button variant="contained" size="small" href={pathTo('engineeringRequest')}>
+              Iniciar um pedido
+            </Button>
           )}
           {projectFeed}
         </TabBar>

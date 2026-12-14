@@ -52,7 +52,9 @@ describe('Para revisar', () => {
     expect(
       within(infrastructure).getByText('Plano de infraestrutura · pasta infra · ambiente default')
     ).toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('3 coisas esperam você.');
+    expect(
+      await screen.findByRole('list', { name: 'Resumo do que espera você: 3 coisas esperam você.' })
+    ).toBeInTheDocument();
   });
 
   it('cada linha leva à tela que decide, sem decidir nada aqui', async () => {

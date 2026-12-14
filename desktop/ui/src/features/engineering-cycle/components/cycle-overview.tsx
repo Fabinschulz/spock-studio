@@ -56,14 +56,14 @@ export function CycleOverview({
         {(value) =>
           value.rows.length === 0 ? (
             <EmptyState
+              title="Nenhuma tarefa no ciclo"
               action={
                 <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
                   Fazer um pedido
                 </Button>
               }
             >
-              Nenhuma tarefa entrou no ciclo deste projeto. Uma tarefa entra quando o pedido é aberto a partir dela ou
-              quando um plano de várias tarefas é aprovado.
+              Uma tarefa entra quando o pedido é aberto a partir dela ou quando um plano de várias tarefas é aprovado.
             </EmptyState>
           ) : (
             <>

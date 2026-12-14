@@ -1,5 +1,5 @@
 import fixture from '@contracts/fixtures/golden/integration-preflight.json';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -138,13 +138,14 @@ describe('PreflightCard', () => {
     });
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onProceedChange).toHaveBeenLastCalledWith(true);
+    // O efeito que libera o pedido roda depois do paint do alerta.
+    await waitFor(() => expect(onProceedChange).toHaveBeenLastCalledWith(true));
 
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await screen.findByText('Falta algo essencial para esta tarefa');
     expect(calls).toHaveLength(2);
-    expect(onProceedChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(onProceedChange).toHaveBeenLastCalledWith(false));
   });
 
   it('não tem violações de acessibilidade e não expõe segredo nem endereço do provedor', async () => {

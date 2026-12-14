@@ -212,8 +212,9 @@ describe('Linha do tempo', () => {
     };
     const none = renderPage(clientWith(() => empty).client);
     expect(
-      await screen.findByText('Ainda não aconteceu nada neste projeto que a linha do tempo conte.')
+      await screen.findByText('Pedidos, decisões e riscos aparecem aqui depois que o projeto começa a se mover.')
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver o ciclo de engenharia' })).toHaveAttribute('href', '/ciclo');
     none.unmount();
 
     renderPage(
@@ -222,7 +223,7 @@ describe('Linha do tempo', () => {
       ).client
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Sincronizações (1)' }));
-    expect(await screen.findByText('Nenhum acontecimento destes tipos.')).toBeInTheDocument();
+    expect(await screen.findByText('Troque o filtro ou mostre todos os tipos de novo.')).toBeInTheDocument();
   });
 
   it('se o motor recusa, mostra o motivo e permite ler de novo', async () => {

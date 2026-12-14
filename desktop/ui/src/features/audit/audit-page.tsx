@@ -2,9 +2,19 @@ import { formatEngineDate } from '@/shared/utils';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, ErrorState, Page, PageSection, SkeletonList, StatusChip } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  MetricGrid,
+  MetricItem,
+  Page,
+  PageSection,
+  SkeletonList,
+  StatusChip
+} from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
-import { executionPath } from '@/shared/routing';
+import { executionPath, pathTo } from '@/shared/routing';
 import type { ProjectAuditEntry } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useState } from 'react';
@@ -96,6 +106,12 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
                 </Button>
               ))}
           </div>
+          <AuditMetrics
+            entries={state.entries}
+            categories={state.categories}
+            sources={state.sources}
+            hasMore={state.next !== null}
+          />
           {state.sources.some((source) => !source.available) ? (
             <p className={styles.warning}>
               Não foi possível ler:{' '}
@@ -109,17 +125,22 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
 
           {state.entries.length === 0 ? (
             <EmptyState
+              title={categories.length > 0 ? 'Nenhuma entrada destas categorias' : 'Auditoria vazia'}
               action={
                 categories.length > 0 ? (
                   <Button type="button" variant="outlined" size="small" onClick={() => setCategories([])}>
                     Mostrar todas as categorias
                   </Button>
-                ) : undefined
+                ) : (
+                  <Button type="button" variant="outlined" href={pathTo('security')}>
+                    Ver segurança do projeto
+                  </Button>
+                )
               }
             >
               {categories.length > 0
-                ? 'Nenhuma entrada destas categorias.'
-                : 'Ainda não há nada a registrar na auditoria deste projeto.'}
+                ? 'Troque o filtro ou mostre todas as categorias de novo.'
+                : 'Mudanças de permissão e execuções aparecem aqui depois que algo relevante acontece.'}
             </EmptyState>
           ) : (
             <ol className={styles.entries} aria-label="Entradas da auditoria">
@@ -147,7 +168,39 @@ function labelOf(categories: { id: string; label: string }[], id: string): strin
   return categories.find((category) => category.id === id)?.label ?? id;
 }
 
+function AuditMetrics({
+  entries,
+  categories,
+  sources,
+  hasMore
+}: {
+  entries: ProjectAuditEntry[];
+  categories: { id: string; label: string; count: number }[];
+  sources: { available: boolean }[];
+  hasMore: boolean;
+}) {
+  const withCount = categories.filter((category) => category.count > 0).length;
+  const unavailable = sources.filter((source) => !source.available).length;
+  return (
+    <MetricGrid aria-label="Resumo da auditoria" density="compact" className={styles.metrics}>
+      <MetricItem
+        label="Carregadas"
+        value={entries.length}
+        hint={hasMore ? 'Ainda há entradas mais antigas' : 'Tudo o que coube nesta leitura'}
+      />
+      <MetricItem label="Categorias com registro" value={withCount} />
+      {unavailable > 0 ? (
+        <MetricItem label="Fontes indisponíveis" value={unavailable} tone="warning" />
+      ) : (
+        <MetricItem label="Fontes lidas" value={sources.length} tone="success" />
+      )}
+    </MetricGrid>
+  );
+}
+
 function EntryItem({ entry, label }: { entry: ProjectAuditEntry; label: string }) {
+  const detail = entry.detail?.trim() ?? '';
+  const showInline = detail.length > 0 && detail.length <= 120;
   return (
     <li className={styles.entry}>
       <div className={styles.entryHead}>
@@ -155,7 +208,12 @@ function EntryItem({ entry, label }: { entry: ProjectAuditEntry; label: string }
         <StatusChip tone="neutral">{label}</StatusChip>
       </div>
       <p className={styles.title}>{entry.title}</p>
-      {entry.detail ? <p className={styles.meta}>{entry.detail}</p> : null}
+      {showInline ? <p className={styles.meta}>{detail}</p> : null}
+      {!showInline && detail ? (
+        <Disclosure summary="Detalhe desta entrada">
+          <p className={styles.meta}>{detail}</p>
+        </Disclosure>
+      ) : null}
       <p className={styles.reference}>
         {entry.source === 'journal' && entry.runId ? (
           <>

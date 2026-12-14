@@ -1,4 +1,14 @@
-import { ErrorState, InlineNotice, LoadingState, PageSection, StatusChip, Term } from '@/shared/components';
+import {
+  Disclosure,
+  ErrorState,
+  InlineNotice,
+  LoadingState,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  StatusChip,
+  Term
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { ContextReview } from '@/shared/schema';
 import { Link } from 'react-router';
@@ -42,11 +52,7 @@ function Review({ review }: { review: ContextReview }) {
       <p className={styles.note}>
         Prévia: nada foi iniciado nem enviado. Ajuste o objetivo e revise de novo se precisar.
       </p>
-      <p className={styles.summary}>
-        No pior caso, a execução usa {number(review.plannedTokens)} de {number(review.budget)}{' '}
-        <Term id="token">tokens</Term>: a entrada de cada etapa mais a resposta máxima dela. O teto dos fluxos de
-        engenharia se ajusta em Conexões › Modelos de IA.
-      </p>
+      <ContextMetrics review={review} included={included.length} cut={cut.length} />
       <meter
         className={styles.meter}
         min={0}
@@ -57,44 +63,71 @@ function Review({ review }: { review: ContextReview }) {
       />
       <Counting review={review} />
 
-      <ul className={styles.calls}>
-        {review.calls.map((call) => (
-          <li key={call.agentId}>
-            <strong>{call.label}</strong>: {number(call.inputTokens)} de entrada e até {number(call.outputTokens)} de
-            resposta.
-            <ul className={styles.sections}>
-              {call.sections.map((section) => (
-                <li key={section.id}>
-                  {section.label}: {number(section.tokens)}
-                </li>
-              ))}
-            </ul>
-            {call.withinBudget ? null : (
-              <p className={styles.warning}>
-                Esta etapa passa do orçamento: o modelo pode não rodar nela, e o resultado segue pelas regras do motor.
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className={styles.note}>O juiz roda depois, sobre o resultado; o gasto dele não entra nesta prévia.</p>
-
-      <h3 className={styles.heading}>Trechos que entram ({included.length})</h3>
-      {included.length === 0 ? (
-        <p className={styles.note}>Nenhum trecho do projeto corresponde ao pedido.</p>
-      ) : (
-        <ul className={styles.pieces}>
-          {included.map((piece) => (
-            <li key={`${piece.path}-${piece.tokens}`}>
-              <span className={styles.path}>{sourceLabel(piece.path)}</span> · {number(piece.tokens)} tokens
-              {piece.truncated ? ' · cortado no tamanho máximo' : ''}
+      <Disclosure summary={`Cada etapa do fluxo (${review.calls.length})`}>
+        <ul className={styles.calls}>
+          {review.calls.map((call) => (
+            <li key={call.agentId}>
+              <strong>{call.label}</strong>: {number(call.inputTokens)} de entrada e até {number(call.outputTokens)} de
+              resposta.
+              <ul className={styles.sections}>
+                {call.sections.map((section) => (
+                  <li key={section.id}>
+                    {section.label}: {number(section.tokens)}
+                  </li>
+                ))}
+              </ul>
+              {call.withinBudget ? null : (
+                <p className={styles.warning}>
+                  Esta etapa passa do orçamento: o modelo pode não rodar nela, e o resultado segue pelas regras do
+                  motor.
+                </p>
+              )}
             </li>
           ))}
         </ul>
-      )}
+        <p className={styles.note}>O juiz roda depois, sobre o resultado; o gasto dele não entra nesta prévia.</p>
+      </Disclosure>
+
+      <Disclosure
+        summary={`Trechos que entram (${included.length})`}
+        defaultOpen={included.length > 0 && included.length <= 6}
+      >
+        {included.length === 0 ? (
+          <p className={styles.note}>Nenhum trecho do projeto corresponde ao pedido.</p>
+        ) : (
+          <ul className={styles.pieces}>
+            {included.map((piece) => (
+              <li key={`${piece.path}-${piece.tokens}`}>
+                <span className={styles.path}>{sourceLabel(piece.path)}</span> · {number(piece.tokens)} tokens
+                {piece.truncated ? ' · cortado no tamanho máximo' : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Disclosure>
 
       <LeftOut review={review} cut={cut.map((piece) => sourceLabel(piece.path))} />
     </PageSection>
+  );
+}
+
+function ContextMetrics({ review, included, cut }: { review: ContextReview; included: number; cut: number }) {
+  return (
+    <MetricGrid aria-label="Resumo do contexto" density="compact" className={styles.metrics}>
+      <MetricItem
+        label="Orçamento"
+        value={`${number(review.plannedTokens)} / ${number(review.budget)}`}
+        tone={review.plannedTokens > review.budget ? 'warning' : 'success'}
+        hint={
+          <>
+            <Term id="token">Tokens</Term> no pior caso, com resposta máxima de cada etapa
+          </>
+        }
+      />
+      <MetricItem label="Trechos incluídos" value={included} />
+      <MetricItem label="Fora do bloco" value={cut} tone={cut > 0 ? 'warning' : 'neutral'} />
+      <MetricItem label="Etapas" value={review.calls.length} />
+    </MetricGrid>
   );
 }
 
@@ -121,8 +154,7 @@ function LeftOut({ review, cut }: { review: ContextReview; cut: string[] }) {
     return <p className={styles.note}>Nada do que a busca achou ficou de fora.</p>;
   }
   return (
-    <>
-      <h3 className={styles.heading}>O que ficou de fora</h3>
+    <Disclosure summary="O que ficou de fora">
       <ul className={styles.pieces}>
         {cut.length > 0 ? <li>Não couberam no bloco de trechos: {cut.join(', ')}.</li> : null}
         {leftOut.pending > 0 ? (
@@ -144,6 +176,6 @@ function LeftOut({ review, cut }: { review: ContextReview; cut: string[] }) {
           <Link to={pathTo('projectKnowledge')}>Conhecimento</Link>.
         </p>
       ) : null}
-    </>
+    </Disclosure>
   );
 }

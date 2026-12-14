@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/components';
 import { Button, DatabaseIcon, PlusIcon } from '@mariliz/ui-kit';
 
 import styles from './empty-workspace.module.scss';
@@ -13,20 +14,22 @@ export function EmptyWorkspace({ onCreate, canCreate }: { onCreate: () => void; 
       <p className={styles.lead}>
         Ligue um banco de leitura para explorar o esquema, consultar os dados e entregar o mesmo acesso à sua IDE.
       </p>
-      <ul className={styles.steps} aria-label="O que você pode fazer com um banco ligado">
-        <li>
-          <span className={styles.stepTitle}>Consultar</span>
-          <span className={styles.stepText}>SELECT com limite de linhas, plano de execução e consultas salvas.</span>
-        </li>
-        <li>
-          <span className={styles.stepTitle}>Entender a estrutura</span>
-          <span className={styles.stepText}>Colunas, chaves, índices, tamanho e linhas de cada tabela.</span>
-        </li>
-        <li>
-          <span className={styles.stepTitle}>Ver as relações</span>
-          <span className={styles.stepText}>Um mapa das chaves estrangeiras entre as tabelas.</span>
-        </li>
-      </ul>
+      <Disclosure summary="O que um banco ligado permite">
+        <ul className={styles.steps} aria-label="O que você pode fazer com um banco ligado">
+          <li>
+            <span className={styles.stepTitle}>Consultar</span>
+            <span className={styles.stepText}>SELECT com limite de linhas, plano de execução e consultas salvas.</span>
+          </li>
+          <li>
+            <span className={styles.stepTitle}>Entender a estrutura</span>
+            <span className={styles.stepText}>Colunas, chaves, índices, tamanho e linhas de cada tabela.</span>
+          </li>
+          <li>
+            <span className={styles.stepTitle}>Ver as relações</span>
+            <span className={styles.stepText}>Um mapa das chaves estrangeiras entre as tabelas.</span>
+          </li>
+        </ul>
+      </Disclosure>
       <Button
         type="button"
         variant="contained"

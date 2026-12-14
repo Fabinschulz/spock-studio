@@ -601,8 +601,9 @@ describe('Qualidade · Plano de testes', () => {
     await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
     await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
 
-    const metrics = await screen.findByRole('region', { name: 'Métricas' });
-    expect(within(metrics).getByText('2 passos')).toBeVisible();
+    const metrics = (await screen.findByRole('heading', { name: 'Métricas' })).closest('section')!;
+    const summary = within(metrics).getByRole('list', { name: 'Tempos da execução' });
+    expect(within(summary).getByText('Passos').nextSibling).toHaveTextContent('2');
     expect(within(metrics).getByRole('columnheader', { name: 'Tempo' })).toBeVisible();
     expect(within(metrics).getByRole('cell', { name: 'Abrir o painel' })).toBeVisible();
   });

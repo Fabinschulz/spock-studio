@@ -241,11 +241,13 @@ describe('Pedido de engenharia', () => {
       goal: 'Corrigir o frete'
     });
     expect(within(panel).getByText('Cabe no orçamento')).toBeInTheDocument();
-    expect(panel).toHaveTextContent('No pior caso, a execução usa 2.850 de 20.000 tokens');
+    expect(panel).toHaveTextContent('2.850 / 20.000');
     expect(within(panel).getByText(/Nenhum modelo configurado/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByText(/Cada etapa do fluxo/));
     expect(panel).toHaveTextContent('Planejamento: 411 de entrada e até 1.024 de resposta');
     expect(panel).toHaveTextContent('Trechos do projeto: 200');
     expect(panel).toHaveTextContent('src/frete.cs · 200 tokens');
+    await userEvent.click(within(panel).getByText('O que ficou de fora'));
     expect(panel).toHaveTextContent('Não couberam no bloco de trechos: src/carrinho.cs');
     expect(panel).toHaveTextContent('1 arquivo ainda não foi indexado');
     expect(client.calls.some((call) => call.method === 'workflow.start')).toBe(false);
@@ -268,6 +270,7 @@ describe('Pedido de engenharia', () => {
     const panel = await screen.findByRole('region', { name: 'Contexto do pedido' });
     expect(within(panel).getByText('Passa do orçamento')).toBeInTheDocument();
     expect(panel).toHaveTextContent('Contagem exata para gpt-4o-mini.');
+    await userEvent.click(within(panel).getByText(/Cada etapa do fluxo/));
     expect(within(panel).getAllByText(/Esta etapa passa do orçamento/)).toHaveLength(1);
   });
 

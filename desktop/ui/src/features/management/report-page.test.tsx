@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,11 +74,9 @@ describe('Relatório', () => {
     expect(await screen.findByRole('heading', { name: 'Decisões do período' })).toBeInTheDocument();
 
     expect(reportCalls(engine.calls)[0]?.params).toEqual({ projectId: loja.projectId, weeks: 8 });
-    expect(screen.getByRole('list', { name: 'Decisões do período' })).toHaveTextContent('Adiar a release');
-    // Tipo e estado são rótulos: o estado no masculino não concorda com o tipo no feminino.
-    expect(screen.getByRole('list', { name: 'Execuções do período' })).toHaveTextContent(
-      'Pedido de engenharia · Falhou · 1 execução'
-    );
+    expect(screen.getByRole('table', { name: 'Decisões do período' })).toHaveTextContent('Adiar a release');
+    const runs = screen.getByRole('table', { name: 'Execuções do período' });
+    expect(within(runs).getByRole('row', { name: /Pedido de engenharia · Falhou/ })).toHaveTextContent('1 execução');
   });
 
   it('segue a ordem das abas do Andamento, com os mesmos nomes', async () => {

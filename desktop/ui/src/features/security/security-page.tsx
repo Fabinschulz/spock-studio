@@ -4,6 +4,7 @@ import { NoProjectState } from '@/features/project-selection';
 import { EmptyState, InlineNotice, Page, ResourceView, SkeletonList, SplitView } from '@/shared/components';
 import { useAsyncResource, useElementHeight } from '@/shared/hooks';
 import type { SecurityReport } from '@/shared/schema';
+import { pathTo } from '@/shared/routing';
 import { Button, ReloadIcon } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
@@ -119,7 +120,14 @@ function Findings({ report, refreshing }: { report: SecurityReport; refreshing: 
     return (
       <>
         {truncated}
-        <EmptyState title="Nenhum problema encontrado">
+        <EmptyState
+          title="Nenhum problema encontrado"
+          action={
+            <Button type="button" variant="outlined" href={pathTo('project')}>
+              Voltar ao resumo do projeto
+            </Button>
+          }
+        >
           Nada encontrado em {report.filesScanned} arquivos lidos. O Spock procura os formatos de credencial e as
           configurações que conhece; isso não substitui uma revisão de segurança completa.
         </EmptyState>

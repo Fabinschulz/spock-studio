@@ -4,30 +4,28 @@ import { describe, expect, it } from 'vitest';
 
 import { HomeHeader } from './home-header';
 
-describe('HomeHeader · indicadores do Workspace', () => {
-  it('mostra Harness, modelo e conexões como atalhos de leitura', () => {
+describe('HomeHeader · identidade e contexto', () => {
+  it('mostra projeto aberto e o convite ao pedido', () => {
     render(
       <MemoryRouter>
-        <HomeHeader projectName="loja-api" facts={{ harness: false, model: true, agent: false, connections: false }} />
+        <HomeHeader projectName="loja-api" projectPath="~\\loja-api" />
       </MemoryRouter>
     );
 
-    const region = screen.getByRole('list', { name: 'Estado da inteligência' });
-    expect(region).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Harness: Não configurado' })).toHaveAttribute('href', '/configurar');
-    expect(screen.getByRole('link', { name: 'Modelo: Provedor' })).toHaveAttribute('href', '/conexoes/modelos');
-    expect(screen.getByRole('link', { name: 'Conexões: Nenhuma' })).toHaveAttribute('href', '/integracoes');
+    expect(screen.getByText('loja-api')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que você quer realizar?');
+    expect(screen.getByText(/A faixa abaixo mostra/)).toBeInTheDocument();
+    expect(screen.getByText('Como funcionam pedidos e aprovações')).toBeInTheDocument();
   });
 
-  it('sem projeto, só o modelo aparece', () => {
+  it('sem projeto, convida a abrir um', () => {
     render(
       <MemoryRouter>
-        <HomeHeader facts={{ harness: null, model: false, agent: true, connections: null }} />
+        <HomeHeader />
       </MemoryRouter>
     );
 
-    expect(screen.queryByRole('link', { name: /Harness:/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modelo: Agente' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Conexões:/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Nenhum projeto aberto')).toBeInTheDocument();
+    expect(screen.getByText(/Abra um projeto para pedir com contexto/)).toBeInTheDocument();
   });
 });

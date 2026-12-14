@@ -1,0 +1,102 @@
+import type { HomeWorkspaceFacts } from '../home-header';
+import { pathTo, paths } from '@/shared/routing';
+import { Link } from 'react-router';
+
+import styles from './intelligence-posture-strip.module.scss';
+
+interface IntelligencePostureStripProps {
+  facts: HomeWorkspaceFacts;
+  /** Com projeto aberto, Harness e integrações entram na faixa. */
+  projectOpen: boolean;
+  /** Conexões que pedem atenção na Visão geral; só aparece quando há pelo menos uma. */
+  connectionsAttention?: number;
+}
+
+function tone(ok: boolean | null): 'ok' | 'warn' | 'muted' {
+  if (ok === null) return 'muted';
+  return ok ? 'ok' : 'warn';
+}
+
+function Indicator({ to, label, value, ready }: { to: string; label: string; value: string; ready: boolean | null }) {
+  return (
+    <li>
+      <Link className={styles.cell} data-tone={tone(ready)} to={to} aria-label={`${label}: ${value}`}>
+        <span className={styles.label}>{label}</span>
+        <span className={styles.value}>{value}</span>
+      </Link>
+    </li>
+  );
+}
+
+function harnessLabel(applied: boolean | null): string {
+  if (applied === null) return 'Conferindo';
+  return applied ? 'Aplicado' : 'Não configurado';
+}
+
+function modelLabel(model: boolean | null, agent: boolean | null): string {
+  if (model) return 'Provedor';
+  if (agent) return 'Agente';
+  if (model === null && agent === null) return 'Conferindo';
+  return 'Não configurado';
+}
+
+function connectionsLabel(connected: boolean | null): string {
+  if (connected === null) return 'Conferindo';
+  return connected ? 'Vinculadas' : 'Nenhuma';
+}
+
+function countLabel(count: number | null, none: string): string {
+  if (count === null) return 'Conferindo';
+  return count === 0 ? none : String(count);
+}
+
+/** Uma faixa só com leitura do workspace e da atividade aberta; os atalhos levam à tela certa. */
+export function IntelligencePostureStrip({
+  facts,
+  projectOpen,
+  connectionsAttention = 0
+}: IntelligencePostureStripProps) {
+  const modelReady = Boolean(facts.model || facts.agent);
+  const modelKnown = facts.model !== null || facts.agent !== null;
+
+  return (
+    <ul className={styles.strip} aria-label="Postura da inteligência">
+      {projectOpen ? (
+        <Indicator to={paths.configure} label="Harness" value={harnessLabel(facts.harness)} ready={facts.harness} />
+      ) : null}
+      <Indicator
+        to={paths.connectionsModels}
+        label="Modelo"
+        value={modelLabel(facts.model, facts.agent)}
+        ready={modelKnown ? modelReady : null}
+      />
+      {projectOpen ? (
+        <Indicator
+          to={paths.integrations}
+          label="Conexões"
+          value={connectionsLabel(facts.connections)}
+          ready={facts.connections}
+        />
+      ) : null}
+      {connectionsAttention > 0 ? (
+        <Indicator to={pathTo('connections')} label="Atenção" value={String(connectionsAttention)} ready={false} />
+      ) : null}
+      {projectOpen && facts.awaitingApproval !== undefined ? (
+        <Indicator
+          to={pathTo('review')}
+          label="Para revisar"
+          value={countLabel(facts.awaitingApproval, 'Nenhuma')}
+          ready={facts.awaitingApproval === null ? null : facts.awaitingApproval === 0}
+        />
+      ) : null}
+      {projectOpen && facts.running !== undefined ? (
+        <Indicator
+          to={pathTo('runs')}
+          label="Em andamento"
+          value={countLabel(facts.running, 'Nenhuma')}
+          ready={facts.running === null ? null : true}
+        />
+      ) : null}
+    </ul>
+  );
+}

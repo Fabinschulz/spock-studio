@@ -1,8 +1,8 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, MetricGrid, MetricItem, Page } from '@/shared/components';
+import { Disclosure, EmptyState, MetricGrid, MetricItem, Page, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import { Button } from '@mariliz/ui-kit';
+import { Button, ReloadCircleIcon } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
 
 import { ReviewGroup } from './components/review-group';
@@ -12,6 +12,10 @@ import styles from './review-center-page.module.scss';
 
 const MODERNIZATION_NOTE =
   'O Spock lê o plano ao abrir esta tela e confere cada passo contra o código do projeto, o que leva um instante. Depois só lê de novo quando você pedir.';
+
+function reviewMetaLabel(total: number): string {
+  return total === 1 ? 'Operações · 1 pendência' : `Operações · ${total} pendências`;
+}
 
 /**
  * Só reúne: cada item leva à tela que tem a decisão, e nada aqui aprova, recusa nem aplica. As execuções valem para todos
@@ -33,24 +37,41 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
     <Page
       width="wide"
       title="Para revisar"
-      meta="Operações"
+      meta={
+        summary.loading ? (
+          'Operações'
+        ) : summary.clear ? (
+          <>
+            Operações · <StatusChip tone="success">Em dia</StatusChip>
+          </>
+        ) : (
+          reviewMetaLabel(summary.total)
+        )
+      }
       description="O que espera uma decisão sua. Cada item abre a tela onde você decide."
       actions={
-        <Button type="button" variant="outlined" disabled={summary.loading} onClick={reloadAll}>
-          Ler de novo
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          size="small"
+          aria-label="Ler de novo"
+          disabled={summary.loading}
+          onClick={reloadAll}
+        >
+          <ReloadCircleIcon fontSize="small" aria-hidden="true" />
         </Button>
       }
     >
       {summary.total > 0 && !summary.loading ? (
-        <>
-          <MetricGrid aria-label="Resumo do que espera você" density="compact" className={styles.metrics}>
-            <MetricItem label="Pendências" value={summary.total} tone="warning" />
-            <MetricItem label="Urgentes" value={urgent} tone={urgent > 0 ? 'danger' : 'neutral'} />
-          </MetricGrid>
-          <p role="status" className={styles.total}>
-            {reviewTotalLabel(summary.total)}
-          </p>
-        </>
+        <MetricGrid
+          aria-label={`Resumo do que espera você: ${reviewTotalLabel(summary.total)}`}
+          density="compact"
+          className={styles.metrics}
+        >
+          <MetricItem label="Pendências" value={summary.total} tone="warning" />
+          <MetricItem label="Urgentes" value={urgent} tone={urgent > 0 ? 'danger' : 'neutral'} />
+        </MetricGrid>
       ) : null}
 
       {summary.clear ? (
@@ -84,9 +105,9 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
       )}
 
       {project ? null : (
-        <p className={styles.hint}>
+        <Disclosure summary="Plano de modernização e infraestrutura">
           Abra um projeto para ver também o plano de modernização e a aplicação de infraestrutura dele.
-        </p>
+        </Disclosure>
       )}
     </Page>
   );

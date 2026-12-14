@@ -1,4 +1,4 @@
-import { Disclosure, EmptyState, PageSection } from '@/shared/components';
+import { Disclosure, EmptyState, MetricGrid, MetricItem, PageSection } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { ProjectIntegration } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -7,7 +7,6 @@ import { useNavigate } from 'react-router';
 
 import { summarizeActivity } from '../domain/activity-summary';
 import styles from '../management.module.scss';
-import { Figure, Figures } from './figures';
 
 /** Só conta o que foi sincronizado: fonte sem sincronização não entra como zero atividade. */
 export function ActivitySection({ integrations }: { integrations: ProjectIntegration[] }) {
@@ -28,11 +27,11 @@ export function ActivitySection({ integrations }: { integrations: ProjectIntegra
         </EmptyState>
       ) : (
         <>
-          <Figures>
+          <MetricGrid aria-label="Atividades por categoria" density="compact">
             {summary.byCategory.map((entry) => (
-              <Figure key={entry.category} label={entry.label} value={entry.count} />
+              <MetricItem key={entry.category} label={entry.label} value={entry.count} />
             ))}
-          </Figures>
+          </MetricGrid>
           {summary.oldestReadAt ? (
             <p className={styles.muted}>Leitura mais antiga: {formatEngineDate(summary.oldestReadAt)}.</p>
           ) : null}

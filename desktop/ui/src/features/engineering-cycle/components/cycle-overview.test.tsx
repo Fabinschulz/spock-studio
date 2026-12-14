@@ -166,7 +166,7 @@ describe('CycleOverview', () => {
   it('sem tarefas, diz como uma tarefa entra no ciclo', async () => {
     show(engineWith([]));
 
-    expect(await screen.findByText(/Nenhuma tarefa entrou no ciclo deste projeto/)).toBeInTheDocument();
+    expect(await screen.findByText(/Uma tarefa entra quando o pedido é aberto a partir dela/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
