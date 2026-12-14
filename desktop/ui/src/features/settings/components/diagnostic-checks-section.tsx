@@ -30,12 +30,12 @@ export function DiagnosticChecksSection({ checks, tools, onRecheck }: Diagnostic
           const state = CHECK_STATE[check.state];
           return (
             <li key={check.id} className={styles.check}>
-              <p className={styles.header}>
+              <div className={styles.header}>
                 <span className={styles.title}>
                   {check.term ? <Term id={check.term}>{check.title}</Term> : check.title}
                 </span>
                 <StatusChip tone={state.tone}>{state.label}</StatusChip>
-              </p>
+              </div>
               <p className={styles.summary}>{check.summary}</p>
               {check.action ? (
                 <Button type="button" variant="outlined" size="small" href={check.action.to}>

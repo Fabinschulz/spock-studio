@@ -1,4 +1,4 @@
-import { Disclosure, EmptyState, PageSection, ResourceView, StatusChip, Term } from '@/shared/components';
+import { Disclosure, EmptyState, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { MilestoneProgress, ProjectMilestones } from '@/shared/schema';
 import { plural } from '@/shared/utils';
@@ -31,8 +31,7 @@ export function MilestonesBody({ value }: { value: ProjectMilestones }) {
   if (value.milestones.length === 0)
     return (
       <EmptyState>
-        Nenhum item sincronizado pertence a um <Term id="milestone" />. No GitHub, é o milestone da issue; no Jira, a
-        versão de correção.
+        Nenhum item sincronizado pertence a um marco. No GitHub, é o milestone da issue; no Jira, a versão de correção.
         {unassigned.length > 0 ? ' Se já usa marcos, sincronize de novo para trazê-los.' : ''}
       </EmptyState>
     );

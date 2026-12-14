@@ -73,11 +73,11 @@ function KindForecast({ forecast, label }: { forecast: DeliveryForecast; label: 
               />
             ))}
           </MetricGrid>
-          <p className={styles.muted}>
+          <div className={styles.muted}>
             Base: {forecast.historyWeeks} semanas de histórico, com {forecast.weeklyThroughput.join(', ')} entregas por
             semana; {forecast.trials.toLocaleString('pt-BR')} <Term id="simulation" />. As datas valem se o ritmo das
             últimas semanas se mantiver.
-          </p>
+          </div>
           {forecast.confidenceReasons.length > 0 ? (
             <ul className={styles.notes} aria-label={`Por que a confiança não é alta (${label})`}>
               {forecast.confidenceReasons.map((reason) => (

@@ -32,11 +32,11 @@ export function AiToolList({ tools }: { tools: readonly AiTool[] }) {
         const { state, tone, detail, harness } = describeAiTool(tool);
         return (
           <li key={tool.id} className={styles.tool}>
-            <p className={styles.name}>
+            <div className={styles.name}>
               {tool.name} <StatusChip tone={tone}>{state}</StatusChip>
-            </p>
+            </div>
             <p className={styles.hint}>{detail}</p>
-            <p className={styles.hint}>{REACH[harness]}</p>
+            <div className={styles.hint}>{REACH[harness]}</div>
           </li>
         );
       })}

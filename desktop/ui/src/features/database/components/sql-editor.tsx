@@ -48,7 +48,11 @@ function languageOf(engine: string, schema: DatabaseSchemaResult | null): Extens
 const editableOf = (disabled: boolean): Extension => [
   EditorView.editable.of(!disabled),
   EditorState.readOnly.of(disabled),
-  EditorView.contentAttributes.of({ 'aria-disabled': String(disabled) })
+  EditorView.contentAttributes.of({
+    'aria-disabled': String(disabled),
+    'aria-label': disabled ? 'SQL (somente leitura)' : 'Consulta SQL',
+    'aria-multiline': 'true'
+  })
 ];
 
 /**
@@ -92,7 +96,6 @@ export function SqlEditor({ value, onChange, onRun, engine, schema, disabled = f
           closeBrackets(),
           autocompletion(),
           keymap.of([...closeBracketsKeymap, ...completionKeymap, ...historyKeymap, ...defaultKeymap]),
-          EditorView.contentAttributes.of({ 'aria-label': 'SQL (somente leitura)', 'aria-multiline': 'true' }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged || update.transactions.some((transaction) => transaction.annotation(external))) {
               return;

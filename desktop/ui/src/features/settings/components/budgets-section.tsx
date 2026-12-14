@@ -1,4 +1,4 @@
-import { PageSection, Term } from '@/shared/components';
+import { PageSection } from '@/shared/components';
 import type { ModelBudget, ModelConnection } from '@/shared/schema';
 
 import type { Feedback } from '../hooks/use-model-settings';
@@ -17,11 +17,7 @@ export function BudgetsSection({ connection, busy, feedback, onSave }: BudgetsSe
   return (
     <PageSection
       title="Limite de gasto por execução"
-      description={
-        <>
-          Teto de <Term id="token">tokens</Term> por execução (ida e volta). Se acabar, o resto segue sem o modelo.
-        </>
-      }
+      description="Teto de tokens por execução (ida e volta). Se acabar, o resto segue sem o modelo."
     >
       <ul className={styles.budgets}>
         {connection.budgets.map((budget) => (

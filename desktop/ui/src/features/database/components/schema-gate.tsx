@@ -18,13 +18,15 @@ interface SchemaGateProps {
 export function SchemaGate({ database, schema, busy, error, onRetry, onConfigure, children }: SchemaGateProps) {
   if (!database.configured) {
     return (
-      <EmptyState title="Complete a configuração deste banco">
-        Sem a conexão pronta o Spock não consegue ler as tabelas.
-        <div>
+      <EmptyState
+        title="Complete a configuração deste banco"
+        action={
           <Button type="button" variant="contained" onClick={onConfigure}>
             Completar a configuração
           </Button>
-        </div>
+        }
+      >
+        Sem a conexão pronta o Spock não consegue ler as tabelas.
       </EmptyState>
     );
   }

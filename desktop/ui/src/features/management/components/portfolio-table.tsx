@@ -3,7 +3,6 @@ import { pathTo } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, FolderIcon } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import type { OpenAction } from '../domain/open-project';
 import { attentionSignals } from '../domain/portfolio-signals';
@@ -161,9 +160,9 @@ function ProjectHead({ project, action, busy, onOpen }: ProjectGroupProps) {
 
   if (action?.kind === 'current') {
     return (
-      <Link to={pathTo('management')} className={styles.projectHead} aria-label={label}>
+      <Button type="button" href={pathTo('management')} className={styles.projectHead} aria-label={label}>
         {body}
-      </Link>
+      </Button>
     );
   }
 

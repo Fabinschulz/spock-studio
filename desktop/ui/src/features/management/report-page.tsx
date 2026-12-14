@@ -9,7 +9,6 @@ import type { Connector, ProjectReport } from '@/shared/schema';
 import { formatEngineDate, formatRecentDate, plural, runKindLabel, runStateLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router';
 
 import { MilestonesBody } from './components/milestones-section';
 import { ForecastSection } from './components/forecast-section';
@@ -32,7 +31,12 @@ export function ReportPage({ client, project }: { client: EngineClient; project:
 
   if (!project) {
     return (
-      <Page title="Relatório" meta="Gestão">
+      <Page
+        title="Relatório"
+        meta="Gestão"
+        description="O que aconteceu no período, a partir do que o motor leu e registrou."
+        details="Uma seção sem dado diz o que falta, e não some. Nenhuma frase é escrita por modelo."
+      >
         <NoProjectState />
       </Page>
     );
@@ -104,7 +108,6 @@ function ReportBody({
   report: ProjectReport;
   copyState: CopyState;
 }) {
-  const navigate = useNavigate();
   const runCount = report.runs.reduce((sum, run) => sum + run.count, 0);
 
   return (
@@ -138,7 +141,7 @@ function ReportBody({
       <RisksSection risks={report.risks} />
       <RiskChangesSection report={report} />
       <DecisionsInPeriod report={report} />
-      <RunsInPeriod report={report} onOpenRuns={() => navigate(pathTo('runs'))} />
+      <RunsInPeriod report={report} />
       <Disclosure summary="De onde vêm estes números">
         <p className={styles.muted}>{report.basis}</p>
       </Disclosure>
@@ -204,13 +207,13 @@ function DecisionsInPeriod({ report }: { report: ProjectReport }) {
   );
 }
 
-function RunsInPeriod({ report, onOpenRuns }: { report: ProjectReport; onOpenRuns: () => void }) {
+function RunsInPeriod({ report }: { report: ProjectReport }) {
   return (
     <PageSection title="Execuções do período">
       {report.runs.length === 0 ? (
         <EmptyState
           action={
-            <Button type="button" variant="outlined" onClick={onOpenRuns}>
+            <Button type="button" variant="outlined" href={pathTo('runs')}>
               Ver execuções
             </Button>
           }
