@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { searchEvalRunSchema } from '@/shared/schema';
 
-import { changeSince, hitRateReading, mrrReading, previousComparable, recallReading } from './search-metric-reading';
+import {
+  changeSince,
+  hitRateReading,
+  mrrReading,
+  precisionReading,
+  previousComparable,
+  recallReading,
+  runGlanceSummary
+} from './search-metric-reading';
 
 const run = searchEvalRunSchema.parse(runFixture.run);
 const headline = run.summary.at.reduce((best, item) => (item.k > best.k ? item : best));
@@ -31,6 +39,24 @@ describe('leitura das métricas do gabarito', () => {
 
     expect(text.reading).toContain(`1º lugar em ${first} de`);
     expect(text.references.map((reference) => reference.at)).toEqual(['1,000', '0,500', '0,333', '0,000']);
+  });
+
+  it('a Precision explica o piso do gabarito e não inventa faixa de bom ou ruim', () => {
+    const text = precisionReading(run, headline.k);
+
+    expect(text.reading).toContain(`Nas ${headline.k} primeiras posições`);
+    expect(text.limits).toMatch(/piso/i);
+    expect(JSON.stringify([text.reading, text.meaning])).not.toMatch(/\bbom\b|\bruim\b/i);
+  });
+
+  it('o resumo de um olhar junta acertos, recall, precision e o limite da IA', () => {
+    const text = runGlanceSummary(run, headline.k);
+
+    expect(text).toContain(`${headline.hits} de`);
+    expect(text).toMatch(/Recall médio/);
+    expect(text).toMatch(/Precision média/);
+    expect(text).toMatch(/não se a resposta final da IA/i);
+    expect(text).not.toMatch(/\bbom\b|\bruim\b/i);
   });
 });
 

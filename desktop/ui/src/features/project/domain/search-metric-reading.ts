@@ -18,7 +18,7 @@ export interface MetricReadingText {
   limits: string;
 }
 
-type RunWithQuestions = Pick<SearchEvalRun, 'summary' | 'questions'>;
+type RunWithQuestions = Pick<SearchEvalRun, 'summary' | 'questions' | 'leakDepth'>;
 
 const questionsOf = (count: number) => plural(count, 'pergunta', 'perguntas');
 
@@ -70,6 +70,43 @@ export function mrrReading(run: RunWithQuestions): MetricReadingText {
     ],
     limits: `Só olha o primeiro esperado de cada pergunta: não diz se os demais apareceram (para isso, o Recall).`
   };
+}
+
+export function precisionReading(run: RunWithQuestions, k: number): MetricReadingText {
+  const { summary } = run;
+  const at = summary.at.find((item) => item.k === k);
+  return {
+    reading: `Nas ${k} primeiras posições, em média ${formatUnit(at?.precision ?? 0)} dos resultados batem com o gabarito.`,
+    meaning: `Dos ${k} primeiros resultados de cada pergunta, que proporção está no gabarito. O número é a média dessas proporções.`,
+    references: [
+      { at: '0,000', text: 'nenhum dos primeiros resultados bateu com o gabarito' },
+      { at: '1,000', text: 'todos os primeiros resultados estavam no gabarito' }
+    ],
+    limits:
+      'É um piso: o gabarito lista o que precisa aparecer, não tudo o que serve. Um arquivo certo que ninguém listou conta como errado. Não mede a resposta final da IA.'
+  };
+}
+
+/**
+ * Uma frase só para bater o olho: o que a medição mostrou com os números reais (acertos, vazios, vazamentos), sem inventar
+ * faixa de "bom" ou "ruim". A leitura detalhada fica nos cartões.
+ */
+export function runGlanceSummary(run: RunWithQuestions, k: number): string {
+  const { summary } = run;
+  const at = summary.at.find((item) => item.k === k);
+  const hits = at?.hits ?? 0;
+  const parts = [
+    `${hits} de ${questionsOf(summary.questions)} tiveram ao menos um arquivo esperado nas ${k} primeiras posições`,
+    `Recall médio ${formatUnit(at?.recall ?? 0)}`,
+    `Precision média ${formatUnit(at?.precision ?? 0)} (piso do gabarito)`
+  ];
+  if (summary.empty > 0) {
+    parts.push(`${summary.empty} sem nenhum documento`);
+  }
+  if (summary.leaks > 0) {
+    parts.push(`${summary.leaks} com vazamento nas ${run.leakDepth} primeiras posições`);
+  }
+  return `${parts.join('. ')}. ${NOT_THE_ANSWER}`;
 }
 
 /** A medição mais recente anterior a `run` feita com o mesmo gabarito: só com ele os números se comparam. */

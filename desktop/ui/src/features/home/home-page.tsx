@@ -211,11 +211,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
   const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
 
-  const headerMeta =
-    setupVisible && setupPending ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos` : null;
-
   const blockingSetup = Boolean(nextStep && !nextStep.optional && !showFullChecklist);
   const optionalSetup = Boolean(nextStep && nextStep.optional && !showFullChecklist);
+  const setupCardVisible = Boolean(nextStep && !showFullChecklist);
+  // Progresso na faixa de postura quando o cartão aparece; meta do header só quando falta passo sem cartão.
+  const headerMeta =
+    setupVisible && setupPending && !setupCardVisible
+      ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos`
+      : null;
   const postureFacts: HomeWorkspaceFacts | null = engineReady
     ? {
         harness: setup.prepare,
@@ -227,6 +230,16 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           : {})
       }
     : null;
+  const setupProgress =
+    setupVisible && setupPending
+      ? {
+          done: countDone(guide),
+          total: SETUP_STEPS.length,
+          ...(nextStep?.id === 'project'
+            ? { onPickProject: () => void pickAndConfigure() }
+            : { to: nextStep?.to ?? paths.configure })
+        }
+      : null;
   const setupCard =
     nextStep && !showFullChecklist ? (
       nextStep.id === 'model' ? (
@@ -283,6 +296,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             facts={postureFacts}
             projectOpen={Boolean(selected)}
             connectionsAttention={connectionsAttention}
+            setupProgress={setupProgress}
           />
         ) : null}
         {activityFeed && selected ? <ApprovalQueue tasks={activityFeed.tasks} /> : null}

@@ -132,10 +132,15 @@ describe('Conhecimento · Busca · Qualidade da busca', () => {
     // O botão fica desligado enquanto mede e solta o foco: ele vai para o título do resultado, não para o início da página.
     expect(screen.getByRole('heading', { name: /^Medição mais recente/ })).toHaveFocus();
     expect(await screen.findByText('Medição gravada: 3 perguntas. Os números estão abaixo.')).toBeInTheDocument();
+    const glance = screen.getByText(/Recall médio/);
+    expect(glance).toHaveTextContent(/2 de 3 perguntas tiveram ao menos um arquivo esperado/);
+    expect(glance).toHaveTextContent(/não se a resposta final da IA/i);
     const recall = within(metrics).getByText('Recall@5').closest('li')!;
     expect(recall).toHaveTextContent('0,667');
     expect(recall).toHaveTextContent('Média das perguntas: 2 ÷ 3.');
     expect(recall).toHaveTextContent('3 de 4 arquivos esperados apareceram até a posição 5; essa é outra conta.');
+    const precision = within(metrics).getByText('Precision@5').closest('li')!;
+    expect(precision).toHaveTextContent(/Como ler/);
     const hitRate = within(metrics).getByText('Hit Rate@5').closest('li')!;
     expect(hitRate).toHaveTextContent('0,667');
     expect(hitRate).toHaveTextContent('2 de 3 perguntas com ao menos um arquivo esperado até a posição 5.');
@@ -145,6 +150,7 @@ describe('Conhecimento · Busca · Qualidade da busca', () => {
     // Nenhuma média vira percentual.
     expect(metrics).not.toHaveTextContent('%');
     expect(screen.getByText(/São 3 perguntas: cada uma pesa 0,333 em cada média/)).toBeInTheDocument();
+    expect(screen.getByText(/Em "Como ler", cada métrica explica/)).toBeInTheDocument();
 
     await expectNoA11yViolations(container);
   });

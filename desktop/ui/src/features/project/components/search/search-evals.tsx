@@ -15,6 +15,7 @@ import {
   hitRateHint,
   mrrHint,
   positionLabel,
+  precisionHint,
   questionRows,
   recallHint,
   runScope,
@@ -26,8 +27,10 @@ import {
   changeSince,
   hitRateReading,
   mrrReading,
+  precisionReading,
   previousComparable,
-  recallReading
+  recallReading,
+  runGlanceSummary
 } from '../../domain/search-metric-reading';
 import pageStyles from '../../project-page.module.scss';
 import {
@@ -327,40 +330,60 @@ function RunView({ run, runs, dataset, latest, titleRef }: RunViewProps) {
       )}
 
       {headline ? (
-        <ul className={pageStyles.insights} aria-label="Qualidade da busca nesta medição">
-          <MetricInsight
-            label={`Recall@${headline.k}`}
-            value={formatUnit(headline.recall)}
-            ratio={headline.recall}
-            calculation={recallHint(headline, summary)}
-            change={changeFrom(headline.recall, (earlier) => earlier.at.find((item) => item.k === headline.k)?.recall)}
-            {...recallReading(run, headline.k)}
-          />
-          <MetricInsight
-            label={`Hit Rate@${headline.k}`}
-            value={formatUnit(headline.hitRate)}
-            ratio={headline.hitRate}
-            calculation={hitRateHint(headline, summary)}
-            change={changeFrom(
-              headline.hitRate,
-              (earlier) => earlier.at.find((item) => item.k === headline.k)?.hitRate
-            )}
-            {...hitRateReading(run, headline.k)}
-          />
-          <MetricInsight
-            label="MRR"
-            value={formatUnit(summary.mrr)}
-            ratio={summary.mrr}
-            calculation={mrrHint(summary)}
-            change={changeFrom(summary.mrr, (earlier) => earlier.mrr)}
-            {...mrrReading(run)}
-          />
-        </ul>
+        <>
+          <p className={styles.glance} role="status">
+            {runGlanceSummary(run, headline.k)}
+          </p>
+          <ul className={pageStyles.insights} aria-label="Qualidade da busca nesta medição">
+            <MetricInsight
+              label={`Recall@${headline.k}`}
+              value={formatUnit(headline.recall)}
+              ratio={headline.recall}
+              calculation={recallHint(headline, summary)}
+              change={changeFrom(
+                headline.recall,
+                (earlier) => earlier.at.find((item) => item.k === headline.k)?.recall
+              )}
+              {...recallReading(run, headline.k)}
+            />
+            <MetricInsight
+              label={`Precision@${headline.k}`}
+              value={formatUnit(headline.precision)}
+              ratio={headline.precision}
+              calculation={precisionHint(headline, summary)}
+              change={changeFrom(
+                headline.precision,
+                (earlier) => earlier.at.find((item) => item.k === headline.k)?.precision
+              )}
+              {...precisionReading(run, headline.k)}
+            />
+            <MetricInsight
+              label={`Hit Rate@${headline.k}`}
+              value={formatUnit(headline.hitRate)}
+              ratio={headline.hitRate}
+              calculation={hitRateHint(headline, summary)}
+              change={changeFrom(
+                headline.hitRate,
+                (earlier) => earlier.at.find((item) => item.k === headline.k)?.hitRate
+              )}
+              {...hitRateReading(run, headline.k)}
+            />
+            <MetricInsight
+              label="MRR"
+              value={formatUnit(summary.mrr)}
+              ratio={summary.mrr}
+              calculation={mrrHint(summary)}
+              change={changeFrom(summary.mrr, (earlier) => earlier.mrr)}
+              {...mrrReading(run)}
+            />
+          </ul>
+        </>
       ) : null}
       <p className={styles.note}>
-        {weightNote(summary)} As médias vão de 0 a 1 e não são percentuais de cobertura do projeto. O Spock não diz se
-        um valor é bom ou ruim: isso depende das perguntas que o time escreveu. O que se compara é a medição anterior do
-        mesmo gabarito{previous ? '' : ', que ainda não existe'}.
+        {weightNote(summary)} As médias vão de 0 a 1 e não são percentuais de cobertura do projeto. Para saber se a
+        busca melhorou, compare com a medição anterior do mesmo gabarito{previous ? '' : ' (ainda não existe)'}: cada
+        cartão diz se subiu, caiu ou ficou estável. Em "Como ler", cada métrica explica o que é, para que serve e o
+        que não prova.
       </p>
 
       <div className={styles.pair}>
