@@ -99,11 +99,7 @@ export function ReviewOptionsForm({
       </Disclosure>
 
       <Disclosure
-        summary={
-          extraChecks > 0
-            ? `Verificações adicionais (${extraChecks} do projeto)`
-            : 'Verificações adicionais'
-        }
+        summary={extraChecks > 0 ? `Verificações adicionais (${extraChecks} do projeto)` : 'Verificações adicionais'}
       >
         <div className={dashboard.group}>
           <Checkbox
@@ -143,11 +139,7 @@ export function ReviewOptionsForm({
         </div>
       </Disclosure>
 
-      {advanced ? (
-        <Disclosure summary="Opções avançadas (branch ou commit)">
-          {advanced}
-        </Disclosure>
-      ) : null}
+      {advanced ? <Disclosure summary="Opções avançadas (branch ou commit)">{advanced}</Disclosure> : null}
     </fieldset>
   );
 }

@@ -55,10 +55,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
             ) : (
               <>
                 <SearchSummaryView summary={summary} />
-                <Disclosure
-                  defaultOpen
-                  summary={`Buscas guardadas (${summary.executions})`}
-                >
+                <Disclosure defaultOpen summary={`Buscas guardadas (${summary.executions})`}>
                   <SearchExecutionsTable
                     executions={executions}
                     stored={summary.executions}

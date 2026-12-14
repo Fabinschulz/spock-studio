@@ -309,9 +309,7 @@ function AnalysedProjects({ report }: { report: Report }) {
   const total = analysedProjects(report);
   if (total === 0) return null;
   return (
-    <Disclosure
-      summary={`Projetos analisados (${plural(total, 'projeto', 'projetos')})`}
-    >
+    <Disclosure summary={`Projetos analisados (${plural(total, 'projeto', 'projetos')})`}>
       {report.dotnetProjects.length > 0 ? (
         <ul className={styles.projects} aria-label="Projetos .NET">
           {report.dotnetProjects.map((project) => (
