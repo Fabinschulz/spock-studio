@@ -156,13 +156,13 @@ button.area {
   }
 }
 
-// A área atual se marca por forma (fundo e filete) e pelo estado que o link anuncia, não só por cor.
+// A área atual se marca por forma (fundo e filete); ícones do menu ficam neutros (cinza).
 .area[aria-current] {
   background-color: var(--color-active);
   color: var(--color-text);
 
   .areaIcon {
-    color: var(--color-primary-text);
+    color: var(--color-text-menu);
   }
 
   &::before {
@@ -184,6 +184,8 @@ button.area {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--radius-sm);
+  color: var(--color-text-menu);
+  background-color: transparent;
   font-size: 1.25rem;
   transition:
     color var(--duration-fast) var(--ease),
@@ -201,83 +203,6 @@ button.area {
       color var(--duration-fast) var(--ease),
       background-color var(--duration-fast) var(--ease);
   }
-}
-
-// Sotaque leve por área: tinta + tile suave. Ativo reforça a marca teal sem apagar a cor do domínio.
-@mixin nav-accent($fg, $bg) {
-  .areaIcon,
-  .itemIcon:not([data-icon-tone]) {
-    color: $fg;
-    background-color: $bg;
-  }
-
-  .area[aria-current] .areaIcon {
-    color: var(--color-primary-text);
-    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  }
-
-  .item[aria-current='page'] .itemIcon:not([data-icon-tone]) {
-    color: var(--color-primary-text);
-    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  }
-}
-
-[data-nav-accent='home'] {
-  @include nav-accent(var(--color-primary-text), color-mix(in srgb, var(--color-primary) 14%, transparent));
-}
-
-[data-nav-accent='intelligence'] {
-  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
-}
-
-[data-nav-accent='engineering'] {
-  @include nav-accent(var(--tone-success-fg), var(--tone-success-bg));
-}
-
-[data-nav-accent='quality'] {
-  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
-}
-
-[data-nav-accent='operations'] {
-  @include nav-accent(var(--tone-info-fg), var(--tone-info-bg));
-}
-
-[data-nav-accent='management'] {
-  @include nav-accent(var(--tone-warning-fg), var(--tone-warning-bg));
-}
-
-[data-nav-accent='settings'] {
-  @include nav-accent(var(--tone-neutral-fg), var(--tone-neutral-bg));
-}
-
-.itemIcon[data-icon-tone='primary'] {
-  color: var(--color-primary-text);
-  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
-}
-
-.itemIcon[data-icon-tone='success'] {
-  color: var(--tone-success-fg);
-  background-color: var(--tone-success-bg);
-}
-
-.itemIcon[data-icon-tone='warning'] {
-  color: var(--tone-warning-fg);
-  background-color: var(--tone-warning-bg);
-}
-
-.itemIcon[data-icon-tone='danger'] {
-  color: var(--tone-danger-fg);
-  background-color: var(--tone-danger-bg);
-}
-
-.itemIcon[data-icon-tone='info'] {
-  color: var(--tone-info-fg);
-  background-color: var(--tone-info-bg);
-}
-
-.itemIcon[data-icon-tone='neutral'] {
-  color: var(--tone-neutral-fg);
-  background-color: var(--tone-neutral-bg);
 }
 
 .areaLabel {
@@ -638,7 +563,7 @@ button.toolsRowPinActive {
   color: var(--color-text);
 
   .itemIcon {
-    color: var(--color-primary-text);
+    color: var(--color-text-menu);
   }
 
   &::before {
@@ -691,6 +616,8 @@ button.item {
   width: 1.625rem;
   height: 1.625rem;
   border-radius: var(--radius-sm);
+  color: var(--color-text-menu);
+  background-color: transparent;
   font-size: 1.125rem;
   transition:
     color var(--duration-fast) var(--ease),

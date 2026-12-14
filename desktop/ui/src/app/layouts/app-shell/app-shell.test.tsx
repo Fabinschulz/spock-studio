@@ -127,7 +127,7 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
     expect(within(nav).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
-    // Sotaque por área: a tinta dos ícones vem do data-nav-accent no item da lista.
+    // Domínio marcado no item (estrutura); ícones do menu ficam neutros, sem tinta por área.
     expect(within(nav).getByRole('link', { name: 'Centro' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
     expect(within(nav).getByRole('link', { name: 'Qualidade' }).closest('li')).toHaveAttribute(
       'data-nav-accent',
