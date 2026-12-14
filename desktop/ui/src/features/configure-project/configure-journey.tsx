@@ -2,10 +2,13 @@ import { useScrollToTop } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { useNavigate } from 'react-router';
 import { ComponentRequestNotice } from './components/component-request-notice';
+import { ConfigureGlance } from './components/configure-glance';
 import { ContextPanel } from './components/context-panel';
 import { JourneyFrame } from './components/journey-frame';
 import { useJourneyStore } from './context/journey-store';
 import { countApprovals, specificationSkipped } from './domain/approvals';
+import { configureJourneyDetails } from './domain/configure-journey-details';
+import { glanceFromJourney } from './domain/configure-readings';
 import { namingOf } from './domain/harness-engineer-prompt';
 import { hasComponentRequest, type ComponentRequest } from './domain/component-request';
 import { canReopenEarlierSteps } from './domain/step-navigation';
@@ -59,12 +62,15 @@ export function ConfigureJourney({
   const live = state.run !== null && state.run.error === null;
   // Validar ou reverter pelo atalho da etapa Projeto chega ao Resultado sem passar pelo plano nem aplicar nada.
   const skipped = state.step === 'result' && state.results.apply === null ? SHORTCUT_SKIPPED : undefined;
+  const glanceCounts = glanceFromJourney(state, approvalCount, configured?.status ?? null);
 
   return (
     <JourneyFrame
       step={state.step}
       issue={stepIssue(state)}
       skipped={skipped}
+      details={configureJourneyDetails()}
+      glance={<ConfigureGlance counts={glanceCounts} />}
       live={live}
       onSelectStep={canReopenEarlierSteps(state.step) ? actions.goTo : undefined}
       panel={
