@@ -1,4 +1,4 @@
-import { StatusLabel, SurfaceCard } from '@/shared/components';
+import { StatusChip, SurfaceCard } from '@/shared/components';
 import type { AiTool } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
@@ -37,9 +37,9 @@ export function AiWaysCard({ modelConfigured, tools, keyTo, agentTo, footer }: A
       <div className={styles.ways}>
         <div className={styles.way}>
           <p className={styles.wayTitle}>Chave de um provedor</p>
-          <StatusLabel tone={modelConfigured ? 'success' : 'neutral'}>
+          <StatusChip tone={modelConfigured ? 'success' : 'neutral'}>
             {modelConfigured === null ? 'Conferindo…' : modelConfigured ? 'Chave configurada' : 'Sem chave'}
-          </StatusLabel>
+          </StatusChip>
           <p className={styles.wayText}>
             Você cola a chave de um provedor (OpenAI, Anthropic, Gemini…) e o Spock chama o modelo direto. A chave fica
             só neste computador.
@@ -53,13 +53,13 @@ export function AiWaysCard({ modelConfigured, tools, keyTo, agentTo, footer }: A
 
         <div className={styles.way}>
           <p className={styles.wayTitle}>Agente instalado neste computador</p>
-          <StatusLabel tone={agents === null ? 'neutral' : agents.length > 0 ? 'success' : 'neutral'}>
+          <StatusChip tone={agents === null ? 'neutral' : agents.length > 0 ? 'success' : 'neutral'}>
             {agents === null
               ? 'Conferindo…'
               : agents.length > 0
                 ? agents.map((tool) => tool.name).join(', ')
                 : 'Nenhum agente encontrado'}
-          </StatusLabel>
+          </StatusChip>
           <p className={styles.wayText}>
             Com Claude Code, Cursor ou Codex, o Spock cria o MCP dele no projeto e o agente trabalha com o contexto do
             Spock, sem chave.

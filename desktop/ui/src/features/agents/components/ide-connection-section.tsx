@@ -16,7 +16,6 @@ import { pathTo } from '@/shared/routing';
 import type { IdeConnection, IdeSetupResult } from '@/shared/schema';
 import { ArrowBackIcon, Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 
 import { CURSOR_MCP_PATHS, honestyLimits } from '../domain/cursor-limits';
 import {
@@ -374,8 +373,12 @@ function IdeHonestyPanel({
     <div className={styles.honesty}>
       {ideId === 'cursor' ? (
         <InlineNotice tone="info" title="Cursor e Spock: o que cada caminho faz">
-          {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness}{' '}
-          <Link to={pathTo('configure')}>Abrir Configurar</Link>
+          <p>
+            {CURSOR_MCP_PATHS.thisScreen} {CURSOR_MCP_PATHS.harness}
+          </p>
+          <Button type="button" variant="outlined" size="small" href={pathTo('configure')}>
+            Abrir Configurar
+          </Button>
         </InlineNotice>
       ) : null}
       <Disclosure summary={`Como o ${label} e o Spock se falam (limites reais)`}>
