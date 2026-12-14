@@ -1,4 +1,4 @@
-import { SectionCard } from '@/shared/components';
+import { PageSection } from '@/shared/components';
 import type { TrendPoint } from '@/shared/schema';
 import { formatEngineDate, plural, themeColor } from '@/shared/utils';
 import { Disclosure } from '@mariliz/ui-kit';
@@ -24,7 +24,7 @@ const axisPercent = (value: number | null): string => (value === null ? '' : `${
 export function TrendSection({ trend, minimum, formula }: TrendSectionProps) {
   const enough = trend.length >= minimum;
   return (
-    <SectionCard title="Tendência">
+    <PageSection title="Tendência">
       {trend.length === 0 ? (
         <p className={styles.muted}>Nenhuma execução terminada neste projeto ainda: não há tendência para mostrar.</p>
       ) : (
@@ -40,7 +40,7 @@ export function TrendSection({ trend, minimum, formula }: TrendSectionProps) {
         </>
       )}
       {formula ? <p className={styles.muted}>{formula}</p> : null}
-    </SectionCard>
+    </PageSection>
   );
 }
 

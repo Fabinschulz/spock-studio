@@ -6,7 +6,7 @@ import { Disclosure, EmptyState, MetricGrid, MetricItem, Page, PageSection, Reso
 import { pathTo } from '@/shared/routing';
 import { useAsyncResource, useCopyToClipboard, type CopyState } from '@/shared/hooks';
 import type { Connector, ProjectReport } from '@/shared/schema';
-import { formatEngineDate, formatRecentDate } from '@/shared/utils';
+import { formatEngineDate, formatRecentDate, plural, runKindLabel, runStateLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router';
@@ -18,7 +18,6 @@ import { FlowSection } from './components/flow-section';
 import { RisksSection } from './components/risks-section';
 import { reportToMarkdown } from './domain/report-markdown';
 import { describeRiskChange } from './domain/risk-history-text';
-import { describeRunCount } from './domain/section-text';
 import { usePeriod } from './hooks/use-period';
 import styles from './management.module.scss';
 import { createManagementApi, type ManagementApi } from './service/management-api';
@@ -153,14 +152,24 @@ function RiskChangesSection({ report }: { report: ProjectReport }) {
       {report.riskChanges.length === 0 ? (
         <EmptyState>Nenhuma mudança de risco registrada no período.</EmptyState>
       ) : (
-        <ul className={styles.plainList} aria-label="Mudanças de risco no período">
-          {report.riskChanges.map((item) => (
-            <li key={`${item.riskId}:${item.change.at}:${item.change.kind}`}>
-              <span className={styles.muted}>{formatEngineDate(item.change.at)}: </span>
-              <span className={styles.rowTitle}>{item.title}.</span> {describeRiskChange(item.change)}
-            </li>
-          ))}
-        </ul>
+        <table className={styles.periodTable} aria-label="Mudanças de risco no período">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">Risco</th>
+              <th scope="col">Mudança</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.riskChanges.map((item) => (
+              <tr key={`${item.riskId}:${item.change.at}:${item.change.kind}`}>
+                <th scope="row">{formatEngineDate(item.change.at)}</th>
+                <td className={styles.rowTitle}>{item.title}</td>
+                <td>{describeRiskChange(item.change)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </PageSection>
   );
@@ -172,14 +181,24 @@ function DecisionsInPeriod({ report }: { report: ProjectReport }) {
       {report.decisions.length === 0 ? (
         <EmptyState>Nenhuma decisão registrada no período.</EmptyState>
       ) : (
-        <ul className={styles.plainList} aria-label="Decisões do período">
-          {report.decisions.map((decision) => (
-            <li key={decision.id}>
-              <span className={styles.muted}>{formatEngineDate(decision.recordedAt)}: </span>
-              <span className={styles.rowTitle}>{decision.title}.</span> {decision.decision}
-            </li>
-          ))}
-        </ul>
+        <table className={styles.periodTable} aria-label="Decisões do período">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">Título</th>
+              <th scope="col">Decisão</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.decisions.map((decision) => (
+              <tr key={decision.id}>
+                <th scope="row">{formatEngineDate(decision.recordedAt)}</th>
+                <td className={styles.rowTitle}>{decision.title}</td>
+                <td>{decision.decision}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </PageSection>
   );
@@ -199,11 +218,24 @@ function RunsInPeriod({ report, onOpenRuns }: { report: ProjectReport; onOpenRun
           Nenhuma execução começou no período.
         </EmptyState>
       ) : (
-        <ul className={styles.plainList} aria-label="Execuções do período">
-          {report.runs.map((run) => (
-            <li key={`${run.kind}:${run.state}`}>{describeRunCount(run)}</li>
-          ))}
-        </ul>
+        <table className={styles.periodTable} aria-label="Execuções do período">
+          <thead>
+            <tr>
+              <th scope="col">Tipo e estado</th>
+              <th scope="col">Quantidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.runs.map((run) => (
+              <tr key={`${run.kind}:${run.state}`}>
+                <th scope="row">
+                  {runKindLabel(run.kind)} · {runStateLabel(run.state)}
+                </th>
+                <td>{plural(run.count, 'execução', 'execuções')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </PageSection>
   );
