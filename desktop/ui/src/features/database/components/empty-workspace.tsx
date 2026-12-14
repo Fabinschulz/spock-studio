@@ -1,25 +1,16 @@
-import { Disclosure, EmptyState } from '@/shared/components';
-import { Button, PlusIcon } from '@mariliz/ui-kit';
+import { Disclosure } from '@/shared/components';
+import { Button, DatabaseIcon, PlusIcon } from '@mariliz/ui-kit';
 
 import styles from './empty-workspace.module.scss';
 
 /** O projeto ainda não tem banco: diz o que se ganha ao ligar um e leva direto ao cadastro. */
 export function EmptyWorkspace({ onCreate, canCreate }: { onCreate: () => void; canCreate: boolean }) {
   return (
-    <EmptyState
-      title="Nenhum banco ligado a este projeto"
-      action={
-        <Button
-          type="button"
-          variant="contained"
-          startIcon={<PlusIcon fontSize="small" />}
-          disabled={!canCreate}
-          onClick={onCreate}
-        >
-          Novo banco
-        </Button>
-      }
-    >
+    <div className={styles.empty}>
+      <span className={styles.icon} aria-hidden="true">
+        <DatabaseIcon />
+      </span>
+      <h2 className={styles.title}>Nenhum banco ligado a este projeto</h2>
       <p className={styles.lead}>
         Ligue um banco de leitura para explorar o esquema, consultar os dados e entregar o mesmo acesso à sua IDE.
       </p>
@@ -39,9 +30,18 @@ export function EmptyWorkspace({ onCreate, canCreate }: { onCreate: () => void; 
           </li>
         </ul>
       </Disclosure>
+      <Button
+        type="button"
+        variant="contained"
+        startIcon={<PlusIcon fontSize="small" />}
+        disabled={!canCreate}
+        onClick={onCreate}
+      >
+        Novo banco
+      </Button>
       <p className={styles.note}>
         A senha vai para o cofre do sistema. O projeto e o Git recebem só a declaração, sem credencial.
       </p>
-    </EmptyState>
+    </div>
   );
 }
