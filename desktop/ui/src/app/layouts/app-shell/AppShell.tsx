@@ -18,7 +18,7 @@ import {
   useScrollToTop
 } from '@/shared/hooks';
 import { Button, LayoutLeftLineIcon, LoadingBar } from '@mariliz/ui-kit';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityBar } from './ActivityBar';
 import { ACTIVITY_TOGGLE_ID, AppHeader } from './AppHeader';
@@ -71,6 +71,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSheetOpen(true);
   };
   const hasPanel = area !== null && area.items.length > 0;
+  const areaId = area?.id ?? null;
+  const previousArea = useRef<string | null>(null);
+  // Trocar de domínio com o painel fechado reabre a lista de telas nesta visita (sem gravar preferência).
+  useEffect(() => {
+    if (hasPanel && previousArea.current !== null && previousArea.current !== areaId) rail.ensureOpen();
+    previousArea.current = areaId;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só a troca de área
+  }, [areaId, hasPanel]);
 
   // Fechar com o foco dentro do painel devolve o foco a quem o abre, em vez de deixá-lo sumir com o painel.
   const closeActivity = () => {
@@ -160,42 +168,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
       />
 
-      <div
-        className={cn(
-          styles.sidebar,
-          (rail.collapsed || rail.overlay) && styles.sidebarCompact,
-          !rail.collapsed && !rail.overlay && styles.sidebarExpanded
-        )}
-      >
+      <div className={styles.bar}>
         <ActivityBar
           current={area?.id ?? null}
           notices={{ operations: runNotice, intelligence: describeConnectionAttention(connectionsAttention) }}
-          embedPanel={
-            hasPanel && area && !rail.collapsed && !rail.overlay
-              ? {
-                  area,
-                  badges: {
-                    runs: runNotice,
-                    review: describeReviewCount(reviewCount),
-                    'connections-hub': describeConnectionAttention(connectionsAttention)
-                  },
-                  onDismiss: rail.dismiss
-                }
-              : undefined
-          }
         />
-        {hasPanel && area && !rail.collapsed && rail.overlay ? (
-          <AreaPanel
-            area={area}
-            badges={{
-              runs: runNotice,
-              review: describeReviewCount(reviewCount),
-              'connections-hub': describeConnectionAttention(connectionsAttention)
-            }}
-            overlay
-            onDismiss={rail.dismiss}
-          />
-        ) : null}
         {hasPanel ? (
           <Button
             variant="text"
@@ -213,6 +190,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
         ) : null}
       </div>
+
+      {hasPanel && area && !rail.collapsed ? (
+        <AreaPanel
+          area={area}
+          badges={{
+            runs: runNotice,
+            review: describeReviewCount(reviewCount),
+            'connections-hub': describeConnectionAttention(connectionsAttention)
+          }}
+          overlay={rail.overlay}
+          onDismiss={rail.dismiss}
+        />
+      ) : null}
 
       <div className={styles.column}>
         {working ? <LoadingBar className={styles.workBar} aria-hidden="true" data-testid="engine-working" /> : null}
