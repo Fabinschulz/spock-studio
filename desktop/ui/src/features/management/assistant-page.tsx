@@ -1,7 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { Disclosure, Page, ResourceView } from '@/shared/components';
+import { Page, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { readHandoff } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
@@ -53,14 +53,7 @@ export function AssistantPage({ client, project }: { client: EngineClient; proje
       title="Assistente"
       meta="Gestão"
       description="Pergunte sobre andamento, riscos e previsão."
-      details={
-        <Disclosure summary="Como a resposta é organizada">
-          <p>
-            A resposta separa o que foi observado, o que foi calculado, o que é interpretação e o que não está
-            disponível.
-          </p>
-        </Disclosure>
-      }
+      details="A resposta separa o que foi observado, o que foi calculado, o que é interpretação e o que não está disponível."
     >
       <ResourceView
         resource={context}

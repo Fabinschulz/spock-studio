@@ -216,7 +216,7 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'connections-hub',
-      group: 'Ferramentas',
+      group: 'Conexões',
       label: 'Visão geral',
       keywords: 'conexões saúde estado conferir funcionando',
       summary: 'O que está conectado e como está',
@@ -227,7 +227,7 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'integrations',
-      group: 'Ferramentas',
+      group: 'Conexões',
       label: 'Serviços',
       keywords: 'github jira ferramentas conexões integrações',
       summary: 'Ferramentas, como GitHub e Jira',
@@ -238,7 +238,7 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'cloud',
-      group: 'Ferramentas',
+      group: 'Conexões',
       label: 'Nuvem',
       summary: 'Contas de nuvem para consulta',
       icon: <CloudIcon fontSize="small" />,

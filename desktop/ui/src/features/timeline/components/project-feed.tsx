@@ -2,7 +2,7 @@ import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import { useTimeline } from '../hooks/use-timeline';
 import styles from '../timeline-page.module.scss';
@@ -47,7 +47,9 @@ function Events({ client, project }: { client: EngineClient; project: SelectedPr
       <TimelineEvents events={shown} label={`Acontecimentos de ${project.displayName}`} />
       {hasMore ? (
         <p className={styles.more}>
-          <Link to={pathTo('timeline')}>Ver a linha do tempo completa</Link>
+          <Button type="button" variant="text" size="small" href={pathTo('timeline')}>
+            Ver a linha do tempo completa
+          </Button>
         </p>
       ) : null}
     </>

@@ -66,12 +66,14 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
               </Disclosure>
             </>
           ) : (
-            <EmptyState title="Ainda não há avaliação gravada">
-              <p>Peça a avaliação ao seu agente. Ela aparece aqui assim que for gravada.</p>
+            <>
+              <EmptyState title="Ainda não há avaliação gravada">
+                Peça a avaliação ao seu agente. Ela aparece aqui assim que for gravada.
+              </EmptyState>
               <Disclosure summary="Como pedir a avaliação">
                 <RequestSteps path={value.assessmentPath} />
               </Disclosure>
-            </EmptyState>
+            </>
           )
         }
       </ResourceView>

@@ -21,6 +21,7 @@ export function AboutPage() {
       title="Sobre"
       meta="Configurações"
       description={`${app.name}: ${app.tagline.charAt(0).toLowerCase()}${app.tagline.slice(1)}.`}
+      details="Os avisos de terceiros são lidos da instalação local e reproduzidos sem alteração. Versão e motor vêm do host desta máquina."
     >
       <PageSection title="Aplicativo">
         <p>

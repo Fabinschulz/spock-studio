@@ -31,7 +31,12 @@ export function LanguagePage() {
   };
 
   return (
-    <Page title={t('language.title')} meta="Configurações" description={t('language.description')}>
+    <Page
+      title={t('language.title')}
+      meta="Configurações"
+      description={t('language.description')}
+      details="A língua da interface e a língua pedida aos agentes ficam neste computador. Algumas telas ainda misturam textos fixos com as chaves traduzidas."
+    >
       <InlineNotice tone="info">{t('language.partialNotice')}</InlineNotice>
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}

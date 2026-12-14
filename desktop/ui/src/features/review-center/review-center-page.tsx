@@ -49,6 +49,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
         )
       }
       description="O que espera uma decisão sua. Cada item abre a tela onde você decide."
+      details="Nada aqui aprova, recusa nem aplica: cada item leva à tela que tem a decisão. As execuções valem para todos os projetos; o plano de modernização e a infraestrutura são do projeto aberto."
       actions={
         <Button
           type="button"

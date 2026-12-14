@@ -18,7 +18,6 @@ import { executionPath, pathTo } from '@/shared/routing';
 import type { ProjectAuditEntry } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router';
 
 import styles from './audit-page.module.scss';
 import { formatAuditTrail } from './domain/format-audit';
@@ -218,7 +217,9 @@ function EntryItem({ entry, label }: { entry: ProjectAuditEntry; label: string }
         {entry.source === 'journal' && entry.runId ? (
           <>
             Diário da execução <span className={styles.mono}>{entry.runId}</span> ·{' '}
-            <Link to={executionPath(entry.runId)}>Ver execução</Link>
+            <Button type="button" variant="text" size="small" href={executionPath(entry.runId)}>
+              Ver execução
+            </Button>
           </>
         ) : null}
         {entry.source === 'audit' && entry.auditLine !== null ? (

@@ -1,14 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  Disclosure,
-  FilterChip,
-  FilterChipRow,
-  FilterToolbar,
-  Page,
-  ResourceView,
-  SkeletonList
-} from '@/shared/components';
+import { FilterChip, FilterChipRow, FilterToolbar, Page, ResourceView, SkeletonList } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -41,7 +33,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
           : `Tokens dos modelos de IA, por projeto e por modelo, ${periodPhrase(period)}.`
       }
       details={
-        <Disclosure summary="O que entra neste relatório">
+        <>
           <p>
             Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Centro, o desenho de
             infraestrutura com IA e a revisão de código.
@@ -54,7 +46,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
             </Button>
             .
           </p>
-        </Disclosure>
+        </>
       }
     >
       <FilterToolbar>

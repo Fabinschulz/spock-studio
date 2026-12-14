@@ -18,7 +18,12 @@ export function GeneralPage({ client }: { client: EngineClient }) {
   };
 
   return (
-    <Page title="Geral" meta="Configurações" description="Como o Spock Studio se comporta neste computador.">
+    <Page
+      title="Geral"
+      meta="Configurações"
+      description="Como o Spock Studio se comporta neste computador."
+      details="Estas preferências ficam neste computador. O que mexe no sistema (segundo plano, iniciar com o Windows) fica para o host."
+    >
       <PageSection title="Ao abrir o Spock" description="Vale a partir da próxima vez que o aplicativo abrir.">
         <PreferenceList>
           <PreferenceRow

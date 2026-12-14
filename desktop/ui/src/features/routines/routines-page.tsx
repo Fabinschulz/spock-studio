@@ -14,7 +14,7 @@ import {
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import { executionPath } from '@/shared/routing';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import { RoutineEditor } from './components/routine-editor';
 import { RoutineList } from './components/routine-list';
@@ -77,7 +77,9 @@ function ProjectRoutines({ client, project }: { client: EngineClient; project: S
           tone={lastRun.state === 'failed' ? 'danger' : lastRun.state.startsWith('completed') ? 'success' : 'info'}
         >
           {t('routines.runFinished', { state: displayRunState({ state: lastRun.state, interrupted: false }) })}{' '}
-          <Link to={executionPath(lastRun.runId)}>{t('routines.openRun')}</Link>
+          <Button type="button" variant="text" size="small" href={executionPath(lastRun.runId)}>
+            {t('routines.openRun')}
+          </Button>
         </InlineNotice>
       ) : null}
 

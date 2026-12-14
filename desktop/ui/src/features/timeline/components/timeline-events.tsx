@@ -2,7 +2,7 @@ import { StatusChip, type Tone } from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { ProjectTimelineEvent } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import styles from '../timeline-page.module.scss';
 
@@ -45,8 +45,16 @@ function EventItem({ event }: { event: ProjectTimelineEvent }) {
       </div>
       <p className={styles.title}>{event.title}</p>
       {event.detail ? <p className={styles.meta}>{event.detail}</p> : null}
-      {event.refType === 'run' && event.refId ? <Link to={executionPath(event.refId)}>Ver execução</Link> : null}
-      {event.refType === 'decision' ? <Link to={pathTo('management')}>Ver em Andamento</Link> : null}
+      {event.refType === 'run' && event.refId ? (
+        <Button type="button" variant="text" size="small" href={executionPath(event.refId)}>
+          Ver execução
+        </Button>
+      ) : null}
+      {event.refType === 'decision' ? (
+        <Button type="button" variant="text" size="small" href={pathTo('management')}>
+          Ver em Andamento
+        </Button>
+      ) : null}
     </li>
   );
 }

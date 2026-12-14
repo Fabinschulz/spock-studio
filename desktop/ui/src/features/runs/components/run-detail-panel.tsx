@@ -11,9 +11,8 @@ import {
   runEffectLabel,
   runKindLabel
 } from '@/shared/utils';
-import { Drawer } from '@mariliz/ui-kit';
+import { Button, Drawer } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import { failedStep, isTroubled, retryTarget } from '../domain/run-failure';
 import { deliverySummary } from '../domain/run-summary';
@@ -66,12 +65,16 @@ function Content({ client, run }: { client: EngineClient; run: RunItem }) {
       ) : null}
       {retry ? (
         <p>
-          <Link to={retry.to}>Tentar de novo em {retry.label}</Link>
+          <Button type="button" variant="text" size="small" href={retry.to}>
+            Tentar de novo em {retry.label}
+          </Button>
         </p>
       ) : null}
       {hasLiveView(run) ? (
         <p>
-          <Link to={executionPath(run.runId)}>Abrir a execução</Link>
+          <Button type="button" variant="text" size="small" href={executionPath(run.runId)}>
+            Abrir a execução
+          </Button>
         </p>
       ) : null}
       <ResourceView resource={detail} loading="Lendo o detalhe…" fallbackError="Não foi possível ler o detalhe.">

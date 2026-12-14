@@ -83,7 +83,12 @@ export function UpdatesPage() {
   };
 
   return (
-    <Page title={t('updates.title')} meta="Configurações" description={t('updates.description')}>
+    <Page
+      title={t('updates.title')}
+      meta="Configurações"
+      description={t('updates.description')}
+      details="A verificação consulta o canal configurado neste computador. Instalar ou adiar a atualização fica para o host quando houver pacote disponível."
+    >
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
 
