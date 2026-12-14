@@ -178,7 +178,8 @@
               "enum": [
                 "resolved",
                 "needsClarification",
-                "noMatch"
+                "noMatch",
+                "outOfScope"
               ]
             },
             "capabilityId": {
