@@ -91,14 +91,7 @@ export interface NavItem {
  * (`intelligence`), o código e a entrega (`engineering`), a verificação (`quality`), a execução e a decisão humana
  * (`operations`), a leitura de prazos e consumo (`management`) e as preferências do aplicativo (`settings`).
  */
-export type AreaId =
-  | 'home'
-  | 'intelligence'
-  | 'engineering'
-  | 'quality'
-  | 'operations'
-  | 'management'
-  | 'settings';
+export type AreaId = 'home' | 'intelligence' | 'engineering' | 'quality' | 'operations' | 'management' | 'settings';
 
 /** Uma área do aplicativo: um grupo da sidebar e, dentro dele, as telas. O Centro não tem telas próprias. */
 export interface NavArea {

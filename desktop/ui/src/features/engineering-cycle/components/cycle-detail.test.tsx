@@ -28,12 +28,7 @@ type Engine = ReturnType<typeof fakeCycleEngine>;
 function show(engine: Engine) {
   return render(
     <MemoryRouter>
-      <CycleDetail
-        client={engine.client}
-        projectId="p-000000000001"
-        projectName="loja"
-        taskKey={baseTask.key}
-      />
+      <CycleDetail client={engine.client} projectId="p-000000000001" projectName="loja" taskKey={baseTask.key} />
     </MemoryRouter>
   );
 }

@@ -176,8 +176,7 @@ function CatalogBody({
     <>
       {!projectOpen ? (
         <EmptyState title="Catálogo geral">
-          Nenhum projeto aberto. Abra um no <Link to={pathTo('home')}>Centro</Link> para ver o que está aplicado
-          nele.
+          Nenhum projeto aberto. Abra um no <Link to={pathTo('home')}>Centro</Link> para ver o que está aplicado nele.
         </EmptyState>
       ) : catalog.applied === false ? (
         <EmptyState

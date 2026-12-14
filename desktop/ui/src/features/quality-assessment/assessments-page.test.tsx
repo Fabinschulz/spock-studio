@@ -104,7 +104,7 @@ describe('Qualidade · Avaliações do sistema', () => {
     const { client, calls } = clientFor({ existing: false });
     renderPage(client);
 
-    expect(screen.getByText('Qualidade · Svc')).toBeVisible();
+    expect(screen.getByText('Qualidade (Svc)')).toBeVisible();
     const form = await screen.findByRole('form', { name: 'Nova avaliação' });
     expect(within(form).getByText(/Produção não é um ambiente aceito/)).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Criar avaliação' }));

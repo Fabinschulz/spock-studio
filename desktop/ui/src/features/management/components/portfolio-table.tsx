@@ -91,7 +91,9 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
               ) : signals.length === 0 ? (
                 <StatusChip tone="success">Sem pontos de atenção</StatusChip>
               ) : (
-                <StatusChip tone="warning">{plural(signals.length, 'ponto de atenção', 'pontos de atenção')}</StatusChip>
+                <StatusChip tone="warning">
+                  {plural(signals.length, 'ponto de atenção', 'pontos de atenção')}
+                </StatusChip>
               )}
               {action?.kind === 'current' ? <StatusChip tone="info">Aberto agora</StatusChip> : null}
             </span>

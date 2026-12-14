@@ -110,15 +110,7 @@ export function CycleOverview({
 }
 
 /** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado, sem métricas inventadas. */
-function OverviewMetrics({
-  rows,
-  total,
-  unread
-}: {
-  rows: readonly OverviewRow[];
-  total: number;
-  unread: number;
-}) {
+function OverviewMetrics({ rows, total, unread }: { rows: readonly OverviewRow[]; total: number; unread: number }) {
   let needing = 0;
   let blocked = 0;
   for (const row of rows) {

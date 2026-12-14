@@ -168,7 +168,9 @@ button.area {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+    transition:
+      background-color var(--duration-fast) var(--ease),
+      color var(--duration-fast) var(--ease);
 
     @include hover {
       .areaIcon {
@@ -219,7 +221,9 @@ button.area {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+    transition:
+      color var(--duration-fast) var(--ease),
+      background-color var(--duration-fast) var(--ease);
   }
 }
 
@@ -647,7 +651,9 @@ button.toolsRowPinActive {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+    transition:
+      background-color var(--duration-fast) var(--ease),
+      color var(--duration-fast) var(--ease);
 
     @include hover {
       .itemIcon {
@@ -727,7 +733,9 @@ button.item {
     transform var(--duration-fast) var(--ease);
 
   @media (prefers-reduced-motion: reduce) {
-    transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+    transition:
+      color var(--duration-fast) var(--ease),
+      background-color var(--duration-fast) var(--ease);
   }
 }
 

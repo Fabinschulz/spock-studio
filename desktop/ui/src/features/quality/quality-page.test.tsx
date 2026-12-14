@@ -849,7 +849,7 @@ describe('Revisão de código', () => {
       const engine = fakeEngine();
       renderPage(engine.client);
 
-      expect(await screen.findByText('Qualidade · 1 revisão')).toBeVisible();
+      expect(await screen.findByText('Qualidade (1 revisão)')).toBeVisible();
       const metrics = await screen.findByRole('list', { name: 'Lições dos agentes' });
 
       const item = (label: string) => within(metrics).getByText(label).closest('li')!;

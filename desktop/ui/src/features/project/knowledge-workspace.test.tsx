@@ -76,7 +76,7 @@ describe('Conhecimento · área de trabalho', () => {
     renderPage(fakeEngine().client);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
-    expect(screen.getByText('Inteligência · Loja')).toBeVisible();
+    expect(screen.getByText('Inteligência (Loja)')).toBeVisible();
     for (const group of ['Índice do projeto', 'Curadoria', 'Auditoria']) {
       expect(within(areas()).getByRole('region', { name: group })).toBeVisible();
     }

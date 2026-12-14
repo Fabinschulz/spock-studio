@@ -8,7 +8,11 @@ interface EngineeringRequestLayoutProps {
   children: ReactNode;
 }
 
-export function EngineeringRequestLayout({ description, meta = 'Engenharia', children }: EngineeringRequestLayoutProps) {
+export function EngineeringRequestLayout({
+  description,
+  meta = 'Engenharia',
+  children
+}: EngineeringRequestLayoutProps) {
   return (
     <Page title="Pedido de engenharia" meta={meta} description={description}>
       {children}

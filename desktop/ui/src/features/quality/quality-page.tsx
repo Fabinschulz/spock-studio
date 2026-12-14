@@ -163,7 +163,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
     <Page
       title="Revisão de código"
       width="wide"
-      meta={historyMeta ? `Qualidade · ${historyMeta}` : 'Qualidade'}
+      meta={historyMeta ? `Qualidade (${historyMeta})` : 'Qualidade'}
       description={`Revise o que mudou em ${project.displayName}.`}
       details="Não altera arquivos nem roda comandos; modelo e verificações só entram se você marcar. O que não foi visto vira limitação."
       actions={

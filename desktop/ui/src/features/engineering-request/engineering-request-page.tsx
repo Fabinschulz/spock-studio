@@ -48,7 +48,7 @@ function EngineeringRequestPageWithProject({
   const context = useContextReview(client, projectId);
 
   return (
-    <EngineeringRequestLayout description={DESCRIPTION_WITH_PROJECT} meta={`Engenharia · ${project.displayName}`}>
+    <EngineeringRequestLayout description={DESCRIPTION_WITH_PROJECT} meta={`Engenharia (${project.displayName})`}>
       <ProjectContextBanner project={project} />
       <EngineeringRequestForm
         busy={busy}

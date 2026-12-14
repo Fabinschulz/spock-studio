@@ -55,7 +55,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
   return (
     <Page
       title={project.displayName}
-      meta={`Engenharia · ${project.displayName}`}
+      meta={`Engenharia (${project.displayName})`}
       description={<span className={styles.path}>{project.displayPath}</span>}
       details="Resumo do projeto aberto: inventário, perfil, execuções recentes e o próximo passo sugerido."
       width="wide"

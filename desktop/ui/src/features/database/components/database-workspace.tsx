@@ -168,7 +168,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
 
   if (!overview) {
     return (
-      <Workspace {...workspaceProps} meta={`Engenharia · ${project.displayName}`}>
+      <Workspace {...workspaceProps} meta={`Engenharia (${project.displayName})`}>
         <div className={styles.state}>
           {overviewResource.status === 'error' ? (
             <ErrorState onRetry={reload}>
@@ -201,7 +201,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
   return (
     <Workspace
       {...workspaceProps}
-      meta={`Engenharia · ${project.displayName}`}
+      meta={`Engenharia (${project.displayName})`}
       actions={
         databases.length > 0 ? (
           <Button
