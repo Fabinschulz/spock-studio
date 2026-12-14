@@ -7,7 +7,6 @@ import type { SecurityReport } from '@/shared/schema';
 import { pathTo } from '@/shared/routing';
 import { Button, ReloadIcon } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
-import { Link } from 'react-router';
 
 import { FindingDetail } from './components/finding-detail';
 import { FindingList, findingRowId } from './components/finding-list';
@@ -124,7 +123,7 @@ function Findings({ report, refreshing }: { report: SecurityReport; refreshing: 
         <EmptyState
           title="Nenhum problema encontrado"
           action={
-            <Button type="button" variant="outlined" component={Link} to={pathTo('project')}>
+            <Button type="button" variant="outlined" href={pathTo('project')}>
               Voltar ao resumo do projeto
             </Button>
           }

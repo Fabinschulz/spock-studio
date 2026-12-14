@@ -3,7 +3,6 @@ import { pathTo } from '@/shared/routing';
 import type { ExecutionTrace, ExecutionTraces, TraceStep } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button, Disclosure } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import {
   gapText,
@@ -53,7 +52,7 @@ export function SessionTraces({
         <EmptyState
           title="Nenhuma sessão registrada"
           action={
-            <Button type="button" variant="contained" component={Link} to={pathTo('engineeringRequest')}>
+            <Button type="button" variant="contained" href={pathTo('engineeringRequest')}>
               Fazer um pedido
             </Button>
           }

@@ -132,7 +132,7 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
                     Mostrar todas as categorias
                   </Button>
                 ) : (
-                  <Button type="button" variant="outlined" component={Link} to={pathTo('security')}>
+                  <Button type="button" variant="outlined" href={pathTo('security')}>
                     Ver segurança do projeto
                   </Button>
                 )

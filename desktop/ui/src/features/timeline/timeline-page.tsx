@@ -15,7 +15,6 @@ import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useCallback, useState } from 'react';
-import { Link } from 'react-router';
 
 import { SessionTraces } from './components/session-traces';
 import { TimelineEvents } from './components/timeline-events';
@@ -104,7 +103,7 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
                     Mostrar todos os tipos
                   </Button>
                 ) : (
-                  <Button type="button" variant="contained" component={Link} to={pathTo('cycle')}>
+                  <Button type="button" variant="contained" href={pathTo('cycle')}>
                     Ver o ciclo de engenharia
                   </Button>
                 )
@@ -151,7 +150,9 @@ function TimelineMetrics({
       <MetricItem
         label="Nesta lista"
         value={events.length}
-        hint={hasMore ? 'Ainda há registros mais antigos' : kinds.length > 0 ? 'Com os filtros ativos' : 'Nesta leitura'}
+        hint={
+          hasMore ? 'Ainda há registros mais antigos' : kinds.length > 0 ? 'Com os filtros ativos' : 'Nesta leitura'
+        }
       />
       <MetricItem label="No catálogo" value={catalogued} hint="Soma por tipo de acontecimento" />
       <MetricItem
