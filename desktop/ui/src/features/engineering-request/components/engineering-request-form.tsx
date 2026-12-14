@@ -129,7 +129,7 @@ function RequestOptions() {
     requiresApproval: Boolean(watch('requiresApproval'))
   });
   return (
-    <Disclosure summary={`Opções do pedido${summary ? ` — ${summary}` : ''}`}>
+    <Disclosure summary={`Opções do pedido${summary ? ` · ${summary}` : ''}`}>
       <div className={styles.options}>
         <CheckboxFormField
           name="impact"
