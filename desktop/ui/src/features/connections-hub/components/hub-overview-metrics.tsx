@@ -6,11 +6,7 @@ export function HubOverviewMetrics({ counts }: { counts: Record<StatusFilter, nu
   return (
     <MetricGrid aria-label="Resumo das conexões" density="compact">
       <MetricItem label="No catálogo" value={counts.all} />
-      <MetricItem
-        label="Conectadas"
-        value={counts.connected}
-        tone={counts.connected > 0 ? 'success' : 'neutral'}
-      />
+      <MetricItem label="Conectadas" value={counts.connected} tone={counts.connected > 0 ? 'success' : 'neutral'} />
       <MetricItem
         label="Precisam de atenção"
         value={counts.attention}
