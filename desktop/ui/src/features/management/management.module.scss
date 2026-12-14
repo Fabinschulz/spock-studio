@@ -24,6 +24,30 @@
   list-style: none;
 }
 
+.periodTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    font-size: 0.8125rem;
+    color: var(--color-text-subtle);
+  }
+
+  tbody th[scope='row'] {
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+}
+
 .rows {
   margin: 0 0 var(--space-2);
   padding: 0;

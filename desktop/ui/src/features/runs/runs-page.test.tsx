@@ -134,7 +134,7 @@ describe('Execuções', () => {
     await waitFor(() =>
       expect(listCalls(withProject.calls).at(-1)?.params).toMatchObject({ projectId: project.projectId })
     );
-    expect(screen.getByText(/Loja: pedidos, rotinas, agentes e chats/)).toBeTruthy();
+    expect(screen.getByText(/Histórico de Loja/)).toBeTruthy();
     unmount();
 
     renderPage(engine().client, null);

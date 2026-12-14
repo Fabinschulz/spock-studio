@@ -116,13 +116,13 @@ describe('Qualidade · Painel e histórico', () => {
 
     await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
 
-    const assessments = await screen.findByRole('group', { name: 'Avaliações' });
-    expect(within(assessments).getByText('1 avaliação')).toBeVisible();
-    expect(within(assessments).getByText('1 aberta')).toBeVisible();
-    expect(within(assessments).getByText('1 executada')).toBeVisible();
-    const scenarios = screen.getByRole('group', { name: 'Cenários da última execução de cada avaliação' });
-    expect(within(scenarios).getByText('1 passou')).toBeVisible();
-    expect(within(scenarios).getByText('0 falharam')).toBeVisible();
+    const assessments = await screen.findByRole('list', { name: 'Avaliações' });
+    expect(within(assessments).getByText('Avaliações').nextSibling).toHaveTextContent('1');
+    expect(within(assessments).getByText('Abertas').nextSibling).toHaveTextContent('1');
+    expect(within(assessments).getByText('Executadas').nextSibling).toHaveTextContent('1');
+    const scenarios = screen.getByRole('list', { name: 'Cenários da última execução de cada avaliação' });
+    expect(within(scenarios).getByText('Passaram').nextSibling).toHaveTextContent('1');
+    expect(within(scenarios).getByText('Falharam').nextSibling).toHaveTextContent('0');
     const row = screen.getByRole('row', { name: /localhost:3000/ });
     expect(within(row).getByText('Terminou')).toBeVisible();
     expect(within(row).getByText('1 de 1 passaram')).toBeVisible();
@@ -150,11 +150,12 @@ describe('Qualidade · Painel e histórico', () => {
 
     await user.click(await screen.findByRole('button', { name: /Painel e histórico/ }));
 
-    const group = await screen.findByRole('group', { name: 'Cobertura do mapa' });
-    expect(within(group).getByText('Cobertura: 40% (2 de 5)')).toBeVisible();
-    expect(within(group).getByText('Telas: 2 de 4')).toBeVisible();
-    expect(within(group).getByText('Endpoints: 0 de 1')).toBeVisible();
+    const group = await screen.findByRole('list', { name: 'Cobertura do mapa' });
+    expect(within(group).getByText('Cobertura').nextSibling).toHaveTextContent('40%');
+    expect(within(group).getByText('Telas').nextSibling).toHaveTextContent('2');
+    expect(within(group).getByText('Endpoints').nextSibling).toHaveTextContent('0');
     expect(screen.getByText(/Calculado sobre o mapa lido em/)).toBeVisible();
+    await user.click(screen.getByText('Fórmula e limites desta cobertura'));
     expect(screen.getByRole('list', { name: 'Limites desta cobertura' })).toBeVisible();
 
     const table = screen.getByRole('table', { name: 'Telas e endpoints do mapa com os três sinais de risco.' });
