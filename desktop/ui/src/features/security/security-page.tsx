@@ -74,7 +74,7 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
     <Page
       width="wide"
       title="Segurança"
-      meta={`Engenharia · ${project.displayName}`}
+      meta={`Engenharia (${project.displayName})`}
       description={`Credenciais, arquivos sem proteção e permissões arriscadas em ${project.displayName}.`}
       details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito. O valor de uma credencial nunca aparece."
       actions={actions}

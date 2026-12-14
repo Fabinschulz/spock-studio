@@ -59,6 +59,7 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Diagnóstico"
+      meta="Configurações"
       description="Se o Spock Studio está pronto neste computador e, quando não está, o que fazer."
       details="Para o suporte, copie as informações: traz verificações, versão e registro recente, sem chave nem caminho de projeto."
     >

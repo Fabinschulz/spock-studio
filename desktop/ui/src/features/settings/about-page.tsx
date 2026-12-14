@@ -17,7 +17,11 @@ export function AboutPage() {
   const notices = useAsyncResource(read);
 
   return (
-    <Page title="Sobre" description={`${app.name}: ${app.tagline.charAt(0).toLowerCase()}${app.tagline.slice(1)}.`}>
+    <Page
+      title="Sobre"
+      meta="Configurações"
+      description={`${app.name}: ${app.tagline.charAt(0).toLowerCase()}${app.tagline.slice(1)}.`}
+    >
       <PageSection title="Aplicativo">
         <p>
           {app.name} v{app.version}. SPOCK quer dizer {PRODUCT_MEANING}.

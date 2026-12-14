@@ -40,7 +40,7 @@ describe('EngineeringCyclePage', () => {
     );
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('Engenharia · loja')).toBeVisible();
+    expect(screen.getByText('Engenharia (loja)')).toBeVisible();
   });
 
   it('com a chave de uma tarefa, mostra o detalhe dela', async () => {

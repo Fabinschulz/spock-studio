@@ -34,7 +34,7 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
     <Workspace
       title="Conhecimento"
       section={labelOfItem(groups, area)}
-      meta={`Inteligência · ${project.displayName}`}
+      meta={`Inteligência (${project.displayName})`}
       sidebarLabel="Áreas do conhecimento"
       panelKey="knowledge"
       sidebar={

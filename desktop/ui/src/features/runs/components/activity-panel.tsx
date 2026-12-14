@@ -131,7 +131,11 @@ function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFe
             ...(projectFeed ? [{ label: 'Projeto' }] : [])
           ]}
         >
-          {runs(tasks, 'Tarefas', 'Nada espera você agora. O que pedir aprovação ou estiver em andamento aparece aqui.')}
+          {runs(
+            tasks,
+            'Tarefas',
+            'Nada espera você agora. O que pedir aprovação ou estiver em andamento aparece aqui.'
+          )}
           {runs(
             feed.status === 'ready' ? feed.value.recent : [],
             'Execuções recentes',

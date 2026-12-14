@@ -317,11 +317,7 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
             value={memory.outdated}
             tone={memory.outdated > 0 ? 'warning' : 'neutral'}
           />
-          <MetricItem
-            label="Pendentes"
-            value={memory.pending}
-            tone={memory.pending > 0 ? 'info' : 'neutral'}
-          />
+          <MetricItem label="Pendentes" value={memory.pending} tone={memory.pending > 0 ? 'info' : 'neutral'} />
         </MetricGrid>
       )}
       <div className={styles.rowActions}>

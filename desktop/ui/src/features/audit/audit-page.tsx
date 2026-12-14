@@ -27,7 +27,7 @@ export function AuditPage({ client, project }: { client: EngineClient; project: 
     <Fragment key={project.projectId}>
       <Page
         title="Auditoria"
-        meta={`Engenharia · ${project.displayName}`}
+        meta={`Engenharia (${project.displayName})`}
         description={`${project.displayName} · o que mudou o acesso e as permissões neste projeto.`}
         details="Só leitura: a trilha só acrescenta. Nunca traz credencial nem texto de pedido ou de decisão."
       >

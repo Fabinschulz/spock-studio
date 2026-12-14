@@ -464,8 +464,7 @@ describe('Preparação do projeto', () => {
         /Só os de github\.com\. Os de outros servidores o Spock não baixa/
       );
       expect(submodules).toHaveAccessibleDescription(/Os arquivos ficam na pasta da tarefa\./);
-      expect(lfs).toHaveAccessibleDescription(/Precisa do git-lfs instalado neste computador/);
-      expect(lfs).toHaveAccessibleDescription(/recusa se passar de 500 MB/);
+      expect(lfs).toHaveAccessibleDescription(/Exige git-lfs neste computador\. O Spock recusa acima de 500 MB\./);
       expect(submodules.getAttribute('aria-describedby')).toBeTruthy();
       expect(lfs.getAttribute('aria-describedby')).toBeTruthy();
 

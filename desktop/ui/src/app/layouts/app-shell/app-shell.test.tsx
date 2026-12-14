@@ -435,9 +435,9 @@ describe('AppShell · áreas', () => {
   it('nenhum item à vista repete o ícone de outro', () => {
     renderShell('/projeto');
 
-    const icons = within(areas()).getAllByRole('link').map(
-      (link) => link.querySelector('svg')?.innerHTML
-    );
+    const icons = within(areas())
+      .getAllByRole('link')
+      .map((link) => link.querySelector('svg')?.innerHTML);
     expect(icons.every(Boolean)).toBe(true);
     expect(new Set(icons).size).toBe(icons.length);
   });
@@ -1140,9 +1140,7 @@ describe('AppShell · menu recolhível', () => {
 
     await userEvent.hover(operations);
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      /^O que espera a sua decisão, o que está executando/
-    );
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^O que espera a sua decisão, o que está executando/);
     expect(operations).toHaveAccessibleName('Operações');
   });
 

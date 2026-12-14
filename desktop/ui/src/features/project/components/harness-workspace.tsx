@@ -56,7 +56,7 @@ function ProjectHarness({
     <Workspace
       title="Regras e assistentes"
       section={labelOfItem(groups, area)}
-      meta={`Inteligência · ${project.displayName}`}
+      meta={`Inteligência (${project.displayName})`}
       actions={<ConfigureButton />}
       sidebarLabel="Áreas de regras e assistentes"
       panelKey="harness"

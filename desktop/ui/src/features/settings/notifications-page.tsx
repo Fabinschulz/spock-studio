@@ -34,7 +34,7 @@ export function NotificationsPage() {
   };
 
   return (
-    <Page title={t('notifications.title')} description={t('notifications.description')}>
+    <Page title={t('notifications.title')} meta="Configurações" description={t('notifications.description')}>
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <ResourceView

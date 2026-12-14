@@ -122,9 +122,7 @@ export function ReviewOptionsForm({
           />
           {gates.length > 0 ? (
             <div className={styles.gates} role="group" aria-label="Verificações do projeto">
-              <p className={styles.note}>
-                Comandos do próprio projeto neste computador, sem sandbox.
-              </p>
+              <p className={styles.note}>Comandos do próprio projeto neste computador, sem sandbox.</p>
               {gates.map((gate) => (
                 <Checkbox
                   key={gate.id}
