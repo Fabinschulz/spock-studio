@@ -5,9 +5,8 @@ import { pathTo } from '@/shared/routing';
 import type { Connection, IntegrationCatalog } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 
-import { ErrorState, InlineNotice, LoadingState, PageSection, Term } from '@/shared/components';
+import { EmptyState, ErrorState, InlineNotice, LoadingState, PageSection, Term } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { Feedback } from './feedback';
@@ -46,10 +45,16 @@ export function ProjectIntegrationsSection({ project, ...rest }: ProjectIntegrat
   if (!project)
     return (
       <PageSection title="Neste projeto" description={SECTION_DESCRIPTION}>
-        <p>
-          Nenhum projeto selecionado. Escolha uma pasta no <Link to={pathTo('home')}>Centro</Link> para vincular
-          conexões a ela.
-        </p>
+        <EmptyState
+          title="Nenhum projeto aberto"
+          action={
+            <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
+              Abrir o Centro
+            </Button>
+          }
+        >
+          Escolha uma pasta no Centro para vincular conexões a ela.
+        </EmptyState>
       </PageSection>
     );
 

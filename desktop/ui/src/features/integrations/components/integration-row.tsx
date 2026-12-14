@@ -1,5 +1,5 @@
 import { formatEngineDate } from '@/shared/utils';
-import { CollapsibleSection, ConfirmAction, StatusChip } from '@/shared/components';
+import { ConfirmAction, Disclosure, StatusChip } from '@/shared/components';
 import type { Connector, IdeLevel, ProjectIntegration, SyncExecution } from '@/shared/schema';
 import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
@@ -127,9 +127,8 @@ export function IntegrationRow({
         {panel === 'scope' ? (
           <fieldset className={styles.kinds} disabled={busy || syncing}>
             <legend>Dados que este projeto pode ler de {scope.resourceName}</legend>
-            <CollapsibleSection
-              title="Dados lidos"
-              hint={`${scope.dataKinds.length} de ${connector?.dataKinds.length ?? scope.dataKinds.length} tipos`}
+            <Disclosure
+              summary={`Dados lidos (${scope.dataKinds.length} de ${connector?.dataKinds.length ?? scope.dataKinds.length} tipos)`}
               defaultOpen
             >
               <div className={styles.group}>
@@ -163,12 +162,8 @@ export function IntegrationRow({
                 ) : null}
                 <p className={styles.hint}>Pelo menos um tipo fica marcado: para não ler mais nada, desvincule.</p>
               </div>
-            </CollapsibleSection>
-            <CollapsibleSection
-              title="Compartilhamento com agentes e IDEs"
-              hint="O que sai deste computador"
-              defaultOpen
-            >
+            </Disclosure>
+            <Disclosure summary="Compartilhamento com agentes e IDEs" defaultOpen>
               <div className={styles.group}>
                 <Checkbox
                   label="Permitir que estes dados sirvam de contexto para os agentes"
@@ -192,7 +187,7 @@ export function IntegrationRow({
                   liberada, vai marcada como texto de terceiros.
                 </p>
               </div>
-            </CollapsibleSection>
+            </Disclosure>
           </fieldset>
         ) : null}
 
