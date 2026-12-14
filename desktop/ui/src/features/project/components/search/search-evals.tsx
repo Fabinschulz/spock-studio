@@ -382,8 +382,8 @@ function RunView({ run, runs, dataset, latest, titleRef }: RunViewProps) {
       <p className={styles.note}>
         {weightNote(summary)} As médias vão de 0 a 1 e não são percentuais de cobertura do projeto. Para saber se a
         busca melhorou, compare com a medição anterior do mesmo gabarito{previous ? '' : ' (ainda não existe)'}: cada
-        cartão diz se subiu, caiu ou ficou estável. Em "Como ler", cada métrica explica o que é, para que serve e o
-        que não prova.
+        cartão diz se subiu, caiu ou ficou estável. Em "Como ler", cada métrica explica o que é, para que serve e o que
+        não prova.
       </p>
 
       <div className={styles.pair}>

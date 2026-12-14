@@ -136,6 +136,13 @@
   font-size: 0.875rem;
 }
 
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
 .method {
   margin-top: var(--space-3);
   color: var(--color-text-muted);

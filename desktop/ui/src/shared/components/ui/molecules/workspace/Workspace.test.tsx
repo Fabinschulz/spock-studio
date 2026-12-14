@@ -32,6 +32,30 @@ function renderWorkspace() {
   );
 }
 
+describe('Workspace · intro', () => {
+  it('mostra a descrição e o Como funciona quando passados', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PageTrailProvider value={[{ label: 'Gestão' }]}>
+            <Workspace
+              title="Andamento"
+              description="Resumo do projeto."
+              details="Visão geral, entregas e riscos."
+              panelKey="intro"
+            >
+              <p>Área central</p>
+            </Workspace>
+          </PageTrailProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(screen.getByText('Resumo do projeto.')).toBeInTheDocument();
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+  });
+});
+
 describe('Workspace · trilha', () => {
   it('não repete como crumb o nome que já é o título', () => {
     render(

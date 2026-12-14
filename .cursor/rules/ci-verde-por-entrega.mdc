@@ -1,0 +1,13 @@
+---
+description: Toda entrega (PR/onda) deve sair com CI verde; falha vira correção imediata antes da próxima onda.
+alwaysApply: true
+---
+
+# CI verde em cada entrega
+
+- Depois de **push / abrir ou atualizar PR**, acompanhar `gh pr checks` (ou o run da Actions) até React, .NET e licenças concluírem.
+- Se **interface React** falhar: primeiro `prettier --check` / `format:check` nos arquivos tocados; depois Vitest das suítes afetadas. Corrigir, commit **sem** `Co-authored-by`, push e revalidar.
+- Se **motor .NET** ou **licenças** falharem: inspecionar o log do job, corrigir na mesma branch da entrega, push e só então seguir.
+- **Não** abrir a próxima onda empilhada enquanto a PR da entrega atual estiver vermelha, salvo correção trivial já empurrada na mesma pilha.
+- Em feature já publicada, preferir commit novo de fix (não amend) se o commit já foi pushado; `--force-with-lease` só em rebase da pilha de feature, nunca em `main`/`master`.
+- Antes do push, rodar localmente o que o CI costuma quebrar na UI: Prettier nos arquivos alterados + Vitest das features tocadas.

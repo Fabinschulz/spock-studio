@@ -3,6 +3,7 @@ import type { SelectedProject } from '@/features/project-selection';
 import { ResourceView, labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { useState } from 'react';
 
+import { andamentoDetails } from '../domain/andamento-journey';
 import {
   DEFAULT_MANAGEMENT_AREA,
   effectiveArea,
@@ -22,6 +23,7 @@ import { LinkedRunsSection } from './linked-runs-section';
 import { MilestonesSection } from './milestones-section';
 import { NoSourcesState } from './no-sources-state';
 import { NotCalculated } from './not-calculated';
+import { OverviewGlance } from './overview-glance';
 import { PeriodField } from './period-field';
 import { RiskHistorySection } from './risk-history-section';
 import { RisksSection } from './risks-section';
@@ -50,6 +52,8 @@ export function ManagementWorkspace({ api, management, project }: ManagementWork
       title="Andamento"
       section={labelOfItem(groups, area)}
       meta={`Gestão · ${project.displayName}`}
+      description="O andamento do projeto aberto a partir do que o motor sincronizou e registrou. Não é texto de modelo."
+      details={andamentoDetails()}
       actions={<PeriodField weeks={weeks} onChange={setWeeks} />}
       sidebarLabel="Áreas do andamento"
       panelKey="management"
@@ -92,6 +96,7 @@ function AreaPanel({ area, value, management, projectId }: AreaPanelProps) {
     case 'overview':
       return hasSources ? (
         <>
+          <OverviewGlance value={value} />
           <AttentionStrip attention={reading.attention} oldestReadAt={reading.oldestReadAt} />
           <ActivitySection integrations={integrations} />
           <ForecastSection forecast={forecast} connectors={connectors} />

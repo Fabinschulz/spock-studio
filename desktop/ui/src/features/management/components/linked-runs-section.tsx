@@ -1,8 +1,17 @@
-import { Disclosure, EmptyState, ResourceView, StatusChip, type Tone } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ResourceView,
+  StatusChip,
+  type Tone
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { LinkedItem } from '@/shared/schema';
-import { formatEngineDate, runKindLabel, runStateLabel } from '@/shared/utils';
+import { formatEngineDate, plural, runKindLabel, runStateLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
@@ -18,7 +27,10 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
   const linked = useAsyncResource(load);
 
   return (
-    <Disclosure summary="Execuções ligadas a itens">
+    <PageSection
+      title="Execuções ligadas a itens"
+      description="Só leitura: a ligação nasce no detalhe de uma execução."
+    >
       <ResourceView
         resource={linked}
         loading="Lendo as execuções ligadas…"
@@ -36,24 +48,47 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
               Nenhuma execução foi ligada a um item deste projeto ainda. Ligue pelo detalhe de uma execução.
             </EmptyState>
           ) : (
-            <>
-              <ul className={styles.rows} aria-label="Itens com execuções ligadas">
-                {items.map((item) => (
-                  <ItemRow key={`${item.integrationId}:${item.kind}:${item.externalId}`} item={item} />
-                ))}
-              </ul>
-              <p className={styles.muted}>
-                Para abrir uma execução, use o detalhe em{' '}
-                <Button type="button" variant="text" size="small" href={pathTo('runs')}>
-                  Execuções
-                </Button>
-                .
-              </p>
-            </>
+            <LinkedGlance items={items} />
           )
         }
       </ResourceView>
-    </Disclosure>
+    </PageSection>
+  );
+}
+
+function LinkedGlance({ items }: { items: readonly LinkedItem[] }) {
+  const runs = items.reduce((sum, item) => sum + item.runs.length, 0);
+  const outside = items.filter((item) => !item.available).length;
+
+  return (
+    <>
+      <MetricGrid aria-label="Resumo das execuções ligadas" density="compact">
+        <MetricItem label="Itens com vínculo" value={items.length} />
+        <MetricItem label="Execuções ligadas" value={runs} />
+        {outside > 0 ? (
+          <MetricItem
+            label="Itens fora do recorte"
+            value={outside}
+            tone="warning"
+            hint={plural(outside, 'item fora do recorte atual', 'itens fora do recorte atual')}
+          />
+        ) : null}
+      </MetricGrid>
+      <Disclosure summary="Ver cada item e execução">
+        <ul className={styles.rows} aria-label="Itens com execuções ligadas">
+          {items.map((item) => (
+            <ItemRow key={`${item.integrationId}:${item.kind}:${item.externalId}`} item={item} />
+          ))}
+        </ul>
+        <p className={styles.muted}>
+          Para abrir uma execução, use o detalhe em{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+            Execuções
+          </Button>
+          .
+        </p>
+      </Disclosure>
+    </>
   );
 }
 

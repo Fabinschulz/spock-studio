@@ -1,6 +1,6 @@
 import { useMediaQuery, useResizablePanel } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
+import { Button, Disclosure, LayoutLeftLineIcon } from '@mariliz/ui-kit';
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { Link } from 'react-router';
@@ -15,6 +15,10 @@ export interface WorkspaceProps {
   section?: ReactNode;
   /** Contagem ou estado curto ao lado do título. */
   meta?: ReactNode;
+  /** Uma frase sob o cabeçalho: o que esta área de trabalho é. */
+  description?: ReactNode;
+  /** Como a tela funciona; abre sob "Como funciona", no mesmo padrão do Page. */
+  details?: ReactNode;
   /** Ações da tela inteira, à direita do cabeçalho. */
   actions?: ReactNode;
   /** A lista de navegação da tela (conexões, arquivos). Sem ela, só a área central. */
@@ -38,6 +42,8 @@ export function Workspace({
   title,
   section,
   meta,
+  description,
+  details,
   actions,
   sidebar,
   sidebarLabel = 'Lista',
@@ -100,6 +106,12 @@ export function Workspace({
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </header>
+      {description || details ? (
+        <div className={styles.intro}>
+          {description ? <p className={styles.description}>{description}</p> : null}
+          {details ? <Disclosure summary="Como funciona">{details}</Disclosure> : null}
+        </div>
+      ) : null}
 
       <div className={styles.body}>
         {visible ? (
