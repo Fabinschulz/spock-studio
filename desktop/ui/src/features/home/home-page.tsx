@@ -74,7 +74,7 @@ function HomeActivityReader({
     if (feedState.status === 'ready') {
       setFeed(feedState.value);
       setCounts(countOpenActivity(feedState.value.tasks));
-    } else if (feedState.status === 'failed') {
+    } else if (feedState.status === 'error') {
       setFeed(null);
       setCounts(null);
     }
