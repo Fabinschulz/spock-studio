@@ -50,7 +50,7 @@ public static class BootOutputSchema
     {
         var intent = Nullable(Object(["resolution", "capabilityId", "source", "domain", "candidates", "question", "objective", "modelStage"], new JsonObject
         {
-            ["resolution"] = Enum("resolved", "needsClarification", "noMatch"),
+            ["resolution"] = Enum("resolved", "needsClarification", "noMatch", "outOfScope"),
             ["capabilityId"] = NullableText("A capacidade do catálogo que o pedido escolheu."),
             ["source"] = Text("Como foi escolhida: pelo texto ou direto pelo capabilityId."),
             ["domain"] = NullableText(),

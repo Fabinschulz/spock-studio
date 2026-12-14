@@ -7,7 +7,9 @@ public enum IntentResolution
 {
     Resolved,
     NeedsClarification,
-    NoMatch
+    NoMatch,
+    /// <summary>Pedido fora do produto: não é sobre o projeto (bate-papo genérico, clima, etc.).</summary>
+    OutOfScope
 }
 
 /// <param name="Hint">O que a tela já sabe (o tipo de atividade que a pessoa marcou); reforça, nunca decide sozinho.</param>
@@ -87,8 +89,14 @@ public sealed class IntentRecognizer(CapabilityRegistry registry)
             candidate.Score - (!request.HasProject && registry.Find(candidate.CapabilityId)!.Needs.HasFlag(CapabilityNeeds.Project) ? NoProjectPenalty : 0);
         var ranked = scored.OrderByDescending(Rank).ThenBy(candidate => candidate.CapabilityId, StringComparer.Ordinal).ToList();
         if (ranked.Count == 0 || ranked[0].Score < MinScore)
+        {
+            // Sem sinal de trabalho no projeto: fora do Spock (não chama o modelo nem inventa capacidade).
+            if (!ProjectScope.LooksRelated(tokens))
+                return new IntentResult(IntentResolution.OutOfScope, null, "text", null, [], ProjectScope.OutOfScopeQuestion, objective);
+
             return new IntentResult(IntentResolution.NoMatch, null, "text", null, [.. ranked.Take(3)],
                 "Não encontrei uma capacidade do Spock para esse pedido. Descreva o resultado que você quer, ou escolha uma das opções da tela.", objective);
+        }
 
         var top = ranked[0];
         var close = ranked.Skip(1).Where(candidate => Rank(top) - Rank(candidate) < ClarifyGap && candidate.Score >= MinScore - 1).ToList();
@@ -109,7 +117,9 @@ public sealed class IntentRecognizer(CapabilityRegistry registry)
     /// </summary>
     public IntentResult WithModel(IntentResult lexicon, ModelIntentProposal proposal)
     {
-        if (lexicon.Resolution == IntentResolution.Resolved || lexicon.Source == "explicit") return lexicon;
+        // Fora do escopo do projeto não vira capacidade pelo modelo: o Spock não é chat genérico.
+        if (lexicon.Resolution is IntentResolution.Resolved or IntentResolution.OutOfScope || lexicon.Source == "explicit")
+            return lexicon;
         if (proposal.State != ModelStages.Used) return lexicon with { ModelStage = proposal.State };
 
         var options = new List<string>();

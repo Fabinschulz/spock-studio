@@ -428,11 +428,18 @@ describe('Início · com projeto aberto', () => {
     await openProject();
 
     const suggestions = screen.getByRole('region', { name: 'O que o Spock faz por você' });
+    expect(within(suggestions).getByText(/Só sobre este projeto/)).toBeInTheDocument();
     expect(
       within(suggestions)
         .getAllByRole('button')
         .map((button) => button.textContent)
-    ).toEqual([expect.stringContaining('Pedir uma mudança'), expect.stringContaining('Entender o código')]);
+    ).toEqual([
+      expect.stringContaining('Listar tarefas'),
+      expect.stringContaining('Pedir uma mudança'),
+      expect.stringContaining('Entender o código')
+    ]);
+    expect(within(suggestions).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
+    expect(within(suggestions).getByRole('link', { name: 'Qualidade' })).toHaveAttribute('href', '/qualidade');
     expect(within(suggestions).queryByRole('link', { name: 'Usar na IDE' })).not.toBeInTheDocument();
   });
 

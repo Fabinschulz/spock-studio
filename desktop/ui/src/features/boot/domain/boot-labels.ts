@@ -10,7 +10,7 @@ export const OUTCOME_LABEL: Record<BootResult['outcome'], string> = {
   handoff: 'Pronto para continuar',
   needsClarification: 'Preciso de uma escolha',
   needsInput: 'Falta algo',
-  unsupported: 'Fora do que o Spock faz agora',
+  unsupported: 'Fora do escopo do projeto',
   failed: 'Não deu certo'
 };
 

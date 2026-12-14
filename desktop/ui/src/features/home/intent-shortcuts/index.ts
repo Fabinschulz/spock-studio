@@ -1,1 +1,1 @@
-export { IntentShortcuts } from './intent-shortcuts';
+export { IntentShortcuts, type ProjectBootShortcut } from './intent-shortcuts';
