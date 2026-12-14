@@ -2,7 +2,6 @@ import { InlineNotice } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
-import { Link } from 'react-router';
 
 import type { Reporter } from '../domain/reporter';
 import { markNoticeSeen, noticeSeen, readConsent } from '../service/consent-store';
@@ -29,9 +28,9 @@ export function ErrorReportingNotice({ reporter = defaultReporter }: { reporter?
         nomes de projeto nem o que você pede. Você pode desligar quando quiser.
       </p>
       <p className={styles.actions}>
-        <Link to={pathTo('settingsDiagnostics')} onClick={dismiss}>
+        <Button type="button" variant="text" size="small" href={pathTo('settingsDiagnostics')} onClick={dismiss}>
           Ver o que é enviado e desligar
-        </Link>
+        </Button>
         <Button type="button" variant="text" size="small" onClick={dismiss}>
           Entendi
         </Button>

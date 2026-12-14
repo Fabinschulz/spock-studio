@@ -3,7 +3,7 @@ import { useLocale } from '@/shared/i18n';
 import { executionPath } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import { displayRunState, runOriginLabel, runStateTone } from '../domain/labels';
 import type { RoutineRunStats } from '../domain/run-stats';
@@ -42,7 +42,11 @@ export function RoutineRuns({ runs, stats }: { runs: RunItem[]; stats: RoutineRu
                 title={run.routineName ?? run.runId}
                 description={formatEngineDate(run.startedAt)}
                 badge={<StatusChip tone={runStateTone(run)}>{displayRunState(run)}</StatusChip>}
-                action={<Link to={executionPath(run.runId)}>{t('routines.openRun')}</Link>}
+                action={
+                  <Button type="button" variant="text" size="small" href={executionPath(run.runId)}>
+                    {t('routines.openRun')}
+                  </Button>
+                }
               >
                 <p className={styles.meta}>
                   {runOriginLabel(run, t)}

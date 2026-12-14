@@ -43,13 +43,15 @@ export function RoutineList({
 
   if (routines.length === 0) {
     return (
-      <EmptyState title={t('routines.empty')}>
-        {t('routines.emptyHint')}
-        <div className={styles.emptyAction}>
+      <EmptyState
+        title={t('routines.empty')}
+        action={
           <Button type="button" variant="outlined" color="inherit" onClick={onBrowseTemplates}>
             {t('routines.browseTemplates')}
           </Button>
-        </div>
+        }
+      >
+        {t('routines.emptyHint')}
       </EmptyState>
     );
   }

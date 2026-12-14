@@ -41,6 +41,7 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
       title="Portfólio"
       meta="Gestão"
       description="Os projetos abertos neste computador, com quem pede atenção primeiro."
+      details="Os pontos de atenção saem de regras fixas do motor, não de previsão. Abrir um projeto leva ao Andamento dele."
     >
       <ResourceView
         resource={portfolio}

@@ -12,7 +12,7 @@ import { pathTo } from '@/shared/routing';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import {
   currentStage,
@@ -71,7 +71,9 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
           <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
             {cycle.refreshing ? 'Atualizando…' : 'Atualizar'}
           </Button>
-          <Link to={pathTo('cycle')}>Todas as tarefas</Link>
+          <Button type="button" variant="text" size="small" href={pathTo('cycle')}>
+            Todas as tarefas
+          </Button>
         </>
       }
     >

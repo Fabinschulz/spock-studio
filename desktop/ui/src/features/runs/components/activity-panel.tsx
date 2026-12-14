@@ -5,7 +5,6 @@ import type { RunItem } from '@/shared/schema';
 import { cn } from '@/shared/utils';
 import { Button, CloseIcon, TabBar } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 
 import { countOpenActivity } from '../domain/activity-counts';
 import { useActivityFeed } from '../hooks/use-activity-feed';
@@ -94,11 +93,13 @@ function ActivityFooter({ waiting }: { waiting: number }) {
   return (
     <div className={styles.footer}>
       {waiting > 0 ? (
-        <Link to={pathTo('review')} className={styles.footerPrimary}>
+        <Button type="button" variant="contained" size="small" href={pathTo('review')} className={styles.footerPrimary}>
           {waiting === 1 ? '1 coisa para revisar' : `${waiting} coisas para revisar`}
-        </Link>
+        </Button>
       ) : null}
-      <Link to={pathTo('runs')}>Ver todas as execuções</Link>
+      <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+        Ver todas as execuções
+      </Button>
     </div>
   );
 }

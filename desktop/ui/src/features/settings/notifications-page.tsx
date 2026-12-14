@@ -34,7 +34,12 @@ export function NotificationsPage() {
   };
 
   return (
-    <Page title={t('notifications.title')} meta="Configurações" description={t('notifications.description')}>
+    <Page
+      title={t('notifications.title')}
+      meta="Configurações"
+      description={t('notifications.description')}
+      details="Estas preferências ficam neste computador. Avisos do sistema operacional dependem do host e das permissões do sistema."
+    >
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <ResourceView
