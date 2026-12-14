@@ -78,7 +78,8 @@ function Review({ review }: { review: ContextReview }) {
               </ul>
               {call.withinBudget ? null : (
                 <p className={styles.warning}>
-                  Esta etapa passa do orçamento: o modelo pode não rodar nela, e o resultado segue pelas regras do motor.
+                  Esta etapa passa do orçamento: o modelo pode não rodar nela, e o resultado segue pelas regras do
+                  motor.
                 </p>
               )}
             </li>
@@ -87,7 +88,10 @@ function Review({ review }: { review: ContextReview }) {
         <p className={styles.note}>O juiz roda depois, sobre o resultado; o gasto dele não entra nesta prévia.</p>
       </Disclosure>
 
-      <Disclosure summary={`Trechos que entram (${included.length})`} defaultOpen={included.length > 0 && included.length <= 6}>
+      <Disclosure
+        summary={`Trechos que entram (${included.length})`}
+        defaultOpen={included.length > 0 && included.length <= 6}
+      >
         {included.length === 0 ? (
           <p className={styles.note}>Nenhum trecho do projeto corresponde ao pedido.</p>
         ) : (
@@ -107,15 +111,7 @@ function Review({ review }: { review: ContextReview }) {
   );
 }
 
-function ContextMetrics({
-  review,
-  included,
-  cut
-}: {
-  review: ContextReview;
-  included: number;
-  cut: number;
-}) {
+function ContextMetrics({ review, included, cut }: { review: ContextReview; included: number; cut: number }) {
   return (
     <MetricGrid aria-label="Resumo do contexto" density="compact" className={styles.metrics}>
       <MetricItem

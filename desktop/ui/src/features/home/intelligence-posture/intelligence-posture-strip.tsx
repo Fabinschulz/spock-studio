@@ -79,12 +79,7 @@ export function IntelligencePostureStrip({
         />
       ) : null}
       {connectionsAttention > 0 ? (
-        <Indicator
-          to={pathTo('connections')}
-          label="Atenção"
-          value={String(connectionsAttention)}
-          ready={false}
-        />
+        <Indicator to={pathTo('connections')} label="Atenção" value={String(connectionsAttention)} ready={false} />
       ) : null}
       {projectOpen && facts.awaitingApproval !== undefined ? (
         <Indicator

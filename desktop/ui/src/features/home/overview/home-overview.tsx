@@ -41,10 +41,7 @@ function WithActivity({ client, onRemoved, ...rest }: Omit<HomeOverviewProps, 'e
   const feed = useActivityFeed(client);
   const ready = feed.status === 'ready' ? feed.value : null;
   return (
-    <Layout
-      {...rest}
-      activity={ready ? <RecentActivity client={client} feed={ready} onRemoved={onRemoved} /> : null}
-    />
+    <Layout {...rest} activity={ready ? <RecentActivity client={client} feed={ready} onRemoved={onRemoved} /> : null} />
   );
 }
 
