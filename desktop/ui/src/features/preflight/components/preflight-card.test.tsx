@@ -106,7 +106,8 @@ describe('PreflightCard', () => {
     expect(within(card).queryByText('Falta algo essencial para esta tarefa')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Continuar mesmo assim' })).not.toBeInTheDocument();
     expect(within(card).getAllByText('Não deu para conferir').length).toBeGreaterThan(0);
-    expect(onProceedChange).toHaveBeenLastCalledWith(true);
+    // O efeito que libera o pedido roda depois do paint do resumo.
+    await waitFor(() => expect(onProceedChange).toHaveBeenLastCalledWith(true));
   });
 
   it('libera o pedido só quando a pessoa escolhe continuar mesmo assim', async () => {
