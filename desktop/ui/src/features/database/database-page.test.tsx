@@ -126,7 +126,7 @@ describe('Banco de dados do projeto', () => {
 
       expect(await screen.findByText('Nenhum banco ligado a este projeto')).toBeVisible();
       expect(screen.getByText('Engenharia (Svc)')).toBeVisible();
-      expect(screen.getByLabelText('O que você pode fazer com um banco ligado')).toHaveTextContent('Consultar');
+      expect(screen.getByLabelText('O que você pode fazer com um banco ligado')).toHaveTextContent('Consultas');
       await openNewDatabase(user);
 
       const notice = screen.getByLabelText('Como o Spock trata o banco');
@@ -406,9 +406,10 @@ describe('Banco de dados do projeto', () => {
       const { client } = clientWith({ 'database.list': [overview([], { stableId: null })] });
       renderPage(client);
 
-      expect(await screen.findByText('O projeto ainda não tem id')).toBeVisible();
-      expect(screen.getByRole('link', { name: 'Configurar' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Novo banco' })).toBeDisabled();
+      expect(await screen.findByText('Identidade do projeto')).toBeVisible();
+      expect(screen.getByText('Bloqueada')).toBeVisible();
+      expect(screen.getByRole('button', { name: /Configurar projeto/ })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Novo banco' })).not.toBeInTheDocument();
     });
   });
 

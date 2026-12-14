@@ -1,5 +1,6 @@
 import { SearchField, TreeView } from '@/shared/components';
 import type { DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
+import { DatabaseIcon } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import { formatDatabasesMeta, MAX_DECLARED_DATABASES } from '../domain/connection-form';
@@ -20,6 +21,8 @@ interface ConnectionExplorerProps {
   schemaError: string | null;
   activeTable: string | null;
   onOpenTable: (table: string) => void;
+  /** O projeto já tem id; sem ele o cadastro espera o Harness. */
+  projectReady: boolean;
 }
 
 /**
@@ -34,7 +37,8 @@ export function ConnectionExplorer({
   schemaBusy,
   schemaError,
   activeTable,
-  onOpenTable
+  onOpenTable,
+  projectReady
 }: ConnectionExplorerProps) {
   const [term, setTerm] = useState('');
   const full = databases.length >= MAX_DECLARED_DATABASES;
@@ -76,7 +80,17 @@ export function ConnectionExplorer({
       ) : null}
 
       {databases.length === 0 ? (
-        <p className={styles.hint}>{formatDatabasesMeta(0)} ligado a este projeto.</p>
+        <div className={styles.empty}>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            <DatabaseIcon fontSize="inherit" />
+          </span>
+          <p className={styles.hint}>{formatDatabasesMeta(0)} ligado a este projeto.</p>
+          <p className={styles.hint}>
+            {projectReady
+              ? 'Use "Novo banco" para ligar o primeiro.'
+              : 'O cadastro abre depois de configurar o projeto.'}
+          </p>
+        </div>
       ) : (
         <TreeView label="Conexões do projeto" nodes={nodes} />
       )}

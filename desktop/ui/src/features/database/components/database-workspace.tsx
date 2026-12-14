@@ -226,6 +226,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
           schemaError={schemaError}
           activeTable={activeTable}
           onOpenTable={openTable}
+          projectReady={overview.stableId !== null}
         />
       }
     >
@@ -298,7 +299,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
           </div>
         </>
       ) : (
-        <EmptyWorkspace onCreate={openCreate} canCreate={canCreate} />
+        <EmptyWorkspace onCreate={openCreate} canCreate={canCreate} projectReady={overview.stableId !== null} />
       )}
 
       <ConnectionDrawer
