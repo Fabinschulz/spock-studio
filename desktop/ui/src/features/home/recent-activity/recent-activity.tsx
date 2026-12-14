@@ -11,6 +11,9 @@ import styles from './recent-activity.module.scss';
 const MAX_ROWS = 3;
 const HIDDEN_KEY = 'spock.home.hidden.runs';
 
+const WAITING_STATES = new Set(['awaiting_approval', 'requires_intervention']);
+const RUNNING_STATES = new Set(['running', 'validating']);
+
 interface RecentActivityProps {
   client: EngineClient;
   /** O que o motor listou; quem lê e relê o motor é a Home, porque o resumo do topo usa os mesmos números. */
@@ -20,20 +23,16 @@ interface RecentActivityProps {
 }
 
 /**
- * Um resumo discreto para continuar o trabalho: primeiro o que espera a pessoa, depois o que terminou por último. Sem
- * nada para mostrar o bloco não aparece: a lista completa fica em Atividade.
- *
- * A lixeira vale só para as execuções que já terminaram e só esconde a linha daqui: a execução continua no diário e em
- * Atividade. O que espera a pessoa ou está andando não tem lixeira, para um pedido de aprovação não sumir da vista.
+ * Continuar o trabalho sem repetir a fila de aprovação: em andamento recolhível; o que terminou em seguida.
  */
 export function RecentActivity({ client, feed, onRemoved }: RecentActivityProps) {
   const titleId = useId();
   const { hidden, hide, restore } = useHiddenItems(HIDDEN_KEY);
   const [opened, setOpened] = useState<RunItem | null>(null);
 
-  const { tasks } = feed;
-  const recent = feed.recent.filter((run) => !hidden.has(run.runId));
-  if (tasks.length === 0 && recent.length === 0) return null;
+  const running = feed.tasks.filter((run) => RUNNING_STATES.has(run.state));
+  const recent = feed.recent.filter((run) => !hidden.has(run.runId) && !WAITING_STATES.has(run.state));
+  if (running.length === 0 && recent.length === 0) return null;
 
   const remove = (run: RunItem) => {
     const saved = hide(run.runId);
@@ -55,8 +54,16 @@ export function RecentActivity({ client, feed, onRemoved }: RecentActivityProps)
           Ver toda a atividade
         </Link>
       </div>
-      {tasks.length > 0 ? (
-        <ActivityList label="Esperando você ou em andamento" runs={tasks.slice(0, MAX_ROWS)} onOpen={setOpened} />
+      {running.length > 0 ? (
+        <details className={styles.disclosure} open={running.length <= 2}>
+          <summary className={styles.summary}>
+            Em andamento
+            <span className={styles.badge} aria-hidden="true">
+              {running.length}
+            </span>
+          </summary>
+          <ActivityList label="Em andamento" runs={running.slice(0, MAX_ROWS)} onOpen={setOpened} />
+        </details>
       ) : null}
       {recent.length > 0 ? (
         <ActivityList label="Últimas execuções" runs={recent.slice(0, MAX_ROWS)} onOpen={setOpened} onRemove={remove} />
