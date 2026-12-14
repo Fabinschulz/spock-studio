@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, SectionCard } from '@/shared/components';
+import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
+import { pathTo } from '@/shared/routing';
 import type { AssessmentExecution, Publication, PublicationTarget } from '@/shared/schema';
 import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -209,20 +210,26 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
   };
 
   return (
-    <SectionCard title="Publicar no Jira">
+    <PageSection
+      title="Publicar no Jira"
+      description="Nada é enviado antes de você ver a prévia e confirmar. O texto passa por um filtro que omite chaves e senhas, e a senha de teste nunca é enviada."
+    >
       <div className={styles.stack}>
         <ResourceView resource={targets} loading="Lendo os destinos…" fallbackError="Não foi possível ler os destinos.">
           {(list) =>
             list.length === 0 ? (
-              <InlineNotice tone="info">
-                Este projeto não tem um Jira vinculado. Vincule um em Serviços para publicar o resultado.
-              </InlineNotice>
+              <EmptyState
+                title="Nenhum Jira vinculado"
+                action={
+                  <Button type="button" variant="outlined" size="small" href={pathTo('integrations')}>
+                    Abrir Conexões › Serviços
+                  </Button>
+                }
+              >
+                Vincule um Jira em Serviços para publicar o resultado desta avaliação.
+              </EmptyState>
             ) : (
               <>
-                <p className={styles.muted}>
-                  Nada é enviado antes de você ver a prévia e confirmar. O texto passa por um filtro que omite chaves e
-                  senhas, e a senha de teste nunca é enviada.
-                </p>
                 <PublicationForm targets={list} scenarios={scenarios} draft={effective} onChange={change} />
                 {problem ? <p className={styles.muted}>{problem}</p> : null}
                 {previewing.error ? <InlineNotice tone="danger">{previewing.error}</InlineNotice> : null}
@@ -275,7 +282,7 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
             const past = records.filter((record) => record.id !== current?.id && !isPreview(record)).reverse();
             return (
               <section className={styles.stack} aria-label="Histórico de publicações">
-                <h4 className={styles.publicationHeading}>Histórico de publicações</h4>
+                <h3 className={styles.publicationHeading}>Histórico de publicações</h3>
                 {past.length === 0 ? (
                   <p className={styles.muted}>Nenhuma publicação anterior desta avaliação.</p>
                 ) : (
@@ -288,6 +295,6 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
           }}
         </ResourceView>
       </div>
-    </SectionCard>
+    </PageSection>
   );
 }

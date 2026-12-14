@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { ImpactItem, PlanScenario, RegressionSuggestion } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -49,11 +49,10 @@ export function RegressionPanel({
     }, 'Não foi possível comparar as alterações com o plano.');
 
   return (
-    <SectionCard title="Impacto da mudança e o que rodar de novo">
-      <p className={styles.muted}>
-        Cruza o que mudou no projeto com o mapa de rotas e diz o que foi afetado, quais cenários do plano vale rodar de
-        novo e quais telas mudaram sem cenário. Cada item diz se foi lido ou deduzido. É uma sugestão: nada é executado.
-      </p>
+    <PageSection
+      title="Impacto da mudança e o que rodar de novo"
+      description="Cruza o que mudou no projeto com o mapa de rotas e diz o que foi afetado, quais cenários do plano vale rodar de novo e quais telas mudaram sem cenário. Cada item diz se foi lido ou deduzido. É uma sugestão: nada é executado."
+    >
       <TextField
         label="Comparar com (branch, tag ou commit)"
         fullWidth
@@ -69,7 +68,7 @@ export function RegressionPanel({
         </Button>
       </div>
       {result ? <Suggestion suggestion={result} scenarios={scenarios} onCreateScenario={onCreateScenario} /> : null}
-    </SectionCard>
+    </PageSection>
   );
 }
 
@@ -101,7 +100,7 @@ function Suggestion({
       </div>
 
       <section aria-label="Cenários a rodar de novo">
-        <h4>Cenários a rodar de novo</h4>
+        <h3>Cenários a rodar de novo</h3>
         {suggestion.rerun.length === 0 ? (
           <p className={styles.muted}>
             {suggestion.planHash === null
@@ -137,7 +136,7 @@ function Suggestion({
       </section>
 
       <section aria-label="Itens afetados">
-        <h4>Itens afetados</h4>
+        <h3>Itens afetados</h3>
         {suggestion.impact.length === 0 ? (
           <p className={styles.muted}>Nenhuma tela ou endpoint do mapa foi tocado pelo que mudou.</p>
         ) : (
@@ -161,7 +160,7 @@ function Suggestion({
 
       {suggestion.unknown.length > 0 ? (
         <section aria-label="Perguntas em aberto">
-          <h4>Perguntas em aberto</h4>
+          <h3>Perguntas em aberto</h3>
           <p className={styles.muted}>
             O caminho destes itens é montado em tempo de execução: o motor não sabe se a mudança os afeta, e por isso
             não sugere cenário. Quem conhece o código decide.

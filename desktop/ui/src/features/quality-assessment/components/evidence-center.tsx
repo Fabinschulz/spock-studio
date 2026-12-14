@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, SectionCard, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { AssessmentExecution, EvidenceComment } from '@/shared/schema';
 import { Button, SelectField } from '@mariliz/ui-kit';
@@ -50,11 +50,10 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
 
   return (
     <>
-      <SectionCard title="Evidências">
-        <p className={styles.muted}>
-          A tela depois de cada passo, como a página mostrou, e ao lado o registro do que o Spock fez. Só a senha e o
-          campo da credencial de teste saem cobertos; o resto da imagem é a página como estava.
-        </p>
+      <PageSection
+        title="Evidências"
+        description="A tela depois de cada passo, como a página mostrou, e ao lado o registro do que o Spock fez. Só a senha e o campo da credencial de teste saem cobertos; o resto da imagem é a página como estava."
+      >
         {scenarios.length > 1 ? (
           <SelectField
             label="Cenário"
@@ -122,7 +121,7 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
             )}
           </div>
           <aside className={styles.evidenceLog} aria-label="Registro do passo a passo">
-            <h4 className={styles.evidenceLogTitle}>Registro do passo a passo</h4>
+            <h3 className={styles.evidenceLogTitle}>Registro do passo a passo</h3>
             <ol className={styles.evidenceSteps}>
               {log.map((row) => (
                 <li key={row.index} data-current={row.index === step ? 'true' : undefined}>
@@ -145,7 +144,7 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
             {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
           </aside>
         </div>
-      </SectionCard>
+      </PageSection>
       <EvidencePackage
         client={client}
         projectId={projectId}

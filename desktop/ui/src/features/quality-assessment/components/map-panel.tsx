@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, SectionCard, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { SurfaceComparison, SurfaceItem, SurfaceMap } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -49,9 +49,9 @@ export function MapPanel({ client, projectId, assessmentId, closed }: MapPanelPr
 
   return (
     <div className={styles.stack}>
-      <SectionCard
+      <PageSection
         title="Ler o sistema"
-        aside={
+        action={
           <div className={styles.actions}>
             <Button
               type="button"
@@ -81,7 +81,7 @@ export function MapPanel({ client, projectId, assessmentId, closed }: MapPanelPr
         </p>
         {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
         {action.notice ? <InlineNotice tone="success">{action.notice.text}</InlineNotice> : null}
-      </SectionCard>
+      </PageSection>
 
       <ResourceView resource={resource} loading="Lendo o mapa…" fallbackError="Não foi possível ler o mapa.">
         {(map) => (map ? <MapView map={map} /> : <p className={styles.muted}>O mapa ainda não foi lido.</p>)}
@@ -96,9 +96,9 @@ function MapView({ map }: { map: SurfaceMap }) {
 
   return (
     <>
-      <SectionCard
+      <PageSection
         title="Resumo"
-        aside={<span className={styles.muted}>{`Código lido ${formatEngineDate(map.scannedAt)}`}</span>}
+        action={<span className={styles.muted}>{`Código lido ${formatEngineDate(map.scannedAt)}`}</span>}
       >
         <div className={styles.counts}>
           <StatusChip>{plural(counts.pages - counts.unresolved, 'tela no código', 'telas no código')}</StatusChip>
@@ -136,11 +136,11 @@ function MapView({ map }: { map: SurfaceMap }) {
             A leitura parou no teto de páginas ou de tempo: o que ficou para trás não aparece aqui.
           </InlineNotice>
         ) : null}
-      </SectionCard>
+      </PageSection>
 
       {map.comparison ? <ComparisonCard comparison={map.comparison} /> : null}
 
-      <SectionCard title="Itens do mapa">
+      <PageSection title="Itens do mapa">
         {shown.length === 0 ? (
           <p className={styles.muted}>Nenhuma rota, tela ou endpoint foi encontrada.</p>
         ) : (
@@ -168,10 +168,10 @@ function MapView({ map }: { map: SurfaceMap }) {
         {map.items.length > shown.length ? (
           <p className={styles.muted}>{`Mostrando ${shown.length} de ${map.items.length} itens.`}</p>
         ) : null}
-      </SectionCard>
+      </PageSection>
 
       {map.limitations.length > 0 ? (
-        <SectionCard title="Limites desta leitura">
+        <Disclosure summary="Limites desta leitura">
           <ul className={styles.list}>
             {map.limitations.map((limit) => (
               <li key={limit} className={styles.muted}>
@@ -179,7 +179,7 @@ function MapView({ map }: { map: SurfaceMap }) {
               </li>
             ))}
           </ul>
-        </SectionCard>
+        </Disclosure>
       ) : null}
     </>
   );
@@ -218,16 +218,15 @@ const COMPARISON_PARTS: readonly { key: keyof SurfaceComparison; title: string; 
 
 function ComparisonCard({ comparison }: { comparison: SurfaceComparison }) {
   return (
-    <SectionCard title="Código contra aplicação aberta">
-      <p className={styles.muted}>
-        Não ver uma rota não prova que ela não funcione: a leitura segue só links, sem login, e uma rota com parâmetro
-        não tem como ser aberta sem um valor.
-      </p>
+    <PageSection
+      title="Código contra aplicação aberta"
+      description="Não ver uma rota não prova que ela não funcione: a leitura segue só links, sem login, e uma rota com parâmetro não tem como ser aberta sem um valor."
+    >
       {COMPARISON_PARTS.map((part) => (
         <section key={part.key} aria-label={part.title}>
-          <h4 className={styles.row}>
+          <h3 className={styles.row}>
             {part.title} <StatusChip>{String(comparison[part.key].length)}</StatusChip>
-          </h4>
+          </h3>
           {comparison[part.key].length === 0 ? (
             <p className={styles.muted}>{part.empty}</p>
           ) : (
@@ -241,6 +240,6 @@ function ComparisonCard({ comparison }: { comparison: SurfaceComparison }) {
           )}
         </section>
       ))}
-    </SectionCard>
+    </PageSection>
   );
 }
