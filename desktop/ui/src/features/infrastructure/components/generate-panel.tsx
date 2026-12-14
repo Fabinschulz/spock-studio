@@ -1,7 +1,7 @@
 import { createCloudApi } from '@/features/cloud';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { CollapsibleSection, InlineNotice, PrimaryActionFooter, ResourceView, StepList } from '@/shared/components';
+import { Disclosure, InlineNotice, PrimaryActionFooter, ResourceView, StepList } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CloudConnection, IacProviderOptions } from '@/shared/schema';
 import { ArrowRightIcon, Button, PenIcon } from '@mariliz/ui-kit';
@@ -119,13 +119,13 @@ function DesignForm({ flow, api, projectId, providers, connection, linked }: Des
   const drafting = providers.filter((provider) => provider.architectDraft).map((provider) => provider.label);
   return (
     <div className={styles.form} role="group" aria-label="Desenho da infraestrutura">
-      <CollapsibleSection title="O que o Spock gera">
+      <Disclosure summary="O que o Spock gera">
         <p className={styles.hint}>
           A pasta de infraestrutura no formato do modelo do projeto: raiz com o workspace como ambiente e um módulo por
           serviço (contêiner com HTTPS, banco sem senha, filas com fila de mensagens mortas, alarmes). A IA só escolhe
           componentes e tamanhos; os arquivos saem de modelos fixos e você revisa o diff antes de gravar.
         </p>
-      </CollapsibleSection>
+      </Disclosure>
       {flow.error ? (
         <InlineNotice tone="danger" title="Não foi possível concluir">
           {flow.error}

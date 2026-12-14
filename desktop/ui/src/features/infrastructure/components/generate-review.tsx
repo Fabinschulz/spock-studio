@@ -1,8 +1,7 @@
-import { InlineNotice, MetricGrid, MetricItem, StatusLabel } from '@/shared/components';
+import { InlineNotice, MetricGrid, MetricItem, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, IacGeneratePlan } from '@/shared/schema';
 import { Button, ChartBarIcon } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
@@ -43,10 +42,10 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
       ) : (
         <>
           <div className={styles.resultHead}>
-            <StatusLabel tone="success">Passou em todas as verificações</StatusLabel>
+            <StatusChip tone="success">Passou em todas as verificações</StatusChip>
             <code className={styles.path}>{plan.root}</code>
           </div>
-          <MetricGrid aria-label="Resumo do que será gravado">
+          <MetricGrid aria-label="Resumo do que será gravado" density="compact">
             <MetricItem label="Arquivos novos" value={created} />
             <MetricItem label="Arquivos alterados" value={plan.changes.length - created} />
             <MetricItem label="Itens cobrados" value={plan.costs.length} hint="O preço depende da região e do uso" />
@@ -84,10 +83,17 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
             ) : linked === null ? (
               <p className={styles.hint}>{LINKED_UNREADABLE}</p>
             ) : (
-              <p className={styles.hint}>
-                Para estimar o custo, vincule uma conexão {options.label} ao projeto em{' '}
-                <Link to={pathTo('cloud')}>Conexões › Nuvem</Link> e libere nela a leitura de preços públicos.
-              </p>
+              <>
+                <p className={styles.hint}>
+                  Para estimar o custo, vincule uma conexão {options.label} ao projeto e libere nela a leitura de preços
+                  públicos.
+                </p>
+                <div className={styles.actions}>
+                  <Button type="button" variant="outlined" size="small" href={pathTo('cloud')}>
+                    Abrir Conexões › Nuvem
+                  </Button>
+                </div>
+              </>
             )}
           </div>
 

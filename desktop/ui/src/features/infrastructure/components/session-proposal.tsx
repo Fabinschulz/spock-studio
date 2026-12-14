@@ -1,8 +1,8 @@
-import { AgentPrompt, InlineNotice, LoadingState, SectionCard, StatusLabel } from '@/shared/components';
+import { AgentPrompt, Disclosure, InlineNotice, LoadingState, PageSection, StatusChip } from '@/shared/components';
 import { useReloadable } from '@/shared/hooks';
 import type { IacArchitectProposal, IacBlueprint } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { Button, HourglassIcon, ReloadIcon, TerminalIcon } from '@mariliz/ui-kit';
+import { Button, HourglassIcon, ReloadIcon } from '@mariliz/ui-kit';
 import { useCallback, useState, type ReactNode } from 'react';
 
 import type { IacApi } from '../service/iac-api';
@@ -50,20 +50,19 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
   );
 
   return (
-    <SectionCard
+    <PageSection
+      variant="panel"
       title="Com o seu agente"
-      icon={<TerminalIcon />}
-      aside={<StatusLabel tone="info">Ferramenta externa</StatusLabel>}
+      description="Sem chave de IA no Spock: o agente com MCP monta o desenho, confere e grava a proposta no projeto."
+      action={<StatusChip tone="info">Ferramenta externa</StatusChip>}
     >
-      <p className={styles.hint}>
-        Não precisa de chave de IA no Spock. No Claude Code ou em outro agente com o MCP do Spock, o agente monta o
-        desenho, confere com o Spock e grava a proposta no projeto.
-      </p>
-      <ol className={styles.handoff} aria-label="Como funciona com o seu agente">
-        <li>Copie o pedido e cole no agente</li>
-        <li>O agente grava a proposta</li>
-        <li>Leia a proposta aqui</li>
-      </ol>
+      <Disclosure summary="Como funciona com o seu agente">
+        <ol className={styles.handoff} aria-label="Como funciona com o seu agente">
+          <li>Copie o pedido e cole no agente</li>
+          <li>O agente grava a proposta</li>
+          <li>Leia a proposta aqui</li>
+        </ol>
+      </Disclosure>
       <AgentPrompt prompt={sessionAgentPrompt} label="Pedido para o agente" />
 
       {!proposal.settled ? (
@@ -94,7 +93,7 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
           {reread}
         </div>
       )}
-    </SectionCard>
+    </PageSection>
   );
 }
 
@@ -130,15 +129,14 @@ function ProposalResult({ proposal, busy, used, reread, onUse }: ProposalResultP
     >
       <div className={styles.resultHead}>
         {failed.length === 0 ? (
-          <StatusLabel tone="success">Passa em todas as verificações</StatusLabel>
+          <StatusChip tone="success">Passa em todas as verificações</StatusChip>
         ) : (
-          <StatusLabel tone="warning">{failing(failed.length)}</StatusLabel>
+          <StatusChip tone="warning">{failing(failed.length)}</StatusChip>
         )}
         <code className={styles.path}>{proposal.path}</code>
       </div>
       {proposal.notes?.services.length ? (
-        <div className={styles.labeled}>
-          <span className={styles.label}>Serviços propostos</span>
+        <Disclosure summary="Serviços propostos">
           <ul className={styles.list}>
             {proposal.notes.services.map((service) => (
               <li key={service.name}>
@@ -146,17 +144,16 @@ function ProposalResult({ proposal, busy, used, reread, onUse }: ProposalResultP
               </li>
             ))}
           </ul>
-        </div>
+        </Disclosure>
       ) : null}
       {proposal.notes?.risks.length ? (
-        <div className={styles.labeled}>
-          <span className={styles.label}>Riscos apontados</span>
+        <Disclosure summary="Riscos apontados">
           <ul className={styles.list}>
             {proposal.notes.risks.map((risk) => (
               <li key={risk}>{risk}</li>
             ))}
           </ul>
-        </div>
+        </Disclosure>
       ) : null}
       {failed.length > 0 ? (
         <div className={styles.labeled}>

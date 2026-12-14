@@ -1,8 +1,8 @@
 import { CLOUD_STATUS } from '@/features/cloud';
-import { ProviderLogo, StatusLabel } from '@/shared/components';
+import { EmptyState, ProviderLogo, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection } from '@/shared/schema';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import styles from '../infrastructure-page.module.scss';
 
@@ -13,7 +13,16 @@ export function CloudProviders({ connections }: { connections: readonly CloudCon
       {connections === null ? (
         <p className={styles.hint}>Não foi possível ler as conexões cloud.</p>
       ) : connections.length === 0 ? (
-        <p className={styles.hint}>Nenhuma conexão cloud cadastrada.</p>
+        <EmptyState
+          title="Nenhuma conexão cloud cadastrada"
+          action={
+            <Button type="button" variant="outlined" size="small" href={pathTo('cloud')}>
+              Abrir Conexões › Nuvem
+            </Button>
+          }
+        >
+          Cadastre uma conta para a infraestrutura enxergar provedores e regiões.
+        </EmptyState>
       ) : (
         <ul className={styles.tools} aria-label="Conexões cloud">
           {connections.map((connection) => {
@@ -25,17 +34,23 @@ export function CloudProviders({ connections }: { connections: readonly CloudCon
                   <span className={styles.toolTitles}>
                     <span className={styles.rowTitle}>{connection.name}</span>
                   </span>
-                  <StatusLabel tone={status.tone}>{status.label}</StatusLabel>
+                  <StatusChip tone={status.tone}>{status.label}</StatusChip>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      <p className={styles.hint}>
-        As conexões leem contas e recursos; o OpenTofu (ou o Terraform) declara e muda a infraestrutura.{' '}
-        <Link to={pathTo('cloud')}>Abrir Conexões › Nuvem</Link>
-      </p>
+      {connections && connections.length > 0 ? (
+        <div className={styles.actions}>
+          <p className={styles.hint}>
+            As conexões leem contas e recursos; o OpenTofu (ou o Terraform) declara e muda a infraestrutura.
+          </p>
+          <Button type="button" variant="outlined" size="small" href={pathTo('cloud')}>
+            Abrir Conexões › Nuvem
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
