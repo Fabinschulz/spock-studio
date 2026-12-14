@@ -3,7 +3,7 @@ import { Disclosure, EmptyState, InlineNotice, PageSection, ResourceView, Status
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { HARNESS_STATE } from '../domain/harness-state';
 import type { HarnessStatusResource } from '../hooks/use-harness-status';
@@ -64,7 +64,10 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
     return (
       <InlineNotice tone="warning">
         O lock do Harness existe, mas não pôde ser lido. O próximo plano em{' '}
-        <Link to={pathTo('configure')}>Configurar</Link> o recria.
+        <Button type="button" variant="text" size="small" href={pathTo('configure')}>
+          Configurar
+        </Button>{' '}
+        o recria.
       </InlineNotice>
     );
   }
@@ -169,8 +172,12 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
         </p>
         {harness.modified + harness.missing > 0 ? (
           <p className={styles.meta}>
-            No próximo plano em <Link to={pathTo('configure')}>Configurar</Link>, o arquivo editado à mão aparece como
-            conflito, com a diferença, para você decidir; o ausente é recriado. Nada é aplicado sem aprovação.
+            No próximo plano em{' '}
+            <Button type="button" variant="text" size="small" href={pathTo('configure')}>
+              Configurar
+            </Button>
+            , o arquivo editado à mão aparece como conflito, com a diferença, para você decidir; o ausente é recriado.
+            Nada é aplicado sem aprovação.
           </p>
         ) : null}
       </Disclosure>

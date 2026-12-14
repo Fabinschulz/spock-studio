@@ -1,4 +1,4 @@
-import { CollapsibleSection, MetricGrid, MetricItem, PathList, StatusChip } from '@/shared/components';
+import { Disclosure, MetricGrid, MetricItem, PathList, StatusChip } from '@/shared/components';
 import type { ProjectKnowledge } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 
@@ -54,11 +54,8 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
 
       <div className={styles.sections}>
         {problems.length > 0 ? (
-          <CollapsibleSection
-            title="Problemas identificados"
-            count={problems.length}
-            countLabel={count(problems.length, 'problema', 'problemas')}
-            tone="warning"
+          <Disclosure
+            summary={`Problemas identificados (${count(problems.length, 'problema', 'problemas')})`}
             defaultOpen
           >
             <ul className={styles.problems}>
@@ -76,10 +73,10 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
                 </li>
               ))}
             </ul>
-          </CollapsibleSection>
+          </Disclosure>
         ) : null}
 
-        <CollapsibleSection title="Resumo do índice">
+        <Disclosure summary="Resumo do índice">
           <p>
             {knowledge.allowed === 1
               ? '1 arquivo pode alimentar o contexto dos agentes.'
@@ -89,13 +86,9 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
           <p className={knowledge.lastRefresh && knowledge.lastRefresh.pending > 0 ? styles.warning : undefined}>
             {lastRefreshText(last)}
           </p>
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection
-          title="Arquivos ignorados"
-          count={ignored}
-          countLabel={count(ignored, 'arquivo ignorado', 'arquivos ignorados')}
-        >
+        <Disclosure summary={`Arquivos ignorados (${count(ignored, 'arquivo', 'arquivos')})`}>
           {knowledge.excluded.length === 0 ? (
             <p className={styles.muted}>Nenhum arquivo ficou de fora.</p>
           ) : (
@@ -114,13 +107,9 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
               ))}
             </ul>
           )}
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection
-          title="Arquivos que entram"
-          count={knowledge.allowed}
-          countLabel={count(knowledge.allowed, 'arquivo', 'arquivos')}
-        >
+        <Disclosure summary={`Arquivos que entram (${count(knowledge.allowed, 'arquivo', 'arquivos')})`}>
           {knowledge.files.length === 0 ? (
             <p className={styles.muted}>Nenhum arquivo listado ainda.</p>
           ) : (
@@ -134,9 +123,9 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
               }))}
             />
           )}
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection title="Regras do projeto">
+        <Disclosure summary="Regras do projeto">
           {knowledge.include.length === 0 && knowledge.exclude.length === 0 ? (
             <p className={styles.muted}>
               Nenhuma regra declarada: entra todo arquivo permitido pelas proteções do Spock.
@@ -157,7 +146,7 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
               ) : null}
             </dl>
           )}
-        </CollapsibleSection>
+        </Disclosure>
       </div>
     </>
   );

@@ -2,7 +2,6 @@ import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
 import {
-  CollapsibleSection,
   Disclosure,
   InlineNotice,
   LoadingState,
@@ -373,7 +372,7 @@ function ReviewReport({
 
       <ReviewExtras review={review} />
 
-      <CollapsibleSection title="Detalhes técnicos" hint="Quem avaliou, o que não foi verificado e os arquivos">
+      <Disclosure summary="Detalhes técnicos (juízes, limites e arquivos)">
         <div className={dashboard.dashboard}>
           <PageSection
             title="Quem avaliou"
@@ -426,7 +425,7 @@ function ReviewReport({
             </ul>
           </PageSection>
         </div>
-      </CollapsibleSection>
+      </Disclosure>
     </div>
   );
 }

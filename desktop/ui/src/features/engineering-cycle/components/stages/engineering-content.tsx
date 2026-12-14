@@ -1,6 +1,6 @@
 import { InlineNotice } from '@/shared/components/ui';
-import { Link } from 'react-router';
 import { pathTo } from '@/shared/routing';
+import { Button } from '@mariliz/ui-kit';
 
 import styles from '../engineering-cycle.module.scss';
 import { StepRows } from '../step-rows';
@@ -26,7 +26,10 @@ export function EngineeringContent({ snapshot, stage }: StageContentProps) {
         </ul>
         <p className={styles.muted}>
           Para preparar a worktree e levar a tarefa ao agente, abra a execução do pedido em{' '}
-          <Link to={pathTo('runs')}>Execuções</Link>. Esta tela só lê.
+          <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+            Execuções
+          </Button>
+          . Esta tela só lê.
         </p>
       </section>
     </>

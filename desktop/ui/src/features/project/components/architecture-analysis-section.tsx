@@ -1,5 +1,4 @@
 import {
-  CollapsibleSection,
   CountBadge,
   Disclosure,
   EmptyState,
@@ -310,12 +309,7 @@ function AnalysedProjects({ report }: { report: Report }) {
   const total = analysedProjects(report);
   if (total === 0) return null;
   return (
-    <CollapsibleSection
-      title="Projetos analisados"
-      count={total}
-      countLabel={plural(total, 'projeto analisado', 'projetos analisados')}
-      hint="Camadas, referências e testes que a análise encontrou"
-    >
+    <Disclosure summary={`Projetos analisados (${plural(total, 'projeto', 'projetos')})`}>
       {report.dotnetProjects.length > 0 ? (
         <ul className={styles.projects} aria-label="Projetos .NET">
           {report.dotnetProjects.map((project) => (
@@ -357,6 +351,6 @@ function AnalysedProjects({ report }: { report: Report }) {
           ))}
         </ul>
       ) : null}
-    </CollapsibleSection>
+    </Disclosure>
   );
 }

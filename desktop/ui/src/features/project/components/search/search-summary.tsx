@@ -1,4 +1,4 @@
-import { CollapsibleSection, MetricGrid, MetricItem, ScrollRegion, StatusChip } from '@/shared/components';
+import { Disclosure, MetricGrid, MetricItem, ScrollRegion, StatusChip } from '@/shared/components';
 import type { SearchSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 
@@ -55,7 +55,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
         </MetricGrid>
       </div>
 
-      <CollapsibleSection title="Desfechos, origens e dias" hint="Como as buscas terminaram">
+      <Disclosure summary="Desfechos, origens e dias">
         <div className={styles.pair}>
           <div className={styles.block}>
             <h3 className={styles.blockTitle}>Por desfecho</h3>
@@ -167,7 +167,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
             </table>
           </ScrollRegion>
         </div>
-      </CollapsibleSection>
+      </Disclosure>
     </>
   );
 }

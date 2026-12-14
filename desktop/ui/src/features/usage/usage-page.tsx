@@ -10,8 +10,8 @@ import {
   SkeletonList
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
-import { Link } from 'react-router';
 
 import { UsageReport } from './components/usage-report';
 import { DEFAULT_PERIOD, PERIODS, periodPhrase, type PeriodId } from './domain/usage-period';
@@ -49,7 +49,10 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
           <p>
             A medida principal é em tokens; latência e erros vêm do diário. O valor em dólares, quando aparece, é
             estimativa local, não a fatura do provedor. O limite fica em{' '}
-            <Link to={pathTo('connectionsModels')}>Modelos de IA</Link>.
+            <Button type="button" variant="text" size="small" href={pathTo('connectionsModels')}>
+              Modelos de IA
+            </Button>
+            .
           </p>
         </Disclosure>
       }

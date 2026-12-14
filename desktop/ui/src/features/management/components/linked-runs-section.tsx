@@ -3,8 +3,8 @@ import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { LinkedItem } from '@/shared/schema';
 import { formatEngineDate, runKindLabel, runStateLabel } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
-import { Link } from 'react-router';
 
 import styles from '../management.module.scss';
 import type { ManagementApi } from '../service/management-api';
@@ -26,9 +26,14 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
       >
         {({ items }) =>
           items.length === 0 ? (
-            <EmptyState>
-              Nenhuma execução foi ligada a um item deste projeto ainda. Ligue pelo detalhe de uma execução, em{' '}
-              <Link to={pathTo('runs')}>Execuções</Link>.
+            <EmptyState
+              action={
+                <Button type="button" variant="outlined" size="small" href={pathTo('runs')}>
+                  Abrir Execuções
+                </Button>
+              }
+            >
+              Nenhuma execução foi ligada a um item deste projeto ainda. Ligue pelo detalhe de uma execução.
             </EmptyState>
           ) : (
             <>
@@ -38,7 +43,11 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
                 ))}
               </ul>
               <p className={styles.muted}>
-                Para abrir uma execução, use o detalhe em <Link to={pathTo('runs')}>Execuções</Link>.
+                Para abrir uma execução, use o detalhe em{' '}
+                <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+                  Execuções
+                </Button>
+                .
               </p>
             </>
           )

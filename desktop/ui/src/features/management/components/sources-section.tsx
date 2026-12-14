@@ -3,7 +3,7 @@ import { PageSection, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { Connector, ProjectIntegration } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import styles from '../management.module.scss';
 
@@ -41,7 +41,11 @@ export function SourcesSection({
         })}
       </ul>
       <p className={styles.muted}>
-        Conexões, recortes e sincronização ficam em <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
+        Conexões, recortes e sincronização ficam em{' '}
+        <Button type="button" variant="text" size="small" href={pathTo('integrations')}>
+          Conexões › Serviços
+        </Button>
+        .
       </p>
     </PageSection>
   );

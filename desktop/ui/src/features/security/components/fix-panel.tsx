@@ -2,7 +2,6 @@ import { ConfirmGate, DiffView, ErrorState, InlineNotice, LoadingState, PageSect
 import { pathTo } from '@/shared/routing';
 import type { SecurityFixResult, SecurityPlan } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import type { SecurityFix } from '../hooks/use-security-fix';
 import styles from '../security-page.module.scss';
@@ -91,7 +90,11 @@ function Applied({ result, onRevert }: { result: SecurityFixResult; onRevert: (r
     <InlineNotice tone="success" title="Correção aplicada">
       {count(result.fixed, 'achado resolvido', 'achados resolvidos')}
       {result.remaining === null ? '.' : `; ${count(result.remaining, 'continua', 'continuam')} na lista abaixo.`} O
-      registro fica em <Link to={pathTo('runs')}>Execuções</Link>.
+      registro fica em{' '}
+      <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+        Execuções
+      </Button>
+      .
       <div className={styles.actions}>
         <ConfirmGate
           label="Desfazer a correção de segurança"

@@ -1,7 +1,6 @@
 import { ConfirmGate, ErrorState, InlineNotice, LoadingState, PageSection } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
 
 import type { Undo } from '../hooks/use-undo';
 
@@ -21,7 +20,10 @@ export function UndoActions({ undo, onRevert }: { undo: Undo; onRevert: () => vo
       return (
         <InlineNotice tone="warning" title="Nem tudo foi desfeito">
           Um arquivo mudou depois da ação e ficou como está, para não perder o que alguém escreveu. Veja o detalhe em{' '}
-          <Link to={pathTo('runs')}>Execuções</Link>.
+          <Button type="button" variant="text" size="small" href={pathTo('runs')}>
+            Execuções
+          </Button>
+          .
         </InlineNotice>
       );
     case 'failed':

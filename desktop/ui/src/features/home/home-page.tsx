@@ -29,7 +29,7 @@ import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { ApprovalQueue } from './approval-queue';
 import { HomeHeader, type HomeWorkspaceFacts } from './home-header';
@@ -318,7 +318,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             <InlineNotice tone="danger">
               <p>{boot.state.message}</p>
               <p>
-                Tente de novo; se continuar, veja o <Link to={pathTo('settingsDiagnostics')}>Diagnóstico</Link>.
+                Tente de novo; se continuar, veja o{' '}
+                <Button type="button" variant="text" size="small" href={pathTo('settingsDiagnostics')}>
+                  Diagnóstico
+                </Button>
+                .
               </p>
             </InlineNotice>
           ) : null}

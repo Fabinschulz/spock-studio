@@ -1,7 +1,7 @@
 import { InlineNotice, StatusChip } from '@/shared/components';
 import { paths } from '@/shared/routing/paths';
 import type { DatabaseIde, DatabaseView } from '@/shared/schema';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import { engineLabel } from '../domain/connection-form';
 import { ideDatabaseRows, ideFileRows, needsHarnessPlan } from '../domain/ide-connection';
@@ -33,8 +33,11 @@ export function IdeConnectionPanel({ ide, databases }: IdeConnectionPanelProps) 
 
       {needsHarnessPlan(ide) ? (
         <InlineNotice tone="info" title="Falta gravar ou regravar algo no projeto">
-          Esta tela só mostra o estado. Abra <Link to={paths.configure}>Configurar</Link>: o plano do Harness grava
-          estes arquivos e mostra o diff, sem credencial, antes de você aprovar.
+          Esta tela só mostra o estado. Abra{' '}
+          <Button type="button" variant="text" size="small" href={paths.configure}>
+            Configurar
+          </Button>
+          : o plano do Harness grava estes arquivos e mostra o diff, sem credencial, antes de você aprovar.
         </InlineNotice>
       ) : null}
 

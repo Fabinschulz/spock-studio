@@ -1,7 +1,7 @@
 import { InlineNotice } from '@/shared/components';
 import { paths } from '@/shared/routing/paths';
 import type { DatabaseOverview } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Link } from 'react-router';
 
 import styles from './connection-notices.module.scss';
 
@@ -30,13 +30,8 @@ export function ConnectionNotices({ overview, error, notice, warnings, needsPlan
       ) : null}
       {overview.stableId === null ? (
         <InlineNotice tone="warning" title="O projeto ainda não tem id">
-          <p>
-            Planeje e aplique o Harness em Configurar para gravar o id no spock.yaml; só então o banco pode ser
-            configurado.
-          </p>
-          <Button type="button" variant="outlined" size="small" href={paths.configure}>
-            Configurar
-          </Button>
+          Planeje e aplique o Harness em <Link to={paths.configure}>Configurar</Link> para gravar o id no spock.yaml; só
+          então o banco pode ser configurado.
         </InlineNotice>
       ) : null}
       {node?.state === 'ok' ? (
@@ -66,13 +61,9 @@ export function ConnectionNotices({ overview, error, notice, warnings, needsPlan
       ) : null}
       {needsPlan ? (
         <InlineNotice tone="info" title="Falta declarar o banco no projeto">
-          <p>
-            O banco "{needsPlan}" só existe neste computador até o spock.yaml declará-lo. Em Configurar, o plano já traz
-            a declaração, sem credencial, para você revisar e aprovar.
-          </p>
-          <Button type="button" variant="outlined" size="small" href={paths.configure}>
-            Configurar
-          </Button>
+          O banco "{needsPlan}" só existe neste computador até o spock.yaml declará-lo. Abra{' '}
+          <Link to={paths.configure}>Configurar</Link>: o plano já traz a declaração, sem credencial, para você revisar
+          e aprovar.
         </InlineNotice>
       ) : null}
     </div>
