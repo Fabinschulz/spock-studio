@@ -184,6 +184,7 @@ describe('Projeto · visão geral', () => {
   it('o resumo rápido lê o git e a stack em palavras, não só em contagem', async () => {
     renderPage(clientWith([]));
 
+    expect(screen.getByText('Engenharia (Loja)')).toBeVisible();
     const summary = await screen.findByRole('list', { name: 'Resumo rápido' });
     expect(summary).toHaveTextContent('Limpo');
     expect(summary).toHaveTextContent('Stack');
@@ -259,6 +260,7 @@ describe('Projeto · visão geral', () => {
 
   it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null);
+    expect(screen.getByText('Engenharia')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
@@ -556,7 +558,7 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma decisão registrada neste projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Andamento' })).toHaveAttribute('href', '/gestao');
+      expect(within(section).getByRole('button', { name: 'Ir ao Andamento' })).toBeInTheDocument();
     });
 
     it('com decisões, conta por estado e explica o que vai e o que nunca vai', async () => {
@@ -565,9 +567,11 @@ describe('Projeto · conhecimento', () => {
         memory: { documents: 3, indexed: 1, outdated: 1, pending: 1 }
       });
 
-      expect(await within(section).findByText(/3 decisões no índice/)).toHaveTextContent(
-        '1 indexada, 1 mudou desde a indexação, 1 ainda não indexada'
-      );
+      const metrics = await within(section).findByRole('list', { name: 'Decisões no índice' });
+      expect(within(metrics).getByText('Decisões').nextSibling).toHaveTextContent('3');
+      expect(within(metrics).getByText('Indexadas').nextSibling).toHaveTextContent('1');
+      expect(within(metrics).getByText('Desatualizadas').nextSibling).toHaveTextContent('1');
+      expect(within(metrics).getByText('Pendentes').nextSibling).toHaveTextContent('1');
       await userEvent.click(within(section).getByRole('button', { name: 'O que vai de cada decisão e o que não vai' }));
       const detail = await screen.findByRole('dialog');
       expect(within(detail).getByText(/Vão o título, a data, o que foi decidido, o motivo/)).toBeTruthy();
@@ -586,10 +590,7 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma ferramenta vinculada a este projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Conexões › Serviços' })).toHaveAttribute(
-        'href',
-        '/integracoes'
-      );
+      expect(within(section).getByRole('button', { name: 'Vincular em Conexões › Serviços' })).toBeInTheDocument();
       expect(within(section).queryByRole('list', { name: 'Fontes externas' })).toBeNull();
     });
 
@@ -719,6 +720,7 @@ describe('Projeto · Harness', () => {
     const client = clientWith([]);
     renderPage(client, project, HarnessPage);
 
+    expect(screen.getByText('Inteligência (Loja)')).toBeVisible();
     const nav = await screen.findByRole('navigation', { name: 'Áreas de regras e assistentes' });
     const components = within(nav).getByRole('button', { name: /Componentes aplicados/ });
     expect(await within(nav).findByText('12 componentes · 1 pede atenção')).toBeTruthy();
@@ -775,6 +777,7 @@ describe('Projeto · Harness', () => {
 
   it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, HarnessPage);
+    expect(screen.getByText('Inteligência')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });

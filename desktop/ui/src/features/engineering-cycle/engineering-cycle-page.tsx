@@ -18,7 +18,7 @@ export function EngineeringCyclePage({
 }) {
   if (!project) {
     return (
-      <Page title="Ciclo de engenharia">
+      <Page title="Ciclo de engenharia" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -27,9 +27,14 @@ export function EngineeringCyclePage({
   return (
     <Fragment key={`${project.projectId}:${taskKey ?? ''}`}>
       {taskKey ? (
-        <CycleDetail client={client} projectId={project.projectId} taskKey={taskKey} />
+        <CycleDetail
+          client={client}
+          projectId={project.projectId}
+          projectName={project.displayName}
+          taskKey={taskKey}
+        />
       ) : (
-        <CycleOverview client={client} projectId={project.projectId} />
+        <CycleOverview client={client} projectId={project.projectId} projectName={project.displayName} />
       )}
     </Fragment>
   );

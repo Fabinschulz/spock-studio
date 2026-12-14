@@ -521,7 +521,7 @@ function Approval({
       />
       <Checkbox
         label="Acompanhar a página ao vivo durante a execução"
-        description="O Spock mostra um quadro da página depois de cada passo, com os campos de texto cobertos. Os quadros ficam só na memória: não são gravados nem entram no relatório."
+        description="Mostra um quadro da página a cada passo, com campos de texto cobertos. Só na memória: não entra no relatório."
         checked={liveView}
         disabled={blocked}
         onChange={(_, checked) => onLiveView(checked)}

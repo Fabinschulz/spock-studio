@@ -113,8 +113,6 @@ describe('AppShell · áreas', () => {
       'Gestão',
       'Configurações'
     ]);
-    // Ferramentas é o menu das telas que se fixam; a barra só ganha links quando a pessoa fixa.
-    expect(within(nav).getByRole('button', { name: 'Ferramentas' })).toBeVisible();
     // O nome à vista é o próprio nome do link: nada fica só com ícone.
     for (const link of links) {
       expect(within(link).getByText(link.textContent!)).toBeVisible();
@@ -127,6 +125,12 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
     expect(within(nav).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
+    // Domínio marcado no item (estrutura); ícones do menu ficam neutros, sem tinta por área.
+    expect(within(nav).getByRole('link', { name: 'Centro' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
+    expect(within(nav).getByRole('link', { name: 'Qualidade' }).closest('li')).toHaveAttribute(
+      'data-nav-accent',
+      'quality'
+    );
   });
 
   it('no início não há painel de área: a tela é toda da entrada de pedidos', () => {
@@ -429,9 +433,9 @@ describe('AppShell · áreas', () => {
   it('nenhum item à vista repete o ícone de outro', () => {
     renderShell('/projeto');
 
-    const icons = within(areas()).getAllByRole('link').map(
-      (link) => link.querySelector('svg')?.innerHTML
-    );
+    const icons = within(areas())
+      .getAllByRole('link')
+      .map((link) => link.querySelector('svg')?.innerHTML);
     expect(icons.every(Boolean)).toBe(true);
     expect(new Set(icons).size).toBe(icons.length);
   });
@@ -563,12 +567,12 @@ describe('AppShell · ajuda', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
   });
 
-  it('"Ver os primeiros passos" leva ao Início e traz o guia de volta, mesmo o ocultado', async () => {
+  it('"Ver os primeiros passos no Centro" leva ao Centro e traz o guia de volta, mesmo o ocultado', async () => {
     window.localStorage.setItem('spock.setup', 'hidden');
     renderShell('/execucoes');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos no Centro' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/');
     expect(window.localStorage.getItem('spock.setup')).toBe('shown');
@@ -589,7 +593,9 @@ describe('AppShell · busca', () => {
   it('o botão do topo abre a paleta, que se fecha com Esc', async () => {
     renderShell();
 
-    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Buscar/ }));
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('button', { name: /Ir para tela, pedido ou comando/ })
+    );
     expect(screen.getByRole('combobox', { name: 'Tela, projeto, comando ou pedido' })).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
@@ -1132,9 +1138,7 @@ describe('AppShell · menu recolhível', () => {
 
     await userEvent.hover(operations);
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      /^O que espera a sua decisão, o que está executando/
-    );
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^O que espera a sua decisão, o que está executando/);
     expect(operations).toHaveAccessibleName('Operações');
   });
 

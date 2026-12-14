@@ -2,7 +2,7 @@ import { StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { FolderIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import type { OpenAction } from '../domain/open-project';
@@ -76,8 +76,7 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
     <tbody className={styles.group}>
       <tr>
         <th scope="rowgroup" colSpan={COLUMNS} className={styles.name}>
-          {project.displayName}
-          <span className={styles.path}>{project.displayPath}</span>
+          <ProjectHead project={project} action={action} busy={busy} onOpen={onOpen} />
         </th>
       </tr>
       <tr>
@@ -91,9 +90,13 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
                 </>
               ) : signals.length === 0 ? (
                 <StatusChip tone="success">Sem pontos de atenção</StatusChip>
-              ) : null}
+              ) : (
+                <StatusChip tone="warning">
+                  {plural(signals.length, 'ponto de atenção', 'pontos de atenção')}
+                </StatusChip>
+              )}
+              {action?.kind === 'current' ? <StatusChip tone="info">Aberto agora</StatusChip> : null}
             </span>
-            <OpenControl project={project} action={action} busy={busy} onOpen={onOpen} />
           </div>
           {signals.length > 0 ? (
             <ul className={styles.signals} aria-label={`Pontos de atenção de ${project.displayName}`}>
@@ -107,6 +110,9 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
               {plural(project.sources, 'fonte', 'fontes')}
               {project.oldestReadAt ? ` · leitura mais antiga ${formatEngineDate(project.oldestReadAt)}` : ''}
             </p>
+          ) : null}
+          {action == null || (action.kind !== 'current' && action.kind !== 'recent') ? (
+            <p className={styles.source}>Fora dos recentes: abra a pasta dele pelo seletor do topo.</p>
           ) : null}
         </td>
       </tr>
@@ -127,28 +133,51 @@ function ProjectGroup({ project, action, busy, onOpen }: ProjectGroupProps) {
   );
 }
 
-function OpenControl({ project, action, busy, onOpen }: ProjectGroupProps) {
-  if (action?.kind === 'current')
-    return (
-      <span className={styles.open}>
-        <StatusChip tone="info">Aberto agora</StatusChip>
-        <Link to={pathTo('management')} aria-label={`Ver acompanhamento de ${project.displayName}`}>
-          Ver acompanhamento
-        </Link>
+/** Cabeçalho do projeto: a linha inteira abre o andamento ou o projeto, no padrão das listas do redesign. */
+function ProjectHead({ project, action, busy, onOpen }: ProjectGroupProps) {
+  const label =
+    action?.kind === 'current'
+      ? `Ver acompanhamento de ${project.displayName}`
+      : action?.kind === 'recent'
+        ? `Abrir projeto ${project.displayName}`
+        : project.displayName;
+
+  const body = (
+    <>
+      <span className={styles.projectIcon} aria-hidden="true">
+        <FolderIcon fontSize="inherit" />
       </span>
-    );
-  if (action?.kind === 'recent')
+      <span className={styles.projectText}>
+        <span className={styles.projectTitle}>{project.displayName}</span>
+        <span className={styles.path}>{project.displayPath}</span>
+      </span>
+      <span className={styles.projectAction}>
+        {action?.kind === 'current' ? 'Ver acompanhamento' : action?.kind === 'recent' ? 'Abrir projeto' : null}
+      </span>
+    </>
+  );
+
+  if (action?.kind === 'current') {
     return (
-      <Button
+      <Link to={pathTo('management')} className={styles.projectHead} aria-label={label}>
+        {body}
+      </Link>
+    );
+  }
+
+  if (action?.kind === 'recent') {
+    return (
+      <button
         type="button"
-        variant="outlined"
-        size="small"
-        aria-label={`Abrir projeto ${project.displayName}`}
+        className={styles.projectHead}
+        aria-label={label}
         aria-disabled={busy || undefined}
         onClick={busy ? undefined : () => onOpen(action.recentId)}
       >
-        Abrir projeto
-      </Button>
+        {body}
+      </button>
     );
-  return <span className={styles.source}>Fora dos recentes: abra a pasta dele pelo seletor do topo.</span>;
+  }
+
+  return <div className={styles.projectHead}>{body}</div>;
 }

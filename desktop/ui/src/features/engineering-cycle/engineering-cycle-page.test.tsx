@@ -27,6 +27,7 @@ describe('EngineeringCyclePage', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ciclo de engenharia' })).toBeInTheDocument();
+    expect(screen.getByText('Engenharia')).toBeVisible();
     expect(engine.calls).toEqual([]);
   });
 
@@ -39,6 +40,7 @@ describe('EngineeringCyclePage', () => {
     );
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('Engenharia (loja)')).toBeVisible();
   });
 
   it('com a chave de uma tarefa, mostra o detalhe dela', async () => {

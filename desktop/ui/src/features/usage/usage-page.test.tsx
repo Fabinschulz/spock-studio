@@ -100,7 +100,7 @@ describe('Uso de modelos', () => {
     await projectTable();
 
     expect(calls[1]!.params).toMatchObject({ projectId: project.projectId });
-    expect(screen.getByText(/^Loja · tokens consumidos/)).toBeInTheDocument();
+    expect(screen.getByText(/^Loja · tokens dos modelos de IA/)).toBeInTheDocument();
 
     await clickChip('Filtrar por projeto', 'Todos os projetos');
     await projectTable();
@@ -180,7 +180,7 @@ describe('Uso de modelos', () => {
 
     expect(screen.getByText(/Não entram o entendimento do pedido/)).toBeInTheDocument();
     expect(screen.getByText(/estimativa local/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Conexões › Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
+    expect(screen.getByRole('link', { name: 'Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 
   it('enquanto lê, diz que está lendo', async () => {

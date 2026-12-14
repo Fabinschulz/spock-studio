@@ -1,4 +1,4 @@
-import { InlineNotice, Radio, StatusLabel } from '@/shared/components';
+import { InlineNotice, Radio, StatusChip } from '@/shared/components';
 import { runningOn, type RunningAction } from '@/shared/hooks';
 import type { KnowledgeView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -27,9 +27,9 @@ function Header({ entry }: { entry: KnowledgeView }) {
     <span className={styles.rowHead}>
       <span className={styles.rowTitle}>{entry.title}</span>
       <span className={styles.meta}>{kindLabel(entry.kind)}</span>
-      <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
-      {freshness ? <StatusLabel tone={freshness.tone}>{freshness.label}</StatusLabel> : null}
-      {entry.shareable ? <StatusLabel tone="info">Na biblioteca</StatusLabel> : null}
+      <StatusChip tone={state.tone}>{state.label}</StatusChip>
+      {freshness ? <StatusChip tone={freshness.tone}>{freshness.label}</StatusChip> : null}
+      {entry.shareable ? <StatusChip tone="info">Na biblioteca</StatusChip> : null}
     </span>
   );
 }

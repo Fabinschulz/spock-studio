@@ -170,13 +170,13 @@ export function RepositoryPreparationCard({
                   <div className={styles.downloads}>
                     <Checkbox
                       label="Baixar os submódulos"
-                      description="Só os de github.com. Os de outros servidores o Spock não baixa. Os arquivos ficam na pasta da tarefa."
+                      description="Só github.com. Outros servidores ficam de fora; os arquivos vão para a pasta da tarefa."
                       checked={submodules}
                       onChange={(_, checked) => setSubmodules(checked)}
                     />
                     <Checkbox
                       label="Baixar os arquivos grandes (Git LFS)"
-                      description="Precisa do git-lfs instalado neste computador. O Spock recusa se passar de 500 MB."
+                      description="Exige git-lfs neste computador. O Spock recusa acima de 500 MB."
                       checked={lfs}
                       onChange={(_, checked) => setLfs(checked)}
                     />

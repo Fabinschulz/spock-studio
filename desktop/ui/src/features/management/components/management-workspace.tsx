@@ -49,7 +49,7 @@ export function ManagementWorkspace({ api, management, project }: ManagementWork
     <Workspace
       title="Andamento"
       section={labelOfItem(groups, area)}
-      meta={project.displayName}
+      meta={`Gestão (${project.displayName})`}
       actions={<PeriodField weeks={weeks} onChange={setWeeks} />}
       sidebarLabel="Áreas do andamento"
       panelKey="management"

@@ -46,7 +46,8 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
       <div className={styles.content}>
         <PageHeader
           title="Preparar o projeto para a IA"
-          description="Analise o projeto, escolha o ambiente de IA e aprove o que será aplicado. Nada muda antes da sua aprovação."
+          description="Descoberta, ambiente de IA e plano com aprovação."
+          details="Nada muda no repositório antes da sua aprovação. Você pode voltar às etapas anteriores e revisar a diferença do plano."
           breadcrumb={trail}
           actions={
             hasPanel ? (

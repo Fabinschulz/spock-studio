@@ -125,6 +125,7 @@ describe('Banco de dados do projeto', () => {
       renderPage(client);
 
       expect(await screen.findByText('Nenhum banco ligado a este projeto')).toBeVisible();
+      expect(screen.getByText('Engenharia (Svc)')).toBeVisible();
       expect(screen.getByLabelText('O que você pode fazer com um banco ligado')).toHaveTextContent('Consultar');
       await openNewDatabase(user);
 

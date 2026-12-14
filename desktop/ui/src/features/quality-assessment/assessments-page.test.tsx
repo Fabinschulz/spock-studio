@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { ProjectSelectionProvider } from '@/features/project-selection';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
@@ -73,11 +74,13 @@ function clientFor({ existing = true, credentials = false, map = null, failOn }:
   return { client, calls };
 }
 
-const renderPage = (client: EngineClient) =>
+const renderPage = (client: EngineClient, selected: typeof project | null = project) =>
   render(
     <AppProviders>
       <MemoryRouter>
-        <AssessmentsPage client={client} project={project} />
+        <ProjectSelectionProvider picker={{ pick: async () => null }}>
+          <AssessmentsPage client={client} project={selected} />
+        </ProjectSelectionProvider>
       </MemoryRouter>
     </AppProviders>
   );
@@ -85,11 +88,20 @@ const renderPage = (client: EngineClient) =>
 const methods = (calls: Call[]) => calls.map((call) => call.method);
 
 describe('Qualidade · Avaliações do sistema', () => {
+  it('sem projeto aberto, mostra o domínio Qualidade e pede um projeto', () => {
+    renderPage(clientFor().client, null);
+
+    expect(screen.getByRole('heading', { name: 'Avaliações do sistema' })).toBeInTheDocument();
+    expect(screen.getByText('Qualidade')).toBeVisible();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
+  });
+
   it('sem avaliação nenhuma abre o formulário, que recusa o endereço vazio antes de falar com o motor', async () => {
     const user = userEvent.setup();
     const { client, calls } = clientFor({ existing: false });
     renderPage(client);
 
+    expect(screen.getByText('Qualidade (Svc)')).toBeVisible();
     const form = await screen.findByRole('form', { name: 'Nova avaliação' });
     expect(within(form).getByText(/Produção não é um ambiente aceito/)).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Criar avaliação' }));

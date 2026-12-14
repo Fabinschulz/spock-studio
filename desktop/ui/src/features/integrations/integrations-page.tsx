@@ -1,7 +1,7 @@
 import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, InlineNotice, Page, SkeletonCards, StatusLabel } from '@/shared/components';
+import { Disclosure, ErrorState, InlineNotice, Page, SkeletonCards, StatusChip } from '@/shared/components';
 import { AddIcon, Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -10,7 +10,6 @@ import { IntegrationsOverview } from './components/integrations-overview';
 import { ProjectIntegrationsSection, type ManageRequest } from './components/project-integrations-section';
 import { needsAttention, viewCatalog } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
-import styles from './integrations-page.module.scss';
 import { createIntegrationApi } from './service/integration-api';
 
 export function IntegrationsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -51,21 +50,23 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
       meta={
         hub.value ? (
           <>
-            {formatConnectionsMeta(hub.value.connections)}
+            Inteligência · {formatConnectionsMeta(hub.value.connections)}
             {hub.value.connections.length > 0 ? (
               <>
                 {' · '}
                 {hub.value.connections.some(needsAttention) ? (
-                  <StatusLabel tone="warning">Requer atenção</StatusLabel>
+                  <StatusChip tone="warning">Requer atenção</StatusChip>
                 ) : (
-                  <StatusLabel tone="success">Tudo funcionando</StatusLabel>
+                  <StatusChip tone="success">Tudo funcionando</StatusChip>
                 )}
               </>
             ) : null}
           </>
-        ) : undefined
+        ) : (
+          'Inteligência'
+        )
       }
-      description="Gerencie as conexões e os serviços externos vinculados ao seu projeto."
+      description="Serviços externos e vínculos com o projeto aberto."
       actions={
         hub.value ? (
           <Button
@@ -97,7 +98,9 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
               {hub.value.catalog.vaultHint ? ` ${hub.value.catalog.vaultHint}` : ''}
             </InlineNotice>
           ) : (
-            <p className={styles.hint}>Cofre das credenciais: {hub.value.catalog.vaultName}.</p>
+            <Disclosure summary={`Cofre: ${hub.value.catalog.vaultName}`}>
+              As credenciais ficam protegidas neste computador, no cofre do sistema.
+            </Disclosure>
           )}
           <IntegrationsOverview
             connections={hub.value.connections}

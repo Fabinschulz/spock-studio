@@ -59,7 +59,7 @@ export function RoutineEditor({
         onChange={(event) => onChange({ ...draft, description: event.target.value })}
       />
 
-      <OptionCardGroup legend={t('routines.trigger')} hint={t('routines.keepOpen')}>
+      <OptionCardGroup legend={t('routines.trigger')} hint={t('routines.triggerHint')}>
         <OptionCard
           name="routine-trigger"
           value="manual"

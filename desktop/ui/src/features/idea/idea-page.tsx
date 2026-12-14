@@ -41,7 +41,7 @@ export function IdeaPage({ client, project, references = [] }: IdeaPageProps) {
   const api = useMemo(() => createIdeaApi(client), [client]);
   if (!project) {
     return (
-      <Page title="Da ideia ao projeto">
+      <Page title="Da ideia ao projeto" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -91,8 +91,9 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
   return (
     <Page
       title="Da ideia ao projeto"
-      description={`Descreva uma ideia e o Spock monta a especificação, a arquitetura e o backlog de ${project.displayName}.`}
-      details="É uma etapa por vez, com cada escolha de stack pelos critérios do catálogo da Organização. O modelo do Spock ou o agente da sua sessão escreve, o motor confere cada etapa e você aprova antes de seguir."
+      meta={`Engenharia (${project.displayName})`}
+      description={`Descreva uma ideia; o Spock monta especificação, arquitetura e backlog de ${project.displayName}.`}
+      details="Uma etapa por vez. O modelo ou o agente da sessão escreve, o motor confere e você aprova antes de seguir. A stack segue o catálogo da Organização."
     >
       <WizardSteps
         steps={IDEA_STEPS}

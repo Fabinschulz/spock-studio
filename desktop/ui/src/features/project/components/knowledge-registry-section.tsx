@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { KnowledgeView, RepositoryFile } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -129,10 +129,10 @@ function Registry({
 
   if (entries.length === 0) {
     return (
-      <InlineNotice tone="info">
+      <EmptyState>
         Nenhum conhecimento registrado ainda. Registre um candidato acima, ou revise os que seu agente propuser: nada
         entra no contexto sem a sua aprovação.
-      </InlineNotice>
+      </EmptyState>
     );
   }
 

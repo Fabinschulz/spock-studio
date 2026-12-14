@@ -59,7 +59,9 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Diagnóstico"
-      description="Se o Spock Studio está pronto neste computador e, quando algo não está, o que fazer. Para o suporte, copie as informações."
+      meta="Configurações"
+      description="Se o Spock Studio está pronto neste computador e, quando não está, o que fazer."
+      details="Para o suporte, copie as informações: traz verificações, versão e registro recente, sem chave nem caminho de projeto."
     >
       <DiagnosticChecksSection
         checks={checks}
@@ -69,7 +71,7 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
 
       <PageSection
         title="Para o suporte"
-        description="O texto copiado traz as verificações, a versão e o registro recente. Não inclui chave, caminho de projeto nem conteúdo do que você faz."
+        description="O texto copiado não inclui chave, caminho de projeto nem o conteúdo do que você faz."
         action={
           <div className={styles.copy}>
             <p className={styles.hint} role="status">

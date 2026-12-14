@@ -1,4 +1,4 @@
-import { CatalogCard, EmptyState, MetricGrid, MetricItem, StatusLabel } from '@/shared/components';
+import { CatalogCard, EmptyState, MetricGrid, MetricItem, StatusChip } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import { executionPath } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
@@ -14,7 +14,7 @@ export function RoutineRuns({ runs, stats }: { runs: RunItem[]; stats: RoutineRu
 
   return (
     <div className={styles.runs}>
-      <MetricGrid aria-label={t('routines.sectionStats')}>
+      <MetricGrid aria-label={t('routines.sectionStats')} density="compact">
         <MetricItem label={t('routines.statsRunsLabel')} value={stats.total} />
         <MetricItem label={t('routines.statsSuccessLabel')} value={stats.completed} />
         <MetricItem
@@ -41,7 +41,7 @@ export function RoutineRuns({ runs, stats }: { runs: RunItem[]; stats: RoutineRu
               <CatalogCard
                 title={run.routineName ?? run.runId}
                 description={formatEngineDate(run.startedAt)}
-                badge={<StatusLabel tone={runStateTone(run)}>{displayRunState(run)}</StatusLabel>}
+                badge={<StatusChip tone={runStateTone(run)}>{displayRunState(run)}</StatusChip>}
                 action={<Link to={executionPath(run.runId)}>{t('routines.openRun')}</Link>}
               >
                 <p className={styles.meta}>

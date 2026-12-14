@@ -1,4 +1,4 @@
-import { CatalogCard, ConfirmAction, EmptyState, StatusLabel } from '@/shared/components';
+import { CatalogCard, ConfirmAction, EmptyState, StatusChip } from '@/shared/components';
 import { runningOn, type RunningAction } from '@/shared/hooks';
 import { useLocale } from '@/shared/i18n';
 import type { Routine, RoutineStepOption } from '@/shared/schema';
@@ -66,9 +66,9 @@ export function RoutineList({
               title={routine.name}
               description={routine.description || undefined}
               badge={
-                <StatusLabel tone={routine.enabled ? 'success' : 'neutral'}>
+                <StatusChip tone={routine.enabled ? 'success' : 'neutral'}>
                   {routine.enabled ? t('routines.enabled') : t('routines.paused')}
-                </StatusLabel>
+                </StatusChip>
               }
             >
               <p className={styles.meta}>

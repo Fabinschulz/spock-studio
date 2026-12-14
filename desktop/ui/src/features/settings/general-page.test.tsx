@@ -28,6 +28,12 @@ beforeEach(() => {
 });
 
 describe('GeneralPage', () => {
+  it('traz o prefixo Configurações no cabeçalho', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1, name: 'Geral' })).toBeInTheDocument();
+    expect(screen.getByText('Configurações')).toBeVisible();
+  });
+
   it('reabrir o último projeto vem ligado e a escolha fica guardada para a próxima abertura', async () => {
     renderPage();
     const box = screen.getByRole('checkbox', { name: 'Ativado' });

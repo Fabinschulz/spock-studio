@@ -26,22 +26,22 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
     <Page
       width="wide"
       title="Gestão de uso"
-      meta={formatUsageMeta(period, scoped, project?.displayName ?? null)}
+      meta={`Gestão (${formatUsageMeta(period, scoped, project?.displayName ?? null)})`}
       description={
         scoped
-          ? `${project.displayName} · tokens consumidos pelos modelos de IA ${periodPhrase(period)}.`
-          : `Tokens consumidos pelos modelos de IA, por projeto e por modelo, ${periodPhrase(period)}.`
+          ? `${project.displayName} · tokens dos modelos de IA ${periodPhrase(period)}.`
+          : `Tokens dos modelos de IA, por projeto e por modelo, ${periodPhrase(period)}.`
       }
       details={
         <>
           <p>
-            Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Início, o desenho de
+            Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Centro, o desenho de
             infraestrutura com IA e a revisão de código.
           </p>
           <p>
-            A medida principal é em tokens; latência e execuções com erro vêm do diário (telemetria mínima). O valor em
-            dólares, quando aparece, é estimativa local (tabela do Spock), não a fatura do provedor. O limite de tokens
-            fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
+            A medida principal é em tokens; latência e erros vêm do diário. O valor em dólares, quando aparece, é
+            estimativa local, não a fatura do provedor. O limite fica em{' '}
+            <Link to={pathTo('connectionsModels')}>Modelos de IA</Link>.
           </p>
         </>
       }

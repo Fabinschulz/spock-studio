@@ -1,5 +1,5 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
-import { Disclosure, InlineNotice, PageSection, ResourceView, StatusLabel } from '@/shared/components';
+import { Disclosure, EmptyState, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -48,10 +48,16 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
 
   if (!harness.applied) {
     return (
-      <p className={styles.meta}>
-        O Harness ainda não foi aplicado neste projeto. Para aplicar, use{' '}
-        <Link to={pathTo('configure')}>Configurar</Link>.
-      </p>
+      <EmptyState
+        action={
+          <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
+            Abrir Configurar
+          </Button>
+        }
+      >
+        O Harness ainda não foi aplicado neste projeto. Aplique pela jornada Configurar, com plano, diferença e
+        aprovação.
+      </EmptyState>
     );
   }
   if (!harness.lockReadable) {
@@ -88,9 +94,9 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
                 </span>
               </span>
               <span className={styles.rowActions}>
-                <StatusLabel tone={STATE[component.state].tone}>{STATE[component.state].label}</StatusLabel>
+                <StatusChip tone={STATE[component.state].tone}>{STATE[component.state].label}</StatusChip>
                 {component.referenceChanges.length > 0 ? (
-                  <StatusLabel tone="warning">Referência desatualizada</StatusLabel>
+                  <StatusChip tone="warning">Referência desatualizada</StatusChip>
                 ) : null}
                 {component.manageable ? (
                   <Button

@@ -58,6 +58,7 @@ describe('Arquitetura do projeto', () => {
     expect(await screen.findByLabelText('Pedido para o agente')).toHaveTextContent(
       'spock_architecture_assessment_prepare'
     );
+    expect(screen.getByText('Engenharia (Svc)')).toBeVisible();
     expect(screen.getByText('.spock/architecture-assessment.json')).toBeInTheDocument();
     const steps = within(screen.getByRole('list', { name: 'Passos para pedir a avaliação' })).getAllByRole('listitem');
     expect(steps.map((step) => step.querySelector('p')?.textContent)).toEqual([

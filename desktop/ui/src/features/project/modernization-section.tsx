@@ -11,7 +11,7 @@ import {
   PageSection,
   ResourceView,
   StatusBadge,
-  StatusLabel,
+  StatusChip,
   StepList
 } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
@@ -79,7 +79,7 @@ export function ModernizationSection({
   return (
     <PageSection
       title="Plano de modernização"
-      description="Versões atrás da recomendada e passos pequenos para modernizar. Você aprova cada passo; o agente só executa o que estiver aprovado."
+      description="Versões atrás da recomendada e passos pequenos. Você aprova; o agente só executa o aprovado."
       action={
         <Button type="button" variant="outlined" color="inherit" size="small" onClick={modernization.reload}>
           Ler de novo
@@ -318,9 +318,9 @@ function PlanView({
     <div className={styles.stack} aria-label="Plano gravado">
       <div className={styles.headMain}>
         {plan.valid ? (
-          <StatusLabel tone="success">Conferido pelo Spock</StatusLabel>
+          <StatusChip tone="success">Conferido pelo Spock</StatusChip>
         ) : (
-          <StatusLabel tone="warning">{failed.length} verificação(ões) falhando</StatusLabel>
+          <StatusChip tone="warning">{failed.length} verificação(ões) falhando</StatusChip>
         )}
         {plan.goal ? <p className={styles.goal}>{plan.goal}</p> : null}
       </div>

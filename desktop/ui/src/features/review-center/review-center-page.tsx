@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, Page } from '@/shared/components';
+import { EmptyState, MetricGrid, MetricItem, Page } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
@@ -23,10 +23,17 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
   const shown = project ? [sources.runs, sources.modernization, sources.infrastructure] : [sources.runs];
   const summary = summarize(shown.map((source) => source.state));
 
+  const urgent = shown.reduce(
+    (sum, source) =>
+      sum + (source.state.status === 'ready' ? source.state.items.filter((item) => item.urgent).length : 0),
+    0
+  );
+
   return (
     <Page
       width="wide"
       title="Para revisar"
+      meta="Operações"
       description="O que espera uma decisão sua. Cada item abre a tela onde você decide."
       actions={
         <Button type="button" variant="outlined" disabled={summary.loading} onClick={reloadAll}>
@@ -35,9 +42,15 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
       }
     >
       {summary.total > 0 && !summary.loading ? (
-        <p role="status" className={styles.total}>
-          {reviewTotalLabel(summary.total)}
-        </p>
+        <>
+          <MetricGrid aria-label="Resumo do que espera você" density="compact" className={styles.metrics}>
+            <MetricItem label="Pendências" value={summary.total} tone="warning" />
+            <MetricItem label="Urgentes" value={urgent} tone={urgent > 0 ? 'danger' : 'neutral'} />
+          </MetricGrid>
+          <p role="status" className={styles.total}>
+            {reviewTotalLabel(summary.total)}
+          </p>
+        </>
       ) : null}
 
       {summary.clear ? (

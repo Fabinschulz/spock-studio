@@ -1,10 +1,18 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, Page, ResourceView, ScrollRegion, StatusLabel } from '@/shared/components/ui';
-import { cyclePath } from '@/shared/routing';
+import {
+  EmptyState,
+  MetricGrid,
+  MetricItem,
+  Page,
+  ResourceView,
+  ScrollRegion,
+  StatusChip
+} from '@/shared/components/ui';
+import { cyclePath, pathTo } from '@/shared/routing';
 import { CLASSIFICATION_LABEL } from '@/features/task-planning';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { STAGE_ORDER, type CycleStage } from '../domain/cycle-stages';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE, STAGE_TITLE } from '../domain/labels';
@@ -16,13 +24,24 @@ import styles from './engineering-cycle.module.scss';
  * Uma linha por tarefa do projeto, com o estado resumido de cada etapa, o que bloqueia e o que o plano aprovado diz. Só lê: não
  * executa nada, nem em paralelo, e cada linha leva ao detalhe da tarefa.
  */
-export function CycleOverview({ client, projectId }: { client: EngineClient; projectId: string }) {
+export function CycleOverview({
+  client,
+  projectId,
+  projectName
+}: {
+  client: EngineClient;
+  projectId: string;
+  projectName: string;
+}) {
   const overview = useCycleOverview(client, projectId);
+  const navigate = useNavigate();
   return (
     <Page
       title="Ciclo de engenharia"
+      meta={`Engenharia (${projectName})`}
       width="wide"
-      description="As tarefas que entraram no ciclo do Spock, da demanda à entrega. Aqui só se lê: nada roda em paralelo."
+      description="As tarefas do ciclo, da demanda à entrega."
+      details="Aqui só se lê: nada roda em paralelo."
       actions={
         <Button variant="outlined" size="small" disabled={overview.refreshing} onClick={() => overview.reload()}>
           {overview.refreshing ? 'Atualizando…' : 'Atualizar'}
@@ -36,12 +55,19 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
       >
         {(value) =>
           value.rows.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={
+                <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
+                  Fazer um pedido
+                </Button>
+              }
+            >
               Nenhuma tarefa entrou no ciclo deste projeto. Uma tarefa entra quando o pedido é aberto a partir dela ou
               quando um plano de várias tarefas é aprovado.
             </EmptyState>
           ) : (
             <>
+              <OverviewMetrics rows={value.rows} total={value.total} unread={value.unread} />
               {value.total > OVERVIEW_LIMIT ? (
                 <p className={styles.muted} role="status">
                   Mostrando {value.rows.length} de {value.total} tarefas.
@@ -83,6 +109,24 @@ export function CycleOverview({ client, projectId }: { client: EngineClient; pro
   );
 }
 
+/** Contagens reais do overview: tarefas, o que pede atenção e o que está bloqueado, sem métricas inventadas. */
+function OverviewMetrics({ rows, total, unread }: { rows: readonly OverviewRow[]; total: number; unread: number }) {
+  let needing = 0;
+  let blocked = 0;
+  for (const row of rows) {
+    if (row.current) needing += 1;
+    if (row.stages?.some((stage) => stage.state === 'blocked' || stage.state === 'failed')) blocked += 1;
+  }
+  return (
+    <MetricGrid aria-label="Resumo do ciclo" density="compact" className={styles.metrics}>
+      <MetricItem label="Tarefas" value={total} />
+      <MetricItem label="Pedem algo" value={needing} tone={needing > 0 ? 'info' : 'neutral'} />
+      <MetricItem label="Bloqueadas ou falhas" value={blocked} tone={blocked > 0 ? 'warning' : 'neutral'} />
+      {unread > 0 ? <MetricItem label="Não lidas" value={unread} tone="danger" /> : null}
+    </MetricGrid>
+  );
+}
+
 function Row({ row }: { row: OverviewRow }) {
   const { summary } = row;
   return (
@@ -100,7 +144,7 @@ function Row({ row }: { row: OverviewRow }) {
             const stage = row.stages!.find((candidate) => candidate.id === id) as CycleStage;
             return (
               <td key={id} className={styles.cellState}>
-                <StatusLabel tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusLabel>
+                <StatusChip tone={STAGE_STATE_TONE[stage.state]}>{STAGE_STATE_LABEL[stage.state]}</StatusChip>
               </td>
             );
           })}

@@ -33,7 +33,7 @@ export function HelpSheet({ open, onClose, onShowSetup, onShowShortcuts }: HelpS
             Ver os atalhos de teclado
           </Button>
           <Button variant="contained" onClick={onShowSetup}>
-            Ver os primeiros passos
+            Ver os primeiros passos no Centro
           </Button>
         </div>
       </div>

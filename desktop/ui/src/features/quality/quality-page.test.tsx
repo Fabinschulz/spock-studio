@@ -71,6 +71,7 @@ describe('Revisão de código', () => {
     renderPage(fakeEngine().client, null);
 
     expect(screen.getByRole('heading', { name: 'Revisão de código' })).toBeInTheDocument();
+    expect(screen.getByText('Qualidade')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Revisar alterações locais' })).not.toBeInTheDocument();
   });
 
@@ -394,7 +395,7 @@ describe('Revisão de código', () => {
     const option = await screen.findByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ });
 
     expect(option).not.toBeChecked();
-    expect(screen.getByText(/Uma chamada a mais ao provedor de IA/)).toBeInTheDocument();
+    expect(screen.getByText(/Chamada a mais: regras e skills do Harness/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ })).not.toBeChecked();
 
     await userEvent.click(option);
@@ -535,8 +536,8 @@ describe('Revisão de código', () => {
     const option = await screen.findByRole('checkbox', { name: /Consultar vulnerabilidades das dependências/ });
 
     expect(option).not.toBeChecked();
-    expect(screen.getByText(/lista de pacotes e versões/)).toBeInTheDocument();
-    expect(screen.getByText(/Não envia caminhos, nome do projeto nem código/)).toBeInTheDocument();
+    expect(screen.getByText(/nomes e versões alterados/)).toBeInTheDocument();
+    expect(screen.getByText(/Sem caminhos nem código/)).toBeInTheDocument();
 
     await userEvent.click(start);
     await screen.findByRole('region', { name: 'Problemas confirmados' });
@@ -848,6 +849,7 @@ describe('Revisão de código', () => {
       const engine = fakeEngine();
       renderPage(engine.client);
 
+      expect(await screen.findByText('Qualidade (1 revisão)')).toBeVisible();
       const metrics = await screen.findByRole('list', { name: 'Lições dos agentes' });
 
       const item = (label: string) => within(metrics).getByText(label).closest('li')!;

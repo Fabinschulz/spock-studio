@@ -65,23 +65,41 @@ export function ActivityPanel({
           <CloseIcon fontSize="small" aria-hidden="true" />
         </button>
       </div>
-      <div className={styles.body}>
-        {!hosted ? (
-          <EmptyState>Sem motor local, não há atividade nesta prévia. Ela aparece no aplicativo desktop.</EmptyState>
-        ) : !ready ? (
-          <LoadingState>Aguardando o motor…</LoadingState>
-        ) : (
-          <ActivityTabs client={client} projectFeed={projectFeed} />
-        )}
-      </div>
-      <div className={styles.footer}>
-        <Link to={pathTo('runs')}>Ver todas as execuções</Link>
-      </div>
+      {!hosted ? (
+        <>
+          <div className={styles.body}>
+            <EmptyState>Sem motor local, não há atividade nesta prévia. Ela aparece no aplicativo desktop.</EmptyState>
+          </div>
+          <ActivityFooter waiting={0} />
+        </>
+      ) : !ready ? (
+        <>
+          <div className={styles.body}>
+            <LoadingState>Aguardando o motor…</LoadingState>
+          </div>
+          <ActivityFooter waiting={0} />
+        </>
+      ) : (
+        <ActivityBody client={client} projectFeed={projectFeed} />
+      )}
     </aside>
   );
 }
 
-function ActivityTabs({ client, projectFeed }: Pick<ActivityPanelProps, 'client' | 'projectFeed'>) {
+function ActivityFooter({ waiting }: { waiting: number }) {
+  return (
+    <div className={styles.footer}>
+      {waiting > 0 ? (
+        <Link to={pathTo('review')} className={styles.footerPrimary}>
+          {waiting === 1 ? '1 coisa para revisar' : `${waiting} coisas para revisar`}
+        </Link>
+      ) : null}
+      <Link to={pathTo('runs')}>Ver todas as execuções</Link>
+    </div>
+  );
+}
+
+function ActivityBody({ client, projectFeed }: { client: EngineClient; projectFeed?: ReactNode }) {
   const feed = useActivityFeed(client);
   const [opened, setOpened] = useState<RunItem | null>(null);
   const tasks = feed.status === 'ready' ? feed.value.tasks : [];
@@ -102,25 +120,32 @@ function ActivityTabs({ client, projectFeed }: Pick<ActivityPanelProps, 'client'
 
   return (
     <>
-      <TabBar
-        aria-label="Atividade"
-        variant="fullWidth"
-        scrollButtons={false}
-        tabs={[
-          { label: tasks.length > 0 ? `Tarefas (${tasks.length})` : 'Tarefas' },
-          { label: 'Feed' },
-          ...(projectFeed ? [{ label: 'Projeto' }] : [])
-        ]}
-      >
-        {runs(tasks, 'Tarefas', 'Nada espera você agora. O que pedir aprovação ou estiver em andamento aparece aqui.')}
-        {runs(
-          feed.status === 'ready' ? feed.value.recent : [],
-          'Execuções recentes',
-          'Nenhuma execução concluída ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'
-        )}
-        {projectFeed}
-      </TabBar>
-      <RunDetailPanel client={client} run={opened} onClose={() => setOpened(null)} />
+      <div className={styles.body}>
+        <TabBar
+          aria-label="Atividade"
+          variant="fullWidth"
+          scrollButtons={false}
+          tabs={[
+            { label: tasks.length > 0 ? `Tarefas (${tasks.length})` : 'Tarefas' },
+            { label: 'Feed' },
+            ...(projectFeed ? [{ label: 'Projeto' }] : [])
+          ]}
+        >
+          {runs(
+            tasks,
+            'Tarefas',
+            'Nada espera você agora. O que pedir aprovação ou estiver em andamento aparece aqui.'
+          )}
+          {runs(
+            feed.status === 'ready' ? feed.value.recent : [],
+            'Execuções recentes',
+            'Nenhuma execução concluída ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'
+          )}
+          {projectFeed}
+        </TabBar>
+        <RunDetailPanel client={client} run={opened} onClose={() => setOpened(null)} />
+      </div>
+      <ActivityFooter waiting={tasks.length} />
     </>
   );
 }

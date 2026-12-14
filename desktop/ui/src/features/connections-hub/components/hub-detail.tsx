@@ -1,4 +1,4 @@
-import { Disclosure, InlineNotice, ProviderLogo, StatusLabel } from '@/shared/components';
+import { Disclosure, InlineNotice, ProviderLogo, StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
@@ -62,7 +62,7 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
         <div>
           <dt>Estado</dt>
           <dd>
-            <StatusLabel tone={entry.tone}>{entry.statusLabel}</StatusLabel>
+            <StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>
           </dd>
         </div>
         <div>

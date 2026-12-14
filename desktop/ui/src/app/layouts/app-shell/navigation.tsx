@@ -1,4 +1,4 @@
-import { attentionLabel } from '@/features/connections-hub/domain/attention';
+import { attentionLabel } from '@/features/connections-hub';
 import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
 import {
@@ -50,6 +50,9 @@ export interface NavTab {
   layout?: 'page' | 'workspace';
 }
 
+/** Tinta leve do ícone: sotaque semântico, sem neon. */
+export type NavIconTone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
 export interface NavItem {
   id: string;
   /** O painel abre uma seção com este título quando o grupo muda de um item para o seguinte. */
@@ -57,6 +60,8 @@ export interface NavItem {
   /** O nome que a pessoa lê: diz para que a tela serve. */
   label: string;
   icon: ReactNode;
+  /** Cor do ícone no menu; o padrão herda o sotaque da área. */
+  iconTone?: NavIconTone;
   /** Uma frase sobre o que se faz ali; a busca a mostra e a usa para achar a tela. */
   description?: string;
   /** A versão curta da descrição, que cabe sob o nome no painel da área: diz para que a tela serve a quem não conhece o nome. */
@@ -86,14 +91,7 @@ export interface NavItem {
  * (`intelligence`), o código e a entrega (`engineering`), a verificação (`quality`), a execução e a decisão humana
  * (`operations`), a leitura de prazos e consumo (`management`) e as preferências do aplicativo (`settings`).
  */
-export type AreaId =
-  | 'home'
-  | 'intelligence'
-  | 'engineering'
-  | 'quality'
-  | 'operations'
-  | 'management'
-  | 'settings';
+export type AreaId = 'home' | 'intelligence' | 'engineering' | 'quality' | 'operations' | 'management' | 'settings';
 
 /** Uma área do aplicativo: um grupo da sidebar e, dentro dele, as telas. O Centro não tem telas próprias. */
 export interface NavArea {
@@ -141,6 +139,7 @@ const INTELLIGENCE: NavArea = {
       label: 'Modelos de IA',
       summary: 'A IA que responde aos pedidos',
       icon: <CpuIcon fontSize="small" />,
+      iconTone: 'info',
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
       keywords: 'configurações preferências conexões',
@@ -152,6 +151,7 @@ const INTELLIGENCE: NavArea = {
       label: 'Agentes de IA',
       summary: 'Ferramentas de IA deste computador',
       icon: <AgentTeamIcon fontSize="small" />,
+      iconTone: 'primary',
       description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
       keywords: 'assistentes especializados MCP IDE conexões',
       to: pathTo('agents'),
@@ -179,6 +179,7 @@ const INTELLIGENCE: NavArea = {
       technical: 'Harness',
       keywords: 'padrões do projeto engenharia conexões',
       icon: <ShieldCheckIcon fontSize="small" />,
+      iconTone: 'success',
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
       layout: 'workspace',
@@ -208,6 +209,7 @@ const INTELLIGENCE: NavArea = {
       technical: 'RAG',
       keywords: 'documentos arquivos indexados busca projeto',
       icon: <BookOpenIcon fontSize="small" />,
+      iconTone: 'info',
       description: 'O que os assistentes podem ler do projeto e o que fica de fora.',
       to: pathTo('projectKnowledge'),
       layout: 'workspace'
@@ -227,7 +229,7 @@ const INTELLIGENCE: NavArea = {
       id: 'integrations',
       group: 'Ferramentas',
       label: 'Serviços',
-      keywords: 'github jira ferramentas conexões',
+      keywords: 'github jira ferramentas conexões integrações',
       summary: 'Ferramentas, como GitHub e Jira',
       icon: <PlugIcon fontSize="small" />,
       description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
@@ -325,6 +327,7 @@ const ENGINEERING: NavArea = {
       needsProject: true,
       summary: 'Procura segredos e riscos',
       icon: <ShieldAlertIcon fontSize="small" />,
+      iconTone: 'danger',
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
       to: pathTo('security')
     },
@@ -374,6 +377,7 @@ const QUALITY: NavArea = {
       summary: 'Leia e teste o sistema rodando',
       keywords: 'testes e2e navegador ambiente homologação rotas telas endpoints mapa plano cenários credenciais',
       icon: <GlobeIcon fontSize="small" />,
+      iconTone: 'info',
       description:
         'O ambiente de teste, o mapa do que o sistema tem e, depois, o plano de testes que você aprova antes de qualquer execução.',
       to: pathTo('qualityAssessments'),
@@ -386,6 +390,7 @@ const QUALITY: NavArea = {
       summary: 'Revisa o que mudou no código',
       keywords: 'code review alterações diff commit branch qualidade juízes',
       icon: <CheckCircleIcon fontSize="small" />,
+      iconTone: 'success',
       description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
       to: pathTo('quality'),
       end: true
@@ -409,6 +414,7 @@ const OPERATIONS: NavArea = {
       keywords: 'aprovar aprovação pendências decisões esperando fila histórico atividade trabalho',
       summary: 'O que espera a sua decisão',
       icon: <CheckRectangleIcon fontSize="small" />,
+      iconTone: 'warning',
       description: 'Execuções, passos do plano de modernização e planos de infraestrutura que esperam a sua decisão.',
       to: pathTo('review')
     },
@@ -418,6 +424,7 @@ const OPERATIONS: NavArea = {
       summary: 'O que rodou e o que espera você',
       keywords: 'histórico atividade trabalho',
       icon: <PlayIcon fontSize="small" />,
+      iconTone: 'info',
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
     },

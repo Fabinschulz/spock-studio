@@ -16,7 +16,7 @@ import styles from './timeline-page.module.scss';
 export function TimelinePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   if (!project) {
     return (
-      <Page title="Linha do tempo">
+      <Page title="Linha do tempo" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -26,7 +26,9 @@ export function TimelinePage({ client, project }: { client: EngineClient; projec
     <Fragment key={project.projectId}>
       <Page
         title="Linha do tempo"
-        description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo. Só leitura: cada área continua guardando o que é dela.`}
+        meta={`Engenharia (${project.displayName})`}
+        description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo.`}
+        details="Só leitura: cada área continua guardando o que é dela."
       >
         <TracesView client={client} projectId={project.projectId} />
         <TimelineView client={client} projectId={project.projectId} />
@@ -82,7 +84,15 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
           ) : null}
 
           {state.events.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={
+                kinds.length > 0 ? (
+                  <Button type="button" variant="outlined" size="small" onClick={() => setKinds([])}>
+                    Mostrar todos os tipos
+                  </Button>
+                ) : undefined
+              }
+            >
               {kinds.length > 0
                 ? 'Nenhum acontecimento destes tipos.'
                 : 'Ainda não aconteceu nada neste projeto que a linha do tempo conte.'}
@@ -110,7 +120,7 @@ function TracesView({ client, projectId }: { client: EngineClient; projectId: st
   return (
     <PageSection
       title="Sessões da IDE"
-      description="O que cada sessão da IDE fez neste projeto, em que ponto está e o que o Spock não viu. Só vale o que ficou gravado."
+      description="O que cada sessão da IDE fez neste projeto e o que o Spock não viu."
     >
       <ResourceView
         resource={traces}

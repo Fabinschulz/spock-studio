@@ -1,6 +1,6 @@
 import { SectionCard } from '@/shared/components';
 import type { TrendPoint } from '@/shared/schema';
-import { formatEngineDate, plural } from '@/shared/utils';
+import { formatEngineDate, plural, themeColor } from '@/shared/utils';
 import { Disclosure } from '@mariliz/ui-kit';
 import { LineChart } from '@mui/x-charts/LineChart';
 
@@ -66,7 +66,7 @@ function TrendChart({ trend }: { trend: readonly TrendPoint[] }) {
             id: 'rate',
             label: 'Taxa de aprovação',
             data: trend.map((point) => (point.rate === null ? null : Math.round(point.rate * 100))),
-            color: '#338ced',
+            color: themeColor('--tone-info-fg', '#8cc8f0'),
             curve: 'linear',
             showMark: true,
             valueFormatter: axisPercent

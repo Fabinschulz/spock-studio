@@ -1,4 +1,4 @@
-import { CatalogCard, ProviderLogo, StatusLabel } from '@/shared/components';
+import { CatalogCard, ProviderLogo, StatusChip } from '@/shared/components';
 import type { Connection, Connector } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { Ref } from 'react';
@@ -33,9 +33,9 @@ export function AvailableServiceCard({
       title={connector.name}
       description={guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}
       badge={
-        <StatusLabel tone={blocked ? 'warning' : previous ? 'warning' : 'neutral'}>
+        <StatusChip tone={blocked ? 'warning' : previous ? 'warning' : 'neutral'}>
           {blocked ? 'Precisa do cofre do sistema' : previous ? 'Sem credencial' : 'Não conectado'}
-        </StatusLabel>
+        </StatusChip>
       }
       action={
         <Button ref={buttonRef} type="button" variant="outlined" disabled={busy || blocked} onClick={onConnect}>

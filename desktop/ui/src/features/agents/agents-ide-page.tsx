@@ -38,7 +38,7 @@ export function AgentsIdePage({ client, project }: { client: EngineClient; proje
   return (
     <Page
       title="Usar na IDE"
-      meta={panel === 'setup' ? 'Configurar MCP' : 'Diagnosticar'}
+      meta={panel === 'setup' ? 'Inteligência · Configurar MCP' : 'Inteligência · Diagnosticar'}
       description="Ligue o Spock na ferramenta de IA que você já usa. Ela consulta só o projeto aberto."
       details="A IDE só lê. Mudanças no projeto continuam passando pelo Harness, com plano e aprovação."
       width="wide"

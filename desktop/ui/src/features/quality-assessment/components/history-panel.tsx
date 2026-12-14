@@ -42,7 +42,17 @@ export function HistoryPanel({ client, projectId, onOpen }: HistoryPanelProps) {
 function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: (assessmentId: string) => void }) {
   const { counts, items, trend, trendMinimum, passRateFormula, coverage } = history;
   if (items.length === 0) {
-    return <EmptyState>Nenhuma avaliação neste projeto ainda. Crie uma em “Nova avaliação”.</EmptyState>;
+    return (
+      <EmptyState
+        action={
+          <Button type="button" variant="contained" onClick={() => onOpen('new')}>
+            Nova avaliação
+          </Button>
+        }
+      >
+        Nenhuma avaliação neste projeto ainda.
+      </EmptyState>
+    );
   }
   const scenarios = counts.scenarios;
   return (
@@ -68,8 +78,7 @@ function HistoryView({ history, onOpen }: { history: AssessmentHistory; onOpen: 
           <StatusChip>{plural(scenarios.notRun, 'não rodou', 'não rodaram')}</StatusChip>
         </div>
         <p className={styles.muted}>
-          Os números vêm da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da
-          conta.
+          Números da última execução gravada de cada avaliação. Apagar uma avaliação tira os cenários dela da conta.
         </p>
       </SectionCard>
 

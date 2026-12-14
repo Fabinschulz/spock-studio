@@ -310,7 +310,7 @@ export function IntegrationCard({
             {manageBlocker === 'no-project' ? (
               <>
                 O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta na{' '}
-                <Link to={pathTo('home')}>tela inicial</Link> e volte aqui para indicar o recurso que ela pode ler.
+                <Link to={pathTo('home')}>Centro</Link> e volte aqui para indicar o recurso que ela pode ler.
               </>
             ) : needsLogin ? (
               'A autorização desta conta se perdeu. Use «Entrar de novo» e, com a conexão ativa, gerencie o vínculo.'

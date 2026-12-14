@@ -16,27 +16,35 @@ export interface TimelineStage {
 export interface StageTimelineProps {
   'aria-label': string;
   stages: readonly TimelineStage[];
+  /** Destaca a etapa atual no pipeline (borda e fundo suaves), sem inventar estado. */
+  currentId?: string | null;
 }
 
 /**
- * As etapas de um processo em sequência, numeradas e com o estado de cada uma. Cada etapa leva um filete no topo, que
- * continua certo quando a linha quebra em janelas estreitas; o que cada etapa faz fica em quem usa o componente, em
- * detalhe expansível.
+ * As etapas de um processo em sequência, numeradas e com o estado de cada uma. Cada etapa leva um filete no topo e um
+ * conector até a seguinte; o que cada etapa faz fica em quem usa o componente, em detalhe expansível.
  */
-export function StageTimeline({ 'aria-label': label, stages }: StageTimelineProps) {
+export function StageTimeline({ 'aria-label': label, stages, currentId = null }: StageTimelineProps) {
   return (
     <ol className={styles.timeline} aria-label={label}>
-      {stages.map((stage, index) => (
-        <li key={stage.id} className={cn(styles.stage, stage.tone && styles[stage.tone])}>
-          <span className={styles.title}>
-            <span className={styles.index} aria-hidden="true">
-              {index + 1}
+      {stages.map((stage, index) => {
+        const current = currentId != null && stage.id === currentId;
+        return (
+          <li
+            key={stage.id}
+            className={cn(styles.stage, stage.tone && styles[stage.tone], current && styles.current)}
+            aria-current={current ? 'step' : undefined}
+          >
+            <span className={styles.title}>
+              <span className={styles.index} aria-hidden="true">
+                {index + 1}
+              </span>
+              {stage.label}
             </span>
-            {stage.label}
-          </span>
-          {stage.status}
-        </li>
-      ))}
+            {stage.status}
+          </li>
+        );
+      })}
     </ol>
   );
 }

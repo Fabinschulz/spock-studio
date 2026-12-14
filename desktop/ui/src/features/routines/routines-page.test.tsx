@@ -130,6 +130,7 @@ describe('RoutinesPage', () => {
   it('mostra modelos agrupados e passa no a11y', async () => {
     renderPage(fakeEngine().client);
     expect(await screen.findByRole('tab', { name: /Modelos/i })).toBeInTheDocument();
+    expect(screen.getByText('Operações (Loja)')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Engenharia' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Gestão' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Resumo do projeto' })).toHaveTextContent('Estado do Harness');

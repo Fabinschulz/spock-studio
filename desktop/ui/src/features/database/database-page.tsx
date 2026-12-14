@@ -10,7 +10,7 @@ import { DatabaseWorkspace } from './components/database-workspace';
  */
 export function DatabasePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Banco de dados">
+    <ProjectPageFrame project={project} title="Banco de dados" meta="Engenharia">
       {(selected) => <DatabaseWorkspace client={client} project={selected} />}
     </ProjectPageFrame>
   );

@@ -48,8 +48,8 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   return (
     <Page
       title="Nuvem"
-      meta={hub.value ? formatCloudMeta(hub.value.connections) : undefined}
-      description="AWS, Azure ou Google Cloud: o Spock consulta o que o projeto usa."
+      meta={hub.value ? `Inteligência · ${formatCloudMeta(hub.value.connections)}` : 'Inteligência'}
+      description="Contas AWS, Azure ou Google Cloud para leituras do projeto."
       details="Usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido. Só leitura: nada é criado, alterado ou apagado nas contas."
     >
       {!hub.settled ? <SkeletonCards label="Lendo as conexões cloud…" cards={6} /> : null}
@@ -114,7 +114,8 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
             {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
             {hub.value.connections.length === 0 ? (
               <EmptyState title="Nenhuma conexão cloud">
-                Adicione um provedor acima. A credencial fica no mecanismo oficial, fora do Spock.
+                Escolha um provedor na seção acima para gravar a primeira conexão. A credencial fica no mecanismo
+                oficial, fora do Spock.
               </EmptyState>
             ) : (
               <ul className={styles.rows}>

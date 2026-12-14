@@ -1,6 +1,6 @@
 import { ContextSelectionSummary, summarizeOmissionCodes } from '@/features/context';
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
+import { EmptyState, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { ContextDelivery } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -47,7 +47,7 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
   return (
     <PageSection
       title="Contexto entregue"
-      description="O contexto que o Spock entregou a IDEs e ao fluxo de engenharia, com a origem de cada item. O texto não é guardado."
+      description="O contexto entregue a IDEs e ao fluxo de engenharia, com a origem de cada item."
       action={
         <Button type="button" variant="outlined" size="small" onClick={() => deliveries.reload?.()}>
           Ler de novo
@@ -61,10 +61,10 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
       >
         {(items) =>
           items.length === 0 ? (
-            <InlineNotice tone="info">
+            <EmptyState>
               Nenhum pacote de contexto foi entregue a este projeto ainda. Quando uma IDE ou o fluxo de engenharia
               pedir, ele aparece aqui.
-            </InlineNotice>
+            </EmptyState>
           ) : (
             <ul className={styles.rows} aria-label="Entregas de contexto">
               {items.map((delivery) => (

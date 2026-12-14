@@ -39,7 +39,7 @@ export function ReviewExtras({ review }: { review: Review }) {
       {gates.length > 0 ? (
         <PageSection
           title="Verificações do projeto"
-          description="Comandos que o projeto define, rodados com a sua autorização. Uma verificação que não rodou nunca conta como aprovada."
+          description="Comandos do projeto, com a sua autorização. O que não rodou nunca conta como aprovado."
         >
           <ul className={styles.judges}>
             {gates.map((gate) => (
@@ -64,7 +64,7 @@ export function ReviewExtras({ review }: { review: Review }) {
       {scan ? (
         <PageSection
           title="Vulnerabilidades das dependências"
-          description="Consulta pedida por você. O que sai é só a lista de pacotes e versões alterados, sem caminhos, nome do projeto nem código."
+          description="Consulta pedida por você: só pacotes e versões alterados, sem caminhos nem código."
         >
           <p className={styles.note} role="status">
             {scan.state === 'used'
@@ -110,7 +110,7 @@ export function ReviewExtras({ review }: { review: Review }) {
       {runs.length > 0 ? (
         <PageSection
           title="Uso do modelo de IA"
-          description="O que foi enviado e o que voltou. O modelo só propõe: o que não citou uma linha do diff foi descartado."
+          description="O que foi enviado e o que voltou. Sem citação de linha do diff, a proposta é descartada."
         >
           <ul className={styles.plain}>
             {runs.map((run) => (

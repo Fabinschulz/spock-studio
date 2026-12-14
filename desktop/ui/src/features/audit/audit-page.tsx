@@ -17,7 +17,7 @@ import { useAudit } from './hooks/use-audit';
 export function AuditPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   if (!project) {
     return (
-      <Page title="Auditoria">
+      <Page title="Auditoria" meta="Engenharia">
         <NoProjectState />
       </Page>
     );
@@ -27,7 +27,9 @@ export function AuditPage({ client, project }: { client: EngineClient; project: 
     <Fragment key={project.projectId}>
       <Page
         title="Auditoria"
-        description={`${project.displayName} · o que mudou o que o Spock Studio pode acessar ou fazer neste projeto. Só leitura: a trilha só acrescenta.`}
+        meta={`Engenharia (${project.displayName})`}
+        description={`${project.displayName} · o que mudou o acesso e as permissões neste projeto.`}
+        details="Só leitura: a trilha só acrescenta. Nunca traz credencial nem texto de pedido ou de decisão."
       >
         <AuditView client={client} projectId={project.projectId} />
       </Page>
@@ -47,7 +49,7 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
   return (
     <PageSection
       title="Entradas"
-      description="O que mudou e quando, sem identificar a pessoa. Nunca traz credencial nem texto de pedido ou de decisão."
+      description="O que mudou e quando, sem identificar a pessoa."
       action={
         state.status !== 'loading' ? (
           <div className={styles.actions}>
@@ -106,7 +108,15 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
           ) : null}
 
           {state.entries.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={
+                categories.length > 0 ? (
+                  <Button type="button" variant="outlined" size="small" onClick={() => setCategories([])}>
+                    Mostrar todas as categorias
+                  </Button>
+                ) : undefined
+              }
+            >
               {categories.length > 0
                 ? 'Nenhuma entrada destas categorias.'
                 : 'Ainda não há nada a registrar na auditoria deste projeto.'}
