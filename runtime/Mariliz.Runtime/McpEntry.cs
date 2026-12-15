@@ -122,13 +122,15 @@ internal static class McpEntry
                 workingDirectory, options.Scope, audit, clock);
             // A entrega só lê a revisão que a pessoa já rodou na tela Qualidade e as decisões dela: o serviço de decisões entra só para a leitura.
             var reviewStore = new FileReviewStore(dataRoot);
+            // O ambiente de uma tarefa é uma worktree: git, revisão e entrega leem a dela quando o git prova que é do projeto autorizado.
+            var workingCopies = new WorkingCopyResolver(new SystemProcessRunner());
             var reviewChanges = new ReviewChangesTool(workspaces, authorizer => new CodeReviewService(authorizer,
                 new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), reviewStore, clock, new LocalProjectFilesFactory(), audit),
-                workingDirectory, options.Scope);
+                workingDirectory, options.Scope, workingCopies);
             var deliveryGit = new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory());
             var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
-                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory());
-            // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, sempre na pasta autorizada.
+                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory(), workingCopies);
+            // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, na pasta autorizada ou na worktree provada dela.
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
                 workingDirectory, options.Scope, audit, clock);

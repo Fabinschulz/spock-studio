@@ -4,7 +4,9 @@ namespace Mariliz.Application.Mcp;
 
 // Só projetos que a pessoa autorizou no Spock e que estão no escopo da conexão: a pasta atual da IDE escolhe entre eles, nunca
 // autoriza outro. O escopo é obrigatório; sem ele não há projeto nenhum. Um id estável (spk-) no escopo vale para toda cópia
-// autorizada cujo mariliz.yaml o declare (F1): clone e worktree do mesmo repositório, cada um com o próprio estado.
+// autorizada cujo mariliz.yaml o declare (F1): clone e worktree do mesmo repositório, cada um com o próprio estado. A pasta de um ambiente
+// de tarefa não é uma cópia autorizada: ela escolhe o projeto pelo id, e quem lê git, revisão e entrega troca a pasta lida pela worktree
+// (WorkingCopyResolver), sem autorizar nada.
 public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string workingDirectory, IReadOnlySet<string> scope)
 {
     public IReadOnlyList<AuthorizedProject> Projects() =>

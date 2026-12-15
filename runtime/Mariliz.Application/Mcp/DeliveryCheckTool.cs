@@ -19,7 +19,7 @@ namespace Mariliz.Application.Mcp;
 // O JSON segue contracts/schemas/mcp/spock_delivery_check.output.schema.json; um teste confere.
 public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs, IReviewStore store,
     Func<WorkspaceAuthorizer, ReviewDecisionService> decisions, string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null,
-    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null)
+    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null, WorkingCopyResolver? copies = null)
 {
     public const string Name = "spock_delivery_check";
 
@@ -73,10 +73,14 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var view = decisions(authorizer).View(project.ProjectId, review);
         var release = DeliveryRelease.Of(review, links);
         var lists = DeliveryLists.Build(view, release.CriteriaText);
-        var reading = await DeliveryFreshnessReader.ReadAsync(authorizer.TryGetRoot(project.ProjectId, out var root) ? root : null, review, readWorkingTree, call.Ct);
+        // A revisão da IDE de uma tarefa é a da worktree do ambiente: o frescor compara com a pasta em que o agente trabalha, não com a original.
+        var copy = authorizer.TryGetRoot(project.ProjectId, out var root) && copies is not null ? await copies.ResolveAsync(root, workingDirectory, call.Ct) : null;
+        var reading = await DeliveryFreshnessReader.ReadAsync(copy?.Root ?? (root.Length > 0 ? root : null), review, readWorkingTree, call.Ct);
         var freshness = reading.Freshness;
-        var evaluation = Evaluate(view, reading, root);
+        // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
+        var evaluation = Evaluate(view, reading, root.Length > 0 ? root : null);
         var limitations = Limitations(review, release, lists, freshness);
+        if (copy is { IsTaskWorktree: true }) limitations.Insert(0, copy.Notice!);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
             limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
         var structured = Structure(project.ProjectId, view, selection, release, lists, limitations, freshness, evaluation);

@@ -12,7 +12,7 @@ namespace Mariliz.Application.Mcp;
 // Não usa modelo, não roda comando do projeto e não grava nada na pasta do projeto: o relatório fica na pasta de dados do Spock.
 // O JSON segue contracts/schemas/mcp/spock_review_changes.output.schema.json; um teste confere.
 public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, CodeReviewService> reviews,
-    string workingDirectory, IReadOnlySet<string> scope)
+    string workingDirectory, IReadOnlySet<string> scope, WorkingCopyResolver? copies = null)
 {
     public const string Name = "spock_review_changes";
     private const int MaxFindings = 12;
@@ -66,8 +66,11 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
     {
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", 200));
-        if (!authorizer.TryGetRoot(project.ProjectId, out _))
+        if (!authorizer.TryGetRoot(project.ProjectId, out var root))
             throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
+
+        // No ambiente de uma tarefa a IDE roda numa worktree: é o trabalho do agente que se revisa, não a pasta original do projeto.
+        var copy = copies is null ? new WorkingCopy(root) : await copies.ResolveAsync(root, workingDirectory, call.Ct);
 
         JournalReview review;
         IReadOnlyList<ReviewFinding> shown = [];
@@ -75,7 +78,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         ConformanceLine? conformance = null;
         try
         {
-            var record = await reviews(authorizer).ReviewWorkingTreeAsync(project.ProjectId, call.Ct);
+            var record = await reviews(authorizer).ReviewWorkingTreeAsync(project.ProjectId, copy.IsTaskWorktree ? copy.Root : null, ReviewOptions.Default, call.Ct);
             review = new JournalReview
             {
                 Verdict = record.Verdict,
@@ -92,6 +95,9 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             review = new JournalReview { Verdict = ReviewVerdicts.NotRun, Summary = ex.Message, Error = ex.Code };
             limitations = [ex.Message];
         }
+
+        if (copy.IsTaskWorktree)
+            limitations = [copy.Notice!, "Revisão das alterações ainda não commitadas dessa pasta: o que já foi commitado na branch da tarefa não entra aqui (veja os commits em spock_git_changes).", .. limitations];
 
         var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance);
         return new McpReply(Text(review, shown, conformance), structured);
