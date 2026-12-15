@@ -20,6 +20,9 @@ intelligence/packages/
 TestResults/
 runtime/publish-runtime/
 
+# Binário llama.cpp (instalado via scripts/install-windows-llama.cjs); não versionar o zip/exe.
+runtime/native/llama-win-x64/
+
 # Configuração local de build (como o destino do envio de erros): nunca vai para o repositório.
 .env.local
 .env.*.local

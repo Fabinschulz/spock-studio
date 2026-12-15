@@ -5,7 +5,11 @@ namespace Mariliz.Application.Models.Local;
 
 // Instalar, apagar e escolher o modelo local. O progresso vive aqui, e não na tela: fechar e reabrir a tela durante um download de
 // vários GB continua mostrando o andamento, e cancelar interrompe o download de verdade.
-public sealed class LocalModelService(ILocalModelEngine engine, ILocalHardwareProbe hardware, ILocalModelSelection selection)
+public sealed class LocalModelService(
+    ILocalModelEngine engine,
+    ILocalHardwareProbe hardware,
+    ILocalModelSelection selection,
+    ILocalModelServer? server = null)
 {
     private sealed class Pull(CancellationTokenSource cancellation)
     {
@@ -77,6 +81,7 @@ public sealed class LocalModelService(ILocalModelEngine engine, ILocalHardwarePr
         if (modelRef is null)
         {
             selection.Clear();
+            if (server is not null) await server.UnloadAsync(ct);
             return await StatusAsync(ct);
         }
 
@@ -87,6 +92,7 @@ public sealed class LocalModelService(ILocalModelEngine engine, ILocalHardwarePr
             throw new EngineException("LOCAL_MODEL_NOT_INSTALLED", $"{spec.Name} ainda não está instalado.");
 
         selection.Write(spec.Ref);
+        if (server is not null) await server.EnsureLoadedAsync(spec.Ref, ct);
         return await StatusAsync(ct);
     }
 
@@ -141,8 +147,13 @@ public sealed class LocalModelService(ILocalModelEngine engine, ILocalHardwarePr
     private static LocalModelSpec Require(string modelRef) =>
         LocalModelCatalog.Find(modelRef) ?? throw new EngineException("LOCAL_MODEL_UNKNOWN", "Esse modelo não está no catálogo do Spock.");
 
-    private EngineException EngineUnavailable() =>
-        new("LOCAL_ENGINE_UNAVAILABLE", $"O {engine.Spec.Name} não está respondendo. Abra o {engine.Spec.Name} e tente de novo.");
+    private EngineException EngineUnavailable()
+    {
+        if (string.Equals(engine.Spec.Id, LocalEngines.EmbeddedId, StringComparison.Ordinal))
+            return new("LOCAL_ENGINE_UNAVAILABLE",
+                "O motor local do Spock não está disponível neste computador. Instale o pacote llama-server (native/llama-win-x64) e tente de novo.");
+        return new("LOCAL_ENGINE_UNAVAILABLE", $"O {engine.Spec.Name} não está respondendo. Abra o {engine.Spec.Name} e tente de novo.");
+    }
 
     private static string FormatSize(long bytes) => $"{bytes / 1_000_000_000.0:0.#} GB";
 }

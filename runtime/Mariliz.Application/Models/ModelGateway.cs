@@ -22,7 +22,9 @@ public sealed class ModelGateway(
     IModelCompatibleGatewayStore? compatibleGateways = null,
     ILocalModelSelection? localModel = null,
     IOpenRouterCatalogClient? openRouterCatalog = null,
-    IOpenRouterCatalogCache? openRouterCache = null)
+    IOpenRouterCatalogCache? openRouterCache = null,
+    ILocalModelEngine? localEngine = null,
+    ILocalModelServer? localServer = null)
 {
     public const int MaxChatTokens = 8192;
     public const int MaxChatText = 64000;
@@ -397,6 +399,9 @@ public sealed class ModelGateway(
 
     private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
     {
+        if (ModelProviders.IsLocal(provider.Id) && localServer is not null)
+            await localServer.EnsureLoadedAsync(model, ct);
+
         var messages = request.Messages.Select(m => m with { Content = Redact(m.Content, key) }).ToList();
         var bounded = request with { Messages = messages, MaxTokens = Math.Clamp(request.MaxTokens, 1, MaxChatTokens) };
 
@@ -415,7 +420,10 @@ public sealed class ModelGateway(
         // O código segue o mesmo: é ele que faz a nuvem assumir, quando há chave. Só a mensagem diz o que fazer com o motor local.
         catch (EngineException ex) when (ModelProviders.IsLocal(provider.Id) && ex.Code == "MODEL_UNAVAILABLE")
         {
-            throw new EngineException(ex.Code, "O motor local não respondeu. Abra o Ollama e tente de novo.");
+            var hint = localEngine?.Spec.Id == LocalEngines.EmbeddedId
+                ? "O motor local do Spock não respondeu. Confira se o modelo está ativo."
+                : "O motor local não respondeu. Abra o Ollama e tente de novo.";
+            throw new EngineException(ex.Code, hint);
         }
         finally
         {
@@ -458,7 +466,7 @@ public sealed class ModelGateway(
 
     private ModelProvider? ActiveLocal() =>
         localModel?.Read() is { } chosen && LocalModelCatalog.Find(chosen) is { } spec
-            ? ModelProviders.LocalWith(spec)
+            ? ModelProviders.LocalWith(spec, localEngine?.Spec)
             : null;
 
     private bool TryGetKey(ModelProvider provider, out string key)
