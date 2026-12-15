@@ -364,6 +364,13 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **EP-4, falta provar (INT-00):** com um agente real, se o recorte melhora o trabalho e se o agente chama `spock_boot`/`spock_impact`; ver a tela
   de Execução no aplicativo. **Falta ligar:** o papel `reviewer` não tem chamador (a revisão só lê a versão; `spock_context_bootstrap` não tem
   `role`), o juiz em Python não tem papel próprio e a descrição/anexos do ticket ficam com o EP-1.
+- **Rodada real de ponta a ponta (2026-12-15), uma tarefa de um projeto Angular feita só pelo aplicativo:** o fluxo Home → tarefa → pedido →
+  Harness → ambiente → agente → PR funcionou com o Jira real. Corrigido na branch `fix/achados-rodada-esm0019-130`: o painel de anexos ganhou o botão
+  de baixar (nenhuma tela chamava `integration.workitem.prepare`), "Abrir Serviços" do pré-flight abre Serviços (um mapa só, `PREFLIGHT_FIX_PATH`) e o 404
+  do GitHub num repositório privado diz o que conferir na credencial. **Falta:** o Harness sem commit não chega ao ambiente da tarefa (a worktree nasce da base,
+  então o MCP e os hooks do agente não existem lá); as ferramentas de git, revisão e entrega chamadas de dentro do ambiente leem a pasta original, não a
+  worktree, e aprovam sem ver o trabalho do agente. A conexão GitHub por token não alcança repositório de organização sem a autorização do token;
+  o login do `gh` alcança.
 
 ### Licenças
 

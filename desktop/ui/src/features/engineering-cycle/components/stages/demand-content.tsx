@@ -1,6 +1,6 @@
-import { PreflightCard } from '@/features/preflight';
-import type { PreflightPurpose, PreflightTarget } from '@/shared/schema';
-import { cyclePath, pathTo, returnState } from '@/shared/routing';
+import { PREFLIGHT_FIX_PATH, PreflightCard } from '@/features/preflight';
+import type { PreflightPurpose } from '@/shared/schema';
+import { cyclePath, returnState } from '@/shared/routing';
 import { useNavigate } from 'react-router';
 
 import styles from '../engineering-cycle.module.scss';
@@ -8,12 +8,6 @@ import { StepRows } from '../step-rows';
 import type { StageContentProps } from './types';
 
 const PURPOSES: readonly PreflightPurpose[] = ['read_tasks', 'implement', 'deliver_pr'];
-const FIX_PATH: Record<PreflightTarget, string> = {
-  connections: pathTo('connections'),
-  agents: pathTo('agentsIde'),
-  models: pathTo('connectionsModels'),
-  harness: pathTo('projectHarness')
-};
 
 export function DemandContent({ client, projectId, snapshot, stage }: StageContentProps) {
   const navigate = useNavigate();
@@ -35,7 +29,7 @@ export function DemandContent({ client, projectId, snapshot, stage }: StageConte
         taskKey={task.key}
         onProceedChange={() => undefined}
         onFix={(target) =>
-          navigate(FIX_PATH[target], {
+          navigate(PREFLIGHT_FIX_PATH[target], {
             state: returnState({ to: 'cycle', label: 'o ciclo da tarefa', path: cyclePath(task.key) })
           })
         }

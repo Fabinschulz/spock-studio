@@ -226,4 +226,92 @@ describe('AttachmentInsightsPanel', () => {
     expect(within(region).getByText('Leitura desatualizada')).toBeInTheDocument();
     expect(within(region).queryByText(/incertezas: rodapé ilegível/)).not.toBeInTheDocument();
   });
+
+  describe('baixar os anexos do ticket', () => {
+    const integration = {
+      id: 'pint-1',
+      projectId: 'p-000000000000',
+      connectionId: 'conn-1',
+      provider: 'jira',
+      scope: { resource: 'APP', resourceName: 'App', dataKinds: ['issues'] },
+      policy: { feedsKnowledge: false, ide: 'full' },
+      linkedAt: '2026-12-15T10:00:00Z',
+      connectionName: 'Jira',
+      connectionStatus: 'connected',
+      checkpoint: null,
+      syncing: false,
+      lastSync: null,
+      items: { total: 1, byKind: {}, byStatusCategory: {}, lastSyncedAt: null }
+    };
+    const notDownloaded = {
+      ...listFixture,
+      attachments: [
+        {
+          ...listFixture.attachments[0]!,
+          id: 'n1',
+          name: 'tela.png',
+          state: 'not_downloaded',
+          reader: null,
+          insight: null
+        }
+      ]
+    };
+
+    function render2(respond: Respond, options: { source?: string } = { source: 'jira' }) {
+      const { source } = options;
+      const engine = fakeEngine(respond);
+      const view = render(
+        <AppProviders>
+          <AttachmentInsightsPanel client={engine.client} projectId="p-000000000000" taskKey="APP-7" source={source} />
+        </AppProviders>
+      );
+      return { ...engine, view, user: userEvent.setup() };
+    }
+
+    it('oferece baixar o anexo que falta e o pede à integração do provedor do ticket', async () => {
+      let downloaded = false;
+      const { calls, user } = render2((method) => {
+        if (method === 'integration.list') return { integrations: [integration] };
+        if (method === 'integration.workitem.prepare') {
+          downloaded = true;
+          return { ticket: { key: 'APP-7' } };
+        }
+        return downloaded
+          ? { ...notDownloaded, attachments: [{ ...notDownloaded.attachments[0]!, state: 'downloaded' }] }
+          : notDownloaded;
+      });
+      const region = await panel();
+
+      await user.click(within(region).getByRole('button', { name: 'Baixar o anexo' }));
+
+      await within(region).findByText('Baixado');
+      expect(calls.find((call) => call.method === 'integration.workitem.prepare')?.params).toEqual({
+        projectId: 'p-000000000000',
+        integrationId: 'pint-1',
+        key: 'APP-7',
+        downloadAttachments: true
+      });
+      expect(within(region).queryByRole('button', { name: /Baixar/ })).not.toBeInTheDocument();
+    });
+
+    it('sem integração do provedor, diz que não há de onde baixar', async () => {
+      const { user } = render2((method) => (method === 'integration.list' ? { integrations: [] } : notDownloaded));
+      const region = await panel();
+
+      await user.click(within(region).getByRole('button', { name: 'Baixar o anexo' }));
+
+      expect(await within(region).findByText(/não tem uma integração com jira/)).toBeInTheDocument();
+    });
+
+    it('não oferece baixar quando o painel não sabe o provedor ou o anexo já foi recusado', async () => {
+      render2(() => notDownloaded, {});
+      const region = await panel();
+      expect(within(region).queryByRole('button', { name: /Baixar/ })).not.toBeInTheDocument();
+
+      cleanup();
+      render2(() => ({ ...notDownloaded, attachments: [{ ...notDownloaded.attachments[0]!, state: 'refused' }] }));
+      const refused = await panel();
+      expect(within(refused).queryByRole('button', { name: /Baixar/ })).not.toBeInTheDocument();
+    });
+  });
 });

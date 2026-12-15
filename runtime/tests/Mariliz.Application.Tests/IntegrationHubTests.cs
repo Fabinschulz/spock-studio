@@ -118,7 +118,11 @@ public class IntegrationHubTests
 
         Assert.Equal("PROJECT_NOT_AUTHORIZED", (await Assert.ThrowsAsync<EngineException>(() => Link("p-000000000000", "acme/app", "issues"))).Code);
         Assert.Equal("INTEGRATION_RESOURCE_INVALID", (await Assert.ThrowsAsync<EngineException>(() => Link(h.ProjectId, "../acme", "issues"))).Code);
-        Assert.Equal("INTEGRATION_RESOURCE_NOT_FOUND", (await Assert.ThrowsAsync<EngineException>(() => Link(h.ProjectId, "acme/segredo", "issues"))).Code);
+        // O 404 do GitHub num repositório privado diz o que conferir na credencial, não só que o recurso "não existe".
+        var notFound = await Assert.ThrowsAsync<EngineException>(() => Link(h.ProjectId, "acme/segredo", "issues"));
+        Assert.Equal("INTEGRATION_RESOURCE_NOT_FOUND", notFound.Code);
+        Assert.Contains("SSO", notFound.Message, StringComparison.Ordinal);
+        Assert.Contains("gh", notFound.Message, StringComparison.Ordinal);
         Assert.Equal("INTEGRATION_SCOPE_INVALID", (await Assert.ThrowsAsync<EngineException>(() => Link(h.ProjectId, "acme/app", "wiki"))).Code);
         Assert.Equal("INTEGRATION_SCOPE_INVALID", (await Assert.ThrowsAsync<EngineException>(() => Link(h.ProjectId, "acme/app"))).Code);
 

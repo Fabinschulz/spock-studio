@@ -1,7 +1,7 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { DeliveryDecisionPanel } from '@/features/delivery-decision';
 import { PipelineTaskSummary, handoffRecordedIn, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
-import { PreflightCard } from '@/features/preflight';
+import { PREFLIGHT_FIX_PATH, PreflightCard } from '@/features/preflight';
 import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
 import { CreatePullRequestAction } from '@/features/pr-actions';
 import { PullRequestPanel } from '@/features/pull-request';
@@ -9,7 +9,7 @@ import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
-import { isSucceededRun, isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
+import { isSucceededRun, isTerminalState, type PreflightPurpose } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -58,12 +58,6 @@ const HANDOFF_ANCHOR = 'implementacao';
 
 /** Levar a tarefa ao agente é implementar e entregar o PR: a conferência prévia pede o que as duas coisas exigem. */
 const PREFLIGHT_PURPOSES: readonly PreflightPurpose[] = ['implement', 'deliver_pr'];
-const PREFLIGHT_FIX_PATH: Record<PreflightTarget, string> = {
-  connections: pathTo('connections'),
-  agents: pathTo('agentsIde'),
-  models: pathTo('connectionsModels'),
-  harness: pathTo('projectHarness')
-};
 
 /** O motor não guarda o texto do pedido; sem a memória deste computador, o agente é avisado de que falta. */
 const NO_GOAL = '(o texto do pedido não está guardado neste computador: descreva aqui o que a tarefa pede)';
