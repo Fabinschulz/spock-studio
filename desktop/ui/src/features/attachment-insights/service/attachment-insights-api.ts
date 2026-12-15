@@ -26,11 +26,19 @@ export class NoIntegrationError extends Error {}
  * Baixa os anexos do ticket (EP-1) pela integração do projeto que o trouxe. `source` é o provedor do item (`jira`): quem lista as tarefas
  * não carrega o id da integração, então ele sai da lista do projeto. Sem uma integração desse provedor, não há de onde baixar.
  */
-export async function downloadTicketAttachments(client: EngineClient, ref: TicketRef & { source: string }): Promise<void> {
-  const { integrations } = await client.request('integration.list', { projectId: ref.projectId }, integrationListSchema);
+export async function downloadTicketAttachments(
+  client: EngineClient,
+  ref: TicketRef & { source: string }
+): Promise<void> {
+  const { integrations } = await client.request(
+    'integration.list',
+    { projectId: ref.projectId },
+    integrationListSchema
+  );
   const source = ref.source.toLowerCase();
   const integration = integrations.find((item) => item.provider.toLowerCase() === source);
-  if (!integration) throw new NoIntegrationError(`Este projeto não tem uma integração com ${ref.source} para baixar os anexos.`);
+  if (!integration)
+    throw new NoIntegrationError(`Este projeto não tem uma integração com ${ref.source} para baixar os anexos.`);
   await client.request(
     'integration.workitem.prepare',
     { projectId: ref.projectId, integrationId: integration.id, key: ref.key, downloadAttachments: true },

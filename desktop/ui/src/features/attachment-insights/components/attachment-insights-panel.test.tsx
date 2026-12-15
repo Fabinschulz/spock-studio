@@ -246,7 +246,14 @@ describe('AttachmentInsightsPanel', () => {
     const notDownloaded = {
       ...listFixture,
       attachments: [
-        { ...listFixture.attachments[0]!, id: 'n1', name: 'tela.png', state: 'not_downloaded', reader: null, insight: null }
+        {
+          ...listFixture.attachments[0]!,
+          id: 'n1',
+          name: 'tela.png',
+          state: 'not_downloaded',
+          reader: null,
+          insight: null
+        }
       ]
     };
 

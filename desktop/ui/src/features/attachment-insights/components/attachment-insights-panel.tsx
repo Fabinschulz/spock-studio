@@ -116,7 +116,9 @@ function DownloadAll({
     } catch (error) {
       if (mounted.current) {
         setFailure(
-          error instanceof NoIntegrationError ? error.message : errorMessage(error, 'Não consegui baixar os anexos agora.')
+          error instanceof NoIntegrationError
+            ? error.message
+            : errorMessage(error, 'Não consegui baixar os anexos agora.')
         );
       }
     } finally {
