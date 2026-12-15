@@ -1,5 +1,5 @@
 import { errorMessage } from '@/shared/api';
-import type { BootRecord } from '@/shared/schema';
+import type { BootRecord, TaskBrief } from '@/shared/schema';
 import { useCallback, useRef, useState } from 'react';
 
 import type { BootApi, BootRequestInput } from '../service/boot-api';
@@ -7,7 +7,7 @@ import type { BootApi, BootRequestInput } from '../service/boot-api';
 export type BootState =
   | { status: 'idle' }
   | { status: 'running'; label: string }
-  | { status: 'ready'; record: BootRecord; text: string }
+  | { status: 'ready'; record: BootRecord; text: string; brief: TaskBrief | null }
   | { status: 'failed'; message: string };
 
 const REQUEST_FAILED = 'O Spock não conseguiu preparar este pedido.';
@@ -33,14 +33,19 @@ export function useBoot(api: BootApi | null) {
   const run = useCallback(
     async (
       { label, fallback = REQUEST_FAILED, text = '' }: RunOptions,
-      call: (api: BootApi) => Promise<BootRecord>
+      call: (api: BootApi) => Promise<{ record: BootRecord; brief?: TaskBrief | null }>
     ) => {
       if (!api || inFlight.current) return null;
       inFlight.current = true;
       setState({ status: 'running', label });
       try {
-        const record = await call(api);
-        setState({ status: 'ready', record, text: typeof text === 'function' ? text(record) : text });
+        const { record, brief = null } = await call(api);
+        setState({
+          status: 'ready',
+          record,
+          text: typeof text === 'function' ? text(record) : text,
+          brief: brief ?? null
+        });
         return record;
       } catch (cause) {
         setState({ status: 'failed', message: errorMessage(cause, fallback) });
@@ -54,12 +59,16 @@ export function useBoot(api: BootApi | null) {
 
   const request = useCallback(
     (input: BootRequestInput) =>
-      run({ label: 'Entendendo o pedido…', text: input.text ?? '' }, (boot) => boot.start(input)),
+      run({ label: 'Entendendo o pedido…', text: input.text ?? '' }, async (boot) => {
+        const response = await boot.start(input);
+        return { record: response.boot, brief: response.brief ?? null };
+      }),
     [run]
   );
 
   const project = useCallback(
-    (projectId: string) => run({ label: 'Preparando o projeto…' }, (boot) => boot.project(projectId)),
+    (projectId: string) =>
+      run({ label: 'Preparando o projeto…' }, async (boot) => ({ record: await boot.project(projectId) })),
     [run]
   );
 
@@ -71,7 +80,7 @@ export function useBoot(api: BootApi | null) {
           fallback: 'O Spock não conseguiu retomar este pedido.',
           text: (record) => record.request ?? ''
         },
-        (boot) => boot.resume(projectId, bootId)
+        async (boot) => ({ record: await boot.resume(projectId, bootId) })
       ),
     [run]
   );
@@ -84,7 +93,7 @@ export function useBoot(api: BootApi | null) {
           fallback: 'O Spock não conseguiu abrir este pedido.',
           text: (record) => record.request ?? ''
         },
-        (boot) => boot.detail(projectId, bootId)
+        async (boot) => ({ record: await boot.detail(projectId, bootId) })
       ),
     [run]
   );

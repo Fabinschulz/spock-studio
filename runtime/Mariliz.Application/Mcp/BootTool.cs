@@ -86,31 +86,14 @@ public sealed class BootTool(Func<WorkspaceAuthorizer> workspaces, Func<Workspac
             ? await service.StartProjectAsync(project.ProjectId, AutonomyLevel.Observation, "mcp", source, call.Ct)
             : await service.StartAsync(new BootStartRequest(project.ProjectId, request, null, capabilityId, AutonomyLevel.Observation, "mcp", source), call.Ct);
 
-        var brief = mode == ModeRequest && capabilityId is null ? await BriefAsync(authorizer, project.ProjectId, record, call.Ct) : null;
+        var brief = mode == ModeRequest
+            ? await TaskBriefAttachment.TryComposeAsync(briefs?.Invoke(authorizer), authorizer, project.ProjectId, record, capabilityId, call.Ct)
+            : null;
 
         Audit(project.ProjectId, mode, record, call.Client, brief);
         var structured = new JsonObject { ["boot"] = IntegrationJson.Node(record) };
         if (brief is not null) structured["brief"] = TaskBriefJson.Node(brief);
         return new McpReply(BootBriefing.Render(record, brief), structured);
-    }
-
-    // Um pedido de mudança ou de investigação que o Boot não respondeu por uma leitura ganha o brief; a tela continua como alternativa. Pedido
-    // respondido (uma leitura do motor), escolha direta por capabilityId e pedido sem verbo de trabalho seguem como sempre.
-    private async Task<TaskBrief?> BriefAsync(WorkspaceAuthorizer authorizer, string projectId, BootRecord record, CancellationToken ct)
-    {
-        if (briefs?.Invoke(authorizer) is not { } reader || record.Request is null) return null;
-        if (record.Result is null or { Outcome: BootOutcomes.Answered or BootOutcomes.Prepared }) return null;
-        if (TaskSignalReader.Read(record.Request).Kind == TaskKinds.Other) return null;
-        try
-        {
-            return await reader.ComposeAsync(authorizer, projectId, record.Request, ct);
-        }
-        // O brief é um complemento: o que falhar sem ser o cliente desistindo vira limitação, e o resto do Boot responde.
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            var code = ex is EngineException engine ? engine.Code : McpErrorCodes.Internal;
-            return TaskBriefComposer.Compose(record.Request, new TaskBriefSources([], null, [], [$"[{code}] Falha ao reunir o contexto do brief ({ex.GetType().Name}): o plano vale só pelos sinais do pedido."]));
-        }
     }
 
     // O pedido não entra: só o modo, as capacidades que o plano usou, como terminou e, no brief, o vocabulário fechado dele.

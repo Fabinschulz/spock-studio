@@ -93,4 +93,52 @@ describe('BootResultCard · densidade', () => {
     expect(screen.getByText(/id do modelo: sem dado/)).toBeInTheDocument();
     expect(screen.getByText(/sem dado \(nenhuma revisão quality\.review_\* neste Boot\)/)).toBeInTheDocument();
   });
+
+  it('mostra o checklist do brief e mantém o CTA de rota', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.outcome = 'handoff';
+    record.result!.route = '/pedido';
+    record.result!.routeLabel = 'Abrir Pedido de engenharia';
+    const brief = {
+      capability: 'agent.task_brief' as const,
+      outcome: 'prepared' as const,
+      kind: 'feature' as const,
+      risk: 'medium' as const,
+      signals: ['kind:feature'],
+      context: { tool: 'spock_context_bootstrap', intent: 'development' as const, focus: null, evidence: [] },
+      constraints: [],
+      plan: {
+        steps: [
+          {
+            id: 'context',
+            tool: 'spock_context_bootstrap',
+            when: 'start' as const,
+            why: 'Começar pelo pacote do projeto.',
+            args: {}
+          },
+          {
+            id: 'review',
+            tool: 'spock_review_changes',
+            when: 'before_done' as const,
+            why: 'Revisar o que mudou.',
+            args: {}
+          }
+        ],
+        required: ['review'],
+        optional: ['context']
+      },
+      approvals: [],
+      limitations: ['[NO_EVIDENCE] Nada no índice.']
+    };
+    const onOpen = vi.fn();
+    render(<BootResultCard record={record} brief={brief} onOpen={onOpen} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('Checklist do pedido')).toBeInTheDocument();
+    expect(screen.getByText(/Tipo funcionalidade, risco médio/)).toBeInTheDocument();
+    expect(screen.getByText('context')).toBeInTheDocument();
+    expect(screen.getByText('review')).toBeInTheDocument();
+    expect(screen.getByText(/Limitações do brief/)).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Abrir Pedido de engenharia' }).click();
+    expect(onOpen).toHaveBeenCalledWith('/pedido');
+  });
 });

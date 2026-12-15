@@ -101,6 +101,7 @@ public sealed class EngineSession
         IacCostService? iacCosts = null,
         IacDriftScheduler? iacSchedules = null,
         BootService? boot = null,
+        Func<TaskBriefReader?>? taskBriefs = null,
         CodeReviewService? quality = null,
         ReviewDecisionService? qualityDecisions = null,
         DatabaseConnectionService? databases = null,
@@ -197,7 +198,7 @@ public sealed class EngineSession
             terraform is null || iacOperations is null || iacState is null || iacGeneration is null ? null
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, harnessEvals, mcp, knowledgeMap, knowledgeSearch),
-            boot is null ? null : new BootRequestHandler(boot),
+            boot is null ? null : new BootRequestHandler(boot, workspace, taskBriefs),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             qualityDelivery is null ? null : new DeliveryEvaluationRequestHandler(qualityDelivery),
             qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression, qualityPanel),

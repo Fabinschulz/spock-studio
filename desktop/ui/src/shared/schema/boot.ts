@@ -176,7 +176,47 @@ export const bootRecordSchema = z.object({
   errorCode: z.string().nullable()
 });
 
-export const bootResponseSchema = z.object({ boot: bootRecordSchema });
+/** O brief da tarefa (ficha agent.task_brief): opcional; só em pedido de mudança/investigação. */
+export const taskBriefSchema = z.object({
+  capability: z.literal('agent.task_brief'),
+  outcome: z.literal('prepared'),
+  kind: z.enum(['bugfix', 'feature', 'refactor', 'investigation', 'security']),
+  risk: z.enum(['low', 'medium', 'high']),
+  signals: z.array(z.string()),
+  context: z.object({
+    tool: z.string(),
+    intent: z.enum(['development', 'investigation']),
+    focus: z.string().nullable(),
+    evidence: z.array(
+      z.object({
+        path: z.string(),
+        startLine: z.number().int(),
+        heading: z.string().nullable()
+      })
+    )
+  }),
+  constraints: z.array(z.string()),
+  plan: z.object({
+    steps: z.array(
+      z.object({
+        id: z.string(),
+        tool: z.string().nullable(),
+        when: z.enum(['start', 'before_edit', 'before_done']),
+        why: z.string(),
+        args: z.record(z.string(), z.string())
+      })
+    ),
+    required: z.array(z.string()),
+    optional: z.array(z.string())
+  }),
+  approvals: z.array(z.string()),
+  limitations: z.array(z.string())
+});
+
+export const bootResponseSchema = z.object({
+  boot: bootRecordSchema,
+  brief: taskBriefSchema.optional()
+});
 
 export const bootListSchema = z.object({
   boots: z.array(
@@ -238,3 +278,4 @@ export type BootRecord = z.infer<typeof bootRecordSchema>;
 export type BootStep = z.infer<typeof bootStepSchema>;
 export type BootResult = z.infer<typeof bootResultSchema>;
 export type BootCapability = z.infer<typeof bootCapabilitySchema>;
+export type TaskBrief = z.infer<typeof taskBriefSchema>;

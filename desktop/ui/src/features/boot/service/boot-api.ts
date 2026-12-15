@@ -55,29 +55,28 @@ export function createBootApi(client: EngineClient) {
       list: (projectId: string) => integrations.integrations(projectId),
       sync: (projectId: string, integrationId: string) => integrations.sync(projectId, integrationId)
     },
+    /** O registro do Boot e, em handoff de mudança/investigação, o brief determinístico (checklist). */
     start: async (input: BootRequestInput) =>
-      (
-        await client.request(
-          'boot.start',
-          {
-            projectId: input.projectId,
-            text: input.text,
-            source: SOURCE,
-            ...(input.hint ? { hint: input.hint } : {}),
-            ...(input.capabilityId ? { capabilityId: input.capabilityId } : {}),
-            ...(input.attachments && input.attachments.length > 0
-              ? {
-                  attachments: input.attachments.map((attachment) => ({
-                    name: attachment.name,
-                    ...(attachment.mediaType ? { mediaType: attachment.mediaType } : {}),
-                    ...(attachment.byteLength != null ? { byteLength: attachment.byteLength } : {})
-                  }))
-                }
-              : {})
-          },
-          bootResponseSchema
-        )
-      ).boot,
+      client.request(
+        'boot.start',
+        {
+          projectId: input.projectId,
+          text: input.text,
+          source: SOURCE,
+          ...(input.hint ? { hint: input.hint } : {}),
+          ...(input.capabilityId ? { capabilityId: input.capabilityId } : {}),
+          ...(input.attachments && input.attachments.length > 0
+            ? {
+                attachments: input.attachments.map((attachment) => ({
+                  name: attachment.name,
+                  ...(attachment.mediaType ? { mediaType: attachment.mediaType } : {}),
+                  ...(attachment.byteLength != null ? { byteLength: attachment.byteLength } : {})
+                }))
+              }
+            : {})
+        },
+        bootResponseSchema
+      ),
     project: async (projectId: string) =>
       (await client.request('boot.project', { projectId, source: SOURCE }, bootResponseSchema)).boot,
     resume: async (projectId: string, bootId: string) =>

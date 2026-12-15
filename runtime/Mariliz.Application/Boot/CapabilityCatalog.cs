@@ -64,7 +64,9 @@ public static class CapabilityCatalog
             "/pedido", OperationClass.InternalChange, CapabilityNeeds.Project,
             "Uma execução de engenharia aguardando a sua decisão.", ["Implementar, corrigir ou alterar o projeto"],
             [T("implementar", 4), T("desenvolver", 4), T("criar funcionalidade", 5), T("nova funcionalidade", 5), T("funcionalidade", 3), T("corrigir", 4), T("bug", 4),
-             T("refator*", 4), T("pedido de engenharia", 6), T("adicionar", 3), T("alterar", 3), T("user story", 4), T("tarefa de codigo", 4)],
+             T("refator*", 4), T("pedido de engenharia", 6), T("adicionar", 3), T("alterar", 3), T("user story", 4), T("tarefa de codigo", 4),
+             // Verbo de mudança no projeto (ex.: integrar pagamento); a tela de conexões usa integração/conexões.
+             T("integrar", 4), T("integre", 4)],
             hints: ["request"], workflows: ["engineering"], method: ProtocolMethods.WorkflowStart),
         Handoff("engineering.code_question", "Pergunta sobre o código", "Pergunta a um agente de IA instalado na máquina, em modo só de leitura.",
             BootDomains.Engineering, [ProtocolMethods.AiToolList, ProtocolMethods.AgentRun], "/agentes", OperationClass.Analysis, CapabilityNeeds.Project,

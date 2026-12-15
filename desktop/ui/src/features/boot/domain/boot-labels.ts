@@ -1,8 +1,28 @@
 import type { Tone } from '@/shared/components';
-import type { BootRecord, BootResult, bootListSchema } from '@/shared/schema';
+import type { BootRecord, BootResult, TaskBrief, bootListSchema } from '@/shared/schema';
 import type { z } from 'zod';
 
 export type BootListItem = z.infer<typeof bootListSchema>['boots'][number];
+
+export const BRIEF_KIND_LABEL: Record<TaskBrief['kind'], string> = {
+  bugfix: 'correção',
+  feature: 'funcionalidade',
+  refactor: 'refatoração',
+  investigation: 'investigação',
+  security: 'segurança'
+};
+
+export const BRIEF_RISK_LABEL: Record<TaskBrief['risk'], string> = {
+  low: 'baixo',
+  medium: 'médio',
+  high: 'alto'
+};
+
+export const BRIEF_WHEN_LABEL: Record<TaskBrief['plan']['steps'][number]['when'], string> = {
+  start: 'no início',
+  before_edit: 'antes de editar',
+  before_done: 'antes de concluir'
+};
 
 export const OUTCOME_LABEL: Record<BootResult['outcome'], string> = {
   answered: 'Consultado',
