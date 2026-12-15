@@ -21,14 +21,22 @@ public class LocalFitPolicyTests
         Assert.Equal(expected, LocalFitPolicy.Classify(Spec("qwen2.5-coder:7b"), totalGb * Gb));
 
     [Theory]
-    [InlineData(8, "qwen2.5-coder:1.5b", "llama3.2:3b")]
+    // 8 GB: só coding cabe com folga (general pede ≥9 GB com headroom).
+    [InlineData(8, "qwen2.5-coder:1.5b", null)]
     [InlineData(16, "qwen2.5-coder:7b", "llama3.1:8b")]
-    [InlineData(32, "qwen2.5-coder:14b", "llama3.1:8b")]
-    public void Recomenda_o_maior_modelo_de_cada_categoria_que_cabe_com_folga(int totalGb, string coding, string general)
+    // 32 GB: general sobe para gemma4:12b (maior RamGb que ainda cabe).
+    [InlineData(32, "qwen2.5-coder:14b", "gemma4:12b")]
+    public void Recomenda_o_maior_modelo_de_cada_categoria_que_cabe_com_folga(int totalGb, string coding, string? general)
     {
         var recommended = LocalFitPolicy.Recommended(LocalModelCatalog.All, totalGb * Gb);
 
         Assert.Contains(coding, recommended);
+        if (general is null)
+        {
+            Assert.Single(recommended);
+            return;
+        }
+
         Assert.Contains(general, recommended);
         Assert.Equal(2, recommended.Count);
     }
