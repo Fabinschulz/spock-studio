@@ -32,8 +32,14 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   constantes que o texto cita (`k = 60`, tetos, pesos) são comparadas, em teste, com as que o índice gravou no rastro.
 - **Exemplo do Recall diferente do pedido:** a especificação dava "8 relevantes entre os 5 primeiros resultados", o que não
   cabe em 5 posições. O exemplo da tela usa 4 de 10 relevantes entre os 5 primeiros (Recall@5 = 0,4).
-- **Limites da tela de hoje:** a lista traz as 100 buscas mais recentes (o registro guarda até 300), sem filtro nem
-  paginação.
+- **Lista de buscas (2026-12-14):** a tela pede todas as buscas guardadas de uma vez (`search.executions.list` aceita `limit`
+  até 300, a retenção inteira) e mostra 25 por página, com filtro por desfecho, por origem e por texto da consulta. O filtro
+  vale para todas as guardadas, não só para a página à vista; cada opção diz quantas buscas daria com os outros critérios em
+  vigor; a página volta à primeira quando o filtro muda; busca sem texto guardado não casa com um texto, e a tela diz quantas
+  são. O resumo e os gráficos continuam sendo os de todas as guardadas, com ou sem filtro. Filtro e página rodam no cliente
+  (`domain/search-execution-list.ts`): sem `offset` nem filtro no motor, porque 300 linhas sem corpo de trecho cabem num
+  pedido. Coberto por testes de contas e de componente com axe; o motor ganhou um teste do pedido de 300; não visto no
+  aplicativo.
 - **Fase 7 (validação):** feita em 2026-12-07. A área Busca foi aberta no aplicativo desktop (build de desenvolvimento),
   com o motor e o índice de verdade, num projeto de teste montado para isso (13 arquivos, 126 trechos). Foram 16 buscas
   reais, pelo Mapa do projeto (busca no conteúdo) e por uma IDE de teste falando MCP (`search_project`). Conferido na tela,

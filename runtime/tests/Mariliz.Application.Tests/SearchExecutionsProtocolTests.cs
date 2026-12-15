@@ -118,6 +118,26 @@ public sealed class SearchExecutionsProtocolTests : IDisposable
     }
 
     [Fact]
+    public void A_lista_pode_trazer_tudo_o_que_a_retencao_guarda_da_mais_nova_para_a_mais_antiga()
+    {
+        // Mais que a retenção, como fica o registro entre uma poda e outra: o pedido máximo devolve só as mais novas.
+        var total = SearchExecutionRetention.Keep + 5;
+        var start = DateTimeOffset.Parse("2026-12-01T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        for (var minute = 0; minute < total; minute++)
+            Add(start.AddMinutes(minute).ToString("O", System.Globalization.CultureInfo.InvariantCulture), SearchOutcomes.Empty, 1, SearchOrigins.IdeSearch);
+
+        var list = Call("search.executions.list", new JsonObject { ["limit"] = SearchExecutionReader.MaxLimit })["executions"]!.AsArray();
+
+        Assert.Equal(SearchExecutionRetention.Keep, SearchExecutionReader.MaxLimit);
+        Assert.Equal(SearchExecutionRetention.Keep, list.Count);
+        var times = list.Select(item => DateTimeOffset.Parse(item!["executedAt"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(start.AddMinutes(total - 1), times[0]);
+        Assert.Equal(start.AddMinutes(total - SearchExecutionRetention.Keep), times[^1]);
+        Assert.Equal(times.OrderByDescending(time => time), times);
+        Assert.Equal(list.Count, list.Select(item => item!["id"]!.GetValue<string>()).Distinct().Count());
+    }
+
+    [Fact]
     public void A_lista_vem_da_mais_nova_para_a_mais_antiga_sem_o_rastro_e_o_detalhe_traz_o_resto()
     {
         Seed();

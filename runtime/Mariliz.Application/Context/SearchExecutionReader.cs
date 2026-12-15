@@ -13,7 +13,8 @@ namespace Mariliz.Application.Context;
 public sealed class SearchExecutionReader(WorkspaceAuthorizer workspace, ISearchExecutionStore store)
 {
     public const int DefaultLimit = 20;
-    public const int MaxLimit = 100;
+    // Tudo o que a retenção guarda, num pedido só: a tela filtra e pagina por cima da lista inteira.
+    public const int MaxLimit = SearchExecutionRetention.Keep;
 
     // De UTC-14 a UTC+14: o que existe de fuso.
     public const int MaxOffsetMinutes = 14 * 60;

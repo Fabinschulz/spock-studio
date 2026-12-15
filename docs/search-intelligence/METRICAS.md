@@ -304,7 +304,7 @@ Métodos de leitura no protocolo (`SearchExecutionReader`), todos por projeto au
 
 | Método | Devolve |
 | --- | --- |
-| `search.executions.list` | As execuções, da mais nova para a mais antiga, sem `results` nem `trace`. `limit` de 1 a 100, padrão 20 |
+| `search.executions.list` | As execuções, da mais nova para a mais antiga, sem `results` nem `trace`. `limit` de 1 a 300 (a retenção inteira), padrão 20 |
 | `search.executions.get` | Uma execução inteira, com `results` e `trace` |
 | `search.executions.summary` | Os números do que está guardado (abaixo). `utcOffsetMinutes` diz o fuso de quem lê, para o agrupamento por dia |
 | `search.executions.clear` | Apaga as execuções do projeto e diz quantas saíram. A preferência fica |
