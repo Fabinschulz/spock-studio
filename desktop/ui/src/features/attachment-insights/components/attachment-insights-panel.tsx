@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { canRead, downloadChip, formatSize, needsReading, readingChip, unreadableReason } from '../domain/labels';
 import { useAttachmentList } from '../hooks/use-attachment-insights';
-import { interpretAttachment } from '../service/attachment-insights-api';
+import { downloadTicketAttachments, interpretAttachment, NoIntegrationError } from '../service/attachment-insights-api';
 import { InsightDetails } from './insight-details';
 import styles from './attachment-insights-panel.module.scss';
 
@@ -15,6 +15,8 @@ interface AttachmentInsightsPanelProps {
   projectId: string;
   /** A chave do ticket: toda leitura fica presa a ele. */
   taskKey: string;
+  /** O provedor que trouxe o ticket (`jira`). Com ele, o painel oferece baixar os anexos que o Spock ainda não tem. */
+  source?: string;
 }
 
 /**
@@ -22,10 +24,11 @@ interface AttachmentInsightsPanelProps {
  * um modelo com visão depois da confirmação da pessoa, que vê para qual provedor ela vai. A leitura de um modelo é rotulada como interpretação,
  * nunca como fato verificado. Nada é escrito no Jira.
  */
-export function AttachmentInsightsPanel({ client, projectId, taskKey }: AttachmentInsightsPanelProps) {
+export function AttachmentInsightsPanel({ client, projectId, taskKey, source }: AttachmentInsightsPanelProps) {
   const titleId = useId();
   const resource = useAttachmentList(client, projectId, taskKey);
   const list = resource.status === 'ready' ? resource.value : null;
+  const pending = list ? list.attachments.filter((row) => row.state === 'not_downloaded').length : 0;
 
   return (
     <section className={styles.panel} aria-labelledby={titleId} aria-busy={resource.status === 'loading'}>
@@ -40,6 +43,16 @@ export function AttachmentInsightsPanel({ client, projectId, taskKey }: Attachme
       ) : null}
       {list && list.attachments.length === 0 ? (
         <p className={styles.muted}>Este ticket não tem anexos sincronizados.</p>
+      ) : null}
+      {source && pending > 0 ? (
+        <DownloadAll
+          client={client}
+          projectId={projectId}
+          taskKey={taskKey}
+          source={source}
+          pending={pending}
+          onDone={resource.reload}
+        />
       ) : null}
       {list && list.attachments.length > 0 ? (
         <ul className={styles.list} aria-label="Anexos do ticket">
@@ -62,6 +75,67 @@ export function AttachmentInsightsPanel({ client, projectId, taskKey }: Attachme
         </p>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * O ticket diz que tem anexos e o Spock ainda não baixou nenhum: um botão só baixa os que faltam. Baixar traz o arquivo para este
+ * computador (e o lê o próprio Spock depois); nada sai daqui e nada é escrito no Jira.
+ */
+function DownloadAll({
+  client,
+  projectId,
+  taskKey,
+  source,
+  pending,
+  onDone
+}: {
+  client: EngineClient;
+  projectId: string;
+  taskKey: string;
+  source: string;
+  pending: number;
+  onDone: () => void;
+}) {
+  const [running, setRunning] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const download = async () => {
+    setRunning(true);
+    setFailure(null);
+    try {
+      await downloadTicketAttachments(client, { projectId, key: taskKey, source });
+      if (mounted.current) onDone();
+    } catch (error) {
+      if (mounted.current) {
+        setFailure(
+          error instanceof NoIntegrationError ? error.message : errorMessage(error, 'Não consegui baixar os anexos agora.')
+        );
+      }
+    } finally {
+      if (mounted.current) setRunning(false);
+    }
+  };
+
+  return (
+    <div className={styles.actions}>
+      <Button variant="outlined" size="small" disabled={running} onClick={() => void download()}>
+        {running ? 'Baixando…' : pending === 1 ? 'Baixar o anexo' : `Baixar os ${pending} anexos`}
+      </Button>
+      {running ? (
+        <span role="status" className={styles.muted}>
+          Baixando do {source}…
+        </span>
+      ) : null}
+      {failure ? <InlineNotice tone="danger">{failure}</InlineNotice> : null}
+    </div>
   );
 }
 

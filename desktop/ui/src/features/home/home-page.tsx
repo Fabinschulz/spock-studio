@@ -418,7 +418,12 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               selectionMemory={conversation.selection}
               viewMemory={conversation.taskView}
               renderPreviewExtras={(item) => (
-                <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
+                <AttachmentInsightsPanel
+                  client={client}
+                  projectId={selected.projectId}
+                  taskKey={item.key}
+                  source={item.source}
+                />
               )}
             />
           ) : null}
