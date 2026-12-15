@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Management;
+using Mariliz.Application.Quality;
 using Mariliz.Application.Boot;
 
 namespace Mariliz.Application.Tests;
@@ -132,6 +133,38 @@ public class BootSummariesTests
         Assert.Equal("A atualização do índice de busca continua em segundo plano: 7 fontes faltam entrar.", Describe("running", 5, 0, 7).Headline);
         Assert.Equal("Índice de busca atualizado com o que mudou no projeto.", fromFixture.Headline);
         Assert.StartsWith("Sem dado", CapabilitySummaries.Describe("engineering.knowledge_refresh", new JsonObject()).Headline);
+    }
+
+    private static JsonObject Review(string verdict, params (string Id, string Name, string Verdict)[] judges) => new()
+    {
+        ["review"] = new JsonObject
+        {
+            ["verdict"] = verdict,
+            ["counts"] = new JsonObject { ["files"] = 2, ["filesAnalyzed"] = 2, ["confirmed"] = 0, ["needsCheck"] = 0, ["recommendations"] = 0 },
+            ["judges"] = new JsonArray(judges.Select(j => (JsonNode)new JsonObject { ["id"] = j.Id, ["name"] = j.Name, ["verdict"] = j.Verdict }).ToArray())
+        }
+    };
+
+    [Fact]
+    public void Revisao_aprovada_sem_todos_os_juizes_nao_diz_que_esta_concluida()
+    {
+        var complete = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.Approved, ("requirements", "Requisitos", ReviewVerdicts.Approved)));
+        var partial = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.Approved, ("requirements", "Requisitos", ReviewVerdicts.NotRun)));
+        var partialWarnings = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.ApprovedWithWarnings, ("model", "Revisão por modelo de IA", ReviewVerdicts.NotRun)));
+
+        Assert.StartsWith("Revisão concluída:", complete.Headline);
+        Assert.DoesNotContain(complete.Evidence, line => line.StartsWith(QualitySummaries.NotRunPrefix, StringComparison.Ordinal));
+        Assert.Equal("Revisão parcial: o que rodou não achou problema, mas faltaram verificações. Isto ainda não é uma aprovação.", partial.Headline);
+        Assert.Contains("Não rodaram: Requisitos.", partial.Evidence);
+        Assert.StartsWith("Revisão parcial com ressalvas", partialWarnings.Headline);
+    }
+
+    [Fact]
+    public void O_juiz_final_que_nao_rodou_nao_conta_como_verificacao_faltando()
+    {
+        var summary = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.Approved, (JudgeIds.Final, "Veredito final", ReviewVerdicts.NotRun)));
+
+        Assert.StartsWith("Revisão concluída:", summary.Headline);
     }
 
     [Fact]

@@ -26,6 +26,9 @@ interface BootResultCardProps {
   onDismiss: () => void;
 }
 
+/** Começo da linha que o motor grava quando a revisão terminou sem todos os juízes. */
+const INCOMPLETE_REVIEW_PREFIX = 'Avaliação incompleta.';
+
 function List({ title, items, empty }: { title: string; items: readonly string[]; empty?: string }) {
   if (items.length === 0 && !empty) return null;
   return (
@@ -67,6 +70,10 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
     result.validations.length +
     result.pending.length;
   const required = new Set(brief?.plan.required ?? []);
+  // Revisão sem todos os juízes não é aprovação: o que faltou aparece à vista, não só no detalhe recolhido.
+  const incompleteReview = result.judges?.capabilityId
+    ? result.pending.filter((line) => line.startsWith(INCOMPLETE_REVIEW_PREFIX))
+    : [];
 
   return (
     <SurfaceCard as="section" className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
@@ -83,6 +90,16 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
       result.harness.summary ? (
         <InlineNotice tone="warning" title="Harness de Engenharia">
           {result.harness.summary}
+        </InlineNotice>
+      ) : null}
+
+      {incompleteReview.length > 0 ? (
+        <InlineNotice tone="warning" title="Avaliação incompleta">
+          <ul className={styles.list}>
+            {incompleteReview.map((line, index) => (
+              <li key={`${index}-${line}`}>{line}</li>
+            ))}
+          </ul>
         </InlineNotice>
       ) : null}
 
@@ -175,7 +192,7 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
             <List title="Alterações" items={result.changes} empty="Nenhuma alteração foi feita no projeto." />
           ) : null}
           <List title="O que foi conferido" items={result.validations} />
-          <List title="Pendente" items={result.pending} />
+          <List title="Pendente" items={result.pending.filter((line) => !incompleteReview.includes(line))} />
         </Disclosure>
       ) : null}
 

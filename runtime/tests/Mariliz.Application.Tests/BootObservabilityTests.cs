@@ -90,6 +90,32 @@ public class BootObservabilityTests
     }
 
     [Fact]
+    public void Build_poe_a_avaliacao_incompleta_no_pendente_e_nao_em_um_resultado_limpo()
+    {
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 0, 0, 0, true, DateTimeOffset.UtcNow, [], null, "openai");
+        var intent = new IntentResult(IntentResolution.Resolved, "quality.review_changes", "text", "engineering", [], null, "revisar alterações", ModelStages.Skipped);
+        BootRecord Record(params string[] evidence) => new()
+        {
+            Mode = BootMode.Request,
+            Intent = intent,
+            Steps =
+            [
+                new BootStep
+                {
+                    Id = "review", Kind = StepKinds.Capability, Title = "Revisar", CapabilityId = "quality.review_changes",
+                    Method = "quality.review.start", Status = StepStatuses.Completed, Summary = "Revisão parcial.", Evidence = [.. evidence]
+                }
+            ]
+        };
+
+        var partial = BootResults.Build(Record("1 de 1 arquivo analisado.", "Não rodaram: Conformidade, Requisitos."), facts, new CapabilityRegistry(), null, null, null);
+        var complete = BootResults.Build(Record("1 de 1 arquivo analisado."), facts, new CapabilityRegistry(), null, null, null);
+
+        Assert.Equal(["Avaliação incompleta. Não rodaram: Conformidade, Requisitos."], partial.Pending);
+        Assert.Empty(complete.Pending);
+    }
+
+    [Fact]
     public void Build_traz_id_do_modelo_so_quando_o_gasto_gravou()
     {
         var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 0, 0, 0, true, DateTimeOffset.UtcNow, [],
