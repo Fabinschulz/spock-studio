@@ -80,6 +80,18 @@ public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, H
         return Task.CompletedTask;
     }
 
+    public async Task<IAsyncDisposable> LeaseAsync(string modelRef, CancellationToken ct)
+    {
+        await EnsureLoadedAsync(modelRef, ct);
+        return EmptyLease.Instance;
+    }
+
+    private sealed class EmptyLease : IAsyncDisposable
+    {
+        public static readonly EmptyLease Instance = new();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
     public void Dispose()
     {
         lock (_gate) StopProcess_NoLock();

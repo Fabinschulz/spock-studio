@@ -52,6 +52,7 @@ export const ENGINE_METHODS = [
   'localmodel.cancel',
   'localmodel.remove',
   'localmodel.activate',
+  'localmodel.setAiProfile',
   'integration.catalog',
   'connection.list',
   'connection.create',

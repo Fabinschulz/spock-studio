@@ -19,6 +19,15 @@ public sealed class PreferLocalEngine(LlamaCppEngine embedded, OllamaEngine olla
 
     public Task UnloadAsync(CancellationToken ct) => ActiveServer()?.UnloadAsync(ct) ?? Task.CompletedTask;
 
+    public Task<IAsyncDisposable> LeaseAsync(string modelRef, CancellationToken ct) =>
+        ActiveServer()?.LeaseAsync(modelRef, ct) ?? Task.FromResult<IAsyncDisposable>(Empty.Instance);
+
+    private sealed class Empty : IAsyncDisposable
+    {
+        public static readonly Empty Instance = new();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
     public void Dispose()
     {
         embedded.Dispose();
