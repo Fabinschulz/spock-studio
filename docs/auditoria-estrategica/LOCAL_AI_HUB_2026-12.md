@@ -13,5 +13,5 @@
 
 ## Fora deste corte
 
-- Métricas por request, GPU device pick, tela AI Hub dedicada.
-- Ladder GPU→CPU com passo aprendido: ver `LOCAL_START_LADDER_2026-12.md`.
+- Metricas de geracao (tokens/s), tela AI Hub dedicada.
+- Ladder / GPU / metricas de lease: `LOCAL_START_LADDER_2026-12.md`, `LOCAL_GPU_DEVICE_2026-12.md`, `LOCAL_AI_METRICS_2026-12.md`.

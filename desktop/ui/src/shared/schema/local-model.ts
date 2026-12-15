@@ -39,11 +39,25 @@ const localAiProfileOptionSchema = z.object({
   idleSeconds: z.number().int()
 });
 
+const localAiMetricSchema = z.object({
+  id: z.string(),
+  at: z.string(),
+  model: z.string(),
+  profile: z.string(),
+  warm: z.boolean(),
+  queueMs: z.number(),
+  loadMs: z.number(),
+  unloadMs: z.number().nullable(),
+  ok: z.boolean(),
+  code: z.string().nullable()
+});
+
 const localAiSchema = z.object({
   profile: z.string(),
   label: z.string(),
   idleSeconds: z.number().int(),
-  profiles: z.array(localAiProfileOptionSchema)
+  profiles: z.array(localAiProfileOptionSchema),
+  metrics: z.array(localAiMetricSchema).optional().default([])
 });
 
 export const localModelsStatusSchema = z.object({
