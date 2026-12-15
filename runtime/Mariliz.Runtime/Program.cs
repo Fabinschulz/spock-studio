@@ -341,6 +341,11 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     iacCosts: new IacCostService(engine.Workspace, cloud, engine.Clock, iacOperations),
     iacSchedules: iacSchedules,
     boot: boot,
+    // O mesmo brief do spock_boot: checklist determinístico no Centro após handoff de mudança/investigação.
+    taskBriefs: () => new TaskBriefReader(
+        new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,
+            executions: composition.SearchExecutions()),
+        profileStore, harnessStatus, knowledge: knowledgeStore),
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),

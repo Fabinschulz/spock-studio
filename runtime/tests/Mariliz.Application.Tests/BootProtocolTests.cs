@@ -40,7 +40,9 @@ public sealed class BootProtocolTests : IDisposable
         var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry),
             new BootFactsProbe(engine.Workspace, null, hub, null, harness, profileStore), new BootPlanner(registry), new FileBootStore(_project.DataDir), clock, audit,
             new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), clock, hub));
-        _session = new EngineSession("test", workspace: engine.Workspace, configure: engine.Configure, profiles: profiles, harness: harness, integrations: hub, runs: engine.Runs, boot: boot);
+        // Brief sem índice: o plano sai dos sinais do pedido (mesmo critério do spock_boot / Centro).
+        _session = new EngineSession("test", workspace: engine.Workspace, configure: engine.Configure, profiles: profiles, harness: harness, integrations: hub, runs: engine.Runs, boot: boot,
+            taskBriefs: () => new TaskBriefReader(null, null, null));
     }
 
     public void Dispose() => _project.Dispose();
@@ -238,6 +240,66 @@ public sealed class BootProtocolTests : IDisposable
             ["attachments"] = new JsonArray { new JsonObject { ["name"] = "../x.txt" } }
         });
         Assert.Equal("BOOT_INVALID", bad["error"]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Boot_start_de_mudanca_traz_brief_deterministico_e_leitura_nao()
+    {
+        // Sem workflows na sessão enxuta do protocolo, engineering.request fica Unavailable.
+        // Aqui o Boot liga todas as rotas (como no motor completo) para o handoff valer e o brief aparecer.
+        var engine = LocalEngine.Create(_project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
+        var projectId = engine.Workspace.Authorize(_project.Root).Project!.ProjectId;
+        var audit = new MemoryAudit();
+        var hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(),
+            new ConnectorRegistry([]), engine.Workspace, _clock, audit);
+        var profileStore = new FileTechnologyProfileStore(_project.DataDir);
+        var harness = new HarnessStatusService(engine.Workspace, new TestFilesFactory(), _clock);
+        var registry = new CapabilityRegistry();
+        var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry),
+            new BootFactsProbe(engine.Workspace, null, hub, null, harness, profileStore), new BootPlanner(registry), new FileBootStore(_project.DataDir), _clock, audit,
+            new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), _clock, hub));
+        var allMethods = typeof(ProtocolMethods).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!).ToHashSet(StringComparer.Ordinal);
+        boot.BindEngine(allMethods, (_, _, _) => Task.FromResult(new JsonObject()));
+        var handler = new BootRequestHandler(boot, engine.Workspace, () => new TaskBriefReader(null, null, null));
+
+        async Task<JsonObject> Start(string text) =>
+            await handler.HandleAsync(ProtocolMethods.BootStart, new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = text }), CancellationToken.None);
+
+        var change = await Start("quero integrar pagamento neste projeto");
+        var record = change["boot"]!;
+        var brief = change["brief"]!.AsObject();
+
+        Assert.Equal("handoff", record["result"]!["outcome"]!.GetValue<string>());
+        Assert.Equal("engineering.request", record["intent"]!["capabilityId"]!.GetValue<string>());
+        Assert.Equal("agent.task_brief", brief["capability"]!.GetValue<string>());
+        Assert.Equal("feature", brief["kind"]!.GetValue<string>());
+        Assert.Contains("review", brief["plan"]!["required"]!.AsArray().Select(node => node!.GetValue<string>()));
+        var steps = brief["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>()).ToList();
+        Assert.Contains("context", steps);
+        Assert.Contains("tests", steps);
+        Assert.Contains("review", steps);
+
+        var again = await Start("quero integrar pagamento neste projeto");
+        Assert.Equal(
+            string.Join(",", steps),
+            string.Join(",", again["brief"]!["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>())));
+
+        var answered = Result(ProtocolMethods.BootStart, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["text"] = "O projeto respeita Clean Architecture?"
+        });
+        Assert.Equal("answered", answered["boot"]!["result"]!["outcome"]!.GetValue<string>());
+        Assert.Null(answered["brief"]);
+
+        var outOfScope = Result(ProtocolMethods.BootStart, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["text"] = "me fala sobre carros"
+        });
+        Assert.Equal("unsupported", outOfScope["boot"]!["result"]!["outcome"]!.GetValue<string>());
+        Assert.Null(outOfScope["brief"]);
     }
 
     // Os contratos que a interface valida com Zod. Regenere com MARILIZ_UPDATE_GOLDEN=1 quando a mudança for deliberada.

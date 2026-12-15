@@ -1,10 +1,10 @@
 import { BootObservabilitySummary, ContextSelectionSummary } from '@/features/context';
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
-import type { BootRecord, BootStep } from '@/shared/schema';
+import type { BootRecord, BootStep, TaskBrief } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
-import { OUTCOME_LABEL } from '../domain/boot-labels';
+import { BRIEF_KIND_LABEL, BRIEF_RISK_LABEL, BRIEF_WHEN_LABEL, OUTCOME_LABEL } from '../domain/boot-labels';
 import styles from './boot-result-card.module.scss';
 
 const STEP_LABEL: Record<BootStep['status'], string> = {
@@ -18,6 +18,8 @@ const STEP_LABEL: Record<BootStep['status'], string> = {
 
 interface BootResultCardProps {
   record: BootRecord;
+  /** Checklist determinístico (mesmo do spock_boot) em handoff de mudança/investigação. */
+  brief?: TaskBrief | null;
   /** O que o resultado pede para a pessoa decidir ali mesmo, como a escolha de uma tarefa. */
   children?: ReactNode;
   onOpen: (route: string) => void;
@@ -48,7 +50,7 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
  * O que o Spock entendeu e o próximo passo ficam à vista; o detalhe do que foi lido e conferido fica recolhido até a
  * pessoa pedir: o cartão responde primeiro à pergunta "e agora?".
  */
-export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }: BootResultCardProps) {
+export function BootResultCard({ record, brief = null, children, onOpen, onChoose, onDismiss }: BootResultCardProps) {
   const result = record.result;
   if (!result) {
     return (
@@ -65,6 +67,7 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
     (showChanges ? Math.max(result.changes.length, 1) : 0) +
     result.validations.length +
     result.pending.length;
+  const required = new Set(brief?.plan.required ?? []);
 
   return (
     <SurfaceCard as="section" className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
@@ -82,6 +85,28 @@ export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }
         <InlineNotice tone="warning" title="Harness de Engenharia">
           {result.harness.summary}
         </InlineNotice>
+      ) : null}
+
+      {brief ? (
+        <section className={styles.section} aria-label="Checklist do pedido">
+          <p className={styles.sectionTitle}>Checklist do pedido</p>
+          <p className={styles.muted}>
+            Tipo {BRIEF_KIND_LABEL[brief.kind]}, risco {BRIEF_RISK_LABEL[brief.risk]}. Nada aqui executa: é o plano
+            mínimo que o Spock montou pelos sinais do pedido.
+          </p>
+          <ol className={styles.checklist}>
+            {brief.plan.steps.map((step) => (
+              <li key={step.id}>
+                <span className={styles.checkMeta}>
+                  {BRIEF_WHEN_LABEL[step.when]} · {required.has(step.id) ? 'obrigatório' : 'opcional'}
+                </span>
+                <strong>{step.id}</strong>
+                <span className={styles.muted}> - {step.why}</span>
+              </li>
+            ))}
+          </ol>
+          {brief.limitations.length > 0 ? <List title="Limitações do brief" items={brief.limitations} /> : null}
+        </section>
       ) : null}
 
       {result.attachmentRefs && result.attachmentRefs.length > 0 ? (

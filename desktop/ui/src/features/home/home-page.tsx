@@ -357,6 +357,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           {boot.state.status === 'ready' ? (
             <BootResultCard
               record={boot.state.record}
+              brief={boot.state.brief}
               onOpen={(route) => {
                 const ready = boot.state.status === 'ready' ? boot.state : null;
                 const label = ready?.record.result?.routeLabel ?? 'Abrir';

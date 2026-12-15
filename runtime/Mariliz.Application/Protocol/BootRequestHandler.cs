@@ -1,26 +1,21 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Mcp;
+using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class BootRequestHandler(BootService service) : IRequestHandler
+internal sealed class BootRequestHandler(
+    BootService service,
+    WorkspaceAuthorizer? workspace = null,
+    Func<TaskBriefReader?>? briefs = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Boot;
 
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
-        ProtocolMethods.BootStart => Wrap(await service.StartAsync(
-            new BootStartRequest(
-                p.OptionalStr("projectId"),
-                p.OptionalStr("text"),
-                p.OptionalStr("hint"),
-                p.OptionalStr("capabilityId"),
-                Autonomy(p),
-                "ui",
-                Source(p),
-                AttachmentDrafts(p)),
-            ct)),
+        ProtocolMethods.BootStart => await StartAsync(p, ct),
         ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct)),
         ProtocolMethods.BootResume => Wrap(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct)),
         ProtocolMethods.BootDetail => Wrap(service.Detail(p.OptionalStr("projectId"), p.Str("bootId"))),
@@ -68,6 +63,30 @@ internal sealed class BootRequestHandler(BootService service) : IRequestHandler
         if (value.TryGetValue<long>(out var number)) return number;
         if (value.TryGetValue<int>(out var asInt)) return asInt;
         throw new ParamException($"'{name}' precisa ser um número inteiro.");
+    }
+
+    private async Task<JsonObject> StartAsync(RequestParams p, CancellationToken ct)
+    {
+        var capabilityId = p.OptionalStr("capabilityId");
+        var record = await service.StartAsync(
+            new BootStartRequest(
+                p.OptionalStr("projectId"),
+                p.OptionalStr("text"),
+                p.OptionalStr("hint"),
+                capabilityId,
+                Autonomy(p),
+                "ui",
+                Source(p),
+                AttachmentDrafts(p)),
+            ct);
+        var response = Wrap(record);
+        // Mesmo brief do spock_boot: checklist determinístico em handoff de mudança/investigação; opcional para clientes antigos.
+        if (workspace is not null && record.ProjectId is { } projectId)
+        {
+            var brief = await TaskBriefAttachment.TryComposeAsync(briefs?.Invoke(), workspace, projectId, record, capabilityId, ct);
+            if (brief is not null) response["brief"] = TaskBriefJson.Node(brief);
+        }
+        return response;
     }
 
     private static JsonObject Wrap(BootRecord record) => new() { ["boot"] = IntegrationJson.Node(record) };

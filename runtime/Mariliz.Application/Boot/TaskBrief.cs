@@ -154,7 +154,9 @@ public static partial class TaskSignalReader
     [
         "implement*", "criar", "crie", "criacao", "adicion*", "nova", "novo", "novas", "novos", "funcionalidade", "feature", "suporte a", "permitir", "habilitar", "incluir",
         "inclua", "acrescent*", "alterar", "altere", "alteracao", "mudar", "mude", "mudanca", "modificar", "modifique", "atualizar", "atualize", "melhorar", "melhore",
-        "ajustar", "ajuste", "trocar", "troque", "exibir", "exiba", "mostrar", "mostre", "remover", "remova", "excluir", "exclua", "apagar", "apague"
+        "ajustar", "ajuste", "trocar", "troque", "exibir", "exiba", "mostrar", "mostre", "remover", "remova", "excluir", "exclua", "apagar", "apague",
+        // Integrar pagamento / fornecedor no projeto (não confundir com a tela de conexões: integrações/conexão).
+        "integrar", "integre"
     ];
 
     private static readonly HashSet<string> ManifestFiles = new(StringComparer.OrdinalIgnoreCase)
