@@ -1,19 +1,19 @@
 import { errorMessage } from '@/shared/api';
 import type { BootRecord, TaskBrief } from '@/shared/schema';
-import { useCallback, useRef, useState } from 'react';
+import { useValueStore } from '@/shared/utils';
+import { useCallback, useState } from 'react';
 
 import type { BootApi, BootRequestInput } from '../service/boot-api';
+import { createBootSession, type BootSessions, type BootState } from './boot-session';
 
-export type BootState =
-  | { status: 'idle' }
-  | { status: 'running'; label: string }
-  | { status: 'ready'; record: BootRecord; text: string; brief: TaskBrief | null }
-  | { status: 'failed'; message: string };
+export type { BootState };
 
 const REQUEST_FAILED = 'O Spock não conseguiu preparar este pedido.';
 
 interface RunOptions {
   label: string;
+  /** O projeto do pedido: o resultado fica na conversa dele. */
+  projectId?: string;
   fallback?: string;
   /** O texto que a Home leva adiante se a pessoa continuar na tela sugerida; o registro de um Boot antigo já o traz. */
   text?: string | ((record: BootRecord) => string);
@@ -25,22 +25,23 @@ interface RunOptions {
  * outro em andamento é descartado (também nulo): `isRunning` diz quando é esse o caso, porque a resposta do primeiro é a
  * que vale. O resultado de uma retomada e o de um pedido novo caem no mesmo estado, e por isso no mesmo cartão.
  */
-export function useBoot(api: BootApi | null) {
-  const [state, setState] = useState<BootState>({ status: 'idle' });
-  // Um duplo Enter chega antes de o estado mudar: o estado sozinho não basta para barrar o segundo pedido.
-  const inFlight = useRef(false);
+export function useBoot(api: BootApi | null, shared?: BootSessions) {
+  const [own] = useState(createBootSession);
+  // Com sessões de fora (as das conversas dos projetos), o pedido e o resultado sobrevivem à saída da tela.
+  const current = shared?.current ?? own;
+  const state = useValueStore(current);
 
   const run = useCallback(
     async (
-      { label, fallback = REQUEST_FAILED, text = '' }: RunOptions,
+      { label, projectId, fallback = REQUEST_FAILED, text = '' }: RunOptions,
       call: (api: BootApi) => Promise<{ record: BootRecord; brief?: TaskBrief | null }>
     ) => {
-      if (!api || inFlight.current) return null;
-      inFlight.current = true;
-      setState({ status: 'running', label });
+      const session = shared ? shared.of(projectId) : own;
+      if (!api || !session.begin()) return null;
+      session.set({ status: 'running', label });
       try {
         const { record, brief = null } = await call(api);
-        setState({
+        session.set({
           status: 'ready',
           record,
           text: typeof text === 'function' ? text(record) : text,
@@ -48,18 +49,18 @@ export function useBoot(api: BootApi | null) {
         });
         return record;
       } catch (cause) {
-        setState({ status: 'failed', message: errorMessage(cause, fallback) });
+        session.set({ status: 'failed', message: errorMessage(cause, fallback) });
         return null;
       } finally {
-        inFlight.current = false;
+        session.end();
       }
     },
-    [api]
+    [api, shared, own]
   );
 
   const request = useCallback(
     (input: BootRequestInput) =>
-      run({ label: 'Entendendo o pedido…', text: input.text ?? '' }, async (boot) => {
+      run({ label: 'Entendendo o pedido…', projectId: input.projectId, text: input.text ?? '' }, async (boot) => {
         const response = await boot.start(input);
         return { record: response.boot, brief: response.brief ?? null };
       }),
@@ -68,7 +69,7 @@ export function useBoot(api: BootApi | null) {
 
   const project = useCallback(
     (projectId: string) =>
-      run({ label: 'Preparando o projeto…' }, async (boot) => ({ record: await boot.project(projectId) })),
+      run({ label: 'Preparando o projeto…', projectId }, async (boot) => ({ record: await boot.project(projectId) })),
     [run]
   );
 
@@ -77,6 +78,7 @@ export function useBoot(api: BootApi | null) {
       run(
         {
           label: 'Retomando o pedido…',
+          projectId,
           fallback: 'O Spock não conseguiu retomar este pedido.',
           text: (record) => record.request ?? ''
         },
@@ -93,6 +95,7 @@ export function useBoot(api: BootApi | null) {
       run(
         {
           label: 'Abrindo o pedido…',
+          projectId,
           fallback: 'O Spock não conseguiu abrir este pedido.',
           text: (record) => record.request ?? ''
         },
@@ -104,9 +107,9 @@ export function useBoot(api: BootApi | null) {
     [run]
   );
 
-  const dismiss = useCallback(() => setState({ status: 'idle' }), []);
+  const dismiss = useCallback(() => current.set({ status: 'idle' }), [current]);
 
-  const isRunning = useCallback(() => inFlight.current, []);
+  const isRunning = useCallback(() => current.isRunning(), [current]);
 
   return { state, request, project, resume, open, dismiss, isRunning, available: api !== null };
 }

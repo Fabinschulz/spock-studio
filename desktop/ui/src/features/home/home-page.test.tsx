@@ -1,17 +1,20 @@
 import bootAnswered from '@contracts/fixtures/boot/start-answered.json';
+import bootCapabilities from '@contracts/fixtures/boot/capabilities.json';
 import bootClarify from '@contracts/fixtures/boot/start-clarify.json';
 import bootHandoff from '@contracts/fixtures/boot/start-handoff.json';
 import bootList from '@contracts/fixtures/boot/list.json';
 import bootProject from '@contracts/fixtures/boot/project.json';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ConversationProvider, createConversationStore, type ConversationStore } from '@/features/conversation-state';
 import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { readHandoff } from '@/shared/routing';
+import { readHandoff, readReturnTarget } from '@/shared/routing';
 import { bootListSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -138,29 +141,36 @@ function Where() {
     <>
       <p data-testid="where">{pathname}</p>
       <p data-testid="handoff">{readHandoff(state) ?? ''}</p>
+      <p data-testid="return">{readReturnTarget(state)?.label ?? ''}</p>
     </>
   );
 }
 
 interface Options {
+  /** A conversa guardada acima das rotas; passar a mesma a uma segunda montagem é voltar à Home depois de sair dela. */
+  conversations?: ConversationStore;
+  /** O projeto da última vez já aberto ao montar: a Home de quem volta de outra tela, com o projeto ainda escolhido. */
+  restoreLast?: boolean;
   picker?: Partial<ProjectPickerPort>;
   client?: EngineClient;
   findShortcuts?: Parameters<typeof HomePage>[0]['findShortcuts'];
 }
 
-function renderHome({ picker = {}, client = engine({}), findShortcuts }: Options = {}) {
+function renderHome({ picker = {}, client = engine({}), findShortcuts, conversations, restoreLast }: Options = {}) {
   const port: ProjectPickerPort = { pick: vi.fn().mockResolvedValue(null), ...picker };
-  render(
+  const view = render(
     <AppProviders>
-      <ProjectSelectionProvider picker={port}>
-        <MemoryRouter>
-          <HomePage client={client} findShortcuts={findShortcuts} />
-          <Where />
-        </MemoryRouter>
+      <ProjectSelectionProvider picker={port} restoreLast={restoreLast}>
+        <ConversationProvider store={conversations}>
+          <MemoryRouter>
+            <HomePage client={client} findShortcuts={findShortcuts} />
+            <Where />
+          </MemoryRouter>
+        </ConversationProvider>
       </ProjectSelectionProvider>
     </AppProviders>
   );
-  return { port, client };
+  return { port, client, unmount: view.unmount };
 }
 
 const hosted = () => {
@@ -1424,5 +1434,214 @@ describe('Início · pedidos recentes e Retomar', () => {
     await region();
 
     await expectNoA11yViolations(document.body);
+  });
+});
+
+describe('Início · a conversa continua de pé quando a pessoa vai configurar e volta', () => {
+  const project = { projectId: 'p-000000000001', displayName: 'loja-api', rootPath: 'C:/dev/loja-api' };
+  const recent = { ...project, lastOpenedAt: '2026-12-01T10:00:00Z' };
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+  const REQUEST = 'Liste as tarefas abertas do projeto';
+
+  const blocked = {
+    ...bootAnswered,
+    boot: {
+      ...bootAnswered.boot,
+      request: REQUEST,
+      intent: { ...bootAnswered.boot.intent, capabilityId: 'management.open_items' },
+      result: {
+        ...bootAnswered.boot.result,
+        outcome: 'needsInput',
+        headline: 'Entendi: Tarefas abertas. Mas não dá para continuar ainda.',
+        route: '/integracoes',
+        routeLabel: 'Abrir Serviços',
+        nextStep: 'Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.'
+      }
+    }
+  };
+
+  /** O motor: o pedido para até a conexão existir; `connected.value` liga o Jira, como se a pessoa o tivesse configurado. */
+  function setup() {
+    const connected = { value: false };
+    const client = engine({
+      boot: (method) => {
+        if (method === 'boot.capabilities') {
+          const capabilities = bootCapabilities.capabilities.map((capability) =>
+            capability.id === 'management.open_items'
+              ? { ...capability, availability: connected.value ? 'available' : 'dependsOnIntegration' }
+              : capability
+          );
+          return { ...bootCapabilities, capabilities };
+        }
+        return connected.value ? bootAnswered : blocked;
+      }
+    });
+    return { client, connected, conversations: createConversationStore() };
+  }
+
+  // A Home de quem voltou: o projeto continua escolhido e a conversa guardada é a mesma.
+  const restorable = {
+    ...withProject,
+    recents: vi.fn().mockResolvedValue([{ ...recent, id: 'r-1', available: true }]),
+    openRecent: vi.fn().mockResolvedValue(project)
+  };
+  const back = (options: ReturnType<typeof setup>) => ({
+    picker: restorable,
+    client: options.client,
+    conversations: options.conversations,
+    restoreLast: true
+  });
+
+  const starts = (client: EngineClient) =>
+    vi.mocked(client.request).mock.calls.filter(([method]) => method === 'boot.start');
+
+  async function askAndBlock(options: ReturnType<typeof setup>) {
+    const view = renderHome({ picker: withProject, client: options.client, conversations: options.conversations });
+    await userEvent.type(field(), `${REQUEST}{Enter}`);
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    return view;
+  }
+
+  it('um pedido que parou por falta de conexão fica esperando e quem sai para configurar ganha o caminho de volta', async () => {
+    hosted();
+    const options = setup();
+    await askAndBlock(options);
+
+    expect(
+      await screen.findByText(/O Spock retoma .* sozinho quando o Jira ou o GitHub estiver conectado/)
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Serviços' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
+    expect(screen.getByTestId('return')).toHaveTextContent('a conversa');
+  });
+
+  it('ao voltar com a conexão pronta, o Spock refaz o pedido sozinho, sem a pessoa escrever de novo', async () => {
+    hosted();
+    const options = setup();
+    const first = await askAndBlock(options);
+    first.unmount();
+
+    options.connected.value = true;
+    renderHome({ ...back(options) });
+
+    await waitFor(() => expect(starts(options.client)).toHaveLength(2));
+    expect(starts(options.client)[1]![1]).toMatchObject({ text: REQUEST, capabilityId: 'management.open_items' });
+    expect(await screen.findByRole('heading', { name: '3 tecnologias no projeto.' })).toBeVisible();
+    expect(screen.queryByText(/O Spock retoma/)).not.toBeInTheDocument();
+  });
+
+  it('enquanto a conexão não existe, voltar à Home não refaz o pedido e a espera continua à vista', async () => {
+    hosted();
+    const options = setup();
+    const first = await askAndBlock(options);
+    first.unmount();
+
+    renderHome({ ...back(options) });
+
+    expect(await screen.findByText(/O Spock retoma .* sozinho/)).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Resultado do preparo do pedido' })).toBeVisible();
+    expect(starts(options.client)).toHaveLength(1);
+  });
+
+  it('"Já conectei, tentar agora" confere com o motor e diz quando ainda não está pronto', async () => {
+    hosted();
+    const options = setup();
+    await askAndBlock(options);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Já conectei, tentar agora' }));
+    expect(await screen.findByText(/Ainda não está pronto/)).toBeVisible();
+    expect(starts(options.client)).toHaveLength(1);
+
+    options.connected.value = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Já conectei, tentar agora' }));
+    await waitFor(() => expect(starts(options.client)).toHaveLength(2));
+  });
+
+  it('"Não retomar" desiste da espera: nem agora nem quando a conexão aparecer', async () => {
+    hosted();
+    const options = setup();
+    const first = await askAndBlock(options);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Não retomar' }));
+    expect(screen.queryByText(/O Spock retoma/)).not.toBeInTheDocument();
+    first.unmount();
+
+    options.connected.value = true;
+    renderHome({ ...back(options) });
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    expect(starts(options.client)).toHaveLength(1);
+  });
+
+  it('uma espera de antes de abrir o aplicativo não retoma sozinha: espera a pessoa pedir', async () => {
+    hosted();
+    window.localStorage.setItem(
+      'spock.home.awaiting',
+      JSON.stringify({
+        [project.projectId]: {
+          text: REQUEST,
+          capabilityId: 'management.open_items',
+          bootId: 'boot-antigo',
+          blocker: 'integration',
+          since: Date.now() - 60 * 60 * 1000
+        }
+      })
+    );
+    const options = setup();
+    options.connected.value = true;
+    renderHome({ ...back(options) });
+
+    expect(await screen.findByText(/ficou esperando/)).toBeVisible();
+    expect(starts(options.client)).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Já conectei, tentar agora' }));
+    await waitFor(() => expect(starts(options.client)).toHaveLength(1));
+  });
+
+  it('o resultado e o rascunho ainda estão lá quando a pessoa sai da Home e volta', async () => {
+    hosted();
+    const options = setup();
+    options.connected.value = true;
+    const port: ProjectPickerPort = {
+      pick: vi.fn().mockResolvedValue(project),
+      recents: vi.fn().mockResolvedValue([])
+    };
+
+    // O projeto escolhido e a conversa ficam acima das telas, como no aplicativo: só a Home sai e entra.
+    function Toggle() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen((value) => !value)}>
+            alternar
+          </button>
+          {open ? <HomePage client={options.client} /> : null}
+        </>
+      );
+    }
+    render(
+      <AppProviders>
+        <ProjectSelectionProvider picker={port}>
+          <ConversationProvider store={options.conversations}>
+            <MemoryRouter>
+              <Toggle />
+            </MemoryRouter>
+          </ConversationProvider>
+        </ProjectSelectionProvider>
+      </AppProviders>
+    );
+
+    await userEvent.type(field(), `${REQUEST}{Enter}`);
+    await screen.findByRole('heading', { name: '3 tecnologias no projeto.' });
+    await userEvent.type(field(), 'Agora quero ver os riscos');
+
+    await userEvent.click(screen.getByRole('button', { name: 'alternar' }));
+    expect(screen.queryByRole('textbox', { name: 'O que você deseja fazer?' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'alternar' }));
+
+    expect(await screen.findByRole('heading', { name: '3 tecnologias no projeto.' })).toBeVisible();
+    expect(field()).toHaveValue('Agora quero ver os riscos');
   });
 });
