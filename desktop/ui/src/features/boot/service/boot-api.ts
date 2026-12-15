@@ -3,6 +3,8 @@ import { createPlanningApi } from '@/features/task-planning';
 import type { EngineClient } from '@/shared/api';
 import {
   bootCapabilitiesSchema,
+  bootProgressSchema,
+  type BootProgressEvent,
   bootListSchema,
   bootResponseSchema,
   linkedItemsResultSchema,
@@ -28,6 +30,8 @@ export interface BootRequestInput {
   capabilityId?: string;
   /** Metadados de anexos; o motor ainda não lê o conteúdo. */
   attachments?: readonly BootAttachmentInput[];
+  /** O canal em que o motor publica o andamento enquanto o pedido roda; veja `onProgress`. */
+  progressId?: string;
 }
 
 const SOURCE = 'home';
@@ -65,6 +69,7 @@ export function createBootApi(client: EngineClient) {
           source: SOURCE,
           ...(input.hint ? { hint: input.hint } : {}),
           ...(input.capabilityId ? { capabilityId: input.capabilityId } : {}),
+          ...(input.progressId ? { progressId: input.progressId } : {}),
           ...(input.attachments && input.attachments.length > 0
             ? {
                 attachments: input.attachments.map((attachment) => ({
@@ -77,11 +82,31 @@ export function createBootApi(client: EngineClient) {
         },
         bootResponseSchema
       ),
-    project: async (projectId: string) =>
-      (await client.request('boot.project', { projectId, source: SOURCE }, bootResponseSchema)).boot,
+    project: async (projectId: string, progressId?: string) =>
+      (
+        await client.request(
+          'boot.project',
+          { projectId, source: SOURCE, ...(progressId ? { progressId } : {}) },
+          bootResponseSchema
+        )
+      ).boot,
     /** Retomada: registro + brief recomposto (mesmo critério do boot.start). */
-    resume: async (projectId: string, bootId: string) =>
-      client.request('boot.resume', { projectId, bootId }, bootResponseSchema),
+    resume: async (projectId: string, bootId: string, progressId?: string) =>
+      client.request('boot.resume', { projectId, bootId, ...(progressId ? { progressId } : {}) }, bootResponseSchema),
+    /**
+     * O andamento do pedido que usa este `progressId`, em ordem e sem repetição. Devolve como parar de escutar. Quem chama
+     * escuta antes de pedir: o primeiro evento sai antes de o pedido responder.
+     */
+    onProgress: async (progressId: string, handler: (event: BootProgressEvent) => void): Promise<() => void> => {
+      let last = 0;
+      return client.onEvent((event) => {
+        if (event.runId !== progressId || event.seq <= last) return;
+        const parsed = bootProgressSchema.safeParse({ type: event.type, data: event.data });
+        if (!parsed.success) return;
+        last = event.seq;
+        handler(parsed.data);
+      });
+    },
     /** Abertura de um Boot antigo: registro + brief recomposto para o checklist no cartão. */
     detail: async (projectId: string, bootId: string) =>
       client.request('boot.detail', { projectId, bootId }, bootResponseSchema),

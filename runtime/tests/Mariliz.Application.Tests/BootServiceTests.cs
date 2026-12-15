@@ -638,4 +638,67 @@ public sealed class BootServiceTests : IDisposable
         var semProjeto = _boot.Capabilities(null);
         Assert.Equal(CapabilityAvailability.BlockedByPermission, semProjeto.Single(e => e.Status.Capability.Id == "engineering.harness_status").Status.Availability);
     }
+
+    private Task<BootRecord> StartWithProgress(string text, BootProgressSink progress) =>
+        _boot.StartAsync(new BootStartRequest(_projectId, text, null, null, PermissionEvaluator.Ceiling, "ui", "test", null, progress), CancellationToken.None);
+
+    [Fact]
+    public async Task O_andamento_sai_enquanto_o_pedido_roda_e_so_com_o_que_aconteceu()
+    {
+        var events = new List<(string Type, JsonObject Data)>();
+
+        var boot = await StartWithProgress("Quais tecnologias o projeto usa?", (type, data) => events.Add((type, data.DeepClone().AsObject())));
+
+        var states = events.Where(e => e.Type == BootProgressEvents.State).Select(e => e.Data["state"]!.GetValue<string>()).ToList();
+        Assert.Equal([BootStates.Created, BootStates.Interpreting, BootStates.Planned, BootStates.Executing], states.Take(4));
+        Assert.Equal(BootStates.Completed, states.Last());
+        // Cada transição publicada é uma que o registro gravou, na mesma ordem.
+        Assert.Equal(boot.Checkpoints.Select(c => c.State), states);
+        Assert.All(events, e => Assert.Equal(boot.Id, e.Data["bootId"]!.GetValue<string>()));
+
+        var plan = Assert.Single(events, e => e.Type == BootProgressEvents.Plan).Data["steps"]!.AsArray();
+        Assert.Equal(boot.Steps.Select(s => s.Id), plan.Select(s => s!["id"]!.GetValue<string>()));
+        // O planejador já dá como feitos os passos de reconhecer e conferir; nenhum passo nasce em andamento.
+        Assert.DoesNotContain(plan, s => s!["status"]!.GetValue<string>() == StepStatuses.Running);
+
+        // Cada passo que rodou aparece começando e terminando, e o fim bate com o que ficou no registro.
+        foreach (var step in boot.Steps.Where(s => s.StartedAt is not null))
+        {
+            var mine = events.Where(e => e.Type == BootProgressEvents.Step && e.Data["id"]!.GetValue<string>() == step.Id).Select(e => e.Data["status"]!.GetValue<string>()).ToList();
+            Assert.Equal(StepStatuses.Running, mine.First());
+            Assert.Equal(step.Status, mine.Last());
+        }
+        Assert.Equal(BootStates.Completed, boot.State);
+    }
+
+    [Fact]
+    public async Task Um_pedido_barrado_publica_o_plano_mas_nenhum_passo_em_andamento()
+    {
+        var events = new List<string>();
+
+        var boot = await StartWithProgress("Quero que atue nas tarefas disponivel no Jira", (type, _) => events.Add(type));
+
+        Assert.Equal(BootOutcomes.NeedsInput, boot.Result!.Outcome);
+        Assert.Contains(BootProgressEvents.Plan, events);
+        Assert.DoesNotContain(BootProgressEvents.Step, events);
+    }
+
+    [Fact]
+    public async Task Quem_acompanha_falhar_nao_derruba_o_pedido()
+    {
+        var boot = await StartWithProgress("Quais tecnologias o projeto usa?", (_, _) => throw new InvalidOperationException("acompanhamento quebrado"));
+
+        Assert.Equal((BootStates.Completed, BootOutcomes.Answered), (boot.State, boot.Result!.Outcome));
+    }
+
+    [Fact]
+    public async Task O_acompanhamento_nao_vai_para_o_registro_gravado()
+    {
+        var boot = await StartWithProgress("Quais tecnologias o projeto usa?", (_, _) => { });
+
+        var stored = _store.Find(boot.ProjectId, boot.Id);
+
+        Assert.NotNull(stored);
+        Assert.DoesNotContain("progress", System.Text.Json.JsonSerializer.Serialize(stored), StringComparison.OrdinalIgnoreCase);
+    }
 }

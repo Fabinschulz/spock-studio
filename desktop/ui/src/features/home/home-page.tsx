@@ -11,6 +11,7 @@ import {
 } from '@/features/ask';
 import {
   BootContextPanel,
+  BootProgressList,
   BootResultCard,
   createBootApi,
   offersOpenItems,
@@ -31,7 +32,7 @@ import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } 
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import type { BootRecord } from '@/shared/schema';
 import { handoffState, pathTo, paths, returnState } from '@/shared/routing';
-import { Disclosure, InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
+import { Disclosure, InlineNotice, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { useValueStore } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
@@ -453,7 +454,9 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               onCancel={() => conversation.awaiting.set(null)}
             />
           ) : null}
-          {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
+          {boot.state.status === 'running' ? (
+            <BootProgressList label={boot.state.label} progress={boot.state.progress} />
+          ) : null}
           {boot.state.status === 'failed' ? (
             <InlineNotice tone="danger">
               <p>{boot.state.message}</p>

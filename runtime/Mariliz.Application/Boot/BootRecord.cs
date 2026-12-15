@@ -148,6 +148,10 @@ public sealed class BootCheckpoint
 // Gravado a cada transição e a cada passo concluído, então sobrevive a uma queda; é o que o Boot de recuperação lê.
 public sealed class BootRecord
 {
+    /// <summary>Quem acompanha este pedido enquanto roda. Fica só em memória: nunca entra no registro gravado.</summary>
+    [JsonIgnore]
+    internal BootProgressSink? Progress { get; set; }
+
     public string Id { get; set; } = "";
     // Sobe a cada gravação: quem lê sabe se o que tem é o mais novo.
     public int Version { get; set; }

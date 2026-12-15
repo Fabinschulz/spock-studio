@@ -20,7 +20,8 @@ public sealed record BootStartRequest(
     AutonomyLevel Autonomy,
     string Origin,
     string? Source,
-    IReadOnlyList<BootAttachmentDraft>? Attachments = null);
+    IReadOnlyList<BootAttachmentDraft>? Attachments = null,
+    BootProgressSink? Progress = null);
 
 /// <summary>
 /// Orquestra um Boot do começo ao fim: interpreta, confere fatos e permissão, monta o plano e executa os passos que são leitura
@@ -68,6 +69,7 @@ public sealed class BootService(
         var text = request.Text is null ? null : SecretScanner.RedactLines(request.Text);
         request = request with { Text = text };
         var record = New(BootMode.Request, request.ProjectId, request.Autonomy, request.Origin, request.Source);
+        record.Progress = request.Progress;
         record.RequestRedacted = text is not null && text.Contains(SecretScanner.RedactedLine, StringComparison.Ordinal);
         record.Request = request.Text?.Trim();
         record.Hint = request.Hint;
@@ -111,11 +113,13 @@ public sealed class BootService(
         return await ExecuteAsync(record, facts, capability, decision, ct);
     }
 
-    public async Task<BootRecord> StartProjectAsync(string projectId, AutonomyLevel autonomy, string origin, string? source, CancellationToken ct)
+    public async Task<BootRecord> StartProjectAsync(string projectId, AutonomyLevel autonomy, string origin, string? source, CancellationToken ct,
+        BootProgressSink? progress = null)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         RequireAutonomy(autonomy);
         var record = New(BootMode.Project, projectId, autonomy, origin, source);
+        record.Progress = progress;
         Begin(record, "Preparo do projeto iniciado.");
 
         var facts = Facts(record);
@@ -127,7 +131,7 @@ public sealed class BootService(
     }
 
     /// <summary>Boot de recuperação: refaz só o que o Boot interrompido não terminou e diz o que mudou no projeto desde então.</summary>
-    public async Task<BootRecord> ResumeAsync(string? projectId, string bootId, CancellationToken ct)
+    public async Task<BootRecord> ResumeAsync(string? projectId, string bootId, CancellationToken ct, BootProgressSink? progress = null)
     {
         if (projectId is not null && !workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         var original = Find(projectId, bootId);
@@ -138,6 +142,7 @@ public sealed class BootService(
             throw new EngineException("BOOT_NOT_RESUMABLE", "Este pedido foi interrompido antes de ter um plano. Faça o pedido de novo.");
 
         var record = New(BootMode.Recovery, original.ProjectId, original.Autonomy, original.Origin, original.Source);
+        record.Progress = progress;
         record.Request = original.Request;
         record.RequestRedacted = original.RequestRedacted;
         record.Hint = original.Hint;
@@ -298,6 +303,7 @@ public sealed class BootService(
     {
         step.Status = StepStatuses.Running;
         step.StartedAt = clock.UtcNow;
+        PublishStep(record, step);
         try
         {
             switch (step.Kind)
@@ -332,6 +338,7 @@ public sealed class BootService(
             step.Summary = $"Falha interna ({ex.GetType().Name}).";
         }
         step.FinishedAt = clock.UtcNow;
+        PublishStep(record, step);
     }
 
     private void RunContext(BootRecord record, BootStep step)
@@ -447,6 +454,35 @@ public sealed class BootService(
         record.Version++;
         record.Checkpoints.Add(new BootCheckpoint { At = now, State = state, StepId = stepId, Note = note });
         store.Save(record);
+        Publish(record, BootProgressEvents.State,
+            new JsonObject { ["bootId"] = record.Id, ["state"] = state, ["stepId"] = stepId, ["note"] = note });
+        if (state == BootStates.Planned)
+            Publish(record, BootProgressEvents.Plan, new JsonObject
+            {
+                ["bootId"] = record.Id,
+                ["steps"] = new JsonArray([.. record.Steps.Select(step => (JsonNode)StepNode(record, step))])
+            });
+    }
+
+    private static JsonObject StepNode(BootRecord record, BootStep step) => new()
+    {
+        ["bootId"] = record.Id, ["id"] = step.Id, ["title"] = step.Title, ["kind"] = step.Kind, ["status"] = step.Status, ["summary"] = step.Summary
+    };
+
+    private static void PublishStep(BootRecord record, BootStep step) => Publish(record, BootProgressEvents.Step, StepNode(record, step));
+
+    // O andamento é um favor a quem olha: quem acompanha falhar ou sumir nunca derruba nem atrasa o pedido.
+    private static void Publish(BootRecord record, string type, JsonObject data)
+    {
+        if (record.Progress is null) return;
+        try
+        {
+            record.Progress(type, data);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Sem o acompanhamento, o resultado continua sendo o do registro.
+        }
     }
 
     // O registro de um projeto só é lido por quem tem a pasta autorizada, como a auditoria e a linha do tempo.
