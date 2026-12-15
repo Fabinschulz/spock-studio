@@ -24,7 +24,7 @@ export const contextDeliveryOmissionSchema = z.object({
   reason: z.string()
 });
 
-/** Peça da política de contexto (Fase 2 v1): used/skipped/empty. */
+/** Peça da política de contexto: used/skipped/empty. */
 export const contextDeliverySelectionEntrySchema = z.object({
   piece: z.string(),
   state: z.string(),

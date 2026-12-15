@@ -467,7 +467,7 @@ export const coverageSummarySchema = z.object({
   rate: z.number().nullable()
 });
 
-/** A cobertura do mapa (QD-13) de uma avaliação de referência: a mais recente do projeto com o mapa de rotas lido. */
+/** A cobertura do mapa de uma avaliação de referência: a mais recente do projeto com o mapa de rotas lido. */
 export const historyCoverageSchema = z.object({
   assessmentId: z.string(),
   mapScannedAt: z.string(),
@@ -491,7 +491,7 @@ export const historySchema = z.object({
     scenarios: totalsSchema
   }),
   items: z.array(historyItemSchema),
-  /** As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com `trendMinimum` delas (QD-16). */
+  /** As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com `trendMinimum` delas. */
   trend: z.array(trendPointSchema).default([]),
   trendMinimum: z.number().default(10),
   passRateFormula: z.string().default(''),

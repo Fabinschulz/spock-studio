@@ -16,7 +16,7 @@ const where = (item: HistoryCoverage['items'][number]['item']): string =>
   item.method ? `${item.method} ${item.path ?? ''}`.trim() : (item.path ?? item.file);
 
 /**
- * A cobertura do mapa e os três sinais de risco de cada item (QD-13): quantas vezes o arquivo mudou, se há cenário e o
+ * A cobertura do mapa e os três sinais de risco de cada item: quantas vezes o arquivo mudou, se há cenário e o
  * último resultado. Os sinais ficam lado a lado de propósito: somá-los numa nota esconderia qual deles é o problema.
  */
 export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {

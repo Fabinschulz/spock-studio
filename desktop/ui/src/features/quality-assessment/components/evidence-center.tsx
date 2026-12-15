@@ -5,7 +5,8 @@ import type { AssessmentExecution, EvidenceComment } from '@/shared/schema';
 import { Button, SelectField } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
-import { defaultStep, formatDuration, imageAtStep, screenshotsOf, stepLog } from '../domain/evidence';
+import { defaultStep, imageAtStep, screenshotsOf, stepLog } from '../domain/evidence';
+import { formatDuration } from '../domain/metrics';
 import { shortHash } from '../domain/labels';
 import { commentAt } from '../domain/package';
 import { readEvidenceComments, readEvidenceImage } from '../service/assessment-api';

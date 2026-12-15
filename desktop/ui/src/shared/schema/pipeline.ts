@@ -93,7 +93,7 @@ export const pipelineReadinessSchema = z.object({
   canStart: z.boolean(),
   canComplete: z.boolean(),
   missing: z.array(pipelineGapSchema),
-  /** Quem alimenta o passo (`spock_observes`, `agent_declares`, `person_decides` ou `no_producer`). Ausente em motor anterior ao EP-13: a tela então não afirma nada. */
+  /** Quem alimenta o passo (`spock_observes`, `agent_declares`, `person_decides` ou `no_producer`). Ausente em motor que ainda não informa o produtor do passo: a tela então não afirma nada. */
   feed: z.string().optional()
 });
 
@@ -120,7 +120,7 @@ export const pipelineTaskSummarySchema = z.object({
 
 export const pipelineListResultSchema = z.object({ tasks: z.array(pipelineTaskSummarySchema) });
 
-/** `pipeline.task.sync` (EP-15): o que cada adaptador leu agora. `pending` quer dizer que ainda não há o que o Spock observar; o passo fica como está. */
+/** `pipeline.task.sync`: o que cada adaptador leu agora. `pending` quer dizer que ainda não há o que o Spock observar; o passo fica como está. */
 export const pipelineSyncItemSchema = z.object({
   source: z.string(),
   stepId: z.string(),

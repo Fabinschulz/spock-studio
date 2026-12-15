@@ -22,7 +22,7 @@ export interface TaskSignal {
 export interface TaskSignalSources {
   workspaces: readonly WorkspaceEntry[] | null;
   runs: readonly LinkedItem[] | null;
-  /** As tarefas do ciclo tarefa → PR (EP-7): o estado que o motor guarda, sem inferir de outra fonte. */
+  /** As tarefas do ciclo tarefa → PR: o estado que o motor guarda, sem inferir de outra fonte. */
   pipeline: readonly PipelineTaskSummary[] | null;
 }
 

@@ -102,7 +102,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const goal = request?.goal ?? NO_GOAL;
   const task = taskOf(goal, request?.taskType);
   const branch = branchFor(task, runId);
-  // O ciclo da tarefa (EP-15): lido ao abrir, ao voltar à janela e a pedido; o taskId segue no pedido ao agente.
+  // O ciclo da tarefa: lido ao abrir, ao voltar à janela e a pedido; o taskId segue no pedido ao agente.
   const cycle = usePipelineTask(client, view?.snapshot.projectId ?? null, searchKey(task), branch);
   // "Levada ao agente": a marca deste computador, ou o registro que o motor guardou no ciclo da tarefa (vale também para execução antiga).
   const handoffRecorded = handoffRecordedIn(cycle.state.status === 'ready' ? cycle.state.result.task : null);
