@@ -1,7 +1,8 @@
-import invalidFixture from '@contracts/fixtures/engineering/search-evals-dataset-invalid.json';
+﻿import invalidFixture from '@contracts/fixtures/engineering/search-evals-dataset-invalid.json';
 import missingFixture from '@contracts/fixtures/engineering/search-evals-dataset-missing.json';
 import datasetFixture from '@contracts/fixtures/engineering/search-evals-dataset.json';
 import runFixture from '@contracts/fixtures/engineering/search-evals-run.json';
+import { lineClasses } from '@mui/x-charts/LineChart';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -225,6 +226,74 @@ describe('Conhecimento · Busca · Qualidade da busca', () => {
     expect(title).toHaveFocus();
     expect(calls.at(-1)).toEqual({ method: 'search.evals.runs.get', params: { projectId: PROJECT, runId: OLDER_ID } });
     expect(screen.getByText('O gabarito de agora não é o desta medição')).toBeInTheDocument();
+  });
+
+  it('com duas medições do mesmo gabarito desenha a evolução, com resumo em texto e tabela', async () => {
+    const earlier: Run = {
+      ...RUN,
+      id: 'sev-20261206T180000000Z-000000bb',
+      measuredAt: '2026-12-06T18:00:00.000Z',
+      indexGeneration: 'gen-anterior',
+      summary: {
+        ...RUN.summary,
+        mrr: 0.5,
+        at: RUN.summary.at.map((item) => (item.k === 5 ? { ...item, recall: 0.5, hitRate: 0.333 } : item))
+      }
+    };
+    const { client } = clientFor({ runs: [RUN, earlier, OLDER] });
+    const { container } = renderSection(client);
+
+    const heading = await screen.findByRole('heading', { name: 'Evolução entre medições' });
+    const block = heading.parentElement!;
+    const figure = within(block).getByRole('figure');
+    expect(figure).toHaveAccessibleName(/Evolução da qualidade da busca em 2 medições do mesmo gabarito/);
+    expect(figure).toHaveAccessibleName(/MRR foi de 0,500 para 0,667/);
+    expect(figure).toHaveAccessibleName(/Os números estão na tabela abaixo/);
+    // O traço de cada linha vem de um seletor sobre o desenho da biblioteca: se ela mudar a marcação, o teste avisa.
+    for (const id of ['recall', 'hitRate', 'mrr']) {
+      expect(block.querySelector(`path.${lineClasses.line}[data-series-id="${id}"]`)).not.toBeNull();
+    }
+    expect(block).toHaveTextContent('Uma pergunta muda cada média em 0,333');
+    expect(block).not.toHaveTextContent('%');
+
+    // A medição de outro gabarito não entra e não conta como excluída: o motivo da exclusão é outro.
+    await userEvent.click(within(block).getByText('Medições do gráfico em tabela (2)'));
+    const table = within(block).getByRole('region', { name: 'Medições do gráfico de evolução' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('gen-anterior');
+    expect(rows[0]).toHaveTextContent('0,500');
+    expect(rows[1]).toHaveTextContent('0,667');
+    expect(table).toHaveTextContent('não tem causa atribuída');
+    await expectNoA11yViolations(container);
+  });
+
+  it('com uma medição só, ou com outras de outro gabarito, diz que a evolução pede duas', async () => {
+    const { client } = clientFor({ runs: [RUN, OLDER] });
+    renderSection(client);
+
+    expect(await screen.findByRole('heading', { name: 'Evolução entre medições' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Só há uma medição deste gabarito com este limite e este filtro de stack/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
+  it('avisa quantas medições do mesmo gabarito ficaram fora por outro limite ou filtro de stack', async () => {
+    const otherLimit: Run = {
+      ...RUN,
+      id: 'sev-20261207T120000000Z-000000cc',
+      measuredAt: '2026-12-07T12:00:00.000Z',
+      limit: RUN.limit + 5
+    };
+    const sameScope: Run = { ...RUN, id: 'sev-20261206T120000000Z-000000dd', measuredAt: '2026-12-06T12:00:00.000Z' };
+    const { client } = clientFor({ runs: [RUN, otherLimit, sameScope] });
+    renderSection(client);
+
+    const heading = await screen.findByRole('heading', { name: 'Evolução entre medições' });
+    expect(heading.parentElement).toHaveTextContent(
+      '1 medição do mesmo gabarito ficou fora do gráfico por ter outro limite de trechos ou outro filtro de stack.'
+    );
   });
 
   it('a recusa do motor ao medir aparece com o motivo, e nada é mostrado como número', async () => {

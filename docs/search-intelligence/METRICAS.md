@@ -163,7 +163,9 @@ texto da pergunta (ele mora no arquivo do projeto) nem o corpo de trecho. Ficam 
 
 **O que se compara.** Duas medições só se comparam com o mesmo gabarito (mesmo hash). A tela mostra o hash curto e a
 geração do índice de cada medição e avisa quando o gabarito atual não é o da medição exibida. Nesta entrega as medições
-anteriores aparecem em tabela; não há gráfico de evolução.
+anteriores aparecem em tabela e, a partir de duas medições comparáveis, em um gráfico de evolução (§4). Comparável aqui
+é mais estrito que o hash: mesmo gabarito, mesmo limite de trechos por busca e mesmo filtro de stack; o que ficou fora por
+isso é contado na tela.
 
 **O que estes números não dizem.** Valem para as perguntas do gabarito, não para "a busca" em geral: com poucas perguntas,
 uma pergunta muda muito a média, e a tela mostra sempre quantas são. Não medem a resposta da IA, só se o arquivo esperado
@@ -346,7 +348,8 @@ Cada uma responde a uma pergunta. O que não responde a nenhuma não entra.
 | Curva de notas | A nota cai devagar ou há um degrau depois dos primeiros | Nota final por posição entre os candidatos da fusão, com o corte do limite marcado | `candidateScores` |
 | Buscas ao longo do tempo | A busca está sendo usada, e quanto volta vazia | Linha por dia: execuções e execuções sem resultado | Registros |
 | Tempo ao longo do tempo | A busca está ficando lenta | Linha por dia: mediana e percentil 95 | Registros |
-| Qualidade dos Evals | A busca acha o que deveria | Cartões e tabelas (§2.5), sem gráfico: são poucos números, cada um com o denominador ao lado | Medições do gabarito |
+| Qualidade dos Evals | A busca acha o que deveria | Cartões e tabelas (§2.5): são poucos números, cada um com o denominador ao lado | Medições do gabarito |
+| Evolução dos Evals | A busca melhorou ou piorou entre uma medição e outra | Linha por medição: Recall@K, Hit Rate@K (K em destaque) e MRR, as três médias de 0 a 1 no mesmo eixo, de 0 a 1 | Medições do gabarito |
 
 Decisões da auditoria de gráficos:
 
@@ -384,6 +387,16 @@ função devolve nada e a tela diz por quê, em vez de desenhar um número aprox
 - **Buscas e tempo por dia.** Calendário contínuo do primeiro ao último dia com busca: dia sem busca conta zero buscas e
   fica sem ponto de tempo (a linha quebra). Contagem e milissegundos ficam em dois gráficos, nunca no mesmo eixo. Com um
   dia só a tela não desenha e diz isso; o gráfico de tempo pede 2 dias com medida.
+- **Evolução dos Evals.** Uma linha por média (Recall@K e Hit Rate@K no maior K da medição aberta, e MRR), um ponto por
+  medição, da mais antiga para a mais recente, com o eixo fixo de 0 a 1. Só entram medições com a mesma impressão do
+  gabarito, o mesmo limite de trechos e o mesmo filtro de stack; as do mesmo gabarito que ficaram fora por limite ou stack
+  são contadas no texto sob o gráfico. A medição que não mediu aquele K fica sem ponto (a linha quebra, não vai a zero).
+  Nada é suavizado nem recalculado: cada ponto é a média que a medição gravou. O texto diz quanto pesa uma pergunta
+  (1 ÷ N), porque variação menor que isso é o que uma pergunta faz com a média. A tabela, num bloco expansível, traz data,
+  geração do índice e as três médias. O registro guarda a geração do índice e não a versão do código da busca, então a tela
+  mostra quando o índice mudou entre duas medições e não atribui a mudança a uma causa. Com menos de duas medições
+  comparáveis não há gráfico, e a tela diz isso. As três linhas se distinguem por cor, traço (cheio, tracejado e pontilhado)
+  e legenda. Contas em `evalSeries` (`domain/search-charts.ts`), gráfico em `EvalEvolutionChart`.
 - **Cores.** A cor acompanha o canal na inspeção (lexical, símbolos, cobertura, mapa e as duas rodadas), e as séries também
   se distinguem pela legenda e pela forma do marcador. O texto usa as cores de texto, nunca a da série.
 
@@ -403,7 +416,9 @@ função devolve nada e a tela diz por quê, em vez de desenhar um número aprox
   produto, não um detalhe desta tela.
 - **Similaridade em percentual.** O mecanismo não produz uma.
 - **"Precisão" ou "confiança" por resultado.** Sem gabarito não há como dizer se um resultado está certo.
-- **Comparação entre versões do mecanismo.** Só faz sentido com Evals gravados por versão.
+- **Comparação entre versões do mecanismo.** O registro da medição não guarda a versão do código da busca, só a geração do
+  índice. O gráfico de evolução mostra a ordem no tempo e quando o índice mudou; dizer "a versão X melhorou" pede gravar a
+  versão na medição, o que não foi feito.
 
 ## 6. Testes previstos
 
