@@ -133,6 +133,12 @@
   --radius-sm: 6px; // controles
   --radius-md: 10px; // campos, avisos
   --radius-pill: 999px;
+  --radius-xl: 1.25rem; // 20: o campo de conversa e as superfícies grandes da Home
+
+  // Campo de conversa: superfície rebaixada, borda sutil, e o foco acende só um halo na cor da marca.
+  --color-composer-surface: var(--color-surface);
+  --color-composer-border: var(--color-border-field);
+  --color-composer-border-focus: color-mix(in srgb, var(--color-primary) 55%, transparent);
 
   --border-width: 1px;
   --border-width-divider: 1px;

@@ -1,25 +1,23 @@
 .header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-6);
   min-width: 0;
 }
 
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
+  min-height: var(--control-height);
 }
 
-// A identificação do projeto: o nome e, mais discreto, a pasta, que distingue dois projetos de mesmo nome.
 .workspace {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  max-width: 100%;
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
@@ -31,17 +29,7 @@
 
 .name {
   overflow: hidden;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.path {
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-caption);
-  color: var(--color-text-subtle);
+  font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -52,120 +40,31 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-}
-
-// Faixa operacional no espírito Mission Control: um painel só, filetes entre células, valores grandes e tom semântico.
-.indicators {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  background: var(--color-divider);
-  border: var(--border-width) solid var(--color-divider);
-  border-radius: var(--radius-md);
-}
-
-.indicator {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    transform var(--duration-fast) var(--ease);
-
-  &:hover {
-    background: var(--color-card-hover);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    &:hover {
-      transform: translateY(-1px);
-    }
-  }
-
-  &[data-tone='ok'] .indicatorValue {
-    color: var(--tone-success-fg);
-  }
-
-  &[data-tone='warn'] {
-    background: var(--color-warning-subtle, var(--color-surface));
-
-    .indicatorValue {
-      color: var(--tone-warning-fg);
-    }
-  }
-
-  &[data-tone='muted'] {
-    .indicatorLabel,
-    .indicatorValue {
-      color: var(--color-text-muted);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
-    z-index: 1;
-  }
-}
-
-.indicatorLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.indicatorValue {
-  font-size: var(--font-size-heading, 1.125rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.25;
-  color: var(--color-text);
-  overflow-wrap: anywhere;
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.greeting {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  text-align: center;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  font-size: var(--font-size-display);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-display);
 }
 
 .lead {
   margin: 0;
-  max-width: 40rem;
+  max-width: 36rem;
+  color: var(--color-text-muted);
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
-  color: var(--color-text-muted);
-}
-
-.meta {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
 }

@@ -181,10 +181,10 @@ describe('Início · quem ainda não tem projeto', () => {
   it('pergunta o que a pessoa quer fazer e oferece o caminho para começar', () => {
     renderHome();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que você quer realizar?');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que vamos construir hoje?');
     expect(screen.getByRole('button', { name: 'Abrir projeto' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Abrir um projeto' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'O que o Spock faz por você' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Sugestões para começar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Explorar o Spock' })).not.toBeInTheDocument();
   });
 
@@ -316,39 +316,90 @@ describe('Início · cartões de começo', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
-  it('com projeto aberto, os cartões de pedido preenchem a entrada sem enviar', async () => {
+  it('com projeto aberto, as sugestões preenchem a entrada sem enviar', async () => {
     hosted();
     renderHome({ picker: withProject, client: engine({}) });
     await openProject();
 
-    const cards = screen.getByRole('region', { name: 'O que o Spock faz por você' });
-    expect(within(cards).getByRole('button', { name: /Pedir uma mudança/ })).toBeInTheDocument();
-    expect(within(cards).getByRole('button', { name: /Entender o código/ })).toBeInTheDocument();
+    const chips = screen.getByRole('list', { name: 'Sugestões para começar' });
+    expect(within(chips).getByRole('button', { name: 'Investigar um bug' })).toBeInTheDocument();
+    expect(within(chips).getByRole('button', { name: 'Preparar implementação' })).toBeInTheDocument();
 
-    await userEvent.click(within(cards).getByRole('button', { name: /Entender o código/ }));
+    await userEvent.click(within(chips).getByRole('button', { name: 'Analisar projeto' }));
 
-    expect(entry()).toHaveValue('Explique como funciona o fluxo de um pedido neste projeto');
-    // O cartão só preenche o texto: o Boot interpreta; o tipo fica opcional e fechado.
+    expect(entry()).toHaveValue('Quais são os principais problemas de arquitetura deste projeto?');
+    // A sugestão só preenche o texto: o Spock interpreta; o tipo fica opcional e fechado.
     expectActivityKindsClosed();
     expect(entry()).toHaveFocus();
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
   });
 
-  it('clicar de novo no mesmo cartão devolve o exemplo, mesmo depois de a pessoa editar', async () => {
+  it('clicar de novo na mesma sugestão devolve o texto, mesmo depois de a pessoa editar', async () => {
     hosted();
     renderHome({ picker: withProject });
     await openProject();
 
-    const cards = screen.getByRole('region', { name: 'O que o Spock faz por você' });
-    const card = within(cards).getByRole('button', { name: /Pedir uma mudança/ });
+    const chip = within(screen.getByRole('list', { name: 'Sugestões para começar' })).getByRole('button', {
+      name: 'Investigar um bug'
+    });
 
-    await userEvent.click(card);
+    await userEvent.click(chip);
     await userEvent.clear(entry());
     await userEvent.type(entry(), 'outra coisa');
-    await userEvent.click(card);
+    await userEvent.click(chip);
 
-    expect(entry()).toHaveValue('Verifique o impacto de trocar o contrato de autenticação');
+    expect(entry()).toHaveValue('Investigue este bug: ');
     expectActivityKindsClosed();
+  });
+});
+
+describe('Início · a complexidade fica por trás', () => {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+
+  async function openReadyProject() {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 2 }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+  }
+
+  it('o estado padrão não usa o vocabulário interno do Spock', async () => {
+    await openReadyProject();
+    await screen.findByRole('button', { name: 'Projeto conectado' });
+
+    const visible = document.body.textContent ?? '';
+    for (const term of ['Boot', 'MCP', 'RAG', 'harness', 'Harness', 'capacidade', 'pipeline', 'juiz', 'juízes']) {
+      expect(visible, `"${term}" apareceu na Home`).not.toContain(term);
+    }
+  });
+
+  it('o estado do projeto é uma pílula, e a faixa de situação só abre sob pedido', async () => {
+    await openReadyProject();
+
+    expect(screen.queryByRole('list', { name: 'Postura da inteligência' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Projeto conectado' }));
+
+    expect(await screen.findByRole('list', { name: 'Postura da inteligência' })).toBeInTheDocument();
+  });
+
+  it('o histórico e as atividades ficam num painel, sem tirar a conversa da tela', async () => {
+    await openReadyProject();
+
+    expect(screen.queryByRole('region', { name: 'Pedidos recentes' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Histórico e atividades' }));
+
+    expect(await screen.findByRole('button', { name: 'Fechar o histórico' })).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
+  });
+
+  it('o cartão Atividades dos recursos abre o mesmo painel', async () => {
+    await openReadyProject();
+
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Recursos do projeto' })).getByRole('button', { name: /Atividades/ })
+    );
+
+    expect(await screen.findByRole('button', { name: 'Fechar o histórico' })).toBeInTheDocument();
   });
 });
 
@@ -423,24 +474,40 @@ describe('Início · com projeto aberto', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
-  it('as sugestões passam a ser atalhos para continuar o trabalho', async () => {
+  it('com projeto, a Home mostra só o campo, as sugestões e os recursos do projeto', async () => {
     renderHome({ picker: withProject });
     await openProject();
 
-    const suggestions = screen.getByRole('region', { name: 'O que o Spock faz por você' });
-    expect(within(suggestions).getByText(/Só sobre este projeto/)).toBeInTheDocument();
+    const chips = screen.getByRole('list', { name: 'Sugestões para começar' });
     expect(
-      within(suggestions)
+      within(chips)
         .getAllByRole('button')
         .map((button) => button.textContent)
-    ).toEqual([
-      expect.stringContaining('Listar tarefas'),
-      expect.stringContaining('Pedir uma mudança'),
-      expect.stringContaining('Entender o código')
-    ]);
-    expect(within(suggestions).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
-    expect(within(suggestions).getByRole('link', { name: 'Qualidade' })).toHaveAttribute('href', '/qualidade');
-    expect(within(suggestions).queryByRole('link', { name: 'Usar na IDE' })).not.toBeInTheDocument();
+    ).toEqual(['Investigar um bug', 'Listar tarefas', 'Preparar implementação', 'Analisar projeto']);
+
+    const resources = screen.getByRole('region', { name: 'Recursos do projeto' });
+    expect(within(resources).getByRole('button', { name: /Tarefas/ })).toBeInTheDocument();
+    expect(within(resources).getByRole('link', { name: /Conexões/ })).toHaveAttribute('href', '/integracoes');
+    expect(within(resources).getByRole('button', { name: /Atividades/ })).toBeInTheDocument();
+    expect(within(resources).getByRole('link', { name: /Conhecimento/ })).toHaveAttribute(
+      'href',
+      '/projeto/conhecimento'
+    );
+  });
+
+  it('as sugestões saem quando a conversa começa, e os recursos continuam disponíveis', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ boot: () => bootAnswered }) });
+    await openProject();
+
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'O que você deseja fazer?' }),
+      'Quais tecnologias?{Enter}'
+    );
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    expect(screen.queryByRole('list', { name: 'Sugestões para começar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Recursos do projeto' })).toBeInTheDocument();
   });
 
   it('os primeiros passos marcam só o que o motor confirma', async () => {
@@ -675,6 +742,27 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.getByRole('status', { name: 'Prévia ao continuar' })).toHaveTextContent(
       /interpreta o pedido.*plano.*próximo passo/i
     );
+  });
+
+  it('depois de enviar, o campo fica livre para a próxima mensagem', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ boot: () => bootAnswered }) });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    expect(field()).toHaveValue('');
+  });
+
+  it('o contexto técnico do preparo fica recolhido até a pessoa pedir', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ boot: () => bootAnswered }) });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    const summary = screen.getByText('Ver como o Spock chegou nisso');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
   });
 
   it('uma pergunta de leitura mostra o que o Spock consultou, sem sair da tela e sem alterar nada', async () => {
@@ -1032,7 +1120,15 @@ describe('Início · pedidos recentes e Retomar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
-  const region = () => screen.findByRole('region', { name: 'Pedidos recentes' });
+  // Os pedidos recentes moram no painel de histórico: abre uma vez e devolve o bloco.
+  const openHistory = async () => {
+    if (screen.queryByRole('button', { name: 'Fechar o histórico' })) return;
+    await userEvent.click(await screen.findByRole('button', { name: 'Histórico e atividades' }));
+  };
+  const region = async () => {
+    await openHistory();
+    return screen.findByRole('region', { name: 'Pedidos recentes' });
+  };
   const card = () => screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
 
   /** A lista do contrato com os três tipos de linha: o que a queda deixou no meio, o que já foi recuperado e o concluído. */
@@ -1149,6 +1245,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     renderHome({ picker: withProject, client });
     await openProject();
 
+    await openHistory();
     await userEvent.click(await screen.findByRole('button', { name: 'Retomar: Revisar os riscos do projeto' }));
 
     expect(within(await card()).getByText('Consultado')).toBeInTheDocument();
@@ -1176,6 +1273,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     renderHome({ picker: withProject, client });
     await openProject();
 
+    await openHistory();
     await userEvent.click(await screen.findByRole('button', { name: 'Retomar: Revisar os riscos do projeto' }));
     await card();
 
@@ -1204,6 +1302,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     renderHome({ picker: withProject, client });
     await openProject();
 
+    await openHistory();
     await userEvent.click(await screen.findByRole('button', { name: /^Abrir: 3 tecnologias no projeto\./ }));
 
     expect(within(await card()).getByText('Consultado')).toBeInTheDocument();
@@ -1229,8 +1328,10 @@ describe('Início · pedidos recentes e Retomar', () => {
     renderHome({ picker: withProject, client });
     await openProject();
 
+    await openHistory();
     await userEvent.click(await screen.findByRole('button', { name: /^Retomar/ }));
     await screen.findByText('Retomando o pedido…');
+    await openHistory();
     expect(screen.getByRole('button', { name: /^Retomar/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /^Retomar/ }));
     release();
@@ -1250,10 +1351,14 @@ describe('Início · pedidos recentes e Retomar', () => {
     renderHome({ picker: withProject, client });
     await openProject();
 
+    await openHistory();
     await userEvent.click(await screen.findByRole('button', { name: /^Retomar/ }));
 
     expect(await screen.findByText('O Spock não conseguiu retomar este pedido.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Diagnóstico' })).toHaveAttribute('href', '/configuracoes/diagnostico');
+    expect(await screen.findByRole('link', { name: 'Diagnóstico' })).toHaveAttribute(
+      'href',
+      '/configuracoes/diagnostico'
+    );
     expect(await region()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Retomar/ })).toBeEnabled();
   });
@@ -1286,6 +1391,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     const client = engine({});
     renderHome({ picker: withProject, client });
     await openProject();
+    await openHistory();
 
     await waitFor(() => expect(calls(client, 'boot.list')).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Pedidos recentes' })).not.toBeInTheDocument());

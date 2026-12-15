@@ -297,8 +297,8 @@ export function IntegrationCard({
             {manageBlocker === 'no-project' ? (
               <>
                 <p>
-                  O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta na Home e
-                  volte aqui para indicar o recurso que ela pode ler.
+                  O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta na Home e volte
+                  aqui para indicar o recurso que ela pode ler.
                 </p>
                 <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
                   Abrir a Home

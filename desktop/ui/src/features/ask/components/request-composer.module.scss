@@ -3,22 +3,118 @@
 .composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-stack);
-  padding: var(--space-5);
-  border: var(--border-width) solid var(--color-border-field);
-  border-radius: calc(var(--radius-md) + 4px);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-raised);
+  gap: var(--space-3);
+}
+
+// O campo é uma superfície só: texto, anexos e ações dentro de um contorno arredondado. O foco acende o contorno
+// inteiro, e por isso o textarea não desenha anel próprio.
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: var(--border-width) solid var(--color-composer-border);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-composer-surface);
   transition:
     border-color var(--duration-base) var(--ease),
     box-shadow var(--duration-base) var(--ease);
 
-  // O foco acende o campo na cor da marca: é o ponto de partida da tela, e a pessoa vê onde está escrevendo.
   &:focus-within {
-    border-color: var(--color-primary);
-    box-shadow:
-      0 0 0 3px var(--color-primary-subtle),
-      var(--shadow-raised);
+    border-color: var(--color-composer-border-focus);
+    box-shadow: 0 0 0 3px var(--color-primary-subtle);
+  }
+
+  @media (forced-colors: active) {
+    &:focus-within {
+      outline: 2px solid Highlight;
+    }
+  }
+}
+
+.field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+
+  &::placeholder {
+    color: var(--color-text-subtle);
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tools,
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.model {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--veil-hover);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background: var(--veil-selected);
+    color: var(--color-text);
+  }
+
+  &[data-tone='warn'] {
+    color: var(--tone-warning-fg);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+// A classe repetida ganha do tamanho e do padding que o tema dá a todo botão, sem `!important`.
+.send.send {
+  flex: none;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.advanced {
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+
+  &.advanced summary {
+    color: inherit;
   }
 }
 
@@ -53,6 +149,7 @@
 
 .preview {
   margin: 0;
+  padding-inline: var(--space-2);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
   color: var(--color-text);
@@ -64,28 +161,13 @@
   color: var(--color-text-muted);
 }
 
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .fileInput {
   @include visually-hidden;
 }
 
 .attachments {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -93,16 +175,13 @@
 }
 
 .attachments li {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--veil-hover);
 }
 
 .attachmentName {
@@ -115,12 +194,11 @@
 }
 
 .hint {
-  flex: 1;
-  min-width: min(100%, 18rem);
   margin: 0;
-  font-size: var(--font-size-sm);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
   line-height: var(--line-height-normal);
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
 }
 
 .shortcuts {
@@ -128,8 +206,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--border-width-divider) solid var(--color-divider);
+  padding: var(--space-2) var(--space-2) 0;
   font-size: var(--font-size-sm);
 }
 

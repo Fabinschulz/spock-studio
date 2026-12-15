@@ -124,7 +124,7 @@ export function askNextStep(kind: AskKind, options: { preparesOnHome: boolean; k
     if (options.kindExplicit) {
       return `Prepara nesta Home como ${option.label.toLowerCase()} e mostra o plano e o próximo passo antes de abrir a tela.`;
     }
-    return 'O Spock interpreta o pedido nesta Home, escolhe a capacidade adequada e mostra o plano e o próximo passo.';
+    return 'O Spock interpreta o pedido, junta o contexto do projeto e mostra o plano e o próximo passo.';
   }
   return `Abre ${option.label}: ${option.description}`;
 }

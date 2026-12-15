@@ -3,10 +3,8 @@ import { useConnectionsAttention } from '@/features/connections-hub';
 import { countOpenActivity, useActivityFeed, type ActivityCounts, type ActivityFeed } from '@/features/runs';
 import { AttachmentInsightsPanel } from '@/features/attachment-insights';
 import {
-  ASK_STARTERS,
   RequestComposer,
   type AskKind,
-  type AskStarter,
   type ComposerPrefill,
   type ComposerRequest,
   type ComposerShortcut
@@ -26,7 +24,7 @@ import { RecentProjectsList, useProjectSelectionContext } from '@/features/proje
 import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo, paths } from '@/shared/routing';
-import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
+import { Disclosure, InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
@@ -34,10 +32,13 @@ import { useNavigate } from 'react-router';
 
 import { ApprovalQueue } from './approval-queue';
 import { HomeHeader, type HomeWorkspaceFacts } from './home-header';
+import { HomeHistory } from './home-history';
 import styles from './home-page.module.scss';
+import { HomeStatus } from './home-status';
 import { IntelligencePostureStrip } from './intelligence-posture';
-import { IntentShortcuts } from './intent-shortcuts';
 import { HomeOverview } from './overview';
+import { ProjectResources } from './project-resources';
+import { QuickStarts, TASKS_QUERY, type QuickStart } from './quick-starts';
 import {
   countDone,
   NextStepCard,
@@ -85,7 +86,7 @@ function HomeActivityReader({
 
 export function HomePage({ client, findShortcuts }: HomePageProps) {
   const navigate = useNavigate();
-  const { selected, recents, pick, error, setSwitcherOpen } = useProjectSelectionContext();
+  const { selected, recents, pick, error } = useProjectSelectionContext();
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
@@ -103,19 +104,16 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // Um aviso só para as listas da tela: tirar um item de qualquer uma delas fala por aqui e oferece o "Desfazer".
   const feedback = useUndoFeedback();
 
-  // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
-  const pickStarter = (starter: AskStarter) =>
-    setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text: starter.example, kind: starter.kind }));
-
-  const fillStarter = (kind: AskKind) => {
-    const starter = ASK_STARTERS.find((entry) => entry.kind === kind);
-    if (starter) pickStarter(starter);
+  // O atalho só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
+  const fillQuickStart = (start: QuickStart) => {
+    if (start.text === undefined || start.kind === undefined) return;
+    const { text, kind } = start;
+    setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text, kind }));
   };
 
   const [activityFeed, setActivityFeed] = useState<ActivityFeed | null>(null);
   const [activityCounts, setActivityCounts] = useState<ActivityCounts | null>(null);
   const connectionsAttention = useConnectionsAttention(client, engineReady && Boolean(selected));
-  const ideReady = hasAiWay(setup.model, usableAgents(aiTools)) === true;
 
   // Boots que recuperam outro: chip "Retomada" na timeline (sem persistir no contrato da sessão).
   const [recoveries, setRecoveries] = useState<Record<string, string>>({});
@@ -188,7 +186,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     })();
   };
 
-  // Atalho da Home: dispara o Boot no projeto aberto (ex.: listar tarefas), sem AskKind.
+  // Consulta direta no projeto aberto (ex.: listar tarefas), sem AskKind.
   const runProjectShortcut = (shortcut: { text: string; capabilityId?: string }) => {
     if (!selected || boot.isRunning()) return;
     lastProject.current = selected.projectId;
@@ -228,12 +226,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   const blockingSetup = Boolean(nextStep && !nextStep.optional && !showFullChecklist);
   const optionalSetup = Boolean(nextStep && nextStep.optional && !showFullChecklist);
-  const setupCardVisible = Boolean(nextStep && !showFullChecklist);
-  // Progresso na faixa de postura quando o cartão aparece; meta do header só quando falta passo sem cartão.
-  const headerMeta =
-    setupVisible && setupPending && !setupCardVisible
-      ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos`
-      : null;
   const postureFacts: HomeWorkspaceFacts | null = engineReady
     ? {
         harness: setup.prepare,
@@ -284,35 +276,88 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       )
     ) : null;
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.canvas}>
-        <HomeHeader
-          projectName={selected?.displayName ?? null}
-          projectPath={selected?.displayPath ?? null}
-          meta={headerMeta}
-          actions={
-            selected ? (
-              <Button variant="outlined" size="small" onClick={() => setSwitcherOpen(true)}>
-                Trocar projeto
-              </Button>
-            ) : (
-              <Button variant="outlined" size="small" onClick={() => void pickAndConfigure()}>
-                Abrir projeto
-              </Button>
-            )
-          }
-        />
-        {engineReady ? (
-          <HomeActivityReader client={client} setFeed={setActivityFeed} setCounts={setActivityCounts} />
-        ) : null}
-        {postureFacts ? (
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const bootRunning = boot.state.status === 'running';
+  const conversationStarted = session.messages.length > 0 || boot.state.status !== 'idle';
+
+  // O passo seguinte do guia continua à vista: é a ação que falta, e some quando tudo está pronto.
+  const setupExtras = (
+    <>
+      {optionalSetup ? setupCard : null}
+      {setupPending && setupGuide === 'hidden' ? (
+        <p className={styles.restore}>
+          <Button variant="text" color="inherit" size="small" onClick={showSetup}>
+            Mostrar os primeiros passos
+          </Button>
+        </p>
+      ) : null}
+    </>
+  );
+
+  // O progresso e o resultado aparecem na conversa, atrás do painel: ele fecha ao pedir, e a pessoa vê o que acontece.
+  const resumeFromHistory = (bootId: string) => {
+    setHistoryOpen(false);
+    return resumeBoot(bootId);
+  };
+  const openFromHistory = (bootId: string) => {
+    setHistoryOpen(false);
+    return openBoot(bootId);
+  };
+
+  const history = (
+    <HomeOverview
+      client={client}
+      engineReady={engineReady}
+      activityFeed={engineReady ? activityFeed : undefined}
+      recentProjects={selected ? 0 : recents.length}
+      onRemoved={feedback.announce}
+      projects={selected ? null : <RecentProjectsList onRemoved={feedback.announce} />}
+      requests={
+        bootApi && selected ? (
+          <RecentBoots
+            api={bootApi}
+            projectId={selected.projectId}
+            busy={bootRunning}
+            refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
+            onResume={resumeFromHistory}
+            onOpen={openFromHistory}
+            onRemoved={feedback.announce}
+          />
+        ) : null
+      }
+    />
+  );
+
+  const headerActions = (
+    <>
+      {postureFacts ? (
+        <HomeStatus facts={postureFacts} projectOpen={Boolean(selected)} connectionsAttention={connectionsAttention}>
           <IntelligencePostureStrip
             facts={postureFacts}
             projectOpen={Boolean(selected)}
             connectionsAttention={connectionsAttention}
             setupProgress={setupProgress}
           />
+        </HomeStatus>
+      ) : null}
+      {selected ? (
+        <HomeHistory open={historyOpen} onOpen={() => setHistoryOpen(true)} onClose={() => setHistoryOpen(false)}>
+          {history}
+        </HomeHistory>
+      ) : (
+        <Button variant="outlined" size="small" onClick={() => void pickAndConfigure()}>
+          Abrir projeto
+        </Button>
+      )}
+    </>
+  );
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.canvas}>
+        <HomeHeader projectName={selected?.displayName ?? null} actions={headerActions} />
+        {engineReady ? (
+          <HomeActivityReader client={client} setFeed={setActivityFeed} setCounts={setActivityCounts} />
         ) : null}
         {activityFeed && selected ? <ApprovalQueue tasks={activityFeed.tasks} /> : null}
         {blockingSetup ? setupCard : null}
@@ -330,7 +375,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               crumbs={session.crumbs}
               recoveries={recoveries}
               loading={session.state.status === 'loading'}
-              busy={boot.state.status === 'running'}
+              busy={bootRunning}
               onOpenBoot={(bootId) => void openBoot(bootId)}
               onOpenCrumb={(route) => navigate(route)}
             />
@@ -339,8 +384,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             prefill={prefill}
             findShortcuts={findShortcuts}
             onRequest={boot.available ? prepareRequest : undefined}
-            busy={boot.state.status === 'running'}
+            busy={bootRunning}
             readiness={{ modelConfigured: setup.model, agentInstalled }}
+            suggestions={
+              selected && !conversationStarted ? (
+                <QuickStarts onFill={fillQuickStart} onRun={runProjectShortcut} busy={bootRunning} />
+              ) : null
+            }
           />
           {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
           {boot.state.status === 'failed' ? (
@@ -386,47 +436,28 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                 ) : null}
               </BootResultCard>
               {boot.state.record.result ? (
-                <BootContextPanel result={boot.state.record.result} brief={boot.state.brief} />
+                <Disclosure summary="Ver como o Spock chegou nisso">
+                  <BootContextPanel result={boot.state.record.result} brief={boot.state.brief} />
+                </Disclosure>
               ) : null}
             </div>
           ) : null}
         </div>
 
-        {optionalSetup ? setupCard : null}
         {showFullChecklist ? (
           <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
         ) : null}
-        {setupPending && setupGuide === 'hidden' ? (
-          <p className={styles.restore}>
-            <Button variant="text" color="inherit" size="small" onClick={showSetup}>
-              Mostrar os primeiros passos
-            </Button>
-          </p>
-        ) : null}
+        {setupExtras}
 
-        {selected ? <IntentShortcuts onStarter={fillStarter} onBoot={runProjectShortcut} showIde={ideReady} /> : null}
-
-        <HomeOverview
-          client={client}
-          engineReady={engineReady}
-          activityFeed={engineReady ? activityFeed : undefined}
-          recentProjects={selected ? 0 : recents.length}
-          onRemoved={feedback.announce}
-          projects={selected ? null : <RecentProjectsList onRemoved={feedback.announce} />}
-          requests={
-            bootApi && selected ? (
-              <RecentBoots
-                api={bootApi}
-                projectId={selected.projectId}
-                busy={boot.state.status === 'running'}
-                refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
-                onResume={resumeBoot}
-                onOpen={openBoot}
-                onRemoved={feedback.announce}
-              />
-            ) : null
-          }
-        />
+        {selected ? (
+          <ProjectResources
+            onTasks={() => runProjectShortcut(TASKS_QUERY)}
+            onActivity={() => setHistoryOpen(true)}
+            busy={bootRunning}
+          />
+        ) : (
+          history
+        )}
       </div>
       <UndoFeedback feedback={feedback} />
     </div>
