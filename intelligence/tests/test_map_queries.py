@@ -4,7 +4,7 @@ import unittest
 import _paths  # noqa: F401
 
 from contracts.messages import ContractError, parse_search, parse_sync
-from knowledge import graph, lookup
+from knowledge import graph, lookup, store
 from knowledge import index as rag
 
 PROJECT = "p-bbbbbbbbbbbb"
@@ -265,7 +265,7 @@ class SnapshotTests(_MapIndex):
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual({"module": None, "modules": [], "links": [], "linksCut": 0}, graph.snapshot(empty, PROJECT))
             self.assertEqual(0, graph.snapshot(empty, PROJECT, "src")["members"])
-            self.assertFalse(rag._index_file(empty, PROJECT).exists())
+            self.assertFalse(store.index_file(empty, PROJECT).exists())
 
     def test_o_pedido_do_mapa_aceita_zero_ou_um_modulo_e_recusa_mais_que_isso(self) -> None:
         base = {"schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1}
@@ -283,8 +283,8 @@ class LinkEdgesTests(unittest.TestCase):
         self.root = self._root.name
 
     def _edges(self, source: str) -> set[tuple[str, str]]:
-        file = rag._index_file(self.root, PROJECT)
-        with rag._session(file) as conn:
+        file = store.index_file(self.root, PROJECT)
+        with store.session(file) as conn:
             return set(conn.execute("SELECT kind, target FROM edges WHERE source = ?", (source,)))
 
     def test_cada_tipo_de_aresta_do_motor_fica_na_tabela_e_sai_com_o_documento(self) -> None:

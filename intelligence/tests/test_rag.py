@@ -5,7 +5,7 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-from knowledge import chunking, retrieval
+from knowledge import chunking, retrieval, store
 from knowledge import index as rag
 
 PROJECT_A = "p-aaaaaaaaaaaa"
@@ -367,13 +367,13 @@ class RagTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             rag.sync(root, PROJECT_A, documents)
             opened: list[int] = []
-            original = rag._session
+            original = store.session
 
             def counting(path):
                 opened.append(1)
                 return original(path)
 
-            with mock.patch.object(rag, "_session", counting):
+            with mock.patch.object(store, "session", counting):
                 found = retrieval.search(root, PROJECT_A, "cobranca do cliente", limit=5)
 
         self.assertEqual(len(found), 5)

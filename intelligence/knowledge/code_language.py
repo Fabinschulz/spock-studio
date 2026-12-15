@@ -13,9 +13,9 @@ não dizem nada.
 from __future__ import annotations
 
 import re
-import unicodedata
 
 from knowledge.chunking import is_test_path
+from knowledge.query_expand import fold
 
 EN = "en"
 PT = "pt"
@@ -67,10 +67,6 @@ _EN_FUNCTION = frozenset("""
 how where what which who whom when why the and for with from this that these those are was were does did has have been will would should
 can could not into than then about after before each also only works work exists exist uses use used made make
 """.split())
-
-
-def fold(text: str) -> str:
-    return "".join(char for char in unicodedata.normalize("NFD", text or "") if unicodedata.category(char) != "Mn")
 
 
 def _parts(name: str) -> list[str]:

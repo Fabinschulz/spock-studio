@@ -18,7 +18,8 @@ from contracts.investigation import (
 )
 from contracts.messages import ContractError
 from evaluations.management import fact_groups, groups_for
-from knowledge.index import _index_file, manifest, sync
+from knowledge.index import manifest, sync
+from knowledge.store import index_file
 from workflows.investigation import graph
 from workflows.investigation.nodes import focus
 
@@ -621,7 +622,7 @@ class MemoryLoopTests(unittest.TestCase):
 
     def test_indice_corrompido_degrada_para_limitacao_e_a_investigacao_termina_com_ack(self) -> None:
         with tempfile.TemporaryDirectory() as root:
-            index = _index_file(root, PROJECT)
+            index = index_file(root, PROJECT)
             index.parent.mkdir(parents=True, exist_ok=True)
             index.write_bytes(b"isto nao e um banco sqlite " * 80)
             fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
@@ -680,7 +681,7 @@ class MemoryLoopTests(unittest.TestCase):
 
             _events, ack = _go({**_payload(), "memory": _memory(root, DECISION)}, fake)
 
-            self.assertFalse(_index_file(root, PROJECT).exists())
+            self.assertFalse(index_file(root, PROJECT).exists())
         self.assertEqual((ack["status"], ack["retrieved"]), ("completed", []))
 
     def test_um_projeto_nao_enxerga_o_indice_do_outro(self) -> None:

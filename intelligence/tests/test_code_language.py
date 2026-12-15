@@ -7,7 +7,7 @@ from contextlib import closing
 import _paths  # noqa: F401
 
 from contracts.messages import ContractError, parse_search
-from knowledge import code_language, index
+from knowledge import code_language, index, store
 from knowledge.lookup import lookup
 
 PROJECT = "p-dddddddddddd"
@@ -119,7 +119,7 @@ class StoredWithTheIndex(unittest.TestCase):
         self.root = self._dir.name
 
     def _stored(self) -> dict | None:
-        with closing(sqlite3.connect(index._index_file(self.root, PROJECT))) as conn:
+        with closing(sqlite3.connect(store.index_file(self.root, PROJECT))) as conn:
             return index._stored_code_language(conn)
 
     def test_a_sincronizacao_guarda_a_estimativa_junto_do_indice(self) -> None:
@@ -145,7 +145,7 @@ class StoredWithTheIndex(unittest.TestCase):
 
     def test_indice_sem_a_estimativa_calcula_na_hora_sem_gravar(self) -> None:
         _sync(self.root, _project(ENGLISH_NAMES, "x"))
-        with closing(sqlite3.connect(index._index_file(self.root, PROJECT))) as conn:
+        with closing(sqlite3.connect(store.index_file(self.root, PROJECT))) as conn:
             conn.execute("DELETE FROM index_meta")
             conn.commit()
         self.assertIsNone(self._stored())
@@ -155,7 +155,7 @@ class StoredWithTheIndex(unittest.TestCase):
     def test_sincronizar_sem_mudanca_repoe_a_estimativa_que_faltava(self) -> None:
         sources = _project(ENGLISH_NAMES, "x")
         _sync(self.root, sources)
-        with closing(sqlite3.connect(index._index_file(self.root, PROJECT))) as conn:
+        with closing(sqlite3.connect(store.index_file(self.root, PROJECT))) as conn:
             conn.execute("DELETE FROM index_meta")
             conn.commit()
         found = _sync(self.root, sources)

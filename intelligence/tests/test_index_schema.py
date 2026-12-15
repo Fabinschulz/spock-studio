@@ -5,7 +5,7 @@ from pathlib import Path
 
 import _paths  # noqa: F401
 
-from knowledge import index
+from knowledge import store
 
 
 class IndexSchemaTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class IndexSchemaTests(unittest.TestCase):
             conn = sqlite3.connect(Path(root) / "novo.sqlite")
             statements: list[str] = []
             conn.set_trace_callback(statements.append)
-            index._ensure(conn)
+            store.ensure(conn)
             conn.close()
 
         verbs = [text.strip().split(None, 1)[0].rstrip(";").upper() for text in statements if text.strip()]
@@ -27,10 +27,10 @@ class IndexSchemaTests(unittest.TestCase):
     def test_indice_pronto_nao_pede_a_trava_de_escrita(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             conn = sqlite3.connect(Path(root) / "pronto.sqlite")
-            index._ensure(conn)
+            store.ensure(conn)
             statements: list[str] = []
             conn.set_trace_callback(statements.append)
-            index._ensure(conn)
+            store.ensure(conn)
             conn.close()
 
         self.assertFalse([text for text in statements if text.strip().upper().startswith("BEGIN")])

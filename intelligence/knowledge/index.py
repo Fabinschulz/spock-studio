@@ -8,22 +8,17 @@ import json
 import re
 import sqlite3
 import sys
-import threading
 import traceback
-from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 
 from knowledge import code_language as language_estimate
+from knowledge import store
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
+from knowledge.store import KnowledgeError
 from knowledge.structure import extract
 
-# 4: o arquivo entra inteiro. Um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito sem recriar as tabelas.
-# 5: o mapa estrutural (provides, edges, scopes) sai do texto na indexação, e um documento já indexado não teria as suas linhas.
-SCHEMA_VERSION = 5
 # O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
 MAX_TEXT_CHARS = 400_000
-_PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _TOKEN = re.compile(r"[^\W_]{2,}", re.UNICODE)
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|[_\-.]+")
@@ -45,19 +40,13 @@ _SYMBOL_SCORES = (1.0, 0.5, 0.35)
 # Os outros tipos de aresta que um documento do motor aponta (a análise de arquitetura, um pull request, uma execução, uma versão).
 LINK_KINDS = ("violates", "changes", "anchors", "includes")
 _ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
-_locks: dict[str, threading.Lock] = {}
-_locks_guard = threading.Lock()
-
-
-class KnowledgeError(Exception):
-    pass
 
 
 def manifest(index_root: str, project_id: str) -> list[dict]:
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not path.exists():
         return []
-    with _session(path) as conn:
+    with store.session(path) as conn:
         rows = conn.execute("SELECT path, content_hash FROM documents").fetchall()
     return [{"path": row[0], "hash": row[1]} for row in rows]
 
@@ -65,11 +54,11 @@ def manifest(index_root: str, project_id: str) -> list[dict]:
 def indexed_at(index_root: str, project_id: str, paths: list[str]) -> dict[str, str]:
     """Quando cada documento foi indexado pela última vez (ISO 8601, UTC). Caminho que não está no índice não aparece."""
     wanted = list(dict.fromkeys(paths))
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not wanted or not path.exists():
         return {}
     found: dict[str, str] = {}
-    with _session(path) as conn:
+    with store.session(path) as conn:
         for start in range(0, len(wanted), 500):
             batch = wanted[start : start + 500]
             marks = ",".join("?" * len(batch))
@@ -85,12 +74,12 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
     apara os mais antigos. Cada escopo nunca toca nos documentos do outro: o histórico do git não é lido por quem monta a lista de
     arquivos, e ela não pode apagá-lo.
     """
-    path = _index_file(index_root, project_id)
-    _prepare_for_write(index_root, path)
+    path = store.index_file(index_root, project_id)
+    store.prepare_for_write(index_root, path)
     activity = scope == "activity"
     incoming = [_source(item) for item in sources]
     incoming = [item for item in incoming if item is not None and item["path"].startswith(ACTIVITY_PREFIX) == activity]
-    with _session(path) as conn:
+    with store.session(path) as conn:
         known = {
             row[0]: (row[1], row[2])
             for row in conn.execute("SELECT path, content_hash, version FROM documents")
@@ -108,7 +97,7 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
             if "text" not in item:
                 pending += 1
                 continue
-            _begin(conn)
+            store.begin(conn)
             # Um documento que o banco recusa fica de fora sozinho: desfazer o lote inteiro deixaria o projeto sem índice.
             conn.execute("SAVEPOINT documento")
             try:
@@ -129,7 +118,7 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
         for old in list(known):
             if old in seen or (activity and old not in explicit):
                 continue
-            _begin(conn)
+            store.begin(conn)
             _delete(conn, old)
             removed += 1
         if activity and keep > 0:
@@ -137,7 +126,7 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
         # A estimativa do idioma só se refaz quando o conjunto de arquivos mudou (ou ainda não foi feita): a lista em que nada mudou
         # continua sem pedir a trava de escrita.
         if not activity and (updated or removed or _stored_code_language(conn) is None):
-            _begin(conn)
+            store.begin(conn)
             _store_code_language(conn)
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -160,10 +149,10 @@ def code_language(index_root: str, project_id: str) -> dict | None:
     O idioma do código do projeto (ver ``knowledge.code_language``), como a última sincronização o guardou. Um índice anterior a esta
     estimativa a calcula na hora, sem gravar: consultar nunca mexe no disco. Sem índice, ``None``.
     """
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not path.exists():
         return None
-    with _session(path) as conn:
+    with store.session(path) as conn:
         stored = _stored_code_language(conn)
         return stored if stored is not None else _estimate_code_language(conn)
 
@@ -214,7 +203,7 @@ def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
         return 0
     ordered = sorted(paths.items(), key=lambda item: (item[1], item[0]), reverse=True)
     stale = [path for path, _ in ordered[keep:]]
-    _begin(conn)
+    store.begin(conn)
     for path in stale:
         _delete(conn, path)
     return len(stale)
@@ -236,13 +225,13 @@ def lexical_scored(
     tokens = query_terms(query)
     if not tokens:
         return []
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not path.exists():
         return []
     match = " OR ".join(_match_term(token) for token in tokens)
     # O id do trecho começa pelo caminho do documento (``caminho#âncora``).
     scope, scoped = _scope("f.chunk_id", prefixes)
-    with _session(path) as conn:
+    with store.session(path) as conn:
         try:
             rows = conn.execute(
                 f"""
@@ -276,11 +265,11 @@ def symbols(
     stem_list = [stem.lower() for stem in (stems or ()) if len(stem) >= 4]
     if not wanted and not stem_list:
         return []
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not path.exists():
         return []
     scope, scoped = _scope("path", prefixes)
-    with _session(path) as conn:
+    with store.session(path) as conn:
         ranked: dict[str, int] = {}
         if wanted:
             marks = ",".join("?" for _ in wanted)
@@ -321,10 +310,10 @@ def vocabulary(
     mora, nunca entra. Termo em mais de ``VOCABULARY_SHARE`` dos trechos fica de fora.
     """
     found: dict[str, list[str]] = {stem: [] for stem in stems}
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not stems or not path.exists():
         return found
-    with _session(path) as conn:
+    with store.session(path) as conn:
         total = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
         ceiling = max(VOCABULARY_FLOOR, int(total * VOCABULARY_SHARE))
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.terms_vocabulary USING fts5vocab(main, chunks_fts, col)")
@@ -365,20 +354,20 @@ def search(index_root: str, project_id: str, goal: str, limit: int = 5) -> list[
 
 
 def chunk_body(index_root: str, project_id: str, chunk_id: str) -> str | None:
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not path.exists():
         return None
-    with _session(path) as conn:
+    with store.session(path) as conn:
         row = conn.execute("SELECT body FROM chunks WHERE chunk_id = ?", (chunk_id,)).fetchone()
     return row[0] if row else None
 
 
 def leading(index_root: str, project_id: str, path: str) -> dict | None:
     """O trecho que apresenta o arquivo: a primeira declaração dele, ou o primeiro trecho quando não há declaração."""
-    file = _index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return None
-    with _session(file) as conn:
+    with store.session(file) as conn:
         row = conn.execute(
             "SELECT chunk_id FROM chunks WHERE path = ? ORDER BY kind IN ('header', 'paragraph'), start_line, chunk_id LIMIT 1", (path,)
         ).fetchone()
@@ -388,11 +377,11 @@ def leading(index_root: str, project_id: str, path: str) -> dict | None:
 def chunk_bodies(index_root: str, project_id: str, chunk_ids: list[str]) -> dict[str, str]:
     """Numa sessão só: a busca precisa de todos os candidatos, e uma conexão por trecho era o N+1."""
     ids = list(dict.fromkeys(chunk_ids))
-    path = _index_file(index_root, project_id)
+    path = store.index_file(index_root, project_id)
     if not ids or not path.exists():
         return {}
     bodies: dict[str, str] = {}
-    with _session(path) as conn:
+    with store.session(path) as conn:
         for start in range(0, len(ids), 500):
             batch = ids[start : start + 500]
             marks = ",".join("?" * len(batch))
@@ -507,146 +496,6 @@ def _allowed(path: str) -> bool:
     if name == ".env" or name.startswith(".env.") or name.endswith((".pem", ".key", ".p12", ".pfx", ".png", ".exe", ".dll")):
         return False
     return True
-
-
-def _index_file(index_root: str, project_id: str) -> Path:
-    if not isinstance(project_id, str) or not _PROJECT_ID.match(project_id):
-        raise KnowledgeError("projeto inválido")
-    if not isinstance(index_root, str) or not index_root:
-        raise KnowledgeError("índice inválido")
-    root = Path(index_root).resolve()
-    target = (root / "projects" / project_id / "knowledge").resolve()
-    if target.parent.parent != root / "projects":
-        raise KnowledgeError("índice inválido")
-    return target / "index.sqlite"
-
-
-def _prepare_for_write(index_root: str, path: Path) -> None:
-    """Só quem grava cria a pasta do projeto e remove o índice antigo; consultar nunca mexe no disco."""
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _drop_legacy(Path(index_root).resolve(), path.parent.parent.name)
-    except OSError as ex:
-        raise KnowledgeError("índice indisponível") from ex
-
-
-def _drop_legacy(root: Path, project_id: str) -> None:
-    """O índice da versão anterior ficava em <raiz>/<projectId>/index.sqlite; é reconstruível, então só é apagado."""
-    legacy = root / project_id / "index.sqlite"
-    if legacy.is_file():
-        legacy.unlink(missing_ok=True)
-        try:
-            legacy.parent.rmdir()
-        except OSError:
-            pass
-
-
-def _guard(path: Path) -> threading.Lock:
-    key = str(path)
-    with _locks_guard:
-        lock = _locks.get(key)
-        if lock is None:
-            lock = threading.Lock()
-            _locks[key] = lock
-        return lock
-
-
-@contextmanager
-def _session(path: Path):
-    """Falha de disco ou de SQLite (arquivo corrompido, banco travado) sai como `KnowledgeError`, que quem consulta sabe degradar."""
-    try:
-        with _guard(path):
-            conn = sqlite3.connect(path)
-            try:
-                _ensure(conn)
-                yield conn
-                conn.commit()
-            finally:
-                conn.close()
-    except (sqlite3.Error, OSError) as ex:
-        raise KnowledgeError("índice indisponível") from ex
-
-
-_SCHEMA = """
-        CREATE TABLE IF NOT EXISTS documents (
-            path TEXT PRIMARY KEY,
-            content_hash TEXT NOT NULL,
-            version INTEGER NOT NULL,
-            language TEXT NOT NULL,
-            module TEXT NOT NULL,
-            indexed_at TEXT NOT NULL,
-            technologies TEXT NOT NULL DEFAULT ''
-        );
-        CREATE TABLE IF NOT EXISTS chunks (
-            chunk_id TEXT PRIMARY KEY,
-            path TEXT NOT NULL,
-            content_hash TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            heading TEXT NOT NULL,
-            start_line INTEGER NOT NULL,
-            body TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
-        CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
-            body,
-            terms,
-            chunk_id UNINDEXED,
-            project_id UNINDEXED,
-            tokenize = 'unicode61 remove_diacritics 2'
-        );
-        CREATE TABLE IF NOT EXISTS symbols (
-            name TEXT NOT NULL,
-            tail TEXT NOT NULL,
-            chunk_id TEXT NOT NULL,
-            path TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS symbols_name ON symbols(name);
-        CREATE INDEX IF NOT EXISTS symbols_tail ON symbols(tail);
-        CREATE INDEX IF NOT EXISTS symbols_path ON symbols(path);
-        CREATE TABLE IF NOT EXISTS provides (
-            key TEXT NOT NULL,
-            scope TEXT NOT NULL,
-            path TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS provides_key ON provides(key);
-        CREATE INDEX IF NOT EXISTS provides_path ON provides(path);
-        CREATE TABLE IF NOT EXISTS edges (
-            source TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            target TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS edges_source ON edges(source);
-        CREATE INDEX IF NOT EXISTS edges_target ON edges(target);
-        CREATE TABLE IF NOT EXISTS scopes (
-            path TEXT NOT NULL,
-            namespace TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS scopes_path ON scopes(path);
-        CREATE TABLE IF NOT EXISTS index_meta (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-        """
-
-
-def _ensure(conn: sqlite3.Connection) -> None:
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version == SCHEMA_VERSION:
-        conn.executescript(_SCHEMA)
-        return
-    # Num índice novo cada instrução do esquema, fora de uma transação, grava e sincroniza o disco por conta própria: medido, 250 ms contra
-    # 20 ms numa máquina local, e segundos num runner de disco lento, tempo que a execução do fluxo gasta do seu limite. Numa transação só, o disco é
-    # sincronizado uma vez.
-    drops = "".join(f"DROP TABLE IF EXISTS {table};" for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta"))
-    conn.executescript(f"BEGIN IMMEDIATE;{drops}PRAGMA user_version = {SCHEMA_VERSION};{_SCHEMA}COMMIT;")
-
-
-def _begin(conn: sqlite3.Connection) -> None:
-    # Fora de uma transação, cada SAVEPOINT abria a sua e o RELEASE gravava em disco: uma gravação por documento, e a rodada de 1,5
-    # milhão de caracteres levava segundos. Com a transação aberta, a sincronização grava uma vez, no fim. Ela só começa quando há o
-    # que gravar: a lista em que nada mudou continua sem pedir a trava de escrita.
-    if not conn.in_transaction:
-        conn.execute("BEGIN IMMEDIATE")
 
 
 def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int) -> int:

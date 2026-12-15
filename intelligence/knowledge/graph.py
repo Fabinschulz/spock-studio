@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import sqlite3
 
-from knowledge import index
+from knowledge import index, store
 from knowledge.chunking import is_test_path
 from knowledge.structure import IMPORTS, TESTS, UNMAPPED_EXTENSIONS, USES
 
@@ -24,10 +24,10 @@ MAX_INCOMING = 200
 def related(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict[str, str]]:
     """Do que cada arquivo depende: ``{arquivo: {dependência: tipo da relação}}``. Arquivo sem relação provada não aparece."""
     wanted = list(dict.fromkeys(paths))
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not wanted or not file.exists():
         return {}
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         return _outgoing(conn, wanted)
 
 
@@ -36,10 +36,10 @@ def neighbors(index_root: str, project_id: str, path: str, limit: int = 50) -> l
     Os vizinhos de um salto: de quem o arquivo depende (``out``) e quem depende dele (``in``). Um teste que depende de um
     arquivo de produção sai como ``tests``.
     """
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return []
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         found = [_neighbor(path, target, kind, OUT) for target, kind in _outgoing(conn, [path]).get(path, {}).items()]
         found += [_neighbor(source, path, kind, IN) for source, kind in _incoming(conn, path).items()]
     found.sort(key=lambda item: (item["direction"] != OUT, item["kind"], item["path"]))
@@ -62,11 +62,11 @@ def definitions(index_root: str, project_id: str, names: list[str], limit: int =
     não declaram nada; o código de produção vem antes do teste.
     """
     wanted = [name.lower() for name in dict.fromkeys(names) if name]
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not wanted or not file.exists():
         return []
     marks = ",".join("?" * len(wanted))
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         rows = conn.execute(
             f"""
             SELECT s.path, c.start_line, c.heading, d.indexed_at, MIN(CASE WHEN s.name IN ({marks}) THEN 0 ELSE 1 END)
@@ -86,11 +86,11 @@ def users(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict]
     projeto inteiro mostra só os primeiros. Um teste que depende de um arquivo de produção sai como ``tests``.
     """
     wanted = list(dict.fromkeys(paths))
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not wanted or not file.exists():
         return {}
     found: dict[str, dict] = {}
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         for path in wanted:
             items = [_neighbor(source, path, kind, IN) for source, kind in sorted(_incoming(conn, path).items())]
             found[path] = {"dependents": [{"path": item["path"], "kind": item["kind"]} for item in items], "cut": _incoming_cut(conn, path)}
@@ -99,10 +99,10 @@ def users(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict]
 
 def pairs(index_root: str, project_id: str, path: str) -> list[str]:
     """Os testes que levam o nome do arquivo e dependem dele: o par de um para um, não todo teste que o importa."""
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return []
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         return sorted(source for source, kind in _incoming(conn, path).items() if kind == TESTS)
 
 
@@ -116,12 +116,12 @@ def around(index_root: str, project_id: str, path: str, limit: int = MAX_AROUND)
     O que liga um arquivo ou uma pasta (módulo) ao resto do projeto: quem depende dele (``in``) e do que ele depende (``out``), sempre do lado
     de fora da pasta. Cada vizinho sai uma vez, com quantos arquivos do módulo falam com ele (``via``). Só lê o índice.
     """
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     empty = {"members": 0, "truncated": False, "relations": [], "indexedAt": None}
     if not path or not file.exists():
         return empty
     folder = path.rstrip("/") + "/"
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         found = [row for row in conn.execute(
             "SELECT path, indexed_at FROM documents WHERE path = ? OR substr(path, 1, ?) = ? ORDER BY path", (path, len(folder), folder),
         )]
@@ -153,10 +153,10 @@ def around(index_root: str, project_id: str, path: str, limit: int = MAX_AROUND)
 
 
 def stats(index_root: str, project_id: str) -> dict:
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return {"edges": 0, "provides": 0}
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         return {
             "edges": conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0],
             "provides": conn.execute("SELECT COUNT(*) FROM provides").fetchone()[0],
@@ -169,11 +169,11 @@ def depends(index_root: str, project_id: str, paths: list[str], limit: int = 30)
     sabe que a dependência mudou depois da indexação, sem reindexar nada: o que se escreveu sobre quem a usa pode estar velho.
     """
     wanted = list(dict.fromkeys(paths))
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not wanted or not file.exists():
         return {}
     found: dict[str, list[dict]] = {}
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         outgoing = _outgoing(conn, wanted)
         targets = sorted({target for deps in outgoing.values() for target in deps})
         hashes = _hashes(conn, targets)
@@ -189,14 +189,14 @@ def summary(index_root: str, project_id: str) -> dict:
     As contagens do mapa para a tela: arquivos, relações já ligadas por tipo, linguagens que o índice guarda mas não sabe mapear,
     arquivos cujos dependentes passam do corte e o que o histórico do git trouxe (commits e arestas commit para arquivo).
     """
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     empty = {
         "files": 0, "relations": {IMPORTS: 0, USES: 0, TESTS: 0}, "unmapped": [], "dependentsCut": 0, "commits": 0, "touches": 0,
         "links": {kind: 0 for kind in index.LINK_KINDS}, "runs": 0, "reviews": 0, "releases": 0,
     }
     if not file.exists():
         return empty
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         documents = conn.execute("SELECT path, language FROM documents").fetchall()
         files = [(path, language) for path, language in documents if not path.startswith("@")]
         relations = {IMPORTS: 0, USES: 0, TESTS: 0}
@@ -231,10 +231,10 @@ def snapshot(index_root: str, project_id: str, module: str | None = None) -> dic
     que liga um ao outro. Com ``module``: os arquivos dele e as relações deles, dentro do módulo e para fora. Só lê o índice e liga
     pelas mesmas regras de ``neighbors``: nenhuma relação nova sai daqui.
     """
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return _empty_overview() if module is None else _empty_detail(module)
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         return _overview(conn) if module is None else _detail(conn, module)
 
 
@@ -250,10 +250,10 @@ def series(index_root: str, project_id: str) -> dict:
     módulo é o que o arquivo tem hoje no índice: arquivo apagado ou renomeado depois já não conta no módulo, e o commit segue no
     projeto. ``documents`` é quantos commits o índice tem (com ou sem data), para quem chama saber se chegou ao teto.
     """
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return _empty_series()
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         months: dict[str, str] = {}
         documents = 0
         for path, body in conn.execute(

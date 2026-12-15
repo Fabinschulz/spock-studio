@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from knowledge import index
+from knowledge import store
 from knowledge.activity import _DAY
 from knowledge.index import ACTIVITY_PREFIX
 
@@ -19,10 +19,10 @@ MAX_VERSIONS = 5
 
 def history(index_root: str, project_id: str, match: str = "", limit: int = 1, commits: int = 5) -> dict:
     """``hits``: cada versão escolhida, a mais recente primeiro, seguida dos commits dela (``release`` diz de qual). ``total``: quantas versões o índice tem."""
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not file.exists():
         return {"hits": [], "total": 0}
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         found = []
         for path, digest, at in conn.execute(
             "SELECT path, content_hash, indexed_at FROM documents WHERE substr(path, 1, ?) = ?", (len(RELEASE_PREFIX), RELEASE_PREFIX)
