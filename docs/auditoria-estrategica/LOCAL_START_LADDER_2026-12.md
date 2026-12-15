@@ -14,4 +14,5 @@
 
 ## Fora deste corte
 
-- Escolha de GPU dedicada (`--list-devices`), métricas por request, tela AI Hub dedicada, empacote macOS/Linux.
+- Escolha de GPU dedicada: `LOCAL_GPU_DEVICE_2026-12.md`.
+- Métricas por request, tela AI Hub dedicada, empacote macOS/Linux.

@@ -12,12 +12,31 @@ public class LlamaStartLadderTests
 
         Assert.Equal(
             [
-                (LlamaStartSteps.Gpu, LlamaStartLadder.AutoGpuOffload, 16_384),
-                (LlamaStartSteps.GpuSmallContext, LlamaStartLadder.AutoGpuOffload, LlamaStartLadder.FallbackContextSize),
-                (LlamaStartSteps.Cpu, "0", 16_384),
-                (LlamaStartSteps.Cpu, "0", LlamaStartLadder.FallbackContextSize)
+                (LlamaStartSteps.Gpu, LlamaStartLadder.AutoGpuOffload, 16_384, (string?)null),
+                (LlamaStartSteps.GpuSmallContext, LlamaStartLadder.AutoGpuOffload, LlamaStartLadder.FallbackContextSize, (string?)null),
+                (LlamaStartSteps.Cpu, "0", 16_384, (string?)null),
+                (LlamaStartSteps.Cpu, "0", LlamaStartLadder.FallbackContextSize, (string?)null)
             ],
-            profiles.Select(p => (p.Label, p.GpuLayers, p.ContextSize)));
+            profiles.Select(p => (p.Label, p.GpuLayers, p.ContextSize, p.Device)));
+    }
+
+    [Fact]
+    public void Device_recomendado_vai_so_nos_passos_de_gpu()
+    {
+        var profiles = LlamaStartLadder.Profiles(16_384, device: "Vulkan1");
+
+        Assert.Equal("Vulkan1", profiles[0].Device);
+        Assert.Equal("Vulkan1", profiles[1].Device);
+        Assert.Null(profiles[2].Device);
+        Assert.Null(profiles[3].Device);
+    }
+
+    [Fact]
+    public void Device_inseguro_e_ignorado()
+    {
+        var profiles = LlamaStartLadder.Profiles(8_192, device: "Vulkan0;rm -rf");
+
+        Assert.All(profiles, profile => Assert.Null(profile.Device));
     }
 
     [Fact]

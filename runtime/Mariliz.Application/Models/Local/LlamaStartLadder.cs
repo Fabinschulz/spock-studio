@@ -16,7 +16,7 @@ public static class LlamaStartSteps
         All.Any(known => string.Equals(known, step, StringComparison.Ordinal));
 }
 
-public sealed record LlamaStartProfile(string Label, string GpuLayers, int ContextSize);
+public sealed record LlamaStartProfile(string Label, string GpuLayers, int ContextSize, string? Device = null);
 
 // Perfis de arranque e detecção de falha recuperável (memória/GPU), puro e testável.
 public static partial class LlamaStartLadder
@@ -32,18 +32,20 @@ public static partial class LlamaStartLadder
     public static IReadOnlyList<LlamaStartProfile> Profiles(
         int contextSize,
         string? startStep = null,
-        bool cpuOnly = false)
+        bool cpuOnly = false,
+        string? device = null)
     {
         var requested = contextSize > 0 ? contextSize : 16_384;
+        var gpuDevice = LlamaGpuDevices.IsSafeDeviceList(device) ? device : null;
         if (cpuOnly)
             return [new LlamaStartProfile(LlamaStartSteps.Cpu, "0", requested)];
 
         var profiles = new List<LlamaStartProfile>
         {
-            new(LlamaStartSteps.Gpu, AutoGpuOffload, requested)
+            new(LlamaStartSteps.Gpu, AutoGpuOffload, requested, gpuDevice)
         };
         if (requested > FallbackContextSize)
-            profiles.Add(new(LlamaStartSteps.GpuSmallContext, AutoGpuOffload, FallbackContextSize));
+            profiles.Add(new(LlamaStartSteps.GpuSmallContext, AutoGpuOffload, FallbackContextSize, gpuDevice));
         profiles.Add(new(LlamaStartSteps.Cpu, "0", requested));
         if (requested > FallbackContextSize)
             profiles.Add(new(LlamaStartSteps.Cpu, "0", FallbackContextSize));

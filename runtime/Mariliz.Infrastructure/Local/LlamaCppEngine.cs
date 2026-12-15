@@ -12,13 +12,15 @@ public sealed class LlamaCppEngine(
     string dataRoot,
     string? binaryRoot = null,
     HttpMessageHandler? handler = null,
-    ILocalAiTuningStore? tuning = null)
+    ILocalAiTuningStore? tuning = null,
+    LlamaDeviceProbe? devices = null)
     : ILocalModelEngine, ILocalModelServer, IDisposable
 {
     private readonly object _gate = new();
     private Process? _process;
     private string? _loaded;
     private readonly StringBuilder _stderr = new();
+    private readonly LlamaDeviceProbe _devices = devices ?? new LlamaDeviceProbe(binaryRoot);
     private readonly HttpClient _http = handler is null ? new HttpClient { Timeout = TimeSpan.FromSeconds(2) }
         : new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(2) };
 
@@ -78,8 +80,9 @@ public sealed class LlamaCppEngine(
         }
 
         var learned = tuning?.ReadStep(modelRef);
+        var device = _devices.RecommendedDevice();
         EngineException? last = null;
-        foreach (var profile in LlamaStartLadder.Profiles(spec.ContextSize, learned))
+        foreach (var profile in LlamaStartLadder.Profiles(spec.ContextSize, learned, device: device))
         {
             ct.ThrowIfCancellationRequested();
             lock (_gate)
@@ -197,6 +200,11 @@ public sealed class LlamaCppEngine(
         {
             yield return "--device";
             yield return "none";
+        }
+        else if (!string.IsNullOrEmpty(profile.Device) && LlamaGpuDevices.IsSafeDeviceList(profile.Device))
+        {
+            yield return "--device";
+            yield return profile.Device;
         }
         yield return "--jinja";
         yield return "--no-webui";
