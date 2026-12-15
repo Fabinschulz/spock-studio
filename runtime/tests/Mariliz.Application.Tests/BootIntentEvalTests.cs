@@ -126,7 +126,11 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("Qual a previsão do tempo amanhã?", "-"),
         new("Reservar uma sala de reunião", "-"),
         new("ok", "-"),
-        new("Quero um bolo de chocolate", "-")
+        new("Quero um bolo de chocolate", "-"),
+        // Fora do escopo do projeto (produto: não é ChatGPT)
+        new("Me fala sobre carros", "-"),
+        new("Qual a capital da França?", "-"),
+        new("Conte uma piada", "-")
     ];
 
     // Escrito depois do ajuste dos termos e nunca usado para ajustar: dá a medida do que o reconhecedor faz com frases que ele não viu.
@@ -228,6 +232,28 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         var result = Recognizer().Recognize(new IntentRequest(null, null, "nao.existe", false));
 
         Assert.Equal(IntentResolution.NoMatch, result.Resolution);
+    }
+
+    [Theory]
+    [InlineData("Me fala sobre carros")]
+    [InlineData("Qual a previsão do tempo amanhã?")]
+    [InlineData("Quero um bolo de chocolate")]
+    [InlineData("Conte uma piada")]
+    public void Assunto_fora_do_projeto_fica_fora_do_escopo(string text)
+    {
+        var result = Recognizer().Recognize(new IntentRequest(text, null, null, true));
+
+        Assert.Equal(IntentResolution.OutOfScope, result.Resolution);
+        Assert.Equal(ProjectScope.OutOfScopeQuestion, result.Question);
+        Assert.Empty(result.Candidates);
+    }
+
+    [Fact]
+    public void Pedido_sobre_o_projeto_sem_capacidade_clara_nao_e_fora_do_escopo()
+    {
+        var result = Recognizer().Recognize(new IntentRequest("algo vago sobre o código do projeto", null, null, true));
+
+        Assert.NotEqual(IntentResolution.OutOfScope, result.Resolution);
     }
 
     [Fact]

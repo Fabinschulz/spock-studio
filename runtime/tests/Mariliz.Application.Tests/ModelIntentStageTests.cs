@@ -175,8 +175,8 @@ public class ModelIntentStageTests(ITestOutputHelper output)
         var tokens = count(system);
         output.WriteLine($"[estágio de intenção] lista do catálogo: {tokens} tokens, {system.Length} caracteres, {new CapabilityRegistry().All.Count} capacidades");
 
-        // Teto de vigia, bem abaixo do que o estágio recusa (MaxInputTokens): com 51 capacidades a lista mede 1.621.
-        Assert.InRange(tokens, 1, 1700);
+        // Teto de vigia, bem abaixo do que o estágio recusa (MaxInputTokens): com 54 capacidades a lista mede ~1.7k.
+        Assert.InRange(tokens, 1, 1800);
         // A estimativa de caracteres que o estágio usa para se proteger tem de ser maior que a contagem real, senão não protege.
         Assert.True(system.Length / ModelIntentStage.CharsPerToken >= tokens);
     }

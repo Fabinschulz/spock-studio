@@ -282,7 +282,9 @@ public sealed class BootService(
     // provedor, ou com qualquer falha do modelo, o resultado é o do léxico; o estado do estágio é o que fica dito no registro.
     private async Task<IntentResult> RefineWithModelAsync(BootRecord record, IntentResult lexicon, BootFacts facts, CancellationToken ct)
     {
-        if (lexicon.Resolution == IntentResolution.Resolved || lexicon.Source == "explicit" || string.IsNullOrWhiteSpace(record.Request))
+        // Fora do escopo: não gasta modelo nem tenta forçar uma capacidade.
+        if (lexicon.Resolution is IntentResolution.Resolved or IntentResolution.OutOfScope
+            || lexicon.Source == "explicit" || string.IsNullOrWhiteSpace(record.Request))
             return lexicon;
         if (modelStage is null || !facts.ModelConfigured) return lexicon with { ModelStage = ModelStages.Unavailable };
 

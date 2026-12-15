@@ -126,7 +126,7 @@ export const bootRecordSchema = z.object({
   hint: z.string().nullable(),
   intent: z
     .object({
-      resolution: z.enum(['resolved', 'needsClarification', 'noMatch']),
+      resolution: z.enum(['resolved', 'needsClarification', 'noMatch', 'outOfScope']),
       capabilityId: z.string().nullable(),
       // 'text' (léxico), 'explicit' (escolha direta) ou 'model' (segundo estágio, conferido pelo motor contra o catálogo).
       source: z.string(),

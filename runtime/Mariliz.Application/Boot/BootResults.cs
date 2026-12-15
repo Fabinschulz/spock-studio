@@ -38,6 +38,22 @@ public static class BootResults
             return blocked;
         }
 
+        if (intent.Resolution == IntentResolution.OutOfScope)
+        {
+            var outOfScope = new BootResult
+            {
+                Outcome = BootOutcomes.Unsupported,
+                Headline = intent.Question ?? ProjectScope.OutOfScopeQuestion,
+                Done = ["Li o pedido e confirei se ele é sobre o projeto."],
+                Changes = [],
+                Validations = ["O Spock não é um chat genérico: só atende o que explica ou melhora este projeto."],
+                NextStep = ProjectScope.OutOfScopeNextStep,
+                Alternatives = []
+            };
+            AttachObservability(outOfScope, null, facts, intent);
+            return outOfScope;
+        }
+
         var result = new BootResult
         {
             Headline = intent.Question ?? "Não entendi o pedido.",

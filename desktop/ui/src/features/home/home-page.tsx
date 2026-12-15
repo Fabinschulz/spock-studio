@@ -187,6 +187,20 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     })();
   };
 
+  // Atalho do Centro: dispara o Boot no projeto aberto (ex.: listar tarefas), sem AskKind.
+  const runProjectShortcut = (shortcut: { text: string; capabilityId?: string }) => {
+    if (!selected || boot.isRunning()) return;
+    lastProject.current = selected.projectId;
+    void (async () => {
+      const record = await boot.request({
+        projectId: selected.projectId,
+        text: shortcut.text,
+        ...(shortcut.capabilityId ? { capabilityId: shortcut.capabilityId } : {})
+      });
+      if (record) await rememberTurn(selected.projectId, shortcut.text, record);
+    })();
+  };
+
   const pickAndConfigure = async () => {
     if (await pick()) navigate(SETUP_STEPS[0]!.to);
   };
@@ -381,7 +395,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           </p>
         ) : null}
 
-        {selected ? <IntentShortcuts onStarter={fillStarter} showIde={ideReady} /> : null}
+        {selected ? <IntentShortcuts onStarter={fillStarter} onBoot={runProjectShortcut} showIde={ideReady} /> : null}
 
         <HomeOverview
           client={client}
