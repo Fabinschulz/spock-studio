@@ -128,3 +128,41 @@ describe('BootResultCard · densidade', () => {
     expect(onOpen).toHaveBeenCalledWith('/pedido');
   });
 });
+
+describe('BootResultCard · avaliação incompleta', () => {
+  const review = { capabilityId: 'quality.review_changes', summary: 'Revisão parcial.', notes: [] };
+  const missing = 'Avaliação incompleta. Não rodaram: Conformidade, Requisitos.';
+
+  it('revisão sem todos os juízes avisa à vista, fora do detalhe recolhido', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.judges = review;
+    record.result!.pending = [missing];
+
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText('Avaliação incompleta')).toBeVisible();
+    const line = screen.getByText(missing);
+    expect(line.closest('details')).toBeNull();
+    expect(screen.getAllByText(missing)).toHaveLength(1);
+  });
+
+  it('sem parecer de revisão no pedido, uma linha pendente parecida não vira aviso', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.judges = undefined;
+    record.result!.pending = [missing];
+
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.queryByText('Avaliação incompleta')).not.toBeInTheDocument();
+  });
+
+  it('revisão completa não mostra o aviso', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.judges = review;
+    record.result!.pending = [];
+
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.queryByText('Avaliação incompleta')).not.toBeInTheDocument();
+  });
+});

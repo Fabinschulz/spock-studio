@@ -83,10 +83,25 @@ Falta:
 - O andamento só existe enquanto o pedido roda; depois, quem fala é o registro (o detalhe do pedido já traz os passos).
 - Percentual ou estimativa de tempo: de propósito não há. O motor não sabe quanto cada passo leva.
 
-**Fase 4: avaliação e testes** (a fazer)
+**Fase 4: avaliação e testes** (primeira entrega feita no ramo `feat/home-fase-4-avaliacao`, empilhada sobre a Fase 3)
 
-- Juízes e validações na conversa, sem marcar "aprovado" com avaliação pendente.
-- Testes compatíveis com cada projeto; navegador ao vivo quando o projeto tiver testes de interface.
+Feito:
+
+- **Revisão que não rodou por inteiro não é aprovação.** Quando a revisão das alterações termina sem todos os juízes, o resumo
+  do motor deixa de dizer "Revisão concluída: nenhum problema encontrado" e passa a dizer "Revisão parcial: o que rodou não achou
+  problema, mas faltaram verificações. Isto ainda não é uma aprovação" (e "parcial com ressalvas" quando há pontos a conferir).
+  O juiz final que não rodou não conta como verificação faltando.
+- **O que faltou fica à vista.** O resultado do Boot passa a listar "Avaliação incompleta. Não rodaram: …" no que está pendente, e o
+  cartão da Home mostra isso num aviso fora do detalhe recolhido. Sem parecer de revisão no pedido, ou com a revisão completa,
+  não há aviso.
+
+Falta:
+
+- Rodar juízes e validações a partir da conversa (hoje a Home só mostra o parecer quando o pedido era uma revisão).
+- Testes compatíveis com cada projeto e navegador ao vivo quando o projeto tiver testes de interface: o motor já tem a
+  avaliação do sistema (cenários, navegador ao vivo, veredito), mas a Home ainda não propõe nem acompanha isso.
+- O Boot não guarda o veredito estruturado da revisão: o aviso lê a linha que o motor escreve (`Não rodaram: …`); um campo próprio
+  no resultado seria mais firme.
 
 ## Limites conhecidos
 
