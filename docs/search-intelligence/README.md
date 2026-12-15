@@ -138,8 +138,12 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
     chega pelas ferramentas. Mudar o texto dos blocos faz os projetos já configurados verem uma atualização do trecho do
     Spock no próximo plano. Não visto no aplicativo desktop; coberto por testes do motor (Python, e C# com o Python real) e de
     componente com axe.
-- **Fora desta entrega:** não há gráfico de evolução entre medições (é tabela), e a medição só roda pela tela: não há
-  comando de terminal nem ferramenta MCP para ela.
+- **Evolução entre medições (2026-12-14):** o bloco "Qualidade da busca" ganhou o gráfico "Evolução entre medições": Recall@K,
+  Hit Rate@K e MRR, um ponto por medição do mesmo gabarito, mesmo limite e mesmo filtro de stack, com resumo em texto, o peso
+  de uma pergunta e a tabela com a geração do índice. Definição em [METRICAS.md §4](METRICAS.md). Coberto por testes de
+  contas e de componente com axe; não visto no aplicativo.
+- **Fora desta entrega:** a medição só roda pela tela: não há comando de terminal nem ferramenta MCP para ela, e a medição
+  não grava a versão do código da busca, só a geração do índice.
 - **Decidido pelo dono:** DD-SI-1, em 2026-12-07: guardar o texto da consulta, com corte, remoção de segredos, retenção,
   apagar e opção de desligar. DD-SI-2, em 2026-12-08: MUI X Charts, versão comunitária. DD-SI-3, em 2026-12-08: o gabarito
   é um arquivo do repositório do projeto, que o Spock só lê; Recall@K, Hit Rate@K e MRR em destaque, Precision@K e NDCG@K

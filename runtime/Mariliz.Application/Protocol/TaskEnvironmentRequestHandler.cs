@@ -12,7 +12,6 @@ internal sealed class TaskEnvironmentRequestHandler(TaskEnvironmentService servi
     {
         ProtocolMethods.TaskEnvironmentStatus => Wrap(await service.StatusAsync(p.Str("projectId"), p.Str("branch"), ct)),
         ProtocolMethods.TaskEnvironmentHarness => new JsonObject { ["harness"] = IntegrationJson.Node(service.HarnessOf(p.Str("projectId"))) },
-        ProtocolMethods.TaskEnvironmentPrepare => Wrap(await service.PrepareAsync(p.Str("projectId"), p.Str("branch"), p.Str("brief"), ct)),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

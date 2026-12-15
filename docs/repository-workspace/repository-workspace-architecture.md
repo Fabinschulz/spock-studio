@@ -83,7 +83,7 @@ O contrato com o agente é entregue de duas formas, ambas geradas pelo motor (n�
 | Peça | Estado |
 | --- | --- |
 | Universal Boot / Harness | O Harness da **worktree** (não da pasta original) vem no resultado (`harness`). O Boot ainda não chama `repo.prepare`. |
-| Project Brain / Context Engine / RAG | Não alterados. Como cada ambiente tem `projectId` e `baseCommit`, a conferência de índice por commit-base é possível, **mas não foi feita**. |
+| Project Brain / Context Engine / RAG | Não alterados. A conferência do índice por commit-base **foi feita** (RW-10, seção abaixo): o `repo.prepare` devolve `index` e o Boot mostra o passo `index`; nada reindexa sozinho. |
 | MCP / agentes | Sem mudança; o agente continua lendo `pedido-ao-agente.md`. |
 | Auditoria | `repository.prepared`, `repository.cloned`, `workspace.discarded`; sem segredo. |
 | Interface | Contrato (allowlist, Zod, fixtures) e o cartão "Preparação do projeto" na entrega da tarefa (RW-8) como único caminho para criar o ambiente (RW-9); não visto no aplicativo real. O host abre o agente lendo `taskenv.status`, que enxerga o ambiente criado por `repo.prepare`. |

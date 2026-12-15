@@ -6,7 +6,7 @@
     "base": "main",
     "worktreePath": "<dados>/tasks/app-123-corrigir-tim-0a1b2c/worktree",
     "briefPath": "<dados>/tasks/app-123-corrigir-tim-0a1b2c/pedido-ao-agente.md",
-    "created": true,
+    "created": false,
     "preparedAt": "2026-11-10T12:00:00+00:00"
   }
 }

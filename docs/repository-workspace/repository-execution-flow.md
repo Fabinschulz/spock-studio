@@ -31,8 +31,11 @@ A chamada é **idempotente**: repetir com a mesma tarefa devolve o mesmo ambient
 5 base      develop → master → main; branch pedida se existir; nenhuma conhecida → needs_decision
 6 freshness fetch só da base (servidor inacessível → segue com a última versão conhecida e avisa: baseFreshness=offline)
             local à frente/divergente do servidor → needs_decision (servidor ou local)
+6b files    (só clone parcial) baixa os arquivos do commit-base antes de criar a worktree; sem rede → para, sem criar branch nem pasta
 7 workspace git worktree add --no-track -b <branch> <dados>/tasks/<slug>-<hash>/worktree <origin/base>
             registro com projeto, base, commit-base, tipo, URL; pedido ao agente com o bloco de contrato
+7b submodules, lfs   só se a pessoa pediu (desligados por padrão); nunca derrubam a preparação, viram aviso
+7c index    compara o commit que o índice do Spock leu com o commit-base (`current`, `behind`, `ahead`, `diverged`, `unrelated`, `unknown`)
 8 protect   compara a pasta original com o instantâneo
 ```
 
@@ -70,7 +73,7 @@ Todos com **git real** em pastas temporárias (e um repositório `bare` como "se
 | 3, 4 | Local identificado por dica / vários candidatos | `RepositoryPreparationTests` (discovery) |
 | 5, 6 | GitHub conectado, com e sem repositório que combine | `GitHubRepositoryCatalogTests` — **HTTP simulado (contrato)** |
 | 7 | GitHub desconectado + URL manual | `ManagedCloneTests` (URL redirecionada a um `bare` local) |
-| 8 | Repositório privado com autenticação válida | `ManagedCloneTests` — **token de teste e servidor local; prova o canal do token, não o GitHub** |
+| 8 | Repositório privado com autenticação válida | `ManagedCloneTests`, `ManagedCloneCredentialTests`, `ManagedClonePartialTests` — **token de teste e servidor local; prova o canal do token e a ordem das credenciais, não o GitHub** |
 | 9 | Repositório inacessível | `ManagedCloneTests` (classificação de falha) |
 | 10–12 | develop+master / só master / só main | `RepositoryPreparationTests` |
 | 13 | Branch manual | `RepositoryPreparationTests` |

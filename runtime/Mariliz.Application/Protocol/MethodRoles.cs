@@ -90,7 +90,7 @@ public static class MethodRoles
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,
             ProtocolMethods.KnowledgeSharedPromote, ProtocolMethods.KnowledgeSharedDemote, ProtocolMethods.KnowledgeSharedConsume,
             ProtocolMethods.AgentRun,
-            ProtocolMethods.TaskEnvironmentStatus, ProtocolMethods.TaskEnvironmentPrepare, ProtocolMethods.TaskEnvironmentHarness,
+            ProtocolMethods.TaskEnvironmentStatus, ProtocolMethods.TaskEnvironmentHarness,
             ProtocolMethods.RepositoryResolve, ProtocolMethods.RepositoryPrepare, ProtocolMethods.RepositoryCatalog, ProtocolMethods.RepositoryWorkspaces,
             ProtocolMethods.RepositoryDiscard, ProtocolMethods.RepositoryCleanup,
             ProtocolMethods.IdeConfigure,
