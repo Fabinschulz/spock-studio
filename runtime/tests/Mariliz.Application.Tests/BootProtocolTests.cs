@@ -285,7 +285,7 @@ public sealed class BootProtocolTests : IDisposable
             string.Join(",", steps),
             string.Join(",", again["brief"]!["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>())));
 
-        // Reabrir o Boot antigo (detail) recompõe o mesmo checklist — sem gravar o brief no disco.
+        // Reabrir o Boot antigo (detail) recompõe o mesmo checklist, sem gravar o brief no disco.
         var bootId = record["id"]!.GetValue<string>();
         var detail = await handler.HandleAsync(
             ProtocolMethods.BootDetail,
