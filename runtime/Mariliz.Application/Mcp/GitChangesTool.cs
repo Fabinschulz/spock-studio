@@ -10,7 +10,8 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
 
-// D1: "o que mudou neste repositório?" na IDE. Lê o git da pasta do projeto autorizado a cada chamada (branch, árvore de trabalho,
+// D1: "o que mudou neste repositório?" na IDE. Lê o git da pasta do projeto autorizado, ou da worktree do ambiente de uma tarefa dele
+// quando a IDE roda nela (WorkingCopyResolver), a cada chamada (branch, árvore de trabalho,
 // commits e arquivos contra uma base, worktrees), só com comandos de leitura, e nunca devolve conteúdo de arquivo nem trecho de diff.
 // Não depende de vínculo nem de nível da IDE: é código do próprio projeto, que a IDE já lê. O JSON segue
 // contracts/schemas/mcp/spock_git_changes.output.schema.json; um teste confere.
@@ -60,7 +61,10 @@ public sealed class GitChangesTool(Func<WorkspaceAuthorizer> workspaces, IProces
         GitSnapshot snapshot;
         try
         {
-            snapshot = await new GitRepositoryReader(runner).ReadAsync(root, baseRef, call.Ct);
+            // Dentro do ambiente de uma tarefa a IDE quer o git da worktree (a branch e os commits da tarefa), não o da pasta original.
+            var copy = await new WorkingCopyResolver(runner).ResolveAsync(root, workingDirectory, call.Ct);
+            snapshot = await new GitRepositoryReader(runner).ReadAsync(copy.Root, baseRef, call.Ct);
+            if (copy.Notice is not null) snapshot = snapshot with { Limitations = [copy.Notice, .. snapshot.Limitations] };
         }
         catch (EngineException ex)
         {

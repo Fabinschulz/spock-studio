@@ -1,5 +1,6 @@
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 
 namespace Mariliz.Application.Pipeline;
 
@@ -44,8 +45,8 @@ public sealed class PipelineAttachments(IPipelineStore store, IClock clock)
 
     public AttachOutcome Attach(string projectId, string taskId, string kind, string hash, string reference, IReadOnlyDictionary<string, string> facts, string actor)
     {
-        if (!AuxiliaryArtifactKinds.All.Contains(kind, StringComparer.Ordinal)) throw new EngineException("INVALID_PARAMS", $"Tipo de artefato auxiliar desconhecido: {kind}.");
-        if (!PipelineIds.IsValid(taskId)) throw new EngineException("INVALID_PARAMS", "'taskId' fora do formato esperado.");
+        if (!AuxiliaryArtifactKinds.All.Contains(kind, StringComparer.Ordinal)) throw new EngineException(ProtocolErrorCodes.InvalidParams, $"Tipo de artefato auxiliar desconhecido: {kind}.");
+        if (!PipelineIds.IsValid(taskId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "'taskId' fora do formato esperado.");
         var cleanHash = PipelineInput.Hash(hash, "hash");
         var cleanRef = PipelineInput.Ref(reference, "ref");
         var cleanFacts = PipelineInput.Facts(facts);

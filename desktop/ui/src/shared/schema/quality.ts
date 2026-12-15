@@ -204,7 +204,7 @@ export const reviewSchema = z.object({
   origin: reviewOriginSchema.nullish(),
   /** O que a revisão mediu do harness que o projeto já tinha; o texto chega pronto em `harnessFollow` da resposta. */
   projectHarness: projectHarnessReportSchema.nullish(),
-  /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas depois do INT-06. */
+  /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas por motor que já registra a identidade. */
   treeId: z.string().nullish()
 });
 

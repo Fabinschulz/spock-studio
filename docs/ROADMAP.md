@@ -309,6 +309,17 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **RW-14 (conexão do GitHub no `git clone`):** feito (HTTPS): o clone, a busca dos arquivos e a busca da base usam a conexão do GitHub de Serviços e, se o servidor negar, o login do `gh`. SSH e gerenciador de credenciais do sistema não foram feitos. Provado com git real e servidor local; negação simulada, não testado no GitHub real. Não visto no aplicativo real.
 - **RW-13b (submódulos e LFS sob pedido):** `repo.prepare` com `submodules` e `lfs` (desligados por padrão, caixas na confirmação); só github.com, limite de 500 MB no LFS, descarte seguro de ambiente com submódulos (detalhe no roadmap do módulo).
 - **RW-16 (Harness do Spock na base da tarefa):** o que o Configurar grava (`spock.yaml`, `spock.lock`, `.mcp.json`, `CLAUDE.md`, `.claude/`, `.spock/`) fica sem commit na pasta do projeto, e a worktree é cortada do commit da base: nascia sem ele, o `mariliz-runtime mcp --project-dir <worktree>` falhava e a regra H3 do pedido mandava o agente parar. Escolhido o caminho **(a), só avisar**: o motor confere (`git ls-tree` da base contra o `spock.lock` mais a declaração) se o Harness está versionado e a pessoa é avisada antes de criar o ambiente (cartão "Preparação do projeto", via `taskenv.harness` → `harness.versioning`), no resultado do `repo.prepare` (passo `harness`, aviso e linha no pedido ao agente) e no pré-flight (`harness.versioned`, só avisa). **Não** se copia o Harness para a worktree (opção (b), descartada): na worktree os arquivos apareceriam como não rastreados e iriam para o PR no primeiro `git add -A`; o `.mcp.json` copiado ainda apontaria para a pasta original; o `.git/info/exclude` é do repositório da pessoa e é compartilhado pelas worktrees, então não dá para escondê-los sem mexer nele; e copiar é o motor escrever onde ninguém autorizou. O aviso não bloqueia e o ambiente não é recortado de novo depois do commit: quem já criou descarta e prepara de novo. Provado com git real (`HarnessVersioningTests`, `PreflightTests`) e vitest; sem método novo no protocolo (o `taskenv.harness` ganhou o campo `versioning`, opcional no Zod). Não visto no aplicativo real. Pendente, do dono: se o Configurar deve oferecer commitar o Harness (hoje só a pessoa commita).
+- **Ferramentas MCP dentro do ambiente da tarefa (2026-12-15):** a rodada real mostrou que, com `mariliz-runtime mcp --project-dir <worktree do
+  ambiente>`, `spock_git_changes`, `spock_review_changes` e `spock_delivery_check` liam a pasta original do projeto (branch `main`, 0 commits;
+  revisão só dos arquivos novos da original), e a revisão aprovava sem ter visto o trabalho do agente. Corrigido (desenho "a"): o
+  `WorkingCopyResolver` troca a pasta lida pela worktree da IDE só quando o git prova o parentesco, do lado do projeto autorizado
+  (`--git-common-dir` igual **e** a worktree consta em `git worktree list` do projeto; subpasta de monorepo vira a mesma subpasta na worktree).
+  Nenhum projeto novo entra na lista da pessoa; clone, repositório sem relação e `.git` copiado/forjado continuam lendo a pasta autorizada. O
+  relatório da revisão continua gravado com o id do projeto, e a política de gates da entrega vem sempre da pasta autorizada (o agente não a
+  afrouxa na worktree). Contratos `contracts/schemas/mcp/*` intactos (o aviso entra em `limitations`). Provado com git real em
+  `TaskWorktreeToolsTests`. **Falta:** `spock_review_changes` revisa só o que não foi commitado; numa worktree em que o agente já commitou tudo
+  o veredito é `not_run` ("sem alterações"), e a revisão da branch contra a base (commits da tarefa) ainda não é disparada pela IDE; ver na
+  rodada real.
 - **Falta:** a validação com GitHub real, repositório privado, macOS/Linux
   (RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
@@ -365,6 +376,13 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **EP-4, falta provar (INT-00):** com um agente real, se o recorte melhora o trabalho e se o agente chama `spock_boot`/`spock_impact`; ver a tela
   de Execução no aplicativo. **Falta ligar:** o papel `reviewer` não tem chamador (a revisão só lê a versão; `spock_context_bootstrap` não tem
   `role`), o juiz em Python não tem papel próprio e a descrição/anexos do ticket ficam com o EP-1.
+- **Rodada real de ponta a ponta (2026-12-15), uma tarefa de um projeto Angular feita só pelo aplicativo:** o fluxo Home → tarefa → pedido →
+  Harness → ambiente → agente → PR funcionou com o Jira real. Corrigido na branch `fix/achados-rodada-esm0019-130`: o painel de anexos ganhou o botão
+  de baixar (nenhuma tela chamava `integration.workitem.prepare`), "Abrir Serviços" do pré-flight abre Serviços (um mapa só, `PREFLIGHT_FIX_PATH`) e o 404
+  do GitHub num repositório privado diz o que conferir na credencial. **Falta:** o Harness sem commit não chega ao ambiente da tarefa (a worktree nasce da base,
+  então o MCP e os hooks do agente não existem lá); as ferramentas de git, revisão e entrega chamadas de dentro do ambiente leem a pasta original, não a
+  worktree, e aprovam sem ver o trabalho do agente. A conexão GitHub por token não alcança repositório de organização sem a autorização do token;
+  o login do `gh` alcança.
 
 ### Licenças
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Registry;
 using Mariliz.Core.Text;
 
@@ -50,10 +51,10 @@ public sealed class FileKnowledgeStore(string dataRoot) : IKnowledgeStore
     private string DirectoryOf(string projectId) =>
         Ids.Is(projectId, "p-")
             ? Path.Combine(dataRoot, "projects", projectId, "knowledge-registry")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     private string PathOf(string projectId, string entryId) =>
         Ids.Is(entryId, "kn-")
             ? Path.Combine(DirectoryOf(projectId), entryId + ".json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

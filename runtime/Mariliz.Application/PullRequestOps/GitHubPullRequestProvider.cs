@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 
@@ -11,7 +10,7 @@ namespace Mariliz.Application.PullRequestOps;
 /// valer duas vezes. A credencial só existe no cabeçalho da chamada. O que o GitHub escreve na resposta de erro serve para classificar
 /// (permissão, proteção de branch, conflito...) e nunca é repetido para a pessoa nem gravado.
 /// </summary>
-public sealed partial class GitHubPullRequestProvider(ConnectorClient reader, IProviderWriteTransport writer) : IPullRequestProvider
+public sealed class GitHubPullRequestProvider(ConnectorClient reader, IProviderWriteTransport writer) : IPullRequestProvider
 {
     private const string Api = "https://api.github.com";
 
@@ -336,14 +335,11 @@ public sealed partial class GitHubPullRequestProvider(ConnectorClient reader, IP
     };
 
     private static string Repo(string repository) =>
-        RepositoryPattern().IsMatch(repository) && !repository.EndsWith("/.", StringComparison.Ordinal) && !repository.EndsWith("/..", StringComparison.Ordinal)
+        GitHubRepositoryName.IsValid(repository)
             ? repository
             : throw new EngineException(PrErrors.InvalidInput, "O repositório da fonte não tem o formato dono/repositório.");
 
     private static string EscapeBranch(string branch) => string.Join('/', branch.Split('/').Select(Uri.EscapeDataString));
 
     private static EngineException Invalid() => new(PrErrors.InvalidResponse, "O provedor respondeu fora do formato esperado.");
-
-    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")]
-    private static partial Regex RepositoryPattern();
 }

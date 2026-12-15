@@ -59,7 +59,7 @@ export async function readPlan(
   return (await client.request('planning.get', { projectId, planId, version }, planningPlanResultSchema)).plan;
 }
 
-/** A avaliação final (EP-6) da revisão que a tarefa registrou: só leitura, sem rodar revisão, modelo, build nem testes. */
+/** A avaliação final da revisão que a tarefa registrou: só leitura, sem rodar revisão, modelo, build nem testes. */
 export async function readDeliveryEvaluation(
   client: EngineClient,
   projectId: string,

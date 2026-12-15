@@ -4,6 +4,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Pipeline;
@@ -79,7 +80,7 @@ public sealed class PipelineCycle(
 
     private static readonly IReadOnlySet<string> NotYet = new HashSet<string>(StringComparer.Ordinal)
     {
-        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, PipelineErrors.EvalNotRun, "INVALID_PARAMS"
+        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, PipelineErrors.EvalNotRun, ProtocolErrorCodes.InvalidParams
     };
 
     // Fontes que leem a revisão da tarefa: sem o passo da revisão registrado, não há o que ler (e o motor não escolhe outra por ela).
@@ -157,7 +158,7 @@ public sealed class PipelineCycle(
         if (branch is not null) branch = PipelineInput.Branch(branch, "branch");
         var wanted = sources ?? [.. Feeds.Select(feed => feed.Source)];
         if (wanted.Any(source => Feeds.All(feed => feed.Source != source)))
-            throw new EngineException("INVALID_PARAMS", $"'sources' aceita só: {string.Join(", ", Feeds.Select(feed => feed.Source))}.");
+            throw new EngineException(ProtocolErrorCodes.InvalidParams, $"'sources' aceita só: {string.Join(", ", Feeds.Select(feed => feed.Source))}.");
         var items = new List<CycleSyncItem>();
 
         foreach (var (source, stepId) in Feeds.Where(feed => wanted.Contains(feed.Source, StringComparer.Ordinal)))

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Repositories;
 
@@ -42,9 +43,6 @@ public static partial class RepositoryRemoteParser
     [GeneratedRegex(@"^[A-Za-z0-9._-]{1,100}$")]
     private static partial Regex SegmentPattern();
 
-    [GeneratedRegex(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")]
-    private static partial Regex ShorthandPattern();
-
     [GeneratedRegex(@"^git@(?<host>[^:/\s]+):(?<path>(?!//)\S+)$")]
     private static partial Regex ScpPattern();
 
@@ -61,7 +59,7 @@ public static partial class RepositoryRemoteParser
         if (raw.StartsWith('-')) return Fail("O endereço do repositório não é válido.", out reason);
 
         string host, path;
-        if (ShorthandPattern().IsMatch(raw))
+        if (GitHubRepositoryName.HasShape(raw))
         {
             host = "github.com";
             path = raw;

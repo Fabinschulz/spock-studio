@@ -7,7 +7,7 @@ export function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** O download (EP-1): o que o Spock tem do arquivo. */
+/** O download: o que o Spock tem do arquivo. */
 export function downloadChip(row: AttachmentRow): { label: string; tone: Tone } {
   if (row.state === 'downloaded') return { label: 'Baixado', tone: 'success' };
   if (row.state === 'refused') return { label: 'Não baixado', tone: 'warning' };
@@ -38,7 +38,9 @@ export function needsReading(row: AttachmentRow): boolean {
 /** Por que o arquivo não tem leitura, quando a pessoa não pode fazer nada a respeito aqui. */
 export function unreadableReason(row: AttachmentRow): string | null {
   if (row.state !== 'downloaded')
-    return row.reason ?? 'O Spock ainda não baixou este anexo: prepare o ticket para baixá-lo.';
+    return (
+      row.reason ?? 'O Spock ainda não baixou este anexo: use o botão de baixar acima para trazê-lo a este computador.'
+    );
   if (row.reader === null) {
     return 'Este tipo de arquivo não tem leitor. O Spock lê imagem (por modelo, com a sua confirmação), PDF com texto, texto, markdown, CSV, JSON e log.';
   }

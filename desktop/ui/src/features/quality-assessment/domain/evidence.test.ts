@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AssessmentExecution } from '@/shared/schema';
 
-import { defaultStep, formatDuration, imageAtStep, screenshotsOf, stepLog } from './evidence';
+import { defaultStep, imageAtStep, screenshotsOf, stepLog } from './evidence';
 
 type Scenario = AssessmentExecution['scenarios'][number];
 
@@ -66,10 +66,5 @@ describe('evidências de tela', () => {
     expect(defaultStep(scenario([step(0, 'done'), step(1, 'unmet'), step(2, 'skipped')], []))).toBe(1);
     expect(defaultStep(scenario([step(0, 'done'), step(1, 'done')], []))).toBe(1);
     expect(defaultStep(scenario([], []))).toBe(0);
-  });
-
-  it('formata o tempo em milissegundos ou segundos', () => {
-    expect(formatDuration(420)).toBe('420 ms');
-    expect(formatDuration(1500)).toBe('1,5 s');
   });
 });

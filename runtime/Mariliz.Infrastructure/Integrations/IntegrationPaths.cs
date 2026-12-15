@@ -1,4 +1,5 @@
 using Mariliz.Application.Execution;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Integrations;
@@ -15,5 +16,5 @@ internal static class IntegrationPaths
         Path.Combine(Root(dataRoot), "data", Checked(projectId, "p-"), Checked(integrationId, "pint-") + ".json");
 
     private static string Checked(string id, string prefix) =>
-        Ids.Is(id, prefix) ? id : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+        Ids.Is(id, prefix) ? id : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

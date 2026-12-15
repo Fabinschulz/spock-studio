@@ -4,6 +4,7 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
+using static Mariliz.Application.Protocol.ProtocolErrors;
 
 namespace Mariliz.Application.Pipeline;
 
@@ -578,8 +579,6 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
         return new PipelineTaskSummary(task.TaskId, task.Key, task.Classification.Kind, task.Classification.Risk, PipelineGuard.StatusOf(task), PipelineGuard.CurrentStep(task),
             task.Branch, task.PullRequest, required.Count(step => step.State == StepStates.Done), required.Count, task.UpdatedAt);
     }
-
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
 
     private static EngineException NotFound(string what) => new(PipelineErrors.NotFound, $"A tarefa '{what}' não existe neste projeto.");
 }

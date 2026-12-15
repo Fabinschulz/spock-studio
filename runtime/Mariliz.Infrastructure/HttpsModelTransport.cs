@@ -16,9 +16,7 @@ public sealed class HttpsModelTransport : IModelTransport, IModelChatTransport, 
     public HttpsModelTransport(HttpMessageHandler? handler = null)
     {
         // A chave vai em cabeçalho próprio (x-api-key, x-goog-api-key), que o .NET não tira num redirect para outro host.
-        _http = handler is null
-            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
-            : new HttpClient(handler, disposeHandler: false);
+        _http = HttpClients.NoRedirect(handler);
         // O prazo é de quem chama (o ModelGateway põe um em cada operação: prova 10 s, conversa 30 s). Um prazo próprio aqui, menor que
         // o da conversa, a cortaria antes da hora.
         _http.Timeout = Timeout.InfiniteTimeSpan;

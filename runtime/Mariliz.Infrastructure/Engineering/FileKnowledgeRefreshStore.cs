@@ -3,6 +3,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure.Integrations;
 
@@ -74,5 +75,5 @@ public sealed class FileKnowledgeRefreshStore(string indexRoot) : IKnowledgeRefr
     private string FolderFor(string projectId) =>
         Ids.IsProjectId(projectId)
             ? Path.Combine(indexRoot, "projects", projectId, "knowledge")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

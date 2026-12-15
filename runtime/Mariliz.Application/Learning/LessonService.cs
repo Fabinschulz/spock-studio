@@ -8,6 +8,7 @@ using Mariliz.Application.Registry;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
 using Mariliz.Core.Text;
+using static Mariliz.Application.Protocol.ProtocolErrors;
 
 namespace Mariliz.Application.Learning;
 
@@ -392,6 +393,4 @@ public sealed class LessonService(
         new(LearningErrors.StateInvalid, $"A lição está {lesson.State}: não dá para {action} agora.");
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
-
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
 }

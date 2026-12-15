@@ -215,7 +215,7 @@ public sealed class TaskCycleTools(Func<WorkspaceAuthorizer> workspaces, Func<Wo
     }
 
     private static bool IsCycleRefusal(EngineException ex) =>
-        ex.Code.StartsWith("TASK_", StringComparison.Ordinal) || ex.Code == "INVALID_PARAMS";
+        ex.Code.StartsWith("TASK_", StringComparison.Ordinal) || ex.Code == ProtocolErrorCodes.InvalidParams;
 
     private (AuthorizedProject Project, (string? TaskId, string? Key) Reference) Resolve(McpCall call)
     {

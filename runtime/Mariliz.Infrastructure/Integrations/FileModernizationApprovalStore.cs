@@ -3,6 +3,7 @@ using Mariliz.Application.Analysis;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Integrations;
@@ -31,5 +32,5 @@ public sealed class FileModernizationApprovalStore(string dataRoot) : IModerniza
     private string PathOf(string projectId) =>
         Ids.Is(projectId, "p-")
             ? Path.Combine(dataRoot, "projects", projectId, "modernization-approvals.json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

@@ -6,6 +6,7 @@ using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
+using static Mariliz.Application.Protocol.ProtocolErrors;
 
 namespace Mariliz.Application.Iteration;
 
@@ -289,6 +290,4 @@ public sealed class IterationService(
         }, IntegrationJson.Options));
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
-
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
 }

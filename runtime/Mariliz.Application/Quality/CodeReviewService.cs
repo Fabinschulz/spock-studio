@@ -39,9 +39,18 @@ public sealed partial class CodeReviewService(
 
     public Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, CancellationToken ct) => ReviewWorkingTreeAsync(projectId, ReviewOptions.Default, ct);
 
-    public async Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, ReviewOptions options, CancellationToken ct)
+    public Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, ReviewOptions options, CancellationToken ct) =>
+        ReviewWorkingTreeAsync(projectId, null, options, ct);
+
+    /// <summary>
+    /// A pasta de trabalho de uma worktree do projeto (o ambiente de uma tarefa) em lugar da pasta autorizada. O relatório continua do projeto:
+    /// fica gravado com o id dele, que é por onde a entrega o encontra. Quem passa <paramref name="workingCopy"/> já provou, pelo git, que ela
+    /// é worktree do mesmo repositório (<see cref="Mcp.WorkingCopyResolver"/>); esta classe não autoriza pasta nenhuma.
+    /// </summary>
+    public async Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, string? workingCopy, ReviewOptions options, CancellationToken ct)
     {
-        var root = RequireRoot(projectId);
+        var authorized = RequireRoot(projectId);
+        var root = workingCopy ?? authorized;
         var changes = await git.ReadWorkingTreeAsync(root, ct);
         return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
     }

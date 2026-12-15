@@ -84,7 +84,7 @@ export const sharedConsumptionSchema = z.object({
 });
 
 /**
- * Conhecimento no repositório (`.spock/knowledge/`, DD-PB-5). O plano traz o arquivo exato e o hash a que a gravação fica
+ * Conhecimento no repositório (`.spock/knowledge/`). O plano traz o arquivo exato e o hash a que a gravação fica
  * ligada; `placement`: absent, current ou conflict. `code` dos achados: item-key, secret ou size.
  */
 export const repositoryFindingSchema = z.object({

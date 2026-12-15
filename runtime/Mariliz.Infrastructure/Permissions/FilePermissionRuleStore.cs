@@ -5,6 +5,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Permissions;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure.Integrations;
 
@@ -64,5 +65,5 @@ public sealed class FilePermissionRuleStore(string dataRoot, IAuditLog? audit = 
     private string PathOf(string projectId) =>
         Ids.IsProjectId(projectId)
             ? Path.Combine(dataRoot, "projects", projectId, "permission-rules.json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

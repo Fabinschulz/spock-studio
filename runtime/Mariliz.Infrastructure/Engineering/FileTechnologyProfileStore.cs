@@ -4,6 +4,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Engineering;
@@ -42,5 +43,5 @@ public sealed class FileTechnologyProfileStore(string dataRoot) : ITechnologyPro
     private string PathFor(string projectId) =>
         Ids.IsProjectId(projectId)
             ? Path.Combine(dataRoot, "profiles", projectId + ".json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }
