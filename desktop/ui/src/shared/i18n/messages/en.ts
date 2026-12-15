@@ -25,6 +25,7 @@ export const en: MessageTree = {
     agentsHint: 'Separate from the interface: changing the UI language does not by itself change agent reply language.',
     partialNotice: 'Interface translation is still partial. Agent language preference is already applied to replies.',
     saved: 'Language preference saved.',
+    saveError: 'Could not save the language preference.',
     ptBR: 'Portuguese (Brazil)',
     en: 'English'
   },
@@ -168,6 +169,8 @@ export const en: MessageTree = {
     interval: 'Check interval',
     lastChecked: 'Last checked: {at}',
     saved: 'Update preferences saved.',
+    saveError: 'Could not save the update preferences.',
+    checkError: 'Could not check the update channel.',
     hours6: '6 hours',
     hours12: '12 hours',
     hours24: '24 hours',

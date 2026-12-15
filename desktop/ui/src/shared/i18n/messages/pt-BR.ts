@@ -26,6 +26,7 @@ export const ptBR: MessageTree = {
     partialNotice:
       'A tradução da interface ainda é parcial. Preferência de idioma dos agentes já é aplicada nas respostas.',
     saved: 'Preferência de idioma salva.',
+    saveError: 'Não foi possível salvar a preferência de idioma.',
     ptBR: 'Português (Brasil)',
     en: 'English'
   },
@@ -170,6 +171,8 @@ export const ptBR: MessageTree = {
     interval: 'Intervalo da verificação',
     lastChecked: 'Última verificação: {at}',
     saved: 'Preferências de atualização salvas.',
+    saveError: 'Não foi possível salvar as preferências de atualização.',
+    checkError: 'Não foi possível consultar o canal de atualização.',
     hours6: '6 horas',
     hours12: '12 horas',
     hours24: '24 horas',
