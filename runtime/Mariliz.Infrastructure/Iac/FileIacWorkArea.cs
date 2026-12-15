@@ -1,9 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Core.Text;
 using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Iac;
@@ -68,7 +67,7 @@ public sealed class FileIacWorkArea(string dataRoot) : IIacWorkArea
                 hashed[relative] = HashFile(file);
             }
         var manifest = string.Join('\n', hashed.Select(f => $"{f.Key}\n{f.Value}"));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifest))).ToLowerInvariant();
+        return Hashing.Sha256(manifest);
     }
 
     public string? StateHash(string path) => File.Exists(path) ? HashFile(path) : null;
@@ -119,7 +118,7 @@ public sealed class FileIacWorkArea(string dataRoot) : IIacWorkArea
     public string HashFile(string path)
     {
         using var stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        return Hashing.Sha256(stream);
     }
 
     public IReadOnlyList<IacOperation> History(string projectId)

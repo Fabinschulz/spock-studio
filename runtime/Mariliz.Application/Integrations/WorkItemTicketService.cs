@@ -1,8 +1,8 @@
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
@@ -151,7 +151,7 @@ public sealed class WorkItemTicketService(
             total += content.LongLength;
             records.Add(new AttachmentRecord(
                 meta.Id, meta.Name, mime, content.LongLength, AttachmentStates.Downloaded, null, null, path,
-                Convert.ToHexStringLower(SHA256.HashData(content)), clock.UtcNow));
+                Hashing.Sha256(content), clock.UtcNow));
         }
 
         storage?.Write(integration.ProjectId, key, records);

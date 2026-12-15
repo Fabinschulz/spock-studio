@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Context;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Boot;
 
@@ -225,7 +226,7 @@ public static partial class BootIds
 {
     public const string Prefix = "boot-";
 
-    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+    public static string New() => Ids.New(Prefix);
 
     // O id vira nome de arquivo: só o formato exato passa.
     public static bool IsValid(string? value) => value is not null && IdPattern().IsMatch(value);

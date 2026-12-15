@@ -1,8 +1,7 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Integrations;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Planning;
 
@@ -15,7 +14,7 @@ public static partial class PlanIds
 
     public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);
 
-    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+    public static string New() => Ids.New(Prefix);
 }
 
 /// <summary>Onde as versões do plano ficam. Uma versão gravada nunca é reescrita além do estado e dos eventos dela.</summary>
@@ -45,7 +44,7 @@ public static class PlanHash
         return Sha(JsonSerializer.Serialize(new { input, code, signals.IndexAvailable, signals.Isolation, signals.Limitations }, IntegrationJson.Options));
     }
 
-    private static string Sha(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+    private static string Sha(string text) => Hashing.Sha256(text);
 }
 
 public static class PlanErrors

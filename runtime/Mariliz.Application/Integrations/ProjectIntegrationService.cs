@@ -3,6 +3,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
@@ -52,7 +53,7 @@ public sealed class ProjectIntegrationService(
             throw IntegrationErrors.AlreadyLinked();
 
         var integration = new ProjectIntegration(
-            "pint-" + Guid.NewGuid().ToString("N")[..12], projectId, connectionId, connection.Provider,
+            Ids.New("pint-"), projectId, connectionId, connection.Provider,
             new DataScope(probe.Resource, probe.Name, kinds), ContextualizationPolicy.Closed, clock.UtcNow);
         store.SaveIntegration(integration);
         Audit(AuditActions.IntegrationLinked, integration);

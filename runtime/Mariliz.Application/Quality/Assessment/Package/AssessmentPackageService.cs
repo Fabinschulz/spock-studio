@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,6 +6,7 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Quality.Assessment.Package;
 
@@ -63,7 +63,7 @@ public sealed class AssessmentPackageService(
 
         var info = new FileInfo(final);
         string hash;
-        using (var stream = File.OpenRead(final)) hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        using (var stream = File.OpenRead(final)) hash = Hashing.Sha256(stream);
         audit.Record(AuditActions.QualityPackageExported, new JsonObject
         {
             ["projectId"] = projectId,
@@ -150,7 +150,7 @@ public sealed class AssessmentPackageService(
             {
                 ["path"] = entry.Path,
                 ["kind"] = entry.Kind,
-                ["sha256"] = Convert.ToHexString(SHA256.HashData(entry.Data)).ToLowerInvariant(),
+                ["sha256"] = Hashing.Sha256(entry.Data),
                 ["bytes"] = entry.Data.Length,
                 ["scenarioId"] = entry.ScenarioId,
                 ["stepIndex"] = entry.StepIndex,

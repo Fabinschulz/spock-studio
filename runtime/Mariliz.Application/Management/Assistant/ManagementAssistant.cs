@@ -7,6 +7,7 @@ using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Settings;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Management.Assistant;
 
@@ -112,7 +113,7 @@ public sealed class ManagementAssistant(
 
         var journal = new RunJournal
         {
-            RunId = "ask-" + Guid.NewGuid().ToString("N")[..12],
+            RunId = Ids.New("ask-"),
             ProjectId = projectId,
             Kind = RunKinds.Assistant,
             StartedAt = startedAt,

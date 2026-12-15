@@ -171,7 +171,7 @@ public sealed class IterationService(
         }
 
         var reopened = new List<ReopenedStep>(current.Reopened);
-        var why = $"Iteração {current.Iteration} {(current.Kind == DecisionKinds.Reject ? "rejeitada" : "com alterações pedidas")}: {Clip(current.Reason, 400)}";
+        var why = $"Iteração {current.Iteration} {(current.Kind == DecisionKinds.Reject ? "rejeitada" : "com alterações pedidas")}: {Clipping.Cut(current.Reason, 400)}";
         foreach (var stepId in record.Analysis!.StartSteps)
         {
             if (reopened.Any(item => item.StepId == stepId)) continue;
@@ -288,6 +288,4 @@ public sealed class IterationService(
             kind, reason, problem, expected, guidance, refs = refs.OrderBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Ref, StringComparer.Ordinal),
             chosen, remove = remove.Order(StringComparer.OrdinalIgnoreCase), add = add.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
         }, IntegrationJson.Options));
-
-    private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
 }

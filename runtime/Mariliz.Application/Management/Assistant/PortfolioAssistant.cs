@@ -7,6 +7,7 @@ using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Settings;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Management.Assistant;
 
@@ -105,7 +106,7 @@ public sealed class PortfolioAssistant(
         try
         {
             var answered = await AnswerAsync(clean, evidence, ct);
-            var sharedGroup = evidence.Projects.Count > 1 ? "ask-" + Guid.NewGuid().ToString("N")[..12] : null;
+            var sharedGroup = evidence.Projects.Count > 1 ? Ids.New("ask-") : null;
             foreach (var project in evidence.Projects)
                 assistant.RecordRun(project.ProjectId, startedAt, answered, error: null, coveredProjects: evidence.Projects.Count, sharedGroup);
             return new PortfolioAnswer(evidence.Projects, answered.Answer);

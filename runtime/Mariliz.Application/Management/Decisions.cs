@@ -7,6 +7,7 @@ using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Management;
 
@@ -71,7 +72,7 @@ public sealed class DecisionService(
 
         var pack = evidence(projectId);
         var record = new ManagementDecision(
-            "dec-" + Guid.NewGuid().ToString("N")[..12], projectId, clock.UtcNow, redactedTitle, redactedDecision, redactedRationale,
+            Ids.New("dec-"), projectId, clock.UtcNow, redactedTitle, redactedDecision, redactedRationale,
             related, pack.Facts.Select(fact => new DecisionFact(fact.Id, fact.Group, fact.Text)).ToList(), pack.Withheld);
         store.Save(record);
 

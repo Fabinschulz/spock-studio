@@ -1,5 +1,6 @@
 using Mariliz.Application.Ports;
 using System.Text.Json.Nodes;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Execution;
 
@@ -31,7 +32,7 @@ public sealed class RunTracker
                 handle = null;
                 return false;
             }
-            var runId = "run-" + Guid.NewGuid().ToString("N")[..12];
+            var runId = Ids.New("run-");
             handle = new RunHandle(runId, projectId, kind, _emit, _clock);
             Track(handle);
             return true;

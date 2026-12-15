@@ -8,6 +8,7 @@ using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Settings;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Workflows;
 
@@ -49,7 +50,7 @@ public sealed class WorkflowService(
             throw EngineErrors.RunInProgress();
 
         Record(run);
-        var executionId = "ex-" + Guid.NewGuid().ToString("N")[..12];
+        var executionId = Ids.New("ex-");
         run.Start(() => ExecuteAsync(run, executionId, request, useModel, ActionGovernance.AllowedKinds(request)));
         return run;
     }

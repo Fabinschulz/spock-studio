@@ -1,6 +1,7 @@
 using System.Globalization;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Quality.Delivery;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Iteration;
 
@@ -129,7 +130,7 @@ public static class IterationAnalyzer
         foreach (var path in indicators.Tests.DeletedTestFiles)
             list.Add(new RawDivergence(DivergenceKinds.TestDeleted, path, "Arquivo de teste removido pela mudança."));
         foreach (var finding in indicators.Tests.RegressionFindings)
-            list.Add(new RawDivergence(DivergenceKinds.TestRegression, Clip(finding, 80), "Achado de regressão nos testes."));
+            list.Add(new RawDivergence(DivergenceKinds.TestRegression, Clipping.Cut(finding, 80), "Achado de regressão nos testes."));
         return list.DistinctBy(item => (item.Kind, item.Ref)).ToList();
     }
 
@@ -237,6 +238,4 @@ public static class IterationAnalyzer
         [.. divergences.Select(item => item.Proposal).Distinct(StringComparer.Ordinal)];
 
     private static int Order(PipelineTask task, string stepId) => task.Steps.FirstOrDefault(step => step.Id == stepId)?.Order ?? int.MaxValue;
-
-    private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
 }

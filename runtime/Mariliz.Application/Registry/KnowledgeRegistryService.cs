@@ -58,7 +58,7 @@ public sealed class KnowledgeRegistryService(
 
             var now = clock.UtcNow;
             var entry = new KnowledgeEntry(
-                "kn-" + Guid.NewGuid().ToString("N")[..Ids.HexLength], projectId, kind, cleanTitle, cleanText, KnowledgeStates.Candidate,
+                Ids.New("kn-"), projectId, kind, cleanTitle, cleanText, KnowledgeStates.Candidate,
                 // Sem nota numérica: o que um modelo escreveu é inferência até a pessoa aprovar.
                 string.IsNullOrWhiteSpace(origin.Model) ? ContextClassifications.Declared : ContextClassifications.Inferred,
                 anchors, null, null, Conflicts(all, kind, anchors, normalized).Select(item => item.Id).ToList(), origin, now, now, null, null, false);

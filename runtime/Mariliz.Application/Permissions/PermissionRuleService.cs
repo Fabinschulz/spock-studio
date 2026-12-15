@@ -6,6 +6,7 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Permissions;
 
@@ -34,7 +35,7 @@ public sealed class PermissionRuleService(
         if (!pending.Any(action => action.Status == JournalAction.Proposed && action.Kind == kind && PermissionPolicy.ScopeOf(action) == scope))
             throw new EngineException(ApprovalNotPending, "A aprovação aberta não tem uma ação deste tipo.");
 
-        var candidate = new PermissionRule("rul-" + Guid.NewGuid().ToString("N")[..12], projectId, kind, scope, PermissionPolicy.CurrentVersion, clock.UtcNow, null);
+        var candidate = new PermissionRule(Ids.New("rul-"), projectId, kind, scope, PermissionPolicy.CurrentVersion, clock.UtcNow, null);
         var (rule, created) = store.Activate(candidate);
         if (created)
         {

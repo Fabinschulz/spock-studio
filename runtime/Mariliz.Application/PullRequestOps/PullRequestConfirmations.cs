@@ -1,8 +1,9 @@
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text;
 using Mariliz.Application.Execution;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.PullRequestOps;
 
@@ -42,7 +43,7 @@ public static class PrContentHash
             ["taskId"] = operation.TaskId,
             ["headSha"] = headSha
         };
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))));
+        return Hashing.Sha256(canonical.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
     }
 }
 

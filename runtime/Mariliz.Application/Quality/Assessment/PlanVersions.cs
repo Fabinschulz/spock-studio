@@ -1,7 +1,6 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Integrations;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Quality.Assessment;
 
@@ -53,5 +52,5 @@ public static class PlanVersions
     }
 
     private static string ScenarioHash(PlanScenario scenario) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(scenario, IntegrationJson.Options)))).ToLowerInvariant()[..12];
+        Hashing.Sha256(JsonSerializer.Serialize(scenario, IntegrationJson.Options))[..12];
 }

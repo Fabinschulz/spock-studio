@@ -4,6 +4,7 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Planning;
 
@@ -60,7 +61,7 @@ public sealed class ProjectPlanningSignals(
             {
                 try
                 {
-                    var query = (item.Title + " " + Truncate(item.Text, QueryTextChars)).Trim();
+                    var query = (item.Title + " " + Clipping.Cut(item.Text, QueryTextChars)).Trim();
                     var result = await search.ProbeAsync(workspace, projectId, query, SearchLimit, [], ct);
                     if (!result.Indexed)
                     {
@@ -133,6 +134,4 @@ public sealed class ProjectPlanningSignals(
             ? new PlanIsolation(true, "O projeto é um repositório git: cada tarefa pode ter a própria worktree.")
             : new PlanIsolation(false, "O projeto não é um repositório git: sem worktree por tarefa não há isolamento.");
     }
-
-    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];
 }

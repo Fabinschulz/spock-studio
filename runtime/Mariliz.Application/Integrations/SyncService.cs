@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
@@ -75,7 +76,7 @@ public sealed class SyncService(
     {
         var synced = Reconciled(integration);
         var execution = new SyncExecution(
-            "sync-" + Guid.NewGuid().ToString("N")[..12], clock.UtcNow, FinishedAt: null, SyncStatus.Running,
+            Ids.New("sync-"), clock.UtcNow, FinishedAt: null, SyncStatus.Running,
             Incremental: synced.Checkpoint is not null, Pages: 0, Fetched: 0, Created: 0, Updated: 0, Unchanged: 0, Error: null);
         if (!activity.TryBegin(integration.Id, execution.Id))
             return (synced.History.FirstOrDefault(e => e.Status == SyncStatus.Running) ?? throw IntegrationErrors.SyncRunning(), false);
