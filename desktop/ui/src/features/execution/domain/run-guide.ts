@@ -1,4 +1,5 @@
 import {
+  isSucceededRun,
   isTerminalState,
   type ProjectTaskDelivery,
   type TaskPullRequest,
@@ -65,8 +66,6 @@ const AFTER_ANALYSIS: readonly StepId[] = ['implement', 'deliver'];
 
 type AnalysisStep = Exclude<StepId, 'implement' | 'deliver'>;
 
-const FINISHED = ['completed', 'completed_with_limitations'];
-
 const STEP_LABEL: Record<StepId, string> = {
   request: 'Pedido recebido',
   context: 'Leitura do projeto',
@@ -125,7 +124,7 @@ function stepsOf(facts: Facts, result: Result, request: RememberedRequest | null
   const approval = facts.approvalSeen || facts.awaiting || request?.requiresApproval === true;
   // O caminho até o PR aparece desde o começo, para a pessoa ver o que vem depois da análise; numa execução que parou
   // antes do fim ele não faz sentido e some.
-  const afterAnalysis = !facts.terminal || FINISHED.includes(facts.state);
+  const afterAnalysis = !facts.terminal || isSucceededRun(facts.state);
   return ORDER.filter((id) =>
     id === 'impact' ? impact : id === 'approval' ? approval : AFTER_ANALYSIS.includes(id) ? afterAnalysis : true
   );
@@ -160,7 +159,7 @@ function afterAnalysisState(id: StepId, delivery: Delivery): JourneyState {
 
 function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, delivery: Delivery): JourneyStep[] {
   const at = steps.indexOf(activeStep(facts, steps));
-  const finished = FINISHED.includes(facts.state);
+  const finished = isSucceededRun(facts.state);
 
   return steps.map((id, index) => {
     const label = STEP_LABEL[id];
@@ -190,7 +189,7 @@ function deliveryActions({ handedOff, pr }: Delivery): GuideActionId[] {
 
 function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null, delivery: Delivery): GuideActionId[] {
   if (!facts.terminal) return facts.awaiting ? ['jump-approval'] : [];
-  if (!FINISHED.includes(facts.state)) return ['retry', 'new-request'];
+  if (!isSucceededRun(facts.state)) return ['retry', 'new-request'];
   // O gesto principal depois da análise é levar a tarefa ao agente; depois de levada, é achar o PR e conferir a entrega.
   const actions = deliveryActions(delivery);
   if (result?.impact) actions.push('see-result');
@@ -236,7 +235,7 @@ function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] 
       ? { id: 'model', label: 'Com modelo', tone: 'success' }
       : { id: 'model', label: 'Sem modelo', tone: 'neutral' }
   ];
-  if (FINISHED.includes(facts.state)) {
+  if (isSucceededRun(facts.state)) {
     if (delivery.pr) chips.push(...pullRequestChips(delivery.pr));
     else if (delivery.handedOff) chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
   }
@@ -501,7 +500,7 @@ export function deriveGuide({
   const steps = stepsOf(facts, result, request);
   const weakMessages = weakLimitations(result?.limitations ?? []).map((item) => item.message);
   const step = activeStep(facts, steps);
-  const finished = FINISHED.includes(facts.state);
+  const finished = isSucceededRun(facts.state);
   // Um PR achado vale como entrega mesmo que a pessoa não tenha copiado o pedido por aqui (o agente pode ter sido aberto antes).
   const pr = finished ? (delivery?.pullRequests[0] ?? null) : null;
   const known: Delivery = { handedOff: finished && (handedOff || pr !== null), pr };

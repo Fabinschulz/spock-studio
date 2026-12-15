@@ -1,4 +1,4 @@
-import type { EvalResult } from '@/shared/schema';
+import { isSucceededRun, type EvalResult } from '@/shared/schema';
 import { ENGINE_NOTE, harnessEngineerNote, judgeStates } from '../constants/judge-states';
 import type { Participant, ParticipantsContext } from '../types/participant';
 import { HARNESS_ENGINEER_NOT_INVOKED } from './harness-engineer-prompt';
@@ -31,7 +31,7 @@ function engineOf({ step, run, results }: ParticipantsContext): Participant {
 
   const apply = results.apply;
   if (apply && step === 'result') {
-    const succeeded = apply.outcome === 'completed' || apply.outcome === 'completed_with_limitations';
+    const succeeded = isSucceededRun(apply.outcome);
     return { ...ENGINE, glyph: succeeded ? 'done' : 'failed', state: succeeded ? 'Concluído' : 'Falhou' };
   }
   return { ...ENGINE, glyph: 'pending', state: 'Aguardando' };

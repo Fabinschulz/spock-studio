@@ -30,6 +30,22 @@ export const RUN_STATES = [
   'cancelled'
 ] as const;
 
+/** Esperam uma ação da pessoa: aprovar ou decidir. */
+export const WAITING_RUN_STATES = ['awaiting_approval', 'requires_intervention'] as const;
+
+/** Ainda não terminaram. */
+export const ACTIVE_RUN_STATES = ['awaiting_approval', 'running', 'validating'] as const;
+
+const has = (states: readonly string[], state: string): boolean => states.includes(state);
+
+export const isWaitingRun = (state: string): boolean => has(WAITING_RUN_STATES, state);
+
+export const isActiveRun = (state: string): boolean => has(ACTIVE_RUN_STATES, state);
+
+/** Terminou e entregou, com ou sem ressalvas. */
+export const isSucceededRun = (state: string): boolean =>
+  state === 'completed' || state === 'completed_with_limitations';
+
 export type RunKind = (typeof RUN_KINDS)[number];
 
 export const runItemSchema = z.object({

@@ -1,11 +1,11 @@
-import type { IacListedOperation, ProjectModernization, RunItem } from '@/shared/schema';
+import { WAITING_RUN_STATES, type IacListedOperation, type ProjectModernization, type RunItem } from '@/shared/schema';
 import { executionPath, pathTo } from '@/shared/routing';
 import { plural, runKindLabel } from '@/shared/utils';
 
 import type { ReviewItem, ReviewProject } from './review-item';
 
 /** Os dois estados em que uma execução parou à espera da pessoa. */
-export const REVIEW_RUN_STATES = ['awaiting_approval', 'requires_intervention'] as const;
+export const REVIEW_RUN_STATES = WAITING_RUN_STATES;
 
 const RUN_NOTE: Record<(typeof REVIEW_RUN_STATES)[number], string> = {
   awaiting_approval: 'Espera a sua aprovação',

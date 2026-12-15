@@ -1,6 +1,6 @@
 import { runReviewItems } from '@/features/review-center';
 import { pathTo } from '@/shared/routing';
-import type { RunItem } from '@/shared/schema';
+import { isWaitingRun, type RunItem } from '@/shared/schema';
 import { StatusChip } from '@/shared/components';
 import { useId } from 'react';
 import { Link } from 'react-router';
@@ -9,8 +9,6 @@ import styles from './approval-queue.module.scss';
 
 const MAX_VISIBLE = 3;
 
-const WAITING_STATES = new Set(['awaiting_approval', 'requires_intervention']);
-
 interface ApprovalQueueProps {
   tasks: readonly RunItem[];
 }
@@ -18,7 +16,7 @@ interface ApprovalQueueProps {
 /** Só execuções que esperam a pessoa; planos de modernização e IaC ficam na tela Para revisar. */
 export function ApprovalQueue({ tasks }: ApprovalQueueProps) {
   const titleId = useId();
-  const items = runReviewItems(tasks.filter((run) => WAITING_STATES.has(run.state)));
+  const items = runReviewItems(tasks.filter((run) => isWaitingRun(run.state)));
   if (items.length === 0) return null;
 
   const visible = items.slice(0, MAX_VISIBLE);

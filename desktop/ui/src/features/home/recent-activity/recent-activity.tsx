@@ -2,7 +2,7 @@ import { ActivityList, RunDetailPanel, type ActivityFeed } from '@/features/runs
 import type { EngineClient } from '@/shared/api';
 import { useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
-import type { RunItem } from '@/shared/schema';
+import { isWaitingRun, type RunItem } from '@/shared/schema';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -11,7 +11,6 @@ import styles from './recent-activity.module.scss';
 const MAX_ROWS = 3;
 const HIDDEN_KEY = 'spock.home.hidden.runs';
 
-const WAITING_STATES = new Set(['awaiting_approval', 'requires_intervention']);
 const RUNNING_STATES = new Set(['running', 'validating']);
 
 interface RecentActivityProps {
@@ -31,7 +30,7 @@ export function RecentActivity({ client, feed, onRemoved }: RecentActivityProps)
   const [opened, setOpened] = useState<RunItem | null>(null);
 
   const running = feed.tasks.filter((run) => RUNNING_STATES.has(run.state));
-  const recent = feed.recent.filter((run) => !hidden.has(run.runId) && !WAITING_STATES.has(run.state));
+  const recent = feed.recent.filter((run) => !hidden.has(run.runId) && !isWaitingRun(run.state));
   if (running.length === 0 && recent.length === 0) return null;
 
   const remove = (run: RunItem) => {

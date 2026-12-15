@@ -9,7 +9,7 @@ import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
-import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
+import { isSucceededRun, isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -127,8 +127,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
-  const analysisFinished =
-    view !== null && (view.snapshot.state === 'completed' || view.snapshot.state === 'completed_with_limitations');
+  const analysisFinished = view !== null && isSucceededRun(view.snapshot.state);
   const {
     delivery,
     searching,
