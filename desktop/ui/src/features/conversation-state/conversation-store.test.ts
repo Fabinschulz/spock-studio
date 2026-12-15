@@ -30,6 +30,14 @@ describe('createConversationStore', () => {
     expect([...store.forProject('p-2').selection.get()]).toEqual([]);
   });
 
+  it('o plano aberto e a prévia da tarefa também são de cada projeto', () => {
+    const store = createConversationStore();
+    store.forProject('p-1').taskView.set({ planOpen: true, previewKey: 'jira:ESM-1' });
+
+    expect(store.forProject('p-1').taskView.get()).toEqual({ planOpen: true, previewKey: 'jira:ESM-1' });
+    expect(store.forProject('p-2').taskView.get()).toEqual({ planOpen: false, previewKey: null });
+  });
+
   it('a espera é guardada e uma conversa nova do mesmo projeto a encontra', () => {
     const first = createConversationStore();
     first.forProject('p-1').awaiting.set(waiting);

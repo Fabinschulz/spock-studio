@@ -2,7 +2,7 @@ import { InlineNotice, SplitView } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
 import type { ValueStore } from '@/shared/utils';
 import { PlanPanel } from '@/features/task-planning';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { groupOpenItems, taskGroupOf, taskKeyOf } from '../domain/open-items';
 import { facetsOf, isMine, matchesFilters } from '../domain/task-filters';
@@ -10,6 +10,7 @@ import { signalsOf, type TaskSignalSources } from '../domain/task-signals';
 import { sortForDecision, summarizeTasks } from '../domain/task-insights';
 import { useTaskFilters } from '../hooks/use-task-filters';
 import { useTaskSelection } from '../hooks/use-task-selection';
+import { useTaskView, type TaskViewMemory } from '../hooks/use-task-view';
 import type { BootApi } from '../service/boot-api';
 import { TaskCard } from './task-card';
 import { NoMatchingTasks } from './task-empty-states';
@@ -38,6 +39,8 @@ interface TaskBoardProps {
   renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
   /** Onde as tarefas marcadas ficam guardadas fora da tela, para a escolha não se perder ao navegar. */
   selectionMemory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>;
+  /** Onde o plano aberto e a tarefa em prévia ficam guardados fora da tela, pelo mesmo motivo. */
+  viewMemory?: Pick<ValueStore<TaskViewMemory>, 'get' | 'set'>;
 }
 
 /** Resumo, busca e filtros em cima; embaixo a lista por situação e, ao lado, a prévia da tarefa escolhida. */
@@ -52,14 +55,16 @@ export function TaskBoard({
   onPick,
   onRemove,
   renderPreviewExtras,
-  selectionMemory
+  selectionMemory,
+  viewMemory
 }: TaskBoardProps) {
   const { filters, update, clear } = useTaskFilters();
   // A tarefa aberta na prévia e as tarefas marcadas para o plano são coisas separadas: abrir o detalhe não marca nem desmarca.
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const { previewKey: selectedKey, setPreviewKey: setSelectedKey, planOpen, setPlanOpen } = useTaskView(viewMemory);
   const selection = useTaskSelection(items, selectionMemory);
-  const [planOpen, setPlanOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  // Um plano guardado cuja seleção sumiu (tarefas removidas ou concluídas enquanto a pessoa estava fora) não pode reabrir sozinho depois.
+  if (planOpen && selection.items.length === 0) setPlanOpen(false);
 
   // A situação não entra nos números dos chips: cada um mostra quanto sobraria ao escolhê-lo.
   const pool = items.filter((item) => matchesFilters(item, { ...filters, status: null }, now, viewers));

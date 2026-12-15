@@ -63,12 +63,21 @@ Feito:
   "Limites deste plano", sem o código entre colchetes. Um passo novo que o motor traga e que não tenha nome aqui aparece pelo id.
 - Teste: a faixa aberta também não pode ter Boot, MCP, RAG, Harness, capacidade, pipeline ou "Provedor".
 
+**Memória da lista de tarefas** (ramo `feat/home-memoria-das-tarefas`)
+
+- O plano aberto e a tarefa em prévia ficam na conversa do projeto (`taskView`, ao lado de `selection`), então sair da Home e
+  voltar encontra a lista como foi deixada: tarefas marcadas, plano aberto e a tarefa em prévia. Fechar também é lembrado.
+- Reabrir o plano pede ao motor a mesma análise, e o motor devolve a que já existe (a mesma seleção não vira um segundo plano),
+  então a volta não duplica nada. Se a pessoa tinha ajustado o plano, a análise reaberta parte da seleção marcada agora.
+- Um plano guardado cuja seleção sumiu (tarefas removidas ou concluídas enquanto a pessoa estava fora) não reabre, nem depois,
+  ao marcar outra tarefa; uma prévia de tarefa que saiu da lista não abre nada.
+- A memória vive no aplicativo e se perde ao fechá-lo, como a marcação das tarefas.
+
 Falta:
 
 - Partes tipadas na mensagem (lista de tarefas, cartão de conexão, plano) dentro da própria conversa. Hoje a lista de
   tarefas e o cartão de conexão aparecem abaixo do campo, no cartão do resultado. Muda onde as coisas ficam, não o que a
   pessoa consegue fazer; fica para quando a conversa passar a ter mais de um turno visível.
-- O plano de trabalho aberto (`planOpen`) e a tarefa em prévia ainda são estado de tela e se perdem ao sair.
 - A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
 - Texto escrito pelo motor que ainda fala em Harness: os nomes das consultas ("Estado do Harness"), o resumo de uma consulta de
   ambiente e as linhas de "Pendente" no detalhe. Mudar isso altera o que as IDEs recebem pelo MCP, então fica para uma decisão.

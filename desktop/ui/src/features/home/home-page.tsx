@@ -503,6 +503,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                     }
                     onRemoved={feedback.announce}
                     selectionMemory={conversation.selection}
+                    viewMemory={conversation.taskView}
                     renderPreviewExtras={(item) => (
                       <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
                     )}

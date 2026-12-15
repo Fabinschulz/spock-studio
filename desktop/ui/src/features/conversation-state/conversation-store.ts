@@ -1,4 +1,4 @@
-import { createBootSession, type BootSession } from '@/features/boot';
+import { CLOSED_TASK_VIEW, createBootSession, type BootSession, type TaskViewMemory } from '@/features/boot';
 import { createValueStore, type ValueStore } from '@/shared/utils';
 
 import { loadAwaiting, saveAwaiting, type AwaitingRequest } from './awaiting';
@@ -11,6 +11,8 @@ export interface ProjectConversation {
   awaiting: ValueStore<AwaitingRequest | null>;
   /** As tarefas marcadas na lista, por fonte e chave. */
   selection: ValueStore<ReadonlySet<string>>;
+  /** O plano aberto e a tarefa em prévia na lista de tarefas. */
+  taskView: ValueStore<TaskViewMemory>;
   /** O que a pessoa já escreveu no campo e ainda não enviou. */
   draft: ValueStore<string>;
 }
@@ -34,6 +36,7 @@ function createProjectConversation(projectId: string): ProjectConversation {
     boot: createBootSession(),
     awaiting: persisted,
     selection: createValueStore<ReadonlySet<string>>(new Set()),
+    taskView: createValueStore<TaskViewMemory>(CLOSED_TASK_VIEW),
     draft: createValueStore('')
   };
 }
