@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace Mariliz.Application.Integrations;
 
@@ -35,7 +34,7 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
     public string NormalizeResource(string resource)
     {
         var trimmed = resource.Trim();
-        if (!RepositoryPattern().IsMatch(trimmed) || trimmed.EndsWith("/.", StringComparison.Ordinal) || trimmed.EndsWith("/..", StringComparison.Ordinal))
+        if (!GitHubRepositoryName.IsValid(trimmed))
             throw IntegrationErrors.ResourceInvalid("Informe o repositório no formato dono/repositório.");
         return trimmed;
     }
@@ -134,7 +133,4 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
         ["X-GitHub-Api-Version"] = ApiVersion,
         ["User-Agent"] = "Mariliz-Studio"
     });
-
-    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")]
-    private static partial Regex RepositoryPattern();
 }
