@@ -2,16 +2,16 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import bootProject from '@contracts/fixtures/boot/project.json';
-import { bootResponseSchema, type TaskBrief } from '@/shared/schema';
+import { bootResponseSchema, type BootResult, type TaskBrief } from '@/shared/schema';
 
 import { BootContextPanel } from './boot-context-panel';
 
 describe('BootContextPanel', () => {
   it('nao renderiza sem fontes, observabilidade nem evidencia', () => {
     const record = bootResponseSchema.parse(bootProject).boot;
-    const result = {
+    const result: BootResult = {
       ...record.result!,
-      selection: undefined,
+      selection: [],
       toolsConsulted: undefined,
       model: undefined,
       judges: undefined

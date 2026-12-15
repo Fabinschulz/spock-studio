@@ -23,7 +23,7 @@ export function BootContextPanel({ result, brief = null }: BootContextPanelProps
   if (!hasSelection && !hasObservability && !hasEvidence) return null;
 
   return (
-    <SurfaceCard as="aside" className={styles.panel} aria-label="Contexto deste preparo">
+    <SurfaceCard as="section" className={styles.panel} aria-label="Contexto deste preparo">
       <header className={styles.header}>
         <h2 className={styles.title}>Contexto do preparo</h2>
         <p className={styles.lead}>
