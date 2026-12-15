@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
+      # Node fixo: os oráculos INT-00 geram um projeto com `node --test` e não podem depender da versão do runner.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       # Dependências da inteligência (LangGraph) com hash verificado, em intelligence/packages.
       - name: dependências da inteligência
         run: python scripts/package-intelligence.py dev
@@ -34,10 +38,14 @@ jobs:
         run: python -m pip install ruff==0.17.4 && python -m ruff check intelligence
       - name: inteligência (Python)
         run: python -m unittest discover -s intelligence/tests -p "test_*.py" -v
+      # Oráculos do fixture INT-00 (checagens estáticas e projeto gerado); não é rodada com agente real.
+      - name: oráculos INT-00
+        run: python -m unittest discover -s scripts -p "test_int_00*.py" -v
       # Catálogo de versões embutido no motor: o gerador é testado sem rede e o arquivo versionado tem de ser válido.
       - name: catálogo de versões
         run: |
-          python -m unittest discover -s scripts -p "test_*.py" -v
+          python -m unittest discover -s scripts -p "test_refresh*.py" -v
+          python -m unittest discover -s scripts -p "test_live*.py" -v
           python scripts/refresh-release-catalog.py --check
 
   ui:

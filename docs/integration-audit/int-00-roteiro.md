@@ -208,6 +208,7 @@ chamadas de `spock_context_bootstrap` com foco sustentam o INT-04 e o INT-07; qu
 
 - **Testado (12 testes automáticos em `scripts/test_int_00_rodada.py`):** o projeto nasce com testes verdes e **cada cenário começa
   reprovado**; as checagens de camadas, de credencial e de log; a comparação da árvore; o resumo da auditoria e da transcrição.
+  O job `motor .NET` do CI roda esses oráculos em todo PR (Node 22).
 - **Testado à mão:** soluções simuladas de S1, S2, S5 e S6 passam no oráculo; S4, S7 e S8 passam com a árvore intacta e a resposta certa.
   Uma refatoração malfeita de S3 foi reprovada (testes quebrados), como deveria.
 - **Não testado:** nenhuma execução com agente real; o `.mcp.json` e os hooks reais do Spock neste projeto; a estrutura de transcrição
