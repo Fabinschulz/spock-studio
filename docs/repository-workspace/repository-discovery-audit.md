@@ -98,8 +98,8 @@ As seções 1 a 5 descrevem o commit de partida (`d3b08bcc`) e ficam como estava
 | D7 sem ciclo de vida | Resolvida: listar, avaliar, retomar, descartar, retenção em lote pedida pela pessoa | RW-6, RW-11 |
 | D8 conflito de atualização | Resolvida: base local à frente ou divergente pergunta, nada é mesclado | RW-3 |
 | D9 contrato com o agente é texto do front | Parcial: o motor gera o contrato, mas ele continua sendo texto, não bloqueio | RW-7 |
-| D10 `Gate` global | **Aberta**: o preparo tem semáforo por repositório, mas `TaskEnvironmentService.Gate` segue estático | — |
-| D11 estado da tarefa fora do motor | **Aberta** para o estado da execução; o ambiente é retomável pelo registro | — |
+| D10 `Gate` global | Resolvida: um semáforo por repositório também no `TaskEnvironmentService` | #761 em diante, `TaskEnvironmentGateTests` |
+| D11 estado da tarefa fora do motor | Parcial: o motor guarda a entrega ao agente no ciclo da tarefa (EP-15) e a tela passa a lê-la; o texto do pedido e as opções marcadas seguem em `localStorage` | EP-15 e esta rodada |
 | D12 Boot e Harness fora da preparação | Parcial: o Harness da worktree e o passo `index` vêm no resultado e no Boot; o Boot não chama `repo.prepare` | RW-1, RW-10 |
 | D13 submódulos e LFS sem política | Resolvida: desligados por padrão, sob pedido, com limites | RW-13b |
 

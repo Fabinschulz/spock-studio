@@ -1,3 +1,5 @@
+import autoCleanupOffFixture from '@contracts/fixtures/golden/repo-autocleanup-off.json';
+import autoCleanupRanFixture from '@contracts/fixtures/golden/repo-autocleanup-ran.json';
 import catalogFixture from '@contracts/fixtures/golden/repo-catalog.json';
 import cleanupOutcomeFixture from '@contracts/fixtures/golden/repo-cleanup-outcome.json';
 import cleanupPlanFixture from '@contracts/fixtures/golden/repo-cleanup-plan.json';
@@ -8,6 +10,7 @@ import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
 import workspacesFixture from '@contracts/fixtures/golden/repo-workspaces.json';
 import { describe, expect, it } from 'vitest';
 import {
+  autoCleanupResultSchema,
   repositoryCatalogResultSchema,
   repositoryCleanupOutcomeResultSchema,
   repositoryCleanupPlanResultSchema,
@@ -97,5 +100,23 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
 
     expect(plan.clones[0]?.repository).toBe('acme/loja');
     expect(plan.clonesKept[0]?.repository).toBeNull();
+  });
+});
+
+describe('contrato da limpeza automática (fixtures do motor)', () => {
+  it('desligada de partida e sem nenhuma limpeza feita', () => {
+    const { autoCleanup } = autoCleanupResultSchema.parse(autoCleanupOffFixture);
+
+    expect(autoCleanup.settings.enabled).toBe(false);
+    expect(autoCleanup.ran).toBe(false);
+    expect(autoCleanup.lastRun).toBeNull();
+  });
+
+  it('depois de rodar diz o que saiu', () => {
+    const { autoCleanup } = autoCleanupResultSchema.parse(autoCleanupRanFixture);
+
+    expect(autoCleanup).toMatchObject({ ran: true, settings: { enabled: true, minIdleDays: 30 } });
+    expect(autoCleanup.lastRun?.removed).toHaveLength(1);
+    expect(autoCleanup.lastRun?.failed).toEqual([]);
   });
 });

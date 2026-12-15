@@ -18,6 +18,7 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
         ProtocolMethods.RepositoryWorkspaces => new JsonObject { ["workspaces"] = IntegrationJson.Node(await services.Lifecycle.ListAsync(p.OptionalStr("projectId"), ct)) },
         ProtocolMethods.RepositoryDiscard => new JsonObject { ["result"] = IntegrationJson.Node(await services.Lifecycle.DiscardAsync(p.Str("projectId"), p.Str("branch"), ct)) },
         ProtocolMethods.RepositoryCleanup => await CleanupAsync(p, ct),
+        ProtocolMethods.RepositoryAutoCleanup => await AutoCleanupAsync(p, ct),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
@@ -28,6 +29,15 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
         if (p.Has("apply") && p.Flag("apply"))
             return new JsonObject { ["outcome"] = IntegrationJson.Node(await services.Retention.ApplyAsync(p.StringList("workspaces"), p.StringList("clones"), minIdleDays, ct)) };
         return new JsonObject { ["plan"] = IntegrationJson.Node(await services.Retention.PlanAsync(p.OptionalStr("projectId"), minIdleDays, ct)) };
+    }
+
+    // Ajusta o que veio (`enabled`, `minIdleDays`) e, com `run`, roda a limpeza se estiver ligada e vencida. Sempre devolve o estado.
+    private async Task<JsonObject> AutoCleanupAsync(RequestParams p, CancellationToken ct)
+    {
+        var auto = services.AutoCleanup;
+        if (p.Has("enabled") || p.Has("minIdleDays")) auto.Configure(p.Has("enabled") ? p.Flag("enabled") : null, p.OptionalInt("minIdleDays"));
+        var state = p.Has("run") && p.Flag("run") ? await auto.RunIfDueAsync(ct) : auto.Get();
+        return new JsonObject { ["autoCleanup"] = IntegrationJson.Node(state) };
     }
 
     private static RepositoryRequest Target(RequestParams p) => new(p.OptionalStr("projectId"), p.OptionalStr("url"), p.OptionalStr("hint"));

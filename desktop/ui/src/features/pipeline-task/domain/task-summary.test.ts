@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { pipelineTaskResultSchema, type PipelineTask } from '@/shared/schema/pipeline';
 
-import { summarizeTask } from './task-summary';
+import { handoffRecordedIn, summarizeTask } from './task-summary';
 
 const base = pipelineTaskResultSchema.parse(createFixture).task;
 
@@ -80,5 +80,21 @@ describe('summarizeTask', () => {
 
     expect(summary.pending).toBe(summary.total - summary.done - summary.skipped);
     for (const row of dismissed) expect(row.applicable).toBe(false);
+  });
+});
+
+describe('handoffRecordedIn', () => {
+  const handoff = (superseded: boolean): PipelineTask['artifacts'][number] => ({
+    ...withArtifact(base, 'implementation', 'declared').artifacts[0]!,
+    kind: 'agent_handoff',
+    superseded
+  });
+
+  it('só vale o registro vigente de entrega ao agente', () => {
+    expect(handoffRecordedIn(undefined)).toBe(false);
+    expect(handoffRecordedIn(null)).toBe(false);
+    expect(handoffRecordedIn(base)).toBe(false);
+    expect(handoffRecordedIn({ ...base, artifacts: [handoff(false)] })).toBe(true);
+    expect(handoffRecordedIn({ ...base, artifacts: [handoff(true)] })).toBe(false);
   });
 });

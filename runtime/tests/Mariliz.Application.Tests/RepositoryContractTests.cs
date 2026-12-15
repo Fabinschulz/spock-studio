@@ -77,6 +77,26 @@ public sealed class RepositoryContractTests : IDisposable
     }
 
     [Fact]
+    public async Task Fixture_de_contrato_da_limpeza_automatica()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+        await CallAsync(ProtocolMethods.RepositoryPrepare, new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-segura", ["brief"] = "TAREFA: APP-1\n" });
+        _rig.Clock.UtcNow = _rig.Clock.UtcNow.AddDays(40);
+
+        var off = await CallAsync(ProtocolMethods.RepositoryAutoCleanup, new JsonObject { ["run"] = true });
+        var ran = await CallAsync(ProtocolMethods.RepositoryAutoCleanup, new JsonObject { ["enabled"] = true, ["minIdleDays"] = 30, ["run"] = true });
+
+        Assert.False(off["autoCleanup"]!["settings"]!["enabled"]!.GetValue<bool>());
+        Assert.False(off["autoCleanup"]!["ran"]!.GetValue<bool>());
+        Assert.True(ran["autoCleanup"]!["ran"]!.GetValue<bool>());
+        Assert.Single(ran["autoCleanup"]!["lastRun"]!["removed"]!.AsArray());
+        GoldenFixtures.Check("repo-autocleanup-off", Normalized(off));
+        GoldenFixtures.Check("repo-autocleanup-ran", Normalized(ran));
+        await Assert.ThrowsAsync<ParamException>(() => CallAsync(ProtocolMethods.RepositoryAutoCleanup, new JsonObject { ["minIdleDays"] = 5 }));
+    }
+
+    [Fact]
     public async Task Limpeza_com_parametro_invalido_e_recusada_sem_apagar_nada()
     {
         _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");

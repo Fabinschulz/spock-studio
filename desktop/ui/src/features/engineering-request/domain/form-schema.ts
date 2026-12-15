@@ -6,7 +6,9 @@ export const engineeringRequestFormSchema = z.object({
   goal: z.string().trim().min(1, 'Descreva o objetivo do pedido.'),
   impact: z.boolean(),
   requiresApproval: z.boolean(),
-  useModel: z.boolean()
+  useModel: z.boolean(),
+  /** O tipo do item de origem (Bug, Story...); não aparece no formulário, só segue com o pedido. */
+  taskType: z.string().max(60).optional()
 });
 
 export type EngineeringRequestFormValues = z.infer<typeof engineeringRequestFormSchema>;

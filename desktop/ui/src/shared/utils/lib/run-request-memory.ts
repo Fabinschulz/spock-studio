@@ -18,7 +18,8 @@ export const rememberedRequestSchema = z.object({
   goal: z.string().min(1).max(MAX_GOAL),
   impact: z.boolean(),
   requiresApproval: z.boolean(),
-  useModel: z.boolean()
+  useModel: z.boolean(),
+  taskType: z.string().max(60).optional()
 });
 
 export type RememberedRequest = z.infer<typeof rememberedRequestSchema>;

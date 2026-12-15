@@ -34,6 +34,8 @@ public static class DiscardReasons
     public const string Manual = "manual";
     /// <summary>Limpeza em lote pedida pela pessoa, só do que passou da idade e é seguro.</summary>
     public const string Retention = "retention";
+    /// <summary>Limpeza automática (ligada pela pessoa): a mesma política da retenção, disparada pelo app uma vez por dia.</summary>
+    public const string AutoRetention = "auto-retention";
 }
 
 public sealed record DiscardResult(string WorkspaceId, string Branch, bool Discarded, string EvidenceFolder);

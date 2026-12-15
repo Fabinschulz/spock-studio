@@ -1,4 +1,5 @@
 import { useConnectionsAttention } from '@/features/connections-hub';
+import { useAutoCleanupOnOpen } from '@/features/task-environments';
 import { setSetupGuideVisible } from '@/features/home';
 import { useIndexRefreshOnOpen } from '@/features/project';
 import { useProjectSelectionContext } from '@/features/project-selection';
@@ -145,6 +146,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     tauriEngineClient,
     engine.hosted && engine.status === 'ready' ? (selected?.projectId ?? null) : null
   );
+  // A limpeza automática de ambientes abandonados: desligada de partida, o motor só age se a pessoa a ligou e no máximo uma vez por dia.
+  useAutoCleanupOnOpen(tauriEngineClient, engine.hosted && engine.status === 'ready');
 
   // Trocar de tela começa no topo e leva o foco para o conteúdo: o <main> é quem rola, e o foco não pode ficar num
   // item de menu que já não representa o que está na tela.

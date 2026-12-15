@@ -72,7 +72,8 @@ public sealed class WorkspaceRetention(WorkspaceLifecycleService lifecycle, Mana
     }
 
     /// <summary>Limpa só o que a pessoa escolheu e que ainda é abandonado e seguro. O que mudou desde o plano fica, com o motivo.</summary>
-    public async Task<CleanupOutcome> ApplyAsync(IReadOnlyList<string> workspaceIds, IReadOnlyList<string> cloneIds, int? minIdleDays, CancellationToken ct)
+    public async Task<CleanupOutcome> ApplyAsync(
+        IReadOnlyList<string> workspaceIds, IReadOnlyList<string> cloneIds, int? minIdleDays, CancellationToken ct, string reason = DiscardReasons.Retention)
     {
         var chosen = workspaceIds.Distinct(StringComparer.Ordinal).ToList();
         var chosenClones = cloneIds.Distinct(StringComparer.Ordinal).ToList();
@@ -91,7 +92,7 @@ public sealed class WorkspaceRetention(WorkspaceLifecycleService lifecycle, Mana
             }
             try
             {
-                await lifecycle.DiscardAsync(item.ProjectId, item.Branch, ct, DiscardReasons.Retention);
+                await lifecycle.DiscardAsync(item.ProjectId, item.Branch, ct, reason);
                 results.Add(new(id, "workspace", true, null));
             }
             catch (EngineException error)

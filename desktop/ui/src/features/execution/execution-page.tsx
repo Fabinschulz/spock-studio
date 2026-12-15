@@ -1,6 +1,6 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { DeliveryDecisionPanel } from '@/features/delivery-decision';
-import { PipelineTaskSummary, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
+import { PipelineTaskSummary, handoffRecordedIn, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
 import { PreflightCard } from '@/features/preflight';
 import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
 import { CreatePullRequestAction } from '@/features/pr-actions';
@@ -91,7 +91,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const [preflightClear, setPreflightClear] = useState(false);
   const [pullRequestOpen, setPullRequestOpen] = useState(false);
   const [handedNow, setHandedNow] = useState<string | null>(null);
-  const handedOff = useMemo(() => handedNow === runId || wasRunHandedOff(runId), [handedNow, runId]);
   // Só pergunta quais agentes existem quando a pessoa abre a entrega.
   const agents = usableAgents(useAiToolList(client, handoffOpen));
   const launcher = useAgentLauncher();
@@ -101,10 +100,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
 
   const request = recallRunRequest(runId);
   const goal = request?.goal ?? NO_GOAL;
-  const task = taskOf(goal);
+  const task = taskOf(goal, request?.taskType);
   const branch = branchFor(task, runId);
   // O ciclo da tarefa (EP-15): lido ao abrir, ao voltar à janela e a pedido; o taskId segue no pedido ao agente.
   const cycle = usePipelineTask(client, view?.snapshot.projectId ?? null, searchKey(task), branch);
+  // "Levada ao agente": a marca deste computador, ou o registro que o motor guardou no ciclo da tarefa (vale também para execução antiga).
+  const handoffRecorded = handoffRecordedIn(cycle.state.status === 'ready' ? cycle.state.result.task : null);
+  const handedOff = useMemo(
+    () => handedNow === runId || wasRunHandedOff(runId) || handoffRecorded,
+    [handedNow, runId, handoffRecorded]
+  );
   const cycleProjectId = view?.snapshot.projectId ?? null;
   const cycleKey = searchKey(task);
   const onHandedOff = (agent?: string) => {

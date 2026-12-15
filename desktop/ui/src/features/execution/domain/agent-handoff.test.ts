@@ -47,6 +47,44 @@ describe('nome da branch', () => {
     expect(name).toMatch(/^spock\/feat\/PROJETO-123456-a+$/);
   });
 
+  it('o tipo do item manda: defeito vira fix mesmo sem palavra de correção no título', () => {
+    expect(branchFor({ key: 'APP-9', title: 'Cálculo de frete errado no checkout', type: 'Bug' }, 'run-1')).toBe(
+      'spock/fix/APP-9-calculo-de-frete-errado-no-checkout'
+    );
+    expect(branchFor({ key: 'APP-9', title: 'Tela de pedidos lenta', type: 'Defeito' }, 'run-1')).toMatch(
+      /^spock\/fix\//
+    );
+    expect(branchFor({ key: 'APP-9', title: 'Manual de integração', type: 'Documentation' }, 'run-1')).toMatch(
+      /^spock\/docs\//
+    );
+  });
+
+  it('tipo de item que não diz o que fazer (história, tarefa) segue o título', () => {
+    expect(branchFor({ key: 'APP-9', title: 'Adicionar filtro', type: 'Story' }, 'run-1')).toMatch(/^spock\/feat\//);
+    expect(branchFor({ key: 'APP-9', title: 'Corrigir filtro', type: 'Task' }, 'run-1')).toMatch(/^spock\/fix\//);
+    expect(branchFor({ key: 'APP-9', title: 'Adicionar filtro', type: null }, 'run-1')).toMatch(/^spock\/feat\//);
+  });
+
+  it('taskOf leva o tipo só quando o pedido veio de uma tarefa', () => {
+    expect(taskOf('Atuar na tarefa APP-9: Cobrar frete', 'Bug')).toEqual({
+      key: 'APP-9',
+      title: 'Cobrar frete',
+      type: 'Bug'
+    });
+    expect(taskOf('Trocar a autenticação', 'Bug')).toEqual({ key: null, title: 'Trocar a autenticação' });
+  });
+
+  it('corta o resumo em palavra inteira, nunca no meio', () => {
+    const name = branchFor(
+      { key: 'PROJETO-123456', title: 'configurar sincronizacao incremental automatica diaria' },
+      'run-1'
+    );
+    expect(name.length).toBeLessThanOrEqual(60);
+    expect(name).toBe('spock/feat/PROJETO-123456-configurar-sincronizacao');
+    for (const word of name.slice('spock/feat/'.length).split('-'))
+      expect(word).toMatch(/^(PROJETO|123456|configurar|sincronizacao)$/);
+  });
+
   it('o nome gerado é aceito pelo formato do motor', () => {
     const accepted =
       /^spock\/(?:(?:feat|fix|docs|refactor|chore|ci|test|perf|build|style)\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,78}$/;

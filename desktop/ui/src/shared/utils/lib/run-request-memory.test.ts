@@ -7,6 +7,13 @@ const request = { goal: 'Adicionar timeout no cliente HTTP', impact: true, requi
 describe('memória do pedido', () => {
   beforeEach(() => window.localStorage.clear());
 
+  it('lembra o tipo do item de origem, quando há', () => {
+    rememberRunRequest('run-1', { ...request, taskType: 'Bug' });
+    expect(recallRunRequest('run-1')?.taskType).toBe('Bug');
+    rememberRunRequest('run-2', { ...request, taskType: 'x'.repeat(61) });
+    expect(recallRunRequest('run-2')).toBeNull();
+  });
+
   it('lembra o pedido pela execução', () => {
     rememberRunRequest('run-1', request);
     expect(recallRunRequest('run-1')).toEqual(request);

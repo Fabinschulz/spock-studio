@@ -1,4 +1,4 @@
-import { EnvironmentCleanupCard } from '@/features/task-environments';
+import { AutoCleanupCard, EnvironmentCleanupCard } from '@/features/task-environments';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, Page, PageSection, useAppearance } from '@/shared/components';
 import { readRestoreLastProject, writeRestoreLastProject } from '@/shared/utils';
@@ -46,6 +46,7 @@ export function GeneralPage({ client }: { client: EngineClient }) {
         </InlineNotice>
       </PageSection>
       <EnvironmentCleanupCard client={client} />
+      <AutoCleanupCard client={client} />
     </Page>
   );
 }

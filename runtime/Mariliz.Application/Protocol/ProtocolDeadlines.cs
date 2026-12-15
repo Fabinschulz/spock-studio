@@ -76,6 +76,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.EngineeringKnowledgeRefresh] = KnowledgeRefresh,
             [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare,
             [ProtocolMethods.RepositoryCleanup] = RepositoryCleanup,
+            [ProtocolMethods.RepositoryAutoCleanup] = RepositoryCleanup,
             [ProtocolMethods.PlanningAnalyze] = Planning,
             [ProtocolMethods.PlanningAdjust] = Planning,
             [ProtocolMethods.PipelineTaskRegister] = PipelineRegister,
