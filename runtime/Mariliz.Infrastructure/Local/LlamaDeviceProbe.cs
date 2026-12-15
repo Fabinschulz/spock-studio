@@ -72,6 +72,7 @@ public sealed class LlamaDeviceProbe
             RedirectStandardError = true,
             WorkingDirectory = Path.GetDirectoryName(fileName) ?? Environment.CurrentDirectory
         };
+        ChildEnvironment.Apply(start.Environment, inheritedSecrets: null, explicitValues: null);
         foreach (var arg in args) start.ArgumentList.Add(arg);
 
         using var process = Process.Start(start)
