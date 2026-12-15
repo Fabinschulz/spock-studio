@@ -313,6 +313,15 @@ export function RequestComposer({
         </div>
       </div>
 
+      {repeatsLast ? (
+        <div className={styles.notice} role="status">
+          <InlineNotice tone="warning">
+            Você já enviou este mesmo pedido nesta conversa. Enter de novo envia outra vez; se for outro pedido, edite o
+            texto.
+          </InlineNotice>
+        </div>
+      ) : null}
+
       {suggestions}
 
       <Disclosure
@@ -349,15 +358,6 @@ export function RequestComposer({
           ) : null}
         </fieldset>
       </Disclosure>
-
-      {repeatsLast ? (
-        <div className={styles.notice} role="status">
-          <InlineNotice tone="warning">
-            Você já enviou este mesmo pedido nesta conversa. Enter de novo envia outra vez; se for outro pedido, edite o
-            texto.
-          </InlineNotice>
-        </div>
-      ) : null}
 
       {notice ? (
         <div id={noticeId} className={styles.notice}>
