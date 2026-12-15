@@ -111,3 +111,26 @@ $panel-width: 20rem;
     transform: translateX(12px);
   }
 }
+
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.glanceStatus {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.method {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -7,7 +7,20 @@ import styles from './journey-frame.module.scss';
 import type { JourneyStepId } from '../../types/journey';
 import type { JourneyFrameProps } from './types';
 
-export function JourneyFrame({ step, issue, skipped, panel, live = false, onSelectStep, children }: JourneyFrameProps) {
+const DEFAULT_DETAILS =
+  'Nada muda no repositório antes da sua aprovação. Você pode voltar às etapas anteriores e revisar a diferença do plano.';
+
+export function JourneyFrame({
+  step,
+  issue,
+  skipped,
+  details = DEFAULT_DETAILS,
+  glance,
+  panel,
+  live = false,
+  onSelectStep,
+  children
+}: JourneyFrameProps) {
   const { open, toggle, close } = usePanelOpen();
   const trail = usePageTrail();
   const tabs = usePageTabs();
@@ -47,7 +60,7 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
         <PageHeader
           title="Preparar o projeto para a IA"
           description="Descoberta, ambiente de IA e plano com aprovação."
-          details="Nada muda no repositório antes da sua aprovação. Você pode voltar às etapas anteriores e revisar a diferença do plano."
+          details={details}
           breadcrumb={trail}
           actions={
             hasPanel ? (
@@ -78,6 +91,7 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
           issue={issue}
           onSelect={onSelectStep ? (id) => onSelectStep(id as JourneyStepId) : undefined}
         />
+        {glance}
         {children}
       </div>
 
