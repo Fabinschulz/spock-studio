@@ -14,9 +14,7 @@ public sealed class HttpsConnectorWriteTransport : IConnectorWriteTransport, IDi
 
     public HttpsConnectorWriteTransport(HttpMessageHandler? handler = null)
     {
-        _http = handler is null
-            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All })
-            : new HttpClient(handler, disposeHandler: false);
+        _http = HttpClients.NoRedirect(handler, decompress: true);
         _http.Timeout = TimeSpan.FromSeconds(60);
         _http.MaxResponseContentBufferSize = MaxBodyBytes;
     }

@@ -8,14 +8,8 @@ public sealed class OpenRouterCatalogClient(HttpMessageHandler? handler = null) 
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    private readonly HttpClient _http = NewClient(handler);
-
-    private static HttpClient NewClient(HttpMessageHandler? handler)
-    {
-        if (handler is not null) return new HttpClient(handler, disposeHandler: false);
-        // Sem redirect: o allowlist é o path fixo; um 3xx para outro host não deve seguir.
-        return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
-    }
+    // O allowlist é o path fixo: um 3xx para outro host não deve ser seguido.
+    private readonly HttpClient _http = HttpClients.NoRedirect(handler);
 
     public async Task<IReadOnlyList<ModelOption>> DiscoverAsync(string key, CancellationToken ct)
     {

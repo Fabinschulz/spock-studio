@@ -15,9 +15,7 @@ public sealed class HttpsProviderWriteTransport : IProviderWriteTransport, IDisp
 
     public HttpsProviderWriteTransport(HttpMessageHandler? handler = null)
     {
-        _http = handler is null
-            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All })
-            : new HttpClient(handler, disposeHandler: false);
+        _http = HttpClients.NoRedirect(handler, decompress: true);
         _http.Timeout = TimeSpan.FromSeconds(30);
         _http.MaxResponseContentBufferSize = MaxResponseBytes;
     }
