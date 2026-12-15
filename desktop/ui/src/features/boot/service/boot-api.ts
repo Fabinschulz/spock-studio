@@ -79,10 +79,12 @@ export function createBootApi(client: EngineClient) {
       ),
     project: async (projectId: string) =>
       (await client.request('boot.project', { projectId, source: SOURCE }, bootResponseSchema)).boot,
+    /** Retomada: registro + brief recomposto (mesmo critério do boot.start). */
     resume: async (projectId: string, bootId: string) =>
-      (await client.request('boot.resume', { projectId, bootId }, bootResponseSchema)).boot,
+      client.request('boot.resume', { projectId, bootId }, bootResponseSchema),
+    /** Abertura de um Boot antigo: registro + brief recomposto para o checklist no cartão. */
     detail: async (projectId: string, bootId: string) =>
-      (await client.request('boot.detail', { projectId, bootId }, bootResponseSchema)).boot,
+      client.request('boot.detail', { projectId, bootId }, bootResponseSchema),
     list: (projectId?: string) => client.request('boot.list', projectId ? { projectId } : {}, bootListSchema),
     capabilities: (projectId?: string) =>
       client.request('boot.capabilities', projectId ? { projectId } : {}, bootCapabilitiesSchema),
