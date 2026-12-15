@@ -1,13 +1,5 @@
 namespace Mariliz.Application.Scaffold;
 
-/// <summary>De onde o frontend recebe o /api: do backend que o Spock cria, de um sistema que já existe ou de lugar nenhum.</summary>
-internal enum FrontendApi
-{
-    None,
-    Created,
-    Existing
-}
-
 // O que o esqueleto traz para rodar em contêiner: toda parte criada nasce com o seu Dockerfile e o compose da raiz sobe as
 // duas juntas. O conteúdo sai pronto do motor (como o .nvmrc): o agente só grava, e a conferência olha o que importa
 // (a imagem-base na linha do plano e os serviços do compose), sem prender o arquivo depois que o projeto evoluir.

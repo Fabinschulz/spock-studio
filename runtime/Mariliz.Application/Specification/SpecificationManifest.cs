@@ -7,7 +7,6 @@ public static class SpecificationManifest
 {
     public const string SkillId = "tlc-spec-driven";
     public const string SkillDirectory = ManagedScope.SpecificationDirectory;
-    public const string SkillFile = SkillDirectory + "/SKILL.md";
     public const string MetaFile = SkillDirectory + "/.skill-meta.json";
     public const string LockFile = ".agents/.skill-lock.json";
     public const string InstallerPackage = "@tech-leads-club/agent-skills";

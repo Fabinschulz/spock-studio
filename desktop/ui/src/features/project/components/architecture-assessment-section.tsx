@@ -12,7 +12,7 @@ import {
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
-import { cn } from '@/shared/utils';
+import { cn, plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import { ruleLabel } from '../domain/architecture-findings';
@@ -27,8 +27,6 @@ const CLASSIFICATIONS: readonly { id: string; label: string; tone: 'danger' | 'w
   { id: 'cost', label: 'Custo', tone: 'warning' },
   { id: 'style', label: 'Estilo', tone: 'neutral' }
 ];
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o roteiro completo vem da ferramenta. */
 export const assessmentAgentPrompt = [

@@ -12,8 +12,8 @@ using static Mariliz.Application.Mcp.McpSchema;
 namespace Mariliz.Application.Mcp;
 
 /// <summary>
-/// EP-15: o agente da IDE consulta e alimenta a tarefa do ciclo. <c>spock_task_status</c> só lê; <c>spock_task_register</c> registra o <b>progresso</b> de alguns
-/// passos como declarado pelo agente (tipo, hash e referência; nunca o conteúdo) e conclui o passo se a guarda do EP-7 deixar. As duas não alcançam decisão
+/// O agente da IDE consulta e alimenta a tarefa do ciclo. <c>spock_task_status</c> só lê; <c>spock_task_register</c> registra o <b>progresso</b> de alguns
+/// passos como declarado pelo agente (tipo, hash e referência; nunca o conteúdo) e conclui o passo se a guarda do passo deixar. As duas não alcançam decisão
 /// nenhuma: o agente não aprova avaliação, não valida plano, não rejeita, não pula passo, não reabre, não muda tipo nem risco e não promove lição. Os métodos
 /// <c>pipeline.decision.*</c>, <c>learning.*</c>, <c>pipeline.task.advance|skip|reopen</c> não são chamados por aqui. O ator é sempre <c>agent</c>.
 /// </summary>

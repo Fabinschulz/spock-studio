@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Mcp;
 
-// INT-03: texto compartilhado entre a tela Agentes (divergência no-connection) e o aviso do SessionStart.
+// Texto compartilhado entre a tela Agentes (divergência no-connection) e o aviso do SessionStart.
 // Honesto: não afirma sessão real (RealSession) nem que o MCP vá responder nesta sessão.
 public static class IdeConnectionTips
 {

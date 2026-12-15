@@ -1,4 +1,4 @@
-import { openExternalLink, tauriEngineClient } from '@/shared/api';
+import { errorMessage, openExternalLink, tauriEngineClient } from '@/shared/api';
 import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { useAsyncResource } from '@/shared/hooks';
@@ -33,7 +33,7 @@ export function UpdatesPage() {
       localStorage.setItem(LAST_CHECK_KEY, stamp);
       setLastCheckedAt(stamp);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('updates.checking'));
+      setError(errorMessage(err, t('updates.checkError')));
     } finally {
       setBusy(false);
     }
@@ -48,7 +48,7 @@ export function UpdatesPage() {
       prefs.reload?.();
       setMessage(t('updates.saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('updates.saved'));
+      setError(errorMessage(err, t('updates.saveError')));
     } finally {
       setBusy(false);
     }
@@ -62,7 +62,7 @@ export function UpdatesPage() {
     const last = lastCheckedAt ? Date.parse(lastCheckedAt) : 0;
     const due = !last || Date.now() - last >= loadedPrefs.intervalHours * 3_600_000;
     if (due) queueMicrotask(() => void check());
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one auto-check when prefs load
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma consulta automática quando as preferências carregam
   }, [loadedPrefs, lastCheckedAt]);
 
   const intervalLabel = (hours: number) => {

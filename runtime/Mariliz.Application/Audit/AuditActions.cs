@@ -12,7 +12,7 @@ public static class AuditActions
     public const string IntegrationSyncListenerFailed = "integration.sync_listener_failed";
     public const string IntegrationSyncBookkeepingFailed = "integration.sync_bookkeeping_failed";
     public const string IntegrationWorkItemPrepared = "integration.work_item_prepared";
-    // Cada tentativa de escrever num pull request (EP-12): quem, qual ação, qual PR, o resultado e o traceId da tarefa; nunca o texto enviado nem a credencial.
+    // Cada tentativa de escrever num pull request: quem, qual ação, qual PR, o resultado e o traceId da tarefa; nunca o texto enviado nem a credencial.
     public const string IntegrationPullRequestWrite = "integration.pullrequest_write";
     public const string IntegrationAttachmentInterpreted = "integration.attachment_interpreted";
 
@@ -94,7 +94,7 @@ public static class AuditActions
     public const string QualityDataPrepared = "quality.data_prepared";
     public const string QualityDataCleaned = "quality.data_cleaned";
 
-    // O que mexeu na tarefa do ciclo (EP-15): o detalhe leva o taskId como traceId, o passo e o tipo do artefato, nunca a chave do item nem conteúdo.
+    // O que mexeu na tarefa do ciclo: o detalhe leva o taskId como traceId, o passo e o tipo do artefato, nunca a chave do item nem conteúdo.
     public const string PipelineProgress = "pipeline.progress";
 
     // Cada pedido recusado porque o canal não é o da pessoa (ou declarou outro ator): método, canal, papel e motivo; nunca os parâmetros nem a credencial.

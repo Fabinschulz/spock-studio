@@ -40,7 +40,7 @@ public sealed record CriticalAnalysis(
     IReadOnlyList<string> Proposals,
     IReadOnlyList<string> Limitations);
 
-/// <summary>O que o plano do EP-3 diz sobre a tarefa, para a análise saber se havia plano aprovado e se ele dava para conferir contra o diff.</summary>
+/// <summary>O que o plano aprovado diz sobre a tarefa, para a análise saber se havia plano aprovado e se ele dava para conferir contra o diff.</summary>
 public sealed record IterationPlanFacts(int? Version, string? Status, bool StepsMeasured);
 
 /// <summary>O artefato como estava quando a pessoa decidiu. Fica na decisão: reabrir o passo marca o artefato como substituído, e o retrato daqui é o que prova o que existia.</summary>
@@ -48,7 +48,7 @@ public sealed record PreservedArtifact(string ArtifactId, string StepId, string 
 
 public sealed record ReopenedStep(string StepId, string Result, string Note);
 
-/// <summary>O escopo mudou: que chaves saíram e entraram na seleção do plano, e a versão nova do EP-3 que isso gerou.</summary>
+/// <summary>O escopo mudou: que chaves saíram e entraram na seleção do plano, e a versão nova do plano que isso gerou.</summary>
 public sealed record ScopeChange(IReadOnlyList<string> Remove, IReadOnlyList<ScopeAdd> Add, string? PlanId, int? FromVersion, int? NewVersion);
 
 public sealed record ScopeAdd(string Key, string Title);

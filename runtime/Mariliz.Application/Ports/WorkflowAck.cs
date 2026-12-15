@@ -4,14 +4,6 @@ namespace Mariliz.Application.Ports;
 
 public sealed record WorkflowLimitation(string Code, string Message);
 
-// Conjunto fechado: o que não for um destes é resposta fora do contrato.
-public enum AckStatus
-{
-    Completed,
-    Interrupted,
-    Failed
-}
-
 public static class AckStatusWire
 {
     public static AckStatus? Parse(string wire) => wire switch

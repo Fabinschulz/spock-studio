@@ -37,7 +37,7 @@ public static class HandoffReasons
     public const string Related = "related";
 }
 
-/// <summary>Os estados de um item do checklist, no vocabulário da pré-checagem do ciclo (EP-8).</summary>
+/// <summary>Os estados de um item do checklist, no vocabulário da pré-checagem do ciclo.</summary>
 public static class ChecklistStatuses
 {
     public const string Ok = "ok";

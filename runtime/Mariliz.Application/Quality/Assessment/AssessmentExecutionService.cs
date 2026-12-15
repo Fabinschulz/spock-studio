@@ -121,7 +121,7 @@ public sealed class AssessmentExecutionService(
         return new AssessmentHistory(counts, items, [.. trend.OrderBy(point => point.FinishedAt)], TrendMinimum, PassRate.Formula);
     }
 
-    /// <summary>O gráfico de tendência só aparece com este número de execuções terminadas (QD-16); abaixo dele, só a tabela de contagens.</summary>
+    /// <summary>O gráfico de tendência só aparece com este número de execuções terminadas; abaixo dele, só a tabela de contagens.</summary>
     public const int TrendMinimum = 10;
 
     /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>

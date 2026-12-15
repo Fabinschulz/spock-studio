@@ -35,7 +35,7 @@ public static class Catalog
     // C2: o que liga o Claude Code ao Spock. Ficam nos arquivos da equipe, só o trecho do Spock (ManagedRegion).
     public const string HookSession = "mariliz.hook.session";
     public const string HookPrompt = "mariliz.hook.prompt";
-    // INT-05: só o Claude Code. Ao fim de cada turno, lembra a revisão se houve alteração; fora disso não diz nada.
+    // Só o Claude Code. Ao fim de cada turno, lembra a revisão se houve alteração; fora disso não diz nada.
     public const string HookStop = "mariliz.hook.stop";
     public const string IdeClaudeBootstrap = "mariliz.ide.claude-bootstrap";
     public const string IdeMcpServer = "mariliz.ide.mcp";
@@ -44,13 +44,13 @@ public static class Catalog
     public const string IdeCodexMcp = "mariliz.ide.codex-mcp";
     public const string HookCodexSession = "mariliz.hook.codex-session";
     public const string HookCodexPrompt = "mariliz.hook.codex-prompt";
-    // INT-05: fim de turno no Codex; mesmo formato Claude (decision/reason) via spock context stop.
+    // Fim de turno no Codex; mesmo formato Claude (decision/reason) via spock context stop.
     public const string HookCodexStop = "mariliz.hook.codex-stop";
     // C3: o Cursor tem regra própria em .cursor/rules, MCP em .cursor/mcp.json, sessão e stop (followup_message).
     public const string IdeCursorRule = "mariliz.ide.cursor-rule";
     public const string IdeCursorMcp = "mariliz.ide.cursor-mcp";
     public const string HookCursorSession = "mariliz.hook.cursor-session";
-    // INT-05/INT-11: fim de turno na janela Cursor; saída {"followup_message"} só com status=completed.
+    // Fim de turno na janela Cursor; saída {"followup_message"} só com status=completed.
     public const string HookCursorStop = "mariliz.hook.cursor-stop";
     // C3: a mesma skill do contrato em .agents/skills, a pasta que o Codex e o Cursor leem.
     public const string SkillAgentsHarnessContract = "mariliz.skill.agents-harness-contract";
@@ -122,7 +122,7 @@ public static class Catalog
              ?? throw new InvalidOperationException($"O componente {componentId} não grava um ativo único.")
     };
 
-    // INT-05: o que os subagentes do Claude Code podem chamar do servidor MCP do Spock (chave "spock" no .mcp.json). Uma lista fechada por agente,
+    // O que os subagentes do Claude Code podem chamar do servidor MCP do Spock (chave "spock" no .mcp.json). Uma lista fechada por agente,
     // e só leitura do projeto: spock_review_changes grava o relatório na pasta de dados do Spock, nunca no repositório.
     public const string SpockToolPrefix = "mcp__spock__";
 

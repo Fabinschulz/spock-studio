@@ -585,5 +585,5 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
 
 
 __all__ = [
-    "IMPORTS", "IN", "OUT", "TESTS", "USES", "definitions", "dependents", "depends", "neighbors", "pairs", "related", "stats", "summary", "users",
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "definitions", "dependents", "depends", "neighbors", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
 ]

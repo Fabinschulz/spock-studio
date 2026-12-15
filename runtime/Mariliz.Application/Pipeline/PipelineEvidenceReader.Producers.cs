@@ -152,7 +152,7 @@ public sealed partial class PipelineEvidenceReader
     private ReviewRecord ReviewOf(PipelineTask task, EvidenceQuery query) =>
         FindReview(task, query.SourceId ?? PipelineGuard.LatestOf(task, ArtifactKinds.ReviewReport)?.Ref);
 
-    // A execução que a pessoa autorizou na revisão é a única fonte de "os testes passaram": sem ela o Spock não infere nada (o mesmo estado do EP-6, tests_not_observed).
+    // A execução que a pessoa autorizou na revisão é a única fonte de "os testes passaram": sem ela o Spock não infere nada (o mesmo estado da avaliação da entrega, tests_not_observed).
     private PipelineEvidence ReadTests(PipelineTask task, EvidenceQuery query)
     {
         var review = ReviewOf(task, query);

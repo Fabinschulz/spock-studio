@@ -16,7 +16,7 @@ namespace Mariliz.Runtime;
 
 // C2: o que os hooks da IDE chamam. "spock context session" no começo da sessão e "spock context prompt" a cada prompt. A saída
 // padrão vira contexto da sessão, então só sai por ali o que é para a IDE. Nunca falha a sessão nem o prompt: o código é sempre 0.
-// INT-05: "spock context stop" no fim de cada turno do Claude Code. Só diz algo (um JSON de reabertura) quando há alteração sem revisão
+// "spock context stop" no fim de cada turno do Claude Code. Só diz algo (um JSON de reabertura) quando há alteração sem revisão
 // atual; no resto, nenhuma saída. O código de saída 2 reabriria o agente com o stderr, então aqui qualquer problema sai em 0 e sem texto.
 internal static class ContextHookEntry
 {
@@ -148,7 +148,7 @@ internal static class ContextHookEntry
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
         }
 
-        // INT-03: se o Harness gravou só as instruções (sem servidor MCP), o aviso vai na abertura - a tela Agentes já mostra no-connection.
+        // Se o Harness gravou só as instruções (sem servidor MCP), o aviso vai na abertura - a tela Agentes já mostra no-connection.
         var tip = scope.ConnectionTip(project.ProjectId, ide);
 
         // Mesmo ContextEngine do MCP (fontes via EngineComposition). O refresh do índice fica no processo longo (MCP/Boot).

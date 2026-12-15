@@ -7,18 +7,6 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.Learning;
 
 /// <summary>
-/// Um eval que já existe no Spock, lido como evidência de regressão. Cada runner cobre uma camada de lição e devolve uma leitura que o
-/// <see cref="LessonEvaluator"/> sabe comparar. Um runner que não puder rodar (sem gabarito, sem validação feita) lança <see cref="EngineException"/>
-/// com o motivo, e a lição fica com <c>no_eval_available</c>.
-/// </summary>
-public interface ILessonEvalRunner
-{
-    string Id { get; }
-
-    Task<EvalReading> ReadAsync(string projectId, DateTimeOffset now, CancellationToken ct);
-}
-
-/// <summary>
 /// Os evals de conformidade do Harness (configuração, lock, agentes, skills, hooks, regras, segredos, idempotência…), como a última validação ou aplicação
 /// os deixou no diário. Não roda a validação: quem roda é o fluxo Validar da tela, e o motor lê o resultado dela. Duas leituras só diferem se houve
 /// outra validação entre elas.

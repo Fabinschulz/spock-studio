@@ -17,15 +17,6 @@ public static class ModernizationDecisions
 /// <param name="DecisionId">O registro na memória de decisões do projeto, com os fatos do momento.</param>
 public sealed record ModernizationApproval(string StepId, string Fingerprint, string Decision, string DecisionId, DateTimeOffset RecordedAt);
 
-// Fica na pasta de dados do Spock, não no projeto: o agente que escreve o plano não pode aprovar os próprios passos.
-public interface IModernizationApprovalStore
-{
-    IReadOnlyList<ModernizationApproval> List(string projectId);
-
-    // Guarda a última decisão de cada passo.
-    void Save(string projectId, ModernizationApproval approval);
-}
-
 public static class ModernizationStepStatuses
 {
     public const string Pending = "pending";

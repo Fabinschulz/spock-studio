@@ -1,4 +1,4 @@
-import { tauriEngineClient } from '@/shared/api';
+import { errorMessage, tauriEngineClient } from '@/shared/api';
 import { InlineNotice, Page, PageSection } from '@/shared/components';
 import { UI_LOCALES, useLocale, type UiLocale } from '@/shared/i18n';
 import { Button } from '@mariliz/ui-kit';
@@ -24,7 +24,7 @@ export function LanguagePage() {
       setAgentsLocale(nextAgents);
       setMessage(t('language.saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('language.saved'));
+      setError(errorMessage(err, t('language.saveError')));
     } finally {
       setBusy(false);
     }

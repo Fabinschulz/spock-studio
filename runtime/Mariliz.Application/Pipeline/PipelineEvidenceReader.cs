@@ -29,15 +29,9 @@ public sealed record PipelineEvidence(
 /// <param name="SourceId">O id do registro a ler (entrega, revisão, plano); nulo deixa o adaptador achar o da tarefa.</param>
 public sealed record EvidenceQuery(string? SourceId, int? Version, string? Branch);
 
-/// <summary>Lê o que o Spock já guarda e devolve como artefato do ciclo. Só lê: nenhum adaptador cria, altera ou apaga registro de outro domínio.</summary>
-public interface IPipelineEvidence
-{
-    Task<PipelineEvidence> ReadAsync(PipelineTask task, string source, EvidenceQuery query, CancellationToken ct);
-}
-
 /// <summary>
-/// Os adaptadores de leitura do ciclo: a entrega de contexto do EP-4 (chave e execução da tarefa), a revisão da Qualidade, a avaliação da entrega do
-/// EP-6 (indicadores e gates), o ambiente da tarefa (branch e worktree) e o plano aprovado do EP-3. Não criam mecanismo novo: cada um lê o registro
+/// Os adaptadores de leitura do ciclo: a entrega de contexto (chave e execução da tarefa), a revisão da Qualidade, a avaliação da entrega
+/// (indicadores e gates), o ambiente da tarefa (branch e worktree) e o plano aprovado. Não criam mecanismo novo: cada um lê o registro
 /// que o serviço dono dele já grava e calcula o hash sobre ele, e confere que o registro é desta tarefa. Um registro de outra tarefa é recusado.
 /// Os produtores do ticket de lacunas (risco, conhecimento, impacto, mudança, testes, juízes e evals) estão em <c>PipelineEvidenceReader.Producers.cs</c>.
 /// </summary>
@@ -178,7 +172,7 @@ public sealed partial class PipelineEvidenceReader(
             Facts((FactKeys.Decision, "approved")));
     }
 
-    // O retrato do ticket é o que a preparação do item (EP-1) gravou no item sincronizado: sem o detalhe, o item não foi lido por inteiro e nada se registra.
+    // O retrato do ticket é o que a preparação do item gravou no item sincronizado: sem o detalhe, o item não foi lido por inteiro e nada se registra.
     private PipelineEvidence ReadTicket(PipelineTask task)
     {
         if (hub is null) throw Unavailable("as fontes sincronizadas");
@@ -195,7 +189,7 @@ public sealed partial class PipelineEvidenceReader(
         throw NotFound("O item desta tarefa não está entre os sincronizados do projeto: sincronize a fonte na tela Integrações.");
     }
 
-    // O pull request vem do que a sincronização já guardou (EP-5, só leitura) e só vale se a branch dele é a da tarefa: um PR de outra tarefa não entra.
+    // O pull request vem do que a sincronização já guardou (só leitura) e só vale se a branch dele é a da tarefa: um PR de outra tarefa não entra.
     private PipelineEvidence ReadPullRequest(PipelineTask task, EvidenceQuery query)
     {
         if (hub is null) throw Unavailable("as fontes sincronizadas");

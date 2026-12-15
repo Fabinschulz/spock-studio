@@ -10,7 +10,7 @@ using static Mariliz.Application.Mcp.McpSchema;
 namespace Mariliz.Application.Mcp;
 
 /// <summary>
-/// DD-PB-6: o agente da IDE sugere um conhecimento do projeto, e só sugere. A ferramenta cria um candidato na pasta de dados: ele não
+/// O agente da IDE sugere um conhecimento do projeto, e só sugere. A ferramenta cria um candidato na pasta de dados: ele não
 /// chega a nenhum contexto, não escreve no projeto e não muda política. Quem aprova, edita ou recusa é a pessoa, na tela
 /// Conhecimento. A conferência é a do registro (âncora existe, sem segredo, não duplicado); aqui entra só o que é próprio de quem
 /// propõe pelo MCP: o limite de candidatos que esperam a pessoa e a origem registrada como inferida.

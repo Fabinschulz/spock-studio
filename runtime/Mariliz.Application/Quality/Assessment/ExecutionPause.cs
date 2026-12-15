@@ -2,15 +2,6 @@ using System.Collections.Concurrent;
 
 namespace Mariliz.Application.Quality.Assessment;
 
-/// <summary>O que o executor consulta antes de cada passo: se a pessoa pediu uma pausa, ele espera aqui.</summary>
-public interface IExecutionPause
-{
-    bool IsPaused { get; }
-
-    /// <summary>Volta quando a pausa acaba. Só o cancelamento da execução interrompe a espera: parar uma execução pausada tem de funcionar.</summary>
-    Task WaitUntilResumedAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// A pausa de cada execução em andamento, só na memória. Não guarda nada que sobreviva ao motor: uma execução interrompida por queda
 /// já é tratada pela recuperação, e uma pausa que ninguém retomou não pode segurar o motor depois de reiniciado.

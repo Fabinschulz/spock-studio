@@ -2,7 +2,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Integrations;
 
-// O transporte dos conectores só tem GET, então eles só leem. O GitHub declara "altera dados" porque as operações de pull request (EP-12) escrevem por um
+// O transporte dos conectores só tem GET, então eles só leem. O GitHub declara "altera dados" porque as operações de pull request escrevem por um
 // transporte à parte, só por ação confirmada da pessoa: uma escrita nunca pode ser descrita como leitura.
 public static class ImpactKinds
 {

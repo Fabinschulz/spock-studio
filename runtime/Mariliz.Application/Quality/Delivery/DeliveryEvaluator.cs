@@ -26,7 +26,7 @@ public static class DeliveryEvaluator
         var indicators = new DeliveryIndicators(coverage, plan, tests, code, risk, confidence, SemanticSimilarity.Evaluate());
 
         var gates = DeliveryGates.Evaluate(policy ?? GatePolicy.Default, inputs, indicators);
-        // O que um juiz extra opina só se registra: nenhum gate nem indicador lê a opinião, até o dono decidir a independência (DD-EP-5).
+        // O que um juiz extra opina só se registra: nenhum gate nem indicador lê a opinião, até o dono decidir a independência.
         var opinions = (judges ?? []).OrderBy(judge => judge.Id, StringComparer.Ordinal).Select(judge => judge.Opine(inputs)).ToList();
         return new DeliveryEvaluation(DeliveryContract.Version, DeliveryContract.MethodVersion, inputs.View.Review.Id, inputs.Freshness, InputsHash(inputs), indicators, gates, opinions, Limitations);
     }

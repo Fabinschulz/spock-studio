@@ -58,7 +58,6 @@ _JSX_INDEX = re.compile(r"\bindex\b(?!\s*=\s*\{\s*false)")
 _JSX_ELEMENT = re.compile(r"\belement\s*=\s*\{\s*<(?P<tag>[A-Z]\w*)")
 _IDENTIFIER_PATH = re.compile(r"[\w$]+(?:\.[\w$]+)*")
 
-_VERBS = ("Get", "Post", "Put", "Delete", "Patch")
 _MAP_VERB = re.compile(r"\.\s*Map(?P<verb>Get|Post|Put|Delete|Patch)\s*\(\s*(?:\"(?P<lit>\d+)\"|(?P<expr>[^,\"()]+?)\s*[,)])")
 _MAP_METHODS = re.compile(r"\.\s*MapMethods\s*\(\s*\"(?P<lit>\d+)\"\s*,\s*(?:new\s*(?:string)?\s*\[\s*\]\s*)?[\[{](?P<verbs>[^\]}]*)[\]}]")
 _MAP_GROUP = re.compile(r"\.\s*MapGroup\s*\(\s*\"(?P<lit>\d+)\"")

@@ -20,15 +20,6 @@ public sealed record GitHubRepository(string FullName, bool Private, string? Def
 /// <param name="Truncated">Há mais repositórios do que o Spock listou: use a busca por nome ou o endereço.</param>
 public sealed record GitHubCatalogResult(string State, string Source, IReadOnlyList<GitHubRepository> Repositories, bool Truncated, string? Reason);
 
-/// <summary>Quem entrega ao catálogo a credencial do GitHub que a pessoa já autorizou. Nulo se não há nenhuma.</summary>
-public interface IGitHubAccessSource
-{
-    Task<(ConnectorAccess Access, string Source)?> AcquireAsync(CancellationToken ct);
-
-    /// <summary>Todas as credenciais disponíveis, na ordem de preferência, sem repetir o mesmo token. Para quem pode precisar de outra se a primeira for negada.</summary>
-    Task<IReadOnlyList<(ConnectorAccess Access, string Source)>> AcquireAllAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// A credencial vem, na ordem, de uma conexão do GitHub já feita no Spock (token no cofre) ou do login do <c>gh</c>. Em nenhum caso
 /// a pessoa digita um token aqui, e nada é gravado.

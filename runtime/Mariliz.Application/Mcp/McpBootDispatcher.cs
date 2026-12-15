@@ -19,7 +19,7 @@ public sealed class McpBootDispatcher
     // Dado do projeto autorizado, só leitura. Ficam de fora o que é da máquina inteira (portfólio, conexões, modelos, contas de
     // nuvem), o que sobe processo ou runtime (agentes, infraestrutura) e o que depende de serviços que gravam
     // (decisões, relatório, linha do tempo, execuções): aparecem como indisponíveis, nunca como prontos.
-    // engineering.knowledge_refresh é a exceção DD-PB-8: só grava o índice na pasta de dados do Spock.
+    // engineering.knowledge_refresh é a exceção do Intelligence Gateway: só grava o índice na pasta de dados do Spock.
     private static readonly string[] Mounted =
     [
         "engineering.project_overview", "engineering.harness_status", "engineering.harness_revisions", "engineering.harness_evals", "engineering.catalog", "engineering.mcp_inventory",

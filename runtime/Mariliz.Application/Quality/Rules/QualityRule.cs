@@ -24,14 +24,14 @@ public static class RuleModes
     public static bool IsKnown(string? mode) => mode is Informative or Warning or Blocking;
 }
 
-/// <summary>De onde a regra vem. Hoje só o motor; as camadas de cima (organização, portfólio) entram quando a DD-2 as definir.</summary>
+/// <summary>De onde a regra vem. Hoje só o motor; as camadas de cima (organização, portfólio) entram quando forem definidas.</summary>
 public static class RuleScopes
 {
     public const string Engine = "engine";
 }
 
 /// <summary>
-/// A regra no modelo canônico da Q4 (QD-1, opção B). É derivada das <see cref="ReviewRule"/> do motor: nada do que o veredito faz
+/// A regra no modelo canônico da Q4. É derivada das <see cref="ReviewRule"/> do motor: nada do que o veredito faz
 /// hoje muda. <paramref name="Mandatory"/> marca o piso: o arquivo do projeto pode endurecer a regra, nunca afrouxá-la.
 /// </summary>
 public sealed record QualityRule(

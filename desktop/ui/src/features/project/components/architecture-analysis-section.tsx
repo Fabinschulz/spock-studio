@@ -16,7 +16,7 @@ import {
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
-import { cn, formatEngineDate } from '@/shared/utils';
+import { cn, formatEngineDate, plural } from '@/shared/utils';
 import { ArrowRightIcon, Button, SeverityInfoIcon, SeverityWarningIcon } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
@@ -35,8 +35,6 @@ import type { ArchitectureResource } from '../hooks/use-architecture';
 import styles from './architecture.module.scss';
 
 type Report = ProjectArchitecture['report'];
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 // Com poucos achados no grupo, a evidência já vem aberta: não há o que esconder.
 const OPEN_EVIDENCE_UP_TO = 3;

@@ -7,15 +7,6 @@ using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Mcp;
 
-public enum IdeIndexState
-{
-    NotChecked,
-    Current,
-    Partial,
-    Running,
-    Failed
-}
-
 /// <summary>
 /// A busca do processo que a IDE inicia, com o índice conferido antes. Sem isto, quem usa só a IDE lia o índice da última vez em que o
 /// aplicativo esteve aberto. É a mesma atualização do aplicativo (a função que chega aqui usa a mesma lista de fontes e as mesmas regras de

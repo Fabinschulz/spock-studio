@@ -1,7 +1,8 @@
 import type { CleanupPlan } from '@/shared/schema';
 import { Disclosure } from '@/shared/components';
 
-import { cloneLabel, idleText, plural } from '../domain/environment-cleanup';
+import { plural } from '@/shared/utils';
+import { cloneLabel, idleText } from '../domain/environment-cleanup';
 import styles from './environment-cleanup.module.scss';
 
 /** O que passou da idade mas fica, com o motivo que o motor deu: é o que impede de apagar trabalho que ainda não está no servidor. */

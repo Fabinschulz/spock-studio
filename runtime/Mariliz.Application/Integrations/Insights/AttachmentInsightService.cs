@@ -10,12 +10,6 @@ using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
-/// <summary>Quem recebe a notícia de uma leitura gravada: o ciclo da tarefa a registra como artefato (tipo e hash, nunca o conteúdo).</summary>
-public interface IInsightArtifactSink
-{
-    void Registered(string projectId, string key, AttachmentInsight insight);
-}
-
 /// <param name="Provider">O provedor que leria a imagem agora, ou nulo.</param>
 public sealed record VisionAvailability(bool Available, string? Provider, string? ProviderName, string? Model, string? Code, string? Reason);
 

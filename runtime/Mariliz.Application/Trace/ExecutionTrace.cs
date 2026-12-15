@@ -72,7 +72,7 @@ public sealed record TraceTask(string Kind, string Risk);
 /// <param name="Done">Os passos planejados que o Spock viu acontecer.</param>
 public sealed record TracePlan(IReadOnlyList<string> Planned, IReadOnlyList<string> Required, IReadOnlyList<string> Done);
 
-/// <summary>O que a sessão tem de lição a guardar (INT-13), só pelo que o trace viu.</summary>
+/// <summary>O que a sessão tem de lição a guardar, só pelo que o trace viu.</summary>
 public static class TraceLessonSignals
 {
     // O tipo do brief é correção ou segurança e houve revisão: algo foi corrigido e conferido, e a causa raiz vale um problema conhecido.
@@ -89,7 +89,7 @@ public sealed record TraceLesson(string Signal, int Proposed);
 public sealed record TraceLessonEntry(string EntryId, string Kind, string State, DateTimeOffset ApprovedAt, int? Reappeared, DateTimeOffset? LastReappearedAt);
 
 /// <summary>
-/// A métrica do INT-13 do projeto: das sugestões de agentes, quantas esperam, quantas a pessoa aprovou e quantas dessas voltaram como evidência
+/// A métrica de lições do projeto: das sugestões de agentes, quantas esperam, quantas a pessoa aprovou e quantas dessas voltaram como evidência
 /// em outra sessão. <c>Approved</c> conta o que a pessoa já aprovou alguma vez (mesmo o que depois foi superado ou invalidado).
 /// </summary>
 /// <param name="Limit">O teto de candidatos de agentes que esperam a pessoa (a ferramenta recusa acima dele).</param>
@@ -97,7 +97,7 @@ public sealed record TraceLessonEntry(string EntryId, string Kind, string State,
 /// <param name="Entries">Os aprovados mais recentes (até <see cref="ExecutionTraceService.MaxLessonEntries"/>); sem título nem texto.</param>
 public sealed record TraceLessons(int Limit, int Proposed, int Waiting, int Approved, int Rejected, int? ReappearedApproved, IReadOnlyList<TraceLessonEntry> Entries);
 
-/// <param name="TraceId">O <c>taskId</c> da tarefa do ciclo que a sessão tocou (EP-15), carimbado pelas ferramentas <c>spock_task_*</c>; nulo quando a sessão não chamou nenhuma.</param>
+/// <param name="TraceId">O <c>taskId</c> da tarefa do ciclo que a sessão tocou, carimbado pelas ferramentas <c>spock_task_*</c>; nulo quando a sessão não chamou nenhuma.</param>
 /// <param name="HandoffRecorded">A tarefa tem o artefato <c>agent_handoff</c> (a passagem ao agente); nulo quando não há <paramref name="TraceId"/> ou o registro não pôde ser lido.</param>
 /// <param name="Client">O nome que a IDE deu de si, sem conferência.</param>
 /// <param name="Gaps">O que faltou, calculado: <c>required_step_not_run:&lt;passo&gt;</c>, <c>review_not_run_after_changes</c>,

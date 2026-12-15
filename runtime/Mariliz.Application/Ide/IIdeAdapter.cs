@@ -14,7 +14,7 @@ public sealed record IdeCapabilityDeclaration(
     string? Surface = null,
     string? Title = null);
 
-/// <summary>Contrato tipado de adaptador de IDE: declara o que a IDE permite de verdade (Fase 4).</summary>
+/// <summary>Contrato tipado de adaptador de IDE: declara o que a IDE permite de verdade.</summary>
 public interface IIdeAdapter
 {
     string Id { get; }

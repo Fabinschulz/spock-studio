@@ -9,7 +9,7 @@ public sealed record DeliveryFreshness(string State, string? ReviewedTree, strin
 public sealed record DeliveryFreshnessReading(DeliveryFreshness Freshness, ChangeSet? Changes);
 
 /// <summary>
-/// A pasta de trabalho de agora contra a que a revisão leu (INT-06). Falha de leitura ou revisão sem identidade nunca viram "fresca".
+/// A pasta de trabalho de agora contra a que a revisão leu. Falha de leitura ou revisão sem identidade nunca viram "fresca".
 /// É o que <c>spock_delivery_check</c> usa, e a avaliação final lê o mesmo, para as duas dizerem a mesma coisa.
 /// </summary>
 public static class DeliveryFreshnessReader

@@ -13,19 +13,6 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Context;
 
-public enum IndexedHitKind
-{
-    File,
-    Decision,
-    Reference,
-    Analysis,
-    Activity,
-    Knowledge,
-    Shared,
-    // Uma execução ou revisão do Spock (@run/, @review/): imutável depois de gravada, ancorada nos arquivos do diff.
-    Work
-}
-
 /// <param name="Path">Arquivo do projeto, ou o nome virtual de uma decisão, de uma referência da Organização ou da análise de arquitetura.</param>
 /// <param name="Stale">O arquivo mudou depois da indexação.</param>
 /// <param name="IndexedAt">Quando o Spock indexou o arquivo; nulo se o índice não disse.</param>

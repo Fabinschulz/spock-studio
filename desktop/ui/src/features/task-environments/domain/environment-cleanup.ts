@@ -1,4 +1,5 @@
 import type { CleanupOutcome, CleanupPlan } from '@/shared/schema';
+import { plural } from '@/shared/utils';
 
 export const DEFAULT_IDLE_DAYS = 14;
 /** Os valores do seletor; o motor aceita de 1 a 3650, mas escolher entre poucos é o que a pessoa precisa. */
@@ -58,10 +59,6 @@ export function pruneSelection(selection: Selection, plan: CleanupPlan): Selecti
     workspaces: new Set([...selection.workspaces].filter((id) => workspaces.has(id))),
     clones: new Set([...selection.clones].filter((id) => clones.has(id)))
   };
-}
-
-export function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 /** Há quanto tempo está parado. Zero não diz nada: o motor usa 0 quando não sabe a data. */

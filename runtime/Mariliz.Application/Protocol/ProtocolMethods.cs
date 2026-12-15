@@ -246,7 +246,7 @@ public static class ProtocolMethods
     public const string QualityPublicationPreview = "quality.publication.preview";
     public const string QualityPublicationConfirm = "quality.publication.confirm";
     public const string QualityPublicationList = "quality.publication.list";
-    // A passagem da tarefa implementada para o QA (EP-9): detecta na worktree, prepara o handoff, confere o ambiente e liga o relatório à tarefa.
+    // A passagem da tarefa implementada para o QA: detecta na worktree, prepara o handoff, confere o ambiente e liga o relatório à tarefa.
     public const string QualityHandoffPrepare = "quality.handoff.prepare";
     public const string QualityHandoffGet = "quality.handoff.get";
     public const string QualityHandoffEnvironment = "quality.handoff.environment";
@@ -553,11 +553,11 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Pipeline =
         [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen, PipelineTaskOpen, PipelineTaskSync, PipelineTaskHandoff];
 
-    // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge (EP-12).
+    // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge.
     public static readonly IReadOnlyList<string> PipelineDecision =
         [PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject, PipelineDecisionAnalyze, PipelineDecisionGet];
 
-    // Só a interface chama (EP-12): escrever no provedor Git é ação da pessoa, com confirmação por ação, e nenhum destes entra no catálogo do Boot nem no MCP.
+    // Só a interface chama: escrever no provedor Git é ação da pessoa, com confirmação por ação, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> PullRequestWrite =
         [ManagementPullRequestPrepare, ManagementPullRequestConfirm, ManagementPullRequestCancel];
 

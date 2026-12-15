@@ -14,7 +14,7 @@ public static class StepFeeds
 /// <summary>
 /// O que o agente pode fazer na tarefa do ciclo: <b>ler</b> o estado e <b>registrar progresso</b> de alguns passos, sempre como declarado por ele. O agente
 /// não aprova a avaliação, não valida o plano, não rejeita, não reabre, não dispensa passo, não reclassifica tipo e risco e não promove lição: nada disso está
-/// nesta lista, e o registro recusa o que não está. A guarda do EP-7 continua valendo por baixo.
+/// nesta lista, e o registro recusa o que não está. A guarda do passo continua valendo por baixo.
 /// </summary>
 public static class AgentTaskPolicy
 {

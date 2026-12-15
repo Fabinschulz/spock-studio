@@ -41,9 +41,7 @@ public sealed class FileRunStore(string dataRoot) : IRunStore, IRunLinkStore
         var path = Path.Combine(RunDir(projectId, runId), "journal.json");
         lock (Gate(path))
         {
-            if (!File.Exists(path)) return null;
-            try { return JsonSerializer.Deserialize<RunJournal>(File.ReadAllText(path), JournalJson.Options); }
-            catch (JsonException) { return null; }
+            return AtomicFile.ReadJson<RunJournal>(path, JournalJson.Options);
         }
     }
 
@@ -72,9 +70,7 @@ public sealed class FileRunStore(string dataRoot) : IRunStore, IRunLinkStore
         var path = Path.Combine(RunDir(projectId, runId), "links.json");
         lock (Gate(path))
         {
-            if (!File.Exists(path)) return [];
-            try { return JsonSerializer.Deserialize<List<RunLink>>(File.ReadAllText(path), JournalJson.Options) ?? []; }
-            catch (JsonException) { return []; }
+            return AtomicFile.ReadJson<List<RunLink>>(path, JournalJson.Options) ?? [];
         }
     }
 

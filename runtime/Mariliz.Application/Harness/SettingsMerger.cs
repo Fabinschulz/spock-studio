@@ -116,12 +116,12 @@ public static class SettingsMerger
         return root.ToJsonString(Output) + "\n";
     }
 
-    // C2 e C3: os hooks da IDE chamam o lançador spock (DD-6). O Codex usa o mesmo formato no .codex/hooks.json. O de sessão escreve o contexto de abertura; o de prompt, um aviso curto
+    // C2 e C3: os hooks da IDE chamam o lançador spock. O Codex usa o mesmo formato no .codex/hooks.json. O de sessão escreve o contexto de abertura; o de prompt, um aviso curto
     // só quando algo mudou. Sem matcher: valem para início, retomada, limpeza e compactação, e para todo prompt.
     public const string SessionCommand = "spock context session";
     public const string PromptCommand = "spock context prompt";
 
-    // INT-05: o fim de turno do Claude Code. O prazo cobre a leitura do git de um repositório grande; o caminho comum (nada alterado) é uma leitura de status.
+    // O fim de turno do Claude Code. O prazo cobre a leitura do git de um repositório grande; o caminho comum (nada alterado) é uma leitura de status.
     public const string StopCommand = "spock context stop";
 
     private const string SessionEvent = "SessionStart";

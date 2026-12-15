@@ -7,14 +7,6 @@ using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Context;
 
-/// <summary>As pendências de fim de turno que o hook já lembrou, por identidade da árvore (TreeIdentity): nunca o texto da alteração.</summary>
-public interface IEndOfTurnStore
-{
-    bool WasReminded(string projectId, string treeId);
-
-    void MarkReminded(string projectId, string treeId);
-}
-
 /// <param name="Reason">O texto que reabre o agente; nulo quando o hook fica em silêncio.</param>
 /// <param name="Signals">O que motivou o texto (códigos de <see cref="EndOfTurnSignals"/>), para a trilha; nunca o texto.</param>
 public sealed record EndOfTurnResult(string? Reason, IReadOnlyList<string> Signals)
@@ -33,7 +25,7 @@ public static class EndOfTurnSignals
     public const string KnowledgePropose = "knowledge-propose";
 }
 
-// INT-05: o que o Spock diz ao agente quando ele tenta encerrar o turno. É um hook, então roda a cada fim de turno: não usa modelo, rede
+// O que o Spock diz ao agente quando ele tenta encerrar o turno. É um hook, então roda a cada fim de turno: não usa modelo, rede
 // nem comando do projeto, e o caminho comum (nada alterado) custa uma leitura de status do git. Só lê; o único estado que guarda é a
 // identidade da árvore já lembrada, na pasta de dados do Spock, para reabrir o agente no máximo uma vez por pendência.
 public sealed class EndOfTurnGuard(

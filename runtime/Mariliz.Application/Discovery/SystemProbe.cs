@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Core.Discovery;
 
 namespace Mariliz.Application.Discovery;
@@ -37,11 +38,11 @@ internal sealed class SystemProbe(IProcessRunner processRunner)
     {
         if (tools.Git is null) return new GitState(files.DirectoryExists(".git"), null, []);
 
-        var inside = await processRunner.RunAsync(new ProcessSpec("git", ["rev-parse", "--is-inside-work-tree"], root, ProbeTimeout), ct);
+        var inside = await GitExecutor.ForReading(processRunner).RunAsync(["rev-parse", "--is-inside-work-tree"], root, ct, ProbeTimeout);
         if (inside.NotFound || inside.ExitCode != 0 || !inside.StandardOutput.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
             return new GitState(false, null, []);
 
-        var status = await processRunner.RunAsync(new ProcessSpec("git", ["status", "--porcelain", "--", "."], root, ProbeTimeout), ct);
+        var status = await GitExecutor.ForReading(processRunner).RunAsync(["status", "--porcelain", "--", "."], root, ct, ProbeTimeout);
         if (status.ExitCode != 0) return new GitState(true, null, []);
 
         var changed = status.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries)

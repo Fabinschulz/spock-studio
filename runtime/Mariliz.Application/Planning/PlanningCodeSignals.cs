@@ -1,6 +1,7 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 
@@ -20,12 +21,6 @@ public sealed record ItemCodeSignals(
 /// <param name="Isolation">O projeto aceita uma worktree por tarefa (é um repositório git); só com isso o plano põe tarefas em paralelo.</param>
 public sealed record PlanCodeSignals(
     bool IndexAvailable, PlanIsolation Isolation, IReadOnlyDictionary<string, ItemCodeSignals> ByItem, IReadOnlyList<string> Limitations);
-
-/// <summary>De onde o plano tira o que sabe do código. Só lê.</summary>
-public interface IPlanningCodeSignals
-{
-    Task<PlanCodeSignals> ReadAsync(string projectId, IReadOnlyList<PlanItemInput> items, CancellationToken ct);
-}
 
 /// <summary>
 /// Lê o projeto e o índice que o aplicativo já mantém (a mesma busca da IDE e o mesmo mapa do <c>spock_impact</c>); não cria índice nem
@@ -129,7 +124,7 @@ public sealed class ProjectPlanningSignals(
 
     private async Task<PlanIsolation> IsolationAsync(string root, IProjectFiles disk, CancellationToken ct)
     {
-        var inside = await runner.RunAsync(new ProcessSpec("git", ["rev-parse", "--is-inside-work-tree"], root, GitTimeout), ct);
+        var inside = await GitExecutor.ForReading(runner).RunAsync(["rev-parse", "--is-inside-work-tree"], root, ct, GitTimeout);
         if (inside.NotFound)
             return disk.DirectoryExists(".git")
                 ? new PlanIsolation(true, "O projeto tem repositório git (o git não respondeu aqui, mas a pasta .git existe): cada tarefa pode ter a própria worktree.")

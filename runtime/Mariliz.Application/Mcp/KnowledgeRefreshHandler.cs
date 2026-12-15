@@ -6,7 +6,7 @@ using Mariliz.Application.Protocol;
 
 namespace Mariliz.Application.Mcp;
 
-// Atualização do índice pelo Boot da IDE: a mesma preparação do aplicativo, só na pasta de dados do Spock (DD-PB-8).
+// Atualização do índice pelo Boot da IDE: a mesma preparação do aplicativo, só na pasta de dados do Spock.
 internal sealed class KnowledgeRefreshHandler(Func<string, CancellationToken, Task<KnowledgeRefresh>> refresh) : IRequestHandler
 {
     public IReadOnlyList<string> Methods { get; } = [ProtocolMethods.EngineeringKnowledgeRefresh];

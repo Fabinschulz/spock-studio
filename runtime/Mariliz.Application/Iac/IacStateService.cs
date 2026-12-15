@@ -3,6 +3,7 @@ using Mariliz.Application.Cloud;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
 
@@ -183,7 +184,7 @@ public sealed class IacStateService(
     // git check-ignore: 0 ignorado, 1 não ignorado (está ou pode entrar no repositório), 128 fora de um repositório git.
     private async Task<bool> TrackedByGitAsync(string root, string path, CancellationToken ct)
     {
-        var result = await runner.RunAsync(new ProcessSpec("git", ["-C", root, "check-ignore", "-q", "--", path], root, GitTimeout), ct);
+        var result = await GitExecutor.ForReading(runner).RunAsync(["-C", root, "check-ignore", "-q", "--", path], root, ct, GitTimeout);
         return !result.NotFound && !result.TimedOut && result.ExitCode == 1;
     }
 

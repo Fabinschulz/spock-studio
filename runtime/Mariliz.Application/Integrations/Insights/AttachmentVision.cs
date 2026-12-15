@@ -164,15 +164,6 @@ public static partial class VisionReadingParser
 /// <param name="Code">Nulo quando há leitura.</param>
 public sealed record VisionOutcome(VisionReading? Reading, string? Code, string? Provider, string? Model, int InputTokens, int OutputTokens, int SecretsMasked);
 
-/// <summary>Quem lê a imagem: o destino (provedor e modelo) e a leitura. A implementação de produção usa o modelo que a pessoa configurou.</summary>
-public interface IVisionReader
-{
-    /// <summary>Nulo quando nenhum modelo configurado lê imagens.</summary>
-    ModelVisionTarget? Target();
-
-    Task<VisionOutcome> ReadAsync(byte[] image, string mimeType, CancellationToken ct);
-}
-
 // Uma chamada só, a um destino só, com teto de saída e de tempo. A falha do provedor vira um motivo; o texto bruto do provedor nunca sobe.
 public sealed class ModelVisionReader(ModelGateway models, TimeSpan? timeout = null) : IVisionReader
 {

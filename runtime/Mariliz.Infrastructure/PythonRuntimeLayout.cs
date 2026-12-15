@@ -8,8 +8,6 @@ namespace Mariliz.Infrastructure;
 /// </summary>
 public static class PythonRuntimeLayout
 {
-    public const long PackagedInterpreterBudgetBytes = 40L * 1024 * 1024;
-
     /// <param name="Searched">Os interpretadores vieram da busca no PATH, não de uma escolha (override, variável ou instalador).</param>
     public sealed record Resolution(IReadOnlyList<string> Paths, bool Searched);
 

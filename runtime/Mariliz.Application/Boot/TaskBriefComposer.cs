@@ -111,7 +111,7 @@ public static class TaskBriefComposer
 
     public const string KnowledgeStepId = "knowledge";
 
-    // INT-13: o lembrete sai do tipo da tarefa (correção acha causa raiz; mudança e refatoração tomam decisões) e da fila de candidatos que existe de verdade.
+    // O lembrete sai do tipo da tarefa (correção acha causa raiz; mudança e refatoração tomam decisões) e da fila de candidatos que existe de verdade.
     // Nunca é obrigatório: o agente só propõe o que aprendeu, e quem aprova é a pessoa, na tela Conhecimento.
     private static string KnowledgeReminder(string kind, int? pending)
     {

@@ -92,7 +92,7 @@ public static class DeliveryGateStatuses
 /// <summary>
 /// O que conta como avaliação independente do código que o agente escreveu. Uma regra determinística e uma execução real contam:
 /// não compartilham o raciocínio do autor. "Outro prompt com o mesmo modelo e o mesmo contexto" não conta, e um modelo de outro
-/// provedor só entra depois da decisão do dono (DD-EP-5): até lá nenhum juiz de modelo é independente por definição.
+/// provedor só entra depois da decisão do dono: até lá nenhum juiz de modelo é independente por definição.
 /// </summary>
 public static class JudgeIndependence
 {

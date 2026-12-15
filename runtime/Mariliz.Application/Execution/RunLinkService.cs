@@ -11,15 +11,6 @@ namespace Mariliz.Application.Execution;
 // Guarda só a referência, nunca o conteúdo do item: título e situação saem dos dados sincronizados na hora de mostrar.
 public sealed record RunLink(string IntegrationId, string Kind, string ExternalId, DateTimeOffset LinkedAt);
 
-// Ao lado do diário e fora dele: ligar não reescreve o diário.
-public interface IRunLinkStore
-{
-    IReadOnlyList<RunLink> LoadLinks(string projectId, string runId);
-
-    IReadOnlyList<(string RunId, IReadOnlyList<RunLink> Links)> ListLinked(string projectId);
-    void SaveLinks(string projectId, string runId, IReadOnlyList<RunLink> links);
-}
-
 // Um item que as integrações do projeto não sincronizaram não pode ser ligado.
 public sealed partial class RunLinkService(
     IRunStore runs, IRunLinkStore links, IntegrationHub hub, WorkspaceAuthorizer workspace, IClock clock)

@@ -37,8 +37,6 @@ internal static class AiConfigRules
         if (NoApproval.IsMatch(codex)) yield return (CodexConfig, CodexNoApproval);
     }
 
-    public static bool IsFixable(string rule) => rule is BypassPermissions or BroadBash;
-
     // Tira o modo que pula confirmações e as permissões de Bash sem restrição; o resto do arquivo fica como estava.
     public static string? FixClaudeSettings(string? text)
     {

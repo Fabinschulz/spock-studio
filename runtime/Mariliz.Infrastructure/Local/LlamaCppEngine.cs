@@ -166,6 +166,7 @@ public sealed class LlamaCppEngine(
             RedirectStandardOutput = true,
             WorkingDirectory = Path.GetDirectoryName(server) ?? ModelsDir
         };
+        ChildEnvironment.Apply(start.Environment, inheritedSecrets: null, explicitValues: null);
         // Host só loopback; porta fixa da allowlist; sem web UI. GPU 0 → --device none.
         foreach (var arg in BuildArgs(spec.Ref, profile))
             start.ArgumentList.Add(arg);

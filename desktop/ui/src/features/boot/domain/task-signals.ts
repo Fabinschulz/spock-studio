@@ -1,4 +1,11 @@
-import type { LinkedItem, OpenWorkItem, PipelineTaskSummary, WorkspaceEntry } from '@/shared/schema';
+import {
+  isActiveRun,
+  isSucceededRun,
+  type LinkedItem,
+  type OpenWorkItem,
+  type PipelineTaskSummary,
+  type WorkspaceEntry
+} from '@/shared/schema';
 import type { Tone } from '@mariliz/ui-kit';
 
 /**
@@ -37,9 +44,6 @@ const PR_STATE: Record<string, { label: string; tone: Tone }> = {
   closed: { label: 'fechado', tone: 'neutral' }
 };
 
-const ACTIVE_RUN = new Set(['awaiting_approval', 'running', 'validating']);
-const DONE_RUN = new Set(['completed', 'completed_with_limitations']);
-
 const CYCLE: Record<PipelineTaskSummary['status'], { label: string; tone: Tone }> = {
   open: { label: 'Em andamento no ciclo', tone: 'info' },
   blocked: { label: 'Bloqueada no ciclo', tone: 'warning' },
@@ -77,9 +81,9 @@ export function signalsOf(item: OpenWorkItem, sources: TaskSignalSources): TaskS
 
   const runs =
     sources.runs?.find((linked) => linked.provider === item.source && linked.externalId === item.key)?.runs ?? [];
-  if (runs.some((run) => ACTIVE_RUN.has(run.state)))
+  if (runs.some((run) => isActiveRun(run.state)))
     signals.push({ id: 'run', label: 'Execução em andamento', tone: 'info' });
-  else if (runs.some((run) => DONE_RUN.has(run.state)))
+  else if (runs.some((run) => isSucceededRun(run.state)))
     signals.push({ id: 'run', label: 'Já executada no Spock', tone: 'success' });
   else if (runs.length > 0) signals.push({ id: 'run', label: 'Execução sem conclusão', tone: 'warning' });
   return signals;

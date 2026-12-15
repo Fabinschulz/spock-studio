@@ -24,7 +24,7 @@ public static class IdeActivities
     public const string Boot = "boot";
 }
 
-// INT-05: o que garante a revisão ao encerrar. Imposto só onde há um hook de fim de turno gravado e íntegro; o resto é texto que o agente pode ignorar.
+// O que garante a revisão ao encerrar. Imposto só onde há um hook de fim de turno gravado e íntegro; o resto é texto que o agente pode ignorar.
 public static class IdeEndOfTurnModes
 {
     public const string Enforced = "enforced";
@@ -59,7 +59,7 @@ public sealed record IdeDivergence(string Code, string Message);
 /// <param name="Configured">Há arquivos do Spock para esta IDE no projeto e todos íntegros segundo o Harness.</param>
 /// <param name="LastContextVersion">A versão que a IDE recebeu na última abertura de sessão (hook).</param>
 /// <param name="EndOfTurn"><see cref="IdeEndOfTurnModes"/>: se o lembrete da revisão ao fim do turno é imposto por um hook gravado ou só sugerido pelo texto. Nulo em motor anterior.</param>
-/// <param name="Capabilities">Matriz viva do <see cref="IIdeAdapter"/>; ausente em motor anterior à Fase 4.</param>
+/// <param name="Capabilities">Matriz viva do <see cref="IIdeAdapter"/>; ausente em motor sem a matriz de adaptadores.</param>
 public sealed record IdeDiagnostic(
     string Id,
     string Name,
@@ -121,7 +121,7 @@ public sealed class IdeDiagnosticsService(
 
     private sealed record IdeEvent(string? Ide, DateTimeOffset At, int Line, string Activity, string? Tool, string? ContextVersion, string? DenialCode);
 
-    // INT-03: aviso da primeira sessão quando só as instruções foram gravadas e o servidor MCP não.
+    // Aviso da primeira sessão quando só as instruções foram gravadas e o servidor MCP não.
     // ide "cursor" = marca do comando; null = hook sem marca (Claude Code ou Codex).
     public string? FirstSessionTip(string projectId, string? ide)
     {

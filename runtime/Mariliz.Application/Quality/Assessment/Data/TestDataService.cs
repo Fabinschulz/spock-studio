@@ -204,9 +204,6 @@ public sealed class TestDataService(
     // Para o relatório: lê só o gravado, sem passar pela autorização de projeto.
     internal DataInventory? FindInventory(string projectId, string assessmentId) => store.FindInventory(projectId, assessmentId);
 
-    public DataInventory? GetInventory(string projectId, string assessmentId) =>
-        store.FindInventory(projectId, assessments.Detail(projectId, assessmentId).Assessment.Id);
-
     /// <summary>Há plano de dados: a execução só roda com a aprovação dele.</summary>
     public bool HasPlan(string projectId, string assessmentId) => store.FindPlan(projectId, assessmentId) is not null;
 

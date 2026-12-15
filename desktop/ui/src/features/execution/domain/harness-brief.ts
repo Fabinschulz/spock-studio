@@ -1,10 +1,7 @@
 import type { ProjectHarness } from '@/shared/schema';
+import { plural } from '@/shared/utils';
 
 const MAX_NAMES = 6;
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
 
 function named(count: number, one: string, many: string, names: readonly string[]): string {
   const shown = names.slice(0, MAX_NAMES).join(', ');

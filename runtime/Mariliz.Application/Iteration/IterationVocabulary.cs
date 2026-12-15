@@ -20,7 +20,7 @@ public static class IterationLimits
 }
 
 /// <summary>
-/// O que a pessoa decide sobre a entrega, três coisas distintas. Nenhuma é aprovar o pull request nem o merge: isso é do provedor Git (EP-12), e
+/// O que a pessoa decide sobre a entrega, três coisas distintas. Nenhuma é aprovar o pull request nem o merge: isso é do provedor Git, e
 /// aprovar a avaliação do Spock não faz nenhum dos dois.
 /// </summary>
 public static class DecisionKinds
@@ -91,7 +91,6 @@ public static class IterationErrors
     public const string PersonRequired = "DECISION_PERSON_REQUIRED";
     public const string NoEvaluation = "DECISION_NO_EVALUATION";
     public const string GatesBlocked = "DECISION_GATES_BLOCKED";
-    public const string AlreadyRecorded = "DECISION_ALREADY_RECORDED";
     public const string LimitReached = "ITERATION_LIMIT_REACHED";
     public const string NoPlan = "ITERATION_NO_PLAN";
     public const string StepInvalid = "ITERATION_STEP_INVALID";

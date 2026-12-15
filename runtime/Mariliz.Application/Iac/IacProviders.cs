@@ -49,8 +49,6 @@ public static class IacProviders
 
     public static IacProvider Require(string id) => Find(id) ?? throw IacErrors.ProviderUnknown(id);
 
-    public static IacProvider? ByTerraformName(string name) => All.FirstOrDefault(provider => provider.TerraformName == name);
-
     public static CloudProcessNames ProcessNames(CloudHub cloud, CloudConnection connection) =>
         cloud.Providers.Find(connection.Provider) is ICloudProcessCredentials credentials
             ? credentials.ProcessNames(connection.Settings)
