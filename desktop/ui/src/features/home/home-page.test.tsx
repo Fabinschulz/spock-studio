@@ -1179,6 +1179,15 @@ describe('Início · o pedido passa pelo Boot', () => {
     const card = await within(timeline).findByRole('region', { name: 'Resultado do preparo do pedido' });
     expect(within(timeline).getByText('Quais tecnologias o projeto usa?')).toBeInTheDocument();
     expect(within(timeline).queryByRole('button', { name: 'Ver resultado' })).not.toBeInTheDocument();
+    // A manchete fica no cartão e não se repete na mensagem que o precede.
+    const headline = bootAnswered.boot.result?.headline ?? '';
+    expect(headline).not.toBe('');
+    expect(within(card).getAllByText(headline).length).toBeGreaterThan(0);
+    expect(
+      within(timeline)
+        .getAllByText(headline)
+        .filter((element) => !card.contains(element))
+    ).toHaveLength(0);
     // A conversa vem antes do campo: o campo fica no fim, como numa conversa.
     expect(timeline.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -1186,6 +1195,8 @@ describe('Início · o pedido passa pelo Boot', () => {
     await userEvent.click(within(card).getByRole('button', { name: /Fechar/ }));
     expect(screen.queryByRole('region', { name: 'Resultado do preparo do pedido' })).not.toBeInTheDocument();
     expect(await within(timeline).findByRole('button', { name: 'Ver resultado' })).toBeInTheDocument();
+    // Sem o cartão, a manchete volta para a mensagem, que é o que sobra da resposta.
+    expect(within(timeline).getByText(headline)).toBeInTheDocument();
   });
 
   it('enquanto o motor trabalha, a conversa mostra o que a pessoa pediu e o andamento', async () => {

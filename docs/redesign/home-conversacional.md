@@ -82,7 +82,7 @@ Feito:
   texto), e fica até a sessão guardar a mensagem dela: não pisca entre o andamento e o resultado, e uma retomada não o repete.
 - O resultado fica sempre num lugar só, no fim da conversa, antes e depois de a sessão guardar a mensagem do Spock: mudar de
   lugar na árvore remontaria a lista de tarefas e a recarregaria. A mensagem do Boot que está à vista deixa de oferecer o
-  botão "Ver resultado"; fechar o resultado o traz de volta. Abrir um resultado antigo o mostra no fim, como a vez atual.
+  botão "Ver resultado" e a manchete, que o cartão já traz no título; fechar o resultado traz os dois de volta. Abrir um resultado antigo o mostra no fim, como a vez atual.
 - A conversa agora existe também enquanto o primeiro pedido roda e sem a sessão disponível: o resultado não depende mais de a
   sessão ter gravado a mensagem para aparecer.
 - O aviso de espera (`AwaitingNotice`) continua sob o campo: fala do estado da conversa, não de uma mensagem.

@@ -86,6 +86,8 @@ export function ConversationTimeline({
                   })
                 : null;
             const attachments = message.attachments ?? [];
+            // O cartão do resultado já abre com essa manchete: repeti-la na mensagem seria dizer a mesma frase duas vezes seguidas.
+            const resultShown = Boolean(message.bootId) && message.bootId === resultBootId;
 
             return (
               <li key={message.id} className={styles.turn}>
@@ -111,8 +113,8 @@ export function ConversationTimeline({
                         {relation}
                       </span>
                     ) : null}
-                    {message.text ? <p className={styles.headline}>{message.text}</p> : null}
-                    {message.bootId && onOpenBoot && message.bootId !== resultBootId ? (
+                    {message.text && !resultShown ? <p className={styles.headline}>{message.text}</p> : null}
+                    {message.bootId && onOpenBoot && !resultShown ? (
                       <Button
                         className={styles.open}
                         variant="text"
