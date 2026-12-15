@@ -5,17 +5,16 @@ import { describe, expect, it } from 'vitest';
 import { HomeHeader } from './home-header';
 
 describe('HomeHeader · identidade e contexto', () => {
-  it('mostra projeto aberto e o convite ao pedido', () => {
+  it('mostra o projeto aberto e a pergunta que convida ao pedido', () => {
     render(
       <MemoryRouter>
-        <HomeHeader projectName="loja-api" projectPath="~\\loja-api" />
+        <HomeHeader projectName="loja-api" />
       </MemoryRouter>
     );
 
     expect(screen.getByText('loja-api')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que você quer realizar?');
-    expect(screen.getByText(/A faixa abaixo mostra/)).toBeInTheDocument();
-    expect(screen.getByText('Como funcionam pedidos e aprovações')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que vamos construir hoje?');
+    expect(screen.getByText(/O Spock usa o contexto de loja-api/)).toBeInTheDocument();
   });
 
   it('sem projeto, convida a abrir um', () => {
@@ -27,5 +26,15 @@ describe('HomeHeader · identidade e contexto', () => {
 
     expect(screen.getByText('Nenhum projeto aberto')).toBeInTheDocument();
     expect(screen.getByText(/Abra um projeto para pedir com contexto/)).toBeInTheDocument();
+  });
+
+  it('as ações da barra ficam à direita, e nada mais fica fixo na Home', () => {
+    render(
+      <MemoryRouter>
+        <HomeHeader projectName="loja-api" actions={<button type="button">Histórico</button>} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Histórico' })).toBeInTheDocument();
   });
 });

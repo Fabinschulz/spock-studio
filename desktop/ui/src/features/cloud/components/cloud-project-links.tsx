@@ -37,11 +37,11 @@ export function CloudProjectLinks({ project, ...rest }: CloudProjectLinksProps) 
           title="Nenhum projeto aberto"
           action={
             <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-              Abrir o Centro
+              Abrir a Home
             </Button>
           }
         >
-          Escolha uma pasta no Centro para liberar leituras de cloud a ela.
+          Escolha uma pasta na Home para liberar leituras de cloud a ela.
         </EmptyState>
       )}
     </PageSection>

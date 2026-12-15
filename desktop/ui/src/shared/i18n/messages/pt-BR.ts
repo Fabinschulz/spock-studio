@@ -2,7 +2,7 @@ import type { MessageTree } from '../types';
 
 export const ptBR: MessageTree = {
   shell: {
-    home: 'Centro',
+    home: 'Home',
     intelligence: 'Inteligência',
     engineering: 'Engenharia',
     quality: 'Qualidade',

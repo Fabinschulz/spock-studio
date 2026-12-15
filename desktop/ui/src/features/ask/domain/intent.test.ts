@@ -88,14 +88,14 @@ describe('entrada de pedidos · o que o caminho escolhido precisa', () => {
 });
 
 describe('entrada de pedidos · prévia do próximo passo', () => {
-  it('com preparo no Centro, diz que o plano aparece antes de abrir a tela', () => {
+  it('com preparo na Home, diz que o plano aparece antes de abrir a tela', () => {
     expect(askNextStep('request', { preparesOnHome: true })).toMatch(/interpreta o pedido.*plano.*próximo passo/i);
     expect(askNextStep('request', { preparesOnHome: true, kindExplicit: true })).toMatch(
-      /Prepara neste Centro como pedido de engenharia.*plano.*próximo passo/i
+      /Prepara nesta Home como pedido de engenharia.*plano.*próximo passo/i
     );
   });
 
-  it('sem preparo no Centro, aponta a tela de destino', () => {
+  it('sem preparo na Home, aponta a tela de destino', () => {
     expect(askNextStep('assistant', { preparesOnHome: false })).toMatch(/^Abre Pergunta sobre o andamento:/);
   });
 });

@@ -105,7 +105,7 @@ describe('AppShell · áreas', () => {
     const links = within(nav).getAllByRole('link');
 
     expect(links.map((link) => link.textContent)).toEqual([
-      'Centro',
+      'Home',
       'Inteligência',
       'Engenharia',
       'Qualidade',
@@ -118,7 +118,7 @@ describe('AppShell · áreas', () => {
       expect(within(link).getByText(link.textContent!)).toBeVisible();
       expect(link).toHaveAccessibleName(link.textContent!);
     }
-    expect(within(nav).getByRole('link', { name: 'Centro' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Engenharia' })).not.toHaveAttribute('aria-current');
     expect(within(nav).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
     expect(within(nav).getByRole('link', { name: 'Operações' })).toHaveAttribute('href', '/para-revisar');
@@ -126,7 +126,7 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
     // Domínio marcado no item (estrutura); ícones do menu ficam neutros, sem tinta por área.
-    expect(within(nav).getByRole('link', { name: 'Centro' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
+    expect(within(nav).getByRole('link', { name: 'Home' }).closest('li')).toHaveAttribute('data-nav-accent', 'home');
     expect(within(nav).getByRole('link', { name: 'Qualidade' }).closest('li')).toHaveAttribute(
       'data-nav-accent',
       'quality'
@@ -499,7 +499,7 @@ describe('AppShell · áreas', () => {
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
-    expect(screen.getByRole('link', { name: 'Centro' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus();
   });
 
   it('a barra de título mostra os controles da janela só dentro do aplicativo desktop', async () => {
@@ -561,18 +561,18 @@ describe('AppShell · ajuda', () => {
       within(help)
         .getAllByRole('term')
         .map((term) => term.textContent)
-    ).toEqual(['Centro', 'Inteligência', 'Engenharia', 'Qualidade', 'Operações', 'Gestão', 'Configurações']);
+    ).toEqual(['Home', 'Inteligência', 'Engenharia', 'Qualidade', 'Operações', 'Gestão', 'Configurações']);
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
   });
 
-  it('"Ver os primeiros passos no Centro" leva ao Centro e traz o guia de volta, mesmo o ocultado', async () => {
+  it('"Ver os primeiros passos na Home" leva à Home e traz o guia de volta, mesmo o ocultado', async () => {
     window.localStorage.setItem('spock.setup', 'hidden');
     renderShell('/execucoes');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos no Centro' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos na Home' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/');
     expect(window.localStorage.getItem('spock.setup')).toBe('shown');

@@ -82,7 +82,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
                 Fazer um pedido
               </Button>
               <Button type="button" variant="outlined" onClick={() => navigate(pathTo('home'))}>
-                Ir ao Centro
+                Ir à Home
               </Button>
             </div>
           }

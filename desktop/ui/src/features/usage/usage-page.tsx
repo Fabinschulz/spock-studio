@@ -35,7 +35,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
       details={
         <>
           <p>
-            Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Centro, o desenho de
+            Conta o que o diário de execuções registrou. Não entram o entendimento do pedido na Home, o desenho de
             infraestrutura com IA e a revisão de código.
           </p>
           <p>

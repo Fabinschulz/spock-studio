@@ -32,7 +32,7 @@ export function OverviewMetrics({ runtime, connected, connectionsTotal, projectN
       <MetricItem
         label="Projeto"
         value={projectName ?? 'Nenhum aberto'}
-        hint={projectName ? undefined : 'Abra um no Centro'}
+        hint={projectName ? undefined : 'Abra um na Home'}
       />
       <MetricItem
         label="Conexões cloud"

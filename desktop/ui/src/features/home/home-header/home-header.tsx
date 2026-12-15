@@ -1,8 +1,6 @@
-import { Disclosure } from '@/shared/components';
 import { FolderIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
-import { greetingFor } from './greeting';
 import styles from './home-header.module.scss';
 
 export interface HomeWorkspaceFacts {
@@ -16,13 +14,12 @@ export interface HomeWorkspaceFacts {
 
 interface HomeHeaderProps {
   projectName?: string | null;
-  projectPath?: string | null;
-  meta?: string | null;
+  /** O que fica à direita da barra: o estado do projeto e o acesso ao histórico, sob demanda. */
   actions?: ReactNode;
-  now?: Date;
 }
 
-export function HomeHeader({ projectName = null, projectPath = null, meta = null, actions, now }: HomeHeaderProps) {
+/** O que a Home mostra de permanente: de qual projeto é a conversa e uma pergunta. O resto abre sob pedido. */
+export function HomeHeader({ projectName = null, actions }: HomeHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -32,11 +29,6 @@ export function HomeHeader({ projectName = null, projectPath = null, meta = null
             <>
               <span className="visually-hidden">Projeto aberto: </span>
               <span className={styles.name}>{projectName}</span>
-              {projectPath ? (
-                <span className={styles.path} title={projectPath}>
-                  {projectPath}
-                </span>
-              ) : null}
             </>
           ) : (
             <span className={styles.none}>Nenhum projeto aberto</span>
@@ -45,19 +37,12 @@ export function HomeHeader({ projectName = null, projectPath = null, meta = null
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
       <div className={styles.heading}>
-        <p className={styles.greeting}>{greetingFor(now ?? new Date())}</p>
-        <h1 className={styles.title}>O que você quer realizar?</h1>
+        <h1 className={styles.title}>O que vamos construir hoje?</h1>
         <p className={styles.lead}>
           {projectName
-            ? 'Peça aqui. A faixa abaixo mostra se a inteligência está pronta.'
+            ? `Descreva o que precisa. O Spock usa o contexto de ${projectName} para ajudar.`
             : 'Abra um projeto para pedir com contexto.'}
         </p>
-        <Disclosure summary="Como funcionam pedidos e aprovações">
-          Nada muda no seu projeto sem a sua aprovação. Quando uma execução precisa de você, ela aparece na fila abaixo,
-          com um botão Revisar até a tela certa.
-          {projectName ? null : ' Sem projeto aberto, o pedido ainda pode orientar, mas o trabalho fica limitado.'}
-        </Disclosure>
-        {meta ? <p className={styles.meta}>{meta}</p> : null}
       </div>
     </header>
   );
