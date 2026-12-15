@@ -4,6 +4,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
 
@@ -290,5 +291,5 @@ public sealed class IterationService(
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
 
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
+    private static EngineException Invalid(string message) => new(ProtocolErrorCodes.InvalidParams, message);
 }

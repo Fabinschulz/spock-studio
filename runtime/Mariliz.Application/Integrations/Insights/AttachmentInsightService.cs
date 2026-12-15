@@ -5,6 +5,7 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
 
@@ -261,7 +262,7 @@ public sealed partial class AttachmentInsightService(
     private (IReadOnlyList<AttachmentRecord> Records, WorkItem Item) Attachments(string projectId, string key)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
-        if (key is null || !KeyPattern().IsMatch(key)) throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+        if (key is null || !KeyPattern().IsMatch(key)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
         foreach (var integration in hub.Projects.List(projectId).OrderBy(link => link.LinkedAt))
         {

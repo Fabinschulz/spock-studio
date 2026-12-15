@@ -36,9 +36,7 @@ public abstract class OfficialReleaseToolchain : IIacToolchain, IDisposable
         _keyring = keyring;
         Platform = platform ?? Detect();
         // Redirecionamento só pelas regras de cada distribuição (FollowAllowed): o pacote nunca vem de onde uma resposta mandar.
-        _http = handler is null
-            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
-            : new HttpClient(handler, disposeHandler: false);
+        _http = HttpClients.NoRedirect(handler);
         _http.Timeout = IacTimeouts.Download;
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("SpockStudio");
     }

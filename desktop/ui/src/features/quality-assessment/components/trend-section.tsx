@@ -9,7 +9,7 @@ import styles from './assessment.module.scss';
 
 interface TrendSectionProps {
   trend: readonly TrendPoint[];
-  /** A partir de quantas execuções o gráfico aparece (QD-16). Abaixo disso só a tabela. */
+  /** A partir de quantas execuções o gráfico aparece. Abaixo disso só a tabela. */
   minimum: number;
   formula: string;
 }

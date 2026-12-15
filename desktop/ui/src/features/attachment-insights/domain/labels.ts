@@ -7,7 +7,7 @@ export function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** O download (EP-1): o que o Spock tem do arquivo. */
+/** O download: o que o Spock tem do arquivo. */
 export function downloadChip(row: AttachmentRow): { label: string; tone: Tone } {
   if (row.state === 'downloaded') return { label: 'Baixado', tone: 'success' };
   if (row.state === 'refused') return { label: 'Não baixado', tone: 'warning' };

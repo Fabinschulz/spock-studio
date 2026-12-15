@@ -6,7 +6,7 @@ export const ideConnectionSchema = z.object({
   args: z.array(z.string()),
   /** Repetido por projeto depois de `args`: a conexão passa a ler só esses. Ausente em motor anterior ao escopo. */
   projectArgument: z.string().optional(),
-  /** O lançador spock (DD-6): quando existe, a IDE chama ele no lugar de `command`, que é o caminho do motor nesta máquina. */
+  /** O lançador spock: quando existe, a IDE chama ele no lugar de `command`, que é o caminho do motor nesta máquina. */
   launcher: z.string().nullable().optional(),
   tools: z.array(z.object({ name: z.string(), title: z.string(), description: z.string() }))
 });
@@ -39,10 +39,10 @@ export const ideActivityKindSchema = z.enum(['session-hook', 'prompt-hook', 'mcp
 
 export const ideContextStateSchema = z.enum(['current', 'stale', 'unknown']);
 
-/** INT-05: `enforced` quando há um hook de fim de turno gravado e íntegro; `suggested` quando só o texto de instruções pede a revisão. */
+/** `enforced` quando há um hook de fim de turno gravado e íntegro; `suggested` quando só o texto de instruções pede a revisão. */
 export const ideEndOfTurnSchema = z.enum(['enforced', 'suggested']);
 
-/** Matriz viva IIdeAdapter (Fase 4): estados honestos; Supported exige prova. */
+/** Matriz viva IIdeAdapter: estados honestos; Supported exige prova. */
 export const ideCapabilitySupportSchema = z.enum(['supported', 'partially_supported', 'unsupported', 'not_verified']);
 
 export const ideCapabilityEvidenceSchema = z.enum(['docs', 'spock_projection', 'real_session']);
@@ -65,7 +65,7 @@ export const ideDiagnosticSchema = z.object({
   lastTool: z.string().nullable(),
   lastContextVersion: z.string().nullable(),
   contextState: ideContextStateSchema,
-  /** Ausente em motor anterior ao INT-05. */
+  /** Ausente em motor que ainda não informa o hook de fim de turno. */
   endOfTurn: ideEndOfTurnSchema.optional(),
   denials: z.object({
     total: z.number().int(),
@@ -75,7 +75,7 @@ export const ideDiagnosticSchema = z.object({
   }),
   /** `code` é o motivo estável (not-configured, files-outdated, context-stale, never-seen, recent-denials, no-prompt-hook, no-connection); `message` é o texto do motor. */
   divergences: z.array(z.object({ code: z.string(), message: z.string() })),
-  /** Matriz viva do adaptador; ausente em motor anterior à Fase 4. */
+  /** Matriz viva do adaptador; ausente em motor que ainda não informa a matriz. */
   capabilities: z.array(ideCapabilityDeclarationSchema).default([])
 });
 

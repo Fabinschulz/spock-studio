@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Pipeline;
@@ -28,7 +29,7 @@ public static partial class PipelineInput
     [GeneratedRegex(@"\A[A-Za-z0-9._:/#@+-]{1,80}\z")]
     private static partial Regex FactValuePattern();
 
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
+    private static EngineException Invalid(string message) => new(ProtocolErrorCodes.InvalidParams, message);
 
     public static string Key(string? value, string field)
     {

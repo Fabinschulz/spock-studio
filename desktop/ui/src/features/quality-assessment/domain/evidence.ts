@@ -59,8 +59,3 @@ export function defaultStep(scenario: Scenario): number {
   const failed = scenario.steps.find((step) => step.state !== 'done' && step.state !== 'skipped');
   return failed?.index ?? Math.max(0, scenario.steps.length - 1);
 }
-
-export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms} ms`;
-  return `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
-}
