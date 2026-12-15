@@ -5,6 +5,7 @@
 
 mod agent;
 mod env;
+mod launch;
 mod locate;
 mod ready;
 mod shell;
@@ -12,6 +13,7 @@ mod utf8;
 
 pub use agent::{plan as plan_agent, AgentLaunch};
 pub use env::is_secret as is_secret_variable;
+pub use launch::launch_agent;
 pub use locate::missing_from_path;
 pub use ready::{Activity, ActivitySink};
 
