@@ -67,9 +67,12 @@ using var transport = new HttpsModelTransport();
 var tokenizers = new TiktokenTokenizers();
 // A mesma escolha alimenta a tela de modelos locais e o gateway: o que a pessoa põe em uso é o que responde.
 var localSelection = new FileLocalModelSelection(engine.DataRoot);
+using var openRouterCatalog = new OpenRouterCatalogClient();
+var openRouterCache = new FileOpenRouterCatalogCache(engine.DataRoot);
 var models = new ModelGateway(engine.Settings, transport, chat: transport, checks: new FileModelCheckStore(engine.DataRoot), clock: engine.Clock,
     preferences: new FileModelPreferences(engine.DataRoot), budgets: new FileModelBudgets(engine.DataRoot),
-    compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot), localModel: localSelection);
+    compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot), localModel: localSelection,
+    openRouterCatalog: openRouterCatalog, openRouterCache: openRouterCache);
 using var ollama = new OllamaEngine();
 var localModels = new LocalModelService(ollama, new SystemHardwareProbe(), localSelection);
 using var modelAccess = new LocalModelAccess(new ModelBroker(models));

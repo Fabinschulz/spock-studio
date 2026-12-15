@@ -1,9 +1,9 @@
 import { EmptyState, PageSection } from '@/shared/components';
 import type { ModelConnection, ModelPurpose } from '@/shared/schema';
 import { SelectField } from '@mariliz/ui-kit';
-import { useMemo } from 'react';
+import { useState } from 'react';
 
-import { defaultModelOf, purposeModelOptions, type PurposeOption } from '../domain/provider-labels';
+import { defaultModelOf, hasFreeModels, purposeModelOptions, type PurposeOption } from '../domain/provider-labels';
 import type { Feedback } from '../hooks/use-model-settings';
 import { useRefocus } from '../hooks/use-refocus';
 import { ActionFeedback } from './action-feedback';
@@ -17,7 +17,8 @@ interface PurposesSectionProps {
 }
 
 export function PurposesSection({ connection, busy, feedback, onChoose }: PurposesSectionProps) {
-  const options = useMemo(() => purposeModelOptions(connection), [connection]);
+  const [freeOnly, setFreeOnly] = useState(false);
+  const showFreeFilter = hasFreeModels(connection);
   const defaultModel = defaultModelOf(connection);
 
   return (
@@ -26,18 +27,31 @@ export function PurposesSection({ connection, busy, feedback, onChoose }: Purpos
       description="Cada tarefa pode usar um modelo de qualquer provedor com chave. O limite de gasto fica na seção seguinte."
     >
       {connection.configured ? (
-        <ul className={styles.purposes}>
-          {connection.purposes.map((purpose) => (
-            <PurposeRow
-              key={purpose.id}
-              purpose={purpose}
-              options={options}
-              busy={busy}
-              feedback={feedback}
-              onChoose={(model) => onChoose(purpose, model === defaultModel ? null : model)}
-            />
-          ))}
-        </ul>
+        <>
+          {showFreeFilter ? (
+            <label className={styles.freeFilter}>
+              <input
+                type="checkbox"
+                checked={freeOnly}
+                disabled={busy}
+                onChange={(event) => setFreeOnly(event.target.checked)}
+              />{' '}
+              Somente modelos grátis do OpenRouter
+            </label>
+          ) : null}
+          <ul className={styles.purposes}>
+            {connection.purposes.map((purpose) => (
+              <PurposeRow
+                key={purpose.id}
+                purpose={purpose}
+                options={purposeModelOptions(connection, freeOnly, purpose.model)}
+                busy={busy}
+                feedback={feedback}
+                onChoose={(model) => onChoose(purpose, model === defaultModel ? null : model)}
+              />
+            ))}
+          </ul>
+        </>
       ) : (
         <EmptyState>Depois de conectar um provedor, você escolhe aqui o modelo de cada tarefa.</EmptyState>
       )}

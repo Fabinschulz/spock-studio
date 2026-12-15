@@ -7,7 +7,12 @@ export const modelStatusSchema = z.object({
 
 const modelCheckErrorSchema = z.object({ code: z.string(), message: z.string(), at: z.string() });
 
-export const modelOptionSchema = z.object({ id: z.string(), name: z.string() });
+export const modelOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** OpenRouter: preço zero no catálogo; ausente nos demais. */
+  free: z.boolean().optional()
+});
 
 /**
  * Um provedor e o estado da chave dele. `status`: none, untested, connected ou error. `protection`: vault (cofre do
