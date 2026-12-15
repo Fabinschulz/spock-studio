@@ -282,6 +282,11 @@ public static class BootResults
                 result.Headline = step.Summary;
                 result.Done.Add($"Consultei \"{capability.Name}\" pelo mesmo caminho da tela.");
                 result.Consulted = [.. step.Evidence];
+                // Revisão sem todos os juízes não é aprovação: o que faltou vai para o que está pendente, à vista de quem lê.
+                if (capability.Id.StartsWith("quality.review_", StringComparison.Ordinal))
+                    result.Pending.AddRange(step.Evidence
+                        .Where(line => line.StartsWith(QualitySummaries.NotRunPrefix, StringComparison.Ordinal))
+                        .Select(line => $"Avaliação incompleta. {line}"));
                 result.Validations.Add("O resultado veio do motor; o Spock não escreveu texto sobre ele.");
                 result.Validations.Add("Nada no projeto foi alterado.");
                 if (capability.Id == OpenItemsId) OpenItemsOutcome(result, step.Summary);
