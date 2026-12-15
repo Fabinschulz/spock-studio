@@ -48,8 +48,13 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         var now = clock.UtcNow;
         foreach (var draft in drafts)
             session.Messages.Add(NormalizeMessage(draft, now));
+        // A trilha é de telas, não de cliques: reabrir a mesma tela troca o atalho antigo pelo novo em vez de empilhar repetidos.
         foreach (var draft in crumbs)
-            session.Crumbs.Add(NormalizeCrumb(draft, now));
+        {
+            var crumb = NormalizeCrumb(draft, now);
+            session.Crumbs.RemoveAll(existing => existing.Route == crumb.Route && existing.Label == crumb.Label);
+            session.Crumbs.Add(crumb);
+        }
 
         if (session.Messages.Count > MaxMessages)
             session.Messages = session.Messages.Skip(session.Messages.Count - MaxMessages).ToList();

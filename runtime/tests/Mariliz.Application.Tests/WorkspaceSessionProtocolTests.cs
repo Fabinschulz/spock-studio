@@ -132,6 +132,24 @@ public sealed class WorkspaceSessionProtocolTests : IDisposable
     }
 
     [Fact]
+    public void Append_nao_empilha_o_mesmo_atalho_de_tela_duas_vezes()
+    {
+        object Crumb(string route, string label) => new JsonObject { ["route"] = route, ["label"] = label, ["bootId"] = BootIds.New() };
+        void Add(string route, string label) => Result(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["crumbs"] = new JsonArray { (JsonNode)Crumb(route, label) }
+        });
+
+        Add("/integracoes", "Abrir Serviços");
+        Add("/configurar", "Configurar o ambiente");
+        Add("/integracoes", "Abrir Serviços");
+
+        var crumbs = _store.Load(_projectId)!.Crumbs;
+        Assert.Equal(["/configurar", "/integracoes"], crumbs.Select(crumb => crumb.Route));
+    }
+
+    [Fact]
     public void Append_grava_refs_de_anexo_sem_bytes_e_sessao_antiga_sem_attachments_continua_valida()
     {
         var legacyPath = Path.Combine(_project.DataDir, "projects", _projectId, "sessions", "workspace.json");
