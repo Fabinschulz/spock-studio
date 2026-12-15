@@ -75,6 +75,8 @@ public static class IntegrationErrors
     public static EngineException ResourceNotFound() =>
         new("INTEGRATION_RESOURCE_NOT_FOUND", "O recurso não existe ou a credencial não o alcança.");
 
+    public static EngineException ResourceNotFound(string message) => new("INTEGRATION_RESOURCE_NOT_FOUND", message);
+
     public static EngineException InvalidResponse() =>
         new("INTEGRATION_INVALID_RESPONSE", "O provedor respondeu fora do formato esperado.");
 

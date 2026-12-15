@@ -50,9 +50,18 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
         return new ConnectionProbe(ConnectorJson.RequiredText(user["login"]), scopes);
     }
 
+    internal const string PrivateRepositoryHint =
+        "O GitHub não achou este repositório com a credencial desta conexão. Confira o nome (dono/repositório); se ele é privado ou de uma " +
+        "organização, o GitHub responde assim quando o token não alcança o dono (acesso à organização, ou autorização SSO do token). " +
+        "Use um token com acesso a ele ou conecte pelo login do gh.";
+
     public async Task<ResourceProbe> ProbeResourceAsync(ConnectorAccess access, string resource, CancellationToken ct)
     {
-        var repository = ConnectorJson.Parse(await client.GetAsync(Request($"{Api}/repos/{NormalizeResource(resource)}", access), ct));
+        var response = await client.GetAsync(Request($"{Api}/repos/{NormalizeResource(resource)}", access), ct);
+        // Num repositório privado o GitHub responde 404, e não 403, quando a credencial não o enxerga: dizer só "não existe" manda a pessoa
+        // conferir o nome, que está certo, em vez da credencial.
+        if (response.Status == 404) throw IntegrationErrors.ResourceNotFound(PrivateRepositoryHint);
+        var repository = ConnectorJson.Parse(response);
         var fullName = NormalizeResource(ConnectorJson.RequiredText(repository["full_name"]));
         return new ResourceProbe(fullName, fullName);
     }
