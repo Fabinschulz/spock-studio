@@ -32,6 +32,7 @@ import {
   recallReading,
   runGlanceSummary
 } from '../../domain/search-metric-reading';
+import { evalSeries } from '../../domain/search-charts';
 import pageStyles from '../../project-page.module.scss';
 import {
   clearSearchEvals,
@@ -40,6 +41,7 @@ import {
   readSearchEvals,
   type SearchEvalsOverview
 } from '../../service/search-evals-api';
+import { EvalEvolutionChart } from './search-charts';
 import styles from './search.module.scss';
 
 /**
@@ -299,6 +301,7 @@ function RunView({ run, runs, dataset, latest, titleRef }: RunViewProps) {
   const same = sameDataset(run, dataset);
   const rows = questionRows(run, dataset);
   const previous = same ? previousComparable(run, runs) : null;
+  const series = evalSeries(run, runs);
   // Sem medição anterior do mesmo gabarito, ou sem o mesmo K nela, não há o que comparar.
   const changeFrom = (current: number, pick: (earlier: SearchEvalSummary) => number | undefined) => {
     const earlier = previous ? pick(previous.summary) : undefined;
@@ -385,6 +388,13 @@ function RunView({ run, runs, dataset, latest, titleRef }: RunViewProps) {
         cartão diz se subiu, caiu ou ficou estável. Em "Como ler", cada métrica explica o que é, para que serve e o que
         não prova.
       </p>
+
+      {series ? (
+        <div className={styles.block}>
+          <h5 className={styles.subTitle}>Evolução entre medições</h5>
+          <EvalEvolutionChart series={series} />
+        </div>
+      ) : null}
 
       <div className={styles.pair}>
         <div className={styles.block}>

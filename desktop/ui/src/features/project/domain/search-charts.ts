@@ -1,6 +1,13 @@
-import type { SearchSummary, SearchTrace, SearchTraceResult, SearchTraceRound } from '@/shared/schema';
-import { plural } from '@/shared/utils';
+import type {
+  SearchEvalRunSummary,
+  SearchSummary,
+  SearchTrace,
+  SearchTraceResult,
+  SearchTraceRound
+} from '@/shared/schema';
+import { formatEngineDate, plural } from '@/shared/utils';
 
+import { formatUnit, headlineAt } from './search-evals';
 import { channelLabel, formatDay, formatMs, formatScore, resultChannels, type ChannelKey } from './search-executions';
 
 /**
@@ -23,6 +30,16 @@ export const CHART_COLOR = {
   names: '#0aac23',
   /** Para o que não é de um canal só: totais, etapas depois da fusão, a curva de notas. */
   neutral: '#8f8f8f'
+} as const;
+
+/**
+ * As três linhas da evolução dos Evals. Não são canais: reaproveitam três cores da paleta acima, que já passaram no
+ * contraste e na separação entre vizinhas, e a tela as distingue também pelo traço e pela legenda.
+ */
+export const EVAL_COLOR = {
+  recall: CHART_COLOR.lexical,
+  hitRate: CHART_COLOR.symbol,
+  mrr: CHART_COLOR.coverage
 } as const;
 
 export type ScorePartKey = 'lexical' | 'symbol' | 'coverage' | 'map' | 'whole' | 'names';
@@ -308,3 +325,89 @@ export function durationSummary(series: DaySeries): string {
 
 /** Quantos dias têm tempo medido: com menos de dois não há linha para desenhar. */
 export const measuredDays = (series: DaySeries): number => series.median.filter((value) => value !== null).length;
+
+export interface EvalPoint {
+  id: string;
+  measuredAt: string;
+  indexGeneration: string | null;
+  /** Nulo na medição que não mediu este K: a linha quebra, não vai a zero. */
+  recall: number | null;
+  hitRate: number | null;
+  mrr: number;
+}
+
+export interface EvalSeries {
+  /** O K das duas médias por corte: o maior K da medição aberta, o mesmo que os cartões destacam. */
+  k: number;
+  questions: number;
+  /** Da mais antiga para a mais recente. */
+  points: EvalPoint[];
+  /** Medições do mesmo gabarito que ficaram fora por terem outro limite de trechos ou outro filtro de stack. */
+  excluded: number;
+}
+
+// Duas medições só se comparam quando o que mudou foi a busca: o mesmo gabarito, o mesmo limite de trechos por busca e o
+// mesmo filtro de stack. O resto do que a medição guarda (o índice) é o que o gráfico mostra, sem atribuir causa.
+const evalScope = (run: Pick<SearchEvalRunSummary, 'datasetHash' | 'limit' | 'stacks'>): string =>
+  `${run.datasetHash}|${run.limit}|${[...run.stacks].sort().join(',')}`;
+
+/**
+ * A série das medições comparáveis com a aberta, em ordem de data. Médias de 0 a 1 de medições do mesmo gabarito: cada uma
+ * já é a média das perguntas, então a série só põe uma depois da outra. Nada é recalculado nem suavizado.
+ */
+export function evalSeries(shown: SearchEvalRunSummary, runs: readonly SearchEvalRunSummary[]): EvalSeries | null {
+  const headline = headlineAt(shown.summary);
+  if (headline === null) return null;
+  const everyone = [shown, ...runs.filter((run) => run.id !== shown.id)];
+  const scope = evalScope(shown);
+  const comparable = everyone.filter((run) => evalScope(run) === scope);
+  const excluded = everyone.filter((run) => run.datasetHash === shown.datasetHash && evalScope(run) !== scope).length;
+  const points = comparable
+    .sort((a, b) => (a.measuredAt < b.measuredAt ? -1 : a.measuredAt > b.measuredAt ? 1 : a.id < b.id ? -1 : 1))
+    .map((run): EvalPoint => {
+      const at = run.summary.at.find((item) => item.k === headline.k);
+      return {
+        id: run.id,
+        measuredAt: run.measuredAt,
+        indexGeneration: run.indexGeneration,
+        recall: at?.recall ?? null,
+        hitRate: at?.hitRate ?? null,
+        mrr: run.summary.mrr
+      };
+    });
+  return { k: headline.k, questions: shown.summary.questions, points, excluded };
+}
+
+const range = (values: readonly (number | null)[]): string => {
+  const first = values.find((value) => value !== null);
+  const last = values.findLast((value) => value !== null);
+  if (first === undefined || first === null || last === undefined || last === null) return 'sem medida';
+  return first === last ? `ficou em ${formatUnit(first)}` : `foi de ${formatUnit(first)} para ${formatUnit(last)}`;
+};
+
+export function evalSeriesSummary(series: EvalSeries): string {
+  const first = series.points[0];
+  const last = series.points.at(-1);
+  if (first === undefined || last === undefined) return '';
+  return [
+    `Evolução da qualidade da busca em ${plural(series.points.length, 'medição', 'medições')} do mesmo gabarito, de ${formatEngineDate(first.measuredAt)} a ${formatEngineDate(last.measuredAt)}.`,
+    `Recall@${series.k} ${range(series.points.map((point) => point.recall))}, Hit Rate@${series.k} ${range(series.points.map((point) => point.hitRate))} e MRR ${range(series.points.map((point) => point.mrr))}.`,
+    'Os números estão na tabela abaixo.'
+  ].join(' ');
+}
+
+/** Dia, mês, hora e minuto: o que cabe no eixo. A data completa fica na dica e na tabela. */
+const shortWhen = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit'
+});
+
+export function evalTickLabel(iso: string): string {
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? iso : shortWhen.format(ms).replace(',', '');
+}
+
+/** O peso de uma pergunta: variação menor que isso é o que uma única pergunta faz com a média. */
+export const oneQuestionWeight = (series: EvalSeries): number => (series.questions > 0 ? 1 / series.questions : 0);
