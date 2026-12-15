@@ -26,13 +26,16 @@ export function LocalModelsSection({ client }: { client: EngineClient }) {
           {status.engine.available ? null : (
             <InlineNotice tone="warning" title="Motor local indisponível">
               <p className={styles.noticeText}>
-                O Spock roda modelos locais pelo {status.engine.name}. Instale e abra o {status.engine.name}, depois
-                verifique de novo: os modelos aparecem aqui prontos para instalar.
+                {status.engine.id === 'embedded'
+                  ? 'O motor local do Spock (llama.cpp) não foi encontrado. Coloque o llama-server em native/llama-win-x64 ou use o script de instalação, depois verifique de novo.'
+                  : `O Spock roda modelos locais pelo ${status.engine.name}. Instale e abra o ${status.engine.name}, depois verifique de novo: os modelos aparecem aqui prontos para instalar.`}
               </p>
               <div className={styles.noticeActions}>
-                <Button type="button" onClick={() => void openExternalLink(status.engine.downloadUrl)}>
-                  Instalar o {status.engine.name}
-                </Button>
+                {status.engine.downloadUrl ? (
+                  <Button type="button" onClick={() => void openExternalLink(status.engine.downloadUrl)}>
+                    Instalar o {status.engine.name}
+                  </Button>
+                ) : null}
                 <Button type="button" variant="outlined" disabled={busy} onClick={() => void recheck()}>
                   Verificar de novo
                 </Button>
