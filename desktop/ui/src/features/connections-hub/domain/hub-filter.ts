@@ -1,4 +1,5 @@
 import { KIND_LABEL, type HubEntry, type HubKind } from './hub-entry';
+import { foldText } from '@/shared/utils';
 
 export type StatusFilter = 'all' | 'attention' | 'connected' | 'available';
 
@@ -17,14 +18,6 @@ export const STATUS_FILTERS: readonly { id: StatusFilter; label: string }[] = [
   { id: 'available', label: 'Disponíveis' }
 ];
 
-/** Sem acento e sem caixa: quem escreve "nuvem" ou "Nuvem" ou "git hub" nem sempre acerta o acento. */
-function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-}
-
 export type StatusBucket = Exclude<StatusFilter, 'all'>;
 
 export function bucketOf(entry: HubEntry): StatusBucket {
@@ -34,9 +27,9 @@ export function bucketOf(entry: HubEntry): StatusBucket {
 }
 
 function matchesQuery(entry: HubEntry, query: string): boolean {
-  const needle = normalize(query.trim());
+  const needle = foldText(query.trim());
   if (needle === '') return true;
-  return normalize(`${entry.name} ${entry.detail} ${KIND_LABEL[entry.kind]} ${entry.statusLabel}`).includes(needle);
+  return foldText(`${entry.name} ${entry.detail} ${KIND_LABEL[entry.kind]} ${entry.statusLabel}`).includes(needle);
 }
 
 /** O tipo e a busca valem para os números dos chips de estado: eles dizem quantas haveria se a pessoa os escolhesse. */
