@@ -1,12 +1,15 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, EmptyState, MetricGrid, MetricItem, Page, StatusChip } from '@/shared/components';
+import { Disclosure, EmptyState, Page, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button, ReloadCircleIcon } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
 
+import { ReviewGlance } from './components/review-glance';
 import { ReviewGroup } from './components/review-group';
-import { reviewTotalLabel, summarize } from './domain/review-summary';
+import { reviewDetails } from './domain/review-journey';
+import { glanceFromSources } from './domain/review-readings';
+import { summarize } from './domain/review-summary';
 import { useReviewCenter } from './hooks/use-review-center';
 import styles from './review-center-page.module.scss';
 
@@ -24,13 +27,16 @@ function reviewMetaLabel(total: number): string {
 export function ReviewCenterPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   const navigate = useNavigate();
   const { sources, reloadAll } = useReviewCenter(client, project);
-  const shown = project ? [sources.runs, sources.modernization, sources.infrastructure] : [sources.runs];
+  const hasProject = project !== null;
+  const shown = hasProject ? [sources.runs, sources.modernization, sources.infrastructure] : [sources.runs];
   const summary = summarize(shown.map((source) => source.state));
-
-  const urgent = shown.reduce(
-    (sum, source) =>
-      sum + (source.state.status === 'ready' ? source.state.items.filter((item) => item.urgent).length : 0),
-    0
+  const counts = glanceFromSources(
+    {
+      runs: sources.runs.state,
+      modernization: sources.modernization.state,
+      infrastructure: sources.infrastructure.state
+    },
+    hasProject
   );
 
   return (
@@ -49,7 +55,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
         )
       }
       description="O que espera uma decisão sua. Cada item abre a tela onde você decide."
-      details="Nada aqui aprova, recusa nem aplica: cada item leva à tela que tem a decisão. As execuções valem para todos os projetos; o plano de modernização e a infraestrutura são do projeto aberto."
+      details={reviewDetails()}
       actions={
         <Button
           type="button"
@@ -65,14 +71,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
       }
     >
       {summary.total > 0 && !summary.loading ? (
-        <MetricGrid
-          aria-label={`Resumo do que espera você: ${reviewTotalLabel(summary.total)}`}
-          density="compact"
-          className={styles.metrics}
-        >
-          <MetricItem label="Pendências" value={summary.total} tone="warning" />
-          <MetricItem label="Urgentes" value={urgent} tone={urgent > 0 ? 'danger' : 'neutral'} />
-        </MetricGrid>
+        <ReviewGlance counts={counts} total={summary.total} hasProject={hasProject} />
       ) : null}
 
       {summary.clear ? (

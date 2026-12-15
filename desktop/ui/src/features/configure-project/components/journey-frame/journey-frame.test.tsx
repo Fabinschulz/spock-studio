@@ -170,4 +170,14 @@ describe('JourneyFrame · painel de contexto', () => {
 
     await expectNoA11yViolations(container);
   });
+
+  it('aceita Como funciona expandido e glance da etapa', () => {
+    renderFrame({
+      details: <p>Cinco etapas sem gravar antes da aprovacao.</p>,
+      glance: <div role="status">Resumo da etapa</div>
+    });
+
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Resumo da etapa');
+  });
 });
