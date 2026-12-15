@@ -128,6 +128,7 @@ public static class ProtocolMethods
     public const string RepositoryWorkspaces = "repo.workspaces";
     public const string RepositoryDiscard = "repo.discard";
     public const string RepositoryCleanup = "repo.cleanup";
+    public const string RepositoryAutoCleanup = "repo.autocleanup";
     public const string IdeConnection = "ide.connection";
     public const string IdeDiagnostics = "ide.diagnostics";
     public const string IdeConfigure = "ide.configure";
@@ -407,7 +408,7 @@ public static class ProtocolMethods
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
         DatabaseCheck,
         // Rodam o git no projeto (leitura), e o preparo ainda consulta o servidor, clona (até 20 min) e cria a worktree.
-        RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup,
+        RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup, RepositoryAutoCleanup,
         // Consulta a API do GitHub (até três páginas).
         RepositoryCatalog,
         // Sete leituras na API do GitHub, em sequência.
@@ -463,7 +464,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: escolher o repositório, clonar e criar o ambiente de uma tarefa é decisão da pessoa na tela, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum clone repositório ou apague ambiente por conta própria.
-    public static readonly IReadOnlyList<string> Repository = [RepositoryResolve, RepositoryPrepare, RepositoryCatalog, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup];
+    public static readonly IReadOnlyList<string> Repository = [RepositoryResolve, RepositoryPrepare, RepositoryCatalog, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup, RepositoryAutoCleanup];
 
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
 

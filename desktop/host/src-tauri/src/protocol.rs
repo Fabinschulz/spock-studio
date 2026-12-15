@@ -129,6 +129,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "repo.workspaces",
     "repo.discard",
     "repo.cleanup",
+    "repo.autocleanup",
     "planning.analyze",
     "planning.adjust",
     "planning.get",

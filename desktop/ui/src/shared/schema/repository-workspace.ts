@@ -211,6 +211,26 @@ export const repositoryCleanupOutcomeResultSchema = z.object({
   })
 });
 
+export const autoCleanupResultSchema = z.object({
+  autoCleanup: z.object({
+    settings: z.object({ enabled: z.boolean(), minIdleDays: z.number().int() }),
+    lastRun: z
+      .object({
+        at: z.string(),
+        removed: z.array(z.object({ workspaceId: z.string(), projectName: z.string(), branch: z.string() })),
+        failed: z.array(z.string()),
+        /** Os clones gerenciados que saíram; ausente em motor anterior à limpeza de clones. */
+        clones: z
+          .array(z.object({ cloneId: z.string(), repository: z.string() }))
+          .nullish()
+          .transform((clones) => clones ?? [])
+      })
+      .nullable(),
+    ran: z.boolean()
+  })
+});
+
+export type AutoCleanupState = z.infer<typeof autoCleanupResultSchema>['autoCleanup'];
 export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
 export type IndexFreshness = z.infer<typeof indexFreshnessSchema>;

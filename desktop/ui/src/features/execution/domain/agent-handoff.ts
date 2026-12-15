@@ -19,6 +19,8 @@ export type HandoffTask = {
   key: string | null;
   /** O texto que a pessoa pediu, ou o título da tarefa. */
   title: string;
+  /** O tipo do item no Jira/GitHub (Bug, Story...), quando o pedido veio da lista de tarefas. */
+  type?: string | null;
 };
 
 const TASK_REQUEST = /^\s*Atuar na tarefa\s+([A-Za-z][A-Za-z0-9]*-\d+|#?\d+)\s*[:：-]\s*(.*)$/s;
@@ -34,11 +36,11 @@ const MAX_EXCERPT = 160;
 const MAX_SLICE_CHARS = 2600;
 
 /** O pedido aberto pela lista de tarefas do Início ("Atuar na tarefa APP-123: título") leva a chave da tarefa. */
-export function taskOf(goal: string): HandoffTask {
+export function taskOf(goal: string, type?: string | null): HandoffTask {
   const match = TASK_REQUEST.exec(goal);
   const [, key, title] = match ?? [];
   if (!key) return { key: null, title: goal.trim() };
-  return { key: key.replace(/^#/, ''), title: (title ?? '').trim() || goal.trim() };
+  return { key: key.replace(/^#/, ''), title: (title ?? '').trim() || goal.trim(), ...(type ? { type } : {}) };
 }
 
 const JIRA_KEY = /^[A-Za-z][A-Za-z0-9]*-\d+$/;
@@ -70,8 +72,25 @@ const TYPE_WORDS: readonly (readonly [BranchType, RegExp])[] = [
   ['chore', /^(atualiz.*(dependenc|pacote|versao)|bump|upgrade|dependenc)/]
 ];
 
-/** O tipo da branch (feat, fix, docs...) deduzido do título da tarefa. */
-export function branchTypeOf(title: string): BranchType {
+// O tipo do item diz mais do que o título: um defeito vira fix mesmo que o título não use nenhuma das palavras de correção. Só o que o item
+// afirma com clareza entra aqui; os demais tipos (história, tarefa, épico) seguem as palavras do título.
+const ITEM_TYPE_WORDS: readonly (readonly [BranchType, RegExp])[] = [
+  ['fix', /^(bug|defeito|erro|incidente?|incident|hotfix|defect)$/],
+  ['docs', /^(document\w*|docs?)$/]
+];
+
+function branchTypeOfItem(itemType: string | null | undefined): BranchType | null {
+  const words = slug(itemType ?? '')
+    .split('-')
+    .filter(Boolean);
+  for (const [type, pattern] of ITEM_TYPE_WORDS) if (words.some((word) => pattern.test(word))) return type;
+  return null;
+}
+
+/** O tipo da branch (feat, fix, docs...): o do item, quando ele diz com clareza, senão deduzido do título da tarefa. */
+export function branchTypeOf(title: string, itemType?: string | null): BranchType {
+  const fromItem = branchTypeOfItem(itemType);
+  if (fromItem) return fromItem;
   const words = slug(title).split('-').filter(Boolean);
   for (const [type, pattern] of TYPE_WORDS) if (words.some((word) => pattern.test(word))) return type;
   return 'feat';
@@ -88,8 +107,20 @@ export function branchFor(task: HandoffTask, runId: string): string {
   const title = slug(task.title).split('-').slice(0, 6).join('-');
   const fallback = slug(runId).slice(-8) || 'tarefa';
   const name = [key, title].filter(Boolean).join('-') || fallback;
-  const prefix = `spock/${branchTypeOf(task.title)}/`;
-  return prefix + name.slice(0, MAX_BRANCH - prefix.length).replace(/-+$/g, '');
+  const prefix = `spock/${branchTypeOf(task.title, task.type)}/`;
+  return prefix + clipWhole(name, MAX_BRANCH - prefix.length, key.length);
+}
+
+/**
+ * Corta no limite sem deixar meia palavra no fim. A chave não conta como palavra do resumo: se nenhuma palavra do título couber depois
+ * dela (uma palavra só, maior que o limite), a primeira é cortada mesmo, para a branch não ficar só com a chave.
+ */
+function clipWhole(name: string, max: number, keyLength: number): string {
+  if (name.length <= max) return name;
+  const cut = name.slice(0, max);
+  const lastDash = cut.lastIndexOf('-');
+  const whole = name[max] === '-' ? cut : lastDash > keyLength ? cut.slice(0, lastDash) : cut;
+  return whole.replace(/-+$/g, '');
 }
 
 function clip(text: string): string {

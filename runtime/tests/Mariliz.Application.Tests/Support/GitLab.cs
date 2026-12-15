@@ -125,7 +125,7 @@ internal sealed class RepositoryRig : IDisposable
     public FakeClock Clock { get; } = new();
     public string ProjectId { get; private set; } = "";
 
-    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true, IGitHubAccessSource? access = null)
+    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true, IGitHubAccessSource? access = null, IConcludedTasks? concluded = null)
     {
         Workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(Project.DataDir));
         Runner = new ScriptedRunner(new SystemProcessRunner());
@@ -134,7 +134,7 @@ internal sealed class RepositoryRig : IDisposable
         Tasks = new TaskEnvironmentService(Workspace, Runner, files, Project.DataDir, clock);
         Scans = new Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore(Project.DataDir);
         Services = RepositoryServices.Create(Workspace, Runner, files, Project.DataDir, clock, Tasks, access ?? new FakeAccessSource(githubToken),
-            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), Audit, allowLocalSources, Scans);
+            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), Audit, allowLocalSources, Scans, concluded);
     }
 
     public string Authorize()

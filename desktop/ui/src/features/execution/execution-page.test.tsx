@@ -884,6 +884,33 @@ describe('Execução', () => {
       window.localStorage.clear();
     });
 
+    it('o motor já registrou a entrega ao agente: a tela a trata como entregue mesmo sem a marca deste computador', async () => {
+      const handoff = {
+        id: 'a1',
+        stepId: 'implementation',
+        kind: 'agent_handoff',
+        hash: 'a'.repeat(64),
+        ref: 'ref',
+        basis: 'declared',
+        source: 'agent',
+        facts: { agent: 'claude' },
+        registeredAt: '2026-12-01T10:00:00Z',
+        registeredBy: 'agent',
+        superseded: false
+      };
+      open(
+        [claude],
+        { 'pipeline.task.sync': { ...syncFixture, task: { ...syncFixture.task, artifacts: [handoff] } } },
+        false
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
+      ).toBeInTheDocument();
+      expect(window.localStorage.getItem('spock.run-handoffs.v1')).toBeNull();
+      window.localStorage.clear();
+    });
+
     it('com a tarefa no ciclo, oferece abrir o ciclo completo dela; sem ela, não oferece', async () => {
       open([claude], { 'pipeline.task.sync': syncFixture }, true);
 

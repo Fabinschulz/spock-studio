@@ -16,7 +16,7 @@ import {
 } from '@mariliz/ui-kit';
 
 import { Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
-import { readHandoff } from '@/shared/routing';
+import { readHandoff, readHandoffTaskType } from '@/shared/routing';
 import { useId, useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
@@ -217,7 +217,11 @@ export function EngineeringRequestForm({
   const { state } = useLocation();
   // Quem chegou pela entrada de pedidos já escreveu o objetivo: ele vem preenchido, e nada começa sem o clique.
   const defaults = useMemo(
-    () => ({ ...engineeringRequestFormDefaults, goal: readHandoff(state) ?? engineeringRequestFormDefaults.goal }),
+    () => ({
+      ...engineeringRequestFormDefaults,
+      goal: readHandoff(state) ?? engineeringRequestFormDefaults.goal,
+      taskType: readHandoffTaskType(state) ?? undefined
+    }),
     [state]
   );
 

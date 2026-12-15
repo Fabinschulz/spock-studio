@@ -218,17 +218,17 @@ var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSur
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
 var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
+var pipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
 var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
     new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
     new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), integrations.Audit,
-    scans: knowledgeRefreshStore);
+    scans: knowledgeRefreshStore, concluded: new Mariliz.Application.Pipeline.PipelineConcludedTasks(pipelineStore));
 var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
 // A pré-checagem lê o estado de IDE, Harness, modelo e agentes que os outros serviços já leem; só leitura.
 var preflightAiTools = new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner);
 var preflight = new Mariliz.Application.Preflight.PreflightService(engine.Workspace, integrations.Projects, integrations.Connections, integrations.Connectors,
     models.Connection, new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect, projectId => contextEngine.VersionOf(projectId)).Read,
     harnessStatus.Inspect, preflightAiTools.ListAsync, engine.Clock);
-var pipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
 var planningService = new Mariliz.Application.Planning.PlanningService(engine.Workspace,
     new Mariliz.Application.Planning.ProjectPlanningSignals(engine.Workspace, engine.Files, engine.Runner,
         new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),

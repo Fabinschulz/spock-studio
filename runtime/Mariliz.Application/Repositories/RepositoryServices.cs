@@ -10,7 +10,7 @@ namespace Mariliz.Application.Repositories;
 /// <summary>O conjunto de peças que o protocolo expõe: um só ponto de montagem, sem que o resto do motor conheça cada classe.</summary>
 public sealed record RepositoryServices(
     RepositoryDiscovery Discovery, RepositoryPreparationService Preparation, GitHubRepositoryCatalog Catalog, WorkspaceLifecycleService Lifecycle,
-    IndexFreshnessChecker IndexFreshness, WorkspaceRetention Retention)
+    IndexFreshnessChecker IndexFreshness, WorkspaceRetention Retention, AutoCleanupService AutoCleanup)
 {
     /// <summary>A conferência do índice sozinha, para o Boot: só lê, sem montar o resto do preparo de repositórios.</summary>
     public static ProjectIndexCheck CreateIndexCheck(WorkspaceAuthorizer workspace, IProcessRunner runner, string dataRoot, IKnowledgeScanStore scans)
@@ -24,7 +24,7 @@ public sealed record RepositoryServices(
     public static RepositoryServices Create(
         WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock, TaskEnvironmentService tasks,
         IGitHubAccessSource githubAccess, ConnectorClient connectorClient, IAuditLog? audit, bool allowLocalSources = false,
-        IKnowledgeScanStore? scans = null)
+        IKnowledgeScanStore? scans = null, IConcludedTasks? concluded = null)
     {
         var git = new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks"));
         var gitAuth = new GitHubGitAuth(githubAccess);
@@ -35,7 +35,8 @@ public sealed record RepositoryServices(
             workspace, discovery, inspector, new ManagedCloneService(git, gitAuth, dataRoot, allowLocalSources), new BaseBranchLister(git),
             new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness, new WorktreeExtras(git, gitAuth, allowLocalSources));
         var lifecycle = new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit);
-        var retention = new WorkspaceRetention(lifecycle, new ManagedCloneRetention(workspace, git, lifecycle, dataRoot, clock, audit), workspace, clock);
-        return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient), lifecycle, indexFreshness, retention);
+        var retention = new WorkspaceRetention(lifecycle, new ManagedCloneRetention(workspace, git, lifecycle, dataRoot, clock, audit), workspace, clock, concluded);
+        return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient), lifecycle, indexFreshness, retention,
+            new AutoCleanupService(retention, dataRoot, clock));
     }
 }

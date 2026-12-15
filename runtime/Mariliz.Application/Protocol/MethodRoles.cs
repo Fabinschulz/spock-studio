@@ -92,7 +92,7 @@ public static class MethodRoles
             ProtocolMethods.AgentRun,
             ProtocolMethods.TaskEnvironmentStatus, ProtocolMethods.TaskEnvironmentHarness,
             ProtocolMethods.RepositoryResolve, ProtocolMethods.RepositoryPrepare, ProtocolMethods.RepositoryCatalog, ProtocolMethods.RepositoryWorkspaces,
-            ProtocolMethods.RepositoryDiscard, ProtocolMethods.RepositoryCleanup,
+            ProtocolMethods.RepositoryDiscard, ProtocolMethods.RepositoryCleanup, ProtocolMethods.RepositoryAutoCleanup,
             ProtocolMethods.IdeConfigure,
             ProtocolMethods.SearchExecutionsClear, ProtocolMethods.SearchPreferencesSet, ProtocolMethods.SearchEvalsRun, ProtocolMethods.SearchEvalsClear,
             ProtocolMethods.SecurityFix, ProtocolMethods.IdeaSave, ProtocolMethods.ProjectDesign, ProtocolMethods.ProjectScaffold,

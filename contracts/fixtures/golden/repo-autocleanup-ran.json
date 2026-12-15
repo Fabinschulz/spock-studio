@@ -1,0 +1,21 @@
+{
+  "autoCleanup": {
+    "settings": {
+      "enabled": true,
+      "minIdleDays": 30
+    },
+    "lastRun": {
+      "at": "2026-12-20T12:00:00+00:00",
+      "removed": [
+        {
+          "workspaceId": "app-1-segura-f947d3",
+          "projectName": "projeto",
+          "branch": "spock/app-1-segura"
+        }
+      ],
+      "failed": [],
+      "clones": []
+    },
+    "ran": true
+  }
+}

@@ -65,6 +65,14 @@ export function summarizeTask(task: PipelineTask): TaskSummary {
   };
 }
 
+/**
+ * O motor já registrou que a tarefa foi levada ao agente (`agent_handoff`, ainda vigente). É a prova que sobrevive a limpar o armazenamento do
+ * navegador ou a abrir uma execução antiga, que a marca local (só as últimas execuções) não dá.
+ */
+export function handoffRecordedIn(task: PipelineTask | null | undefined): boolean {
+  return task?.artifacts.some((artifact) => artifact.kind === 'agent_handoff' && !artifact.superseded) ?? false;
+}
+
 export const FEED_LABEL: Record<StepFeedKind, string> = {
   observed: 'Visto pelo Spock',
   declared: 'Declarado pelo agente',

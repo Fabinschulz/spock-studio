@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -62,7 +63,9 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     public const string BranchPrefix = "spock/";
     private const string RecordFile = "environment.json";
     private static readonly TimeSpan GitTimeout = TimeSpan.FromMinutes(3);
-    private static readonly SemaphoreSlim Gate = new(1, 1);
+    // Um por repositório: o git trava o próprio repositório durante o checkout, então duas tarefas do mesmo projeto esperam uma pela outra,
+    // mas tarefas de projetos diferentes seguem juntas.
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.OrdinalIgnoreCase);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     // spock/feat/ABC-123-corrigir-timeout: o padrão do time com o prefixo do Spock na frente. O tipo é opcional e de uma lista fechada
@@ -106,7 +109,8 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         var paths = PathsFor(projectId, Require(branch));
         var git = new Git(_executor, root, ct);
 
-        await Gate.WaitAsync(ct);
+        var gate = Gates.GetOrAdd(Path.GetFullPath(root), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
         try
         {
             var inside = await git.RunAsync(["rev-parse", "--is-inside-work-tree"], root);
@@ -146,7 +150,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         }
         finally
         {
-            Gate.Release();
+            gate.Release();
         }
     }
 

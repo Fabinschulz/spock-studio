@@ -372,7 +372,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                   key={selected.projectId}
                   api={bootApi}
                   projectId={selected.projectId}
-                  onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item)) })}
+                  onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })}
                   onRemoved={feedback.announce}
                   renderPreviewExtras={(item) => (
                     <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />

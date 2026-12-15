@@ -28,7 +28,8 @@ export function useStartEngineeringRequest(client: EngineClient, projectId: stri
           goal: values.goal.trim(),
           impact: values.impact,
           requiresApproval: values.requiresApproval,
-          useModel: values.useModel
+          useModel: values.useModel,
+          ...(values.taskType ? { taskType: values.taskType } : {})
         });
         // A tarefa do ciclo nasce com o pedido; se falhar, o pedido segue sem ela.
         await openCycleTask(client, projectId, values.goal, runId);

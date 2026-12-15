@@ -139,6 +139,7 @@ export const ENGINE_METHODS = [
   'repo.workspaces',
   'repo.discard',
   'repo.cleanup',
+  'repo.autocleanup',
   'planning.analyze',
   'planning.adjust',
   'planning.get',
