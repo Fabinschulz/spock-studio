@@ -82,6 +82,17 @@ describe('CycleOverview', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(3);
   });
 
+  it('ensina o caminho em Como funciona e o resumo em Como ler, sem inventar saude', async () => {
+    show(engineWith([taskOf('ABC-1', 't-1')]));
+    await screen.findByRole('table');
+
+    expect(screen.getByText('Como funciona')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Resumo do ciclo' })).toBeInTheDocument();
+    expect(screen.getByText('Como ler este resumo')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Como ler este resumo'));
+    expect(screen.getByText(/Nao e uma nota de saude do portfolio/)).toBeInTheDocument();
+  });
+
   it('cada linha diz o estado de cada etapa em texto e qual é a etapa atual', async () => {
     show(engineWith([taskOf('ABC-1', 't-1')]));
     await screen.findByRole('table');

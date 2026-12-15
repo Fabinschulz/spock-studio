@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  Disclosure,
   EmptyState,
   Page,
   ResourceView,
@@ -22,9 +23,11 @@ import {
   type CycleStage,
   type StageId
 } from '../domain/cycle-stages';
+import { cycleTaskDetails } from '../domain/cycle-journey';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
 import { useCycle } from '../hooks/use-cycle';
 import type { CycleSnapshot } from '../service/cycle-api';
+import { CycleDetailGlance } from './cycle-detail-glance';
 import styles from './engineering-cycle.module.scss';
 import { StageSection } from './stage-section';
 import { DemandContent } from './stages/demand-content';
@@ -65,7 +68,7 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
       meta={`Engenharia (${projectName})`}
       width="wide"
       description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa."
-      details="O que não tem dado aparece como “sem dado”."
+      details={cycleTaskDetails()}
       actions={
         <>
           <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
@@ -156,6 +159,7 @@ function Ready({
 
   return (
     <>
+      <CycleDetailGlance stages={stages} task={task} />
       <SurfaceCard as="section" aria-label="Resumo do ciclo" className={styles.summary}>
         <p className={styles.where} role="status">
           {task.key} · {taskKindLabel(task.classification.kind)} · risco {taskRiskLabel(task.classification.risk)}.{' '}
@@ -164,6 +168,13 @@ function Ready({
             : 'Nenhuma etapa pede nada agora.'}
         </p>
         <TimelineStrip stages={stages} currentId={current?.id ?? null} />
+        <Disclosure summary="Como ler a faixa de etapas" className={styles.method}>
+          <p className={styles.muted}>
+            Cada chip e o estado que o motor leu naquela etapa (pendente, em andamento, concluida, bloqueada, falhou,
+            dispensada ou sem dado). A etapa destacada e a atual: a primeira que ainda pede algo. Sem dado nao e
+            sucesso.
+          </p>
+        </Disclosure>
       </SurfaceCard>
       <ol className={styles.stages} aria-label="Detalhe de cada etapa">
         {STAGE_ORDER.map((id, index) => {

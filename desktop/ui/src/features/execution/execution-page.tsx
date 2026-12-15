@@ -7,15 +7,7 @@ import { CreatePullRequestAction } from '@/features/pr-actions';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Page,
-  PageSection,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components/ui';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
@@ -24,11 +16,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { AgentHandoffCard } from './components/agent-handoff-card';
-import { RepositoryPreparation } from './components/repository-preparation';
 import { ApproveButton } from './components/approve-button';
+import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
 import { EvaluationSection } from './components/evaluation-section';
 import { EvidenceList } from './components/evidence-list';
+import { ExecutionGlance } from './components/execution-glance';
 import { ProposedActions } from './components/proposed-actions';
+import { RepositoryPreparation } from './components/repository-preparation';
 import {
   ActionOutcomes,
   FailureNotice,
@@ -37,10 +31,10 @@ import {
   Timeline,
   UsageSection
 } from './components/result-sections';
-import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
 import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
 import { branchFor, buildAgentPrompt, searchKey, taskOf } from './domain/agent-handoff';
+import { executionDetails } from './domain/execution-details';
 import { STATE_TONE } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
 import { deriveGuide, type GuideActionId } from './domain/run-guide';
@@ -265,7 +259,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       }
       width="wide"
       description="Aprovação, entrega e o que esta execução registrou."
-      details="Abrir esta tela não dispara nem reverte nada. Aprovar, desfazer e entregar o PR continuam nas ações abaixo."
+      details={executionDetails()}
       actions={
         <Button
           type="button"
@@ -392,28 +386,15 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
       {showObservability ? (
-        <ul className={styles.metrics} aria-label="Resumo da execução">
-          <MetricCard
-            label="Etapas"
-            value={stages.length}
-            hint={stages.length === 0 ? 'Nenhuma ainda' : 'No acompanhamento'}
-          />
-          <MetricCard
-            label="Linha do tempo"
-            value={timeline.length}
-            hint={timeline.length === 0 ? 'Sem eventos' : 'O que aconteceu'}
-          />
-          <MetricCard
-            label="Evidências"
-            value={evidence.length}
-            hint={evidence.length === 0 ? 'Nenhuma' : 'Trechos e arquivos'}
-          />
-          <MetricCard
-            label="Modelo"
-            value={result?.usage ? result.usage.modelCalls : 'Sem dados'}
-            hint={result?.usage ? `${result.usage.inputTokens + result.usage.outputTokens} tokens` : 'Sem uso contado'}
-          />
-        </ul>
+        <ExecutionGlance
+          counts={{
+            stages: stages.length,
+            timeline: timeline.length,
+            evidence: evidence.length,
+            modelCalls: result?.usage ? result.usage.modelCalls : null,
+            tokens: result?.usage ? result.usage.inputTokens + result.usage.outputTokens : null
+          }}
+        />
       ) : null}
 
       {result?.error ? <FailureNotice error={result.error} /> : null}
@@ -490,17 +471,5 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         </PageSection>
       ) : null}
     </Page>
-  );
-}
-
-function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
-  return (
-    <li>
-      <SurfaceCard className={styles.metricCard}>
-        <p className={styles.metricLabel}>{label}</p>
-        <p className={styles.metricValue}>{value}</p>
-        <p className={styles.metricHint}>{hint}</p>
-      </SurfaceCard>
-    </li>
   );
 }

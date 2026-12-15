@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  Disclosure,
   EmptyState,
   MetricGrid,
   MetricItem,
@@ -15,6 +16,7 @@ import { Button } from '@mariliz/ui-kit';
 import { Link, useNavigate } from 'react-router';
 
 import { STAGE_ORDER, type CycleStage } from '../domain/cycle-stages';
+import { cycleOverviewDetails } from '../domain/cycle-journey';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE, STAGE_TITLE } from '../domain/labels';
 import type { OverviewRow } from '../domain/overview';
 import { OVERVIEW_LIMIT, useCycleOverview } from '../hooks/use-cycle-overview';
@@ -41,7 +43,7 @@ export function CycleOverview({
       meta={`Engenharia (${projectName})`}
       width="wide"
       description="As tarefas do ciclo, da demanda à entrega."
-      details="Aqui só se lê: nada roda em paralelo."
+      details={cycleOverviewDetails()}
       actions={
         <Button variant="outlined" size="small" disabled={overview.refreshing} onClick={() => overview.reload()}>
           {overview.refreshing ? 'Atualizando…' : 'Atualizar'}
@@ -118,12 +120,34 @@ function OverviewMetrics({ rows, total, unread }: { rows: readonly OverviewRow[]
     if (row.stages?.some((stage) => stage.state === 'blocked' || stage.state === 'failed')) blocked += 1;
   }
   return (
-    <MetricGrid aria-label="Resumo do ciclo" density="compact" className={styles.metrics}>
-      <MetricItem label="Tarefas" value={total} />
-      <MetricItem label="Pedem algo" value={needing} tone={needing > 0 ? 'info' : 'neutral'} />
-      <MetricItem label="Bloqueadas ou falhas" value={blocked} tone={blocked > 0 ? 'warning' : 'neutral'} />
-      {unread > 0 ? <MetricItem label="Não lidas" value={unread} tone="danger" /> : null}
-    </MetricGrid>
+    <div className={styles.glance}>
+      <MetricGrid aria-label="Resumo do ciclo" density="compact" className={styles.metrics}>
+        <MetricItem label="Tarefas" value={total} />
+        <MetricItem label="Pedem algo" value={needing} tone={needing > 0 ? 'info' : 'neutral'} />
+        <MetricItem label="Bloqueadas ou falhas" value={blocked} tone={blocked > 0 ? 'warning' : 'neutral'} />
+        {unread > 0 ? <MetricItem label="Não lidas" value={unread} tone="danger" /> : null}
+      </MetricGrid>
+      <Disclosure summary="Como ler este resumo" className={styles.method}>
+        <dl className={styles.readings}>
+          <div>
+            <dt>Tarefas</dt>
+            <dd>Total de tarefas no ciclo do projeto (pode haver mais do que a tabela mostra se houver limite).</dd>
+          </div>
+          <div>
+            <dt>Pedem algo</dt>
+            <dd>Tarefas com uma etapa atual que ainda pede acao. Nao e uma nota de saude do portfolio.</dd>
+          </div>
+          <div>
+            <dt>Bloqueadas ou falhas</dt>
+            <dd>Tarefas com ao menos uma etapa bloqueada ou com falha na ultima leitura.</dd>
+          </div>
+          <div>
+            <dt>Não lidas</dt>
+            <dd>Leituras que falharam agora; a linha da tarefa diz isso. Nao entram como zero nas outras contagens.</dd>
+          </div>
+        </dl>
+      </Disclosure>
+    </div>
   );
 }
 

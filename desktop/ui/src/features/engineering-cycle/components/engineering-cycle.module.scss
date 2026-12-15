@@ -1,5 +1,39 @@
 .metrics {
-  margin-block: 0 var(--space-3);
+  margin-block: 0;
+}
+
+.glance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.method {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted, inherit);
+}
+
+.readings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+
+  div {
+    margin: 0;
+  }
+
+  dt {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-text, inherit);
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+  }
 }
 
 .summary {
