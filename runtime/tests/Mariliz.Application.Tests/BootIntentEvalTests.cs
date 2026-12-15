@@ -118,6 +118,8 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("Pegue o ticket do Jira e resolva", "composite.task_to_development"),
         new("Quais tarefas abertas tem no Jira?", "management.open_items"),
         new("Listar as tarefas disponíveis", "management.open_items"),
+        new("liste as tarefas do Jira", "management.open_items"),
+        new("Mostre as tarefas do GitHub", "management.open_items"),
         new("Quais contas de nuvem estão conectadas?", "connections.cloud"),
 
         // O que o Spock não faz, ou não dá para saber

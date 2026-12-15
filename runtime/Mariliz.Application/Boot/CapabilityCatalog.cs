@@ -174,8 +174,10 @@ public static class CapabilityCatalog
         Direct("management.open_items", "Tarefas abertas", "As tarefas abertas que o Spock já sincronizou do Jira ou do GitHub, para escolher em qual trabalhar.",
             BootDomains.Management, ProtocolMethods.ManagementWorkItems, "/pedido", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "A lista de tarefas abertas, vinda do que já foi sincronizado.", ["Escolher uma tarefa para trabalhar"],
-            [T("tarefas abertas", 8), T("tarefas disponiv*", 8), T("tarefas pendentes", 8), T("quais tarefas", 7), T("listar tarefas", 8), T("backlog", 5), T("issues abertas", 8),
-             T("o que tem para fazer", 7), T("minhas tarefas", 6)]),
+            [T("tarefas abertas", 8), T("tarefas disponiv*", 8), T("tarefas pendentes", 8), T("quais tarefas", 7), T("backlog", 5), T("issues abertas", 8),
+             T("o que tem para fazer", 7), T("minhas tarefas", 6),
+             // "list*" cobre liste, listar e lista de; o verbo de ver/listar decide contra o "jira" da ficha de Serviços (peso 5).
+             T("list* tarefas", 8), T("list* issues", 8), T("list* tickets", 8), T("mostr* tarefas", 8), T("ver tarefas", 7)]),
         Direct("management.report", "Relatório do projeto", "Métricas, previsão, riscos, marcos e decisões do período, em texto do motor.",
             BootDomains.Management, ProtocolMethods.ManagementReport, "/gestao/relatorio", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "O relatório do período.", ["Preparar um relatório"],
