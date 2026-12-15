@@ -1,10 +1,10 @@
-// Largura de trabalho: o bastante para a atividade e os projetos lado a lado, sem esticar o pedido pela tela toda.
+// Largura de trabalho: cabe o resultado + painel de contexto sem esticar o pedido pela tela toda.
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: 68rem;
+  max-width: 80rem;
   margin-inline: auto;
   padding-bottom: var(--space-6);
 }
@@ -27,6 +27,17 @@
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
+}
+
+.bootOutcome {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  align-items: start;
+
+  @media (min-width: 56rem) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 0.9fr);
+  }
 }
 
 .restore {

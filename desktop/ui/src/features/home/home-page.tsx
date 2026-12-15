@@ -12,6 +12,7 @@ import {
   type ComposerShortcut
 } from '@/features/ask';
 import {
+  BootContextPanel,
   BootResultCard,
   createBootApi,
   offersOpenItems,
@@ -355,34 +356,39 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             </InlineNotice>
           ) : null}
           {boot.state.status === 'ready' ? (
-            <BootResultCard
-              record={boot.state.record}
-              brief={boot.state.brief}
-              onOpen={(route) => {
-                const ready = boot.state.status === 'ready' ? boot.state : null;
-                const label = ready?.record.result?.routeLabel ?? 'Abrir';
-                const bootId = ready?.record.id;
-                if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
-                navigate(route, { state: handoffState(ready?.text ?? '') });
-              }}
-              onChoose={chooseCapability}
-              onDismiss={boot.dismiss}
-            >
-              {bootApi && selected && offersOpenItems(boot.state.record) ? (
-                <OpenItemsPicker
-                  key={selected.projectId}
-                  api={bootApi}
-                  projectId={selected.projectId}
-                  onPick={(item) =>
-                    navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
-                  }
-                  onRemoved={feedback.announce}
-                  renderPreviewExtras={(item) => (
-                    <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
-                  )}
-                />
+            <div className={styles.bootOutcome}>
+              <BootResultCard
+                record={boot.state.record}
+                brief={boot.state.brief}
+                onOpen={(route) => {
+                  const ready = boot.state.status === 'ready' ? boot.state : null;
+                  const label = ready?.record.result?.routeLabel ?? 'Abrir';
+                  const bootId = ready?.record.id;
+                  if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
+                  navigate(route, { state: handoffState(ready?.text ?? '') });
+                }}
+                onChoose={chooseCapability}
+                onDismiss={boot.dismiss}
+              >
+                {bootApi && selected && offersOpenItems(boot.state.record) ? (
+                  <OpenItemsPicker
+                    key={selected.projectId}
+                    api={bootApi}
+                    projectId={selected.projectId}
+                    onPick={(item) =>
+                      navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
+                    }
+                    onRemoved={feedback.announce}
+                    renderPreviewExtras={(item) => (
+                      <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
+                    )}
+                  />
+                ) : null}
+              </BootResultCard>
+              {boot.state.record.result ? (
+                <BootContextPanel result={boot.state.record.result} brief={boot.state.brief} />
               ) : null}
-            </BootResultCard>
+            </div>
           ) : null}
         </div>
 
