@@ -160,6 +160,20 @@ public class BootSummariesTests
     }
 
     [Fact]
+    public void A_revisao_entrega_o_parecer_de_cada_juiz_sem_o_juiz_final_e_sem_o_motivo()
+    {
+        var summary = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.ApprovedWithWarnings,
+            ("requirements", "Requisitos", ReviewVerdicts.Approved),
+            ("model", "Revisão por modelo de IA", ReviewVerdicts.NotRun),
+            (JudgeIds.Final, "Veredito final", ReviewVerdicts.ApprovedWithWarnings)));
+
+        Assert.Equal(
+            [new JudgeVerdictLine("requirements", "Requisitos", ReviewVerdicts.Approved), new JudgeVerdictLine("model", "Revisão por modelo de IA", ReviewVerdicts.NotRun)],
+            summary.Judges);
+        Assert.Null(CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.NotRun)).Judges);
+    }
+
+    [Fact]
     public void O_juiz_final_que_nao_rodou_nao_conta_como_verificacao_faltando()
     {
         var summary = CapabilitySummaries.Describe("quality.review_changes", Review(ReviewVerdicts.Approved, (JudgeIds.Final, "Veredito final", ReviewVerdicts.NotRun)));

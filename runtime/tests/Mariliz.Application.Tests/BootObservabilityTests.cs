@@ -90,6 +90,35 @@ public class BootObservabilityTests
     }
 
     [Fact]
+    public void Build_traz_o_veredito_de_cada_juiz_e_a_serializacao_os_omite_sem_revisao()
+    {
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 0, 0, 0, true, DateTimeOffset.UtcNow, [], null, "openai");
+        var intent = new IntentResult(IntentResolution.Resolved, "quality.review_changes", "text", "engineering", [], null, "revisar alterações", ModelStages.Skipped);
+        var record = new BootRecord
+        {
+            Mode = BootMode.Request,
+            Intent = intent,
+            Steps =
+            [
+                new BootStep
+                {
+                    Id = "review", Kind = StepKinds.Capability, Title = "Revisar", CapabilityId = "quality.review_changes",
+                    Method = "quality.review.start", Status = StepStatuses.Completed, Summary = "Revisão parcial.",
+                    Judges = [new JudgeVerdictLine("requirements", "Requisitos", "approved"), new JudgeVerdictLine("model", "Revisão por modelo de IA", "not_run")]
+                }
+            ]
+        };
+
+        var result = BootResults.Build(record, facts, new CapabilityRegistry(), null, null, null);
+        var json = System.Text.Json.JsonSerializer.SerializeToNode(result.Judges, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+
+        Assert.Equal(["Requisitos", "Revisão por modelo de IA"], result.Judges!.Verdicts!.Select(v => v.Name));
+        Assert.Equal("not_run", json["verdicts"]![1]!["verdict"]!.GetValue<string>());
+        var withoutReview = System.Text.Json.JsonSerializer.SerializeToNode(new BootJudgesObservability(), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        Assert.Null(withoutReview["verdicts"]);
+    }
+
+    [Fact]
     public void Build_poe_a_avaliacao_incompleta_no_pendente_e_nao_em_um_resultado_limpo()
     {
         var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(), true, 0, 0, 0, true, DateTimeOffset.UtcNow, [], null, "openai");

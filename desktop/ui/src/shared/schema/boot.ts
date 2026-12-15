@@ -6,6 +6,13 @@ import { contextDeliverySelectionEntrySchema } from './context-deliveries';
  * O Boot: interpreta o pedido, confere o que a capacidade precisa, monta o plano e executa só leitura e preparação; o resto
  * abre a tela que já existe. O registro é do motor; a interface só mostra.
  */
+/** O parecer de um juiz da revisão: o nome que o motor deu e o veredito, sem o motivo. */
+export const bootJudgeVerdictSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  verdict: z.enum(['approved', 'approved_with_warnings', 'rejected', 'inconclusive', 'not_run'])
+});
+
 export const bootStepSchema = z.object({
   id: z.string(),
   kind: z.enum(['check', 'context', 'index', 'capability', 'handoff']),
@@ -22,6 +29,8 @@ export const bootStepSchema = z.object({
   arguments: z.record(z.string(), z.number()),
   argumentNotes: z.array(z.string()),
   evidence: z.array(z.string()),
+  /** O parecer de cada juiz, só em passo de revisão; ausente nos demais e nos Boots anteriores. */
+  judges: z.array(bootJudgeVerdictSchema).optional(),
   errorCode: z.string().nullable()
 });
 
@@ -79,7 +88,9 @@ export const bootJudgesObservabilitySchema = z.object({
   /** Resumo do motor da revisão; nulo = sem dado (nunca inventa veredito). */
   summary: z.string().nullable(),
   /** Evidências do passo sobre juízes; vazio sem revisão. */
-  notes: z.array(z.string())
+  notes: z.array(z.string()),
+  /** O veredito de cada juiz que a revisão consultou; ausente sem revisão e nos Boots anteriores. */
+  verdicts: z.array(bootJudgeVerdictSchema).optional()
 });
 
 export const bootResultSchema = z.object({
@@ -276,6 +287,7 @@ export const bootCapabilitiesSchema = z.object({ autonomy: z.number(), capabilit
 
 export type BootRecord = z.infer<typeof bootRecordSchema>;
 export type BootStep = z.infer<typeof bootStepSchema>;
+export type BootJudgeVerdict = z.infer<typeof bootJudgeVerdictSchema>;
 export type BootResult = z.infer<typeof bootResultSchema>;
 export type BootCapability = z.infer<typeof bootCapabilitySchema>;
 export type TaskBrief = z.infer<typeof taskBriefSchema>;

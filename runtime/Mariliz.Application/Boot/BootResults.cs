@@ -221,7 +221,8 @@ public static class BootResults
         {
             CapabilityId = step.CapabilityId,
             Summary = string.IsNullOrWhiteSpace(step.Summary) ? null : step.Summary,
-            Notes = notes
+            Notes = notes,
+            Verdicts = step.Judges is { Count: > 0 } ? [.. step.Judges] : null
         };
     }
 

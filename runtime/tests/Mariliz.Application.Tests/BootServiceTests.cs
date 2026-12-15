@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Boot;
+using Mariliz.Application.Quality;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
@@ -637,6 +638,34 @@ public sealed class BootServiceTests : IDisposable
 
         var semProjeto = _boot.Capabilities(null);
         Assert.Equal(CapabilityAvailability.BlockedByPermission, semProjeto.Single(e => e.Status.Capability.Id == "engineering.harness_status").Status.Availability);
+    }
+
+    [Fact]
+    public async Task Pedir_a_revisao_pela_conversa_traz_o_parecer_de_cada_juiz_e_nao_chama_de_aprovada_a_que_ficou_incompleta()
+    {
+        _reply = (method, _) => method == ProtocolMethods.QualityReviewStart
+            ? new JsonObject
+            {
+                ["review"] = new JsonObject
+                {
+                    ["verdict"] = ReviewVerdicts.Approved,
+                    ["counts"] = new JsonObject { ["files"] = 3, ["filesAnalyzed"] = 3, ["confirmed"] = 0, ["needsCheck"] = 0, ["recommendations"] = 0 },
+                    ["judges"] = new JsonArray(
+                        new JsonObject { ["id"] = "requirements", ["name"] = "Requisitos", ["verdict"] = ReviewVerdicts.Approved },
+                        new JsonObject { ["id"] = "model", ["name"] = "Revisão por modelo de IA", ["verdict"] = ReviewVerdicts.NotRun },
+                        new JsonObject { ["id"] = JudgeIds.Final, ["name"] = "Veredito final", ["verdict"] = ReviewVerdicts.Approved })
+                }
+            }
+            : Canned(method);
+
+        var boot = await Start("Revise as alterações antes do commit");
+
+        Assert.Equal("quality.review_changes", boot.Intent!.CapabilityId);
+        Assert.StartsWith("Revisão parcial", boot.Result!.Headline);
+        Assert.Equal(["Requisitos", "Revisão por modelo de IA"], boot.Result.Judges!.Verdicts!.Select(v => v.Name));
+        Assert.Equal([ReviewVerdicts.Approved, ReviewVerdicts.NotRun], boot.Result.Judges.Verdicts!.Select(v => v.Verdict));
+        Assert.Equal(["Avaliação incompleta. Não rodaram: Revisão por modelo de IA."], boot.Result.Pending);
+        Assert.Empty(boot.Result.Changes);
     }
 
     private Task<BootRecord> StartWithProgress(string text, BootProgressSink progress) =>

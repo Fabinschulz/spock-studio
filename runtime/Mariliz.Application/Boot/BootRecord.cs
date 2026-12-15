@@ -34,6 +34,9 @@ public sealed class BootStep
     public List<string> ArgumentNotes { get; set; } = [];
     // Linhas que o motor leu do resultado da capacidade; o texto nunca é escrito por modelo.
     public List<string> Evidence { get; set; } = [];
+    // O parecer de cada juiz, só em passo de revisão; ausente nos demais e nos registros antigos.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<JudgeVerdictLine>? Judges { get; set; }
     public string? ErrorCode { get; set; }
 }
 
@@ -127,6 +130,9 @@ public sealed class BootJudgesObservability
     public string? Summary { get; set; }
     /// <summary>Linhas de evidência do passo sobre juízes (ex. "Não rodaram: …"); vazio sem revisão.</summary>
     public List<string> Notes { get; set; } = [];
+    /// <summary>O veredito de cada juiz que a revisão consultou; ausente sem revisão e nos registros antigos.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<JudgeVerdictLine>? Verdicts { get; set; }
 }
 
 // O gasto de modelo do reconhecimento de intenção (segundo estágio); o Boot não é uma execução, então o consumo fica no registro dele.
