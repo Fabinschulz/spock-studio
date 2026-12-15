@@ -19,18 +19,27 @@ import {
   taskGoal,
   useBoot
 } from '@/features/boot';
+import {
+  awaitingFromRecord,
+  resumesByItself,
+  useConversation,
+  type AwaitingRequest
+} from '@/features/conversation-state';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { handoffState, pathTo, paths } from '@/shared/routing';
+import type { BootRecord } from '@/shared/schema';
+import { handoffState, pathTo, paths, returnState } from '@/shared/routing';
 import { Disclosure, InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
+import { useValueStore } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 
 import { ApprovalQueue } from './approval-queue';
+import { AwaitingNotice, useAwaitingResume } from './awaiting-request';
 import { HomeHeader, type HomeWorkspaceFacts } from './home-header';
 import { HomeHistory } from './home-history';
 import styles from './home-page.module.scss';
@@ -94,7 +103,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
   const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
-  const boot = useBoot(bootApi);
+  // A conversa do projeto vive acima das rotas: o pedido, o que a pessoa marcou e o que ela escreveu sobrevivem à ida à configuração.
+  const conversation = useConversation(selected?.projectId ?? null);
+  const boot = useBoot(bootApi, conversation.bootSessions);
+  const bootRunning = boot.state.status === 'running';
+  const awaiting = useValueStore(conversation.awaiting);
   const sessionApi = useMemo(() => (engineReady ? createWorkspaceSessionApi(client) : null), [client, engineReady]);
   const session = useWorkspaceSession(sessionApi, selected?.projectId ?? null);
   const lastProject = useRef<string | null>(null);
@@ -128,20 +141,29 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const rememberTurn = async (
     projectId: string | undefined,
     text: string,
-    record: { id: string; result?: { headline?: string } | null; recoversBootId?: string | null },
-    attachments?: ComposerRequest['attachments']
+    record: BootRecord,
+    attachments?: ComposerRequest['attachments'],
+    options: { resumed?: boolean } = {}
   ) => {
     if (!projectId) return;
+    // Um pedido que parou por falta de conexão fica esperando; qualquer outro resultado encerra a espera.
+    // A espera pertence ao projeto do pedido, que pode ainda não ser o aberto quando o resultado chega.
+    conversation.of(projectId).awaiting.set(awaitingFromRecord(record, text));
     if (record.recoversBootId) {
       const recovered = record.recoversBootId;
       setRecoveries((prev) => (prev[record.id] === recovered ? prev : { ...prev, [record.id]: recovered }));
     }
+    // Ao retomar, a pergunta já está na conversa: só a resposta nova entra.
     await session.append([
-      {
-        role: 'user',
-        text,
-        ...(attachments && attachments.length > 0 ? { attachments } : {})
-      },
+      ...(options.resumed
+        ? []
+        : [
+            {
+              role: 'user' as const,
+              text,
+              ...(attachments && attachments.length > 0 ? { attachments } : {})
+            }
+          ]),
       { role: 'assistant', text: record.result?.headline ?? null, bootId: record.id }
     ]);
   };
@@ -198,6 +220,35 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       });
       if (record) await rememberTurn(selected.projectId, shortcut.text, record);
     })();
+  };
+
+  // A conexão que faltava existe: o pedido volta a rodar como a pessoa o escreveu, e a conversa continua de onde parou.
+  const resumeAwaiting = (request: AwaitingRequest) => {
+    if (!selected || boot.isRunning()) return;
+    conversation.awaiting.set(null);
+    lastProject.current = selected.projectId;
+    void (async () => {
+      const record = await boot.request({
+        projectId: selected.projectId,
+        text: request.text,
+        capabilityId: request.capabilityId
+      });
+      if (record) await rememberTurn(selected.projectId, request.text, record, undefined, { resumed: true });
+    })();
+  };
+  const awaitingResume = useAwaitingResume({
+    api: bootApi,
+    projectId: selected?.projectId ?? null,
+    awaiting,
+    busy: bootRunning,
+    auto: awaiting ? resumesByItself(awaiting) : false,
+    onReady: resumeAwaiting
+  });
+
+  // Fechar o resultado também desiste da espera: a pessoa não quer mais aquele pedido.
+  const dismissResult = () => {
+    boot.dismiss();
+    conversation.awaiting.set(null);
   };
 
   const pickAndConfigure = async () => {
@@ -277,7 +328,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : null;
 
   const [historyOpen, setHistoryOpen] = useState(false);
-  const bootRunning = boot.state.status === 'running';
   const conversationStarted = session.messages.length > 0 || boot.state.status !== 'idle';
 
   // O passo seguinte do guia continua à vista: é a ação que falta, e some quando tudo está pronto.
@@ -386,12 +436,23 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             onRequest={boot.available ? prepareRequest : undefined}
             busy={bootRunning}
             readiness={{ modelConfigured: setup.model, agentInstalled }}
+            initialText={conversation.draft.get()}
+            onTextChange={conversation.draft.set}
             suggestions={
               selected && !conversationStarted ? (
                 <QuickStarts onFill={fillQuickStart} onRun={runProjectShortcut} busy={bootRunning} />
               ) : null
             }
           />
+          {awaiting ? (
+            <AwaitingNotice
+              request={awaiting}
+              auto={resumesByItself(awaiting)}
+              busy={bootRunning}
+              onTryNow={awaitingResume.checkNow}
+              onCancel={() => conversation.awaiting.set(null)}
+            />
+          ) : null}
           {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
           {boot.state.status === 'failed' ? (
             <InlineNotice tone="danger">
@@ -415,10 +476,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                   const label = ready?.record.result?.routeLabel ?? 'Abrir';
                   const bootId = ready?.record.id;
                   if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
-                  navigate(route, { state: handoffState(ready?.text ?? '') });
+                  // Quem sai para ligar a conexão que faltava ganha o caminho de volta para a conversa.
+                  const waiting = ready ? awaitingFromRecord(ready.record, ready.text) !== null : false;
+                  navigate(route, {
+                    state: {
+                      ...handoffState(ready?.text ?? ''),
+                      ...(waiting ? returnState({ to: 'home', label: 'a conversa' }) : {})
+                    }
+                  });
                 }}
                 onChoose={chooseCapability}
-                onDismiss={boot.dismiss}
+                onDismiss={dismissResult}
               >
                 {bootApi && selected && offersOpenItems(boot.state.record) ? (
                   <OpenItemsPicker
@@ -429,6 +497,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                       navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
                     }
                     onRemoved={feedback.announce}
+                    selectionMemory={conversation.selection}
                     renderPreviewExtras={(item) => (
                       <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
                     )}

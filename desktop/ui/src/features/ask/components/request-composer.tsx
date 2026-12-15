@@ -78,6 +78,10 @@ interface RequestComposerProps {
   readiness?: AskReadiness;
   /** Sugestões que ficam logo abaixo do campo, antes das opções avançadas e do texto de apoio. */
   suggestions?: ReactNode;
+  /** O que já estava escrito quando a tela abriu (o rascunho guardado fora dela). */
+  initialText?: string;
+  /** Avisa a cada mudança do texto, para o rascunho sobreviver a uma ida à configuração. */
+  onTextChange?: (text: string) => void;
 }
 
 /** O que o motor confirmou sobre a IA do pedido. Sem confirmação ainda, o chip não aparece: não há o que dizer. */
@@ -101,14 +105,20 @@ export function RequestComposer({
   onRequest,
   busy: preparing = false,
   readiness,
-  suggestions
+  suggestions,
+  initialText = '',
+  onTextChange
 }: RequestComposerProps) {
   const hintId = useId();
   const noticeId = useId();
   const attachId = useId();
   const navigate = useNavigate();
   const { selected, pick, busy, unavailableReason } = useProjectSelectionContext();
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState(initialText);
+  const setText = (next: string) => {
+    setTextState(next);
+    onTextChange?.(next);
+  };
   // Só vale quando a pessoa marca de propósito; com Boot, ausência de escolha = interpretação pura do texto.
   const [chosen, setChosen] = useState<AskKind | null>(null);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);

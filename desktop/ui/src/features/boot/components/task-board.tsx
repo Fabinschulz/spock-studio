@@ -1,5 +1,6 @@
 import { InlineNotice, SplitView } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
+import type { ValueStore } from '@/shared/utils';
 import { PlanPanel } from '@/features/task-planning';
 import { useRef, useState, type ReactNode } from 'react';
 
@@ -35,6 +36,8 @@ interface TaskBoardProps {
   onRemove: (item: OpenWorkItem) => void;
   /** Algo a mais na prévia da tarefa aberta (por exemplo, os anexos lidos). */
   renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
+  /** Onde as tarefas marcadas ficam guardadas fora da tela, para a escolha não se perder ao navegar. */
+  selectionMemory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>;
 }
 
 /** Resumo, busca e filtros em cima; embaixo a lista por situação e, ao lado, a prévia da tarefa escolhida. */
@@ -48,12 +51,13 @@ export function TaskBoard({
   now,
   onPick,
   onRemove,
-  renderPreviewExtras
+  renderPreviewExtras,
+  selectionMemory
 }: TaskBoardProps) {
   const { filters, update, clear } = useTaskFilters();
   // A tarefa aberta na prévia e as tarefas marcadas para o plano são coisas separadas: abrir o detalhe não marca nem desmarca.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const selection = useTaskSelection(items);
+  const selection = useTaskSelection(items, selectionMemory);
   const [planOpen, setPlanOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 

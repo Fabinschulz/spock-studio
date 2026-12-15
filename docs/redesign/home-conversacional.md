@@ -34,15 +34,30 @@ A interface só pede e mostra; interpretar, conferir permissão e executar é do
   atividades abrem em painel lateral. O próximo passo do guia continua à vista enquanto falta.
 - O contexto técnico do resultado fica recolhido.
 
-**Fase 2: estado e conversa contextual** (a fazer)
+**Fase 2: estado e conversa contextual** (primeira entrega feita no ramo `feat/home-fase-2-estado`)
 
-- Conversation State: a sessão de conversa aceita partes tipadas (texto, lista de tarefas, pedido de conexão, plano,
-  progresso, avaliação), cada uma apontando para um registro persistido.
-- Task State: o registro do Boot ganha estado de espera (`aguardando` uma conexão) e a seleção de tarefas. Ao voltar da
-  configuração, a Home retoma o pedido com `boot.resume`, sem a pessoa repetir nada.
-- Estado só de tela (rascunho, seleção ainda não confirmada) sobe para um provedor acima das rotas: a navegação não
-  destrói uma operação.
-- Lista de tarefas e seleção dentro da mensagem (reaproveitando `TaskBoard`), cartão "configurar o Jira" na conversa.
+Feito:
+
+- **Estado acima das rotas.** `ConversationProvider` (em `app/root.tsx`) guarda uma conversa por projeto
+  (`features/conversation-state`): o pedido em andamento e o último resultado, o pedido em espera, as tarefas marcadas na
+  lista e o rascunho do campo. Sair da Home e voltar não perde nada; um pedido que ainda roda termina e o resultado fica
+  guardado. O resultado cai na conversa do projeto do pedido, não na do que estiver aberto quando ele termina.
+- **Pedido em espera (Task State `aguardando`).** Quando o motor barra um pedido por falta de Jira/GitHub ou de modelo
+  (`needsInput` com rota de Serviços ou Modelos) e reconheceu a atividade, a Home guarda o texto e a atividade. Um aviso
+  na Home diz que o Spock retoma sozinho; a saída para configurar leva o caminho de volta (`ReturnBar`).
+- **Retomada.** Ao abrir a Home, ao voltar o foco para a janela e sob pedido ("Já conectei, tentar agora"), a Home pergunta
+  ao motor (`boot.capabilities`) se a atividade já está disponível. Estando, refaz o pedido com o texto original e a atividade
+  reconhecida (`boot.start`), e só a resposta nova entra na conversa. Uma espera de antes de abrir o aplicativo (guardada
+  em `localStorage`, vale 24 h) não retoma sozinha: espera a pessoa pedir.
+- Sem mudança de contrato com o motor: a retomada é um pedido novo sobre fatos novos, não um `boot.resume`.
+
+Falta:
+
+- Partes tipadas na mensagem (lista de tarefas, cartão de conexão, plano) dentro da própria conversa. Hoje a lista de
+  tarefas e o cartão de conexão aparecem abaixo do campo, no cartão do resultado.
+- O plano de trabalho aberto (`planOpen`) e a tarefa em prévia ainda são estado de tela e se perdem ao sair.
+- A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
+- Passagem de vocabulário (rótulo "Harness" na faixa de situação, checklist com identificadores internos).
 
 **Fase 3: orquestração** (a fazer)
 

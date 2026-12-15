@@ -1,5 +1,6 @@
 import type { OpenWorkItem } from '@/shared/schema';
-import { useCallback, useMemo, useState } from 'react';
+import type { ValueStore } from '@/shared/utils';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { taskKeyOf } from '../domain/open-items';
 
@@ -20,8 +21,16 @@ export interface TaskSelection {
  * A seleção para o plano, por fonte e chave. Ela é independente da tarefa aberta na prévia e do filtro: filtrar, ordenar ou abrir o
  * detalhe de uma tarefa nunca marca nem desmarca nada.
  */
-export function useTaskSelection(all: readonly OpenWorkItem[]): TaskSelection {
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+export function useTaskSelection(
+  all: readonly OpenWorkItem[],
+  /** Onde a seleção sobrevive à saída da tela: voltar à lista a encontra como estava. */
+  memory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>
+): TaskSelection {
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(memory?.get()));
+
+  useEffect(() => {
+    memory?.set(chosen);
+  }, [chosen, memory]);
 
   const items = useMemo(() => all.filter((item) => chosen.has(taskKeyOf(item))), [all, chosen]);
 

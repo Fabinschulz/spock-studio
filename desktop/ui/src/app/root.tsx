@@ -1,4 +1,5 @@
 import { JourneyStoreProvider } from '@/features/configure-project';
+import { ConversationProvider } from '@/features/conversation-state';
 import { ProjectSelectionProvider } from '@/features/project-selection';
 import { AppProviders } from '@/shared/components';
 import '@/shared/styles/index.scss';
@@ -17,7 +18,9 @@ export function Root() {
     <AppProviders>
       <ProjectSelectionProvider restoreLast={restoreLast}>
         <JourneyStoreProvider>
-          <RouterProvider router={router} />
+          <ConversationProvider>
+            <RouterProvider router={router} />
+          </ConversationProvider>
         </JourneyStoreProvider>
       </ProjectSelectionProvider>
     </AppProviders>
