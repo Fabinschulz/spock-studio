@@ -12,13 +12,6 @@ public sealed record ExecutionLimits(TimeSpan Step, TimeSpan Scenario, TimeSpan 
     public static readonly ExecutionLimits Default = new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(15), 20 * 1024 * 1024, 200_000);
 }
 
-public interface IExecutionProgress
-{
-    void ScenarioStarted(int index, int total, PlanScenario scenario);
-
-    void ScenarioFinished(ScenarioResult result);
-}
-
 /// <param name="Frames">Só quando a pessoa pediu a visualização ao vivo: recebe um quadro da página depois de cada passo do navegador.</param>
 /// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
 /// <param name="Pause">Quando a pessoa pode pausar: antes de cada passo o executor espera aqui, e o tempo parado não conta nos prazos.</param>

@@ -1,12 +1,5 @@
 namespace Mariliz.Application.Management;
 
-public enum ForecastConfidence
-{
-    Low,
-    Medium,
-    High
-}
-
 public sealed record ForecastScenario(string Id, string Label, int Percentile, int Weeks, DateOnly By);
 
 // Sem base suficiente não há cenários: a previsão nunca é inventada.

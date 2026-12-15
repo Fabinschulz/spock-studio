@@ -12,7 +12,7 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.PullRequestOps;
 
 /// <summary>
-/// As operações de pull request no provedor Git (EP-12): criar, atualizar, comentar, aprovar, pedir alterações e mesclar. Só a pessoa aciona, pela tela, em
+/// As operações de pull request no provedor Git: criar, atualizar, comentar, aprovar, pedir alterações e mesclar. Só a pessoa aciona, pela tela, em
 /// dois tempos: <see cref="PrepareAsync"/> verifica as pré-condições e mostra o conteúdo exato (com um token de uso único), e <see cref="ConfirmAsync"/> só
 /// envia o que o token guarda, depois de verificar tudo de novo. Merge é sempre outra ação, com outra confirmação, e nada aqui encadeia uma ação à outra.
 /// A credencial vem do armazenamento de sempre (cofre, login do gh ou conta) e vive só dentro da chamada.

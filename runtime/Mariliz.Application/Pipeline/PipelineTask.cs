@@ -3,7 +3,7 @@ namespace Mariliz.Application.Pipeline;
 /// <param name="Basis"><c>declared</c> (quem criou disse), <c>derived</c> (saiu do texto do pedido pela mesma leitura do Boot) ou <c>default</c> (nada se sabia).</param>
 public sealed record PipelineClassification(string Kind, string Risk, string Basis);
 
-/// <summary>A versão do plano de várias tarefas (EP-3) de que esta tarefa saiu. O motor conferiu que a chave está na seleção daquela versão.</summary>
+/// <summary>A versão do plano de várias tarefas de que esta tarefa saiu. O motor conferiu que a chave está na seleção daquela versão.</summary>
 public sealed record PipelinePlanLink(string PlanId, int Version, string ContentHash, string Status);
 
 public sealed record PipelinePullRequest(int Number, string? Url);

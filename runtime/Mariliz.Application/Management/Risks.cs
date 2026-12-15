@@ -1,12 +1,5 @@
 namespace Mariliz.Application.Management;
 
-public enum RiskSeverity
-{
-    Low,
-    Medium,
-    High
-}
-
 public sealed record RiskItem(string Kind, string ExternalId, string Title);
 
 // Origin é sempre "rule" nesta versão; risco sugerido por IA virá com outra origem, nunca misturado a estes.

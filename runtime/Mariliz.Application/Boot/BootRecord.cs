@@ -74,7 +74,7 @@ public sealed class BootResult
     public string? Route { get; set; }
     public string? RouteLabel { get; set; }
     public List<BootAlternative> Alternatives { get; set; } = [];
-    /// <summary>Peças used/skipped/empty do passo de contexto (Fase 2); omitido em Boots antigos.</summary>
+    /// <summary>Peças used/skipped/empty do passo de contexto; omitido em Boots antigos.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ContextSelectionEntry>? Selection { get; set; }
     /// <summary>Métodos/passos que o Boot consultou de fato. Ausente em Boots anteriores à observabilidade.</summary>

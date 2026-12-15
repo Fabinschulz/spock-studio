@@ -10,7 +10,7 @@ public sealed record TextExtraction(string? Text, int Pages, int Chars, bool Tru
 /// <summary>
 /// Texto de um anexo sem modelo: PDF com camada de texto e arquivos de texto (texto, markdown, CSV, JSON, log). Nada é executado nem aberto: só
 /// bytes viram caracteres. O que tem cara de segredo é trocado por um marcador antes de o texto ir a qualquer lugar. DOCX e XLSX não entram porque o
-/// download do EP-1 recusa arquivos zip: se um dia entrarem, precisam de leitor com proteção contra zip-bomba.
+/// download de anexos recusa arquivos zip: se um dia entrarem, precisam de leitor com proteção contra zip-bomba.
 /// </summary>
 public static class AttachmentTextExtractor
 {

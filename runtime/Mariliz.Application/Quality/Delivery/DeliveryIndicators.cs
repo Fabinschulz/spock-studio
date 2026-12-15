@@ -81,7 +81,7 @@ public sealed record DeliveryIndicators(
 /// <summary>A opinião de um juiz extra, com a classe de independência dele. Hoje nenhum está registrado, e uma opinião nunca entra nos gates.</summary>
 public sealed record JudgeOpinion(string JudgeId, string Independence, string Verdict, string Reason);
 
-/// <summary>O ponto de extensão para um juiz que não é regra nem execução. Não há implementação no produto (INT-18, DD-EP-5).</summary>
+/// <summary>O ponto de extensão para um juiz que não é regra nem execução. Não há implementação no produto.</summary>
 public interface IDeliveryJudge
 {
     string Id { get; }

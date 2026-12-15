@@ -36,7 +36,7 @@ public sealed record TrendPoint(string AssessmentId, DateTimeOffset FinishedAt, 
 public sealed record ChangeSource(bool Read, int Commits, bool Complete);
 
 /// <summary>
-/// A cobertura do mapa e o risco (QD-13) de uma avaliação de referência: a mais recente do projeto que tem o mapa de rotas lido. Mostra a
+/// A cobertura do mapa e o risco de uma avaliação de referência: a mais recente do projeto que tem o mapa de rotas lido. Mostra a
 /// data do mapa, quantos itens ficaram fora da conta e diz quando o resultado não vale (o plano mudou depois da execução).
 /// </summary>
 /// <param name="ResultsValid">O plano gravado é o que rodou na última execução. Falso: o resultado não é ligado aos itens, e a cobertura é zero.</param>
@@ -45,7 +45,7 @@ public sealed record HistoryCoverage(
     string AssessmentId, DateTimeOffset MapScannedAt, bool ResultsValid, string Formula, CoverageSummary Summary, IReadOnlyList<CoverageItem> Items,
     int ItemsShown, ChangeSource Changes, IReadOnlyList<string> Limitations);
 
-/// <param name="Trend">As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com <paramref name="TrendMinimum"/> delas (QD-16).</param>
+/// <param name="Trend">As execuções terminadas, da mais antiga à mais nova. O gráfico só aparece com <paramref name="TrendMinimum"/> delas.</param>
 /// <param name="Coverage">Nulo quando nenhuma avaliação do projeto tem o mapa de rotas lido, ou quando o painel não foi pedido (leitura sem git).</param>
 public sealed record AssessmentHistory(
     AssessmentHistoryCounts Counts, IReadOnlyList<AssessmentHistoryItem> Items, IReadOnlyList<TrendPoint> Trend, int TrendMinimum, string PassRateFormula,

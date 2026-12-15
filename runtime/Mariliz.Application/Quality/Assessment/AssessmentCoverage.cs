@@ -33,7 +33,7 @@ public sealed record CoverageSummary(int Total, int WithScenario, int Covered, i
 }
 
 /// <summary>
-/// Cobertura do mapa (QD-13): a fração das telas e dos endpoints que o código declara e que ao menos um cenário que passou percorre. É a
+/// Cobertura do mapa: a fração das telas e dos endpoints que o código declara e que ao menos um cenário que passou percorre. É a
 /// cobertura do <b>mapa</b>, e não do sistema: o que o mapa não leu (rota montada em execução, rota de outra camada) não está na conta.
 /// O risco são três sinais por item e nenhuma nota: quantas vezes o arquivo mudou, se há cenário, se o último resultado falhou.
 /// </summary>

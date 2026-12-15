@@ -7,12 +7,6 @@ namespace Mariliz.Application.Quality.Assessment;
 /// <param name="Url">O endereço da página, sem consulta nem fragmento.</param>
 public sealed record LiveFrame(long Seq, string ScenarioId, int ScenarioIndex, int StepIndex, string StepKind, DateTimeOffset At, byte[] Jpeg, string? Url = null);
 
-/// <summary>Quem recebe os quadros que o executor tira da página enquanto o plano roda.</summary>
-public interface ILiveFrameSink
-{
-    void Publish(string scenarioId, int scenarioIndex, int stepIndex, string stepKind, byte[] jpeg, string? url = null);
-}
-
 /// <summary>
 /// Os últimos quadros de cada avaliação, só na memória. Nada daqui vai para o disco, para o diário da execução, para o relatório ou para a
 /// evidência: a imagem não passa pelo redator, então a garantia é a de que ela nunca é gravada e de que os campos de texto saem cobertos.

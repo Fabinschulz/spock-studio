@@ -18,7 +18,7 @@ internal sealed class PlanningRequestHandler(PlanningService service, Mariliz.Ap
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
-    // Aprovar abre uma tarefa do ciclo por item selecionado (EP-15); o ciclo nunca derruba a aprovação, que já foi gravada.
+    // Aprovar abre uma tarefa do ciclo por item selecionado; o ciclo nunca derruba a aprovação, que já foi gravada.
     private async Task<JsonObject> ApproveAsync(RequestParams p, CancellationToken ct)
     {
         var projectId = p.Str("projectId");

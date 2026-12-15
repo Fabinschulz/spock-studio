@@ -42,7 +42,7 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledge, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
             "O estado do índice de conhecimento.", ["Saber o que a IA enxerga do projeto"],
             [T("conhecimento", 4), T("indice", 3), T("rag", 4), T("ia ler", 5), T("ia le", 5), T("contexto do projeto", 3)]),
-        // Preparação, como a análise: só grava na pasta de dados do Spock. Por MCP o Boot executa (DD-PB-8 / Intelligence Gateway);
+        // Preparação, como a análise: só grava na pasta de dados do Spock. Por MCP o Boot executa (exceção do Intelligence Gateway);
         // a busca da IDE também atualiza sozinha (IdeIndexRefresh).
         Direct("engineering.knowledge_refresh", "Atualizar o índice do projeto", "Regrava no índice de busca só o que mudou no projeto. Confere arquivos, decisões e fontes autorizadas e grava só na pasta de dados do Spock.",
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledgeRefresh, "/projeto/conhecimento", OperationClass.Preparation, CapabilityNeeds.Project,

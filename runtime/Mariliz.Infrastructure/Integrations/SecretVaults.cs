@@ -3,14 +3,6 @@ using Mariliz.Application.Ports;
 
 namespace Mariliz.Infrastructure.Integrations;
 
-public enum VaultPlatform
-{
-    Windows,
-    MacOs,
-    Linux,
-    Other
-}
-
 // Uma função e não um if espalhado, para o teste conferir cada sistema sem rodar nele.
 public static class SecretVaults
 {

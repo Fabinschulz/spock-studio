@@ -9,23 +9,8 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Workflows;
 
-public interface IWorkflowContext
-{
-    string DataRoot { get; }
-
-    Task<JsonObject> BuildAsync(string projectId, CancellationToken ct);
-
-    /// <summary>O contexto de um pedido com objetivo: além do índice e das stacks, leva o pacote do ContextEngine para aquela pergunta.</summary>
-    Task<JsonObject> BuildAsync(string projectId, string? goal, CancellationToken ct) => BuildAsync(projectId, ct);
-}
-
 /// <summary>Um fato do pacote do ContextEngine a caminho do runtime de IA: o texto já traz a classificação e o enquadramento.</summary>
 public sealed record ProjectFact(string Id, string Text);
-
-public interface IWorkflowProjectFacts
-{
-    Task<IReadOnlyList<ProjectFact>> ForAsync(string projectId, string goal, CancellationToken ct);
-}
 
 // Sem projeto, o runtime recebe só "contexto indisponível" e não consegue pausar para aprovação.
 internal sealed class EmptyWorkflowContext : IWorkflowContext

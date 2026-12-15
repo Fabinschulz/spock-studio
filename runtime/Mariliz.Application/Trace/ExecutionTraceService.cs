@@ -27,8 +27,8 @@ public static class TraceSources
 /// O Execution Trace é uma leitura: junta a auditoria (inclusive os arquivos que a rotação deixou), os registros do Boot, as entregas de contexto e as
 /// revisões de um projeto por sessão de IDE (<c>connectionId</c>) e calcula o estado e as lacunas. Não grava nada e nunca copia texto de pedido,
 /// código, achado, caminho nem segredo: só ids, contagens, tempos e vocabulário fechado, e tudo o que não casa com o formato esperado é descartado.
-/// INT-13: com o registro de conhecimento, devolve também a métrica das sugestões de agentes (quantas a pessoa aprovou e quantas voltaram como
-/// evidência em outra sessão), sem título nem texto. A retenção é a dos registros de origem. O <c>traceId</c> é opcional (EP-15): quando a sessão tocou a tarefa do ciclo, o id da tarefa agrupa os registros dela; sem ele, a conexão (INT-01)
+/// Com o registro de conhecimento, devolve também a métrica das sugestões de agentes (quantas a pessoa aprovou e quantas voltaram como
+/// evidência em outra sessão), sem título nem texto. A retenção é a dos registros de origem. O <c>traceId</c> é opcional: quando a sessão tocou a tarefa do ciclo, o id da tarefa agrupa os registros dela; sem ele, a conexão
 /// continua sendo a unidade do trace.
 /// </summary>
 public sealed partial class ExecutionTraceService(

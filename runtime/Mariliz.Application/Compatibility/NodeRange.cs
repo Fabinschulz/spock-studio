@@ -2,8 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Mariliz.Application.Compatibility;
 
-public enum RangeVerdict { Satisfied, Unsatisfied, Unknown }
-
 // Faixa de versão no formato do npm (engines.node): "^20.19.0 || >=22.12.0", ">= 20.0.0", "~18.17", "16 - 18".
 // A versão do projeto pode vir incompleta (".nvmrc" com "20" é qualquer 20.x): ela vira um intervalo, e a resposta só é
 // Satisfied ou Unsatisfied quando o intervalo inteiro cai dentro ou fora da faixa. O resto é Unknown.

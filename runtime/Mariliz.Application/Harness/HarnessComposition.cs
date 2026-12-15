@@ -569,7 +569,7 @@ internal sealed class HarnessComposition(
         }
     }
 
-    // INT-05: fim de turno no Claude Code (.claude/settings.json) e no Codex (.codex/hooks.json); mesmo comando e formato.
+    // Fim de turno no Claude Code (.claude/settings.json) e no Codex (.codex/hooks.json); mesmo comando e formato.
     private void MergeStopHook(ComponentSelector components, string path, string stopId, ref string? text, ref string? owner, List<string> reasons)
     {
         var launcher = report.Tools.Spock is not null;
@@ -694,7 +694,7 @@ internal sealed class HarnessComposition(
             reasons.Add("O hook de sessão foi dispensado: sai só o registro dele.");
         }
 
-        // INT-05: stop com followup_message; mesmo hooks.json (sessão + stop), um único arquivo desejado.
+        // Stop com followup_message; mesmo hooks.json (sessão + stop), um único arquivo desejado.
         if (components.Wants(Catalog.HookCursorStop, launcher,
                 "Ao fim do turno na janela Cursor, lembra a revisão se houve alteração (spock context stop --ide cursor).", [], LauncherMissing))
         {

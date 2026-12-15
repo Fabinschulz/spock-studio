@@ -8,15 +8,8 @@ namespace Mariliz.Application.Iteration;
 /// <param name="Evaluation">A avaliação final lida agora; nula quando a tarefa não tem revisão ou o motor não a leu (a nota diz por quê).</param>
 public sealed record IterationFacts(DeliveryEvaluation? Evaluation, string? Note, IterationPlanFacts Plan);
 
-/// <summary>Lê o que a análise precisa: a avaliação final da entrega (EP-6) e o plano que a tarefa seguia (EP-3). Só lê.</summary>
-public interface IIterationEvidence
-{
-    /// <param name="explicitPlan">Passos do plano informados por quem pediu; valem mais que o plano do EP-3.</param>
-    Task<IterationFacts> ReadAsync(PipelineTask task, IReadOnlyList<DeliveryPlanStep>? explicitPlan, CancellationToken ct);
-}
-
 /// <summary>
-/// A avaliação é a do EP-6, calculada agora sobre a revisão que o ciclo registrou para a tarefa, e o plano conferível sai do EP-3: um passo por item da
+/// A avaliação é a da entrega, calculada agora sobre a revisão que o ciclo registrou para a tarefa, e o plano conferível sai do plano aprovado: um passo por item da
 /// seleção, com os arquivos que o texto do item cita e que existem no projeto (observados), nunca os prováveis (palpite). Sem arquivo citado, o item
 /// não vira passo: o plano não é conferível contra o diff, e a análise diz isso.
 /// </summary>
@@ -56,7 +49,7 @@ public sealed class IterationEvidenceReader(DeliveryEvaluationService delivery, 
         return (steps, $"planning:{record.PlanId}@v{record.Version}", facts);
     }
 
-    // Só a última versão pode valer como aprovada: uma anterior que ficou "approved" no disco vale como substituída (o mesmo critério do EP-7).
+    // Só a última versão pode valer como aprovada: uma anterior que ficou "approved" no disco vale como substituída (o mesmo critério do ciclo).
     private string? StatusOf(string projectId, PipelinePlanLink link)
     {
         var versions = plans.Versions(projectId, link.PlanId);

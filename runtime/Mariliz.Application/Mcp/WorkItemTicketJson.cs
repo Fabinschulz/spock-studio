@@ -190,7 +190,7 @@ internal static class WorkItemTicketJson
     private static JsonNode Attachment(AttachmentRecord record, IReadOnlyList<WorkItemAttachmentMeta> metas, IReadOnlyList<AttachmentInsight>? insights)
     {
         var meta = metas.FirstOrDefault(m => m.Id == record.Id);
-        // A leitura (EP-10) só vale se o arquivo é o mesmo de quando foi lida; é texto do anexo, dado e não instrução, e diz de onde veio.
+        // A leitura só vale se o arquivo é o mesmo de quando foi lida; é texto do anexo, dado e não instrução, e diz de onde veio.
         var insight = insights?.Where(item => item.AttachmentId == record.Id && item.Status == InsightStatuses.Ready && item.Summary is not null && item.AttachmentSha256 == record.Sha256)
             .OrderByDescending(item => item.CreatedAt).FirstOrDefault();
         return new JsonObject

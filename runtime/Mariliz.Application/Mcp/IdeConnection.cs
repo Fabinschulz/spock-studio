@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Mariliz.Application.Mcp;
 
 // O servidor MCP é o próprio executável do motor com o argumento "mcp": a IDE o inicia e conversa pelo stdio.
-/// <param name="launcherAvailable">Se o lançador spock (DD-6) está instalado: com ele, a IDE chama "spock" e não o caminho do
+/// <param name="launcherAvailable">Se o lançador spock está instalado: com ele, a IDE chama "spock" e não o caminho do
 /// motor nesta máquina.</param>
 public sealed class IdeConnection(string? enginePath, Func<bool>? launcherAvailable = null)
 {

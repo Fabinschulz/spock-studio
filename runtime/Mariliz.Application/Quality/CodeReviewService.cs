@@ -150,7 +150,7 @@ public sealed partial class CodeReviewService(
         return record;
     }
 
-    // Q4 (QD-1, opção B): a seção rules: do arquivo de declaração é lida e conferida, e o que foi aceito vale neste relatório (gravidade e
+    // Q4: a seção rules: do arquivo de declaração é lida e conferida, e o que foi aceito vale neste relatório (gravidade e
     // modo da regra). O que foi recusado vira limitação, com o motivo. Sem a seção, as regras valem como o motor as define.
     private static RuleResolution? ResolveRules(IProjectFiles files, List<string> limitations)
     {

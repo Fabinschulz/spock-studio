@@ -7,7 +7,7 @@ namespace Mariliz.Application.Quality.Delivery;
 /// Aplica a política aos indicadores. Cada gate mede um fato (atendido, falhou ou desconhecido) e o modo diz o que a falha faz: blocking
 /// bloqueia, warning pede uma pessoa, informative só registra. Faltar o insumo nunca é aprovação: é "desconhecido", e pede entrada. Todo
 /// resultado traz o porquê (o que foi observado, o limite e o efeito). Bloquear aqui impede a conclusão automática da tarefa pelo Spock;
-/// impedir o merge ou o PR no provedor é outra entrega (EP-5 e EP-12), e este resultado não faz isso.
+/// impedir o merge ou o PR no provedor é outra entrega, e este resultado não faz isso.
 /// </summary>
 internal static class DeliveryGates
 {

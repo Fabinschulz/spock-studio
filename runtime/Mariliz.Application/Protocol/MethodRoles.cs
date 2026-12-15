@@ -70,7 +70,7 @@ public static class MethodRoles
             ProtocolMethods.PipelineTaskGet, ProtocolMethods.PipelineTaskList, ProtocolMethods.PipelineDecisionGet,
             ProtocolMethods.LearningLessonGet, ProtocolMethods.LearningLessonList);
 
-        // As decisões da pessoa (EP-11), as operações no provedor Git (EP-12), as lições, abrir/dispensar/reabrir passo e todo o resto que escreve,
+        // As decisões da pessoa, as operações no provedor Git, as lições, abrir/dispensar/reabrir passo e todo o resto que escreve,
         // gasta, instala, aprova ou entrega credencial. A lista é de propósito explícita: o que não está em Open fica aqui mesmo sem aparecer.
         Set(Person,
             ProtocolMethods.AuthorizeWorkspace,

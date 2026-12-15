@@ -29,7 +29,7 @@ public sealed record KnowledgeImportSkip(string Path, string Reason);
 public sealed record KnowledgeImportResult(int Found, IReadOnlyList<KnowledgeEntry> Proposed, IReadOnlyList<KnowledgeImportSkip> Skipped);
 
 /// <summary>
-/// O conhecimento aprovado que viaja com o clone (DD-PB-5): a pessoa vê o arquivo exato, aprova a gravação ligada ao hash dele e o motor
+/// O conhecimento aprovado que viaja com o clone: a pessoa vê o arquivo exato, aprova a gravação ligada ao hash dele e o motor
 /// escreve só em <c>.spock/knowledge/</c>, sem sobrescrever o que outra pessoa mudou. O caminho de volta é o de uma proposta: o que
 /// chega por um clone vira candidato e só vale depois que a pessoa daquela máquina aprova. O que cita item de integração fica fora do
 /// repositório, na pasta de dados.

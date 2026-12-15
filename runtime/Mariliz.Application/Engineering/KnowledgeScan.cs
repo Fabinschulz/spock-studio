@@ -1,17 +1,5 @@
 namespace Mariliz.Application.Engineering;
 
-public enum KnowledgeRefreshMode
-{
-    /// <summary>Relê todos os arquivos. É a conferência de quando o projeto abre, do botão da tela e da rotina.</summary>
-    Reconcile,
-
-    /// <summary>
-    /// Pergunta ao git o que mudou e relê só isso, mais o que o git não rastreia. Sem git, sem leitura anterior ou com a última
-    /// conferência completa velha demais, vira <see cref="Reconcile"/>.
-    /// </summary>
-    Fast
-}
-
 /// <summary>
 /// O que a última atualização completa viu no projeto, gravado ao lado do índice. É o ponto de partida da seguinte: diz o que o índice
 /// já tem (para o texto só viajar quando mudou) e, com o git, o que não precisa ser relido.

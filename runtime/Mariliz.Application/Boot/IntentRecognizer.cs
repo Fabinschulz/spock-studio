@@ -3,15 +3,6 @@ using System.Text;
 
 namespace Mariliz.Application.Boot;
 
-public enum IntentResolution
-{
-    Resolved,
-    NeedsClarification,
-    NoMatch,
-    /// <summary>Pedido fora do produto: não é sobre o projeto (bate-papo genérico, clima, etc.).</summary>
-    OutOfScope
-}
-
 /// <param name="Hint">O que a tela já sabe (o tipo de atividade que a pessoa marcou); reforça, nunca decide sozinho.</param>
 /// <param name="CapabilityId">Quando a pessoa abriu uma funcionalidade direto, não há o que interpretar.</param>
 public sealed record IntentRequest(string? Text, string? Hint, string? CapabilityId, bool HasProject);

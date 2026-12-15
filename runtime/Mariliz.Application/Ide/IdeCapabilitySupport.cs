@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Ide;
 
-/// <summary>Estados honestos da matriz de adaptadores (ADR-0017 / Fase 4).</summary>
+/// <summary>Estados honestos da matriz de adaptadores (ADR-0017).</summary>
 public static class IdeCapabilitySupport
 {
     public const string Supported = "supported";

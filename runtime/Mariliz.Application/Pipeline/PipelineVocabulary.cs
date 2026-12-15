@@ -108,7 +108,7 @@ public static class ArtifactSources
     /// <summary>Os evals de conformidade do Harness, como a última validação ou aplicação os deixou no diário do projeto.</summary>
     public const string HarnessEvals = "harness_evals";
 
-    /// <summary>O pull request que o próprio Spock criou ou atualizou no provedor, a pedido da pessoa (EP-12). Não é adaptador de leitura: só o serviço das operações de PR grava com esta origem.</summary>
+    /// <summary>O pull request que o próprio Spock criou ou atualizou no provedor, a pedido da pessoa. Não é adaptador de leitura: só o serviço das operações de PR grava com esta origem.</summary>
     public const string Spock = "spock";
 
     public static readonly IReadOnlyList<string> Adapters =

@@ -31,8 +31,8 @@ public sealed record DecisionRequest(
 /// <summary>
 /// O ciclo de rejeição e iteração. A pessoa aprova a avaliação do Spock, pede alterações ou rejeita a implementação; as duas últimas fecham a
 /// iteração, recebem uma análise crítica determinística (<see cref="IterationAnalyzer"/>) e reabrem só os passos que a divergência afeta, pelo
-/// <see cref="PipelineService.Reopen"/> do EP-7. Nada aqui apaga o que a execução anterior produziu: o EP-7 marca os artefatos como substituídos e a
-/// decisão guarda o retrato deles. Aprovar a avaliação não aprova o pull request nem faz o merge: isso é do provedor Git (EP-12), e nenhuma operação
+/// <see cref="PipelineService.Reopen"/> do ciclo. Nada aqui apaga o que a execução anterior produziu: o ciclo marca os artefatos como substituídos e a
+/// decisão guarda o retrato deles. Aprovar a avaliação não aprova o pull request nem faz o merge: isso é do provedor Git, e nenhuma operação
 /// daqui o toca.
 /// </summary>
 public sealed class IterationService(

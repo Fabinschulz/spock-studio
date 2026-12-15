@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Context;
 
-/// <summary>Peças grosseiras da política de contexto (Fase 2 v1): o agente vê o que entrou ou ficou de fora.</summary>
+/// <summary>Peças grosseiras da política de contexto: o agente vê o que entrou ou ficou de fora.</summary>
 public static class ContextPieces
 {
     public const string Identity = "identity";

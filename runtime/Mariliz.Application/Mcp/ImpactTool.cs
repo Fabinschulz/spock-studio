@@ -5,7 +5,7 @@ using static Mariliz.Application.Mcp.McpSchema;
 
 namespace Mariliz.Application.Mcp;
 
-// INT-08: "quem usa X?" na IDE. Lê o mapa estrutural do índice (quem importa ou usa quem) e confirma a linha no arquivo do disco; nunca
+// "quem usa X?" na IDE. Lê o mapa estrutural do índice (quem importa ou usa quem) e confirma a linha no arquivo do disco; nunca
 // altera nada. A resposta tem orçamento próprio (MaxChars) e diz o que a análise não cobre. O JSON segue
 // contracts/schemas/mcp/spock_impact.output.schema.json; um teste confere.
 public static class ImpactTool

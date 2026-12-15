@@ -3,16 +3,6 @@ using System.Net.Sockets;
 
 namespace Mariliz.Core.Policy;
 
-public enum AddressClass
-{
-    Public,
-    Loopback,
-    Private,
-    LinkLocal,
-    Metadata,
-    Reserved
-}
-
 // Classifica um endereço já resolvido. Quem decide se a classe é aceita é o escopo de rede de quem pergunta; aqui só se diz o que
 // o endereço é. A pergunta é sempre feita sobre o IP, nunca sobre o nome: "2130706433" e "0x7f.1" também são 127.0.0.1.
 public static class AddressGuard

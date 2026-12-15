@@ -21,12 +21,6 @@ public sealed record ItemCodeSignals(
 public sealed record PlanCodeSignals(
     bool IndexAvailable, PlanIsolation Isolation, IReadOnlyDictionary<string, ItemCodeSignals> ByItem, IReadOnlyList<string> Limitations);
 
-/// <summary>De onde o plano tira o que sabe do código. Só lê.</summary>
-public interface IPlanningCodeSignals
-{
-    Task<PlanCodeSignals> ReadAsync(string projectId, IReadOnlyList<PlanItemInput> items, CancellationToken ct);
-}
-
 /// <summary>
 /// Lê o projeto e o índice que o aplicativo já mantém (a mesma busca da IDE e o mesmo mapa do <c>spock_impact</c>); não cria índice nem
 /// grava nada. Um caminho citado só vale se existe e se as regras de conhecimento do projeto deixam o Spock ler (nada de segredo).

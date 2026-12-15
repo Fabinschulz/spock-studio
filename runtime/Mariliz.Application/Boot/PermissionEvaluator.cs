@@ -1,14 +1,5 @@
 namespace Mariliz.Application.Boot;
 
-public enum PermissionVerdict
-{
-    // O Boot pode executar agora.
-    Allowed,
-    // O Boot só prepara e abre a tela; a aprovação e a execução são dela.
-    HandoffOnly,
-    Denied
-}
-
 public sealed record PermissionDecision(PermissionVerdict Verdict, string Reason, AutonomyLevel RequiredLevel, bool NeedsApproval);
 
 /// <summary>
@@ -42,7 +33,7 @@ public static class PermissionEvaluator
         if (capability.Mode == ExecutionMode.Direct && required <= level)
             return new PermissionDecision(PermissionVerdict.Allowed, "Leitura ou análise que não altera o projeto.", required, false);
 
-        // DD-PB-8 / Intelligence Gateway: atualizar o índice só grava na pasta de dados do Spock (o mesmo que a busca da IDE já faz).
+        // Exceção do Intelligence Gateway: atualizar o índice só grava na pasta de dados do Spock (o mesmo que a busca da IDE já faz).
         // No nível 0 o Boot da IDE e o Início podem executar, sem abrir a tela Conhecimento.
         if (capability.Id == "engineering.knowledge_refresh" && capability.Mode == ExecutionMode.Direct)
             return new PermissionDecision(PermissionVerdict.Allowed,

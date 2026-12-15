@@ -6,7 +6,7 @@ using Mariliz.Application.Workspace;
 namespace Mariliz.Application.Quality.Assessment;
 
 /// <summary>
-/// Acrescenta ao histórico do projeto a cobertura do mapa e os três sinais de risco (QD-13). A conta usa a avaliação mais recente que
+/// Acrescenta ao histórico do projeto a cobertura do mapa e os três sinais de risco. A conta usa a avaliação mais recente que
 /// tem o mapa de rotas lido, o plano e a última execução dela, e o histórico do git a partir do commit em que a avaliação nasceu. Só
 /// leitura: não roda nada, não chama modelo e não grava. Se o git não responde, o histórico continua inteiro e o sinal de mudanças
 /// aparece como "não lido".

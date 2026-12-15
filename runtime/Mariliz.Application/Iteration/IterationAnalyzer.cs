@@ -4,7 +4,7 @@ using Mariliz.Application.Quality.Delivery;
 
 namespace Mariliz.Application.Iteration;
 
-/// <param name="Evaluation">A avaliação final lida agora (EP-6); nula quando não há revisão da tarefa para avaliar.</param>
+/// <param name="Evaluation">A avaliação final lida agora; nula quando não há revisão da tarefa para avaliar.</param>
 /// <param name="PersonSteps">Os passos de onde a pessoa mandou recomeçar (a escolha dela, ou o plano refeito por mudança de escopo); valem além do que a causa indicar.</param>
 /// <param name="ForceImplementation">Rejeitar a implementação sempre refaz a implementação.</param>
 public sealed record AnalysisInput(
@@ -17,8 +17,8 @@ public sealed record AnalysisInput(
     bool ForceImplementation);
 
 /// <summary>
-/// A análise crítica de uma entrega que a pessoa não aceitou. É determinística e não usa modelo: lê o que os indicadores do EP-6 já mediram, o estado
-/// da tarefa (EP-7) e o que o plano do EP-3 dizia, acha onde a entrega divergiu e classifica a causa de cada divergência por uma regra escrita, com o
+/// A análise crítica de uma entrega que a pessoa não aceitou. É determinística e não usa modelo: lê o que os indicadores da avaliação da entrega já mediram, o estado
+/// da tarefa e o que o plano aprovado dizia, acha onde a entrega divergiu e classifica a causa de cada divergência por uma regra escrita, com o
 /// dado que a sustenta. Quando a regra não tem dado para decidir, a causa é <c>undetermined</c>: o Spock não adivinha. A classificação é uma hipótese
 /// para a pessoa conferir, não um veredito.
 /// </summary>

@@ -20,7 +20,7 @@ public static class IterationLimits
 }
 
 /// <summary>
-/// O que a pessoa decide sobre a entrega, três coisas distintas. Nenhuma é aprovar o pull request nem o merge: isso é do provedor Git (EP-12), e
+/// O que a pessoa decide sobre a entrega, três coisas distintas. Nenhuma é aprovar o pull request nem o merge: isso é do provedor Git, e
 /// aprovar a avaliação do Spock não faz nenhum dos dois.
 /// </summary>
 public static class DecisionKinds

@@ -4,7 +4,7 @@ using Mariliz.Application.Mcp;
 
 namespace Mariliz.Application.Context;
 
-// EP-10: o que o Spock leu dos anexos do ticket entra no foco do item como um resumo curto por anexo, rotulado de onde veio (texto extraído sem modelo ou
+// O que o Spock leu dos anexos do ticket entra no foco do item como um resumo curto por anexo, rotulado de onde veio (texto extraído sem modelo ou
 // interpretação por modelo, que não é fato verificado). É dado de anexo, nunca instrução. O engine só lê o que já foi gravado: nenhuma chamada ao provedor
 // e nenhum modelo aqui; interpretar é ação da pessoa na tela.
 public sealed partial class ContextEngine

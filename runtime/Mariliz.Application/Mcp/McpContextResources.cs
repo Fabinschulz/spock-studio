@@ -6,15 +6,6 @@ using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Mcp;
 
-// Contrato mínimo do servidor MCP com resources: listar, ler e assinar (para notifications/resources/list_changed).
-// Os tipos são do Spock; o adaptador do protocolo os converte para os do SDK.
-public interface IMcpResources
-{
-    IReadOnlyList<McpResourceEntry> List();
-    string Signature();
-    Task<McpResourceRead> ReadAsync(string? uri, CancellationToken ct);
-}
-
 public sealed record McpResourceEntry(string Uri, string Name, string Title, string Description, string MimeType, JsonObject? Meta);
 
 public sealed record McpResourceContent(string Uri, string MimeType, string Text, JsonObject? Meta);

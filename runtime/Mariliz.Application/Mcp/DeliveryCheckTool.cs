@@ -14,7 +14,7 @@ namespace Mariliz.Application.Mcp;
 
 // D3: "a entrega está pronta?" na IDE. Lê a revisão que a pessoa já rodou na tela Qualidade e as decisões dela; nunca roda revisão, modelo,
 // verificação do projeto nem consulta de dependências, e não grava nada. A única leitura de fora do que o Spock gravou é a pasta de trabalho
-// pelo git (só comandos de leitura), para dizer se ela ainda é a que a revisão leu (INT-06). Os critérios de aceite de uma revisão que partiu de um
+// pelo git (só comandos de leitura), para dizer se ela ainda é a que a revisão leu. Os critérios de aceite de uma revisão que partiu de um
 // item podem ser texto de terceiros: só saem com a política do vínculo no nível Full (a mesma regra do spock_work_item_context).
 // O JSON segue contracts/schemas/mcp/spock_delivery_check.output.schema.json; um teste confere.
 public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs, IReviewStore store,

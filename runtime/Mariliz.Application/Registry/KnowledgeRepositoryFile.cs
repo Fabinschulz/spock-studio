@@ -4,7 +4,7 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.Registry;
 
 /// <summary>
-/// O arquivo que viaja com o clone (DD-PB-5): markdown com um cabeçalho curto e o texto. Só traz o que a equipe pode ler em um
+/// O arquivo que viaja com o clone: markdown com um cabeçalho curto e o texto. Só traz o que a equipe pode ler em um
 /// pull request (tipo, título, texto e os caminhos das âncoras); nunca a nota de quem decidiu, o hash nem o projeto.
 /// </summary>
 public static class KnowledgeRepositoryFile

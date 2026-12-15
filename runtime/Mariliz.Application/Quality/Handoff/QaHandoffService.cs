@@ -15,7 +15,7 @@ namespace Mariliz.Application.Quality.Handoff;
 public sealed record HandoffTarget(string ProjectId, string? TaskId, string? Key, string? Branch);
 
 /// <summary>
-/// A passagem da implementação para o QA (EP-9). Lê a worktree da tarefa (git só leitura, arquivos de modelo, mapa de rotas, texto do ticket) e
+/// A passagem da implementação para o QA. Lê a worktree da tarefa (git só leitura, arquivos de modelo, mapa de rotas, texto do ticket) e
 /// devolve o <see cref="QaHandoff"/>: o que mudou, quais telas isso toca, o que vale testar e o que o ambiente precisa. Registra o handoff como
 /// artefato da tarefa (tipo e hash) e, depois da execução, liga o relatório do QA à mesma tarefa. Nada aqui executa o navegador, instala
 /// dependência, inicia a aplicação, chama modelo ou publica no provedor; o plano de testes só nasce como rascunho e a aprovação continua sendo da

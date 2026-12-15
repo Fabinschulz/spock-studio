@@ -5,12 +5,6 @@ using Mariliz.Application.Timeline;
 
 namespace Mariliz.Application.Boot;
 
-public enum ParameterUnit
-{
-    Weeks,
-    Count
-}
-
 /// <param name="Name">O nome do parâmetro no método do motor ("weeks", "limit").</param>
 /// <param name="Nouns">Substantivos que, depois de um número, dizem que ele é este parâmetro (só para contagem).</param>
 public sealed record CapabilityParameter(string Name, string Label, ParameterUnit Unit, int Min, int Max, IReadOnlyList<string> Nouns);

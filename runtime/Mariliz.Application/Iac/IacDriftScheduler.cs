@@ -24,13 +24,6 @@ public sealed record IacDriftScheduleView(IacDriftSchedule? Schedule, DateTimeOf
 
 public sealed record IacDriftScheduleRequest(string ProjectId, bool Enabled, int IntervalHours, string? Folder, string? Workspace, string? ConnectionId);
 
-public interface IIacDriftScheduleStore
-{
-    IReadOnlyList<IacDriftSchedule> All();
-
-    void Save(IacDriftSchedule schedule);
-}
-
 // Drift verificado sozinho, de tempos em tempos, enquanto o app está aberto. Só a pessoa liga, escolhe pasta, ambiente,
 // conexão e intervalo; a verificação é a mesma do botão (lê a nuvem, nunca muda nada) e entra no histórico como pedida
 // pelo agendamento. Quem roda é um laço do motor; não há serviço do sistema operacional nem nada fora do app.

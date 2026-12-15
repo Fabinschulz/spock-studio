@@ -28,20 +28,6 @@ public sealed record ModelCallRecord(
     double CostUsd = 0,
     long DurationMs = 0);
 
-public interface IModelAccess
-{
-    bool Configured { get; }
-
-    // O endereço só existe em 127.0.0.1. O teto vem da finalidade, configurado pela pessoa, não de quem abre a execução.
-    ModelGrant Open(string executionId, string purpose);
-
-    // Fechar duas vezes devolve o mesmo total.
-    ModelUsage Close(string executionId);
-
-    // Fonte da verdade sobre o que o modelo viu.
-    IReadOnlyList<ModelCallRecord> Calls(string executionId);
-}
-
 // O orçamento de tokens é cobrado antes e depois de cada chamada. O teto continua em tokens; costUsd é estimativa local (ModelPrices), não fatura.
 public sealed partial class ModelBroker(ModelGateway gateway)
 {

@@ -107,7 +107,7 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
     }
 
     /// <summary>
-    /// Registra o pull request que o Spock criou ou atualizou no provedor a pedido da pessoa (EP-12): artefato <c>pull_request</c> do passo de preparo,
+    /// Registra o pull request que o Spock criou ou atualizou no provedor a pedido da pessoa: artefato <c>pull_request</c> do passo de preparo,
     /// observado (o motor leu a resposta do provedor) e com origem <see cref="ArtifactSources.Spock"/>. Passa pela mesma guarda de qualquer registro
     /// (duplicidade, ligação da branch e do PR à tarefa, passo já concluído); o hash é o do corpo enviado.
     /// </summary>
@@ -295,7 +295,7 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
     /// O ambiente nasce do pedido: mudar o título do pedido muda a branch e cria outro ambiente para a MESMA tarefa. Troca a branch e a worktree ligadas
     /// pelas do ambiente que o pedido atual usa, e só quando ele é da mesma tarefa (a chave dela nomeia a branch), existe de verdade, não pertence a outra
     /// tarefa do projeto e o passo do ambiente ainda não foi concluído nem serviu de entrada a um passo que já andou. Quando alguma dessas condições falha, a
-    /// ligação fica como estava e o motivo sobe como erro: um passo concluído só muda reabrindo (a guarda do EP-7 não é contornada aqui). A troca entra na
+    /// ligação fica como estava e o motivo sobe como erro: um passo concluído só muda reabrindo (a guarda do passo não é contornada aqui). A troca entra na
     /// história da tarefa com as duas branches, e o artefato do ambiente antigo fica como substituído.
     /// </summary>
     public async Task<PipelineOutcome> RebindEnvironmentAsync(string projectId, string taskId, string branch, string actorName, CancellationToken ct)

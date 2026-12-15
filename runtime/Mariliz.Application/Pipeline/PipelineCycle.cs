@@ -48,7 +48,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
 /// <summary>
 /// Liga o ciclo tarefa → pull request ao que o Spock já faz: abre a tarefa quando um pedido nasce de um item (idempotente, e a falha só vira aviso) e,
 /// a cada <see cref="SyncAsync"/>, lê os registros que os outros serviços já gravam (ticket preparado, entrega de contexto, plano aprovado, ambiente,
-/// revisão, avaliação da entrega, pull request sincronizado) e os registra como artefato <b>observado</b>, avançando o passo quando a guarda do EP-7 deixa.
+/// revisão, avaliação da entrega, pull request sincronizado) e os registra como artefato <b>observado</b>, avançando o passo quando a guarda do passo deixa.
 /// Não executa agente, não escreve em tracker nem em git, não escolhe por ninguém: o que não tem produtor no Spock fica <c>pending</c> até o agente registrar
 /// pelo <see cref="PipelineAgentPort"/>. A leitura é por demanda (quem chama decide quando sincronizar); nada fica observando em segundo plano.
 /// </summary>

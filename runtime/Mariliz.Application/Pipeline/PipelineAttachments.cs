@@ -16,13 +16,13 @@ public static class AuxiliaryArtifactKinds
     /// <summary>O relatório de uma execução do QA, ligado à tarefa por hash e pelo id da avaliação.</summary>
     public const string QaReport = "qa_report";
 
-    /// <summary>A tarefa foi levada ao agente (EP-15): hash da tarefa, da branch, da worktree e do pacote de contexto; nunca o texto do pedido.</summary>
+    /// <summary>A tarefa foi levada ao agente: hash da tarefa, da branch, da worktree e do pacote de contexto; nunca o texto do pedido.</summary>
     public const string AgentHandoff = "agent_handoff";
 
-    /// <summary>O pull request foi mesclado pelo Spock, a pedido da pessoa (EP-12): hash do commit do merge e o número do PR. Não altera nenhum dos 16 passos.</summary>
+    /// <summary>O pull request foi mesclado pelo Spock, a pedido da pessoa: hash do commit do merge e o número do PR. Não altera nenhum dos 16 passos.</summary>
     public const string PrMerge = "pr_merge";
 
-    /// <summary>A leitura de um anexo do ticket (EP-10): o hash e o método, nunca o texto nem a imagem. A de imagem é interpretação de modelo, não fato verificado.</summary>
+    /// <summary>A leitura de um anexo do ticket: o hash e o método, nunca o texto nem a imagem. A de imagem é interpretação de modelo, não fato verificado.</summary>
     public const string AttachmentInsight = "attachment_insight";
 
     public static readonly IReadOnlyList<string> All = [QaHandoff, QaReport, AgentHandoff, AttachmentInsight, PrMerge];

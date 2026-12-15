@@ -4,18 +4,6 @@ using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Databases;
 
-/// <summary>Como um arquivo do projeto que liga o banco à IDE está em relação ao que o Spock geraria da declaração.</summary>
-public enum IdeLinkState
-{
-    /// <summary>O arquivo ou o trecho não existe: o plano do Harness ainda não o gravou.</summary>
-    Absent,
-    InSync,
-    /// <summary>Existe e é diferente do que o Spock geraria (edição à mão ou declaração que mudou depois do plano).</summary>
-    Differs,
-    /// <summary>Não deu para ler: o formato não se edita com segurança ou o arquivo está bloqueado.</summary>
-    Unreadable
-}
-
 /// <param name="Environment">O ambiente de IA (claude-code, cursor, codex).</param>
 /// <param name="Path">O arquivo da IDE em que a chave <c>spock-db</c> deveria estar.</param>
 public sealed record DatabaseIdeEntry(string Environment, string Path, IdeLinkState State);

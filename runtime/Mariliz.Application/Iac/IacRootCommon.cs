@@ -8,7 +8,7 @@ namespace Mariliz.Application.Iac;
 // o prefixo dos nomes, a tag de imagem imutável e o roteiro do README. O texto dos módulos é de cada nuvem.
 internal static class IacRootCommon
 {
-    // O lock nativo do state e os recursos que o modelo usa exigem esta versão (NET-S09 decide se o mínimo aceito sobe junto).
+    // O lock nativo do state e os recursos que o modelo usa exigem esta versão (se o mínimo aceito sobe junto é decisão em aberto).
     public const string MinimumToolVersion = "1.11";
     public const string RequiredVersion = ">= " + MinimumToolVersion;
 

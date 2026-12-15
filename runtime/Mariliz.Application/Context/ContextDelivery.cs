@@ -70,7 +70,7 @@ public sealed record ContextDeliveryOmission(string Section, string Ref, string 
 /// <param name="Role">O papel de quem recebeu (<see cref="ContextRoles"/>); nulo nos registros anteriores ao papel, que valem como implementer.</param>
 /// <param name="OmittedItems">Cada item que ficou de fora, com o código e o motivo: o orçamento e também o limite do foco, o duplicado, a fonte fechada à IDE
 /// e a seção que o papel não leva. Nulo nos registros anteriores, que só sabem a contagem de <paramref name="Omitted"/>.</param>
-/// <param name="Selection">Peças used/skipped/empty (Fase 2 v1); nulo em registros anteriores.</param>
+/// <param name="Selection">Peças used/skipped/empty; nulo em registros anteriores.</param>
 public sealed record ContextDeliveryRecord(
     string Id,
     DateTimeOffset DeliveredAt,

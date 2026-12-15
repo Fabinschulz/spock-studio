@@ -249,11 +249,11 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
         taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations,
         engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot), harnessEvals),
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
-// O ciclo da tarefa (EP-15): abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
+// O ciclo da tarefa: abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
-// As operações de PR no provedor (EP-12): só a interface chama, cada ação com confirmação própria. A escrita tem transporte à parte do de leitura, que continua só GET.
+// As operações de PR no provedor: só a interface chama, cada ação com confirmação própria. A escrita tem transporte à parte do de leitura, que continua só GET.
 using var providerWriteTransport = new Mariliz.Infrastructure.Integrations.HttpsProviderWriteTransport();
 var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsService(integrations.Projects, integrations.Connections,
     new Mariliz.Application.PullRequestOps.PullRequestProviders([new Mariliz.Application.PullRequestOps.GitHubPullRequestProvider(
@@ -261,7 +261,7 @@ var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsServic
     new Mariliz.Application.PullRequestOps.PrConfirmationStore(engine.Clock), Mariliz.Application.PullRequestOps.PrConfirmationPolicy.Parse(
         File.Exists(Path.Combine(engine.DataRoot, "pr-confirmation.json")) ? File.ReadAllText(Path.Combine(engine.DataRoot, "pr-confirmation.json")) : null),
     integrations.Audit, engine.Clock, pipelineService, new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock));
-// A leitura dos anexos do ticket (EP-10): texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
+// A leitura dos anexos do ticket: texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
 var insightStore = new Mariliz.Infrastructure.Integrations.FileAttachmentInsightStore(engine.DataRoot);
 var attachmentInsights = new Mariliz.Application.Integrations.AttachmentInsightService(engine.Workspace, integrations,
     new Mariliz.Infrastructure.Integrations.FileAttachmentStorage(engine.DataRoot), insightStore,
@@ -272,7 +272,7 @@ var searchEvalService = new SearchEvalService(engine.Workspace, engine.Files,
     new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),
     new FileSearchEvalStore(engine.DataRoot), engine.Clock,
     projectId => new SharedKnowledgeMemory(engine.Workspace, sharedAccess).StacksOf(projectId), knowledgeRefreshStore);
-// O ciclo de rejeição e iteração (EP-11) reabre passos pelo mesmo serviço da tarefa e, se o escopo mudar, cria a versão do plano pelo mesmo serviço do plano.
+// O ciclo de rejeição e iteração reabre passos pelo mesmo serviço da tarefa e, se o escopo mudar, cria a versão do plano pelo mesmo serviço do plano.
 var lessonService = new Mariliz.Application.Learning.LessonService(engine.Workspace, new Mariliz.Infrastructure.Learning.FileLessonStore(engine.DataRoot), engine.Clock,
     [new Mariliz.Application.Learning.HarnessValidationEvalRunner(harnessEvals), new Mariliz.Application.Learning.SearchLessonEvalRunner(searchEvalService)], knowledgeRegistry);
 var iterationService = new Mariliz.Application.Iteration.IterationService(engine.Workspace, pipelineStore, pipelineService, new Mariliz.Infrastructure.Pipeline.FileIterationStore(engine.DataRoot),
@@ -281,7 +281,7 @@ var iterationService = new Mariliz.Application.Iteration.IterationService(engine
             reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
         new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot)),
     engine.Clock, planningService, lessons: lessonService);
-// Handoff para o QA (EP-9): só lê a tarefa do ciclo (Get/List) e anexa o artefato; as travas do FilePipelineStore são por pasta, então outra instância é segura.
+// Handoff para o QA: só lê a tarefa do ciclo (Get/List) e anexa o artefato; as travas do FilePipelineStore são por pasta, então outra instância é segura.
 var handoffPipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
 var qaHandoff = new Mariliz.Application.Quality.Handoff.QaHandoffService(engine.Workspace,
     new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, handoffPipelineStore, engine.Clock),

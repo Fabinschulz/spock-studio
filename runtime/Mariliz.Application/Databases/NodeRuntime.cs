@@ -4,14 +4,6 @@ using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Databases;
 
-public enum NodeState
-{
-    Ok,
-    Missing,
-    TooOld,
-    Unreadable
-}
-
 /// <param name="Version">A versão que o Node disse ter (x.y.z); nula quando ele não existe ou a saída não se leu.</param>
 /// <param name="Required">A versão mínima que o DBHub exige.</param>
 /// <param name="Message">Frase pronta para a tela e para o stderr do <c>spock db</c>.</param>
