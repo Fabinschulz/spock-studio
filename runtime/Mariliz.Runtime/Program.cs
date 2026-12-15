@@ -195,7 +195,7 @@ var workspaceSessions = new Mariliz.Application.WorkspaceSession.WorkspaceSessio
     engine.Clock);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
-var updateChecker = new Mariliz.Application.Settings.UpdateChecker(clock: engine.Clock);
+var updateChecker = new Mariliz.Application.Settings.UpdateChecker(new Mariliz.Infrastructure.Settings.HttpReleaseFeed(), engine.Clock);
 integrations.Sync.Finished += (integration, execution) =>
 {
     if (execution.Status is SyncStatus.Succeeded or SyncStatus.Partial)
