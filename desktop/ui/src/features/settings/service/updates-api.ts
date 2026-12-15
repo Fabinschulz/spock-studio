@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { updatePreferencesSchema } from '@/shared/schema';
+import { type UpdatePreferences, updatePreferencesSchema } from '@/shared/schema';
 import { z } from 'zod';
 
 export const updateCheckSchema = z.object({
@@ -14,7 +14,6 @@ export const updateCheckSchema = z.object({
 });
 
 export type UpdateCheck = z.infer<typeof updateCheckSchema>;
-export type UpdatePreferences = z.infer<typeof updatePreferencesSchema>;
 
 export function createUpdatesApi(client: EngineClient) {
   return {

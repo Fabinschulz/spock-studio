@@ -3,10 +3,11 @@ import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/componen
 import { app } from '@/shared/config/app';
 import { useAsyncResource } from '@/shared/hooks';
 import { useLocale } from '@/shared/i18n';
+import type { UpdatePreferences } from '@/shared/schema';
 import { Button, SelectField } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { createUpdatesApi, type UpdateCheck, type UpdatePreferences } from './service/updates-api';
+import { createUpdatesApi, type UpdateCheck } from './service/updates-api';
 import styles from './updates-page.module.scss';
 
 const LAST_CHECK_KEY = 'spock.updates.lastCheckedAt';
