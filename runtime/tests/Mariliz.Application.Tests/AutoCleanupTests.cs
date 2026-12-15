@@ -6,8 +6,8 @@ using Mariliz.Application.Tests.Support;
 
 namespace Mariliz.Application.Tests;
 
-// A limpeza automática (opt-in) sobre git de verdade: mesma política da retenção, disparada uma vez por dia, só de ambientes
-// abandonados e seguros. O tempo é o do relógio de teste.
+// A limpeza automática (ligada de partida) sobre git de verdade: mesma política da retenção, disparada uma vez por dia, só do que é
+// abandonado e seguro. O tempo é o do relógio de teste.
 public sealed class AutoCleanupTests : IDisposable
 {
     private readonly RepositoryRig _rig = new();
@@ -33,9 +33,20 @@ public sealed class AutoCleanupTests : IDisposable
     private void Age(int days) => _rig.Clock.UtcNow = _rig.Clock.UtcNow.AddDays(days);
 
     [Fact]
-    public async Task Desligada_de_partida_nao_apaga_nada_por_mais_antigo_que_seja()
+    public void Vem_ligada_de_partida_com_a_idade_padrao()
+    {
+        var state = Auto.Get();
+
+        Assert.True(state.Settings.Enabled);
+        Assert.Equal(AutoCleanupService.DefaultIdleDays, state.Settings.MinIdleDays);
+        Assert.Null(state.LastRun);
+    }
+
+    [Fact]
+    public async Task Desligada_pela_pessoa_nao_apaga_nada_por_mais_antigo_que_seja()
     {
         var workspace = await PreparedAsync("spock/app-1-velha");
+        Auto.Configure(false, null);
         Age(400);
 
         var state = await Auto.RunIfDueAsync(CancellationToken.None);
@@ -46,14 +57,13 @@ public sealed class AutoCleanupTests : IDisposable
     }
 
     [Fact]
-    public async Task Ligada_remove_so_o_abandonado_e_seguro_e_guarda_a_evidencia_automatica()
+    public async Task Remove_so_o_abandonado_e_seguro_e_guarda_a_evidencia_automatica()
     {
         var safe = await PreparedAsync("spock/app-1-segura");
         var dirty = await PreparedAsync("spock/app-2-suja");
         File.WriteAllText(Path.Combine(dirty.WorkingDirectory, "meio.txt"), "trabalho pela metade\n");
         var unpushed = await PreparedAsync("spock/app-3-nao-enviada");
         _rig.Lab.Commit(unpushed.WorkingDirectory, "feito.txt", "pronto\n", "feito");
-        Auto.Configure(true, null);
         Age(40);
         var recent = await PreparedAsync("spock/app-4-recente");
 
@@ -106,7 +116,7 @@ public sealed class AutoCleanupTests : IDisposable
     }
 
     [Fact]
-    public void Arquivo_ilegivel_volta_ao_padrao_desligado()
+    public void Arquivo_ilegivel_fica_desligado_porque_nao_da_para_saber_a_escolha()
     {
         File.WriteAllText(Path.Combine(_rig.Project.DataDir, "auto-cleanup.json"), "{ isto não é json");
 

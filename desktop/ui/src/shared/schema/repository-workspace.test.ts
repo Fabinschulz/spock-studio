@@ -1,3 +1,4 @@
+import autoCleanupDefaultFixture from '@contracts/fixtures/golden/repo-autocleanup-default.json';
 import autoCleanupOffFixture from '@contracts/fixtures/golden/repo-autocleanup-off.json';
 import autoCleanupRanFixture from '@contracts/fixtures/golden/repo-autocleanup-ran.json';
 import catalogFixture from '@contracts/fixtures/golden/repo-catalog.json';
@@ -104,12 +105,19 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
 });
 
 describe('contrato da limpeza automática (fixtures do motor)', () => {
-  it('desligada de partida e sem nenhuma limpeza feita', () => {
+  it('ligada de partida e sem nenhuma limpeza feita', () => {
+    const { autoCleanup } = autoCleanupResultSchema.parse(autoCleanupDefaultFixture);
+
+    expect(autoCleanup.settings.enabled).toBe(true);
+    expect(autoCleanup.ran).toBe(false);
+    expect(autoCleanup.lastRun).toBeNull();
+  });
+
+  it('desligada pela pessoa não roda', () => {
     const { autoCleanup } = autoCleanupResultSchema.parse(autoCleanupOffFixture);
 
     expect(autoCleanup.settings.enabled).toBe(false);
     expect(autoCleanup.ran).toBe(false);
-    expect(autoCleanup.lastRun).toBeNull();
   });
 
   it('depois de rodar diz o que saiu', () => {
@@ -118,5 +126,6 @@ describe('contrato da limpeza automática (fixtures do motor)', () => {
     expect(autoCleanup).toMatchObject({ ran: true, settings: { enabled: true, minIdleDays: 30 } });
     expect(autoCleanup.lastRun?.removed).toHaveLength(1);
     expect(autoCleanup.lastRun?.failed).toEqual([]);
+    expect(autoCleanup.lastRun?.clones).toEqual([]);
   });
 });

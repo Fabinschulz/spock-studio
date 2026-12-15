@@ -1,0 +1,10 @@
+{
+  "autoCleanup": {
+    "settings": {
+      "enabled": true,
+      "minIdleDays": 30
+    },
+    "lastRun": null,
+    "ran": false
+  }
+}

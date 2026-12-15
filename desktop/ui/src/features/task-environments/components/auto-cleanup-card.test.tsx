@@ -1,4 +1,4 @@
-import offFixture from '@contracts/fixtures/golden/repo-autocleanup-off.json';
+import defaultFixture from '@contracts/fixtures/golden/repo-autocleanup-default.json';
 import ranFixture from '@contracts/fixtures/golden/repo-autocleanup-ran.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,7 +14,7 @@ type Params = Record<string, unknown>;
 // Um motor que guarda a escolha como o de verdade: responde com as fixtures que ele gerou.
 function fakeEngine() {
   const calls: Params[] = [];
-  let state: Record<string, unknown> = offFixture.autoCleanup;
+  let state: Record<string, unknown> = defaultFixture.autoCleanup;
   const client = {
     async request(method: string, params: Params, schema: { parse: (value: unknown) => unknown }) {
       if (method !== 'repo.autocleanup') throw new Error(`sem resposta para ${method}`);
@@ -31,7 +31,7 @@ function fakeEngine() {
 }
 
 describe('AutoCleanupCard', () => {
-  it('nasce desligada, sem limpeza feita, e ligar manda só a escolha (não roda nada)', async () => {
+  it('nasce ligada, sem limpeza feita, e desligar manda só a escolha (não roda nada)', async () => {
     const engine = fakeEngine();
     render(
       <AppProviders>
@@ -40,13 +40,13 @@ describe('AutoCleanupCard', () => {
     );
 
     const card = within(await screen.findByTestId('auto-cleanup'));
-    expect(await card.findByRole('checkbox', { name: 'Desligada' })).not.toBeChecked();
+    expect(await card.findByRole('checkbox', { name: 'Ligada' })).toBeChecked();
     expect(card.getByTestId('auto-cleanup-last')).toHaveTextContent('Ainda não rodou.');
 
-    await userEvent.setup().click(card.getByRole('checkbox', { name: 'Desligada' }));
+    await userEvent.setup().click(card.getByRole('checkbox', { name: 'Ligada' }));
 
-    await waitFor(() => expect(card.getByRole('checkbox', { name: 'Ligada' })).toBeChecked());
-    expect(engine.calls.at(-1)).toEqual({ enabled: true });
+    await waitFor(() => expect(card.getByRole('checkbox', { name: 'Desligada' })).not.toBeChecked());
+    expect(engine.calls.at(-1)).toEqual({ enabled: false });
     expect(engine.calls.some((params) => params.run)).toBe(false);
   });
 

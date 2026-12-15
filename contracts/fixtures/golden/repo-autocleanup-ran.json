@@ -8,12 +8,13 @@
       "at": "2026-12-20T12:00:00+00:00",
       "removed": [
         {
-          "workspaceId": "app-1-segura-e4bd32",
+          "workspaceId": "app-1-segura-f947d3",
           "projectName": "projeto",
           "branch": "spock/app-1-segura"
         }
       ],
-      "failed": []
+      "failed": [],
+      "clones": []
     },
     "ran": true
   }

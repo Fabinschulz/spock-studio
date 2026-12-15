@@ -218,7 +218,12 @@ export const autoCleanupResultSchema = z.object({
       .object({
         at: z.string(),
         removed: z.array(z.object({ workspaceId: z.string(), projectName: z.string(), branch: z.string() })),
-        failed: z.array(z.string())
+        failed: z.array(z.string()),
+        /** Os clones gerenciados que saíram; ausente em motor anterior à limpeza de clones. */
+        clones: z
+          .array(z.object({ cloneId: z.string(), repository: z.string() }))
+          .nullish()
+          .transform((clones) => clones ?? [])
       })
       .nullable(),
     ran: z.boolean()

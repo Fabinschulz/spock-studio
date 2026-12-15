@@ -12,8 +12,9 @@ import styles from './environment-cleanup.module.scss';
 const OPTIONS = AUTO_IDLE_DAYS_OPTIONS.map((days) => ({ label: `${days} dias`, value: days }));
 
 /**
- * "Limpar sozinho": desligado de partida. Ligado, o app pede a limpeza ao abrir, no máximo uma vez por dia, e só saem ambientes de
- * tarefa abandonados e seguros (sem alteração por commitar, com todos os commits no servidor). Cópias de repositório não saem sozinhas.
+ * "Limpeza automática": ligada de partida. O app pede a limpeza ao abrir, no máximo uma vez por dia. Saem os ambientes de tarefa parados há
+ * pelo menos o tempo escolhido ou de uma tarefa já concluída, e depois as cópias de repositório que ficaram sem ambiente; sempre só o que está
+ * sem alteração por commitar e com todos os commits no servidor.
  */
 export function AutoCleanupCard({ client }: { client: EngineClient }) {
   const titleId = useId();
@@ -26,9 +27,10 @@ export function AutoCleanupCard({ client }: { client: EngineClient }) {
         Limpeza automática
       </h2>
       <p className={styles.hint}>
-        Desligada, nada sai sozinho. Ligada, ao abrir o Spock (no máximo uma vez por dia) saem os ambientes de tarefa
-        parados há pelo menos o tempo escolhido, só os seguros: sem alterações por commitar e com todos os commits já no
-        servidor. As cópias de repositório que o Spock baixou ficam; limpe-as à mão acima.
+        Ligada, ao abrir o Spock (no máximo uma vez por dia) saem os ambientes de tarefa parados há pelo menos o tempo
+        escolhido ou de uma tarefa já concluída, e depois as cópias de repositório que o Spock baixou e que ficaram sem
+        ambiente. Só sai o que está sem alterações por commitar e com todos os commits já no servidor. Desligada, nada
+        sai sozinho.
       </p>
 
       {auto.error && !state ? <ErrorState>{auto.error}</ErrorState> : null}
