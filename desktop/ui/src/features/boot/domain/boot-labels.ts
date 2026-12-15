@@ -109,7 +109,7 @@ export function turnRelationLabel(input: {
   recoversBootId?: string | null;
   /** Índice 0-based entre mensagens de assistente com bootId na conversa. */
   bootTurnIndex: number;
-}): 'Retomada' | 'Continuação' | null {
+}): 'Retomada' | 'Novo pedido nesta conversa' | null {
   if (input.recoversBootId) return 'Retomada';
   if (input.bootTurnIndex >= 1) return 'Novo pedido nesta conversa';
   return null;
