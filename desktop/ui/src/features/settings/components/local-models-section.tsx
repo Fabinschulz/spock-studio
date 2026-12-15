@@ -1,6 +1,6 @@
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, FilterChip, FilterChipRow, InlineNotice, LoadingState, PageSection } from '@/shared/components';
-import { Button } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import { LOCAL_CATEGORIES, formatBytes, visibleModels, type LocalCategory } from '../domain/local-model-labels';
@@ -12,8 +12,20 @@ import styles from './local-models-section.module.scss';
 
 export function LocalModelsSection({ client }: { client: EngineClient }) {
   const api = useMemo(() => createLocalModelApi(client), [client]);
-  const { status, busy, loadError, reload, feedback, pull, cancel, remove, activate, deactivate, recheck } =
-    useLocalModels(api);
+  const {
+    status,
+    busy,
+    loadError,
+    reload,
+    feedback,
+    pull,
+    cancel,
+    remove,
+    activate,
+    deactivate,
+    recheck,
+    setAiProfile
+  } = useLocalModels(api);
   const [category, setCategory] = useState<LocalCategory>('coding');
 
   return (
@@ -60,6 +72,27 @@ export function LocalModelsSection({ client }: { client: EngineClient }) {
               Esta máquina: {formatBytes(status.totalMemoryBytes)} de memória
               {status.freeDiskBytes > 0 ? ` e ${formatBytes(status.freeDiskBytes)} livres em disco` : ''}.
             </p>
+          ) : null}
+
+          {status.ai ? (
+            <div className={styles.aiHub}>
+              <SelectField
+                label="Perfil do motor local"
+                size="small"
+                value={status.ai.profile}
+                disabled={busy}
+                onChange={(event) => void setAiProfile(String(event.target.value))}
+                options={status.ai.profiles.map((profile) => ({
+                  value: profile.id,
+                  label: `${profile.label} (idle ${profile.idleSeconds}s)`
+                }))}
+              />
+              <p className={styles.machine}>
+                Depois de cada resposta, o modelo sai da memória em {status.ai.idleSeconds}s (perfil {status.ai.label}
+                ).
+              </p>
+              <ActionFeedback feedback={feedback} target={ENGINE_TARGET} />
+            </div>
           ) : null}
 
           <ul className={styles.models}>

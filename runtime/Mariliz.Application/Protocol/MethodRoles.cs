@@ -78,7 +78,7 @@ public static class MethodRoles
             ProtocolMethods.Cancel, ProtocolMethods.RunLink, ProtocolMethods.RunUnlink,
             ProtocolMethods.WorkflowStart, ProtocolMethods.WorkflowResume,
             ProtocolMethods.ModelSave, ProtocolMethods.ModelRemove, ProtocolMethods.ModelDefault, ProtocolMethods.ModelTest, ProtocolMethods.ModelPurpose, ProtocolMethods.ModelBudget,
-            ProtocolMethods.LocalModelPull, ProtocolMethods.LocalModelCancel, ProtocolMethods.LocalModelRemove, ProtocolMethods.LocalModelActivate,
+            ProtocolMethods.LocalModelPull, ProtocolMethods.LocalModelCancel, ProtocolMethods.LocalModelRemove, ProtocolMethods.LocalModelActivate, ProtocolMethods.LocalModelSetAiProfile,
             ProtocolMethods.ConnectionCreate, ProtocolMethods.ConnectionTest, ProtocolMethods.ConnectionRotate, ProtocolMethods.ConnectionDisconnect,
             ProtocolMethods.ConnectionRemove, ProtocolMethods.ConnectionReach, ProtocolMethods.ConnectionOAuthBegin, ProtocolMethods.ConnectionOAuthCancel,
             ProtocolMethods.IntegrationLink, ProtocolMethods.IntegrationConfigure, ProtocolMethods.IntegrationUnlink, ProtocolMethods.IntegrationSync,

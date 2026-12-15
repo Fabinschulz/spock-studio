@@ -39,6 +39,7 @@ public static class ProtocolMethods
     public const string LocalModelCancel = "localmodel.cancel";
     public const string LocalModelRemove = "localmodel.remove";
     public const string LocalModelActivate = "localmodel.activate";
+    public const string LocalModelSetAiProfile = "localmodel.setAiProfile";
 
     public const string IntegrationCatalog = "integration.catalog";
     public const string ConnectionList = "connection.list";
@@ -333,7 +334,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: instalar e escolher o modelo local é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> LocalModel =
-        [LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate];
+        [LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate, LocalModelSetAiProfile];
 
     public static readonly IReadOnlyList<string> Integrations =
     [
@@ -360,7 +361,7 @@ public static class ProtocolMethods
     {
         ModelSave, ModelTest,
         // Perguntam ao motor local na rede de loopback (no máximo 2 s) antes de responder.
-        LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate,
+        LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate, LocalModelSetAiProfile,
         ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionReach, IntegrationLink,
         // Descoberta e registro no servidor de autorização; desconectar e remover revogam a autorização no provedor.
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,

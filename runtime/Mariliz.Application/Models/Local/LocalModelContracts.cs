@@ -44,9 +44,11 @@ public sealed record LocalModelState(
 
 /// <param name="TotalMemoryBytes">Zero quando a leitura da máquina falhou: a tela então não recomenda nada.</param>
 /// <param name="Active">O modelo que o Spock usa nas conversas, quando há um.</param>
+/// <param name="Ai">Perfil do hub local (unload idle); nulo se o motor não é o embutido.</param>
 public sealed record LocalModelsStatus(
     long TotalMemoryBytes,
     long FreeDiskBytes,
     LocalEngineState Engine,
     IReadOnlyList<LocalModelState> Models,
-    string? Active);
+    string? Active,
+    LocalAiState? Ai = null);

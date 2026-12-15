@@ -124,6 +124,17 @@ export function useLocalModels(api: LocalModelApi) {
     [api, run]
   );
 
+  const setAiProfile = useCallback(
+    (profile: string) =>
+      run(
+        ENGINE_TARGET,
+        () => api.setAiProfile(profile),
+        'Não foi possível gravar o perfil do motor local.',
+        'Perfil do motor local atualizado.'
+      ),
+    [api, run]
+  );
+
   return {
     status,
     busy,
@@ -135,6 +146,7 @@ export function useLocalModels(api: LocalModelApi) {
     remove,
     activate,
     deactivate,
-    recheck
+    recheck,
+    setAiProfile
   };
 }

@@ -9,7 +9,8 @@ public sealed class LocalModelService(
     ILocalModelEngine engine,
     ILocalHardwareProbe hardware,
     ILocalModelSelection selection,
-    ILocalModelServer? server = null)
+    ILocalModelServer? server = null,
+    ILocalAiPolicyStore? aiPolicy = null)
 {
     private sealed class Pull(CancellationTokenSource cancellation)
     {
@@ -34,7 +35,25 @@ public sealed class LocalModelService(
             .ToList();
         var active = models.FirstOrDefault(model => model.State == LocalModelStates.Active)?.Ref;
         return new LocalModelsStatus(machine.TotalMemoryBytes, machine.FreeDiskBytes,
-            new LocalEngineState(engine.Spec.Id, engine.Spec.Name, probe.Reachable, engine.Spec.DownloadUrl), models, active);
+            new LocalEngineState(engine.Spec.Id, engine.Spec.Name, probe.Reachable, engine.Spec.DownloadUrl), models, active,
+            AiState());
+    }
+
+    public async Task<LocalModelsStatus> SetAiProfileAsync(string profile, CancellationToken ct)
+    {
+        if (aiPolicy is null || !string.Equals(engine.Spec.Id, LocalEngines.EmbeddedId, StringComparison.Ordinal))
+            throw new EngineException("LOCAL_AI_UNAVAILABLE", "O hub local só vale com o motor embutido do Spock.");
+        aiPolicy.WriteProfile(profile);
+        return await StatusAsync(ct);
+    }
+
+    private LocalAiState? AiState()
+    {
+        if (aiPolicy is null || !string.Equals(engine.Spec.Id, LocalEngines.EmbeddedId, StringComparison.Ordinal))
+            return null;
+        var current = LocalAiProfiles.Find(aiPolicy.ReadProfile());
+        return new LocalAiState(current.Id, current.Label, current.IdleSeconds,
+            LocalAiProfiles.All.Select(profile => new LocalAiProfileOption(profile.Id, profile.Label, profile.IdleSeconds)).ToList());
     }
 
     // Volta na hora: o download roda em segundo plano e a tela acompanha pelo estado.
