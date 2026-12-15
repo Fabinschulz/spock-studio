@@ -115,7 +115,7 @@ import managementMilestones from '@contracts/fixtures/management/milestones.json
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
 import projectHarnessFixture from '@contracts/fixtures/taskenv/harness.json';
-import taskEnvironmentPrepare from '@contracts/fixtures/taskenv/prepare.json';
+import taskEnvironmentStatus from '@contracts/fixtures/taskenv/status.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
@@ -800,14 +800,14 @@ describe('contrato das tarefas abertas (fixture do motor)', () => {
 });
 
 describe('contrato do ambiente da tarefa (fixture do motor)', () => {
-  it('a worktree preparada traz a branch, a base e os caminhos', () => {
-    const { environment } = taskEnvironmentResultSchema.parse(taskEnvironmentPrepare);
+  it('o ambiente pronto traz a branch, a base e os caminhos', () => {
+    const { environment } = taskEnvironmentResultSchema.parse(taskEnvironmentStatus);
 
     expect(environment).toMatchObject({
       state: 'ready',
       branch: 'spock/app-123-corrigir-timeout',
       base: 'main',
-      created: true
+      created: false
     });
     expect(environment.worktreePath).toMatch(/\/worktree$/);
     expect(environment.briefPath).toMatch(/pedido-ao-agente\.md$/);

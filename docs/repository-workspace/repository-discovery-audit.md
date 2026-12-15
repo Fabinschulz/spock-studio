@@ -83,10 +83,30 @@ Comprovado por `TaskEnvironmentTests` (git real, não dublê) e por leitura.
 3. Guardar no registro de ambiente o que o agente e a limpeza precisam: commit-base, URL, tipo (`local`/`clone`), id.
 4. Usar `gh` já autenticado (sem pedir token na interface) para listar repositórios e clonar repositório privado.
 
+## 5b. Situação das lacunas em 2026-12-14
+
+As seções 1 a 5 descrevem o commit de partida (`d3b08bcc`) e ficam como estavam. O que mudou desde então:
+
+| Lacuna | Situação | Entrega |
+| --- | --- | --- |
+| D1 base `develop → master → main` | Resolvida; `develop` parada dentro do `master` não serve de base | RW-1, #642 |
+| D2 nunca consulta o remoto | Resolvida: `fetch` só de referências remotas; sem rede segue com a última versão e avisa | RW-3 |
+| D3 sem clone | Resolvida: clone gerenciado, parcial, com a conexão do GitHub ou o `gh` | RW-4, RW-13, RW-14 |
+| D4 sem lista nem busca por URL | Resolvida: catálogo do GitHub (somente leitura) e endereço validado | RW-2, RW-5 |
+| D5 sem descoberta local por associação | Resolvida: projetos já registrados, sem varrer o disco | RW-2 |
+| D6 registro pobre | Resolvida: projeto, base, commit-base, tipo, URL, `branchCreated` | RW-1, #640 |
+| D7 sem ciclo de vida | Resolvida: listar, avaliar, retomar, descartar, retenção em lote pedida pela pessoa | RW-6, RW-11 |
+| D8 conflito de atualização | Resolvida: base local à frente ou divergente pergunta, nada é mesclado | RW-3 |
+| D9 contrato com o agente é texto do front | Parcial: o motor gera o contrato, mas ele continua sendo texto, não bloqueio | RW-7 |
+| D10 `Gate` global | **Aberta**: o preparo tem semáforo por repositório, mas `TaskEnvironmentService.Gate` segue estático | — |
+| D11 estado da tarefa fora do motor | **Aberta** para o estado da execução; o ambiente é retomável pelo registro | — |
+| D12 Boot e Harness fora da preparação | Parcial: o Harness da worktree e o passo `index` vêm no resultado e no Boot; o Boot não chama `repo.prepare` | RW-1, RW-10 |
+| D13 submódulos e LFS sem política | Resolvida: desligados por padrão, sob pedido, com limites | RW-13b |
+
 ## 6. O que **não** foi provado
 
 - Nada foi rodado contra o GitHub real nem contra um repositório privado: não há credencial de teste nesta máquina e o
   pedido proíbe tokens em texto. A rede é coberta por repositório remoto **local** (um `git init --bare` real) e por
   transporte HTTP simulado (isso é teste de contrato, não validação de integração, e é assim rotulado).
 - Ninguém verificou o comportamento no macOS/Linux: os testes novos rodaram só no Windows (git real, caminhos curtos).
-- A tela (cartão "Preparação do projeto") **não foi construída**; a interface só ganhou o contrato (schemas e allowlist).
+- (Atualizado em 2026-12-14) O cartão "Preparação do projeto" foi construído (RW-8, RW-9) e testado só com cliente simulado; **não foi visto no aplicativo real**.

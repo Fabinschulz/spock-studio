@@ -121,7 +121,6 @@ public static class ProtocolMethods
     public const string AgentRun = "agent.run";
     public const string AgentRuntimeDescribe = "agent.runtime.describe";
     public const string TaskEnvironmentStatus = "taskenv.status";
-    public const string TaskEnvironmentPrepare = "taskenv.prepare";
     public const string TaskEnvironmentHarness = "taskenv.harness";
     public const string RepositoryResolve = "repo.resolve";
     public const string RepositoryPrepare = "repo.prepare";
@@ -407,8 +406,6 @@ public static class ProtocolMethods
         QualityPublicationConfirm,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
         DatabaseCheck,
-        // Cria a worktree no git, o que faz o checkout do projeto (no máximo 3 min).
-        TaskEnvironmentPrepare,
         // Rodam o git no projeto (leitura), e o preparo ainda consulta o servidor, clona (até 20 min) e cria a worktree.
         RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup,
         // Consulta a API do GitHub (até três páginas).
@@ -462,7 +459,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: criar a worktree de uma tarefa é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP,
     // para que agente nenhum crie branch e pasta por conta própria.
-    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentPrepare, TaskEnvironmentHarness];
+    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentHarness];
 
     // Só a interface chama: escolher o repositório, clonar e criar o ambiente de uma tarefa é decisão da pessoa na tela, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum clone repositório ou apague ambiente por conta própria.

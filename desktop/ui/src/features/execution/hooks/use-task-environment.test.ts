@@ -1,4 +1,4 @@
-import taskEnvironmentFixture from '@contracts/fixtures/taskenv/prepare.json';
+import taskEnvironmentFixture from '@contracts/fixtures/taskenv/status.json';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 

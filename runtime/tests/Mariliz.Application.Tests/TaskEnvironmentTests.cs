@@ -212,8 +212,10 @@ public sealed class TaskEnvironmentTests : IDisposable
     {
         Init();
         var handler = new TaskEnvironmentRequestHandler(_service);
-        var asked = new System.Text.Json.Nodes.JsonObject { ["projectId"] = _projectId, ["branch"] = Branch, ["brief"] = "TAREFA: APP-123\n" };
-        var result = await handler.HandleAsync(ProtocolMethods.TaskEnvironmentPrepare, new RequestParams(asked), CancellationToken.None);
+        // O ambiente nasce por `repo.prepare`; o protocolo só o lê, por `taskenv.status`.
+        await _service.PrepareAsync(_projectId, Branch, "TAREFA: APP-123\n", CancellationToken.None);
+        var asked = new System.Text.Json.Nodes.JsonObject { ["projectId"] = _projectId, ["branch"] = Branch };
+        var result = await handler.HandleAsync(ProtocolMethods.TaskEnvironmentStatus, new RequestParams(asked), CancellationToken.None);
 
         // Caminhos e id do projeto mudam por máquina: a fixture guarda só o formato.
         var text = result.ToJsonString(new System.Text.Json.JsonSerializerOptions
@@ -224,7 +226,7 @@ public sealed class TaskEnvironmentTests : IDisposable
         // O hash da pasta sai do id do projeto, que também muda por máquina.
         text = text.Replace(Path.GetFileName(TaskEnvironmentService.EnvironmentFolder(_project.DataDir, _projectId, Branch)), "app-123-corrigir-tim-0a1b2c");
 
-        var path = ContractFiles.Path_("fixtures", "taskenv", "prepare.json");
+        var path = ContractFiles.Path_("fixtures", "taskenv", "status.json");
         if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -233,7 +235,7 @@ public sealed class TaskEnvironmentTests : IDisposable
         }
 
         Assert.True(text == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
-            "taskenv.prepare: a resposta mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
+            "taskenv.status: a resposta mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
     }
 
     [Fact]

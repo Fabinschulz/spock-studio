@@ -1,6 +1,7 @@
 # Roadmap: repositório e ambiente isolado
 
-> Parte 4 da série. Estado em 2026-12-11, branch `feat/preparacao-de-repositorio`, **sem commit nem PR**.
+> Parte 4 da série. Estado em 2026-12-14: RW-1 a RW-14 e RW-13b estão **mergeados no `master`** (#612 a #640); a suíte do módulo
+> (214 testes de repositório, clone, ciclo de vida, retenção, índice e contrato) passa. Falta só o RW-15 (validação real, do dono).
 
 ## Feito (motor e contrato)
 
@@ -20,7 +21,9 @@
 
 **Limites do clone parcial.** (1) Qualquer comando que leia o conteúdo de arquivos antigos (`git log -p`, `blame`, `diff` entre commits distantes, o que a Revisão de código e a medição de defeitos fazem) busca os arquivos sob demanda, um lote por vez, e precisa de rede; os leitores de `Quality/Git` não foram adaptados nem medidos num clone parcial. (2) O agente que trabalha na worktree também busca sob demanda com as credenciais dele: num repositório privado sem login no git da máquina, `git log -p` de um commit antigo na worktree pode falhar. (3) Um servidor que não aceita filtro entrega o clone inteiro e o git ainda o marca como parcial; nesse caso nada falta e nada é buscado depois. (4) Se a criação da worktree falhar por outro motivo depois de a branch ser criada, a branch fica (comportamento anterior, não novo).
 
-## Pendente, em ordem sugerida
+## RW-10 a RW-13b (feitos) e RW-15 (pendente)
+
+A ordem abaixo é a de entrega; só o RW-15 continua aberto.
 
 | # | Incremento | Por quê / critério de aceite |
 | --- | --- | --- |
@@ -30,8 +33,20 @@
 | RW-13b | **Submódulos e LFS sob pedido**: feito no motor e na interface. `repo.prepare` ganha `submodules` e `lfs` (opcionais, desligados por padrão; a interface mostra duas caixas desmarcadas na confirmação). Só rodam quando a worktree é criada (numa retomada o passo vem como pulado) e nunca derrubam a preparação: viram os passos `submodules` e `lfs`, com aviso e o que fazer à mão. **Submódulos** (`WorktreeExtras`): só HTTPS em `github.com`, com o endereço conferido antes de o git vê-lo e passado por `-c submodule.NOME.url`; relativos (`../x.git`) saem do `origin` e não sobem acima do dono; `git@`, `dono/repo`, `ssh`, `file`, `ext`, usuário na URL e outros hosts são recusados com o motivo; só entra o que é gitlink no índice; caminho fora da pasta é recusado; até 3 níveis, 30 submódulos e 30 minutos no total; `protocol.ext` e `protocol.file` recusados, hooks desligados, credencial só para github.com e só depois de uma negativa. **LFS:** sem `.gitattributes` com `filter=lfs` não chama o git-lfs; sem git-lfs instalado, ou sem conseguir somar o tamanho, avisa e não baixa; acima de 500 MB recusa; dentro do limite roda `git lfs pull` com a mesma credencial. **Descarte:** o git não remove worktree com submódulos nem depois do `deinit`; só depois de a avaliação provar que nada se perde (agora também conta commits de submódulo ainda não enviados), o Spock faz `submodule deinit` sem force, apaga `worktrees/<id>/modules` da própria área do git e roda `git worktree remove` sem `--force`. A retenção (RW-11) passa pelo mesmo caminho. **Limites:** o LFS foi testado com o git-lfs simulado no executor (o que o Spock decide e manda), não com um servidor LFS real; submódulos foram testados com git real e servidor local; nada visto no app real. |
 | RW-15 | Validação real: repositório privado de teste do dono, macOS/Linux, ponta a ponta com a interface | Nada disso foi feito; sem credencial de teste nesta máquina |
 
+## Lacunas que continuam abertas (conferidas em 2026-12-14)
+
+| Lacuna | Situação | Onde está registrada |
+| --- | --- | --- |
+| Convenção de branch **configurável** | Não é: o padrão `spock/tipo/CHAVE-N-slug` é fixo (decisão 1 do dono); `branchFor` mora na interface | decisão 1 abaixo |
+| Tipo da branch pelo tipo do item do Jira (Bug = `fix`) | Não feito; o tipo sai só das palavras do título | M-8 em `licoes-da-rodada-de-tarefas-reais.md` |
+| "Trabalhe só nesta pasta" | É regra escrita no pedido, não bloqueio técnico: o Spock prova que a pasta original não mudou durante o preparo (`protect`), mas não impede o agente de editá-la depois | `repository-workspace-architecture.md` §3.7 e §4 |
+| Semáforo global de `git worktree add` | `TaskEnvironmentService.Gate` ainda é estático e único (duas tarefas de repositórios diferentes esperam uma pela outra); o preparo já usa um semáforo por repositório | D10 da auditoria |
+| Estado da execução no motor | O ambiente é retomável pelo registro em disco; o estado da tarefa em si continua na tela (`localStorage`) | D11 da auditoria |
+| Boot por pedido (texto livre) | Não tem o passo `index`; o Boot não chama `repo.prepare` | RW-10 (limites) |
+| Validação real | GitHub real, repositório privado real, macOS/Linux, ponta a ponta na interface | RW-15 |
+
 ## Decisões que continuam com o dono
 
 1. ~~Convenção de nome da branch de trabalho~~ **decidida pelo dono em 2026-12-11:** o padrão do time, `tipo/CHAVE-N-slug` (feat, fix, docs, refactor, test, ci, chore; chave do item em maiúsculas; resumo curto em ASCII), **com `spock/` na frente** para provar que o Spock criou a branch: `spock/fix/ABC-123-corrigir-timeout`. A interface gera o nome (`branchFor`), deduzindo o tipo das primeiras palavras do título (sem pista, `feat`); o motor só aceita `spock/` com ou sem tipo (as antigas `spock/abc-123-x` seguem válidas e com a mesma pasta). O registro do ambiente passa a guardar `branchCreated`: no descarte só se apaga a branch que o Spock criou (uma que a pessoa já tinha, e o ambiente reaproveitou, continua dela; registros antigos sem o campo valem como criados pelo Spock). Limite: o resumo usa as palavras do título como a pessoa as escreveu, sem tradução.
-2. Aposentar o método `taskenv.prepare` do motor (nenhuma tela o chama mais; segue no motor, na allowlist e na fixture `taskenv/prepare.json`). Antes, conferir se algum outro cliente (MCP, CLI) o usa.
+2. ~~Aposentar o método `taskenv.prepare`~~ **feito em 2026-12-14:** conferido que só a interface o listava (nem MCP, nem CLI, nem tela o chamavam). Saiu do motor (`ProtocolMethods`, `MethodRoles`, tratador), das listas de métodos do host (`protocol.rs`) e da interface (`engine-client.ts`). O ambiente só nasce por `repo.prepare`; `taskenv.status` e `taskenv.harness` continuam. `TaskEnvironmentService.PrepareAsync` segue, porque `repo.prepare` a usa. A fixture `taskenv/prepare.json` virou `taskenv/status.json` (`created: false`, porque o status só lê).
 3. Limpeza **automática** de ambientes seguros (RW-11 entregou só a limpeza em lote pedida pela pessoa): se um dia o Spock deve limpar sozinho, com qual idade e avisando como.
