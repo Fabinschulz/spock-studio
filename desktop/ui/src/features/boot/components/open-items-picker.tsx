@@ -9,6 +9,7 @@ import { providerLabel } from '../domain/boot-labels';
 import { hiddenTaskId } from '../domain/open-items';
 import { useTaskRefresh } from '../hooks/use-task-refresh';
 import { useTaskSignals } from '../hooks/use-task-signals';
+import type { TaskViewMemory } from '../hooks/use-task-view';
 import type { BootApi } from '../service/boot-api';
 import styles from './open-items-picker.module.scss';
 import { NoOpenTasks } from './task-empty-states';
@@ -30,6 +31,8 @@ interface OpenItemsPickerProps {
   renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
   /** Guarda as tarefas marcadas fora da tela: sair da Home e voltar não desmarca nada. */
   selectionMemory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>;
+  /** Guarda o plano aberto e a tarefa em prévia fora da tela, no mesmo espírito. */
+  viewMemory?: Pick<ValueStore<TaskViewMemory>, 'get' | 'set'>;
 }
 
 /**
@@ -45,7 +48,8 @@ export function OpenItemsPicker({
   onPick,
   onRemoved,
   renderPreviewExtras,
-  selectionMemory
+  selectionMemory,
+  viewMemory
 }: OpenItemsPickerProps) {
   const titleId = useId();
   // O teto pedido vai por ref para `load` continuar o mesmo: trocá-lo voltaria ao esqueleto e desmontaria a lista com a seleção dentro.
@@ -114,6 +118,7 @@ export function OpenItemsPicker({
           onRemove={remove}
           renderPreviewExtras={renderPreviewExtras}
           selectionMemory={selectionMemory}
+          viewMemory={viewMemory}
         />
       ) : null}
       {ready && visible.length === 0 ? <NoOpenTasks removed={removedCount > 0} /> : null}

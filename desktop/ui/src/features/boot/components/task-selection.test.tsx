@@ -5,12 +5,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EngineError } from '@/shared/api';
+import { createValueStore, type ValueStore } from '@/shared/utils';
 import { AppProviders } from '@/shared/components';
 import type { OpenWorkItem, ProjectIntegration, ProjectOpenItems } from '@/shared/schema';
 import { planningOutcomeResultSchema, planningPlanResultSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { MemoryRouter } from 'react-router';
 
+import { CLOSED_TASK_VIEW, type TaskViewMemory } from '../hooks/use-task-view';
 import type { BootApi } from '../service/boot-api';
 import { OpenItemsPicker } from './open-items-picker';
 
@@ -86,13 +88,25 @@ const feedOf = (items: OpenWorkItem[], over: Partial<ProjectOpenItems> = {}): Pr
   ...over
 });
 
+/** A memória da conversa por projeto: quem a passa de uma montagem para a outra simula sair da Home e voltar. */
+interface Memory {
+  selection: ValueStore<ReadonlySet<string>>;
+  view: ValueStore<TaskViewMemory>;
+}
+
+const newMemory = (): Memory => ({
+  selection: createValueStore<ReadonlySet<string>>(new Set()),
+  view: createValueStore<TaskViewMemory>(CLOSED_TASK_VIEW)
+});
+
 interface Setup {
   items?: OpenWorkItem[];
   feed?: Partial<ProjectOpenItems>;
   api?: Record<string, unknown>;
+  memory?: Memory;
 }
 
-function renderPicker({ items = ITEMS, feed = {}, api: extra = {} }: Setup = {}) {
+function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory }: Setup = {}) {
   const openItems = vi.fn().mockResolvedValue(feedOf(items, feed));
   let planned: string[] = [];
   const planning = {
@@ -123,7 +137,14 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {} }: Setup = {})
   const view = render(
     <AppProviders>
       <MemoryRouter>
-        <OpenItemsPicker api={api} projectId="p-1" onPick={onPick} onRemoved={vi.fn()} />
+        <OpenItemsPicker
+          api={api}
+          projectId="p-1"
+          onPick={onPick}
+          onRemoved={vi.fn()}
+          selectionMemory={memory?.selection}
+          viewMemory={memory?.view}
+        />
       </MemoryRouter>
     </AppProviders>
   );
@@ -669,5 +690,73 @@ describe('OpenItemsPicker · plano das tarefas selecionadas', () => {
 
     expect(onPick).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /Executar|Iniciar/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('OpenItemsPicker · a lista que volta', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  const rowOf = (n: number) => screen.findByRole('button', { name: `Ver a tarefa ${ABC(n).key}: ${ABC(n).title}` });
+
+  it('o plano aberto e a tarefa em prévia voltam como foram deixados, com a seleção', async () => {
+    const user = userEvent.setup();
+    const memory = newMemory();
+    const first = renderPicker({ memory });
+    await check(user, 1, 2);
+    await user.click(await screen.findByRole('button', { name: 'Planejar as 2 selecionadas' }));
+    await screen.findByRole('region', { name: 'Plano das tarefas selecionadas' });
+    await user.click(await rowOf(3));
+    first.unmount();
+
+    const second = renderPicker({ memory });
+
+    expect(await screen.findByRole('region', { name: 'Plano das tarefas selecionadas' })).toBeInTheDocument();
+    expect(await rowOf(3)).toHaveAttribute('aria-current', 'true');
+    expect(await screen.findByRole('complementary', { name: 'Prévia da tarefa' })).toBeInTheDocument();
+    expect(screen.getByText('2 tarefas marcadas')).toBeInTheDocument();
+    // Reabrir só pede a mesma análise: o motor devolve a que já existe, sem duplicar.
+    await waitFor(() => expect(second.planning.analyze).toHaveBeenCalledTimes(1));
+  });
+
+  it('fechar o plano e a prévia também é lembrado', async () => {
+    const user = userEvent.setup();
+    const memory = newMemory();
+    const first = renderPicker({ memory });
+    await check(user, 1, 2);
+    await user.click(await screen.findByRole('button', { name: 'Planejar as 2 selecionadas' }));
+    const panel = within(await screen.findByRole('region', { name: 'Plano das tarefas selecionadas' }));
+    await user.click(panel.getByRole('button', { name: 'Fechar o plano' }));
+    first.unmount();
+
+    renderPicker({ memory });
+
+    expect(await screen.findByText('2 tarefas marcadas')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Plano das tarefas selecionadas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Prévia da tarefa' })).not.toBeInTheDocument();
+  });
+
+  it('um plano guardado cuja seleção sumiu não reabre depois, ao marcar outra tarefa', async () => {
+    const user = userEvent.setup();
+    const memory = newMemory();
+    memory.view.set({ planOpen: true, previewKey: null });
+    renderPicker({ memory });
+
+    expect(await screen.findByText('Nenhuma tarefa marcada')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Plano das tarefas selecionadas' })).not.toBeInTheDocument();
+
+    await check(user, 1);
+    expect(screen.queryByRole('region', { name: 'Plano das tarefas selecionadas' })).not.toBeInTheDocument();
+    expect(memory.view.get().planOpen).toBe(false);
+  });
+
+  it('uma prévia guardada de tarefa que saiu da lista não abre nada', async () => {
+    const memory = newMemory();
+    memory.view.set({ planOpen: false, previewKey: 'jira:ABC-99' });
+    renderPicker({ memory });
+
+    expect(await screen.findByText('Nenhuma tarefa marcada')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Prévia da tarefa' })).not.toBeInTheDocument();
   });
 });
