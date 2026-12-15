@@ -330,6 +330,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const conversationStarted = session.messages.length > 0 || boot.state.status !== 'idle';
+  const lastRequestText = [...session.messages].reverse().find((message) => message.role === 'user')?.text ?? null;
 
   // O passo seguinte do guia continua à vista: é a ação que falta, e some quando tudo está pronto.
   const setupExtras = (
@@ -435,6 +436,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             prefill={prefill}
             findShortcuts={findShortcuts}
             onRequest={boot.available ? prepareRequest : undefined}
+            lastRequestText={lastRequestText}
             busy={bootRunning}
             readiness={{ modelConfigured: setup.model, agentInstalled }}
             initialText={conversation.draft.get()}

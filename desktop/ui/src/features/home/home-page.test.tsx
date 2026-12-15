@@ -894,7 +894,45 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
     expect(within(timeline).getAllByTestId('turn-relation')).toHaveLength(1);
-    expect(within(timeline).getByTestId('turn-relation')).toHaveTextContent('Continuação');
+    expect(within(timeline).getByTestId('turn-relation')).toHaveTextContent('Novo pedido nesta conversa');
+  });
+
+  it('reenviar o mesmo texto da última mensagem pede confirmação antes de criar outro pedido', async () => {
+    hosted();
+    const at = '2026-12-13T12:00:00Z';
+    const messages = [
+      { id: 'msg-000000000001', role: 'user', text: 'Liste as tarefas do Jira', bootId: null, at },
+      { id: 'msg-000000000002', role: 'assistant', text: 'Duas conexões.', bootId: 'boot-000000000001', at }
+    ];
+    const base = engine({});
+    const client = {
+      ...base,
+      request: vi.fn(async (method: string, params: Record<string, unknown>, schema) => {
+        if (method === 'workspace.session.read') {
+          return schema.parse({
+            session: {
+              contract: 'workspace.session.v1',
+              projectId: 'p-1',
+              version: 2,
+              updatedAt: at,
+              messages,
+              crumbs: []
+            }
+          });
+        }
+        return base.request(method as never, params, schema);
+      })
+    } as unknown as EngineClient;
+    renderHome({ picker: withProject, client });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+
+    await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    const field = screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+    await userEvent.type(field, 'Liste as tarefas do Jira{Enter}');
+
+    expect(await screen.findByText(/Você já enviou este mesmo pedido/)).toBeInTheDocument();
+    expect(field).toHaveValue('Liste as tarefas do Jira');
   });
 
   it('"atue na tarefa": com o ambiente pronto o cartão lista as tarefas abertas e escolher uma abre o pedido com ela', async () => {

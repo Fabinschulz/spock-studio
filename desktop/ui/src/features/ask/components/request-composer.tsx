@@ -82,6 +82,8 @@ interface RequestComposerProps {
   initialText?: string;
   /** Avisa a cada mudança do texto, para o rascunho sobreviver a uma ida à configuração. */
   onTextChange?: (text: string) => void;
+  /** O último pedido enviado nesta conversa: um envio igual pede confirmação, para não duplicar sem querer. */
+  lastRequestText?: string | null;
 }
 
 /** O que o motor confirmou sobre a IA do pedido. Sem confirmação ainda, o chip não aparece: não há o que dizer. */
@@ -107,7 +109,8 @@ export function RequestComposer({
   readiness,
   suggestions,
   initialText = '',
-  onTextChange
+  onTextChange,
+  lastRequestText = null
 }: RequestComposerProps) {
   const hintId = useId();
   const noticeId = useId();
@@ -122,6 +125,7 @@ export function RequestComposer({
   // Só vale quando a pessoa marca de propósito; com Boot, ausência de escolha = interpretação pura do texto.
   const [chosen, setChosen] = useState<AskKind | null>(null);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
+  const [repeatConfirmed, setRepeatConfirmed] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
@@ -158,6 +162,7 @@ export function RequestComposer({
   const notice = readiness && chosen ? askNotice(chosen, readiness) : null;
   const hasText = trimmed.length >= MIN_TEXT;
   const ready = hasText && !busy && !preparing && !unavailableReason;
+  const repeatsLast = lastRequestText !== null && trimmed === lastRequestText.trim();
   const modelChip = modelChipFor(readiness);
   const shortcuts = hasText ? (findShortcuts?.(trimmed).slice(0, MAX_SHORTCUTS) ?? []) : [];
 
@@ -183,6 +188,11 @@ export function RequestComposer({
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready) return;
+    // Um envio igual ao último pede uma segunda vez: o primeiro Enter só avisa.
+    if (repeatsLast && !repeatConfirmed) {
+      setRepeatConfirmed(true);
+      return;
+    }
     const project = selected ?? (await pick());
     if (!project) return;
     const pending = attachments;
@@ -199,6 +209,7 @@ export function RequestComposer({
       // O pedido segue na conversa: o campo fica livre para a próxima mensagem.
       setAttachments([]);
       setText('');
+      setRepeatConfirmed(false);
       return;
     }
     navigate(option.to, { state: handoffState(trimmed) });
@@ -245,7 +256,10 @@ export function RequestComposer({
           aria-label="O que você deseja fazer?"
           placeholder="Descreva uma tarefa, investigue um problema ou planeje uma implementação…"
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setRepeatConfirmed(false);
+            setText(event.target.value);
+          }}
           onKeyDown={onKeyDown}
           aria-describedby={notice ? `${hintId} ${noticeId}` : hintId}
         />
@@ -335,6 +349,15 @@ export function RequestComposer({
           ) : null}
         </fieldset>
       </Disclosure>
+
+      {repeatsLast ? (
+        <div className={styles.notice} role="status">
+          <InlineNotice tone="warning">
+            Você já enviou este mesmo pedido nesta conversa. Enter de novo envia outra vez; se for outro pedido, edite o
+            texto.
+          </InlineNotice>
+        </div>
+      ) : null}
 
       {notice ? (
         <div id={noticeId} className={styles.notice}>
