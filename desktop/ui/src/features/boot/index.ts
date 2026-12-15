@@ -1,3 +1,4 @@
+export { BootContextPanel } from './components/boot-context-panel';
 export { BootResultCard } from './components/boot-result-card';
 export { OpenItemsPicker } from './components/open-items-picker';
 export { turnRelationLabel } from './domain/boot-labels';

@@ -54,15 +54,14 @@ describe('BootResultCard · densidade', () => {
     expect(details).not.toHaveAttribute('open');
   });
 
-  it('mostra a amplificação de contexto quando o resultado traz selection', () => {
+  it('nao embute amplificacao de contexto: isso fica no BootContextPanel', () => {
     const record = bootResponseSchema.parse(bootProject).boot;
-    record.result!.selection = [
-      { piece: 'identity', state: 'used', reason: null, itemCount: 1, omittedCount: 0 },
-      { piece: 'harness', state: 'skipped', reason: 'budget: orçamento', itemCount: 0, omittedCount: 1 }
-    ];
+    record.result!.selection = [{ piece: 'identity', state: 'used', reason: null, itemCount: 1, omittedCount: 0 }];
+    record.result!.toolsConsulted = ['boot.context'];
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
-    expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
+    expect(screen.queryByText('Como o Spock amplificou o contexto')).not.toBeInTheDocument();
+    expect(screen.queryByText('boot.context')).not.toBeInTheDocument();
   });
 
   it('destaca Harness ausente e lista anexos sem leitura do arquivo', () => {
@@ -79,19 +78,6 @@ describe('BootResultCard · densidade', () => {
     expect(screen.getByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')).toBeInTheDocument();
     expect(screen.getByText('notas.pdf')).toBeInTheDocument();
     expect(screen.getByText(/ainda não lê o conteúdo/)).toBeInTheDocument();
-  });
-
-  it('mostra tools, modelo e juízes na amplificação quando o resultado traz observabilidade', () => {
-    const record = bootResponseSchema.parse(bootProject).boot;
-    record.result!.toolsConsulted = ['boot.context', 'engineering.profile'];
-    record.result!.model = { stage: 'skipped', provider: null, modelId: null };
-    record.result!.judges = { capabilityId: null, summary: null, notes: [] };
-    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
-
-    expect(screen.getByText('Como o Spock amplificou o contexto')).toBeInTheDocument();
-    expect(screen.getByText('boot.context, engineering.profile')).toBeInTheDocument();
-    expect(screen.getByText(/id do modelo: sem dado/)).toBeInTheDocument();
-    expect(screen.getByText(/sem dado \(nenhuma revisão quality\.review_\* neste Boot\)/)).toBeInTheDocument();
   });
 
   it('mostra o checklist do brief e mantém o CTA de rota', () => {

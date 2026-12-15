@@ -80,7 +80,10 @@ export function useBoot(api: BootApi | null) {
           fallback: 'O Spock não conseguiu retomar este pedido.',
           text: (record) => record.request ?? ''
         },
-        async (boot) => ({ record: await boot.resume(projectId, bootId) })
+        async (boot) => {
+          const response = await boot.resume(projectId, bootId);
+          return { record: response.boot, brief: response.brief ?? null };
+        }
       ),
     [run]
   );
@@ -93,7 +96,10 @@ export function useBoot(api: BootApi | null) {
           fallback: 'O Spock não conseguiu abrir este pedido.',
           text: (record) => record.request ?? ''
         },
-        async (boot) => ({ record: await boot.detail(projectId, bootId) })
+        async (boot) => {
+          const response = await boot.detail(projectId, bootId);
+          return { record: response.boot, brief: response.brief ?? null };
+        }
       ),
     [run]
   );

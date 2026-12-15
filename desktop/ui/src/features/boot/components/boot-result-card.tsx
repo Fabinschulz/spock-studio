@@ -1,4 +1,3 @@
-import { BootObservabilitySummary, ContextSelectionSummary } from '@/features/context';
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { BootRecord, BootStep, TaskBrief } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -47,8 +46,8 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
 }
 
 /**
- * O que o Spock entendeu e o próximo passo ficam à vista; o detalhe do que foi lido e conferido fica recolhido até a
- * pessoa pedir: o cartão responde primeiro à pergunta "e agora?".
+ * O que o Spock entendeu e o proximo passo ficam a vista; fontes/tools/juizes ficam no BootContextPanel ao lado.
+ * O detalhe do que foi conferido fica recolhido: o cartao responde primeiro a "e agora?".
  */
 export function BootResultCard({ record, brief = null, children, onOpen, onChoose, onDismiss }: BootResultCardProps) {
   const result = record.result;
@@ -167,20 +166,6 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
           ) : null}
         </div>
       </footer>
-
-      {(result.selection?.length ?? 0) > 0 ||
-      result.toolsConsulted !== undefined ||
-      result.model !== undefined ||
-      result.judges !== undefined ? (
-        <Disclosure summary="Como o Spock amplificou o contexto">
-          <ContextSelectionSummary selection={result.selection ?? []} label="Peças de contexto" />
-          <BootObservabilitySummary
-            toolsConsulted={result.toolsConsulted}
-            model={result.model}
-            judges={result.judges}
-          />
-        </Disclosure>
-      ) : null}
 
       {detailCount > 0 ? (
         <Disclosure summary="Ver o que foi conferido e alterado">
