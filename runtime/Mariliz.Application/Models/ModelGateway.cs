@@ -399,9 +399,6 @@ public sealed class ModelGateway(
 
     private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
     {
-        if (ModelProviders.IsLocal(provider.Id) && localServer is not null)
-            await localServer.EnsureLoadedAsync(model, ct);
-
         var messages = request.Messages.Select(m => m with { Content = Redact(m.Content, key) }).ToList();
         var bounded = request with { Messages = messages, MaxTokens = Math.Clamp(request.MaxTokens, 1, MaxChatTokens) };
 
@@ -409,8 +406,11 @@ public sealed class ModelGateway(
         budget.CancelAfter(_chatTimeout);
         ChatTransportResult result;
         var clock = Stopwatch.StartNew();
+        IAsyncDisposable? lease = null;
         try
         {
+            if (ModelProviders.IsLocal(provider.Id) && localServer is not null)
+                lease = await localServer.LeaseAsync(model, budget.Token);
             result = await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -428,6 +428,7 @@ public sealed class ModelGateway(
         finally
         {
             clock.Stop();
+            if (lease is not null) await lease.DisposeAsync();
         }
 
         var text = Redact(result.Text, key);

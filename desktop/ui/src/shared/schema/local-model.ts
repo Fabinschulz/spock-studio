@@ -33,13 +33,28 @@ export const localModelSchema = z.object({
   error: z.string().nullable()
 });
 
+const localAiProfileOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  idleSeconds: z.number().int()
+});
+
+const localAiSchema = z.object({
+  profile: z.string(),
+  label: z.string(),
+  idleSeconds: z.number().int(),
+  profiles: z.array(localAiProfileOptionSchema)
+});
+
 export const localModelsStatusSchema = z.object({
   /** Zero quando a leitura da máquina falhou. */
   totalMemoryBytes: z.number().int(),
   freeDiskBytes: z.number().int(),
   engine: localEngineSchema,
   models: z.array(localModelSchema),
-  active: z.string().nullable()
+  active: z.string().nullable(),
+  /** Hub local (unload idle); só com motor embutido. */
+  ai: localAiSchema.nullable().optional()
 });
 
 export type LocalModel = z.infer<typeof localModelSchema>;

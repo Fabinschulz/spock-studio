@@ -69,13 +69,15 @@ var tokenizers = new TiktokenTokenizers();
 var localSelection = new FileLocalModelSelection(engine.DataRoot);
 using var openRouterCatalog = new OpenRouterCatalogClient();
 var openRouterCache = new FileOpenRouterCatalogCache(engine.DataRoot);
-using var localEngine = new PreferLocalEngine(new LlamaCppEngine(engine.DataRoot), new OllamaEngine());
+using var preferLocal = new PreferLocalEngine(new LlamaCppEngine(engine.DataRoot), new OllamaEngine());
+var aiPolicy = new FileLocalAiPolicyStore(engine.DataRoot);
+var localServer = new LocalAiGovernor(preferLocal, aiPolicy);
 var models = new ModelGateway(engine.Settings, transport, chat: transport, checks: new FileModelCheckStore(engine.DataRoot), clock: engine.Clock,
     preferences: new FileModelPreferences(engine.DataRoot), budgets: new FileModelBudgets(engine.DataRoot),
     compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot), localModel: localSelection,
     openRouterCatalog: openRouterCatalog, openRouterCache: openRouterCache,
-    localEngine: localEngine, localServer: localEngine);
-var localModels = new LocalModelService(localEngine, new SystemHardwareProbe(), localSelection, localEngine);
+    localEngine: preferLocal, localServer: localServer);
+var localModels = new LocalModelService(preferLocal, new SystemHardwareProbe(), localSelection, localServer, aiPolicy);
 using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
