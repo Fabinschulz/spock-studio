@@ -1,4 +1,4 @@
-import { formatEngineDate } from '@/shared/utils';
+import { formatEngineDate, plural } from '@/shared/utils';
 import type { EngineClient } from '@/shared/api';
 import { PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
@@ -10,8 +10,6 @@ import styles from '../project-page.module.scss';
 import { readRevisions } from '../service/project-api';
 
 const VISIBLE = 5;
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function changeText({ created, updated, removed }: HarnessRevision['components'][number]): string {
   return [

@@ -1,6 +1,6 @@
 import { MetricGrid, MetricItem } from '@/shared/components';
 import type { SecurityReport } from '@/shared/schema';
-import { formatEngineDate } from '@/shared/utils';
+import { formatEngineDate, plural } from '@/shared/utils';
 import { FileIcon, SeverityErrorIcon, SeverityWarningIcon, TimeOClockIcon } from '@mariliz/ui-kit';
 
 import { ALL, summarize, type FindingView } from '../domain/finding-view';
@@ -10,8 +10,6 @@ interface SecuritySummaryProps {
   severity: FindingView['severity'];
   onSeverity: (severity: FindingView['severity']) => void;
 }
-
-const plural = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 /** O tamanho do problema numa linha. Os números de gravidade são filtros: clicar mostra só o que eles contam. */
 export function SecuritySummary({ report, severity, onSeverity }: SecuritySummaryProps) {

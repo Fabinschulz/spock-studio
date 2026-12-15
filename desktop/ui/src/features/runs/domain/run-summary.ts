@@ -1,4 +1,5 @@
 import type { RunDetail } from '@/shared/schema';
+import { plural } from '@/shared/utils';
 
 export interface DeliverySummary {
   request: string;
@@ -7,8 +8,6 @@ export interface DeliverySummary {
   validated: string;
   leftOut: string[];
 }
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const DEFAULT_REQUEST: Record<string, string> = {
   apply: 'Aplicar a configuração do Harness no projeto.',

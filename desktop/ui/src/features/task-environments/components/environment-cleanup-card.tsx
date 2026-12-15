@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import { EmptyPanel, ErrorState, InlineNotice, LoadingState } from '@/shared/components';
 import { ConfirmAction, StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { plural } from '@/shared/utils';
 import { ArchiveIcon, Button, SelectField } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
@@ -11,7 +12,6 @@ import {
   confirmationText,
   emptyText,
   offeredCount,
-  plural,
   selectedCount
 } from '../domain/environment-cleanup';
 import { useEnvironmentCleanup } from '../hooks/use-environment-cleanup';

@@ -17,6 +17,7 @@ import {
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { CatalogEntry, HarnessCatalog } from '@/shared/schema';
+import { plural } from '@/shared/utils';
 import {
   AssignmentIcon,
   BoltIcon,
@@ -71,8 +72,6 @@ function splitTitle(title: string): { name: string; aside: string | null } {
   const match = /^(.+?) \((.+)\)$/.exec(title);
   return match ? { name: match[1] ?? title, aside: match[2] ?? null } : { name: title, aside: null };
 }
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const SEARCH_ID = 'catalog-search';
 
