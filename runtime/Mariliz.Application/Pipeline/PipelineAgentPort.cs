@@ -1,4 +1,5 @@
 using Mariliz.Application.Execution;
+using Mariliz.Application.Protocol;
 
 namespace Mariliz.Application.Pipeline;
 
@@ -82,11 +83,11 @@ public sealed class PipelineAgentPort(PipelineService pipeline, PipelineTrail tr
     {
         var task = pipeline.Get(projectId, taskId, key).Task;
         var definition = PipelineCatalog.Find(stepId)
-            ?? throw new EngineException("INVALID_PARAMS", $"'step' precisa ser um destes: {string.Join(", ", AgentTaskPolicy.RegistrableSteps)}.");
+            ?? throw new EngineException(ProtocolErrorCodes.InvalidParams, $"'step' precisa ser um destes: {string.Join(", ", AgentTaskPolicy.RegistrableSteps)}.");
         if (!AgentTaskPolicy.MayRegister(stepId))
             throw new EngineException(AgentTaskPolicy.NotAllowed, $"O agente não registra o passo '{stepId}' ({AgentTaskPolicy.FeedOf(definition)}). Passos que ele registra: {string.Join(", ", AgentTaskPolicy.RegistrableSteps)}.");
         if (facts.Keys.FirstOrDefault(name => !AgentTaskPolicy.FactKeys.Contains(name, StringComparer.Ordinal)) is { } other)
-            throw new EngineException("INVALID_PARAMS", $"O fato '{other}' não é aceito do agente. Aceitos: {string.Join(", ", AgentTaskPolicy.FactKeys)}.");
+            throw new EngineException(ProtocolErrorCodes.InvalidParams, $"O fato '{other}' não é aceito do agente. Aceitos: {string.Join(", ", AgentTaskPolicy.FactKeys)}.");
 
         var outcome = await pipeline.RegisterAsync(
             new PipelineRegisterRequest(projectId, task.TaskId, stepId, ArtifactSources.Declared, PipelineActors.Agent, hash, reference, facts, prNumber, prUrl, branch, null, null, null, null), ct);

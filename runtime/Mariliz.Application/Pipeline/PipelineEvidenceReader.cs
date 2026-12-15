@@ -5,6 +5,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Planning;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
@@ -63,7 +64,7 @@ public sealed partial class PipelineEvidenceReader(
         ArtifactSources.ReviewTests => Task.FromResult(ReadTests(task, query)),
         ArtifactSources.ReviewJudges => Task.FromResult(ReadJudges(task, query)),
         ArtifactSources.HarnessEvals => Task.FromResult(ReadEvals(task)),
-        _ => throw new EngineException("INVALID_PARAMS", $"Fonte desconhecida: {source}.")
+        _ => throw new EngineException(ProtocolErrorCodes.InvalidParams, $"Fonte desconhecida: {source}.")
     };
 
     private PipelineEvidence ReadContext(PipelineTask task, EvidenceQuery query)
@@ -145,7 +146,7 @@ public sealed partial class PipelineEvidenceReader(
     private async Task<PipelineEvidence> ReadEnvironmentAsync(PipelineTask task, EvidenceQuery query, CancellationToken ct)
     {
         if (environments is null) throw Unavailable("o ambiente da tarefa");
-        var branch = query.Branch ?? task.Branch ?? throw new EngineException("INVALID_PARAMS", "'branch' é obrigatório para ler o ambiente da tarefa.");
+        var branch = query.Branch ?? task.Branch ?? throw new EngineException(ProtocolErrorCodes.InvalidParams, "'branch' é obrigatório para ler o ambiente da tarefa.");
         var environment = await environments.StatusAsync(task.ProjectId, branch, ct);
         if (environment.State != "ready" || environment.WorktreePath is null)
             throw NotFound("A worktree desta branch não existe: prepare o ambiente da tarefa antes.");

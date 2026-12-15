@@ -4,6 +4,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Iteration;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Registry;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
@@ -393,5 +394,5 @@ public sealed class LessonService(
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
 
-    private static EngineException Invalid(string message) => new("INVALID_PARAMS", message);
+    private static EngineException Invalid(string message) => new(ProtocolErrorCodes.InvalidParams, message);
 }

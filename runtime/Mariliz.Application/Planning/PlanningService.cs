@@ -1,5 +1,6 @@
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Planning;
@@ -18,7 +19,7 @@ public sealed class PlanningService(WorkspaceAuthorizer workspace, IPlanningCode
     public async Task<PlanOutcome> AnalyzeAsync(string projectId, PlanInput input, string? planId, int? baseVersion, CancellationToken ct)
     {
         workspace.RequireRoot(projectId);
-        if (planId is not null && !PlanIds.IsValid(planId)) throw new EngineException("INVALID_PARAMS", "Identificador de plano fora do formato esperado.");
+        if (planId is not null && !PlanIds.IsValid(planId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador de plano fora do formato esperado.");
         return await CommitAsync(projectId, input, planId, baseVersion, ct);
     }
 
@@ -27,14 +28,14 @@ public sealed class PlanningService(WorkspaceAuthorizer workspace, IPlanningCode
         string projectId, string planId, int baseVersion, IReadOnlyList<PlanItemInput> add, IReadOnlyList<string> remove, CancellationToken ct)
     {
         workspace.RequireRoot(projectId);
-        if (!PlanIds.IsValid(planId)) throw new EngineException("INVALID_PARAMS", "Identificador de plano fora do formato esperado.");
+        if (!PlanIds.IsValid(planId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador de plano fora do formato esperado.");
         var baseRecord = Find(projectId, planId, baseVersion);
         var items = baseRecord.Input.Items.ToDictionary(item => item.Key, StringComparer.Ordinal);
         foreach (var key in remove)
-            if (!items.Remove(key)) throw new EngineException("INVALID_PARAMS", $"{key} não está na seleção da versão {baseVersion}.");
+            if (!items.Remove(key)) throw new EngineException(ProtocolErrorCodes.InvalidParams, $"{key} não está na seleção da versão {baseVersion}.");
         foreach (var item in add) items[item.Key] = item;
-        if (items.Count == 0) throw new EngineException("INVALID_PARAMS", "A seleção ficaria vazia; remova o plano em vez de esvaziá-lo.");
-        if (items.Count > PlanLimits.MaxItems) throw new EngineException("INVALID_PARAMS", $"A seleção passaria de {PlanLimits.MaxItems} itens.");
+        if (items.Count == 0) throw new EngineException(ProtocolErrorCodes.InvalidParams, "A seleção ficaria vazia; remova o plano em vez de esvaziá-lo.");
+        if (items.Count > PlanLimits.MaxItems) throw new EngineException(ProtocolErrorCodes.InvalidParams, $"A seleção passaria de {PlanLimits.MaxItems} itens.");
         var input = new PlanInput([.. items.Values.OrderBy(item => item.Key, StringComparer.Ordinal)], baseRecord.Input.Options);
         return await CommitAsync(projectId, input, planId, baseVersion, ct);
     }
@@ -42,7 +43,7 @@ public sealed class PlanningService(WorkspaceAuthorizer workspace, IPlanningCode
     public PlanVersionRecord Get(string projectId, string planId, int? version)
     {
         workspace.RequireRoot(projectId);
-        if (!PlanIds.IsValid(planId)) throw new EngineException("INVALID_PARAMS", "Identificador de plano fora do formato esperado.");
+        if (!PlanIds.IsValid(planId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador de plano fora do formato esperado.");
         lock (_gate)
         {
             var versions = Load(projectId, planId);
@@ -59,7 +60,7 @@ public sealed class PlanningService(WorkspaceAuthorizer workspace, IPlanningCode
         {
             if (planId is not null)
             {
-                if (!PlanIds.IsValid(planId)) throw new EngineException("INVALID_PARAMS", "Identificador de plano fora do formato esperado.");
+                if (!PlanIds.IsValid(planId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador de plano fora do formato esperado.");
                 var versions = Load(projectId, planId);
                 return versions.Count == 0 ? throw NotFound(planId) : [.. versions.Select(Summary)];
             }
@@ -75,7 +76,7 @@ public sealed class PlanningService(WorkspaceAuthorizer workspace, IPlanningCode
     public PlanVersionRecord Approve(string projectId, string planId, int version, string contentHash)
     {
         workspace.RequireRoot(projectId);
-        if (!PlanIds.IsValid(planId)) throw new EngineException("INVALID_PARAMS", "Identificador de plano fora do formato esperado.");
+        if (!PlanIds.IsValid(planId)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador de plano fora do formato esperado.");
         lock (_gate)
         {
             var versions = Load(projectId, planId);

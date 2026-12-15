@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Integrations;
@@ -23,11 +24,11 @@ public sealed partial class FileAttachmentStorage(string dataRoot) : IAttachment
     {
         var folder = Path.GetFullPath(Folder(projectId, key));
         if (!NamePattern().IsMatch(storedName) || storedName == RegistryFileName || Path.GetFileName(storedName) != storedName)
-            throw new EngineException("INVALID_PARAMS", "Nome de anexo fora do formato esperado.");
+            throw new EngineException(ProtocolErrorCodes.InvalidParams, "Nome de anexo fora do formato esperado.");
 
         var path = Path.GetFullPath(Path.Combine(folder, storedName));
         if (!path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new EngineException("INVALID_PARAMS", "Nome de anexo fora do formato esperado.");
+            throw new EngineException(ProtocolErrorCodes.InvalidParams, "Nome de anexo fora do formato esperado.");
 
         AtomicFile.Write(path, content);
         return path;
@@ -54,10 +55,10 @@ public sealed partial class FileAttachmentStorage(string dataRoot) : IAttachment
         AtomicFile.Write(Path.Combine(Folder(projectId, key), RegistryFileName), JsonSerializer.Serialize(new RegistryFile([.. records]), IntegrationJson.Options));
 
     private static string Checked(string id, string prefix) =>
-        Ids.Is(id, prefix) ? id : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+        Ids.Is(id, prefix) ? id : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     private static string KeyChecked(string key) =>
-        key is not null && KeyPattern().IsMatch(key) ? key : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+        key is not null && KeyPattern().IsMatch(key) ? key : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")]
     private static partial Regex KeyPattern();

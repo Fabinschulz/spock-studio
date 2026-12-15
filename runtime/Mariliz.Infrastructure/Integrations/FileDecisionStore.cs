@@ -3,6 +3,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Integrations;
@@ -49,10 +50,10 @@ public sealed class FileDecisionStore(string dataRoot) : IDecisionStore
     private string DirectoryOf(string projectId) =>
         Ids.Is(projectId, "p-")
             ? Path.Combine(dataRoot, "projects", projectId, "decisions")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     private string PathOf(string projectId, string decisionId) =>
         Ids.Is(decisionId, "dec-")
             ? Path.Combine(DirectoryOf(projectId), decisionId + ".json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 }

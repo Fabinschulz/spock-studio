@@ -2,6 +2,7 @@ using System.Text.Json;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Registry;
 using Mariliz.Core.Text;
 
@@ -76,12 +77,12 @@ public sealed class FileSharedKnowledgeStore(string dataRoot) : ISharedKnowledge
     private string PathOf(string entryId) =>
         Ids.Is(entryId, "sk-")
             ? Path.Combine(LibraryDirectory, entryId + ".json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     private string ConsumptionPath(string projectId) =>
         Ids.Is(projectId, "p-")
             ? Path.Combine(dataRoot, "projects", projectId, "shared-consumption.json")
-            : throw new EngineException("INVALID_PARAMS", "Identificador fora do formato esperado.");
+            : throw new EngineException(ProtocolErrorCodes.InvalidParams, "Identificador fora do formato esperado.");
 
     private sealed record Consumption(bool Enabled);
 }

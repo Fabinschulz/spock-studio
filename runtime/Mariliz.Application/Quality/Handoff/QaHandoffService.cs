@@ -3,6 +3,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.TaskEnvironments;
@@ -211,7 +212,7 @@ public sealed class QaHandoffService(
         }
         else
         {
-            throw new EngineException("INVALID_PARAMS", "Informe 'taskId', 'key' ou 'branch' da tarefa.");
+            throw new EngineException(ProtocolErrorCodes.InvalidParams, "Informe 'taskId', 'key' ou 'branch' da tarefa.");
         }
 
         return branch is null
@@ -225,7 +226,7 @@ public sealed class QaHandoffService(
         if (!string.IsNullOrWhiteSpace(baseOverride))
         {
             var chosen = baseOverride.Trim();
-            return GitChangeReader.IsSafeRef(chosen) ? chosen : throw new EngineException("INVALID_PARAMS", "'base' não é uma referência válida (branch, tag ou commit).");
+            return GitChangeReader.IsSafeRef(chosen) ? chosen : throw new EngineException(ProtocolErrorCodes.InvalidParams, "'base' não é uma referência válida (branch, tag ou commit).");
         }
         var record = environments.RecordOf(projectId, branch);
         if (record?.BaseCommit is { Length: > 0 } commit) return commit;
