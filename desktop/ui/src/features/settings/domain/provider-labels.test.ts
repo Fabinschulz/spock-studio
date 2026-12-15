@@ -7,6 +7,7 @@ import {
   defaultModelOf,
   describeProviderState,
   formatProvidersMeta,
+  hasFreeModels,
   protectionText,
   providerBlurb,
   purposeModelOptions,
@@ -61,6 +62,32 @@ describe('purposeModelOptions', () => {
 
     expect(purposeModelOptions(none)).toEqual([]);
     expect(defaultModelOf(none)).toBeNull();
+  });
+
+  it('filtra só os grátis do OpenRouter e preserva a seleção atual', () => {
+    const withFree = {
+      ...connection,
+      providers: connection.providers.map((provider) =>
+        provider.id === 'openai'
+          ? {
+              ...provider,
+              models: [
+                ...provider.models,
+                { id: 'meta-llama/llama-3.2-3b-instruct:free', name: 'llama · Grátis', free: true }
+              ]
+            }
+          : provider
+      )
+    };
+
+    expect(hasFreeModels(withFree)).toBe(true);
+    expect(purposeModelOptions(withFree, true).map((option) => option.value)).toEqual([
+      'meta-llama/llama-3.2-3b-instruct:free'
+    ]);
+    expect(purposeModelOptions(withFree, true, 'gpt-4o').map((option) => option.value)).toEqual([
+      'gpt-4o',
+      'meta-llama/llama-3.2-3b-instruct:free'
+    ]);
   });
 });
 

@@ -20,6 +20,9 @@ public static class ModelCompatibleGateways
             new ModelOption("anthropic/claude-sonnet-4", "Claude Sonnet 4 (via OpenRouter)")
         ]);
 
+    /// <summary>Catálogo da conta (só texto). Host+path fechados; nunca URL livre.</summary>
+    public static readonly Uri OpenRouterCatalogEndpoint = new("https://openrouter.ai/api/v1/models/user");
+
     public static readonly CompatibleGateway Groq = new(
         "groq",
         "Groq",

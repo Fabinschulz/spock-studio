@@ -1,8 +1,13 @@
+using System.Text.Json.Serialization;
 using Mariliz.Application.Models.Local;
 
 namespace Mariliz.Application.Models;
 
-public sealed record ModelOption(string Id, string Name);
+/// <param name="Free">Só OpenRouter: preço zero no catálogo descoberto; omitido/falso nos demais.</param>
+public sealed record ModelOption(
+    string Id,
+    string Name,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Free = false);
 
 // O transporte só fala com os endereços desta lista (e da allowlist OpenAI-compatible), então uma chave nunca é enviada
 // para um destino que a pessoa ou um agente tenha escolhido livremente.

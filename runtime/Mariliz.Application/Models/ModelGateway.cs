@@ -20,7 +20,9 @@ public sealed class ModelGateway(
     IModelBudgetStore? budgets = null,
     TimeSpan? chatTimeout = null,
     IModelCompatibleGatewayStore? compatibleGateways = null,
-    ILocalModelSelection? localModel = null)
+    ILocalModelSelection? localModel = null,
+    IOpenRouterCatalogClient? openRouterCatalog = null,
+    IOpenRouterCatalogCache? openRouterCache = null)
 {
     public const int MaxChatTokens = 8192;
     public const int MaxChatText = 64000;
@@ -88,7 +90,7 @@ public sealed class ModelGateway(
         return new ProviderConnection(provider.Id, provider.Name, configured, isDefault, status, configured ? settings.Protection(provider.Id) : null,
             check?.CheckedAt, check?.Error, provider.DefaultModel, provider.Models,
             compatible ? SelectedGateway().Id : null,
-            compatible ? ModelCompatibleGateways.Options() : null);
+            compatible ? GatewayOptions() : null);
     }
 
     // Formato conferido, uma pergunta curta ao provedor e só então o cofre: se o provedor recusar (ou não responder), nada é gravado e a chave que já valia continua valendo.
@@ -97,13 +99,13 @@ public sealed class ModelGateway(
     {
         settings.Validate(provider, key);
         var target = Find(provider);
+        CompatibleGateway? chosenGateway = null;
         if (ModelProviders.IsCompatible(target.Id))
         {
-            var chosen = ModelCompatibleGateways.Find(gateway)
+            chosenGateway = ModelCompatibleGateways.Find(gateway)
                 ?? throw new EngineException("MODEL_GATEWAY_DENIED", "Escolha um destino OpenAI-compatible da lista permitida.");
-            compatibleGateways?.Write(chosen.Id);
-            target = ModelProviders.WithGateway(chosen);
-            DropIncompatibleCompatibleChoices(chosen);
+            compatibleGateways?.Write(chosenGateway.Id);
+            target = ModelProviders.WithGateway(chosenGateway);
         }
         else if (gateway is { Length: > 0 })
         {
@@ -111,6 +113,10 @@ public sealed class ModelGateway(
         }
 
         await ProbeAsync(target, key, ct);
+        if (chosenGateway is not null
+            && string.Equals(chosenGateway.Id, ModelCompatibleGateways.OpenRouter.Id, StringComparison.Ordinal))
+            await RefreshOpenRouterCatalogAsync(key, ct);
+        if (chosenGateway is not null) DropIncompatibleCompatibleChoices(SelectedGateway());
 
         settings.Save(provider, key);
         checks?.Write(provider, new ModelCheck("connected", Now, null));
@@ -124,7 +130,12 @@ public sealed class ModelGateway(
         settings.Remove(provider);
         checks?.Clear(provider);
         DropChoicesOf(provider);
-        if (ModelProviders.IsCompatible(provider)) compatibleGateways?.Clear();
+        if (ModelProviders.IsCompatible(provider))
+        {
+            compatibleGateways?.Clear();
+            openRouterCache?.Clear();
+        }
+
         return Connection();
     }
 
@@ -146,9 +157,9 @@ public sealed class ModelGateway(
 
         if (model is not null)
         {
-            if (ModelProviders.ByModel(model) is not { } owner || !configured.Contains(owner.Id))
+            if (OwnerOf(model, configured) is not { } owner)
                 throw new EngineException("MODEL_CHOICE_DENIED", "Esse modelo não está disponível: o provedor dele não tem chave.");
-            // Compatible: o modelo precisa ser do gateway allowlisted ativo, não de outro da allowlist.
+            // Compatible: o modelo precisa ser do gateway allowlisted ativo (estático ou catálogo OpenRouter), não de outro.
             if (ModelProviders.IsCompatible(owner.Id) && SelectedGateway().Models.All(option => option.Id != model))
                 throw new EngineException("MODEL_CHOICE_DENIED", "Esse modelo não está disponível neste destino OpenAI-compatible.");
         }
@@ -190,7 +201,55 @@ public sealed class ModelGateway(
         ModelProviders.IsCompatible(provider.Id) ? ModelProviders.WithGateway(SelectedGateway()) : provider;
 
     private CompatibleGateway SelectedGateway() =>
-        ModelCompatibleGateways.Find(compatibleGateways?.Read()) ?? ModelCompatibleGateways.Default;
+        WithOpenRouterCatalog(ModelCompatibleGateways.Find(compatibleGateways?.Read()) ?? ModelCompatibleGateways.Default);
+
+    // Catálogo descoberto substitui a lista estática do OpenRouter; demais gateways ficam iguais.
+    private CompatibleGateway WithOpenRouterCatalog(CompatibleGateway gateway)
+    {
+        if (!string.Equals(gateway.Id, ModelCompatibleGateways.OpenRouter.Id, StringComparison.Ordinal)) return gateway;
+        if (openRouterCache?.Read() is not { Count: > 0 } cached) return gateway;
+        var defaultModel = cached.Any(option => option.Id == gateway.DefaultModel)
+            ? gateway.DefaultModel
+            : cached.FirstOrDefault(option => option.Free)?.Id ?? cached[0].Id;
+        return gateway with { Models = cached, DefaultModel = defaultModel };
+    }
+
+    private IReadOnlyList<CompatibleGatewayOption> GatewayOptions() =>
+        ModelCompatibleGateways.All
+            .Select(gateway =>
+            {
+                var effective = WithOpenRouterCatalog(gateway);
+                return new CompatibleGatewayOption(effective.Id, effective.Name, effective.DefaultModel, effective.Models);
+            })
+            .ToList();
+
+    // Inclui modelos só presentes no cache OpenRouter (fora da lista estática do código).
+    private ModelProvider? OwnerOf(string model, IReadOnlyList<string> configured)
+    {
+        if (ModelProviders.ByModel(model) is { } known && configured.Contains(known.Id)) return Active(known);
+        if (!configured.Contains(ModelProviders.Compatible.Id)) return null;
+        var gateway = SelectedGateway();
+        if (!string.Equals(gateway.Id, ModelCompatibleGateways.OpenRouter.Id, StringComparison.Ordinal)) return null;
+        return gateway.Models.Any(option => option.Id == model) ? ModelProviders.WithGateway(gateway) : null;
+    }
+
+    private async Task RefreshOpenRouterCatalogAsync(string key, CancellationToken ct)
+    {
+        if (openRouterCatalog is null || openRouterCache is null) return;
+        try
+        {
+            var models = await openRouterCatalog.DiscoverAsync(key, ct);
+            if (models.Count > 0) openRouterCache.Write(models);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Discovery é melhor-esforço: lista estática ou cache anterior continua valendo.
+        }
+    }
 
     private static ModelProvider Find(string provider) =>
         ModelProviders.Find(provider) ?? throw new EngineException("MODEL_PROVIDER_DENIED", "O provedor não está disponível.");
@@ -202,12 +261,11 @@ public sealed class ModelGateway(
     private (ModelProvider Provider, string Model, bool Chosen)? Resolve(string purpose, IReadOnlyList<string> configured)
     {
         var chosen = preferences?.Read();
-        if (chosen is not null && chosen.TryGetValue(purpose, out var model) && ModelProviders.ByModel(model) is { } owner && configured.Contains(owner.Id))
+        if (chosen is not null && chosen.TryGetValue(purpose, out var model) && OwnerOf(model, configured) is { } owner)
         {
-            var active = Active(owner);
-            if (ModelProviders.IsCompatible(owner.Id) && active.Models.All(option => option.Id != model))
+            if (ModelProviders.IsCompatible(owner.Id) && owner.Models.All(option => option.Id != model))
                 return Default(configured) is { } fallback ? (fallback, fallback.DefaultModel, false) : null;
-            return (active, model, true);
+            return (owner, model, true);
         }
 
         return Default(configured) is { } next ? (next, next.DefaultModel, false) : null;
@@ -223,7 +281,11 @@ public sealed class ModelGateway(
     private void DropChoicesOf(string provider)
     {
         if (preferences is null) return;
-        var dropped = preferences.Read().Where(choice => ModelProviders.ByModel(choice.Value)?.Id == provider).Select(choice => choice.Key).ToList();
+        var configured = settings.Providers().Append(provider).Distinct(StringComparer.Ordinal).ToList();
+        var dropped = preferences.Read()
+            .Where(choice => OwnerOf(choice.Value, configured)?.Id == provider)
+            .Select(choice => choice.Key)
+            .ToList();
         foreach (var purpose in dropped) preferences.Write(purpose, null);
     }
 
@@ -231,8 +293,13 @@ public sealed class ModelGateway(
     {
         if (preferences is null) return;
         var allowed = gateway.Models.Select(option => option.Id).ToHashSet(StringComparer.Ordinal);
+        var configured = settings.Providers();
         var dropped = preferences.Read()
-            .Where(choice => ModelProviders.ByModel(choice.Value)?.Id == ModelProviders.Compatible.Id && !allowed.Contains(choice.Value))
+            .Where(choice =>
+            {
+                var owner = OwnerOf(choice.Value, configured.Append(ModelProviders.Compatible.Id).Distinct(StringComparer.Ordinal).ToList());
+                return owner?.Id == ModelProviders.Compatible.Id && !allowed.Contains(choice.Value);
+            })
             .Select(choice => choice.Key)
             .ToList();
         foreach (var purpose in dropped) preferences.Write(purpose, null);
@@ -390,7 +457,9 @@ public sealed class ModelGateway(
     }
 
     private ModelProvider? ActiveLocal() =>
-        localModel?.Read() is { } chosen && LocalModelCatalog.Find(chosen) is { } spec ? ModelProviders.LocalWith(spec) : null;
+        localModel?.Read() is { } chosen && LocalModelCatalog.Find(chosen) is { } spec
+            ? ModelProviders.LocalWith(spec)
+            : null;
 
     private bool TryGetKey(ModelProvider provider, out string key)
     {
@@ -407,7 +476,7 @@ public sealed class ModelGateway(
     {
         var chosen = preferences?.Read();
         if (chosen is not null && chosen.TryGetValue(purpose, out var model)
-            && ModelProviders.ByModel(model) is { } owner && owner.Id == provider.Id && configured.Contains(owner.Id)
+            && OwnerOf(model, configured) is { } owner && owner.Id == provider.Id
             && provider.Models.Any(option => option.Id == model))
             return model;
         return provider.DefaultModel;

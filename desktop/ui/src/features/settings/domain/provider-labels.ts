@@ -23,18 +23,37 @@ export function protectionText(protection: string | null): string | null {
 export interface PurposeOption {
   value: string;
   label: string;
+  free?: boolean;
 }
 
-/** Os modelos de todo provedor com chave. O do provedor padrão que vale sem escolha leva ", padrão" e é o que "volta ao padrão". */
-export function purposeModelOptions(connection: ModelConnection): PurposeOption[] {
-  return connection.providers
+/** Há algum modelo OpenRouter marcado como grátis na conexão. */
+export function hasFreeModels(connection: ModelConnection): boolean {
+  return connection.providers.some(
+    (provider) => provider.configured && provider.models.some((model) => model.free === true)
+  );
+}
+
+/**
+ * Os modelos de todo provedor com chave. O do provedor padrão que vale sem escolha leva ", padrão" e é o que "volta ao padrão".
+ * `freeOnly` restringe aos grátis do OpenRouter; `keep` garante que a seleção atual continue na lista.
+ */
+export function purposeModelOptions(
+  connection: ModelConnection,
+  freeOnly = false,
+  keep?: string | null
+): PurposeOption[] {
+  const options = connection.providers
     .filter((provider) => provider.configured)
     .flatMap((provider) =>
-      provider.models.map((model) => ({
-        value: model.id,
-        label: `${model.name} (${provider.name}${isDefaultModel(provider, model.id) ? ', padrão' : ''})`
-      }))
+      provider.models
+        .filter((model) => !freeOnly || model.free === true || model.id === keep)
+        .map((model) => ({
+          value: model.id,
+          label: `${model.name} (${provider.name}${isDefaultModel(provider, model.id) ? ', padrão' : ''})`,
+          free: model.free
+        }))
     );
+  return options;
 }
 
 export function defaultModelOf(connection: ModelConnection): string | null {
@@ -70,7 +89,7 @@ const KEY_SOURCE: Record<string, string> = {
   anthropic: 'Crie a chave em console.anthropic.com, na área API Keys da sua conta.',
   google: 'Crie a chave no Google AI Studio (aistudio.google.com), em Get API key.',
   compatible:
-    'Use a chave do destino escolhido (OpenRouter, Groq ou DeepSeek). O Spock só fala com esses hosts da lista, sem URL livre.'
+    'Use a chave do destino escolhido (OpenRouter, Groq ou DeepSeek). No OpenRouter o Spock descobre os modelos da conta, inclusive os grátis. Só fala com esses hosts da lista, sem URL livre.'
 };
 
 export function keySource(provider: string): string {
