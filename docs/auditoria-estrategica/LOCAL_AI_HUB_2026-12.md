@@ -13,4 +13,5 @@
 
 ## Fora deste corte
 
-- Métricas por request, GPU device pick, learned start ladder, tela AI Hub dedicada.
+- Métricas por request, GPU device pick, tela AI Hub dedicada.
+- Ladder GPU→CPU com passo aprendido: ver `LOCAL_START_LADDER_2026-12.md`.
