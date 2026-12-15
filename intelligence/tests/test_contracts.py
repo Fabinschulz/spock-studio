@@ -50,6 +50,10 @@ class ContractTests(unittest.TestCase):
                 limits = body["$defs"][limits["$ref"].rsplit("/", 1)[-1]]
             self.assertEqual(limits["properties"]["maxTokens"]["maximum"], ceiling, schema)
 
+    def test_operacoes_do_grafo_sao_as_do_schema_da_busca(self) -> None:
+        ops = _schema("ai.knowledge.search.v1")["properties"]["graph"]["properties"]["op"]["enum"]
+        self.assertEqual(sorted(messages.GRAPH_OPS), sorted(ops))
+
     def test_toda_fixture_aponta_para_um_schema_existente(self) -> None:
         names = {path.name[: -len(".schema.json")] for path in SCHEMAS.glob("*.schema.json")}
         for kind in ("valid", "invalid"):
