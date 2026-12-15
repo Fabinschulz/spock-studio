@@ -9,6 +9,7 @@ import { AppProviders } from '@/shared/components';
 import type { OpenWorkItem, ProjectIntegration, ProjectOpenItems } from '@/shared/schema';
 import { planningOutcomeResultSchema, planningPlanResultSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { MemoryRouter } from 'react-router';
 
 import type { BootApi } from '../service/boot-api';
 import { OpenItemsPicker } from './open-items-picker';
@@ -121,7 +122,9 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {} }: Setup = {})
   const onPick = vi.fn();
   const view = render(
     <AppProviders>
-      <OpenItemsPicker api={api} projectId="p-1" onPick={onPick} onRemoved={vi.fn()} />
+      <MemoryRouter>
+        <OpenItemsPicker api={api} projectId="p-1" onPick={onPick} onRemoved={vi.fn()} />
+      </MemoryRouter>
     </AppProviders>
   );
   return { ...view, onPick, openItems, planning, api };
@@ -560,16 +563,24 @@ describe('OpenItemsPicker · plano das tarefas selecionadas', () => {
     expect(call[3].remove).toEqual(['ABC-1']);
   });
 
-  it('aprova a versão pelo hash do conteúdo e diz que executar é outra etapa', async () => {
+  it('aprova a versão pelo hash e oferece seguir para o ciclo ou o pedido da 1ª etapa', async () => {
     const user = userEvent.setup();
-    const { planning } = renderPicker();
+    const { planning, onPick } = renderPicker();
     const panel = within(await open(user));
 
     await user.click(await panel.findByRole('button', { name: 'Aprovar a versão 1' }));
 
     expect(planning.approve).toHaveBeenCalledWith('p-1', analyzed.plan.planId, 1, analyzed.plan.contentHash);
-    expect(await panel.findByText(/Plano aprovado\. Executar as tarefas é uma etapa à parte/)).toBeInTheDocument();
+    expect(await panel.findByText(/Plano aprovado\. O Spock registrou a versão/)).toBeInTheDocument();
     expect(panel.queryByRole('button', { name: /^Aprovar/ })).not.toBeInTheDocument();
+
+    const firstKey = approved.plan.content.schedule.steps[0]!.items[0]!;
+    expect(panel.getByRole('link', { name: `Abrir ciclo de ${firstKey}` })).toHaveAttribute(
+      'href',
+      `/ciclo/${firstKey}`
+    );
+    await user.click(panel.getByRole('button', { name: `Abrir pedido da 1ª etapa (${firstKey})` }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: firstKey }));
   });
 
   it('recusa da aprovação aparece no painel e o plano continua na tela', async () => {

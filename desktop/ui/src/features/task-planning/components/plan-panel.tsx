@@ -1,9 +1,11 @@
 import { InlineNotice, SkeletonList, StatusLabel } from '@/shared/components';
+import { cyclePath, pathTo } from '@/shared/routing';
 import type { OpenWorkItem, PlanVersion } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
+import { firstScheduleKey, firstScheduleWorkItem } from '../domain/plan-handoff';
 import {
   BASIS_HINT,
   BASIS_LABEL,
@@ -26,11 +28,13 @@ import styles from './plan-panel.module.scss';
 interface PlanPanelProps {
   api: PlanningApi;
   projectId: string;
-  /** A seleção de agora. O plano parte dela ao abrir; se ela mudar depois, o painel avisa e oferece atualizar. */
+  /** A seleção de agora. O plano parte dela ao abrir; se ela mudar depois, o painel avisa e permite atualizar. */
   selected: readonly OpenWorkItem[];
   /** O plano tirou a tarefa: quem chama a desmarca, para a seleção e o plano seguirem iguais. */
   onDeselect: (key: string) => void;
   onClose: () => void;
+  /** Depois de aprovar: abrir o pedido de engenharia com a 1ª etapa do cronograma. */
+  onOpenFirstWork?: (item: OpenWorkItem) => void;
 }
 
 const BASES = ['declared', 'observed', 'inferred'] as const;
@@ -65,8 +69,9 @@ function PlanStatusLine({ plan, created }: { plan: PlanVersion; created: boolean
 /**
  * O plano de execução das tarefas selecionadas, calculado pelo motor sem modelo: o que depende de quê, o que está bloqueado, as fases e o que
  * pode andar junto. Aprovar registra a versão que a pessoa viu; nada aqui inicia execução, cria ambiente ou escreve no Jira.
+ * Depois de aprovar, o painel aponta o ciclo e o pedido da 1ª etapa do cronograma.
  */
-export function PlanPanel({ api, projectId, selected, onDeselect, onClose }: PlanPanelProps) {
+export function PlanPanel({ api, projectId, selected, onDeselect, onClose, onOpenFirstWork }: PlanPanelProps) {
   const titleId = useId();
   const { state, approval, adjust, approve, retry } = useTaskPlan(api, projectId, selected);
 
@@ -93,6 +98,8 @@ export function PlanPanel({ api, projectId, selected, onDeselect, onClose }: Pla
         shown.content.items.filter((item) => item.classification === classification)
       )
     : [];
+  const firstKey = shown ? firstScheduleKey(shown.content) : null;
+  const firstWork = shown ? firstScheduleWorkItem(shown.content, selected) : null;
 
   return (
     <section className={styles.panel} aria-labelledby={titleId} aria-busy={busy}>
@@ -180,9 +187,21 @@ export function PlanPanel({ api, projectId, selected, onDeselect, onClose }: Pla
 
           <footer className={styles.footer}>
             {shown.status === 'approved' ? (
-              <p className={styles.muted}>
-                Plano aprovado. Executar as tarefas é uma etapa à parte, ainda não iniciada.
-              </p>
+              <>
+                <p className={styles.muted}>
+                  Plano aprovado. O Spock registrou a versão; a execução continua no ciclo ou no pedido.
+                </p>
+                <div className={styles.nextActions} aria-label="Próximos passos do plano">
+                  <Button variant="contained" href={firstKey ? cyclePath(firstKey) : pathTo('cycle')}>
+                    {firstKey ? `Abrir ciclo de ${firstKey}` : 'Abrir ciclo'}
+                  </Button>
+                  {firstWork && onOpenFirstWork ? (
+                    <Button variant="outlined" color="inherit" onClick={() => onOpenFirstWork(firstWork)}>
+                      Abrir pedido da 1ª etapa ({firstWork.key})
+                    </Button>
+                  ) : null}
+                </div>
+              </>
             ) : (
               <>
                 {approvable.reason ? <p className={styles.muted}>{approvable.reason}</p> : null}
