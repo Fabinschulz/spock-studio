@@ -101,7 +101,7 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
                   {BRIEF_WHEN_LABEL[step.when]} · {required.has(step.id) ? 'obrigatório' : 'opcional'}
                 </span>
                 <strong>{step.id}</strong>
-                <span className={styles.muted}> — {step.why}</span>
+                <span className={styles.muted}> - {step.why}</span>
               </li>
             ))}
           </ol>

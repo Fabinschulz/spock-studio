@@ -243,18 +243,35 @@ public sealed class BootProtocolTests : IDisposable
     }
 
     [Fact]
-    public void Boot_start_de_mudanca_traz_brief_deterministico_e_leitura_nao()
+    public async Task Boot_start_de_mudanca_traz_brief_deterministico_e_leitura_nao()
     {
-        var change = Result(ProtocolMethods.BootStart, new JsonObject
-        {
-            ["projectId"] = _projectId,
-            ["text"] = "quero integrar pagamento neste projeto"
-        });
-        var boot = change["boot"]!;
+        // Sem workflows na sessão enxuta do protocolo, engineering.request fica Unavailable.
+        // Aqui o Boot liga todas as rotas (como no motor completo) para o handoff valer e o brief aparecer.
+        var engine = LocalEngine.Create(_project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
+        var projectId = engine.Workspace.Authorize(_project.Root).Project!.ProjectId;
+        var audit = new MemoryAudit();
+        var hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(),
+            new ConnectorRegistry([]), engine.Workspace, _clock, audit);
+        var profileStore = new FileTechnologyProfileStore(_project.DataDir);
+        var harness = new HarnessStatusService(engine.Workspace, new TestFilesFactory(), _clock);
+        var registry = new CapabilityRegistry();
+        var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry),
+            new BootFactsProbe(engine.Workspace, null, hub, null, harness, profileStore), new BootPlanner(registry), new FileBootStore(_project.DataDir), _clock, audit,
+            new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), _clock, hub));
+        var allMethods = typeof(ProtocolMethods).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!).ToHashSet(StringComparer.Ordinal);
+        boot.BindEngine(allMethods, (_, _, _) => Task.FromResult(new JsonObject()));
+        var handler = new BootRequestHandler(boot, engine.Workspace, () => new TaskBriefReader(null, null, null));
+
+        async Task<JsonObject> Start(string text) =>
+            await handler.HandleAsync(ProtocolMethods.BootStart, new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = text }), CancellationToken.None);
+
+        var change = await Start("quero integrar pagamento neste projeto");
+        var record = change["boot"]!;
         var brief = change["brief"]!.AsObject();
 
-        Assert.Equal("handoff", boot["result"]!["outcome"]!.GetValue<string>());
-        Assert.Equal("engineering.request", boot["intent"]!["capabilityId"]!.GetValue<string>());
+        Assert.Equal("handoff", record["result"]!["outcome"]!.GetValue<string>());
+        Assert.Equal("engineering.request", record["intent"]!["capabilityId"]!.GetValue<string>());
         Assert.Equal("agent.task_brief", brief["capability"]!.GetValue<string>());
         Assert.Equal("feature", brief["kind"]!.GetValue<string>());
         Assert.Contains("review", brief["plan"]!["required"]!.AsArray().Select(node => node!.GetValue<string>()));
@@ -263,11 +280,7 @@ public sealed class BootProtocolTests : IDisposable
         Assert.Contains("tests", steps);
         Assert.Contains("review", steps);
 
-        var again = Result(ProtocolMethods.BootStart, new JsonObject
-        {
-            ["projectId"] = _projectId,
-            ["text"] = "quero integrar pagamento neste projeto"
-        });
+        var again = await Start("quero integrar pagamento neste projeto");
         Assert.Equal(
             string.Join(",", steps),
             string.Join(",", again["brief"]!["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>())));
