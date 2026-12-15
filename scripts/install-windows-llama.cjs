@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Instala o llama-server (Vulkan x64) em runtime/native/llama-win-x64 — mesmo critério do Kaivor.
+// Instala o llama-server (Vulkan x64) em runtime/native/llama-win-x64 (mesmo criterio do Kaivor).
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const path = require('node:path')
