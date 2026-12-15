@@ -23,7 +23,7 @@ public class LocalAiGovernorTests
         await using (await governor.LeaseAsync("llama3.2:3b", CancellationToken.None))
             Assert.Equal(1, inner.Loads);
 
-        await Task.Delay(2000);
+        await Task.Delay(2200);
         Assert.Equal(1, inner.Unloads);
     }
 

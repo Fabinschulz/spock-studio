@@ -10,7 +10,8 @@ public sealed class LocalModelService(
     ILocalHardwareProbe hardware,
     ILocalModelSelection selection,
     ILocalModelServer? server = null,
-    ILocalAiPolicyStore? aiPolicy = null)
+    ILocalAiPolicyStore? aiPolicy = null,
+    ILocalAiMetricsStore? aiMetrics = null)
 {
     private sealed class Pull(CancellationTokenSource cancellation)
     {
@@ -52,8 +53,10 @@ public sealed class LocalModelService(
         if (aiPolicy is null || !string.Equals(engine.Spec.Id, LocalEngines.EmbeddedId, StringComparison.Ordinal))
             return null;
         var current = LocalAiProfiles.Find(aiPolicy.ReadProfile());
+        var recent = aiMetrics?.Recent(20) ?? [];
         return new LocalAiState(current.Id, current.Label, current.IdleSeconds,
-            LocalAiProfiles.All.Select(profile => new LocalAiProfileOption(profile.Id, profile.Label, profile.IdleSeconds)).ToList());
+            LocalAiProfiles.All.Select(profile => new LocalAiProfileOption(profile.Id, profile.Label, profile.IdleSeconds)).ToList(),
+            recent);
     }
 
     // Volta na hora: o download roda em segundo plano e a tela acompanha pelo estado.
