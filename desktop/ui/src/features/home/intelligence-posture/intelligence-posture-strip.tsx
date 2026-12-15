@@ -43,12 +43,12 @@ function Indicator({ to, label, value, ready }: { to: string; label: string; val
 
 function harnessLabel(applied: boolean | null): string {
   if (applied === null) return 'Conferindo';
-  return applied ? 'Aplicado' : 'Não configurado';
+  return applied ? 'Pronto' : 'A preparar';
 }
 
 function modelLabel(model: boolean | null, agent: boolean | null): string {
-  if (model) return 'Provedor';
-  if (agent) return 'Agente';
+  if (model) return 'Configurado';
+  if (agent) return 'Pelo seu assistente';
   if (model === null && agent === null) return 'Conferindo';
   return 'Não configurado';
 }
@@ -76,7 +76,7 @@ export function IntelligencePostureStrip({
   const setupValue = setupProgress ? `${setupProgress.done}/${setupProgress.total}` : null;
 
   return (
-    <ul className={styles.strip} aria-label="Postura da inteligência">
+    <ul className={styles.strip} aria-label="Situação do projeto">
       {setupProgress && setupValue ? (
         setupProgress.to ? (
           <Indicator to={setupProgress.to} label="Primeiros passos" value={setupValue} ready={setupDone} />
@@ -96,7 +96,7 @@ export function IntelligencePostureStrip({
         )
       ) : null}
       {projectOpen ? (
-        <Indicator to={paths.configure} label="Harness" value={harnessLabel(facts.harness)} ready={facts.harness} />
+        <Indicator to={paths.configure} label="Ambiente" value={harnessLabel(facts.harness)} ready={facts.harness} />
       ) : null}
       <Indicator
         to={paths.connectionsModels}

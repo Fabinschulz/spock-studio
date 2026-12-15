@@ -18,6 +18,23 @@ export const BRIEF_RISK_LABEL: Record<TaskBrief['risk'], string> = {
   high: 'alto'
 };
 
+/** O passo do plano em palavras de quem pede; um passo que o motor passe a trazer e não esteja aqui aparece pelo id, sem inventar nome. */
+export const BRIEF_STEP_LABEL: Record<string, string> = {
+  context: 'Reunir o contexto do projeto',
+  architecture_reference: 'Conferir os padrões de arquitetura',
+  decisions: 'Ver as decisões já registradas',
+  impact: 'Medir o impacto da mudança',
+  architecture_assessment: 'Avaliar a arquitetura',
+  tests: 'Rodar os testes',
+  version_check: 'Conferir versões de dependências',
+  review: 'Revisar as alterações',
+  delivery: 'Conferir a entrega',
+  knowledge: 'Registrar o que foi aprendido'
+};
+
+/** Tira o código entre colchetes que o motor põe na frente de uma limitação (`[NO_EVIDENCE] …`). */
+export const withoutLimitationCode = (line: string) => line.replace(/^\[[A-Z_]+\]\s*/, '');
+
 export const BRIEF_WHEN_LABEL: Record<TaskBrief['plan']['steps'][number]['when'], string> = {
   start: 'no início',
   before_edit: 'antes de editar',
@@ -94,7 +111,7 @@ export function turnRelationLabel(input: {
   bootTurnIndex: number;
 }): 'Retomada' | 'Continuação' | null {
   if (input.recoversBootId) return 'Retomada';
-  if (input.bootTurnIndex >= 1) return 'Continuação';
+  if (input.bootTurnIndex >= 1) return 'Novo pedido nesta conversa';
   return null;
 }
 

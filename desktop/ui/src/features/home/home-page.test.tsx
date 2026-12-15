@@ -383,13 +383,24 @@ describe('Início · a complexidade fica por trás', () => {
     }
   });
 
+  it('a faixa de situação, aberta, também fica sem o vocabulário interno', async () => {
+    await openReadyProject();
+    await userEvent.click(await screen.findByRole('button', { name: 'Projeto conectado' }));
+    const strip = await screen.findByRole('list', { name: 'Situação do projeto' });
+
+    for (const term of ['Boot', 'MCP', 'RAG', 'harness', 'Harness', 'capacidade', 'pipeline', 'Provedor']) {
+      expect(strip.textContent ?? '', `"${term}" apareceu na faixa de situação`).not.toContain(term);
+    }
+    expect(within(strip).getByText('Ambiente')).toBeInTheDocument();
+  });
+
   it('o estado do projeto é uma pílula, e a faixa de situação só abre sob pedido', async () => {
     await openReadyProject();
 
-    expect(screen.queryByRole('list', { name: 'Postura da inteligência' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Situação do projeto' })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Projeto conectado' }));
 
-    expect(await screen.findByRole('list', { name: 'Postura da inteligência' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Situação do projeto' })).toBeInTheDocument();
   });
 
   it('o histórico e as atividades ficam num painel, sem tirar a conversa da tela', async () => {

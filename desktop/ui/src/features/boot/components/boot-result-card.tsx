@@ -1,9 +1,16 @@
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
-import type { BootJudgeVerdict, BootRecord, BootStep, TaskBrief } from '@/shared/schema';
+import type { BootJudgeVerdict, BootRecord, BootResult, BootStep, TaskBrief } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
-import { BRIEF_KIND_LABEL, BRIEF_RISK_LABEL, BRIEF_WHEN_LABEL, OUTCOME_LABEL } from '../domain/boot-labels';
+import {
+  BRIEF_KIND_LABEL,
+  BRIEF_RISK_LABEL,
+  BRIEF_STEP_LABEL,
+  BRIEF_WHEN_LABEL,
+  OUTCOME_LABEL,
+  withoutLimitationCode
+} from '../domain/boot-labels';
 import styles from './boot-result-card.module.scss';
 
 const STEP_LABEL: Record<BootStep['status'], string> = {
@@ -36,6 +43,18 @@ const JUDGE_VERDICT_LABEL: Record<BootJudgeVerdict['verdict'], string> = {
   inconclusive: 'inconclusivo',
   not_run: 'não rodou'
 };
+
+/** O estado do ambiente em palavras de quem usa, pelos números do motor; o texto do motor fala de Harness e fica para quem lê o detalhe. */
+function environmentNoticeOf(harness: BootResult['harness']): string | null {
+  if (!harness) return null;
+  if (harness.state === 'absent')
+    return 'O Spock ainda não preparou o ambiente deste projeto. Use Configurar para prepará-lo.';
+  if (harness.state === 'drift') {
+    const changed = harness.modified + harness.missing;
+    return `${changed === 1 ? '1 arquivo preparado' : `${changed} arquivos preparados`} pelo Spock foi alterado ou está ausente. Atualize pelo Configurar.`;
+  }
+  return null;
+}
 
 function List({ title, items, empty }: { title: string; items: readonly string[]; empty?: string }) {
   if (items.length === 0 && !empty) return null;
@@ -80,6 +99,7 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
   const required = new Set(brief?.plan.required ?? []);
   // Revisão sem todos os juízes não é aprovação: o que faltou aparece à vista, não só no detalhe recolhido.
   const verdicts = result.judges?.verdicts ?? [];
+  const environmentNotice = environmentNoticeOf(result.harness);
   const incompleteReview = result.judges?.capabilityId
     ? result.pending.filter((line) => line.startsWith(INCOMPLETE_REVIEW_PREFIX))
     : [];
@@ -94,11 +114,9 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
         {record.plan ? <p className={styles.muted}>Objetivo: {record.plan.objective}</p> : null}
       </header>
 
-      {result.harness &&
-      (result.harness.state === 'absent' || result.harness.state === 'drift') &&
-      result.harness.summary ? (
-        <InlineNotice tone="warning" title="Harness de Engenharia">
-          {result.harness.summary}
+      {environmentNotice ? (
+        <InlineNotice tone="warning" title="Ambiente do projeto">
+          {environmentNotice}
         </InlineNotice>
       ) : null}
 
@@ -127,8 +145,8 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
       ) : null}
 
       {brief ? (
-        <section className={styles.section} aria-label="Checklist do pedido">
-          <p className={styles.sectionTitle}>Checklist do pedido</p>
+        <section className={styles.section} aria-label="Plano do pedido">
+          <p className={styles.sectionTitle}>Plano do pedido</p>
           <p className={styles.muted}>
             Tipo {BRIEF_KIND_LABEL[brief.kind]}, risco {BRIEF_RISK_LABEL[brief.risk]}. Nada aqui executa: é o plano
             mínimo que o Spock montou pelos sinais do pedido.
@@ -139,12 +157,26 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
                 <span className={styles.checkMeta}>
                   {BRIEF_WHEN_LABEL[step.when]} · {required.has(step.id) ? 'obrigatório' : 'opcional'}
                 </span>
-                <strong>{step.id}</strong>
-                <span className={styles.muted}> - {step.why}</span>
+                <strong>{BRIEF_STEP_LABEL[step.id] ?? step.id}</strong>
               </li>
             ))}
           </ol>
-          {brief.limitations.length > 0 ? <List title="Limitações do brief" items={brief.limitations} /> : null}
+          {brief.limitations.length > 0 ? (
+            <List title="Limites deste plano" items={brief.limitations.map(withoutLimitationCode)} />
+          ) : null}
+          <Disclosure summary="Por que cada passo">
+            <ul className={styles.list}>
+              {brief.plan.steps.map((step) => (
+                <li key={step.id}>
+                  <strong>{BRIEF_STEP_LABEL[step.id] ?? step.id}</strong>
+                  <span className={styles.muted}>
+                    {' '}
+                    ({step.id}): {step.why}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
         </section>
       ) : null}
 

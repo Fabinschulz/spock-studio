@@ -51,13 +51,27 @@ Feito:
   em `localStorage`, vale 24 h) não retoma sozinha: espera a pessoa pedir.
 - Sem mudança de contrato com o motor: a retomada é um pedido novo sobre fatos novos, não um `boot.resume`.
 
+**Passada de vocabulário** (ramo `feat/home-vocabulario`)
+
+- **Faixa de situação:** "Harness" virou "Ambiente" ("Pronto" ou "A preparar"); o modelo mostra "Configurado" ou "Pelo seu assistente"
+  em vez de "Provedor" e "Agente". O nome acessível passou de "Postura da inteligência" para "Situação do projeto".
+- **Aviso do ambiente no cartão:** "Harness de Engenharia" virou "Ambiente do projeto", com texto montado pelo estado e pela
+  contagem que o motor manda ("O Spock ainda não preparou o ambiente…", "3 arquivos preparados pelo Spock foram alterados…").
+  O texto do motor, que fala de Harness, fica para quem lê o detalhe.
+- **Plano do pedido (antes "Checklist"):** cada passo aparece pelo nome ("Reunir o contexto do projeto", "Rodar os testes"…) e não
+  pelo id; o porquê de cada passo, que cita ferramentas e MCP, fica em "Por que cada passo", recolhido. "Limitações do brief" virou
+  "Limites deste plano", sem o código entre colchetes. Um passo novo que o motor traga e que não tenha nome aqui aparece pelo id.
+- Teste: a faixa aberta também não pode ter Boot, MCP, RAG, Harness, capacidade, pipeline ou "Provedor".
+
 Falta:
 
 - Partes tipadas na mensagem (lista de tarefas, cartão de conexão, plano) dentro da própria conversa. Hoje a lista de
-  tarefas e o cartão de conexão aparecem abaixo do campo, no cartão do resultado.
+  tarefas e o cartão de conexão aparecem abaixo do campo, no cartão do resultado. Muda onde as coisas ficam, não o que a
+  pessoa consegue fazer; fica para quando a conversa passar a ter mais de um turno visível.
 - O plano de trabalho aberto (`planOpen`) e a tarefa em prévia ainda são estado de tela e se perdem ao sair.
 - A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
-- Passagem de vocabulário (rótulo "Harness" na faixa de situação, checklist com identificadores internos).
+- Texto escrito pelo motor que ainda fala em Harness: os nomes das consultas ("Estado do Harness"), o resumo de uma consulta de
+  ambiente e as linhas de "Pendente" no detalhe. Mudar isso altera o que as IDEs recebem pelo MCP, então fica para uma decisão.
 
 **Fase 3: andamento real do pedido** (primeira entrega feita no ramo `feat/home-fase-3-progresso`, empilhada sobre a Fase 2)
 
@@ -117,5 +131,4 @@ Falta:
 
 - O Boot não tem cancelamento: não há botão de parar no campo até o motor oferecer a operação.
 - Não há seleção de modelo por pedido: o campo só mostra o que está configurado e leva a Conexões › Modelos.
-- A faixa de situação ainda usa rótulos técnicos (Harness); renomear fica para a passagem de vocabulário da Fase 2.
-- O cartão de resultado ainda mostra o aviso de harness e o checklist com identificadores internos.
+- O texto que o motor escreve (nomes de consultas, resumos e linhas de pendência) ainda fala em Harness em alguns pontos; ver a Fase 2.
