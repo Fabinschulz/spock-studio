@@ -285,6 +285,17 @@ public sealed class BootProtocolTests : IDisposable
             string.Join(",", steps),
             string.Join(",", again["brief"]!["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>())));
 
+        // Reabrir o Boot antigo (detail) recompõe o mesmo checklist — sem gravar o brief no disco.
+        var bootId = record["id"]!.GetValue<string>();
+        var detail = await handler.HandleAsync(
+            ProtocolMethods.BootDetail,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["bootId"] = bootId }),
+            CancellationToken.None);
+        Assert.Equal(
+            string.Join(",", steps),
+            string.Join(",", detail["brief"]!["plan"]!["steps"]!.AsArray().Select(step => step!["id"]!.GetValue<string>())));
+        Assert.Equal("feature", detail["brief"]!["kind"]!.GetValue<string>());
+
         var answered = Result(ProtocolMethods.BootStart, new JsonObject
         {
             ["projectId"] = _projectId,
@@ -292,6 +303,9 @@ public sealed class BootProtocolTests : IDisposable
         });
         Assert.Equal("answered", answered["boot"]!["result"]!["outcome"]!.GetValue<string>());
         Assert.Null(answered["brief"]);
+        var answeredId = answered["boot"]!["id"]!.GetValue<string>();
+        var answeredDetail = Result(ProtocolMethods.BootDetail, new JsonObject { ["projectId"] = _projectId, ["bootId"] = answeredId });
+        Assert.Null(answeredDetail["brief"]);
 
         var outOfScope = Result(ProtocolMethods.BootStart, new JsonObject
         {

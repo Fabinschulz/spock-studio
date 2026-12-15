@@ -17,8 +17,8 @@ internal sealed class BootRequestHandler(
     {
         ProtocolMethods.BootStart => await StartAsync(p, ct),
         ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct)),
-        ProtocolMethods.BootResume => Wrap(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct)),
-        ProtocolMethods.BootDetail => Wrap(service.Detail(p.OptionalStr("projectId"), p.Str("bootId"))),
+        ProtocolMethods.BootResume => await WithBriefAsync(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct), ct),
+        ProtocolMethods.BootDetail => await WithBriefAsync(service.Detail(p.OptionalStr("projectId"), p.Str("bootId")), ct),
         ProtocolMethods.BootList => new JsonObject { ["boots"] = new JsonArray([.. service.List(p.OptionalStr("projectId"), p.OptionalInt("limit") ?? 20).Select(Summary)]) },
         ProtocolMethods.BootCapabilities => Capabilities(p),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
@@ -79,11 +79,19 @@ internal sealed class BootRequestHandler(
                 Source(p),
                 AttachmentDrafts(p)),
             ct);
+        // No start, capabilityId explícito (escolha na tela) dispensa o brief — mesmo critério do spock_boot.
+        return await WithBriefAsync(record, ct, capabilityId);
+    }
+
+    // Recompõe o brief a partir do pedido guardado (detail/resume/start): não persiste o JSON do brief.
+    // Escolha explícita na origem (source=explicit) continua sem brief; free-text de mudança/investigação traz.
+    private async Task<JsonObject> WithBriefAsync(BootRecord record, CancellationToken ct, string? capabilityId = null)
+    {
         var response = Wrap(record);
-        // Mesmo brief do spock_boot: checklist determinístico em handoff de mudança/investigação; opcional para clientes antigos.
+        var gate = capabilityId ?? (record.Intent?.Source == "explicit" ? record.Intent.CapabilityId : null);
         if (workspace is not null && record.ProjectId is { } projectId)
         {
-            var brief = await TaskBriefAttachment.TryComposeAsync(briefs?.Invoke(), workspace, projectId, record, capabilityId, ct);
+            var brief = await TaskBriefAttachment.TryComposeAsync(briefs?.Invoke(), workspace, projectId, record, gate, ct);
             if (brief is not null) response["brief"] = TaskBriefJson.Node(brief);
         }
         return response;
