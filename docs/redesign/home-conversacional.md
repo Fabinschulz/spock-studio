@@ -95,13 +95,23 @@ Feito:
   cartão da Home mostra isso num aviso fora do detalhe recolhido. Sem parecer de revisão no pedido, ou com a revisão completa,
   não há aviso.
 
+**Segunda entrega: o parecer de cada juiz na conversa** (ramo `feat/home-juizes-pela-conversa`)
+
+- Pedir uma revisão pela Home ("revise as alterações antes do commit") já passa pelo Boot; agora o resultado traz o veredito de
+  cada juiz como dado do motor, e não só texto: `result.judges.verdicts` (id, nome e veredito, sem o motivo, que pode citar o
+  projeto), gravado também no passo (`steps[].judges`). O juiz final é o resumo e não entra na lista.
+- O cartão da Home mostra "Quem avaliou" à vista: cada juiz com "aprovou", "aprovou com ressalvas", "reprovou", "inconclusivo" ou
+  "não rodou". O aviso de avaliação incompleta continua, ao lado.
+- Contrato: `verdicts` e `judges` entram em `spock_boot.output.schema.json` como campos opcionais (registros antigos e outros
+  pedidos seguem válidos).
+
 Falta:
 
-- Rodar juízes e validações a partir da conversa (hoje a Home só mostra o parecer quando o pedido era uma revisão).
-- Testes compatíveis com cada projeto e navegador ao vivo quando o projeto tiver testes de interface: o motor já tem a
-  avaliação do sistema (cenários, navegador ao vivo, veredito), mas a Home ainda não propõe nem acompanha isso.
-- O Boot não guarda o veredito estruturado da revisão: o aviso lê a linha que o motor escreve (`Não rodaram: …`); um campo próprio
-  no resultado seria mais firme.
+- Rodar as verificações do projeto (build, testes, lint) pela conversa: elas executam código do projeto, então continuam num
+  atalho para a tela Qualidade, onde a pessoa escolhe e autoriza cada uma.
+- Revisar uma branch ou um commit pela conversa: precisa da referência, hoje também vai para a tela.
+- Testes compatíveis com cada projeto e navegador ao vivo quando o projeto tiver testes de interface: o motor já tem a avaliação
+  do sistema (cenários, navegador ao vivo, veredito), mas a Home ainda não propõe nem acompanha isso.
 
 ## Limites conhecidos
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import bootProject from '@contracts/fixtures/boot/project.json';
@@ -164,5 +164,42 @@ describe('BootResultCard · avaliação incompleta', () => {
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
     expect(screen.queryByText('Avaliação incompleta')).not.toBeInTheDocument();
+  });
+});
+
+describe('BootResultCard · quem avaliou', () => {
+  const judges = {
+    capabilityId: 'quality.review_changes',
+    summary: 'Revisão parcial.',
+    notes: [],
+    verdicts: [
+      { id: 'requirements', name: 'Requisitos', verdict: 'approved' as const },
+      { id: 'model', name: 'Revisão por modelo de IA', verdict: 'not_run' as const },
+      { id: 'supply', name: 'Dependências', verdict: 'approved_with_warnings' as const }
+    ]
+  };
+
+  it('mostra o veredito de cada juiz à vista, na ordem do motor', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.judges = judges;
+
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    const list = within(screen.getByRole('region', { name: 'Quem avaliou' })).getAllByRole('listitem');
+    expect(list.map((item) => item.textContent)).toEqual([
+      'Requisitosaprovou',
+      'Revisão por modelo de IAnão rodou',
+      'Dependênciasaprovou com ressalvas'
+    ]);
+    expect(screen.getByText('Quem avaliou').closest('details')).toBeNull();
+  });
+
+  it('sem vereditos (revisão antiga ou outro pedido), não mostra a seção', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.judges = { capabilityId: 'quality.review_changes', summary: 'x', notes: [] };
+
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.queryByText('Quem avaliou')).not.toBeInTheDocument();
   });
 });

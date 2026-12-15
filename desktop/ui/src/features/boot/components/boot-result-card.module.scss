@@ -85,3 +85,43 @@
 .actions {
   @include action-row;
 }
+
+.judges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.judge {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+
+  &[data-verdict='approved'] .judgeVerdict {
+    color: var(--color-success);
+  }
+
+  &[data-verdict='approved_with_warnings'] .judgeVerdict,
+  &[data-verdict='inconclusive'] .judgeVerdict {
+    color: var(--tone-warning-fg);
+  }
+
+  &[data-verdict='rejected'] .judgeVerdict {
+    color: var(--color-error);
+  }
+}
+
+.judgeName {
+  min-width: 0;
+}
+
+.judgeVerdict {
+  flex: none;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}

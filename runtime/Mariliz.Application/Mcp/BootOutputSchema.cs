@@ -28,10 +28,20 @@ public static class BootOutputSchema
         return schema;
     }
 
-    private static JsonObject Object(string[] required, JsonObject properties, string? description = null) => With(new JsonObject
+    // `optional` são propriedades que podem faltar: entram no schema mas não em required (o registro as omite quando não há o que dizer).
+    private static JsonObject Object(string[] required, JsonObject properties, string? description = null, JsonObject? optional = null)
     {
-        ["type"] = "object", ["required"] = new JsonArray(required.Select(name => (JsonNode)name).ToArray()), ["properties"] = properties, ["additionalProperties"] = false
-    }, description);
+        if (optional is not null)
+            foreach (var (name, schema) in optional.ToList())
+            {
+                optional.Remove(name);
+                properties[name] = schema;
+            }
+        return With(new JsonObject
+        {
+            ["type"] = "object", ["required"] = new JsonArray(required.Select(name => (JsonNode)name).ToArray()), ["properties"] = properties, ["additionalProperties"] = false
+        }, description);
+    }
 
     private static JsonObject Nullable(JsonObject schema)
     {
@@ -80,6 +90,13 @@ public static class BootOutputSchema
                 ["expectedResult"] = Text()
             }));
 
+        var judgeVerdict = Object(["id", "name", "verdict"], new JsonObject
+        {
+            ["id"] = Text("Id do juiz."),
+            ["name"] = Text("Nome do juiz, dado pelo motor."),
+            ["verdict"] = Enum("approved", "approved_with_warnings", "rejected", "inconclusive", "not_run")
+        }, "O parecer de um juiz da revisão; sem o motivo.");
+
         var step = Object(
             ["id", "kind", "title", "capabilityId", "method", "dependsOn", "operation", "status", "startedAt", "finishedAt", "summary", "arguments", "argumentNotes", "evidence", "errorCode"],
             new JsonObject
@@ -99,6 +116,9 @@ public static class BootOutputSchema
                 ["argumentNotes"] = Strings(),
                 ["evidence"] = Strings(),
                 ["errorCode"] = NullableText()
+            }, optional: new JsonObject
+            {
+                ["judges"] = With(List(judgeVerdict), "O parecer de cada juiz, só em passo de revisão. Ausente nos demais e nos Boots anteriores.")
             });
 
         var checkpoint = Object(["at", "state", "stepId", "note"], new JsonObject
@@ -132,7 +152,10 @@ public static class BootOutputSchema
             ["capabilityId"] = NullableText("Capacidade quality.review_* concluída neste Boot; nulo = sem dado."),
             ["summary"] = NullableText("Resumo do motor da revisão; nulo = sem dado (nunca inventa veredito)."),
             ["notes"] = With(Strings(), "Evidências do passo sobre juízes (ex. Não rodaram). Vazio sem revisão.")
-        }, "Sinal honesto dos juízes no Boot (Fase 3).");
+        }, "Sinal honesto dos juízes no Boot (Fase 3).", optional: new JsonObject
+        {
+            ["verdicts"] = With(List((JsonObject)judgeVerdict.DeepClone()), "O veredito de cada juiz que a revisão consultou. Ausente sem revisão e nos Boots anteriores.")
+        });
 
         JsonObject AttachmentRefItem(string? description = null) => Object(["id", "name", "mediaType", "byteLength"], new JsonObject
         {

@@ -1,5 +1,5 @@
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
-import type { BootRecord, BootStep, TaskBrief } from '@/shared/schema';
+import type { BootJudgeVerdict, BootRecord, BootStep, TaskBrief } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
@@ -28,6 +28,14 @@ interface BootResultCardProps {
 
 /** Começo da linha que o motor grava quando a revisão terminou sem todos os juízes. */
 const INCOMPLETE_REVIEW_PREFIX = 'Avaliação incompleta.';
+
+const JUDGE_VERDICT_LABEL: Record<BootJudgeVerdict['verdict'], string> = {
+  approved: 'aprovou',
+  approved_with_warnings: 'aprovou com ressalvas',
+  rejected: 'reprovou',
+  inconclusive: 'inconclusivo',
+  not_run: 'não rodou'
+};
 
 function List({ title, items, empty }: { title: string; items: readonly string[]; empty?: string }) {
   if (items.length === 0 && !empty) return null;
@@ -71,6 +79,7 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
     result.pending.length;
   const required = new Set(brief?.plan.required ?? []);
   // Revisão sem todos os juízes não é aprovação: o que faltou aparece à vista, não só no detalhe recolhido.
+  const verdicts = result.judges?.verdicts ?? [];
   const incompleteReview = result.judges?.capabilityId
     ? result.pending.filter((line) => line.startsWith(INCOMPLETE_REVIEW_PREFIX))
     : [];
@@ -101,6 +110,20 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
             ))}
           </ul>
         </InlineNotice>
+      ) : null}
+
+      {verdicts.length > 0 ? (
+        <section className={styles.section} aria-label="Quem avaliou">
+          <p className={styles.sectionTitle}>Quem avaliou</p>
+          <ul className={styles.judges}>
+            {verdicts.map((judge) => (
+              <li key={judge.id} className={styles.judge} data-verdict={judge.verdict}>
+                <span className={styles.judgeName}>{judge.name}</span>
+                <span className={styles.judgeVerdict}>{JUDGE_VERDICT_LABEL[judge.verdict]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {brief ? (

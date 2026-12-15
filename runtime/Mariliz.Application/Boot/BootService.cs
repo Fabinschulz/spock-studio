@@ -402,6 +402,7 @@ public sealed class BootService(
         step.Status = StepStatuses.Completed;
         step.Summary = summary.Headline;
         step.Evidence = [.. step.ArgumentNotes, .. summary.Evidence];
+        step.Judges = summary.Judges is { Count: > 0 } ? [.. summary.Judges] : null;
     }
 
     private static bool DependenciesMet(BootRecord record, BootStep step) =>

@@ -40,6 +40,12 @@ internal static class QualitySummaries
         };
         if (notRun.Count > 0) evidence.Add(NotRunPrefix + string.Join(", ", notRun) + ".");
         evidence.Add("Só leitura: nada no projeto foi alterado e nenhum comando do projeto foi executado.");
-        return new CapabilitySummary(headline, evidence);
+        var judges = Array(review, "judges")
+            .Where(judge => Text(judge, "id") != JudgeIds.Final)
+            .Select(judge => new { Id = Text(judge, "id"), Name = Text(judge, "name"), Verdict = Text(judge, "verdict") })
+            .Where(judge => judge.Id is not null && judge.Name is not null && judge.Verdict is not null)
+            .Select(judge => new JudgeVerdictLine(judge.Id!, judge.Name!, judge.Verdict!))
+            .ToList();
+        return new CapabilitySummary(headline, evidence, judges.Count > 0 ? judges : null);
     }
 }

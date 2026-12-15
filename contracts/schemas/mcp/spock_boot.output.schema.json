@@ -484,6 +484,40 @@
                   "string",
                   "null"
                 ]
+              },
+              "judges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "verdict"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Id do juiz."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome do juiz, dado pelo motor."
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "approved_with_warnings",
+                        "rejected",
+                        "inconclusive",
+                        "not_run"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "O parecer de um juiz da revisão; sem o motivo."
+                },
+                "description": "O parecer de cada juiz, só em passo de revisão. Ausente nos demais e nos Boots anteriores."
               }
             },
             "additionalProperties": false
@@ -765,6 +799,40 @@
                     "type": "string"
                   },
                   "description": "Evidências do passo sobre juízes (ex. Não rodaram). Vazio sem revisão."
+                },
+                "verdicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "verdict"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Id do juiz."
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Nome do juiz, dado pelo motor."
+                      },
+                      "verdict": {
+                        "type": "string",
+                        "enum": [
+                          "approved",
+                          "approved_with_warnings",
+                          "rejected",
+                          "inconclusive",
+                          "not_run"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "O parecer de um juiz da revisão; sem o motivo."
+                  },
+                  "description": "O veredito de cada juiz que a revisão consultou. Ausente sem revisão e nos Boots anteriores."
                 }
               },
               "additionalProperties": false,
