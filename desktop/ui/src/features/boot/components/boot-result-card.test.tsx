@@ -64,7 +64,7 @@ describe('BootResultCard · densidade', () => {
     expect(screen.queryByText('boot.context')).not.toBeInTheDocument();
   });
 
-  it('destaca Harness ausente e lista anexos sem leitura do arquivo', () => {
+  it('avisa do ambiente por preparar, sem o nome interno, e lista anexos sem leitura do arquivo', () => {
     const record = bootResponseSchema.parse(bootProject).boot;
     record.result!.harness = {
       state: 'absent',
@@ -75,12 +75,15 @@ describe('BootResultCard · densidade', () => {
     record.result!.attachmentRefs = [{ id: 'att-abc', name: 'notas.pdf' }];
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
-    expect(screen.getByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')).toBeInTheDocument();
+    expect(screen.getByText('Ambiente do projeto')).toBeInTheDocument();
+    expect(screen.getByText(/ainda não preparou o ambiente deste projeto/)).toBeInTheDocument();
+    // O texto do motor fala de Harness; o aviso usa as palavras de quem usa.
+    expect(screen.queryByText('O Harness de Engenharia ainda não foi aplicado neste projeto.')).not.toBeInTheDocument();
     expect(screen.getByText('notas.pdf')).toBeInTheDocument();
     expect(screen.getByText(/ainda não lê o conteúdo/)).toBeInTheDocument();
   });
 
-  it('mostra o checklist do brief e mantém o CTA de rota', () => {
+  it('mostra o plano do pedido com nomes de passo legíveis e mantém o CTA de rota', () => {
     const record = bootResponseSchema.parse(bootProject).boot;
     record.result!.outcome = 'handoff';
     record.result!.route = '/pedido';
@@ -119,11 +122,11 @@ describe('BootResultCard · densidade', () => {
     const onOpen = vi.fn();
     render(<BootResultCard record={record} brief={brief} onOpen={onOpen} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
-    expect(screen.getByText('Checklist do pedido')).toBeInTheDocument();
+    expect(screen.getByText('Plano do pedido')).toBeInTheDocument();
     expect(screen.getByText(/Tipo funcionalidade, risco médio/)).toBeInTheDocument();
-    expect(screen.getByText('context')).toBeInTheDocument();
-    expect(screen.getByText('review')).toBeInTheDocument();
-    expect(screen.getByText(/Limitações do brief/)).toBeInTheDocument();
+    expect(screen.getAllByText('Reunir o contexto do projeto').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Revisar as alterações').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Limites deste plano/)).toBeInTheDocument();
     screen.getByRole('button', { name: 'Abrir Pedido de engenharia' }).click();
     expect(onOpen).toHaveBeenCalledWith('/pedido');
   });
@@ -201,5 +204,95 @@ describe('BootResultCard · quem avaliou', () => {
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
     expect(screen.queryByText('Quem avaliou')).not.toBeInTheDocument();
+  });
+});
+
+describe('BootResultCard · vocabulário do plano e do ambiente', () => {
+  const baseBrief = () => ({
+    capability: 'agent.task_brief' as const,
+    outcome: 'prepared' as const,
+    kind: 'bugfix' as const,
+    risk: 'low' as const,
+    signals: [],
+    context: { tool: 'spock_context_bootstrap', intent: 'development' as const, focus: null, evidence: [] },
+    constraints: [],
+    plan: {
+      steps: [
+        {
+          id: 'context',
+          tool: 'spock_context_bootstrap',
+          when: 'start' as const,
+          why: 'Carregue o contexto com spock_context_bootstrap.'
+        },
+        {
+          id: 'tests',
+          tool: null,
+          when: 'before_done' as const,
+          why: 'Rode os testes (os comandos estão em project_briefing). O Spock não os roda pelo MCP.'
+        },
+        { id: 'novo_passo', tool: null, when: 'before_done' as const, why: 'Um passo que o motor passou a trazer.' }
+      ],
+      required: ['context'],
+      optional: [],
+      skipped: []
+    },
+    approvals: [],
+    limitations: ['[NO_EVIDENCE] Nada no índice.']
+  });
+
+  it('o plano mostra o nome do passo e não o id, nem nomes de ferramenta nem MCP, fora do detalhe', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    render(
+      <BootResultCard
+        record={record}
+        brief={baseBrief() as never}
+        onOpen={vi.fn()}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+
+    const plan = screen.getByRole('region', { name: 'Plano do pedido' });
+    const visible = within(plan)
+      .getAllByRole('listitem')
+      .slice(0, 3)
+      .map((item) => item.textContent);
+    expect(visible[0]).toContain('Reunir o contexto do projeto');
+    expect(visible[1]).toContain('Rodar os testes');
+    expect(visible[2]).toContain('novo_passo');
+    expect(within(plan).getByText('Limites deste plano')).toBeInTheDocument();
+    expect(within(plan).getByText('Nada no índice.')).toBeInTheDocument();
+    expect(within(plan).queryByText(/NO_EVIDENCE/)).not.toBeInTheDocument();
+    // O porquê técnico fica no detalhe recolhido.
+    const details = within(plan).getByText('Por que cada passo').closest('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(details).toHaveTextContent('spock_context_bootstrap');
+  });
+
+  it('o ambiente alterado diz quantos arquivos, em palavras de quem usa', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.harness = {
+      state: 'drift',
+      modified: 2,
+      missing: 1,
+      summary: 'O Harness está aplicado, mas 3 arquivo(s)…'
+    };
+    const { rerender } = render(
+      <BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />
+    );
+
+    expect(screen.getByText(/3 arquivos preparados pelo Spock foi alterado ou está ausente/)).toBeInTheDocument();
+
+    record.result!.harness = { state: 'drift', modified: 1, missing: 0, summary: 'x' };
+    rerender(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+    expect(screen.getByText(/1 arquivo preparado pelo Spock foi alterado ou está ausente/)).toBeInTheDocument();
+  });
+
+  it('com o ambiente pronto ou sem dado, não avisa nada', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    record.result!.harness = { state: 'applied', modified: 0, missing: 0, summary: 'ok' };
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.queryByText('Ambiente do projeto')).not.toBeInTheDocument();
   });
 });

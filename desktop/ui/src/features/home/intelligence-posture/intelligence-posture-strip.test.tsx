@@ -22,7 +22,7 @@ describe('IntelligencePostureStrip', () => {
       </MemoryRouter>
     );
 
-    const region = screen.getByRole('list', { name: 'Postura da inteligência' });
+    const region = screen.getByRole('list', { name: 'Situação do projeto' });
     expect(region).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Para revisar: 2' })).toHaveAttribute('href', '/para-revisar');
     expect(screen.getByRole('link', { name: 'Em andamento: 1' })).toHaveAttribute('href', '/execucoes');
