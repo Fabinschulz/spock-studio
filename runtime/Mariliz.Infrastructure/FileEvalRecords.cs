@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Infrastructure;
@@ -9,11 +10,8 @@ public sealed class FileEvalRecords(string dataRoot) : IEvalRecords
     public void Save(string projectId, string executionId, JsonObject record)
     {
         var dir = Path.Combine(dataRoot, "projects", Safe(projectId), "evals");
-        Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, Safe(executionId) + ".json");
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, record.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-        File.Move(temp, path, overwrite: true);
+        AtomicFile.Write(path, record.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     }
 
     private static string Safe(string id) =>

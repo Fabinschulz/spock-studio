@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 
-namespace Mariliz.Infrastructure.Integrations;
+namespace Mariliz.Application.Persistence;
 
-internal static class AtomicFile
+public static class AtomicFile
 {
     // Arquivo travado é falha passageira: a IOException sobe, porque tratá-lo como vazio faria a próxima gravação apagar o que está lá. Conteúdo inválido vai para .corrupt-* (nada se perde) e conta como vazio.
     public static T? ReadJson<T>(string path, JsonSerializerOptions options, Func<T, bool>? isValid = null) where T : class

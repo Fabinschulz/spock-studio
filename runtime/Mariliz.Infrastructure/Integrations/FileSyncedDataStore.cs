@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 
 namespace Mariliz.Infrastructure.Integrations;
 

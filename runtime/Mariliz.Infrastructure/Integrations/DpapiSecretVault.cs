@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 
 namespace Mariliz.Infrastructure.Integrations;
 
