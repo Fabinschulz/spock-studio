@@ -79,7 +79,7 @@ internal sealed class BootRequestHandler(
                 Source(p),
                 AttachmentDrafts(p)),
             ct);
-        // No start, capabilityId explícito (escolha na tela) dispensa o brief — mesmo critério do spock_boot.
+        // No start, capabilityId explícito (escolha na tela) dispensa o brief: mesmo critério do spock_boot.
         return await WithBriefAsync(record, ct, capabilityId);
     }
 
