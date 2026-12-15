@@ -58,9 +58,6 @@ public static class IntegrationErrors
     public static EngineException OAuthUnsupported() =>
         new("INTEGRATION_OAUTH_UNSUPPORTED", "Este provedor não oferece o login com a conta.");
 
-    public static EngineException OAuthLoginUnknown() =>
-        new("INTEGRATION_OAUTH_LOGIN_UNKNOWN", "Este login já terminou ou não existe.");
-
     public static EngineException OAuthRejected() =>
         new("INTEGRATION_OAUTH_REJECTED", "O provedor não aceitou registrar o aplicativo para o login.");
 

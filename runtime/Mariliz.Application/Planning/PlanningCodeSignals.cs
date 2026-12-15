@@ -1,6 +1,7 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 
@@ -123,7 +124,7 @@ public sealed class ProjectPlanningSignals(
 
     private async Task<PlanIsolation> IsolationAsync(string root, IProjectFiles disk, CancellationToken ct)
     {
-        var inside = await runner.RunAsync(new ProcessSpec("git", ["rev-parse", "--is-inside-work-tree"], root, GitTimeout), ct);
+        var inside = await GitExecutor.ForReading(runner).RunAsync(["rev-parse", "--is-inside-work-tree"], root, ct, GitTimeout);
         if (inside.NotFound)
             return disk.DirectoryExists(".git")
                 ? new PlanIsolation(true, "O projeto tem repositório git (o git não respondeu aqui, mas a pasta .git existe): cada tarefa pode ter a própria worktree.")

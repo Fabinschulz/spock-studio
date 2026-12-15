@@ -64,8 +64,6 @@ public sealed class ChannelAuthenticator
 
     public static ChannelAuthenticator RequireCredential() => new(requireCredential: true);
 
-    public bool RequiresCredential => _requireCredential;
-
     /// <summary>Quem apresentou <paramref name="presented"/> neste pedido.</summary>
     public ChannelIdentity Identify(string? presented)
     {

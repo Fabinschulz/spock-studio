@@ -55,7 +55,4 @@ internal static class McpSchema
         ["passed"] = Flag("Passou."),
         ["detail"] = NullableText("O motivo, quando falhou.")
     }), description);
-
-    public static JsonObject CheckItem(string description, bool passed, string? detail) =>
-        new() { ["description"] = description, ["passed"] = passed, ["detail"] = detail };
 }

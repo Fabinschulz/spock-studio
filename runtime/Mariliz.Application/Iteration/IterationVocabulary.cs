@@ -91,7 +91,6 @@ public static class IterationErrors
     public const string PersonRequired = "DECISION_PERSON_REQUIRED";
     public const string NoEvaluation = "DECISION_NO_EVALUATION";
     public const string GatesBlocked = "DECISION_GATES_BLOCKED";
-    public const string AlreadyRecorded = "DECISION_ALREADY_RECORDED";
     public const string LimitReached = "ITERATION_LIMIT_REACHED";
     public const string NoPlan = "ITERATION_NO_PLAN";
     public const string StepInvalid = "ITERATION_STEP_INVALID";

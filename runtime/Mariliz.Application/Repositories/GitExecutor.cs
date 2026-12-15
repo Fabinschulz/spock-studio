@@ -39,9 +39,6 @@ public sealed class GitExecutor
     /// </summary>
     public static GitExecutor ForReading(IProcessRunner runner) => new(runner);
 
-    /// <summary>Um caminho que não existe: <c>core.hooksPath</c> apontando para ele desliga todos os hooks do repositório. Nulo no executor de leitura.</summary>
-    public string? HooksOff => _hooksOff;
-
     public async Task<ProcessResult> RunAsync(
         IReadOnlyList<string> arguments, string workingDirectory, CancellationToken ct, TimeSpan? timeout = null,
         IReadOnlyDictionary<string, string>? environment = null)

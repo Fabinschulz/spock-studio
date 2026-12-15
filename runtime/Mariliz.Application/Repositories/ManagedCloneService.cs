@@ -50,13 +50,6 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
 
     public string FolderOf(RepositoryRemote remote) => Path.Combine(dataRoot, Folder, IdOf(remote));
 
-    /// <summary>O clone gerenciado de um repositório, se já existir e for mesmo daquele repositório. Nunca clona.</summary>
-    public async Task<ManagedClone?> FindAsync(RepositoryRemote remote, CancellationToken ct)
-    {
-        var root = Path.Combine(FolderOf(remote), RepositoryFolder);
-        return Directory.Exists(root) && await IsCloneOfAsync(root, remote, ct) ? Describe(remote, root, created: false) : null;
-    }
-
     public async Task<ManagedClone> EnsureAsync(RepositoryRemote remote, CancellationToken ct)
     {
         RequireClonable(remote);

@@ -18,8 +18,6 @@ public sealed class OpenPgpKeyring
 
     public string PrimaryFingerprint { get; }
 
-    public IReadOnlyCollection<string> Fingerprints => _keys.Keys;
-
     public static OpenPgpKeyring FromArmored(string armored)
     {
         var keys = new Dictionary<string, RSAParameters>(StringComparer.Ordinal);

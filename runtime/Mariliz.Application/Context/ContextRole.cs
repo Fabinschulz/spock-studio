@@ -18,8 +18,6 @@ public static class ContextRoles
 
     public static bool Receives(ContextRole role, string section) => !Excluded[role].Contains(section);
 
-    public static IReadOnlyCollection<string> WithheldFrom(ContextRole role) => Excluded[role].Order(StringComparer.Ordinal).ToList();
-
     public static string NameOf(ContextRole role) => role switch
     {
         ContextRole.Planner => PlannerName,
