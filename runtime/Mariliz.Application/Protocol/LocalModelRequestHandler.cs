@@ -18,6 +18,7 @@ internal sealed class LocalModelRequestHandler(LocalModelService models) : IRequ
             ProtocolMethods.LocalModelRemove => await models.RemoveAsync(p.Str("model"), ct),
             // Sem "model", ou nulo, a pessoa deixou de usar o modelo local.
             ProtocolMethods.LocalModelActivate => await models.ActivateAsync(p.OptionalStr("model"), ct),
+            ProtocolMethods.LocalModelSetAiProfile => await models.SetAiProfileAsync(p.Str("profile"), ct),
             _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
         };
         return IntegrationJson.Node(status)!.AsObject();

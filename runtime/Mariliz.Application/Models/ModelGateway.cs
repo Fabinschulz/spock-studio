@@ -22,7 +22,9 @@ public sealed class ModelGateway(
     IModelCompatibleGatewayStore? compatibleGateways = null,
     ILocalModelSelection? localModel = null,
     IOpenRouterCatalogClient? openRouterCatalog = null,
-    IOpenRouterCatalogCache? openRouterCache = null)
+    IOpenRouterCatalogCache? openRouterCache = null,
+    ILocalModelEngine? localEngine = null,
+    ILocalModelServer? localServer = null)
 {
     public const int MaxChatTokens = 8192;
     public const int MaxChatText = 64000;
@@ -404,8 +406,11 @@ public sealed class ModelGateway(
         budget.CancelAfter(_chatTimeout);
         ChatTransportResult result;
         var clock = Stopwatch.StartNew();
+        IAsyncDisposable? lease = null;
         try
         {
+            if (ModelProviders.IsLocal(provider.Id) && localServer is not null)
+                lease = await localServer.LeaseAsync(model, budget.Token);
             result = await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -415,11 +420,15 @@ public sealed class ModelGateway(
         // O código segue o mesmo: é ele que faz a nuvem assumir, quando há chave. Só a mensagem diz o que fazer com o motor local.
         catch (EngineException ex) when (ModelProviders.IsLocal(provider.Id) && ex.Code == "MODEL_UNAVAILABLE")
         {
-            throw new EngineException(ex.Code, "O motor local não respondeu. Abra o Ollama e tente de novo.");
+            var hint = localEngine?.Spec.Id == LocalEngines.EmbeddedId
+                ? "O motor local do Spock não respondeu. Confira se o modelo está ativo."
+                : "O motor local não respondeu. Abra o Ollama e tente de novo.";
+            throw new EngineException(ex.Code, hint);
         }
         finally
         {
             clock.Stop();
+            if (lease is not null) await lease.DisposeAsync();
         }
 
         var text = Redact(result.Text, key);
@@ -458,7 +467,7 @@ public sealed class ModelGateway(
 
     private ModelProvider? ActiveLocal() =>
         localModel?.Read() is { } chosen && LocalModelCatalog.Find(chosen) is { } spec
-            ? ModelProviders.LocalWith(spec)
+            ? ModelProviders.LocalWith(spec, localEngine?.Spec)
             : null;
 
     private bool TryGetKey(ModelProvider provider, out string key)

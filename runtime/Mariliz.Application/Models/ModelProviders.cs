@@ -68,14 +68,20 @@ public static class ModelProviders
 
     // Fora de `All` de propósito: não tem chave, então nunca aparece como provedor a conectar nem entra no cofre. Só o ModelGateway o usa,
     // quando há um modelo local em uso, e o transporte o aceita pelo endereço fixo do motor em loopback (ByEndpoint).
+    // Endpoint padrão = Ollama; ActiveLocal troca para o Spec do motor ativo (embutido ou Ollama).
     public static readonly ModelProvider Local = new("local", "Modelo local", LocalEngines.Ollama.ChatEndpoint, "", []);
 
     public static IReadOnlyList<ModelProvider> All { get; } = [OpenAi, Anthropic, Google, Compatible];
 
     public static bool IsLocal(string? id) => string.Equals(id, Local.Id, StringComparison.Ordinal);
 
-    public static ModelProvider LocalWith(LocalModelSpec model) =>
-        Local with { DefaultModel = model.Ref, Models = [new ModelOption(model.Ref, model.Name)] };
+    public static ModelProvider LocalWith(LocalModelSpec model, LocalEngineSpec? engine = null) =>
+        Local with
+        {
+            Endpoint = (engine ?? LocalEngines.Ollama).ChatEndpoint,
+            DefaultModel = model.Ref,
+            Models = [new ModelOption(model.Ref, model.Name)]
+        };
 
     // Antes de haver escolha só havia a OpenAI.
     public static ModelProvider Default => OpenAi;

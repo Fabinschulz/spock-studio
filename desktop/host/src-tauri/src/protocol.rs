@@ -42,6 +42,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "localmodel.cancel",
     "localmodel.remove",
     "localmodel.activate",
+    "localmodel.setAiProfile",
     "integration.catalog",
     "connection.list",
     "connection.create",
