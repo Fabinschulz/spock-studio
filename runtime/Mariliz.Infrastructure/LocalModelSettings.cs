@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Models;
+using Mariliz.Application.Persistence;
 
 namespace Mariliz.Infrastructure;
 
@@ -115,10 +116,7 @@ public sealed class LocalModelSettings(string dataRoot, ISecretVault vault, stri
 
     private void WriteProvider(string provider)
     {
-        Directory.CreateDirectory(dataRoot);
-        var temp = ProviderPath + ".tmp";
-        File.WriteAllText(temp, new JsonObject { ["provider"] = provider }.ToJsonString());
-        File.Move(temp, ProviderPath, overwrite: true);
+        AtomicFile.Write(ProviderPath, new JsonObject { ["provider"] = provider }.ToJsonString());
     }
 
     // Nulo apaga.

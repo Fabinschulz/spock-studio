@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Models;
+using Mariliz.Application.Persistence;
 
 namespace Mariliz.Infrastructure;
 
@@ -164,10 +165,7 @@ public sealed class ModelKeyring : IModelSettings
 
     private void WriteDefault(string provider)
     {
-        Directory.CreateDirectory(_dataRoot);
-        var temp = DefaultPath + ".tmp";
-        File.WriteAllText(temp, new JsonObject { ["provider"] = provider }.ToJsonString());
-        File.Move(temp, DefaultPath, overwrite: true);
+        AtomicFile.Write(DefaultPath, new JsonObject { ["provider"] = provider }.ToJsonString());
     }
 
     private void DeleteDefault()

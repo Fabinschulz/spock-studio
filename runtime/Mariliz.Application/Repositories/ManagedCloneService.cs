@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Repositories;
@@ -161,9 +162,7 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
 
     private static void WriteRecord(string folder, Record record)
     {
-        var temp = Path.Combine(folder, RecordFile + ".tmp");
-        File.WriteAllText(temp, JsonSerializer.Serialize(record, Json), new UTF8Encoding(false));
-        File.Move(temp, Path.Combine(folder, RecordFile), overwrite: true);
+        AtomicFile.Write(Path.Combine(folder, RecordFile), JsonSerializer.Serialize(record, Json));
     }
 }
 

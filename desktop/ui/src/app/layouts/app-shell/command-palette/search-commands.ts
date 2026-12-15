@@ -1,6 +1,5 @@
 import type { Command } from './commands';
-
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { foldText } from '@/shared/utils';
 
 function tokenScore(label: string, token: string): number {
   if (label.startsWith(token)) return 3;
@@ -9,15 +8,15 @@ function tokenScore(label: string, token: string): number {
 }
 
 function scoreOf(command: Command, tokens: readonly string[]): number | null {
-  const label = normalize(command.label);
-  const searchable = `${label} ${normalize(command.hint)} ${normalize(command.keywords)}`;
+  const label = foldText(command.label);
+  const searchable = `${label} ${foldText(command.hint)} ${foldText(command.keywords)}`;
   if (!tokens.every((token) => searchable.includes(token))) return null;
   return tokens.reduce((total, token) => total + tokenScore(label, token), 0);
 }
 
 /** Sem texto, tudo na ordem de origem; com texto, só o que contém todas as palavras, o título primeiro. */
 export function searchCommands(commands: readonly Command[], query: string): Command[] {
-  const tokens = normalize(query).split(/\s+/).filter(Boolean);
+  const tokens = foldText(query).split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [...commands];
 
   return commands
@@ -69,7 +68,7 @@ const STOP_STEMS = new Set(STOPWORDS.map(stem));
 
 const stemsOf = (text: string, minLength = MIN_WORD) =>
   new Set(
-    normalize(text)
+    foldText(text)
       .split(/[^a-z0-9]+/)
       .filter((word) => word.length >= minLength)
       .map(stem)

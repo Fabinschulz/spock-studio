@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.TaskEnvironments;
@@ -85,7 +86,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         var evidence = Path.Combine(folder, EvidenceFile);
 
         // A evidência vem antes: se a remoção falhar no meio, o que existia está descrito.
-        File.WriteAllText(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = reason }, Json), new UTF8Encoding(false));
+        AtomicFile.Write(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = reason }, Json));
 
         if (Directory.Exists(worktree))
         {

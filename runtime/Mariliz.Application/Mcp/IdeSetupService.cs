@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
@@ -165,9 +166,7 @@ public sealed partial class IdeSetupService(
     private static void Save(string path, JsonObject root, string? original)
     {
         if (!string.IsNullOrWhiteSpace(original) && !File.Exists(path + ".spock-backup")) File.WriteAllText(path + ".spock-backup", original);
-        var temporary = path + ".spock-tmp";
-        File.WriteAllText(temporary, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
-        File.Move(temporary, path, overwrite: true);
+        AtomicFile.Write(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
     }
 
     private string Shown(string path)

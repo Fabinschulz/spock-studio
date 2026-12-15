@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Infrastructure.Integrations;
 

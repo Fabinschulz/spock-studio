@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality.Git;
@@ -145,7 +146,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
             var baseCommit = (await git.RunAsync(["rev-parse", "HEAD"], paths.Worktree)).StandardOutput.Trim();
             var record = new TaskEnvironmentRecord(branch, branchExists ? $"refs/heads/{branch}" : origin.Ref, clock.UtcNow,
                 projectId, origin.Branch, baseCommit.Length > 0 ? baseCommit : null, origin.Kind, origin.RepositoryUrl, BranchCreated: !branchExists);
-            File.WriteAllText(paths.Record, JsonSerializer.Serialize(record, Json), new UTF8Encoding(false));
+            AtomicFile.Write(paths.Record, JsonSerializer.Serialize(record, Json));
             return new TaskEnvironment(projectId, branch, "ready", record.Base, paths.Worktree, paths.Brief, Created: true, record.PreparedAt);
         }
         finally
@@ -241,9 +242,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
 
     private static void WriteBrief(string path, string text)
     {
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, text + "\n", new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
+        AtomicFile.Write(path, text + "\n");
     }
 
     private static EngineException Failure(string error)

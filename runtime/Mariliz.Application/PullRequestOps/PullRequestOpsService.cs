@@ -8,6 +8,8 @@ using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
 using Mariliz.Core.Policy;
 using Mariliz.Core.Text;
+using static Mariliz.Application.PullRequestOps.PrInput;
+using static Mariliz.Application.PullRequestOps.PrPreconditions;
 
 namespace Mariliz.Application.PullRequestOps;
 
@@ -263,57 +265,6 @@ public sealed class PullRequestOpsService(
         return new Evaluation(list, repo, pull, gate, taskId, method, headSha, baseBranch);
     }
 
-    private static async Task<PrPrecondition> BranchPrecondition(IPullRequestProvider provider, ConnectorAccess access, string repository, string branch, string id, string label, CancellationToken ct) =>
-        await provider.BranchExistsAsync(access, repository, branch, ct)
-            ? Ok(id, label, $"A branch {branch} existe no provedor.")
-            : Blocked(id, label, $"A branch {branch} não existe no provedor: envie-a (push) antes.");
-
-    private static PrPrecondition WritePermission(RepositoryFacts repo) => repo.WriteAccess switch
-    {
-        "granted" => Ok("permission", "Permissão da conta", $"A conta {repo.ViewerLogin} pode escrever neste repositório."),
-        "unknown" => Ok("permission", "Permissão da conta", "O provedor não informa a permissão da conta; ele confirma ao enviar."),
-        "scope_missing" => Blocked("permission", "Permissão da conta", "O token clássico não tem o escopo «repo»: crie outro com escrita em pull requests."),
-        _ => Blocked("permission", "Permissão da conta", $"A conta {repo.ViewerLogin} não tem permissão de escrita neste repositório.")
-    };
-
-    private static PrPrecondition MergeableState(PullFacts pull) => pull.MergeableState switch
-    {
-        "clean" or "has_hooks" or "unstable" => Ok("mergeable", "Sem conflito", "O provedor considera o pull request mesclável."),
-        "dirty" => Blocked("mergeable", "Sem conflito", "Há conflito com a branch de destino: resolva-o antes."),
-        "blocked" => Blocked("mergeable", "Sem conflito", "A proteção do branch ainda exige algo (aprovação ou checks). O Spock não contorna proteções."),
-        "draft" => Blocked("mergeable", "Sem conflito", "O pull request é um rascunho."),
-        "behind" => Pending("mergeable", "Sem conflito", "A branch está atrás da base: atualize-a no provedor."),
-        _ => Pending("mergeable", "Sem conflito", "O provedor ainda calcula se dá para mesclar. Tente de novo em instantes.")
-    };
-
-    private static PrPrecondition ChecksPrecondition(PullGate gate)
-    {
-        if (!gate.ChecksRead) return Blocked("checks", "Checks passaram", "A credencial não deixa ler os checks: o Spock não mescla sem saber se passaram.");
-        var failed = gate.Checks.Where(check => check.State == "failed").Select(check => check.Name).ToList();
-        if (failed.Count > 0) return Blocked("checks", "Checks passaram", $"{failed.Count} check(s) falharam: {string.Join(", ", failed.Take(5).Select(Clean))}.");
-        var pending = gate.Checks.Where(check => check.State == "pending").Select(check => check.Name).ToList();
-        if (pending.Count > 0) return Pending("checks", "Checks passaram", $"{pending.Count} check(s) ainda rodam: {string.Join(", ", pending.Take(5).Select(Clean))}.");
-        return Ok("checks", "Checks passaram", gate.Checks.Count == 0 ? "Nenhum check configurado neste commit." : $"{gate.Checks.Count} check(s) passaram.");
-    }
-
-    private static PrPrecondition ReviewsPrecondition(PullGate gate)
-    {
-        var changes = gate.Reviews.Where(review => review.State == "CHANGES_REQUESTED").Select(review => review.Reviewer).ToList();
-        if (changes.Count > 0) return Blocked("reviews", "Revisões", $"{string.Join(", ", changes.Select(Clean))} pediu(ram) alterações e ainda não retirou(aram).");
-        var approvals = gate.Reviews.Where(review => review.State == "APPROVED").Select(review => review.Reviewer).ToList();
-        return Ok("reviews", "Revisões", approvals.Count == 0 ? "Nenhuma aprovação registrada no provedor." : $"Aprovado por {string.Join(", ", approvals.Select(Clean))}.");
-    }
-
-    private static string? ResolveMethod(string? asked, IReadOnlyList<string> allowed, out PrPrecondition condition)
-    {
-        var usable = allowed.Count == 0 ? PrMergeMethods.All : allowed;
-        var method = asked ?? (usable.Contains(PrMergeMethods.Squash) ? PrMergeMethods.Squash : usable[0]);
-        condition = usable.Contains(method)
-            ? Ok("merge_method", "Método de merge", $"O repositório permite «{method}».")
-            : Blocked("merge_method", "Método de merge", $"O repositório não permite «{method}». Permitidos: {string.Join(", ", usable)}.");
-        return method;
-    }
-
     // A tarefa do ciclo: informada, ela precisa ter a branch do PR; não informada, a que tem essa branch (se houver) é a ligada.
     private (string? TaskId, PrPrecondition Condition) TaskCondition(string projectId, string? taskId, string head)
     {
@@ -439,38 +390,6 @@ public sealed class PullRequestOpsService(
             // O título é enfeite do rascunho: sem ele o título usa a chave.
         }
         return null;
-    }
-
-    private static string? Branch(string? value, string field)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        var branch = value.Trim();
-        // O git não aceita nome de branch que comece com «-» (viraria opção de comando em quem o repassa).
-        return branch.Length <= PrLimits.MaxBranchChars && TaskDeliveryMatcher.IsBranch(branch) && !branch.StartsWith('-') && !branch.EndsWith('/')
-            && !branch.EndsWith(".lock", StringComparison.Ordinal)
-            ? branch
-            : throw PrErrors.Invalid($"'{field}' precisa ser o nome de uma branch.");
-    }
-
-    // Texto a enviar: sem caracteres de controle (só quebra de linha e tabulação) e dentro do limite. Nada é cortado em silêncio.
-    private static string? Text(string? value, string field, int max, bool singleLine = false)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        if (value.Length > max) throw PrErrors.Invalid($"'{field}' passa de {max} caracteres.");
-        if (value.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')) || (singleLine && value.Any(c => c is '\n' or '\r')))
-            throw PrErrors.Invalid($"'{field}' tem caracteres de controle" + (singleLine ? " ou quebra de linha." : "."));
-        return singleLine ? value.Trim() : value.Trim('\r', '\n').TrimEnd();
-    }
-
-    // O corpo de um pull request fica público para quem lê o repositório: nada que pareça segredo, nem a credencial desta conexão, sai daqui.
-    private static void RejectSecrets(PrOperation operation, ConnectorAccess access)
-    {
-        foreach (var text in new[] { operation.Title, operation.Body })
-        {
-            if (string.IsNullOrEmpty(text)) continue;
-            if (SecretScanner.ContainsSecret(text) || (access.Secret.Length >= 8 && text.Contains(access.Secret, StringComparison.Ordinal)))
-                throw new EngineException(PrErrors.ContentSecret, "O texto parece conter um segredo (token, chave ou senha). Tire-o antes de enviar: o corpo de um pull request é visível a quem lê o repositório.");
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------
@@ -618,20 +537,5 @@ public sealed class PullRequestOpsService(
         }
     }
 
-    private static PrPrecondition Ok(string id, string label, string detail) => new(id, label, PrPreconditionStatus.Ok, detail);
-
-    private static PrPrecondition Pending(string id, string label, string detail) => new(id, label, PrPreconditionStatus.Pending, detail);
-
-    private static PrPrecondition Blocked(string id, string label, string detail) => new(id, label, PrPreconditionStatus.Blocked, detail);
-
     private static string Short(string sha) => sha.Length > 7 ? sha[..7] : sha;
-
-    private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
-
-    // Nome de check, de revisor e de branch vêm do provedor: sem caracteres de controle e com tamanho limitado.
-    private static string Clean(string text)
-    {
-        var cleaned = new string(text.Where(c => !char.IsControl(c)).ToArray());
-        return cleaned.Length <= 80 ? cleaned : cleaned[..79] + "…";
-    }
 }

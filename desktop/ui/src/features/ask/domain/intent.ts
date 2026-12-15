@@ -1,4 +1,5 @@
 import { paths } from '@/shared/routing';
+import { foldText } from '@/shared/utils';
 
 /** Os caminhos que tratam um pedido escrito. A entrada só encaminha: quem executa é a tela de destino. */
 export type AskKind = 'request' | 'agent' | 'assistant' | 'idea';
@@ -40,8 +41,6 @@ export const ASK_OPTIONS: Readonly<Record<AskKind, AskOption>> = {
 
 export const ASK_KINDS: readonly AskKind[] = ['request', 'agent', 'assistant', 'idea'];
 
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
 // Sinais simples e explicáveis: a pessoa vê a sugestão e pode trocá-la; nenhum modelo decide por ela.
 const IDEA_SIGNALS = ['ideia', 'novo projeto', 'novo sistema', 'novo produto', 'do zero', 'criar um app', 'mvp'];
 const ASSISTANT_SIGNALS = [
@@ -66,7 +65,7 @@ const hasAny = (text: string, signals: readonly string[]) => signals.some((signa
  * sobre o código. Sem sinal nenhum, é um pedido de engenharia.
  */
 export function suggestAskKind(text: string): AskKind {
-  const normalized = normalize(text).trim();
+  const normalized = foldText(text).trim();
   if (hasAny(normalized, IDEA_SIGNALS)) return 'idea';
   if (hasAny(normalized, ASSISTANT_SIGNALS)) return 'assistant';
   if (normalized.endsWith('?') || hasAny(normalized, AGENT_SIGNALS)) return 'agent';

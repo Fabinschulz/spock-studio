@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Pipeline;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure.Integrations;
@@ -16,7 +17,6 @@ namespace Mariliz.Infrastructure.Pipeline;
 public sealed class FilePipelineStore(string dataRoot) : IPipelineStore
 {
     private static readonly ConcurrentDictionary<string, object> Gates = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(15);
 
     public T Locked<T>(string projectId, Func<T> action)
     {
@@ -25,7 +25,7 @@ public sealed class FilePipelineStore(string dataRoot) : IPipelineStore
         lock (gate)
         {
             Directory.CreateDirectory(folder);
-            using var handle = Acquire(Path.Combine(folder, ".lock"));
+            using var handle = FileLock.Acquire(Path.Combine(folder, ".lock"), () => new EngineException("TASK_STORE_BUSY", "As tarefas do ciclo estão em uso por outro processo do Spock: tente de novo em instantes."));
             return action();
         }
     }
@@ -68,22 +68,4 @@ public sealed class FilePipelineStore(string dataRoot) : IPipelineStore
             : throw new InvalidOperationException("Id de projeto inválido.");
 
     private string FileOf(string projectId, string taskId) => Path.Combine(RootOf(projectId), taskId + ".json");
-
-    private static FileStream Acquire(string path)
-    {
-        var deadline = DateTime.UtcNow + LockWait;
-        while (true)
-        {
-            try
-            {
-                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                if (DateTime.UtcNow > deadline)
-                    throw new EngineException("TASK_STORE_BUSY", "As tarefas do ciclo estão em uso por outro processo do Spock: tente de novo em instantes.");
-                Thread.Sleep(25);
-            }
-        }
-    }
 }

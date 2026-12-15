@@ -3,6 +3,7 @@ using System.Text.Json;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Persistence;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure.Engineering;
@@ -34,10 +35,7 @@ public sealed class FileTechnologyProfileStore(string dataRoot) : ITechnologyPro
         var path = PathFor(profile.ProjectId);
         lock (_gate)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(profile, IntegrationJson.Options), new UTF8Encoding(false));
-            File.Move(temp, path, overwrite: true);
+            AtomicFile.Write(path, JsonSerializer.Serialize(profile, IntegrationJson.Options));
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 
@@ -129,7 +130,6 @@ public sealed class AutoCleanupService(WorkspaceRetention retention, string data
 
     private void Write(Stored stored)
     {
-        Directory.CreateDirectory(dataRoot);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(stored, Json), new UTF8Encoding(false));
+        AtomicFile.Write(FilePath, JsonSerializer.Serialize(stored, Json));
     }
 }

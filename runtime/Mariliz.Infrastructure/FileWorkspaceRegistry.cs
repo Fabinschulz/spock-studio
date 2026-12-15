@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Persistence;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure.Integrations;
 
