@@ -215,10 +215,22 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         workspace.RequireRoot(projectId);
     }
 
+    // Sessões gravadas antes da deduplicação do Append ainda trazem o mesmo atalho várias vezes: fica o mais recente, na ordem de uso.
+    private static List<WorkspaceSessionCrumb> DistinctByScreen(List<WorkspaceSessionCrumb> crumbs)
+    {
+        var latest = new List<WorkspaceSessionCrumb>(crumbs.Count);
+        foreach (var crumb in crumbs)
+        {
+            latest.RemoveAll(existing => existing.Route == crumb.Route && existing.Label == crumb.Label);
+            latest.Add(crumb);
+        }
+        return latest;
+    }
+
     private static WorkspaceSessionDocument NormalizeLoaded(WorkspaceSessionDocument session)
     {
         session.Messages ??= [];
-        session.Crumbs ??= [];
+        session.Crumbs = DistinctByScreen(session.Crumbs ?? []);
         foreach (var message in session.Messages)
             message.Attachments ??= [];
         return session;
