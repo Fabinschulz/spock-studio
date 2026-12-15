@@ -5,7 +5,7 @@ using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Local;
 
-// <dataRoot>/local-ai/tuning.json — um passo aprendido por ref do catálogo.
+// <dataRoot>/local-ai/tuning.json: um passo aprendido por ref do catalogo.
 public sealed class FileLocalAiTuningStore(string dataRoot) : ILocalAiTuningStore
 {
     private readonly object _gate = new();
