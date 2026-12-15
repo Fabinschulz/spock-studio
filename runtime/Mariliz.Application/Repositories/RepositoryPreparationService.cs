@@ -23,7 +23,8 @@ namespace Mariliz.Application.Repositories;
 public sealed class RepositoryPreparationService(
     WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
     BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
-    string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null, WorktreeExtras? extras = null)
+    string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null, WorktreeExtras? extras = null,
+    HarnessVersioningChecker? harnessVersioning = null)
 {
     // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
     public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
@@ -216,11 +217,12 @@ public sealed class RepositoryPreparationService(
         }
 
         var index = await CheckIndexAsync(projectId, root, baseCommit, steps, warnings, ct);
+        var versioning = await CheckHarnessAsync(root, baseRef, baseBranch, steps, warnings, ct);
 
         // A worktree, com o contrato no começo do pedido.
         var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch);
         var predicted = Describe(projectId, kind, new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl),
-            Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), request.WorkBranch, created: true, originalTree, baseFreshness, warnings, detectHarness: false) with { Index = index };
+            Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), request.WorkBranch, created: true, originalTree, baseFreshness, warnings, detectHarness: false, versioning: versioning) with { Index = index };
         TaskEnvironment created;
         try
         {
@@ -253,7 +255,7 @@ public sealed class RepositoryPreparationService(
 
         var finalRecord = tasks.RecordOf(projectId, request.WorkBranch)
             ?? new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl);
-        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings) with { Index = index };
+        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings, versioning: versioning) with { Index = index };
         Record(AuditActions.RepositoryPrepared, new JsonObject
         {
             ["projectId"] = projectId, ["kind"] = kind, ["repository"] = resolution.RemoteUrl, ["baseBranch"] = baseBranch, ["baseCommit"] = workspaceInfo.BaseCommit,
@@ -279,9 +281,32 @@ public sealed class RepositoryPreparationService(
         return index;
     }
 
+    // Só lê: o que o Configurar aplicou na pasta do projeto e ninguém commitou não existe na worktree (cortada do commit da base).
+    // É aviso, não bloqueio: o ambiente é criado, mas a pessoa fica sabendo que o agente vai parar e o que fazer. Nada é copiado.
+    private async Task<HarnessVersioning?> CheckHarnessAsync(
+        string root, string baseRef, string baseBranch, List<PreparationStep> steps, List<string> warnings, CancellationToken ct)
+    {
+        if (harnessVersioning is null) return null;
+        var result = await harnessVersioning.CheckAsync(root, baseRef, baseBranch, ct);
+        switch (result.State)
+        {
+            case HarnessVersioningStates.Versioned:
+                steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Done, result.Message));
+                break;
+            case HarnessVersioningStates.Missing:
+                steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Warning, result.Message));
+                warnings.Add(result.Message);
+                break;
+            case HarnessVersioningStates.Unknown:
+                steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Skipped, result.Message));
+                break;
+        }
+        return result;
+    }
+
     private PreparedWorkspace Describe(
         string projectId, string kind, TaskEnvironmentRecord record, string worktree, string brief, string workBranch, bool created,
-        OriginalTreeState? tree, string freshnessKind, IReadOnlyList<string> warnings, bool detectHarness = true)
+        OriginalTreeState? tree, string freshnessKind, IReadOnlyList<string> warnings, bool detectHarness = true, HarnessVersioning? versioning = null)
     {
         var baseRef = record.Base;
         var shortRef = baseRef.StartsWith("refs/remotes/", StringComparison.Ordinal) ? baseRef["refs/remotes/".Length..] : baseRef.StartsWith("refs/heads/", StringComparison.Ordinal) ? baseRef["refs/heads/".Length..] : baseRef;
@@ -289,7 +314,8 @@ public sealed class RepositoryPreparationService(
             Path.GetFileName(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, workBranch)), record.Kind ?? kind, projectId, record.RepositoryUrl,
             record.BaseBranch ?? shortRef, shortRef, record.BaseCommit, workBranch, worktree, brief, created, tree, freshnessKind,
             // A pasta prevista ainda não existe (o contrato é escrito antes da criação): o Harness só é lido da pasta real.
-            detectHarness ? ProjectHarnessDetector.Detect(projectId, files.Open(worktree)) : new ProjectHarness(projectId, "absent", [], [], [], [], [], false, false, false),
+            (detectHarness ? ProjectHarnessDetector.Detect(projectId, files.Open(worktree)) : new ProjectHarness(projectId, "absent", [], [], [], [], [], false, false, false))
+                with { Versioning = versioning },
             [.. warnings]);
     }
 

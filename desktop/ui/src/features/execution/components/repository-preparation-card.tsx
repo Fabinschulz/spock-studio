@@ -1,8 +1,9 @@
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
-import type { PreparationDecision } from '@/shared/schema';
+import type { PreparationDecision, ProjectHarness } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
+import { harnessNotVersioned } from '../domain/harness-versioning';
 import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain/repository-preparation';
 import type { PrepareOptions } from '../service/repository-api';
 import type { CatalogState, RepositoryPreparationState } from '../hooks/use-repository-preparation';
@@ -20,6 +21,11 @@ interface RepositoryPreparationCardProps {
    * baixa nada novo, então as caixas de download não aparecem.
    */
   environment?: TaskEnvironmentState;
+  /**
+   * O harness do projeto, lido da pasta dele com a conferência de que está na base. Quando o que o Configurar aplicou ainda não foi
+   * commitado, o cartão diz antes de criar o ambiente: ele nasce sem esses arquivos e o agente para.
+   */
+  harness?: ProjectHarness | null;
   /** `options` só tem as chaves que a pessoa marcou. */
   onPrepare: (options: PrepareOptions) => void;
   onDecide: (decision: PreparationDecision, value: string, options: PrepareOptions) => void;
@@ -54,6 +60,7 @@ export function RepositoryPreparationCard({
   catalog,
   workBranch,
   environment = { status: 'unknown' },
+  harness = null,
   onPrepare,
   onDecide,
   onChooseRepository,
@@ -69,6 +76,8 @@ export function RepositoryPreparationCard({
   const view = viewOf(state, workBranch, environment);
   const busy = state.status === 'resolving' || state.status === 'preparing';
   const ready = state.status === 'done' && state.outcome.state === 'ready';
+  // Depois do preparo o aviso vem do próprio resultado (a lista de avisos, já com a base escolhida); antes, da leitura do projeto.
+  const notVersioned = state.status === 'done' && state.outcome.workspace ? null : harnessNotVersioned(harness);
 
   return (
     <SurfaceCard as="section" className={styles.root} aria-labelledby={titleId} data-testid="repository-preparation">
@@ -123,6 +132,12 @@ export function RepositoryPreparationCard({
                 <li key={warning}>{warning}</li>
               ))}
             </ul>
+          ) : null}
+
+          {notVersioned && view.canPrepare ? (
+            <p role="status" className={styles.warning} data-testid="harness-not-versioned">
+              <strong>O harness do Spock ainda não está na base.</strong> {notVersioned.message}
+            </p>
           ) : null}
 
           {view.decision ? (

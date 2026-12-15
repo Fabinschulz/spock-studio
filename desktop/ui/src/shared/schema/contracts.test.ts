@@ -2071,6 +2071,28 @@ describe('contrato do harness do projeto (fixture do motor)', () => {
     expect(harness.gates).toEqual(['.claude/skills/tlc-spec-driven/scripts/check_commit.py']);
   });
 
+  it('diz se o Harness aplicado está na base da tarefa, e um motor sem essa conferência continua valendo', () => {
+    const { harness } = projectHarnessResultSchema.parse(projectHarnessFixture);
+    expect(harness.versioning).toMatchObject({ state: 'not_applied', missingFiles: [] });
+
+    const missing = projectHarnessResultSchema.parse({
+      harness: {
+        ...projectHarnessFixture.harness,
+        versioning: { state: 'missing', missingFiles: ['spock.yaml'], message: 'Commite o Harness.' }
+      }
+    });
+    expect(missing.harness.versioning?.missingFiles).toEqual(['spock.yaml']);
+
+    const older: Record<string, unknown> = { ...projectHarnessFixture.harness };
+    delete older.versioning;
+    expect(projectHarnessResultSchema.parse({ harness: older }).harness.versioning).toBeUndefined();
+    expect(() =>
+      projectHarnessResultSchema.parse({
+        harness: { ...projectHarnessFixture.harness, versioning: { state: 'talvez', missingFiles: [], message: '' } }
+      })
+    ).toThrow();
+  });
+
   it('recusa um estado que o motor não diz', () => {
     expect(() =>
       projectHarnessResultSchema.parse({ harness: { ...projectHarnessFixture.harness, state: 'ok' } })

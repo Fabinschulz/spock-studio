@@ -9,6 +9,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
 using Mariliz.Application.Preflight;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.TaskEnvironments;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure.Integrations;
 
@@ -355,6 +356,45 @@ public sealed class PreflightTests : IDisposable
         Assert.Equal(PreflightStatus.Ok, Cap(good, PreflightCapabilities.HarnessPolicyHook).Status);
     }
 
+    [Fact]
+    public async Task Harness_fora_da_base_so_avisa_e_diz_onde_resolver_sem_bloquear_a_execucao()
+    {
+        await _f.LinkJiraAsync();
+        await _f.LinkGitHubAsync();
+        _f.Versioning = (_, _) => Task.FromResult(new HarnessVersioning(HarnessVersioningStates.Missing, ["spock.yaml", ".mcp.json"], "texto do motor"));
+
+        var report = await _f.CheckAsync(PreflightPurposes.Implement, "APP-1");
+
+        var capability = Cap(report, PreflightCapabilities.HarnessVersioned);
+        Assert.Equal(PreflightStatus.Missing, capability.Status);
+        Assert.False(capability.Required);
+        Assert.Equal(PreflightReasons.HarnessNotVersioned, capability.Reason!.Code);
+        Assert.Equal("harness", capability.Target);
+        Assert.Contains("Commite o Harness", capability.Fix);
+        Assert.Equal("Faltam na base: spock.yaml, .mcp.json.", capability.Note);
+        Assert.DoesNotContain(PreflightCapabilities.HarnessVersioned, report.Blocking);
+
+        _f.Versioning = (_, _) => Task.FromResult(new HarnessVersioning(HarnessVersioningStates.Versioned, [], "ok"));
+        Assert.Equal(PreflightStatus.Ok, Cap(await _f.CheckAsync(PreflightPurposes.Implement, "APP-1"), PreflightCapabilities.HarnessVersioned).Status);
+
+        _f.Versioning = (_, _) => Task.FromResult(HarnessVersioningChecker.NotApplied);
+        Assert.Equal(PreflightStatus.NotApplicable, Cap(await _f.CheckAsync(PreflightPurposes.Implement, "APP-1"), PreflightCapabilities.HarnessVersioned).Status);
+
+        _f.Versioning = (_, _) => Task.FromResult(HarnessVersioning.Undetermined);
+        Assert.Equal(PreflightStatus.NotVerified, Cap(await _f.CheckAsync(PreflightPurposes.Implement, "APP-1"), PreflightCapabilities.HarnessVersioned).Status);
+    }
+
+    [Fact]
+    public async Task Sem_quem_leia_a_base_a_capacidade_do_harness_versionado_nem_aparece()
+    {
+        await _f.LinkJiraAsync();
+        await _f.LinkGitHubAsync();
+
+        var report = await _f.CheckAsync(PreflightPurposes.Implement, "APP-1");
+
+        Assert.DoesNotContain(report.Capabilities, item => item.Id == PreflightCapabilities.HarnessVersioned);
+    }
+
     // ---- Tempo e sigilo ----------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -586,7 +626,10 @@ public sealed class PreflightTests : IDisposable
             projectId => new IdeDiagnosticsReport(projectId, null, _h.Clock.UtcNow, Ides, new IdeOtherClients(0, 0), []),
             projectId => new HarnessStatus(projectId, _h.Clock.UtcNow, true, true, null, null, null,
                 HookState is null ? [] : [new HarnessComponentStatus(Catalog.HookPolicy, "Hook", "hook", "1", HookState, true, [])], [], 0, 0, 0, 0),
-            _ => Task.FromResult(Tools), _h.Clock, budget);
+            _ => Task.FromResult(Tools), _h.Clock, budget, Versioning);
+
+        // Nulo: a montagem não lê a base, e a capacidade nem aparece (os testes antigos não a conhecem).
+        public Func<string, CancellationToken, Task<Mariliz.Application.TaskEnvironments.HarnessVersioning>>? Versioning { get; set; }
 
         public Task<PreflightReport> CheckAsync(string purpose, string? key) => CheckAsync([purpose], key);
 

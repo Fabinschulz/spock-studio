@@ -346,6 +346,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           branch={branch}
           briefFor={(path) => buildAgentPrompt({ ...handoffInput, workspacePath: path })}
           environment={environment}
+          harness={harness}
           onReady={reloadEnvironment}
         />
       ) : null}

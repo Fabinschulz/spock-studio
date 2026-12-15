@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
+import type { ProjectHarness } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { RepositoryPreparation } from './repository-preparation';
@@ -32,7 +33,7 @@ function fakeEngine(handlers: Record<string, Handler>) {
   return { client, calls, of: (method: string) => calls.filter((call) => call.method === method) };
 }
 
-function setup(handlers: Record<string, Handler>, onReady = vi.fn()) {
+function setup(handlers: Record<string, Handler>, onReady = vi.fn(), harness: ProjectHarness | null = null) {
   const engine = fakeEngine({ 'repo.resolve': () => resolveFixture, ...handlers });
   const briefFor = vi.fn((path: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
   const view = render(
@@ -43,6 +44,7 @@ function setup(handlers: Record<string, Handler>, onReady = vi.fn()) {
         hint="Atuar na tarefa APP-1: corrigir o frete"
         branch={BRANCH}
         briefFor={briefFor}
+        harness={harness}
         onReady={onReady}
       />
     </AppProviders>
@@ -466,6 +468,74 @@ describe('Preparação do projeto', () => {
       expect(lfs).toHaveAccessibleDescription(/Exige git-lfs neste computador\. O Spock recusa acima de 500 MB\./);
       expect(submodules.getAttribute('aria-describedby')).toBeTruthy();
       expect(lfs.getAttribute('aria-describedby')).toBeTruthy();
+
+      await expectNoA11yViolations(view.container);
+    });
+  });
+
+  describe('harness do Spock fora da base', () => {
+    const harnessWith = (versioning: ProjectHarness['versioning']): ProjectHarness => ({
+      ...readyFixture.outcome.workspace.harness,
+      state: 'configured',
+      instructions: ['CLAUDE.md'],
+      versioning
+    });
+    const MESSAGE =
+      'O Harness do Spock ainda não está versionado em develop: spock.yaml, .mcp.json. Commite o Harness em develop antes de preparar o ambiente.';
+    const missing = harnessWith({ state: 'missing', missingFiles: ['spock.yaml', '.mcp.json'], message: MESSAGE });
+
+    it('avisa antes de criar o ambiente, com o que fazer, e não impede de preparar', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => readyFixture }, vi.fn(), missing);
+      const section = await card();
+
+      const notice = await section.findByTestId('harness-not-versioned');
+      expect(notice).toHaveTextContent('O harness do Spock ainda não está na base.');
+      expect(notice).toHaveTextContent('Commite o Harness em develop antes de preparar o ambiente');
+      expect(of('repo.prepare')).toHaveLength(0);
+
+      await createEnvironment(user, section);
+      // O aviso não bloqueia: o preparo roda (e, ao criar, repete uma vez para pôr o caminho no pedido).
+      await section.findByText('Ambiente pronto');
+      expect(of('repo.prepare').length).toBeGreaterThan(0);
+    });
+
+    it('com o Harness versionado, sem Harness aplicado ou sem saber, não diz nada', async () => {
+      for (const versioning of [
+        { state: 'versioned' as const, missingFiles: [], message: 'ok' },
+        { state: 'not_applied' as const, missingFiles: [], message: 'sem harness' },
+        { state: 'unknown' as const, missingFiles: [], message: 'não deu' },
+        null,
+        undefined
+      ]) {
+        const { view } = setup({}, vi.fn(), harnessWith(versioning));
+        const section = await card();
+        await section.findByText('Pronto para preparar');
+        expect(section.queryByTestId('harness-not-versioned')).not.toBeInTheDocument();
+        view.unmount();
+      }
+    });
+
+    it('depois do preparo o aviso vem do resultado do motor, uma vez só', async () => {
+      const prepared = {
+        outcome: {
+          ...readyFixture.outcome,
+          workspace: { ...readyFixture.outcome.workspace, warnings: [MESSAGE], harness: missing }
+        }
+      };
+      const { user } = setup({ 'repo.prepare': () => prepared }, vi.fn(), missing);
+      const section = await card();
+
+      await createEnvironment(user, section);
+
+      await section.findByText('Ambiente pronto');
+      expect(section.queryByTestId('harness-not-versioned')).not.toBeInTheDocument();
+      expect(section.getAllByText(MESSAGE)).toHaveLength(1);
+    });
+
+    it('não tem violações de acessibilidade com o aviso na tela', async () => {
+      const { view } = setup({}, vi.fn(), missing);
+      const section = await card();
+      await section.findByTestId('harness-not-versioned');
 
       await expectNoA11yViolations(view.container);
     });

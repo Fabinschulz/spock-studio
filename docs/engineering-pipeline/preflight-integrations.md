@@ -52,6 +52,7 @@ uma capacidade é essencial se algum deles a exige.
 | Spock registrado no agente (MCP) | — | E | — | A |
 | Agente instalado neste computador | — | E | — | — |
 | Hook de política (agente não dá merge, EP-5) | — | A | E | — |
+| Harness do Spock na base da tarefa (RW-16: `spock.yaml`, `.mcp.json` e o resto commitados na base; a worktree nasce sem o que não está lá) | — | A | — | — |
 
 `implement` exige ler a tarefa inteira (descrição, comentários, anexos) porque a regra do projeto é não desenvolver sem ler o ticket
 completo. A tela pede `implement` e `deliver_pr` juntos, que é o que levar a tarefa ao agente implica.

@@ -38,6 +38,7 @@ public static class PreflightReasons
     public const string NotInstalled = "not_installed";
     public const string HookMissing = "hook_missing";
     public const string HookModified = "hook_modified";
+    public const string HarnessNotVersioned = "harness_not_versioned";
     public const string CheckFailed = "check_failed";
     public const string IdeLevelTooLow = "ide_level_too_low";
     public const string IdeLevelNeedsFull = "ide_level_needs_full";
@@ -59,6 +60,7 @@ public static class PreflightCapabilities
     public const string AgentMcp = "agent.mcp";
     public const string AgentCli = "agent.cli";
     public const string HarnessPolicyHook = "harness.policy_hook";
+    public const string HarnessVersioned = "harness.versioned";
 }
 
 /// <param name="Capabilities">Só as capacidades do provedor que o propósito pede: o conector não confere o resto.</param>
