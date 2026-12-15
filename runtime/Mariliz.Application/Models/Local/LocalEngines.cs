@@ -8,15 +8,25 @@ public sealed record LocalEngineSpec(string Id, string Name, Uri Endpoint, strin
     public Uri ChatEndpoint => new(Endpoint, "/v1/chat/completions");
 }
 
-// Os motores que o Spock sabe usar. Eles já existem no computador da pessoa (ou ela os instala): o Spock não empacota um motor
-// próprio, o que deixa o instalador do tamanho de sempre e delega ao motor a verificação e a retomada dos downloads.
+// Motores locais allowlisted. O embutido (llama.cpp) não exige Ollama; o Ollama continua como alternativa externa.
 public static class LocalEngines
 {
     public const string OllamaId = "ollama";
+    public const string EmbeddedId = "embedded";
+
+    /// <summary>Porta fixa do llama-server do Spock (só loopback).</summary>
+    public const int EmbeddedPort = 17834;
 
     public static readonly LocalEngineSpec Ollama = new(OllamaId, "Ollama", new Uri("http://127.0.0.1:11434"), "https://ollama.com/download");
 
-    public static IReadOnlyList<LocalEngineSpec> All { get; } = [Ollama];
+    // Sem URL externa: o binário vem com o app / script de instalação. DownloadUrl vazio = UI não oferece "Instalar Ollama".
+    public static readonly LocalEngineSpec Embedded = new(
+        EmbeddedId,
+        "Motor local do Spock",
+        new Uri($"http://127.0.0.1:{EmbeddedPort}"),
+        "");
+
+    public static IReadOnlyList<LocalEngineSpec> All { get; } = [Embedded, Ollama];
 
     public static LocalEngineSpec? Find(string? id) => All.FirstOrDefault(engine => string.Equals(engine.Id, id, StringComparison.Ordinal));
 
