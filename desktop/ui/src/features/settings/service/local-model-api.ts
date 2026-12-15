@@ -19,7 +19,8 @@ export function createLocalModelApi(client: EngineClient): LocalModelApi {
     pull: (model) => client.request('localmodel.pull', { model }, localModelsStatusSchema),
     cancel: (model) => client.request('localmodel.cancel', { model }, localModelsStatusSchema),
     remove: (model) => client.request('localmodel.remove', { model }, localModelsStatusSchema),
-    activate: (model) => client.request('localmodel.activate', model === null ? {} : { model }, localModelsStatusSchema),
+    activate: (model) =>
+      client.request('localmodel.activate', model === null ? {} : { model }, localModelsStatusSchema),
     setAiProfile: (profile) => client.request('localmodel.setAiProfile', { profile }, localModelsStatusSchema)
   };
 }
