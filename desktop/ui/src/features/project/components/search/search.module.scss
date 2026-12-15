@@ -366,3 +366,11 @@
   max-height: 18rem;
   overflow-y: auto;
 }
+
+// Os botões de página e o número da página, na mesma linha.
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

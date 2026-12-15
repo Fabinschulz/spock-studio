@@ -1,4 +1,4 @@
-import evalsMissingFixture from '@contracts/fixtures/engineering/search-evals-dataset-missing.json';
+﻿import evalsMissingFixture from '@contracts/fixtures/engineering/search-evals-dataset-missing.json';
 import executionFixture from '@contracts/fixtures/engineering/search-execution.json';
 import withheldFixture from '@contracts/fixtures/engineering/search-execution-withheld.json';
 import listFixture from '@contracts/fixtures/engineering/search-executions-list.json';
@@ -130,7 +130,7 @@ describe('Conhecimento · Busca', () => {
     expect(calls).toEqual(
       expect.arrayContaining([
         { method: 'search.executions.summary', params: { projectId: PROJECT, utcOffsetMinutes: expect.any(Number) } },
-        { method: 'search.executions.list', params: { projectId: PROJECT, limit: 100 } },
+        { method: 'search.executions.list', params: { projectId: PROJECT, limit: 300 } },
         { method: 'search.preferences.get', params: { projectId: PROJECT } }
       ])
     );

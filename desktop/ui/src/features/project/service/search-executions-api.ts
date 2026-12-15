@@ -1,4 +1,4 @@
-import type { EngineClient } from '@/shared/api';
+﻿import type { EngineClient } from '@/shared/api';
 import {
   searchClearResultSchema,
   searchExecutionListSchema,
@@ -11,8 +11,8 @@ import {
   type SearchSummary
 } from '@/shared/schema';
 
-/** Quantas buscas a lista da tela pede: o teto do motor. O resumo conta todas as guardadas, não só estas. */
-export const SEARCH_LIST_LIMIT = 100;
+/** Quantas buscas a lista da tela pede: o teto do motor, que é a retenção inteira. A tela filtra e pagina por cima delas. */
+export const SEARCH_LIST_LIMIT = 300;
 
 /** O fuso de quem lê, em minutos a leste de UTC: é por ele que o motor agrupa as buscas por dia. */
 export const localUtcOffsetMinutes = (now: Date = new Date()): number => -now.getTimezoneOffset();
