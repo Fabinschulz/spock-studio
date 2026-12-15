@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
@@ -6,18 +7,19 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class BootRequestHandler(
+internal sealed partial class BootRequestHandler(
     BootService service,
     WorkspaceAuthorizer? workspace = null,
-    Func<TaskBriefReader?>? briefs = null) : IRequestHandler
+    Func<TaskBriefReader?>? briefs = null,
+    EventRelay? relay = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Boot;
 
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
         ProtocolMethods.BootStart => await StartAsync(p, ct),
-        ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct)),
-        ProtocolMethods.BootResume => await WithBriefAsync(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct), ct),
+        ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct, Progress(p))),
+        ProtocolMethods.BootResume => await WithBriefAsync(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct, Progress(p)), ct),
         ProtocolMethods.BootDetail => await WithBriefAsync(service.Detail(p.OptionalStr("projectId"), p.Str("bootId")), ct),
         ProtocolMethods.BootList => new JsonObject { ["boots"] = new JsonArray([.. service.List(p.OptionalStr("projectId"), p.OptionalInt("limit") ?? 20).Select(Summary)]) },
         ProtocolMethods.BootCapabilities => Capabilities(p),
@@ -31,6 +33,24 @@ internal sealed class BootRequestHandler(
         >= 0 and <= 4 and var level => (AutonomyLevel)level,
         _ => throw new ParamException("'autonomy' precisa ficar entre 0 e 4.")
     };
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$")]
+    private static partial Regex ProgressIdPattern();
+
+    /// <summary>
+    /// Quando a tela manda um <c>progressId</c>, o andamento do pedido sai como eventos desse canal enquanto o pedido roda
+    /// (o pedido só responde no fim). Sem ele, ou numa sessão sem canal de eventos, nada é publicado.
+    /// </summary>
+    private BootProgressSink? Progress(RequestParams p)
+    {
+        var id = p.OptionalStr("progressId");
+        if (id is null) return null;
+        if (!ProgressIdPattern().IsMatch(id))
+            throw new ParamException("'progressId' precisa ter até 64 caracteres entre letras, números, '-' e '_'.");
+        if (relay is null) return null;
+        var seq = 0;
+        return (type, data) => relay.Emit(id, Interlocked.Increment(ref seq), type, data, DateTimeOffset.UtcNow);
+    }
 
     private static string? Source(RequestParams p) =>
         p.OptionalStr("source") is { Length: <= 40 } source ? source : null;
@@ -77,7 +97,8 @@ internal sealed class BootRequestHandler(
                 Autonomy(p),
                 "ui",
                 Source(p),
-                AttachmentDrafts(p)),
+                AttachmentDrafts(p),
+                Progress(p)),
             ct);
         // No start, capabilityId explícito (escolha na tela) dispensa o brief: mesmo critério do spock_boot.
         return await WithBriefAsync(record, ct, capabilityId);

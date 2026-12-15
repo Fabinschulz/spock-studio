@@ -59,11 +59,29 @@ Falta:
 - A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
 - Passagem de vocabulário (rótulo "Harness" na faixa de situação, checklist com identificadores internos).
 
-**Fase 3: orquestração** (a fazer)
+**Fase 3: andamento real do pedido** (primeira entrega feita no ramo `feat/home-fase-3-progresso`, empilhada sobre a Fase 2)
 
-- O motor emite eventos por etapa do Boot pelo mesmo canal dos runs; a interface mostra etapas com os cinco estados
-  (pendente, em andamento, concluída, atenção, falhou). Hoje o Boot responde de uma vez e as etapas só chegam no fim.
-- Plano de trabalho como parte da conversa.
+Feito:
+
+- **Eventos do motor por etapa.** O Boot publica o andamento no mesmo canal de eventos que as execuções já usam
+  (`engine_event` no host, sem mudança no Rust): `boot.state` a cada transição gravada no registro, `boot.plan` quando o
+  plano existe e `boot.step` quando um passo começa e quando termina. Só sai o que aconteceu: cada `boot.state` é um
+  checkpoint que o registro também gravou, na mesma ordem (testado). Quem acompanha falhar nunca derruba nem atrasa o pedido.
+- **Canal por pedido.** `boot.start`, `boot.project` e `boot.resume` aceitam `progressId` (até 64 caracteres entre letras,
+  números, `-` e `_`); os eventos saem com esse id como `runId`. Sem `progressId`, nada é publicado. O pedido continua
+  respondendo só no fim: o canal existe porque o id do registro só nasce dentro do motor.
+- **Interface.** `useBoot` gera o canal, escuta antes de pedir e guarda o andamento na sessão da conversa (sobrevive à
+  navegação, Fase 2). A Home mostra a fase ("Entendendo o pedido…", "Montando o plano…", "Executando os passos…") e a
+  lista de passos com a situação de cada um (aguardando, em andamento, feito, não se aplica, não deu certo, bloqueado).
+  Sem evento ainda, só a frase do início; se não der para escutar, o pedido segue e o resultado vem igual.
+- Os passos já dados como feitos pelo planejador (reconhecer, conferir) aparecem como feitos no plano: é o que o motor diz.
+
+Falta:
+
+- Cancelar: o motor ainda não tem a operação, então não há botão de parar.
+- O plano de trabalho como parte da conversa (hoje o checklist continua no cartão do resultado).
+- O andamento só existe enquanto o pedido roda; depois, quem fala é o registro (o detalhe do pedido já traz os passos).
+- Percentual ou estimativa de tempo: de propósito não há. O motor não sabe quanto cada passo leva.
 
 **Fase 4: avaliação e testes** (a fazer)
 

@@ -1,9 +1,10 @@
 import type { BootRecord, TaskBrief } from '@/shared/schema';
+import type { BootProgress } from '../domain/boot-progress';
 import { createValueStore, type ValueStore } from '@/shared/utils';
 
 export type BootState =
   | { status: 'idle' }
-  | { status: 'running'; label: string }
+  | { status: 'running'; label: string; progress: BootProgress }
   | { status: 'ready'; record: BootRecord; text: string; brief: TaskBrief | null }
   | { status: 'failed'; message: string };
 

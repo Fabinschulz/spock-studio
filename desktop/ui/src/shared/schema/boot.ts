@@ -279,3 +279,34 @@ export type BootStep = z.infer<typeof bootStepSchema>;
 export type BootResult = z.infer<typeof bootResultSchema>;
 export type BootCapability = z.infer<typeof bootCapabilitySchema>;
 export type TaskBrief = z.infer<typeof taskBriefSchema>;
+
+const bootStepStatusSchema = z.enum(['pending', 'running', 'completed', 'skipped', 'failed', 'blocked']);
+
+const bootProgressStepSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  kind: z.string(),
+  status: bootStepStatusSchema,
+  summary: z.string()
+});
+
+/**
+ * O andamento de um pedido enquanto ele roda, no canal de eventos do motor (o pedido só responde no fim). Só o que o motor
+ * confirmou: uma transição gravada, o plano, um passo que começou ou terminou.
+ */
+export const bootProgressSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('boot.state'),
+    data: z.object({ bootId: z.string(), state: bootStateSchema, stepId: z.string().nullable(), note: z.string() })
+  }),
+  z.object({
+    type: z.literal('boot.plan'),
+    data: z.object({ bootId: z.string(), steps: z.array(bootProgressStepSchema) })
+  }),
+  z.object({
+    type: z.literal('boot.step'),
+    data: bootProgressStepSchema.extend({ bootId: z.string() })
+  })
+]);
+
+export type BootProgressEvent = z.infer<typeof bootProgressSchema>;

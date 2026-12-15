@@ -4,7 +4,7 @@ import bootClarify from '@contracts/fixtures/boot/start-clarify.json';
 import bootHandoff from '@contracts/fixtures/boot/start-handoff.json';
 import bootList from '@contracts/fixtures/boot/list.json';
 import bootProject from '@contracts/fixtures/boot/project.json';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -1260,7 +1260,7 @@ describe('Início · pedidos recentes e Retomar', () => {
 
     expect(within(await card()).getByText('Consultado')).toBeInTheDocument();
     expect(bootActions(client)).toEqual([
-      ['boot.resume', { projectId: 'p-1', bootId: 'boot-000000000001' }, expect.anything()]
+      ['boot.resume', expect.objectContaining({ projectId: 'p-1', bootId: 'boot-000000000001' }), expect.anything()]
     ]);
     await waitFor(() => expect(calls(client, 'boot.list')).toHaveLength(2));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Retomar/ })).not.toBeInTheDocument());
@@ -1643,5 +1643,110 @@ describe('Início · a conversa continua de pé quando a pessoa vai configurar e
 
     expect(await screen.findByRole('heading', { name: '3 tecnologias no projeto.' })).toBeVisible();
     expect(field()).toHaveValue('Agora quero ver os riscos');
+  });
+});
+
+describe('Início · o andamento do pedido é o que o motor confirma', () => {
+  const project = { projectId: 'p-000000000001', displayName: 'loja-api', rootPath: 'C:/dev/loja-api' };
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([]) };
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+
+  /** Um motor em que o pedido só responde quando o teste manda, e que deixa o teste publicar eventos no canal dele. */
+  function slowEngine() {
+    const client = engine({ boot: () => bootAnswered });
+    const base = client.request;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let progressId = '';
+    let listener: ((event: unknown) => void) | null = null;
+    client.request = vi.fn(async (method, params, schema) => {
+      if (method === 'boot.start') {
+        progressId = String(params.progressId);
+        await gate;
+      }
+      return base(method, params, schema);
+    }) as EngineClient['request'];
+    client.onEvent = vi.fn(async (handler) => {
+      listener = handler as (event: unknown) => void;
+      return () => undefined;
+    });
+    let seq = 0;
+    const publish = (type: string, data: Record<string, unknown>) =>
+      act(() => listener?.({ v: 1, kind: 'event', runId: progressId, type, seq: (seq += 1), data }));
+    return { client, release, publish, progressId: () => progressId };
+  }
+
+  const step = (id: string, title: string, status: string) => ({ id, title, kind: 'check', status, summary: '' });
+
+  it('mostra as fases e os passos na ordem em que o motor os confirma', async () => {
+    hosted();
+    const fake = slowEngine();
+    renderHome({ picker: withProject, client: fake.client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+    await screen.findByText('Entendendo o pedido…');
+    expect(screen.queryByRole('list', { name: 'Andamento do pedido' })).not.toBeInTheDocument();
+
+    await fake.publish('boot.plan', {
+      bootId: 'b-1',
+      steps: [
+        step('context', 'Reunir o contexto do projeto', 'pending'),
+        step('overview', 'Consultar o resumo', 'pending')
+      ]
+    });
+    await fake.publish('boot.state', { bootId: 'b-1', state: 'executing', stepId: null, note: '' });
+    await fake.publish('boot.step', { bootId: 'b-1', ...step('context', 'Reunir o contexto do projeto', 'running') });
+
+    const list = await screen.findByRole('list', { name: 'Andamento do pedido' });
+    expect(screen.getByText('Executando os passos…')).toBeVisible();
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Reunir o contexto do projetoem andamento', 'Consultar o resumoaguardando']);
+
+    await fake.publish('boot.step', { bootId: 'b-1', ...step('context', 'Reunir o contexto do projeto', 'completed') });
+    expect(within(list).getByText('Reunir o contexto do projeto').closest('li')).toHaveTextContent('feito');
+
+    fake.release();
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(screen.queryByRole('list', { name: 'Andamento do pedido' })).not.toBeInTheDocument();
+  });
+
+  it('pede o andamento no canal do próprio pedido e ignora o de outro', async () => {
+    hosted();
+    const fake = slowEngine();
+    renderHome({ picker: withProject, client: fake.client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+    await screen.findByText('Entendendo o pedido…');
+    expect(fake.progressId()).toMatch(/^home-/);
+
+    // Um evento de outro canal não mexe neste pedido.
+    await act(async () => {
+      const handler = vi.mocked(fake.client.onEvent).mock.calls[0]![0];
+      handler({
+        v: 1,
+        kind: 'event',
+        runId: 'outro-pedido',
+        type: 'boot.plan',
+        seq: 1,
+        data: { bootId: 'b-9', steps: [step('x', 'Passo de outro pedido', 'running')] }
+      });
+    });
+    expect(screen.queryByText('Passo de outro pedido')).not.toBeInTheDocument();
+    fake.release();
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+  });
+
+  it('sem como escutar o andamento, o pedido segue e o resultado vem igual', async () => {
+    hosted();
+    const client = engine({ boot: () => bootAnswered });
+    client.onEvent = vi.fn().mockRejectedValue(new Error('sem canal de eventos'));
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    expect(await screen.findByRole('region', { name: 'Resultado do preparo do pedido' })).toBeVisible();
   });
 });

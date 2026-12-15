@@ -242,6 +242,57 @@ public sealed class BootProtocolTests : IDisposable
         Assert.Equal("BOOT_INVALID", bad["error"]!["code"]!.GetValue<string>());
     }
 
+    private (BootRequestHandler Handler, string ProjectId, List<(string RunId, int Seq, string Type, JsonObject Data)> Events) HandlerWithRelay()
+    {
+        var engine = LocalEngine.Create(_project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
+        var projectId = engine.Workspace.Authorize(_project.Root).Project!.ProjectId;
+        var audit = new MemoryAudit();
+        var hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(),
+            new ConnectorRegistry([]), engine.Workspace, _clock, audit);
+        var profileStore = new FileTechnologyProfileStore(_project.DataDir);
+        var harness = new HarnessStatusService(engine.Workspace, new TestFilesFactory(), _clock);
+        var registry = new CapabilityRegistry();
+        var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry),
+            new BootFactsProbe(engine.Workspace, null, hub, null, harness, profileStore), new BootPlanner(registry), new FileBootStore(_project.DataDir), _clock, audit,
+            new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), _clock, hub));
+        var allMethods = typeof(ProtocolMethods).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!).ToHashSet(StringComparer.Ordinal);
+        boot.BindEngine(allMethods, (_, _, _) => Task.FromResult(new JsonObject()));
+        var events = new List<(string RunId, int Seq, string Type, JsonObject Data)>();
+        var relay = new EventRelay { Target = (runId, seq, type, data, _) => events.Add((runId, seq, type, data.DeepClone().AsObject())) };
+        return (new BootRequestHandler(boot, engine.Workspace, null, relay), projectId, events);
+    }
+
+    [Fact]
+    public async Task Boot_start_com_progressId_publica_o_andamento_nesse_canal_em_ordem()
+    {
+        var (handler, projectId, events) = HandlerWithRelay();
+
+        var response = await handler.HandleAsync(ProtocolMethods.BootStart,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = "Quais tecnologias o projeto usa?", ["progressId"] = "home-1" }), CancellationToken.None);
+
+        Assert.NotEmpty(events);
+        Assert.All(events, e => Assert.Equal("home-1", e.RunId));
+        Assert.Equal(Enumerable.Range(1, events.Count), events.Select(e => e.Seq));
+        Assert.All(events, e => Assert.StartsWith("boot.", e.Type));
+        var bootId = response["boot"]!["id"]!.GetValue<string>();
+        Assert.All(events, e => Assert.Equal(bootId, e.Data["bootId"]!.GetValue<string>()));
+        Assert.Equal(response["boot"]!["state"]!.GetValue<string>(), events.Last(e => e.Type == "boot.state").Data["state"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Boot_start_sem_progressId_nao_publica_nada_e_progressId_invalido_e_recusado()
+    {
+        var (handler, projectId, events) = HandlerWithRelay();
+
+        await handler.HandleAsync(ProtocolMethods.BootStart,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = "Quais tecnologias o projeto usa?" }), CancellationToken.None);
+        Assert.Empty(events);
+
+        await Assert.ThrowsAsync<ParamException>(() => handler.HandleAsync(ProtocolMethods.BootStart,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = "oi", ["progressId"] = "tem espaço/e barra" }), CancellationToken.None));
+    }
+
     [Fact]
     public async Task Boot_start_de_mudanca_traz_brief_deterministico_e_leitura_nao()
     {

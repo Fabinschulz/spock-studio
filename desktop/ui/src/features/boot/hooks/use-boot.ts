@@ -3,10 +3,15 @@ import type { BootRecord, TaskBrief } from '@/shared/schema';
 import { useValueStore } from '@/shared/utils';
 import { useCallback, useState } from 'react';
 
+import { applyProgress, EMPTY_PROGRESS } from '../domain/boot-progress';
 import type { BootApi, BootRequestInput } from '../service/boot-api';
 import { createBootSession, type BootSessions, type BootState } from './boot-session';
 
 export type { BootState };
+
+let progressCounter = 0;
+/** O canal do andamento de um pedido: único por pedido, para um não ouvir o outro. */
+const newProgressId = () => `home-${Date.now().toString(36)}-${(progressCounter += 1)}`;
 
 const REQUEST_FAILED = 'O Spock não conseguiu preparar este pedido.';
 
@@ -34,13 +39,24 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
   const run = useCallback(
     async (
       { label, projectId, fallback = REQUEST_FAILED, text = '' }: RunOptions,
-      call: (api: BootApi) => Promise<{ record: BootRecord; brief?: TaskBrief | null }>
+      call: (api: BootApi, progressId: string) => Promise<{ record: BootRecord; brief?: TaskBrief | null }>
     ) => {
       const session = shared ? shared.of(projectId) : own;
       if (!api || !session.begin()) return null;
-      session.set({ status: 'running', label });
+      session.set({ status: 'running', label, progress: EMPTY_PROGRESS });
+      // O andamento é um favor a quem olha: se não der para escutar, o pedido segue e o resultado vem igual no fim.
+      const progressId = newProgressId();
+      let stopListening = () => {};
       try {
-        const { record, brief = null } = await call(api);
+        stopListening = await api.onProgress(progressId, (event) => {
+          const now = session.get();
+          if (now.status === 'running') session.set({ ...now, progress: applyProgress(now.progress, event) });
+        });
+      } catch {
+        // Sem escuta, sem andamento.
+      }
+      try {
+        const { record, brief = null } = await call(api, progressId);
         session.set({
           status: 'ready',
           record,
@@ -52,6 +68,7 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
         session.set({ status: 'failed', message: errorMessage(cause, fallback) });
         return null;
       } finally {
+        stopListening();
         session.end();
       }
     },
@@ -60,16 +77,21 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
 
   const request = useCallback(
     (input: BootRequestInput) =>
-      run({ label: 'Entendendo o pedido…', projectId: input.projectId, text: input.text ?? '' }, async (boot) => {
-        const response = await boot.start(input);
-        return { record: response.boot, brief: response.brief ?? null };
-      }),
+      run(
+        { label: 'Entendendo o pedido…', projectId: input.projectId, text: input.text ?? '' },
+        async (boot, progressId) => {
+          const response = await boot.start({ ...input, progressId });
+          return { record: response.boot, brief: response.brief ?? null };
+        }
+      ),
     [run]
   );
 
   const project = useCallback(
     (projectId: string) =>
-      run({ label: 'Preparando o projeto…', projectId }, async (boot) => ({ record: await boot.project(projectId) })),
+      run({ label: 'Preparando o projeto…', projectId }, async (boot, progressId) => ({
+        record: await boot.project(projectId, progressId)
+      })),
     [run]
   );
 
@@ -82,8 +104,8 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
           fallback: 'O Spock não conseguiu retomar este pedido.',
           text: (record) => record.request ?? ''
         },
-        async (boot) => {
-          const response = await boot.resume(projectId, bootId);
+        async (boot, progressId) => {
+          const response = await boot.resume(projectId, bootId, progressId);
           return { record: response.boot, brief: response.brief ?? null };
         }
       ),
