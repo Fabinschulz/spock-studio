@@ -1,17 +1,24 @@
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Text;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models.Local;
 
 namespace Mariliz.Infrastructure.Local;
 
 // Motor embutido: GGUF em dataRoot/local-models + llama-server em loopback (porta fixa LocalEngines.EmbeddedPort).
-public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, HttpMessageHandler? handler = null)
+// Arranque sobe a ladder GPU → contexto menor → CPU; lembra o passo que funcionou (RF-010).
+public sealed class LlamaCppEngine(
+    string dataRoot,
+    string? binaryRoot = null,
+    HttpMessageHandler? handler = null,
+    ILocalAiTuningStore? tuning = null)
     : ILocalModelEngine, ILocalModelServer, IDisposable
 {
     private readonly object _gate = new();
     private Process? _process;
     private string? _loaded;
+    private readonly StringBuilder _stderr = new();
     private readonly HttpClient _http = handler is null ? new HttpClient { Timeout = TimeSpan.FromSeconds(2) }
         : new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(2) };
 
@@ -52,6 +59,7 @@ public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, H
         if (File.Exists(path)) File.Delete(path);
         var partial = path + ".partial";
         if (File.Exists(partial)) File.Delete(partial);
+        tuning?.Clear(modelRef);
         return Task.CompletedTask;
     }
 
@@ -67,11 +75,51 @@ public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, H
         {
             if (string.Equals(_loaded, modelRef, StringComparison.Ordinal) && _process is { HasExited: false })
                 return;
-            StopProcess_NoLock();
-            StartProcess_NoLock(server, spec);
         }
 
-        await WaitHealthyAsync(ct);
+        var learned = tuning?.ReadStep(modelRef);
+        EngineException? last = null;
+        foreach (var profile in LlamaStartLadder.Profiles(spec.ContextSize, learned))
+        {
+            ct.ThrowIfCancellationRequested();
+            lock (_gate)
+            {
+                StopProcess_NoLock();
+                StartProcess_NoLock(server, spec, profile);
+            }
+
+            try
+            {
+                await WaitHealthyAsync(ct);
+                if (tuning is not null &&
+                    LlamaStartSteps.IsKnown(profile.Label) &&
+                    !string.Equals(learned, profile.Label, StringComparison.Ordinal))
+                    tuning.WriteStep(modelRef, profile.Label, profile.ContextSize);
+                return;
+            }
+            catch (EngineException ex)
+            {
+                last = ex;
+                string stderr;
+                bool processDead;
+                lock (_gate)
+                {
+                    stderr = _stderr.ToString();
+                    processDead = _process is null || _process.HasExited;
+                }
+
+                // Timeout sem falha de memória: não adianta o próximo perfil.
+                if (ex.Message.Contains("pronto a tempo", StringComparison.Ordinal) &&
+                    !LlamaStartLadder.IsRetryableFailure(stderr))
+                    throw;
+
+                // Só tenta o próximo quando o stderr aponta memória/GPU ou o processo morreu no boot.
+                if (!LlamaStartLadder.IsRetryableFailure(stderr) && !processDead)
+                    throw;
+            }
+        }
+
+        throw last ?? new EngineException("LOCAL_ENGINE_ERROR", "O motor local não conseguiu carregar o modelo.");
     }
 
     public Task UnloadAsync(CancellationToken ct)
@@ -103,8 +151,9 @@ public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, H
     private static LocalModelSpec RequireCatalog(string modelRef) =>
         LocalModelCatalog.Find(modelRef) ?? throw new EngineException("LOCAL_MODEL_UNKNOWN", "Modelo local fora do catálogo.");
 
-    private void StartProcess_NoLock(string server, LocalModelSpec spec)
+    private void StartProcess_NoLock(string server, LocalModelSpec spec, LlamaStartProfile profile)
     {
+        _stderr.Clear();
         var start = new ProcessStartInfo
         {
             FileName = server,
@@ -114,21 +163,43 @@ public sealed class LlamaCppEngine(string dataRoot, string? binaryRoot = null, H
             RedirectStandardOutput = true,
             WorkingDirectory = Path.GetDirectoryName(server) ?? ModelsDir
         };
-        // Host só loopback; porta fixa da allowlist; ngl auto (fit); sem web UI.
-        foreach (var arg in new[]
-                 {
-                     "-m", ModelPath(spec.Ref),
-                     "--host", "127.0.0.1",
-                     "--port", LocalEngines.EmbeddedPort.ToString(),
-                     "-c", spec.ContextSize.ToString(),
-                     "-ngl", "auto",
-                     "--jinja",
-                     "--no-webui"
-                 })
+        // Host só loopback; porta fixa da allowlist; sem web UI. GPU 0 → --device none.
+        foreach (var arg in BuildArgs(spec.Ref, profile))
             start.ArgumentList.Add(arg);
 
         _process = Process.Start(start) ?? throw new EngineException("LOCAL_ENGINE_ERROR", "Não foi possível iniciar o motor local.");
+        _process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is null) return;
+            lock (_gate)
+            {
+                if (_stderr.Length < 8_000) _stderr.AppendLine(e.Data);
+            }
+        };
+        _process.BeginErrorReadLine();
+        _process.BeginOutputReadLine();
         _loaded = spec.Ref;
+    }
+
+    private IEnumerable<string> BuildArgs(string modelRef, LlamaStartProfile profile)
+    {
+        yield return "-m";
+        yield return ModelPath(modelRef);
+        yield return "--host";
+        yield return "127.0.0.1";
+        yield return "--port";
+        yield return LocalEngines.EmbeddedPort.ToString();
+        yield return "-c";
+        yield return profile.ContextSize.ToString();
+        yield return "-ngl";
+        yield return profile.GpuLayers;
+        if (profile.GpuLayers == "0")
+        {
+            yield return "--device";
+            yield return "none";
+        }
+        yield return "--jinja";
+        yield return "--no-webui";
     }
 
     private void StopProcess_NoLock()

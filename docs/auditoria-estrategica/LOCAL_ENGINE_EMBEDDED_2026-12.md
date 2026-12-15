@@ -20,7 +20,8 @@ node scripts/install-windows-llama.cjs
 
 ## Ainda não nesta v1
 
-- AI Hub (perfis Automático/Econômico, métricas, unload idle)
-- Ladder GPU→CPU com learned step
+- Métricas por request e tela AI Hub dedicada (hub mínimo: `LOCAL_AI_HUB_2026-12.md`)
+- Ladder GPU→CPU com passo aprendido: `LOCAL_START_LADDER_2026-12.md`
 - Empacote no instalador Tauri / macOS / Linux
 - Sanitização de tool schema para grammars
+- Escolha de GPU dedicada (`--list-devices`)
