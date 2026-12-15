@@ -39,7 +39,7 @@ internal static class McpEntry
         var dataRoot = FileRunStore.DefaultDataRoot();
         var clock = new SystemClock();
         // Não derruba: o projeto pode ser aberto no Spock depois, e o registro é relido a cada chamada.
-        var startup = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
+        var startup = LocalWorkspaces.Remembered(dataRoot);
         var known = startup.Projects().SelectMany(p => new[] { p.ProjectId, startup.StableIdOf(p.ProjectId) }).OfType<string>().ToHashSet();
         foreach (var missing in options.Scope.Where(id => !known.Contains(id)).Order(StringComparer.Ordinal))
             Console.Error.WriteLine($"Aviso: o projeto {missing} não está aberto no Spock nesta máquina; as ferramentas vão recusá-lo até que esteja.");
@@ -47,7 +47,7 @@ internal static class McpEntry
         var workingDirectory = options.ProjectDirectory ?? Environment.CurrentDirectory;
         // Um Python só deste processo, subido na primeira busca: o do aplicativo tem token próprio e pode nem estar aberto.
         var runtime = new LoopbackAiRuntime();
-        Func<WorkspaceAuthorizer> workspaces = () => new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
+        Func<WorkspaceAuthorizer> workspaces = () => LocalWorkspaces.Remembered(dataRoot);
         // Cada processo é uma sessão de IDE: toda linha que ele grava na auditoria leva o id desta conexão.
         var connection = new McpConnection();
         var audit = new ConnectionAuditLog(new FileAuditLog(dataRoot, clock), connection);

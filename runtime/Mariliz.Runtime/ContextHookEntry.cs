@@ -221,7 +221,7 @@ internal static class ContextHookEntry
         {
             var dataRoot = FileRunStore.DefaultDataRoot();
             var clock = new SystemClock();
-            var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
+            var workspace = LocalWorkspaces.Remembered(dataRoot);
             // A pasta da IDE escolhe a cópia, como no MCP com --project-dir; nunca autoriza pasta nova.
             var project = McpProjectResolver.ForDirectory(workspace, directory, McpEntry.DeclarationIn);
             return new Scope(dataRoot, clock, workspace, project, new FileAuditLog(dataRoot, clock));

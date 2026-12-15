@@ -39,7 +39,7 @@ internal static class DatabaseEntry
 
         var stableId = options.Scope.Single();
         var dataRoot = FileRunStore.DefaultDataRoot();
-        var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
+        var workspace = LocalWorkspaces.Remembered(dataRoot);
         if (!workspace.Projects().Any(project => workspace.StableIdOf(project.ProjectId) == stableId))
         {
             Console.Error.WriteLine("O projeto não está aberto no Spock nesta máquina. Abra a pasta no Spock e reinicie a conexão.");
