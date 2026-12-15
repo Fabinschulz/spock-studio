@@ -13,6 +13,7 @@ A Fase 2 (evolução) está **proposta** no roadmap e não foi iniciada.
 | [spock-execution-flow-analysis.md](spock-execution-flow-analysis.md) | Fluxo real de uma tarefa, pontos de integração, recursos ignorados, falhas de orquestração, os 8 cenários e as diferenças entre agentes |
 | [spock-target-architecture.md](spock-target-architecture.md) | Arquitetura-alvo: o que reaproveitar, contratos, Execution Trace, ganchos por agente, métricas e o que não fazer |
 | [spock-integration-roadmap.md](spock-integration-roadmap.md) | Backlog `INT-00` a `INT-19`, prioridades, dependências, critérios de aceitação e estratégia incremental |
+| [int-00-roteiro.md](int-00-roteiro.md) | Roteiro da primeira entrega (INT-00): rodada com agente real, projeto de teste descartável, 8 cenários com rubrica e a [ficha de coleta](int-00-ficha-de-coleta.csv). Apoio em `scripts/int-00-rodada.py` |
 
 ## Resposta curta
 
