@@ -150,6 +150,32 @@ public sealed class WorkspaceSessionProtocolTests : IDisposable
     }
 
     [Fact]
+    public void Read_nao_devolve_atalhos_repetidos_gravados_antes_da_deduplicacao()
+    {
+        var legacyPath = Path.Combine(_project.DataDir, "projects", _projectId, "sessions", "workspace.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(legacyPath)!);
+        File.WriteAllText(legacyPath, """
+            {
+              "contract": "workspace.session.v1",
+              "projectId": "PLACEHOLDER",
+              "version": 3,
+              "updatedAt": "2026-12-14T11:00:00+00:00",
+              "messages": [],
+              "crumbs": [
+                { "route": "/integracoes", "label": "Abrir Serviços", "bootId": "boot-aaaaaaaaaaaa", "at": "2026-12-14T10:00:00+00:00" },
+                { "route": "/configurar", "label": "Configurar o ambiente", "bootId": "boot-bbbbbbbbbbbb", "at": "2026-12-14T10:30:00+00:00" },
+                { "route": "/integracoes", "label": "Abrir Serviços", "bootId": "boot-cccccccccccc", "at": "2026-12-14T11:00:00+00:00" }
+              ]
+            }
+            """.Replace("PLACEHOLDER", _projectId, StringComparison.Ordinal));
+
+        var crumbs = Result(ProtocolMethods.WorkspaceSessionRead, new JsonObject { ["projectId"] = _projectId })["session"]!["crumbs"]!.AsArray();
+
+        Assert.Equal(["/configurar", "/integracoes"], crumbs.Select(crumb => crumb!["route"]!.GetValue<string>()));
+        Assert.Equal("boot-cccccccccccc", crumbs[1]!["bootId"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Append_grava_refs_de_anexo_sem_bytes_e_sessao_antiga_sem_attachments_continua_valida()
     {
         var legacyPath = Path.Combine(_project.DataDir, "projects", _projectId, "sessions", "workspace.json");
