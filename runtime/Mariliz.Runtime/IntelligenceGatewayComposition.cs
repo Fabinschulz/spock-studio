@@ -28,7 +28,7 @@ internal static class IntelligenceGatewayComposition
     {
         return (projectId, token) =>
         {
-            var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
+            var workspace = LocalWorkspaces.Remembered(dataRoot);
             var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, transport).ExternalKnowledge,
                 new DecisionMemory(workspace, new FileDecisionStore(dataRoot)), new ApprovedKnowledgeMemory(workspace, new FileKnowledgeStore(dataRoot), new LocalProjectFilesFactory()),
                 new SharedKnowledgeMemory(workspace, sharedAccess), new SpockWorkMemory(workspace, new FileRunStore(dataRoot), new FileReviewStore(dataRoot)),
