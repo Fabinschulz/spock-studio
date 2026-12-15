@@ -90,7 +90,7 @@ describe('Para revisar', () => {
     expect(await screen.findByText(/Nada esperando você/)).toBeInTheDocument();
     expect(screen.getByText(/em Loja, o plano de modernização e a infraestrutura/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fazer um pedido' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ir ao Centro' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir à Home' })).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 

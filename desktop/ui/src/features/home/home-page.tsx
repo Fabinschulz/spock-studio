@@ -188,7 +188,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     })();
   };
 
-  // Atalho do Centro: dispara o Boot no projeto aberto (ex.: listar tarefas), sem AskKind.
+  // Atalho da Home: dispara o Boot no projeto aberto (ex.: listar tarefas), sem AskKind.
   const runProjectShortcut = (shortcut: { text: string; capabilityId?: string }) => {
     if (!selected || boot.isRunning()) return;
     lastProject.current = selected.projectId;

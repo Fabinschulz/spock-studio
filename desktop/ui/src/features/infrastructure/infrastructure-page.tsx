@@ -157,7 +157,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                   title="Nenhum projeto aberto"
                   action={
                     <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-                      Abrir o Centro
+                      Abrir a Home
                     </Button>
                   }
                 >
@@ -196,7 +196,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 title="Abra um projeto"
                 action={
                   <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-                    Abrir o Centro
+                    Abrir a Home
                   </Button>
                 }
               >
@@ -239,7 +239,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 title="Abra um projeto"
                 action={
                   <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-                    Abrir o Centro
+                    Abrir a Home
                   </Button>
                 }
               >

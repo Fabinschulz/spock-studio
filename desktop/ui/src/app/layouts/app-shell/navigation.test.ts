@@ -63,7 +63,7 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('a sidebar tem Centro, Inteligência, Engenharia, Qualidade, Operações e Gestão, com Configurações no pé', () => {
+  it('a sidebar tem Home, Inteligência, Engenharia, Qualidade, Operações e Gestão, com Configurações no pé', () => {
     expect(AREAS.map((area) => area.id)).toEqual([
       'home',
       'intelligence',
@@ -74,7 +74,7 @@ describe('áreas · a que área uma tela pertence', () => {
       'settings'
     ]);
     expect(AREAS.map((area) => area.label)).toEqual([
-      'Centro',
+      'Home',
       'Inteligência',
       'Engenharia',
       'Qualidade',

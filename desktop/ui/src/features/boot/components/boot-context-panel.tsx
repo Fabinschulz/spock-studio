@@ -10,7 +10,7 @@ interface BootContextPanelProps {
 }
 
 /**
- * Painel ao lado do resultado no Centro: fontes, tools, modelo e juízes já no BootResult.
+ * Painel ao lado do resultado na Home: fontes, tools, modelo e juízes já no BootResult.
  * Sem chamada extra e sem inventar veredito; campo ausente permanece "sem dado".
  */
 export function BootContextPanel({ result, brief = null }: BootContextPanelProps) {

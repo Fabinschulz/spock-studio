@@ -115,16 +115,16 @@ export function askNotice(kind: AskKind, readiness: AskReadiness): AskNotice | n
 }
 
 /**
- * Prévia do próximo passo ainda no Centro: o que acontece ao Continuar, sem sair da tela. Com preparo no Centro, o Boot
+ * Prévia do próximo passo ainda na Home: o que acontece ao Continuar, sem sair da tela. Com preparo na Home, o Boot
  * interpreta o texto (tipo só entra se a pessoa marcar). Sem Boot, o texto segue para a tela do tipo escolhido ou sugerido.
  */
 export function askNextStep(kind: AskKind, options: { preparesOnHome: boolean; kindExplicit?: boolean }): string {
   const option = ASK_OPTIONS[kind];
   if (options.preparesOnHome) {
     if (options.kindExplicit) {
-      return `Prepara neste Centro como ${option.label.toLowerCase()} e mostra o plano e o próximo passo antes de abrir a tela.`;
+      return `Prepara nesta Home como ${option.label.toLowerCase()} e mostra o plano e o próximo passo antes de abrir a tela.`;
     }
-    return 'O Spock interpreta o pedido neste Centro, escolhe a capacidade adequada e mostra o plano e o próximo passo.';
+    return 'O Spock interpreta o pedido nesta Home, escolhe a capacidade adequada e mostra o plano e o próximo passo.';
   }
   return `Abre ${option.label}: ${option.description}`;
 }

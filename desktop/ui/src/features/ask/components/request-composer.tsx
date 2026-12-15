@@ -195,7 +195,7 @@ export function RequestComposer({
           <p className={styles.kindsHint}>
             {bootPrepares
               ? 'O Spock já entende o pedido pelo texto. Marque um tipo só se quiser forçar o caminho.'
-              : 'Sem o preparo do Centro, o tipo define para qual tela o texto vai.'}
+              : 'Sem o preparo da Home, o tipo define para qual tela o texto vai.'}
           </p>
           {ASK_KINDS.map((entry) => (
             <Radio

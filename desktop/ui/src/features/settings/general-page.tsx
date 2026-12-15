@@ -42,7 +42,7 @@ export function GeneralPage({ client }: { client: EngineClient }) {
           />
         </PreferenceList>
         <InlineNotice tone="info">
-          Desativado, o Spock abre no Centro e você escolhe o projeto na lista de recentes.
+          Desativado, o Spock abre na Home e você escolhe o projeto na lista de recentes.
         </InlineNotice>
       </PageSection>
       <EnvironmentCleanupCard client={client} />

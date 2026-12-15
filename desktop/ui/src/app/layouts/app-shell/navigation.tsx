@@ -93,7 +93,7 @@ export interface NavItem {
  */
 export type AreaId = 'home' | 'intelligence' | 'engineering' | 'quality' | 'operations' | 'management' | 'settings';
 
-/** Uma área do aplicativo: um grupo da sidebar e, dentro dele, as telas. O Centro não tem telas próprias. */
+/** Uma área do aplicativo: um grupo da sidebar e, dentro dele, as telas. A Home não tem telas próprias. */
 export interface NavArea {
   id: AreaId;
   label: string;
@@ -115,7 +115,7 @@ const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
 
 const HOME: NavArea = {
   id: 'home',
-  label: 'Centro',
+  label: 'Home',
   icon: <Home01Icon fontSize="small" />,
   to: pathTo('home'),
   description: 'O que fazer agora e o estado da inteligência.',

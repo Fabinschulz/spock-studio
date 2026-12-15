@@ -49,11 +49,11 @@ export function ProjectIntegrationsSection({ project, ...rest }: ProjectIntegrat
           title="Nenhum projeto aberto"
           action={
             <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-              Abrir o Centro
+              Abrir a Home
             </Button>
           }
         >
-          Escolha uma pasta no Centro para vincular conexões a ela.
+          Escolha uma pasta na Home para vincular conexões a ela.
         </EmptyState>
       </PageSection>
     );

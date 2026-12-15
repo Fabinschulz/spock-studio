@@ -11,7 +11,7 @@ export type ProjectBootShortcut = {
 
 interface IntentShortcutsProps {
   onStarter: (kind: AskKind) => void;
-  /** Atalho que dispara o Boot no Centro (tarefas, etc.), sem depender do tipo AskKind. */
+  /** Atalho que dispara o Boot na Home (tarefas, etc.), sem depender do tipo AskKind. */
   onBoot?: (shortcut: ProjectBootShortcut) => void;
   /** As duas modalidades do mesmo estado: pedir aqui e usar na IDE. A IDE só aparece quando há modelo ou agente. */
   showIde: boolean;

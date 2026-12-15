@@ -179,11 +179,11 @@ function CatalogBody({
           title="Catálogo geral"
           action={
             <Button type="button" variant="outlined" size="small" href={pathTo('home')}>
-              Abrir o Centro
+              Abrir a Home
             </Button>
           }
         >
-          Nenhum projeto aberto. Abra um no Centro para ver o que está aplicado nele.
+          Nenhum projeto aberto. Abra um na Home para ver o que está aplicado nele.
         </EmptyState>
       ) : catalog.applied === false ? (
         <EmptyState
