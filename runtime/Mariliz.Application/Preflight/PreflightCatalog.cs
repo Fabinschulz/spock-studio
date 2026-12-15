@@ -23,7 +23,8 @@ internal static class PreflightCatalog
         new(PreflightCapabilities.ModelJudge, "model", "Modelo para o juiz"),
         new(PreflightCapabilities.AgentMcp, "agent", "Spock registrado no agente (MCP)"),
         new(PreflightCapabilities.AgentCli, "agent", "Agente instalado neste computador"),
-        new(PreflightCapabilities.HarnessPolicyHook, "harness", "Hook de política (o agente não dá merge)")
+        new(PreflightCapabilities.HarnessPolicyHook, "harness", "Hook de política (o agente não dá merge)"),
+        new(PreflightCapabilities.HarnessVersioned, "harness", "Harness do Spock na base da tarefa")
     ];
 
     // true: a falta impede; false: só avisa.
@@ -48,7 +49,9 @@ internal static class PreflightCatalog
             [PreflightCapabilities.ModelWorkflow] = false,
             [PreflightCapabilities.AgentMcp] = true,
             [PreflightCapabilities.AgentCli] = true,
-            [PreflightCapabilities.HarnessPolicyHook] = false
+            [PreflightCapabilities.HarnessPolicyHook] = false,
+            // Só avisa: o ambiente é criado e o agente pode trabalhar, mas sem o MCP e os hooks do Spock até a pessoa commitar o Harness.
+            [PreflightCapabilities.HarnessVersioned] = false
         },
         [PreflightPurposes.DeliverPr] = new(StringComparer.Ordinal)
         {

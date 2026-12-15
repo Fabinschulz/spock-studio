@@ -7,6 +7,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
+using Mariliz.Application.TaskEnvironments;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Preflight;
@@ -24,7 +25,8 @@ public sealed class PreflightService(
     Func<string, HarnessStatus> harness,
     Func<CancellationToken, Task<IReadOnlyList<AiToolStatus>>> tools,
     IClock clock,
-    PreflightBudget? budget = null)
+    PreflightBudget? budget = null,
+    Func<string, CancellationToken, Task<HarnessVersioning>>? versioning = null)
 {
     private static readonly string[] BrokenStates = ["modified", "missing", "outOfScope"];
 
@@ -37,6 +39,8 @@ public sealed class PreflightService(
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         var chosen = Purposes(purposes);
         var requirements = PreflightCatalog.Requirements(chosen);
+        // Sem quem leia a base, a capacidade não existe nesta montagem: melhor não aparecer do que aparecer como "não verificado".
+        if (versioning is null) requirements.Remove(PreflightCapabilities.HarnessVersioned);
 
         using var total = CancellationTokenSource.CreateLinkedTokenSource(ct);
         total.CancelAfter(_budget.Total);
@@ -206,6 +210,7 @@ public sealed class PreflightService(
         Add(PreflightCapabilities.AgentMcp, _ => Task.FromResult(McpFound(projectId)));
         Add(PreflightCapabilities.AgentCli, AgentCliAsync);
         Add(PreflightCapabilities.HarnessPolicyHook, _ => Task.FromResult(HookFound(projectId)));
+        Add(PreflightCapabilities.HarnessVersioned, VersionedAsync(projectId));
         await Task.WhenAll(checks);
     }
 
@@ -258,6 +263,21 @@ public sealed class PreflightService(
         var names = string.Join(", ", installed.Select(tool => tool.Version is null ? tool.Name : $"{tool.Name} {tool.Version}"));
         return new Found(PreflightStatus.Ok, null, $"Encontrado: {names}. Se o agente já está logado, o Spock não tem como ver sem abri-lo.");
     }
+
+    // O Harness aplicado na pasta do projeto precisa estar na base de onde a tarefa parte, senão a worktree nasce sem ele.
+    private Func<CancellationToken, Task<Found>> VersionedAsync(string projectId) => async token =>
+    {
+        if (versioning is null) return new Found(PreflightStatus.NotVerified, PreflightReasons.CheckFailed);
+        var result = await versioning(projectId, token);
+        return result.State switch
+        {
+            HarnessVersioningStates.Versioned => new Found(PreflightStatus.Ok, null),
+            HarnessVersioningStates.Missing => new Found(PreflightStatus.Missing, PreflightReasons.HarnessNotVersioned,
+                $"Faltam na base: {string.Join(", ", result.MissingFiles.Take(6))}{(result.MissingFiles.Count > 6 ? $" e mais {result.MissingFiles.Count - 6}" : "")}."),
+            HarnessVersioningStates.NotApplied => new Found(PreflightStatus.NotApplicable, null),
+            _ => new Found(PreflightStatus.NotVerified, PreflightReasons.CheckFailed)
+        };
+    };
 
     private Found HookFound(string projectId)
     {

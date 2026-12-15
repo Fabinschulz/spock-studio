@@ -26,6 +26,17 @@ export type TaskEnvironment = z.infer<typeof taskEnvironmentSchema>;
  * especificação). `configured`: instruções e mais alguma peça; `minimal`: só o arquivo de instruções ou peças soltas; `absent`:
  * nada. Os `gates` são caminhos: o motor não adivinha o comando de cada um.
  */
+/**
+ * O Harness que o Configurar aplicou na pasta do projeto está no commit de onde a tarefa parte? A worktree é um checkout desse
+ * commit: o que ninguém commitou (`spock.yaml`, `.mcp.json`, hooks) não existe nela. `not_applied`: o projeto não tem Harness do
+ * Spock aplicado; `versioned`: tudo está na base; `missing`: `missingFiles` não estão; `unknown`: não deu para conferir.
+ */
+export const harnessVersioningSchema = z.object({
+  state: z.enum(['not_applied', 'versioned', 'missing', 'unknown']),
+  missingFiles: z.array(z.string()),
+  message: z.string()
+});
+
 export const projectHarnessSchema = z.object({
   projectId: z.string(),
   state: z.enum(['configured', 'minimal', 'absent']),
@@ -36,9 +47,12 @@ export const projectHarnessSchema = z.object({
   gates: z.array(z.string()),
   hooks: z.boolean(),
   specCycle: z.boolean(),
-  managedBySpock: z.boolean()
+  managedBySpock: z.boolean(),
+  /** Ausente num motor anterior a esta conferência, e nulo quando a leitura não a fez. */
+  versioning: harnessVersioningSchema.nullish()
 });
 
 export const projectHarnessResultSchema = z.object({ harness: projectHarnessSchema });
 
+export type HarnessVersioning = z.infer<typeof harnessVersioningSchema>;
 export type ProjectHarness = z.infer<typeof projectHarnessSchema>;
