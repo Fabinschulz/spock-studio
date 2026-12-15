@@ -24,6 +24,7 @@ import { useLiveFrames } from '../hooks/use-live-frame';
 import { failureCounts, timelineRows } from '../domain/timeline';
 import { setRunPaused, stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
+import { ExecutionGlance } from './execution-glance';
 import { ExecutionMetrics } from './execution-metrics';
 import { EvidenceCenter } from './evidence-center';
 import { LiveBrowser } from './live-browser';
@@ -163,6 +164,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
   const timeline = timelineRows(execution);
   return (
     <>
+      <ExecutionGlance execution={execution} />
       <PageSection
         title="Resultado"
         action={
