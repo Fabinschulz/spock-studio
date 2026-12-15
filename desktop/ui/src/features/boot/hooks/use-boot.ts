@@ -43,7 +43,12 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
     ) => {
       const session = shared ? shared.of(projectId) : own;
       if (!api || !session.begin()) return null;
-      session.set({ status: 'running', label, progress: EMPTY_PROGRESS });
+      session.set({
+        status: 'running',
+        label,
+        progress: EMPTY_PROGRESS,
+        ...(typeof text === 'string' && text ? { text } : {})
+      });
       // O andamento é um favor a quem olha: se não der para escutar, o pedido segue e o resultado vem igual no fim.
       const progressId = newProgressId();
       let stopListening = () => {};

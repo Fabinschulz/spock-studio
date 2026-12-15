@@ -380,6 +380,85 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     />
   );
 
+  // O resultado do pedido que está à vista é a vez atual do Spock na conversa, no fim dela. Fica sempre no mesmo lugar, antes e
+  // depois de a sessão guardar a mensagem, para a lista de tarefas dentro dele não ser remontada nem recarregada.
+  const readyBootId = boot.state.status === 'ready' ? boot.state.record.id : null;
+  const outcome =
+    boot.state.status === 'ready' ? (
+      <div className={styles.bootOutcome}>
+        <BootResultCard
+          record={boot.state.record}
+          brief={boot.state.brief}
+          onOpen={(route) => {
+            const ready = boot.state.status === 'ready' ? boot.state : null;
+            const label = ready?.record.result?.routeLabel ?? 'Abrir';
+            const bootId = ready?.record.id;
+            if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
+            // Quem sai para ligar a conexão que faltava ganha o caminho de volta para a conversa.
+            const waiting = ready ? awaitingFromRecord(ready.record, ready.text) !== null : false;
+            navigate(route, {
+              state: {
+                ...handoffState(ready?.text ?? ''),
+                ...(waiting ? returnState({ to: 'home', label: 'a conversa' }) : {})
+              }
+            });
+          }}
+          onChoose={chooseCapability}
+          onDismiss={dismissResult}
+        >
+          {bootApi && selected && offersOpenItems(boot.state.record) ? (
+            <OpenItemsPicker
+              key={selected.projectId}
+              api={bootApi}
+              projectId={selected.projectId}
+              onPick={(item) =>
+                navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
+              }
+              onRemoved={feedback.announce}
+              selectionMemory={conversation.selection}
+              viewMemory={conversation.taskView}
+              renderPreviewExtras={(item) => (
+                <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
+              )}
+            />
+          ) : null}
+        </BootResultCard>
+        {boot.state.record.result ? (
+          <Disclosure summary="Ver como o Spock chegou nisso">
+            <BootContextPanel result={boot.state.record.result} brief={boot.state.brief} />
+          </Disclosure>
+        ) : null}
+      </div>
+    ) : null;
+  // O que a pessoa pediu fica na conversa desde o envio até a sessão guardar a mensagem dela, sem piscar entre o andamento e o resultado.
+  // Uma retomada já tem o pedido guardado: só a resposta nova entra.
+  const pendingRequest =
+    boot.state.status === 'running'
+      ? (boot.state.text ?? null)
+      : boot.state.status === 'ready' &&
+          boot.state.text &&
+          boot.state.text !== lastRequestText &&
+          !session.messages.some((message) => message.bootId === readyBootId)
+        ? boot.state.text
+        : null;
+  const trailing =
+    boot.state.status === 'running' ? (
+      <BootProgressList label={boot.state.label} progress={boot.state.progress} />
+    ) : boot.state.status === 'failed' ? (
+      <InlineNotice tone="danger">
+        <p>{boot.state.message}</p>
+        <p>
+          Tente de novo; se continuar, veja o{' '}
+          <Button type="button" variant="text" size="small" href={pathTo('settingsDiagnostics')}>
+            Diagnóstico
+          </Button>
+          .
+        </p>
+      </InlineNotice>
+    ) : (
+      outcome
+    );
+
   const headerActions = (
     <>
       {postureFacts ? (
@@ -421,17 +500,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         ) : null}
 
         <div className={styles.composer}>
-          {session.available ? (
-            <ConversationTimeline
-              messages={session.messages}
-              crumbs={session.crumbs}
-              recoveries={recoveries}
-              loading={session.state.status === 'loading'}
-              busy={bootRunning}
-              onOpenBoot={(bootId) => void openBoot(bootId)}
-              onOpenCrumb={(route) => navigate(route)}
-            />
-          ) : null}
+          <ConversationTimeline
+            messages={session.messages}
+            crumbs={session.crumbs}
+            recoveries={recoveries}
+            loading={session.state.status === 'loading'}
+            busy={bootRunning}
+            onOpenBoot={(bootId) => void openBoot(bootId)}
+            onOpenCrumb={(route) => navigate(route)}
+            resultBootId={readyBootId}
+            pendingRequest={pendingRequest}
+            trailing={trailing}
+          />
           <RequestComposer
             prefill={prefill}
             findShortcuts={findShortcuts}
@@ -455,67 +535,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               onTryNow={awaitingResume.checkNow}
               onCancel={() => conversation.awaiting.set(null)}
             />
-          ) : null}
-          {boot.state.status === 'running' ? (
-            <BootProgressList label={boot.state.label} progress={boot.state.progress} />
-          ) : null}
-          {boot.state.status === 'failed' ? (
-            <InlineNotice tone="danger">
-              <p>{boot.state.message}</p>
-              <p>
-                Tente de novo; se continuar, veja o{' '}
-                <Button type="button" variant="text" size="small" href={pathTo('settingsDiagnostics')}>
-                  Diagnóstico
-                </Button>
-                .
-              </p>
-            </InlineNotice>
-          ) : null}
-          {boot.state.status === 'ready' ? (
-            <div className={styles.bootOutcome}>
-              <BootResultCard
-                record={boot.state.record}
-                brief={boot.state.brief}
-                onOpen={(route) => {
-                  const ready = boot.state.status === 'ready' ? boot.state : null;
-                  const label = ready?.record.result?.routeLabel ?? 'Abrir';
-                  const bootId = ready?.record.id;
-                  if (bootId) void session.appendCrumbs([{ route, label, bootId }]);
-                  // Quem sai para ligar a conexão que faltava ganha o caminho de volta para a conversa.
-                  const waiting = ready ? awaitingFromRecord(ready.record, ready.text) !== null : false;
-                  navigate(route, {
-                    state: {
-                      ...handoffState(ready?.text ?? ''),
-                      ...(waiting ? returnState({ to: 'home', label: 'a conversa' }) : {})
-                    }
-                  });
-                }}
-                onChoose={chooseCapability}
-                onDismiss={dismissResult}
-              >
-                {bootApi && selected && offersOpenItems(boot.state.record) ? (
-                  <OpenItemsPicker
-                    key={selected.projectId}
-                    api={bootApi}
-                    projectId={selected.projectId}
-                    onPick={(item) =>
-                      navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
-                    }
-                    onRemoved={feedback.announce}
-                    selectionMemory={conversation.selection}
-                    viewMemory={conversation.taskView}
-                    renderPreviewExtras={(item) => (
-                      <AttachmentInsightsPanel client={client} projectId={selected.projectId} taskKey={item.key} />
-                    )}
-                  />
-                ) : null}
-              </BootResultCard>
-              {boot.state.record.result ? (
-                <Disclosure summary="Ver como o Spock chegou nisso">
-                  <BootContextPanel result={boot.state.record.result} brief={boot.state.brief} />
-                </Disclosure>
-              ) : null}
-            </div>
           ) : null}
         </div>
 

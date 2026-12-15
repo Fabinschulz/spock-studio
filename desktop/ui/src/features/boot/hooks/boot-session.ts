@@ -4,7 +4,8 @@ import { createValueStore, type ValueStore } from '@/shared/utils';
 
 export type BootState =
   | { status: 'idle' }
-  | { status: 'running'; label: string; progress: BootProgress }
+  /** `text`: o que a pessoa pediu, quando o pedido nasce de uma mensagem dela; a conversa o mostra enquanto o motor trabalha. */
+  | { status: 'running'; label: string; progress: BootProgress; text?: string }
   | { status: 'ready'; record: BootRecord; text: string; brief: TaskBrief | null }
   | { status: 'failed'; message: string };
 

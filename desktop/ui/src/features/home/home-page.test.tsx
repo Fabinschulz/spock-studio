@@ -749,6 +749,11 @@ describe('Início · o pedido passa pelo Boot', () => {
   const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
 
+  async function openProject() {
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+  }
+
   const bootCalls = (client: EngineClient) =>
     vi
       .mocked(client.request)
@@ -1161,6 +1166,74 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(await screen.findByText(/motor fora|não conseguiu preparar/i)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Resultado do preparo do pedido' })).not.toBeInTheDocument();
+  });
+
+  it('o resultado é a vez do Spock na conversa, antes do campo, e a mensagem dele não repete o botão', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ boot: () => bootAnswered }) });
+    await openProject();
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    const card = await within(timeline).findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(within(timeline).getByText('Quais tecnologias o projeto usa?')).toBeInTheDocument();
+    expect(within(timeline).queryByRole('button', { name: 'Ver resultado' })).not.toBeInTheDocument();
+    // A conversa vem antes do campo: o campo fica no fim, como numa conversa.
+    expect(timeline.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Fechar o resultado deixa a mensagem, que volta a oferecer abri-lo.
+    await userEvent.click(within(card).getByRole('button', { name: /Fechar/ }));
+    expect(screen.queryByRole('region', { name: 'Resultado do preparo do pedido' })).not.toBeInTheDocument();
+    expect(await within(timeline).findByRole('button', { name: 'Ver resultado' })).toBeInTheDocument();
+  });
+
+  it('enquanto o motor trabalha, a conversa mostra o que a pessoa pediu e o andamento', async () => {
+    hosted();
+    const base = engine({ boot: () => bootAnswered });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const client = {
+      ...base,
+      request: vi.fn(async (method: string, params: Record<string, unknown>, schema: never) => {
+        if (method === 'boot.start') await gate;
+        return base.request(method as never, params, schema);
+      })
+    } as unknown as EngineClient;
+    renderHome({ picker: withProject, client });
+    await openProject();
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    expect(within(timeline).getByText('Quais tecnologias o projeto usa?')).toBeInTheDocument();
+    expect(within(timeline).getByText('Entendendo o pedido…')).toBeInTheDocument();
+    release();
+    await within(timeline).findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(within(timeline).queryByText('Entendendo o pedido…')).not.toBeInTheDocument();
+    // O pedido não aparece duas vezes: a mensagem guardada substitui a que esperava.
+    expect(within(timeline).getAllByText('Quais tecnologias o projeto usa?')).toHaveLength(1);
+  });
+
+  it('se o motor falha, o aviso também fica na conversa', async () => {
+    hosted();
+    renderHome({
+      picker: withProject,
+      client: engine({
+        boot: () => {
+          throw new Error('motor fora');
+        }
+      })
+    });
+    await openProject();
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    expect(await within(timeline).findByText(/motor fora|não conseguiu preparar/i)).toBeInTheDocument();
+    expect(within(timeline).getByRole('link', { name: 'Diagnóstico' })).toBeInTheDocument();
   });
 
   it('o resultado do Boot não tem violações estruturais de acessibilidade', async () => {

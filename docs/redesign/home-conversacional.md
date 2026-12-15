@@ -73,11 +73,25 @@ Feito:
   ao marcar outra tarefa; uma prévia de tarefa que saiu da lista não abre nada.
 - A memória vive no aplicativo e se perde ao fechá-lo, como a marcação das tarefas.
 
+**A vez do Spock na conversa** (ramo `feat/home-partes-tipadas`)
+
+- O que era empilhado abaixo do campo agora é a vez do Spock dentro da conversa (a lista "Conversa deste projeto"), antes do
+  campo, que fica no fim como numa conversa: o andamento, o aviso de falha e o resultado com suas partes (lista de tarefas,
+  cartão de conexão que falta, plano, o contexto recolhido). Mudou onde as coisas ficam, não o que a pessoa consegue fazer.
+- O pedido da pessoa aparece na conversa desde o envio, enquanto o motor trabalha (o estado "em andamento" passou a guardar o
+  texto), e fica até a sessão guardar a mensagem dela: não pisca entre o andamento e o resultado, e uma retomada não o repete.
+- O resultado fica sempre num lugar só, no fim da conversa, antes e depois de a sessão guardar a mensagem do Spock: mudar de
+  lugar na árvore remontaria a lista de tarefas e a recarregaria. A mensagem do Boot que está à vista deixa de oferecer o
+  botão "Ver resultado"; fechar o resultado o traz de volta. Abrir um resultado antigo o mostra no fim, como a vez atual.
+- A conversa agora existe também enquanto o primeiro pedido roda e sem a sessão disponível: o resultado não depende mais de a
+  sessão ter gravado a mensagem para aparecer.
+- O aviso de espera (`AwaitingNotice`) continua sob o campo: fala do estado da conversa, não de uma mensagem.
+
 Falta:
 
-- Partes tipadas na mensagem (lista de tarefas, cartão de conexão, plano) dentro da própria conversa. Hoje a lista de
-  tarefas e o cartão de conexão aparecem abaixo do campo, no cartão do resultado. Muda onde as coisas ficam, não o que a
-  pessoa consegue fazer; fica para quando a conversa passar a ter mais de um turno visível.
+- Partes tipadas guardadas na sessão: hoje a conversa guarda só o texto e o `bootId` de cada mensagem, e o resultado com suas
+  partes é remontado do Boot que está na memória. Um resultado antigo volta pelo "Ver resultado", que pede o Boot ao motor.
+  Guardar as partes no contrato da sessão só vale se isso passar a faltar.
 - A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
 - Texto escrito pelo motor que ainda fala em Harness: os nomes das consultas ("Estado do Harness"), o resumo de uma consulta de
   ambiente e as linhas de "Pendente" no detalhe. Mudar isso altera o que as IDEs recebem pelo MCP, então fica para uma decisão.

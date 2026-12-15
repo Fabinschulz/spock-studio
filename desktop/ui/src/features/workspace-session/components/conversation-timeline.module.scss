@@ -107,6 +107,12 @@
   flex-shrink: 0;
 }
 
+// O que a mensagem traz além da manchete (resultado, tarefas, conexão) ocupa a largura toda, abaixo dela.
+.parts {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .loading,
 .empty {
   margin: 0;

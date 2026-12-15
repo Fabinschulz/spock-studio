@@ -1,6 +1,7 @@
 import { turnRelationLabel } from '@/features/boot';
 import type { WorkspaceSessionCrumb, WorkspaceSessionMessage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
 
 import styles from './conversation-timeline.module.scss';
 
@@ -15,6 +16,15 @@ interface ConversationTimelineProps {
   /** Reabre a tela guardada no crumb. */
   onOpenCrumb?: (route: string) => void;
   busy?: boolean;
+  /** O Boot cujo resultado já está na conversa (em `trailing`): a mensagem dele não oferece o botão "Ver resultado". */
+  resultBootId?: string | null;
+  /** O pedido que ainda não virou mensagem (a pessoa acabou de enviar e o motor trabalha): aparece como a última fala dela. */
+  pendingRequest?: string | null;
+  /**
+   * A vez atual do Spock, no fim da conversa: o andamento, o que falhou ou o resultado com as partes que a pessoa usa (tarefas,
+   * conexão que falta, plano). Fica num lugar só, antes e depois de a sessão guardar a mensagem, para não ser remontada.
+   */
+  trailing?: ReactNode;
 }
 
 /**
@@ -28,12 +38,16 @@ export function ConversationTimeline({
   loading,
   onOpenBoot,
   onOpenCrumb,
-  busy
+  busy,
+  resultBootId,
+  pendingRequest,
+  trailing
 }: ConversationTimelineProps) {
-  if (loading && messages.length === 0 && crumbs.length === 0) {
+  const hasTail = Boolean(pendingRequest) || Boolean(trailing);
+  if (loading && messages.length === 0 && crumbs.length === 0 && !hasTail) {
     return <p className={styles.loading}>Abrindo a conversa…</p>;
   }
-  if (messages.length === 0 && crumbs.length === 0) return null;
+  if (messages.length === 0 && crumbs.length === 0 && !hasTail) return null;
 
   let bootTurnIndex = 0;
 
@@ -61,7 +75,7 @@ export function ConversationTimeline({
         </ul>
       ) : null}
 
-      {messages.length > 0 ? (
+      {messages.length > 0 || hasTail ? (
         <ol className={styles.timeline} aria-label="Conversa deste projeto">
           {messages.map((message) => {
             const relation =
@@ -98,7 +112,7 @@ export function ConversationTimeline({
                       </span>
                     ) : null}
                     {message.text ? <p className={styles.headline}>{message.text}</p> : null}
-                    {message.bootId && onOpenBoot ? (
+                    {message.bootId && onOpenBoot && message.bootId !== resultBootId ? (
                       <Button
                         className={styles.open}
                         variant="text"
@@ -115,6 +129,20 @@ export function ConversationTimeline({
               </li>
             );
           })}
+          {pendingRequest ? (
+            <li className={styles.turn}>
+              <div className={styles.userTurn}>
+                <p className={styles.user}>{pendingRequest}</p>
+              </div>
+            </li>
+          ) : null}
+          {trailing ? (
+            <li className={styles.turn}>
+              <div className={styles.assistant}>
+                <div className={styles.parts}>{trailing}</div>
+              </div>
+            </li>
+          ) : null}
         </ol>
       ) : null}
     </div>
