@@ -1301,6 +1301,19 @@ describe('Qualidade · Execução', () => {
     expect(await screen.findByText(/ainda não foi executada/)).toBeVisible();
   });
 
+  it('com execução gravada, mostra glance MetricGrid e Como ler sem inventar saude', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ execution: executionFixture.execution });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('tab', { name: 'Execução' }));
+
+    expect(await screen.findByRole('list', { name: 'Resumo da execução' })).toBeInTheDocument();
+    expect(screen.getByText('Como ler este resumo')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/passaram/);
+    expect(screen.getByRole('status').textContent).not.toMatch(/nota unica|score/i);
+  });
+
   it('mostra o resultado de cada regra de acessibilidade e os achados, como o motor os devolveu', async () => {
     const user = userEvent.setup();
     const { client } = clientFor({ execution: accessibilityFixture.execution });
