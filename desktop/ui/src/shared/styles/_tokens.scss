@@ -155,6 +155,18 @@
   --duration-fast: 120ms;
   --duration-base: 220ms;
   --duration-slow: 360ms;
+
+  // Ícones de interface (Lucide): um traço só e poucos tamanhos, para o menu, a conversa e os cartões falarem a mesma língua.
+  --icon-stroke: 1.75;
+  --icon-size-sm: 1rem; // 16: dentro de botões e chips
+  --icon-size-md: 1.125rem; // 18: menu e barras de ferramentas
+  --icon-size-lg: 1.25rem; // 20: cabeçalhos
+  --icon-size-xl: 1.75rem; // 28: cartões de escolha
+
+  // Largura da conversa: confortável para ler, mas acompanha a janela em vez de ficar numa coluna estreita.
+  --conversation-width: 56rem;
+  --conversation-width-wide: 72rem;
+  --nav-rail-width: 3.5rem; // 56: a barra de ícones
 }
 
 // Tema claro: os mesmos nomes semânticos, com contraste de borda de controle ≥ 3:1 sobre a superfície.

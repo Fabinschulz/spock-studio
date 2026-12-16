@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { readOnboarding } from '@/shared/usage-profile';
+import { readUsageProfiles, saveUsageProfiles } from '@/shared/usage-profile';
 import { readAppearance, readRestoreLastProject } from '@/shared/utils';
 
 import { GeneralPage } from './general-page';
@@ -68,10 +68,28 @@ describe('GeneralPage', () => {
     expect(await screen.findByRole('checkbox', { name: 'projeto: spock/app-1-segura' })).not.toBeChecked();
   });
 
-  it('o perfil de uso pode ser trocado aqui e fica guardado', async () => {
+  it('os perfis de utilização podem ser combinados aqui e ficam guardados na hora', async () => {
     const user = userEvent.setup();
+    saveUsageProfiles(['engineering']);
     renderPage();
-    await user.click(screen.getByRole('radio', { name: 'Infraestrutura e Cloud' }));
-    expect(readOnboarding().profile).toBe('infrastructure');
+    await user.click(screen.getByRole('checkbox', { name: 'Gestão' }));
+    expect(readUsageProfiles().profiles).toEqual(['engineering', 'management']);
+  });
+
+  it('desmarcar o último perfil não apaga a escolha e pede ao menos um', async () => {
+    const user = userEvent.setup();
+    saveUsageProfiles(['quality']);
+    renderPage();
+    await user.click(screen.getByRole('checkbox', { name: 'Qualidade' }));
+    expect(readUsageProfiles().profiles).toEqual(['quality']);
+    expect(screen.getByText('Deixe ao menos um perfil marcado.')).toBeInTheDocument();
+  });
+
+  it('redefinir volta à escolha da primeira abertura', async () => {
+    const user = userEvent.setup();
+    saveUsageProfiles(['quality']);
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Redefinir e escolher de novo' }));
+    expect(readUsageProfiles().profiles).toEqual([]);
   });
 });

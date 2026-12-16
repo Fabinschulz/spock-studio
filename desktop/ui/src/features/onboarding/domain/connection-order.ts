@@ -1,5 +1,5 @@
 import type { HubEntry } from '@/features/connections-hub';
-import { relevantConnection, type UsageProfile } from '@/shared/usage-profile';
+import { relevantConnection, type UsageProfileId } from '@/shared/usage-profile';
 
 export interface ConnectionGroups {
   /** As do perfil: aparecem primeiro, conectadas ou não. */
@@ -9,9 +9,9 @@ export interface ConnectionGroups {
 }
 
 /** O que não está conectado e não é do perfil fica para a tela Conexões: o onboarding não vira catálogo. */
-export function groupConnections(entries: readonly HubEntry[], profile: UsageProfile | null): ConnectionGroups {
-  const everything = !profile || profile.connections.length === 0;
-  const relevant = entries.filter((entry) => everything || relevantConnection(profile, entry.kind, entry.provider));
+export function groupConnections(entries: readonly HubEntry[], profiles: readonly UsageProfileId[]): ConnectionGroups {
+  const everything = profiles.length === 0;
+  const relevant = entries.filter((entry) => everything || relevantConnection(profiles, entry.kind, entry.provider));
   const others = entries.filter((entry) => !relevant.includes(entry) && entry.health !== 'available');
   return { relevant, others };
 }

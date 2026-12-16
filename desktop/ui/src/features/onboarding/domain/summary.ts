@@ -1,6 +1,6 @@
 import type { HubEntry } from '@/features/connections-hub';
 import type { AiTool } from '@/shared/schema';
-import type { UsageProfile } from '@/shared/usage-profile';
+import { describeProfiles, type UsageProfileId } from '@/shared/usage-profile';
 
 import { connectionCounts } from './connection-order';
 
@@ -14,7 +14,7 @@ export interface SummaryRow {
 }
 
 export interface SummaryInput {
-  profile: UsageProfile | null;
+  profiles: readonly UsageProfileId[];
   projectName: string | null;
   /** Nulo quando o motor não respondeu: a linha diz que não deu para ler, não que falta. */
   connections: readonly HubEntry[] | null;
@@ -41,7 +41,7 @@ function modelRow(modelConfigured: boolean | null, agents: readonly AiTool[] | n
 
 /** Pendência aqui é informação, não bloqueio: nenhuma linha impede de concluir. */
 export function summaryRows({
-  profile,
+  profiles,
   projectName,
   connections,
   modelConfigured,
@@ -49,13 +49,13 @@ export function summaryRows({
 }: SummaryInput): SummaryRow[] {
   const counts = connections ? connectionCounts(connections) : null;
   return [
-    profile
-      ? { id: 'profile', label: 'Perfil', state: 'done', text: profile.label }
+    profiles.length > 0
+      ? { id: 'profile', label: 'Perfil', state: 'done', text: describeProfiles(profiles) }
       : {
           id: 'profile',
           label: 'Perfil',
           state: 'pending',
-          text: 'Não escolhido: as sugestões ficam na ordem de sempre.'
+          text: 'Não escolhido: o menu mostra tudo e as sugestões ficam na ordem de sempre.'
         },
     projectName
       ? { id: 'project', label: 'Projeto', state: 'done', text: projectName }

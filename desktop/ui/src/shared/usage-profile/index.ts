@@ -1,18 +1,21 @@
 export {
+  USAGE_PROFILE_IDS,
   USAGE_PROFILES,
-  orderByProfile,
+  describeProfiles,
+  isUsageProfileId,
+  normalizeProfiles,
+  orderByProfiles,
+  profilesOf,
   relevantConnection,
-  usageProfile,
   type ConnectionKind,
   type UsageProfile,
   type UsageProfileId
 } from './profiles';
 export {
-  finishOnboarding,
-  isFirstRun,
-  readOnboarding,
-  restartOnboarding,
-  setUsageProfile,
-  useOnboarding,
-  type OnboardingState
-} from './onboarding-store';
+  isConfigured,
+  readUsageProfiles,
+  resetUsageProfiles,
+  saveUsageProfiles,
+  useUsageProfiles,
+  type UsageProfileState
+} from './profile-store';

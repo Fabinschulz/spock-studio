@@ -1,7 +1,7 @@
 import { explainEntry, type HubEntry, type useConnectionsHub } from '@/features/connections-hub';
 import { InlineNotice, LoadingState, StatusChip } from '@/shared/components';
 import { paths } from '@/shared/routing';
-import type { UsageProfile } from '@/shared/usage-profile';
+import type { UsageProfileId } from '@/shared/usage-profile';
 import { Button } from '@mariliz/ui-kit';
 import { Link, useNavigate } from 'react-router';
 
@@ -45,7 +45,7 @@ function EntryRow({ entry, hub }: { entry: HubEntry; hub: Hub }) {
 }
 
 /** As conexões que importam ao perfil, com o estado que o motor dá; conectada e válida não pede nada de novo. */
-export function ConnectionsStep({ hub, profile }: { hub: Hub; profile: UsageProfile | null }) {
+export function ConnectionsStep({ hub, profiles }: { hub: Hub; profiles: readonly UsageProfileId[] }) {
   if (!hub.hub.settled) return <LoadingState>Lendo as conexões…</LoadingState>;
   if (hub.hub.value === null)
     return (
@@ -54,13 +54,10 @@ export function ConnectionsStep({ hub, profile }: { hub: Hub; profile: UsageProf
       </InlineNotice>
     );
 
-  const { relevant, others } = groupConnections(hub.entries, profile);
+  const { relevant, others } = groupConnections(hub.entries, profiles);
   return (
     <>
-      <ul
-        className={styles.list}
-        aria-label={profile && profile.connections.length > 0 ? 'Conexões do seu perfil' : 'Conexões'}
-      >
+      <ul className={styles.list} aria-label={profiles.length > 0 ? 'Conexões do seu perfil' : 'Conexões'}>
         {relevant.map((entry) => (
           <EntryRow key={entry.id} entry={entry} hub={hub} />
         ))}
