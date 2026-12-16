@@ -25,6 +25,8 @@ interface OpenItemsPickerProps {
   projectId: string;
   /** A pessoa escolheu a tarefa: quem chama abre o pedido de engenharia com ela. */
   onPick: (item: OpenWorkItem) => void;
+  /** O plano aprovado pede para acompanhar o ciclo das tarefas sem sair da tela. */
+  onFollowCycle?: (keys: readonly string[]) => void;
   /** Avisa a Home de que a pessoa tirou uma tarefa da lista, com o caminho de volta. */
   onRemoved: (notice: UndoNotice) => void;
   /** Algo a mais na prévia da tarefa aberta, de outra frente (os anexos lidos): o seletor não sabe o que é. */
@@ -48,6 +50,7 @@ export function OpenItemsPicker({
   api,
   projectId,
   onPick,
+  onFollowCycle,
   onRemoved,
   renderPreviewExtras,
   selectionMemory,
@@ -118,6 +121,7 @@ export function OpenItemsPicker({
           limitations={ready.limitations}
           now={now}
           onPick={onPick}
+          onFollowCycle={onFollowCycle}
           onRemove={remove}
           renderPreviewExtras={renderPreviewExtras}
           selectionMemory={selectionMemory}

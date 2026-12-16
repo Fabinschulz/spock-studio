@@ -204,3 +204,29 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }
+
+.follow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.followHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.followTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.followActions,
+.followTasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

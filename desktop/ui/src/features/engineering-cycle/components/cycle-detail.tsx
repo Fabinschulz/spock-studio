@@ -25,7 +25,7 @@ import {
 } from '../domain/cycle-stages';
 import { cycleTaskDetails } from '../domain/cycle-journey';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
-import { useCycle } from '../hooks/use-cycle';
+import { useCycle, type CycleResource } from '../hooks/use-cycle';
 import type { CycleSnapshot } from '../service/cycle-api';
 import { CycleDetailGlance } from './cycle-detail-glance';
 import styles from './engineering-cycle.module.scss';
@@ -80,20 +80,35 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
         </>
       }
     >
-      <ResourceView
-        resource={cycle}
-        loading="Lendo o ciclo da tarefa…"
-        fallbackError="Não consegui ler o ciclo da tarefa agora."
-      >
-        {(snapshot) =>
-          snapshot ? (
-            <Ready client={client} projectId={projectId} snapshot={snapshot} onChanged={() => cycle.reload()} />
-          ) : (
-            <Absent />
-          )
-        }
-      </ResourceView>
+      <CycleView client={client} projectId={projectId} cycle={cycle} />
     </Page>
+  );
+}
+
+/** O ciclo lido, do jeito que a tela cheia e a Home mostram: faixa de etapas, resumo e cada etapa por dentro. */
+export function CycleView({
+  client,
+  projectId,
+  cycle
+}: {
+  client: EngineClient;
+  projectId: string;
+  cycle: CycleResource;
+}) {
+  return (
+    <ResourceView
+      resource={cycle}
+      loading="Lendo o ciclo da tarefa…"
+      fallbackError="Não consegui ler o ciclo da tarefa agora."
+    >
+      {(snapshot) =>
+        snapshot ? (
+          <Ready client={client} projectId={projectId} snapshot={snapshot} onChanged={() => cycle.reload()} />
+        ) : (
+          <Absent />
+        )
+      }
+    </ResourceView>
   );
 }
 
