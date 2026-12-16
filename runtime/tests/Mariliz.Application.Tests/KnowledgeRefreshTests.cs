@@ -261,7 +261,7 @@ public class KnowledgeRefreshTests
     [Fact]
     public void O_formato_do_indice_no_motor_e_o_do_python()
     {
-        var source = File.ReadAllText(Path.Combine(ContractFiles.Root, "intelligence", "knowledge", "index.py"));
+        var source = File.ReadAllText(Path.Combine(ContractFiles.Root, "intelligence", "knowledge", "store.py"));
 
         var declared = int.Parse(Regex.Match(source, @"^SCHEMA_VERSION = (\d+)$", RegexOptions.Multiline).Groups[1].Value);
 
