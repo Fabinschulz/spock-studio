@@ -104,9 +104,10 @@ interface Setup {
   feed?: Partial<ProjectOpenItems>;
   api?: Record<string, unknown>;
   memory?: Memory;
+  initialMine?: boolean;
 }
 
-function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory }: Setup = {}) {
+function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory, initialMine }: Setup = {}) {
   const openItems = vi.fn().mockResolvedValue(feedOf(items, feed));
   let planned: string[] = [];
   const planning = {
@@ -144,6 +145,7 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory }: Set
           onRemoved={vi.fn()}
           selectionMemory={memory?.selection}
           viewMemory={memory?.view}
+          initialMine={initialMine}
         />
       </MemoryRouter>
     </AppProviders>
@@ -329,6 +331,25 @@ describe('OpenItemsPicker · só minhas, truncamento e selos', () => {
     expect(screen.getByRole('button', { name: /Ver a tarefa ABC-4/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ver a tarefa ABC-2/ })).not.toBeInTheDocument();
     expect(screen.getByText('2 de 4 tarefas')).toBeInTheDocument();
+  });
+
+  it('pedido "minhas" abre o quadro já filtrado, e Limpar volta à lista inteira', async () => {
+    const user = userEvent.setup();
+    renderPicker({ feed: { viewers: ['Ana Souza'] }, initialMine: true });
+
+    expect(await screen.findByRole('button', { name: 'Só minhas (2)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('2 de 4 tarefas')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver a tarefa ABC-2/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Só minhas (2)' }));
+    expect(screen.getByRole('button', { name: /Ver a tarefa ABC-2/ })).toBeInTheDocument();
+  });
+
+  it('pedido "minhas" sem saber quem é a pessoa mostra a lista inteira, sem fingir o filtro', async () => {
+    renderPicker({ feed: { viewers: [] }, initialMine: true });
+
+    expect(await screen.findByRole('button', { name: /Ver a tarefa ABC-2/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Só minhas/ })).not.toBeInTheDocument();
   });
 
   it('sem saber quem é a pessoa (login Atlassian), o filtro não se oferece em vez de adivinhar', async () => {

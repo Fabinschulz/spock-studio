@@ -1,4 +1,4 @@
-import type { BootRecord, OpenWorkItem } from '@/shared/schema';
+import type { BootRecord, ConversationToolUse, OpenWorkItem } from '@/shared/schema';
 
 const OPEN_ITEMS = 'management.open_items';
 const TASK_TO_DEVELOPMENT = 'composite.task_to_development';
@@ -15,6 +15,22 @@ export function offersOpenItems(record: BootRecord): boolean {
   const id = record.intent?.capabilityId;
   return (
     (id === OPEN_ITEMS && result.outcome === 'answered') || (id === TASK_TO_DEVELOPMENT && result.outcome === 'handoff')
+  );
+}
+
+/** O valor do filtro `assignee` que pede só as tarefas da pessoa (o mesmo do motor). */
+const MINE = 'me';
+
+/** A pessoa pediu "minhas": o quadro abre já filtrado, se a fonte disser quem ela é. */
+export function asksForMine(record: BootRecord): boolean {
+  return record.steps.some((step) => step.capabilityId === OPEN_ITEMS && (step.filters?.assignee ?? []).includes(MINE));
+}
+
+/** O mesmo, para um turno de conversa em que o modelo leu as tarefas pedindo só as da pessoa. */
+export function toolsAskForMine(tools: readonly ConversationToolUse[]): boolean {
+  return tools.some(
+    (tool) =>
+      tool.capabilityId === OPEN_ITEMS && tool.status === 'completed' && (tool.filters?.assignee ?? []).includes(MINE)
   );
 }
 

@@ -205,6 +205,7 @@ public static class ProtocolMethods
     public const string WorkspaceSessionRead = "workspace.session.read";
     public const string WorkspaceSessionAppend = "workspace.session.append";
     public const string ConversationTurn = "conversation.turn";
+    public const string ProgressCancel = "progress.cancel";
     public const string QualityReviewStart = "quality.review.start";
     public const string QualityReviewList = "quality.review.list";
     public const string QualityReviewDetail = "quality.review.detail";
@@ -399,6 +400,8 @@ public static class ProtocolMethods
         IacArchitectDraft,
         // Executam, em sequência, leituras de outros domínios (algumas rodam processos ou leem o projeto inteiro).
         BootStart, BootProject, BootResume,
+        // Espera o modelo e as leituras do catálogo: no laço, prenderia todos os outros pedidos, inclusive o de parar.
+        ConversationTurn,
         // Lê o diff do git e roda a análise de arquitetura do projeto inteiro.
         QualityReviewStart,
         // Lê o diff do git (pasta de trabalho, ramo ou commit) para conferir o frescor da revisão.
@@ -499,6 +502,9 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> WorkspaceSession = [WorkspaceSessionRead, WorkspaceSessionAppend];
 
     public static readonly IReadOnlyList<string> Conversation = [ConversationTurn];
+
+    /// <summary>Os pedidos longos que a pessoa pode parar por <see cref="ProgressCancel"/>, pelo <c>progressId</c> que mandaram.</summary>
+    public static readonly IReadOnlySet<string> Cancellable = new HashSet<string>(StringComparer.Ordinal) { BootStart, BootProject, BootResume, ConversationTurn };
 
     public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck, DatabaseQuery, DatabaseSchema, DatabaseExplain];
 

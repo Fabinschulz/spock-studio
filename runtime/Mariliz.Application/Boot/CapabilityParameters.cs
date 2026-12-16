@@ -72,7 +72,8 @@ public static class CapabilityParameters
         {
             ["platform.runs"] = [States()],
             ["platform.timeline"] = [Kinds()],
-            ["platform.audit"] = [Categories()]
+            ["platform.audit"] = [Categories()],
+            ["management.open_items"] = [Assignee()]
         };
 
     public static IReadOnlyList<ExtractedFilter> ExtractFilters(string capabilityId, string? text)
@@ -110,6 +111,12 @@ public static class CapabilityParameters
         new(RunStates.Failed, "com falha", ["que falhou", "que falharam", "com falha"]),
         new(RunStates.RequiresIntervention, "pede intervenção", ["pede intervencao"]),
         new(RunStates.Cancelled, "cancelada", ["cancelada", "canceladas", "cancelado", "cancelados"])
+    ]);
+
+    // "meu" e "minha" soltos ficam de fora: "as tarefas do meu time" não é pedir as suas.
+    private static CapabilityFilter Assignee() => new("assignee", "Responsável",
+    [
+        new(ProjectOpenItems.MineValue, "só as suas", ["minhas", "meus", "atribuidas a mim", "atribuidos a mim", "comigo", "para mim", "pra mim"])
     ]);
 
     private static CapabilityFilter Kinds() => new("kinds", "Tipo",

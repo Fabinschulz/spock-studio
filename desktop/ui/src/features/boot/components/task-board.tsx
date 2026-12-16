@@ -41,6 +41,8 @@ interface TaskBoardProps {
   selectionMemory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>;
   /** Onde o plano aberto e a tarefa em prévia ficam guardados fora da tela, pelo mesmo motivo. */
   viewMemory?: Pick<ValueStore<TaskViewMemory>, 'get' | 'set'>;
+  /** A pessoa pediu só as suas: o filtro já abre ligado, quando a fonte diz quem ela é. */
+  initialMine?: boolean;
 }
 
 /** Resumo, busca e filtros em cima; embaixo a lista por situação e, ao lado, a prévia da tarefa escolhida. */
@@ -56,9 +58,10 @@ export function TaskBoard({
   onRemove,
   renderPreviewExtras,
   selectionMemory,
-  viewMemory
+  viewMemory,
+  initialMine = false
 }: TaskBoardProps) {
-  const { filters, update, clear } = useTaskFilters();
+  const { filters, update, clear } = useTaskFilters(initialMine && viewers.length > 0 ? { mine: true } : undefined);
   // A tarefa aberta na prévia e as tarefas marcadas para o plano são coisas separadas: abrir o detalhe não marca nem desmarca.
   const { previewKey: selectedKey, setPreviewKey: setSelectedKey, planOpen, setPlanOpen } = useTaskView(viewMemory);
   const selection = useTaskSelection(items, selectionMemory);

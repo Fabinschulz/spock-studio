@@ -3,6 +3,7 @@ export * from './ai-tool';
 export * from './audit';
 export * from './boot';
 export * from './conversation';
+export * from './progress';
 export * from './cloud';
 export * from './iac';
 export * from './context';

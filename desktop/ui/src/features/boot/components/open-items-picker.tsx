@@ -33,6 +33,8 @@ interface OpenItemsPickerProps {
   selectionMemory?: Pick<ValueStore<ReadonlySet<string>>, 'get' | 'set'>;
   /** Guarda o plano aberto e a tarefa em prévia fora da tela, no mesmo espírito. */
   viewMemory?: Pick<ValueStore<TaskViewMemory>, 'get' | 'set'>;
+  /** A pessoa pediu só as suas ("minhas tarefas"): o quadro abre com esse filtro. */
+  initialMine?: boolean;
 }
 
 /**
@@ -49,7 +51,8 @@ export function OpenItemsPicker({
   onRemoved,
   renderPreviewExtras,
   selectionMemory,
-  viewMemory
+  viewMemory,
+  initialMine
 }: OpenItemsPickerProps) {
   const titleId = useId();
   // O teto pedido vai por ref para `load` continuar o mesmo: trocá-lo voltaria ao esqueleto e desmontaria a lista com a seleção dentro.
@@ -118,6 +121,7 @@ export function OpenItemsPicker({
           onRemove={remove}
           renderPreviewExtras={renderPreviewExtras}
           selectionMemory={selectionMemory}
+          initialMine={initialMine}
           viewMemory={viewMemory}
         />
       ) : null}

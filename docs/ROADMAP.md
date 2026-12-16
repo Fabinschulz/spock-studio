@@ -112,8 +112,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   histórico da sessão e leituras do catálogo autorizadas a cada chamada; a Home usa o turno quando há modelo e cai no Boot sem
   ele. Testada com provedor roteirizado no transporte; nada com modelo real nem no app. Fatia 3b feita: o texto do modelo
   chega aos poucos (SSE de OpenAI, Anthropic e Gemini; compatíveis e motor local seguem de uma vez), sem segredo nem pela
-  metade; testada com o fio montado à mão, sem provedor real. Abertas: fatias 4–7 (cancelar, "minhas", estado fino da
-  conexão, pré-requisitos únicos, MCP de tarefas, onboarding por perfil) e conferir o SSE com cada provedor real.
+  metade; testada com o fio montado à mão, sem provedor real. Fatia 4 feita: `progress.cancel` para o Boot e o turno
+  (botão Parar na Home; o turno roda fora do laço do motor) e o filtro "minhas" nas tarefas abertas (pela conta conectada;
+  sem saber quem é a pessoa, lista todas e diz por quê). Testada no motor e com o motor simulado, sem Jira real. Abertas:
+  fatias 5–7 (estado fino da conexão, pré-requisitos únicos, MCP de tarefas, onboarding por perfil), conferir o SSE com cada
+  provedor real e o "minhas" com Jira real.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

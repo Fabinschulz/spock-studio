@@ -55,3 +55,7 @@ A fatia 2 deu ao gateway de modelo o transporte de ferramentas nos três formato
   só solta o texto até o último espaço e passa o trecho inteiro pela redação a cada vez, para um segredo nunca sair pela
   metade; o turno manda no máximo um evento a cada 100 ms. O texto parcial não vai para a sessão nem para a auditoria: o que
   fica é a resposta final, igual à da chamada de uma vez.
+- A pessoa pode parar o turno (fatia 4): `progress.cancel` com o `progressId` do turno, aceito só do canal que o pediu.
+  O turno parado devolve `cancelled`, não grava pergunta nem resposta na sessão e fica na auditoria como parado. Para isso
+  `conversation.turn` roda fora do laço do motor, como o Boot: no laço, a espera pelo modelo prenderia o próprio pedido de
+  parar.

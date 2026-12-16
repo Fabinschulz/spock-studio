@@ -75,6 +75,16 @@ public static class ConversationTools
         return parameters;
     }
 
+    // Só os filtros (listas de valores fechados): o projeto e os números não dizem à tela como abrir a lista.
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>>? FiltersOf(JsonObject arguments)
+    {
+        var filters = arguments
+            .Where(pair => pair.Value is JsonArray)
+            .ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)[.. pair.Value!.AsArray().OfType<JsonValue>().Select(item => item.GetValue<string>())],
+                StringComparer.Ordinal);
+        return filters.Count > 0 ? filters : null;
+    }
+
     private static ChatTool Tool(Capability capability)
     {
         var properties = new JsonObject();

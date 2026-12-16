@@ -102,7 +102,7 @@ public class BootParametersTests
         foreach (var (id, specs) in CapabilityParameters.FiltersByCapability)
         {
             Assert.Equal(ExecutionMode.Direct, CapabilityCatalog.Find(id)!.Mode);
-            Assert.All(specs, spec => Assert.Contains(spec.Name, new[] { "states", "kinds", "categories" }));
+            Assert.All(specs, spec => Assert.Contains(spec.Name, new[] { "states", "kinds", "categories", "assignee" }));
         }
     }
 }

@@ -8,7 +8,8 @@
         "name": "Resumo do projeto",
         "status": "completed",
         "headline": "O projeto ainda não foi analisado.",
-        "errorCode": null
+        "errorCode": null,
+        "filters": null
       }
     ],
     "model": "gpt-4o-mini",

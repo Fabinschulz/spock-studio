@@ -104,6 +104,8 @@ public static class MethodRoles
             ProtocolMethods.BootStart, ProtocolMethods.BootProject, ProtocolMethods.BootResume, ProtocolMethods.WorkspaceSessionAppend,
             // A conversa gasta tokens do modelo e grava na sessão: é a pessoa que pede, nunca o Boot, uma rotina ou um agente.
             ProtocolMethods.ConversationTurn,
+            // Parar é da pessoa que pediu; o canal precisa ser o mesmo do pedido.
+            ProtocolMethods.ProgressCancel,
             ProtocolMethods.QualityFindingDecide, ProtocolMethods.QualityDeliveryDecide,
             ProtocolMethods.QualityAssessmentCreate, ProtocolMethods.QualityAssessmentCheck, ProtocolMethods.QualityAssessmentDetail,
             ProtocolMethods.QualityAssessmentCredentialsSet, ProtocolMethods.QualityAssessmentCredentialsDiscard, ProtocolMethods.QualityAssessmentCancel,

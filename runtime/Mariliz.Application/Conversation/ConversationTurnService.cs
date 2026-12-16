@@ -14,7 +14,9 @@ namespace Mariliz.Application.Conversation;
 public sealed record ConversationTurnRequest(string ProjectId, string Text, BootProgressSink? Progress = null);
 
 /// <param name="Status">completed, failed ou denied.</param>
-public sealed record ConversationToolUse(string CapabilityId, string Name, string Status, string? Headline, string? ErrorCode);
+/// <param name="Filters">Os filtros de lista fechada com que a leitura rodou ("assignee": ["me"]), para a tela abrir a lista do mesmo jeito.</param>
+public sealed record ConversationToolUse(string CapabilityId, string Name, string Status, string? Headline, string? ErrorCode,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? Filters = null);
 
 /// <param name="Limited">O turno parou num limite (chamadas ao modelo ou execuções) e respondeu com o que já tinha lido.</param>
 public sealed record ConversationTurnResult(
@@ -33,6 +35,8 @@ public static class ConversationStates
     // Sem modelo configurado: a tela segue com o Boot, que não depende de modelo.
     public const string ModelUnavailable = "model_unavailable";
     public const string Failed = "failed";
+    // A pessoa parou (progress.cancel): nada vai para a sessão, e a tela não cai no Boot.
+    public const string Cancelled = "cancelled";
 }
 
 public static class ConversationEvents
@@ -97,6 +101,37 @@ public sealed class ConversationTurnService(
 
         var turn = new Turn(request.ProjectId, request.Progress);
         Publish(turn, ConversationEvents.State, new JsonObject { ["stage"] = "thinking" });
+        string? answer;
+        try
+        {
+            var (reply, failure) = await LoopAsync(turn, messages, offer, facts, ct);
+            if (failure is { } ended) return Finish(turn, ended.State, null, ended.Code);
+            answer = reply;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Finish(turn, ConversationStates.Cancelled, null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(answer))
+        {
+            turn.Limited = true;
+            answer = LimitedAnswer(turn);
+        }
+        // Parar depois da última leitura ainda é parar: a resposta não chega a ser gravada.
+        if (ct.IsCancellationRequested) return Finish(turn, ConversationStates.Cancelled, null, null);
+        Publish(turn, ConversationEvents.State, new JsonObject { ["stage"] = "answering" });
+        sessions.Append(request.ProjectId,
+        [
+            new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.User, text, null),
+            new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.Assistant, Stored(answer), null)
+        ]);
+        return Finish(turn, ConversationStates.Answered, answer, null);
+    }
+
+    // O modelo responde ou pede leituras, até o teto de chamadas. Uma falha do modelo volta como estado e código, sem resposta.
+    private async Task<(string? Answer, (string State, string Code)? Failure)> LoopAsync(Turn turn, List<ChatMessage> messages, ConversationOffer offer, BootFacts facts, CancellationToken ct)
+    {
         string? answer = null;
         for (var call = 1; call <= MaxModelCalls && answer is null; call++)
         {
@@ -107,13 +142,13 @@ public sealed class ConversationTurnService(
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                return Finish(turn, ConversationStates.Failed, null, "MODEL_TIMEOUT");
+                return (null, (ConversationStates.Failed, "MODEL_TIMEOUT"));
             }
             catch (EngineException ex)
             {
                 // Só o código: a mensagem do provedor pode ter detalhe que nem a pessoa nem o registro precisam.
                 var state = ex.Code == "MODEL_NOT_CONFIGURED" ? ConversationStates.ModelUnavailable : ConversationStates.Failed;
-                return Finish(turn, state, null, ex.Code);
+                return (null, (state, ex.Code));
             }
             turn.Account(completion);
 
@@ -125,21 +160,12 @@ public sealed class ConversationTurnService(
             messages.Add(new ChatMessage(ChatRoles.Assistant, completion.Text, ToolCalls: completion.RequestedTools));
             Publish(turn, ConversationEvents.State, new JsonObject { ["stage"] = "tool" });
             foreach (var toolCall in completion.RequestedTools)
+            {
+                ct.ThrowIfCancellationRequested();
                 messages.Add(new ChatMessage(ChatRoles.Tool, await RunToolAsync(turn, offer, facts, toolCall, ct), ToolCallId: toolCall.Id));
+            }
         }
-
-        if (string.IsNullOrWhiteSpace(answer))
-        {
-            turn.Limited = true;
-            answer = LimitedAnswer(turn);
-        }
-        Publish(turn, ConversationEvents.State, new JsonObject { ["stage"] = "answering" });
-        sessions.Append(request.ProjectId,
-        [
-            new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.User, text, null),
-            new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.Assistant, Stored(answer), null)
-        ]);
-        return Finish(turn, ConversationStates.Answered, answer, null);
+        return (answer, null);
     }
 
     private async Task<ChatCompletion> CallAsync(Turn turn, List<ChatMessage> messages, ConversationOffer offer, CancellationToken ct)
@@ -179,9 +205,11 @@ public sealed class ConversationTurnService(
         turn.ToolRuns++;
         try
         {
-            var result = await _dispatch!(capability.Method!, ConversationTools.Arguments(capability, toolCall.Arguments, turn.ProjectId), ct);
+            var arguments = ConversationTools.Arguments(capability, toolCall.Arguments, turn.ProjectId);
+            var result = await _dispatch!(capability.Method!, arguments, ct);
             var summary = CapabilitySummaries.Describe(capability.Id, result);
-            return Record(turn, capability.Id, capability.Name, "completed", summary.Headline, null, ToolContent(capability, summary, result));
+            return Record(turn, capability.Id, capability.Name, "completed", summary.Headline, null, ToolContent(capability, summary, result),
+                ConversationTools.FiltersOf(arguments));
         }
         catch (EngineException ex)
         {
@@ -189,9 +217,10 @@ public sealed class ConversationTurnService(
         }
     }
 
-    private string Record(Turn turn, string capabilityId, string name, string status, string? headline, string? errorCode, string content)
+    private string Record(Turn turn, string capabilityId, string name, string status, string? headline, string? errorCode, string content,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? filters = null)
     {
-        turn.Tools.Add(new ConversationToolUse(capabilityId, name, status, headline, errorCode));
+        turn.Tools.Add(new ConversationToolUse(capabilityId, name, status, headline, errorCode, filters));
         Publish(turn, ConversationEvents.Tool, new JsonObject
         {
             ["capabilityId"] = capabilityId,

@@ -354,6 +354,7 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
         "answered" when limited => "Conversa respondida pela IA no limite de leituras",
         "answered" => "Conversa respondida pela IA",
         "model_unavailable" => "Conversa sem modelo configurado: respondeu o Boot",
+        "cancelled" => "Conversa parada pela pessoa antes da resposta",
         _ => "Conversa: o modelo não respondeu"
     };
 

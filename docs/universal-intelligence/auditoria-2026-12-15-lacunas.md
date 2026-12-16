@@ -86,7 +86,18 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
      cada 100 ms, e a Home mostra o texto fora da região anunciada, apagando-o quando o modelo para para ler dados. Testado
      com o fio SSE montado à mão a partir da documentação de cada provedor (`ModelStreamingTests`); nenhuma chamada a
      provedor real, então o formato exato que cada um manda hoje não foi conferido.
-4. Cancelar e "minhas" (L7, L8).
+4. Cancelar e "minhas" (L7, L8). **Feita:**
+   - Parar (L7): `progress.cancel` (papel Pessoa) para o pedido que usa aquele `progressId`, só no mesmo canal que o fez
+     (outro canal não para o pedido alheio). Vale para `boot.start`, `boot.project`, `boot.resume` e `conversation.turn`.
+     O Boot parado termina `interrupted` e pode ser retomado; o turno parado termina `cancelled`, não grava nada na sessão e
+     fica na trilha. O turno passou a rodar fora do laço do motor: antes, enquanto esperava o modelo, prendia todos os outros
+     pedidos, inclusive o de parar. A Home mostra **Parar** ao lado do andamento; se o pedido já estava terminando, diz isso.
+   - "Minhas" (L8): `management.open_items` ganhou o filtro `assignee` = `me`, que o Boot tira do texto ("minhas",
+     "atribuídas a mim", "comigo", "para mim"; "meu time" não conta) e o modelo pode pedir pela ferramenta. O motor filtra
+     pela conta conectada antes do teto da lista; quando a fonte não diz quem é a pessoa (login Atlassian), mostra todas e diz
+     por quê. O quadro abre com "Só minhas" ligado quando o Boot ou o turno leram assim.
+   - Testado no motor (`CancellableRequestsTests`, `ConversationTurnTests`, `MineFilterTests`, `OpenItemsTests`) e na Home
+     com o motor simulado. Nada com Jira real nem no app.
 5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
 6. MCP: lista de tarefas e contratos versionados (L11, L12).
 7. Onboarding por perfil (L15).

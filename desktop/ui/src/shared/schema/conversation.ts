@@ -6,15 +6,17 @@ export const conversationToolUseSchema = z.object({
   name: z.string(),
   status: z.enum(['completed', 'failed', 'denied']),
   headline: z.string().nullish(),
-  errorCode: z.string().nullish()
+  errorCode: z.string().nullish(),
+  /** Os filtros com que a leitura rodou (`assignee: ['me']`), para a tela abrir a lista do mesmo jeito. */
+  filters: z.record(z.string(), z.array(z.string())).nullish()
 });
 
 /**
  * O turno de conversa (ADR-0020). `model_unavailable` quer dizer que não há modelo configurado: a tela segue com o Boot.
- * `limited` diz que o motor parou num limite e respondeu com o que já tinha lido.
+ * `limited` diz que o motor parou num limite e respondeu com o que já tinha lido. `cancelled`: a pessoa parou, e nada foi gravado.
  */
 export const conversationTurnSchema = z.object({
-  state: z.enum(['answered', 'model_unavailable', 'failed']),
+  state: z.enum(['answered', 'model_unavailable', 'failed', 'cancelled']),
   answer: z.string().nullish(),
   tools: z.array(conversationToolUseSchema),
   model: z.string().nullish(),

@@ -38,6 +38,7 @@ public sealed record OpenItemPullRequest(string Source, string Number, string Ti
 
 /// <param name="Total">Quantas tarefas abertas existem nas fontes; <see cref="Items"/> traz só as primeiras, as mais recentes.</param>
 /// <param name="Complete">Falso quando alguma fonte não terminou a última sincronização: a lista pode estar atrasada.</param>
+/// <param name="Mine">Verdadeiro quando a lista já é só das tarefas em nome da pessoa (pedido "minhas" e fonte que diz quem ela é).</param>
 /// <param name="Viewers">Como a conta conectada aparece como responsável nas fontes (nome no Jira por token, login no GitHub). Vazio quando a fonte não diz quem é a pessoa (login Atlassian, por exemplo): "só minhas" não se pode afirmar.</param>
 public sealed record ProjectOpenItems(
     string ProjectId,
@@ -46,10 +47,14 @@ public sealed record ProjectOpenItems(
     int Total,
     IReadOnlyList<OpenWorkItem> Items,
     IReadOnlyList<string> Limitations,
-    IReadOnlyList<string>? Viewers = null)
+    IReadOnlyList<string>? Viewers = null,
+    bool Mine = false)
 {
     public const int MaxItems = 30;
 
     /// <summary>O teto de quem pede mais: a lista continua cabendo numa resposta só.</summary>
     public const int MaxRequested = 100;
+
+    /// <summary>O valor do filtro <c>assignee</c> que pede só as tarefas da pessoa.</summary>
+    public const string MineValue = "me";
 }

@@ -27,6 +27,8 @@ export const bootStepSchema = z.object({
   summary: z.string(),
   /** O que o Spock tirou do pedido para a consulta (período, quantidade), sempre dentro da faixa que o motor aceita. */
   arguments: z.record(z.string(), z.number()),
+  /** Os filtros de lista fechada que o Spock tirou do pedido (`assignee: ['me']`); ausente nos Boots anteriores. */
+  filters: z.record(z.string(), z.array(z.string())).optional(),
   argumentNotes: z.array(z.string()),
   evidence: z.array(z.string()),
   /** O parecer de cada juiz, só em passo de revisão; ausente nos demais e nos Boots anteriores. */
