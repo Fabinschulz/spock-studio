@@ -93,6 +93,8 @@ public static class BootResults
         {
             CapabilityAvailability.BlockedByPermission => ("Escolha ou abra um projeto e peça de novo.", null, null),
             CapabilityAvailability.NotConfigured => ("Configure um provedor de IA e peça de novo.", "/configuracoes/ia", "Abrir Modelos de IA"),
+            CapabilityAvailability.DependsOnIntegration when facts.ConnectedIntegrations > 0 =>
+                ("Vincule a conexão que já existe a este projeto e peça de novo: não é preciso conectar outra vez.", "/integracoes", "Vincular ao projeto"),
             CapabilityAvailability.DependsOnIntegration => ("Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.", "/integracoes", "Abrir Serviços"),
             _ => ("Esta capacidade não está disponível nesta versão do motor.", null, null)
         };
@@ -366,13 +368,15 @@ public static class BootResults
             : $"Você pode configurar o Harness agora ou abrir \"{capability.Name}\" sem ele (com as limitações acima).";
     }
 
-    // Com tarefas, a pessoa escolhe no cartão; sem nenhuma, o que resta é conferir se a fonte foi sincronizada.
+    // A lista é a resposta mesmo vazia: é o quadro do cartão que lê as fontes de novo quando a última leitura passou do prazo ou
+    // nunca aconteceu. Mandar para Serviços escondia o quadro e, com ele, a única leitura que traria as tarefas.
     private static void OpenItemsOutcome(BootResult result, string summary)
     {
-        var none = summary.StartsWith("Nenhuma tarefa", StringComparison.Ordinal);
-        (result.Route, result.RouteLabel) = none ? ("/integracoes", "Abrir Serviços") : (null, null);
+        var none = summary.StartsWith(ManagementSummaries.NoOpenItems, StringComparison.Ordinal)
+            || summary.StartsWith(ManagementSummaries.OpenItemsNotRead, StringComparison.Ordinal);
+        (result.Route, result.RouteLabel) = (null, null);
         result.NextStep = none
-            ? "Confira em Serviços se a fonte está vinculada e sincronizada; sem tarefas abertas lá, descreva o pedido de engenharia direto."
+            ? "A lista abaixo lê as fontes do projeto agora; se continuar vazia, não há tarefa aberta e você pode descrever o pedido de engenharia direto."
             : "Escolha a tarefa: o Spock abre o pedido de engenharia já com ela e com o contexto do projeto.";
     }
 

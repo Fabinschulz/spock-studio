@@ -33,13 +33,16 @@ public sealed class CapabilityRegistry(IReadOnlyList<Capability>? catalog = null
 
         if (capability.Needs.HasFlag(CapabilityNeeds.Project) && !facts.ProjectAuthorized)
             return new CapabilityStatus(capability, CapabilityAvailability.BlockedByPermission,
-                facts.ProjectId is null ? "Escolha um projeto: esta capacidade trabalha sobre um projeto autorizado." : "O projeto não foi autorizado neste computador.");
+                facts.ProjectId is null ? ChooseProject(capability, facts) : "O projeto não foi autorizado neste computador.");
 
         if (capability.Needs.HasFlag(CapabilityNeeds.Model) && !facts.ModelConfigured)
             return new CapabilityStatus(capability, CapabilityAvailability.NotConfigured, "Falta configurar um provedor de IA em Configurações.");
 
+        // Conectado e vinculado são passos diferentes: quem já conectou o Jira precisa ouvir que falta só o vínculo com este projeto.
         if (capability.Needs.HasFlag(CapabilityNeeds.ProjectIntegration) && facts.IntegrationLinks == 0)
-            return new CapabilityStatus(capability, CapabilityAvailability.DependsOnIntegration, "O projeto não tem GitHub nem Jira vinculados: não há dados de gestão para ler.");
+            return new CapabilityStatus(capability, CapabilityAvailability.DependsOnIntegration, facts.ConnectedIntegrations > 0
+                ? "O GitHub ou o Jira já está conectado, mas não está vinculado a este projeto: falta só escolher a fonte do projeto."
+                : "Nenhum GitHub ou Jira está conectado: conecte e vincule a fonte a este projeto para ler os dados.");
 
         if (capability.Needs.HasFlag(CapabilityNeeds.AnyIntegration) && facts.PortfolioIntegrationLinks == 0)
             return new CapabilityStatus(capability, CapabilityAvailability.DependsOnIntegration, "Nenhum projeto tem GitHub ou Jira vinculados: o portfólio não tem dados.");
@@ -48,6 +51,13 @@ public sealed class CapabilityRegistry(IReadOnlyList<Capability>? catalog = null
             return new CapabilityStatus(capability, CapabilityAvailability.Partial, "Parte dos recursos desta capacidade não está disponível nesta versão do Spock Studio.");
 
         return new CapabilityStatus(capability, CapabilityAvailability.Available, null);
+    }
+
+    private static string ChooseProject(Capability capability, BootFacts facts)
+    {
+        const string choose = "Escolha um projeto: esta capacidade trabalha sobre um projeto autorizado.";
+        if (!capability.Needs.HasFlag(CapabilityNeeds.ProjectIntegration) || facts.ProjectsWithIntegration.Count == 0) return choose;
+        return $"{choose} Com GitHub ou Jira vinculado: {string.Join(", ", facts.ProjectsWithIntegration)}.";
     }
 
     // Um catálogo malformado é erro de montagem: falha ao subir o motor, não no primeiro pedido.
