@@ -122,6 +122,9 @@ internal static class PreflightText
             PreflightReasons.HookModified => new(
                 "O hook de política foi alterado ou apagado: a regra de não mesclar pode não valer.",
                 "Reaplique o Harness do projeto na tela Configurar.", Harness),
+            PreflightReasons.HarnessNotVersioned => new(
+                "O Harness que o Spock aplicou (spock.yaml, .mcp.json, hooks) ainda não está commitado na base da tarefa: o ambiente nasce sem ele, e o MCP e os hooks do agente não funcionam nele.",
+                "Commite o Harness na base (develop, master ou main) antes de preparar o ambiente. O Spock não copia esses arquivos para a tarefa.", Harness),
             _ => new(
                 "Não foi possível conferir isto agora.",
                 "Tente de novo.", null)

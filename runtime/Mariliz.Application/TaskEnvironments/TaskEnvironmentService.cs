@@ -55,6 +55,7 @@ public sealed record TaskEnvironmentRecord(
 public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock)
 {
     private readonly GitExecutor _executor = new(runner, Path.Combine(dataRoot, "sem-hooks"));
+    private readonly HarnessVersioningChecker _versioning = new(new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks")), files);
 
     public const int MaxBriefChars = 30_000;
     public const string Folder = "tasks";
@@ -85,6 +86,30 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
 
     /// <summary>O harness que o projeto já tem. Só leitura da pasta do projeto; o ambiente da tarefa não entra.</summary>
     public ProjectHarness HarnessOf(string projectId) => ProjectHarnessDetector.Detect(projectId, files.Open(workspace.RequireRoot(projectId)));
+
+    /// <summary>O harness do projeto, com a conferência de que o que o Spock aplicou está na base padrão (a de <see cref="VersioningAsync"/>).</summary>
+    public async Task<ProjectHarness> HarnessWithVersioningAsync(string projectId, CancellationToken ct) =>
+        HarnessOf(projectId) with { Versioning = await VersioningAsync(projectId, ct) };
+
+    /// <summary>
+    /// O Harness aplicado na pasta do projeto está no commit de onde a próxima tarefa partiria (develop, master ou main, sem rede)? Só
+    /// leitura. Quem já escolheu a base confere contra ela, com <see cref="HarnessVersioningChecker"/>.
+    /// </summary>
+    public async Task<HarnessVersioning> VersioningAsync(string projectId, CancellationToken ct)
+    {
+        var root = workspace.RequireRoot(projectId);
+        if (!_versioning.IsApplied(root)) return HarnessVersioningChecker.NotApplied;
+        try
+        {
+            var origin = await DefaultBaseAsync(new Git(_executor, root, ct), root, ct);
+            return await _versioning.CheckAsync(root, origin.Ref, origin.Branch, ct);
+        }
+        catch (EngineException)
+        {
+            // Sem base conhecida (ou fora de um repositório) não há com o que comparar: a pessoa decide a base ao preparar.
+            return HarnessVersioning.Undetermined;
+        }
+    }
 
     public async Task<TaskEnvironment> StatusAsync(string projectId, string branch, CancellationToken ct)
     {

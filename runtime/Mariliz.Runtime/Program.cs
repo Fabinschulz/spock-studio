@@ -236,7 +236,7 @@ var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLoc
 var preflightAiTools = new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner);
 var preflight = new Mariliz.Application.Preflight.PreflightService(engine.Workspace, integrations.Projects, integrations.Connections, integrations.Connectors,
     models.Connection, new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect, projectId => contextEngine.VersionOf(projectId)).Read,
-    harnessStatus.Inspect, preflightAiTools.ListAsync, engine.Clock);
+    harnessStatus.Inspect, preflightAiTools.ListAsync, engine.Clock, versioning: taskEnvironments.VersioningAsync);
 var planningService = new Mariliz.Application.Planning.PlanningService(engine.Workspace,
     new Mariliz.Application.Planning.ProjectPlanningSignals(engine.Workspace, engine.Files, engine.Runner,
         new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),

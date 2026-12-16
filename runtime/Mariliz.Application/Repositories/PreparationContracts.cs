@@ -85,6 +85,8 @@ public static class WorkspaceContract
         yield return "- Trabalhe somente na pasta de trabalho acima. Não abra nem altere a pasta original do projeto nem outro projeto.";
         yield return "- Faça commits só na branch de trabalho. Não altere a branch-base e não use push --force.";
         yield return "- Não apague este ambiente; quando a entrega estiver publicada, a pessoa pede ao Spock que o limpe.";
+        if (workspace.Harness.Versioning is { IsMissing: true } missing)
+            yield return $"- O Harness do Spock ({string.Join(", ", missing.MissingFiles.Take(6))}) não está versionado na base e não existe nesta pasta. Não o copie da pasta original nem o recrie: ele não deve entrar em commit. Se o seu trabalho depender dele, pare e avise a pessoa.";
         yield return "";
         yield return "---";
         yield return "";

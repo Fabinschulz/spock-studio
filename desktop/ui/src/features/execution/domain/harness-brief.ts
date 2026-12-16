@@ -1,6 +1,8 @@
 import type { ProjectHarness } from '@/shared/schema';
 import { plural } from '@/shared/utils';
 
+import { harnessNotVersioned, missingFilesText } from './harness-versioning';
+
 const MAX_NAMES = 6;
 
 function named(count: number, one: string, many: string, names: readonly string[]): string {
@@ -42,6 +44,7 @@ export function harnessBrief(harness: ProjectHarness | null): string[] {
   }
 
   const hasGates = harness.gates.length > 0;
+  const notVersioned = harnessNotVersioned(harness);
   return [
     'HARNESS DO PROJETO (obrigatório; vale mais que as orientações genéricas abaixo):',
     `Este projeto já tem harness: ${inventory(harness)}.`,
@@ -52,6 +55,11 @@ export function harnessBrief(harness: ProjectHarness | null): string[] {
       ? `H2. Rode os gates do projeto, com o comando e os argumentos que a documentação dele indica, antes de cada commit e antes do PR: ${harness.gates.slice(0, MAX_NAMES).join(', ')}. Se um falhar, corrija a causa; nunca enfraqueça, pule nem apague teste ou gate para passar.`
       : 'H2. Rode as verificações que as instruções do projeto pedem antes de cada commit e antes do PR. Nunca enfraqueça, pule nem apague teste para passar.',
     'H3. Se algum desses arquivos não existir na pasta em que você trabalha (porque não está versionado), pare e avise a pessoa; não siga sem o harness.',
+    ...(notVersioned
+      ? [
+          `ATENÇÃO (H3): o Spock conferiu e o harness do Spock (${missingFilesText(notVersioned.files)}) não está versionado na base da tarefa, então não existe na pasta do ambiente. Pare e avise a pessoa para commitá-lo na base; não o copie da pasta original nem o recrie, porque ele não deve entrar em commit.`
+        ]
+      : []),
     'H4. No PR, liste os gates e as verificações que rodou e o resultado de cada uma; o que não rodou, diga que não rodou.',
     'Se o harness pedir algo diferente dos passos de COMO TRABALHAR, o harness vence, exceto: trabalhar na branch indicada, chamar spock_review_changes e spock_delivery_check antes do PR e não fazer merge.'
   ];

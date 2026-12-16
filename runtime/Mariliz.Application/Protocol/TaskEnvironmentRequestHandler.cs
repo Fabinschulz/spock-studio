@@ -11,7 +11,7 @@ internal sealed class TaskEnvironmentRequestHandler(TaskEnvironmentService servi
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
         ProtocolMethods.TaskEnvironmentStatus => Wrap(await service.StatusAsync(p.Str("projectId"), p.Str("branch"), ct)),
-        ProtocolMethods.TaskEnvironmentHarness => new JsonObject { ["harness"] = IntegrationJson.Node(service.HarnessOf(p.Str("projectId"))) },
+        ProtocolMethods.TaskEnvironmentHarness => new JsonObject { ["harness"] = IntegrationJson.Node(await service.HarnessWithVersioningAsync(p.Str("projectId"), ct)) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

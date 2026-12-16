@@ -75,8 +75,32 @@ describe('trecho do harness no pedido ao agente', () => {
     expect(text).toContain('9 skills (skill-0, skill-1, skill-2, skill-3, skill-4, skill-5, …)');
   });
 
+  it('com o Harness do Spock fora da base, manda parar, avisar a pessoa e não copiar nem recriar o que falta', () => {
+    const text = harnessBrief({
+      ...full,
+      versioning: { state: 'missing', missingFiles: ['spock.yaml', '.mcp.json'], message: 'texto do motor' }
+    }).join('\n');
+
+    expect(text).toContain('ATENÇÃO (H3)');
+    expect(text).toContain('(spock.yaml, .mcp.json) não está versionado na base da tarefa');
+    expect(text).toContain('não o copie da pasta original nem o recrie');
+    expect(text).toContain('não deve entrar em commit');
+  });
+
+  it('com o Harness versionado, ou sem saber, o pedido não ganha o aviso', () => {
+    for (const versioning of [
+      { state: 'versioned' as const, missingFiles: [], message: '' },
+      { state: 'unknown' as const, missingFiles: [], message: '' },
+      null
+    ]) {
+      expect(harnessBrief({ ...full, versioning }).join('\n')).not.toContain('ATENÇÃO (H3)');
+    }
+  });
+
   it('o texto da interface não usa travessão', () => {
-    for (const harness of [null, none, full]) expect(harnessBrief(harness).join('\n')).not.toMatch(/[\u2014\u2013]/);
+    const missing = { ...full, versioning: { state: 'missing' as const, missingFiles: ['spock.yaml'], message: '' } };
+    for (const harness of [null, none, full, missing])
+      expect(harnessBrief(harness).join('\n')).not.toMatch(/[\u2014\u2013]/);
   });
 
   it('entra no pedido ao agente antes das regras de como trabalhar', () => {

@@ -93,8 +93,10 @@ Falta:
   partes é remontado do Boot que está na memória. Um resultado antigo volta pelo "Ver resultado", que pede o Boot ao motor.
   Guardar as partes no contrato da sessão só vale se isso passar a faltar.
 - A espera só vive no aplicativo (memória e `localStorage`): se o motor passar a guardar o estado da tarefa, ela migra para lá.
-- Texto escrito pelo motor que ainda fala em Harness: os nomes das consultas ("Estado do Harness"), o resumo de uma consulta de
-  ambiente e as linhas de "Pendente" no detalhe. Mudar isso altera o que as IDEs recebem pelo MCP, então fica para uma decisão.
+
+Decidido: o texto que o motor escreve continua falando em Harness (nomes das consultas, como "Estado do Harness", o resumo de
+uma consulta de ambiente e as linhas de "Pendente" no detalhe). É o nome do produto para as IDEs e os agentes, e trocar o texto
+mudaria o que eles recebem pelo MCP. A Home evita o termo só na própria interface; o texto do motor fica para quem lê o detalhe.
 
 **Fase 3: andamento real do pedido** (primeira entrega feita no ramo `feat/home-fase-3-progresso`, empilhada sobre a Fase 2)
 
@@ -154,4 +156,5 @@ Falta:
 
 - O Boot não tem cancelamento: não há botão de parar no campo até o motor oferecer a operação.
 - Não há seleção de modelo por pedido: o campo só mostra o que está configurado e leva a Conexões › Modelos.
-- O texto que o motor escreve (nomes de consultas, resumos e linhas de pendência) ainda fala em Harness em alguns pontos; ver a Fase 2.
+- O texto que o motor escreve (nomes de consultas, resumos e linhas de pendência) fala em Harness por decisão: é o nome que as IDEs
+  e os agentes recebem pelo MCP; ver a Fase 2.

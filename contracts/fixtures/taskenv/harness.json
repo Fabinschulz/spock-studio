@@ -19,6 +19,11 @@
     ],
     "hooks": false,
     "specCycle": true,
-    "managedBySpock": false
+    "managedBySpock": false,
+    "versioning": {
+      "state": "not_applied",
+      "missingFiles": [],
+      "message": "A pasta do projeto não tem o Harness do Spock aplicado."
+    }
   }
 }
