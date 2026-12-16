@@ -13,6 +13,9 @@ public static class PreflightStatus
 public static class PreflightReasons
 {
     public const string CredentialRejected = "credential_rejected";
+    public const string CredentialExpired = "credential_expired";
+    public const string SettingsInvalid = "settings_invalid";
+    public const string Untested = "untested";
     public const string PermissionDenied = "permission_denied";
     public const string SsoRequired = "sso_required";
     public const string NotFound = "not_found";

@@ -5,7 +5,6 @@ import { modelConnectionSchema } from '@/shared/schema';
 
 import {
   defaultModelOf,
-  describeProviderState,
   formatProvidersMeta,
   hasFreeModels,
   protectionText,
@@ -16,19 +15,6 @@ import {
 } from './provider-labels';
 
 const connection = modelConnectionSchema.parse(multiFixture);
-
-describe('describeProviderState', () => {
-  it('cada estado tem texto e tom, e conferir com erro é perigo, não sucesso', () => {
-    expect(describeProviderState('connected')).toEqual({ label: 'Conectado', tone: 'success' });
-    expect(describeProviderState('error')).toEqual({ label: 'Com erro', tone: 'danger' });
-    expect(describeProviderState('untested').tone).toBe('neutral');
-    expect(describeProviderState('none').label).toBe('Sem chave');
-  });
-
-  it('um estado que a interface não conhece aparece como veio, sem fingir que funciona', () => {
-    expect(describeProviderState('novo')).toEqual({ label: 'novo', tone: 'neutral' });
-  });
-});
 
 describe('protectionText', () => {
   it('diz onde a chave está e nada quando não há chave', () => {

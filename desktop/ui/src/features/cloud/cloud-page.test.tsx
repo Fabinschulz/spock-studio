@@ -68,7 +68,8 @@ describe('Conexões cloud', () => {
     expect(screen.getByText('Microsoft Azure')).toBeInTheDocument();
     expect(screen.getByText('Google Cloud')).toBeInTheDocument();
     expect(screen.getByText('Conectada')).toBeInTheDocument();
-    expect(screen.getByText('Aguardando autenticação')).toBeInTheDocument();
+    expect(screen.getByText('Sem credencial')).toBeInTheDocument();
+    expect(screen.getByText('Autenticação expirada')).toBeInTheDocument();
     expect(screen.getByText(/8 de 9 leituras permitidas/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

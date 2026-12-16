@@ -123,8 +123,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   Testada pelo fio do MCP, sem IDE real. Fatia 7 feita: a primeira abertura leva a `/boas-vindas` (perfil, projeto,
   conexões, modelo, resumo), nada obrigatório e conclusão com pendências; o perfil fica só na tela e ordena sugestões e
   conexões, sem dar nem tirar permissão; troca em Configurações › Geral. Testada com o motor fora do ar, não vista no app.
-  Abertas: conferir o SSE com cada provedor real, o "minhas" e o estado fino com Jira real, `spock_work_items` chamado
-  de uma IDE real, o mesmo estado fino para nuvem e modelos e ver as boas-vindas no app com conexões reais.
+  Estado fino de nuvem e modelos feito: a mesma `ConnectionHealth` explica nuvem (credencial vencida, configuração
+  incompleta) e modelos (chave recusada, não testada, limite, fora do ar); a tela perdeu o dicionário próprio, e chave
+  recusada vira falta na pré-checagem. Sem nuvem ou provedor reais. Abertas: conferir o SSE com cada provedor real, o
+  "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
+  boas-vindas no app com conexões reais.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

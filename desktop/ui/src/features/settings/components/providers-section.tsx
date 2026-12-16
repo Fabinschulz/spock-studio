@@ -1,8 +1,9 @@
 import { OptionCard, OptionCardGroup, ProviderLogo, StatusChip, SurfaceCard } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
+import { healthTone } from '@/shared/utils';
 import { useEffect, useRef, useState } from 'react';
 
-import { describeProviderState, providerBlurb } from '../domain/provider-labels';
+import { providerBlurb } from '../domain/provider-labels';
 import type { Feedback } from '../hooks/use-model-settings';
 import { ActionFeedback } from './action-feedback';
 import { ProviderConnectForm } from './provider-connect-form';
@@ -50,7 +51,6 @@ export function ProvidersSection({
     <div className={styles.section}>
       <OptionCardGroup legend="Qual provedor você usa?" hideLegend disabled={busy}>
         {providers.map((provider) => {
-          const state = describeProviderState(provider.status);
           return (
             <OptionCard
               key={provider.id}
@@ -63,7 +63,7 @@ export function ProvidersSection({
               description={providerBlurb(provider.id)}
               status={
                 <>
-                  <StatusChip tone={state.tone}>{state.label}</StatusChip>
+                  <StatusChip tone={healthTone(provider.health)}>{provider.health.label}</StatusChip>
                   {provider.isDefault ? <StatusChip tone="info">Padrão</StatusChip> : null}
                 </>
               }

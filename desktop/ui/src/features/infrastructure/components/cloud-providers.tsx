@@ -1,7 +1,7 @@
-import { CLOUD_STATUS } from '@/features/cloud';
 import { EmptyState, ProviderLogo, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection } from '@/shared/schema';
+import { healthTone } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import styles from '../infrastructure-page.module.scss';
@@ -26,7 +26,7 @@ export function CloudProviders({ connections }: { connections: readonly CloudCon
       ) : (
         <ul className={styles.tools} aria-label="Conexões cloud">
           {connections.map((connection) => {
-            const status = CLOUD_STATUS[connection.status];
+            const { health } = connection;
             return (
               <li key={connection.id} className={styles.tool}>
                 <div className={styles.toolRow}>
@@ -34,7 +34,7 @@ export function CloudProviders({ connections }: { connections: readonly CloudCon
                   <span className={styles.toolTitles}>
                     <span className={styles.rowTitle}>{connection.name}</span>
                   </span>
-                  <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                  <StatusChip tone={healthTone(health)}>{health.label}</StatusChip>
                 </div>
               </li>
             );

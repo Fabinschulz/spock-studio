@@ -99,7 +99,18 @@ describe('buildChecks', () => {
         connection: ready(
           withOpenai({
             status: 'error',
-            lastError: { code: 'MODEL_AUTH_FAILED', message: 'O provedor recusou a chave.', at: '2026-11-10T12:00:00Z' }
+            lastError: {
+              code: 'MODEL_AUTH_FAILED',
+              message: 'O provedor recusou a chave.',
+              at: '2026-11-10T12:00:00Z'
+            },
+            health: {
+              state: 'attention',
+              reason: 'credential_rejected',
+              label: 'Chave recusada',
+              message: 'O provedor recusou a chave de API.',
+              fix: 'Crie outra chave no site do provedor.'
+            }
           })
         )
       })
@@ -107,7 +118,7 @@ describe('buildChecks', () => {
 
     expect(check(checks, 'model')).toMatchObject({ state: 'problem', action: { to: paths.connectionsModels } });
     expect(check(checks, 'model')?.summary).toBe(
-      'OpenAI, o provedor padrão: O provedor recusou a chave. Confira se copiou a chave inteira, sem espaços. Se ela foi apagada ou venceu, crie outra no site do provedor.'
+      'OpenAI, o provedor padrão: O provedor recusou a chave de API. Crie outra chave no site do provedor.'
     );
   });
 

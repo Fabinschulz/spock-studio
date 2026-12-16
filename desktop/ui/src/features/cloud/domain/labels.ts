@@ -1,17 +1,6 @@
 import type { Tone } from '@/shared/components';
 import type { CloudConnection, CloudConnectionStatus, CloudProvider } from '@/shared/schema';
 
-/** O estado da conexão (autenticação), separado do catálogo (provedor disponível) e da verificação (o que cada leitura pode). */
-export const CLOUD_STATUS: Record<CloudConnectionStatus, { label: string; tone: Tone }> = {
-  connected: { label: 'Conectada', tone: 'success' },
-  notAuthenticated: { label: 'Aguardando autenticação', tone: 'warning' },
-  expired: { label: 'Credenciais expiradas', tone: 'warning' },
-  invalidIdentity: { label: 'Identidade inválida', tone: 'danger' },
-  permissionDenied: { label: 'Permissão insuficiente', tone: 'danger' },
-  invalidRegion: { label: 'Região inválida', tone: 'danger' },
-  unavailable: { label: 'Indisponível', tone: 'neutral' }
-};
-
 export const PERMISSION_STATE: Record<CloudConnection['permissions'][number]['state'], { label: string; tone: Tone }> =
   {
     unchecked: { label: 'Não verificada', tone: 'neutral' },

@@ -29,7 +29,14 @@ const none: ModelConnection = {
     status: 'none',
     protection: null,
     checkedAt: null,
-    lastError: null
+    lastError: null,
+    health: {
+      state: 'disconnected',
+      reason: 'not_connected',
+      label: 'Sem chave',
+      message: 'Este provedor não tem chave de API.',
+      fix: 'Cole a chave do provedor em Conexões › Modelos de IA.'
+    }
   })),
   purposes: [],
   budgets: connected.budgets
@@ -38,10 +45,43 @@ const purposeTemplate = connected.purposes.map((purpose) => ({ ...purpose, isDef
 
 type Provider = ModelConnection['providers'][number];
 
+// O estado explicado acompanha o status, como o motor faz em `ConnectionHealth.Of`; só os casos que estes testes usam.
+function healthOf(provider: Provider): Provider['health'] {
+  if (!provider.configured)
+    return {
+      state: 'disconnected',
+      reason: 'not_connected',
+      label: 'Sem chave',
+      message: 'Este provedor não tem chave de API.',
+      fix: 'Cole a chave do provedor em Conexões › Modelos de IA.'
+    };
+  if (provider.status === 'connected')
+    return { state: 'ok', reason: null, label: 'Conectada', message: null, fix: null };
+  if (provider.status === 'untested')
+    return {
+      state: 'attention',
+      reason: 'untested',
+      label: 'Não testada',
+      message: 'A chave está guardada, mas ainda não foi testada com o provedor.',
+      fix: 'Use «Testar» no provedor, em Conexões › Modelos de IA.'
+    };
+  return {
+    state: 'attention',
+    reason: 'credential_rejected',
+    label: 'Chave recusada',
+    message: 'O provedor recusou a chave de API: ela foi apagada, venceu ou foi copiada pela metade.',
+    fix: 'Crie outra chave no site do provedor e salve em Conexões › Modelos de IA.'
+  };
+}
+
 function patch(state: ModelConnection, id: string, changes: Partial<Provider>): ModelConnection {
   return {
     ...state,
-    providers: state.providers.map((provider) => (provider.id === id ? { ...provider, ...changes } : provider))
+    providers: state.providers.map((provider) => {
+      if (provider.id !== id) return provider;
+      const changed = { ...provider, ...changes };
+      return { ...changed, health: healthOf(changed) };
+    })
   };
 }
 
@@ -295,7 +335,7 @@ describe('Modelos de IA · provedores', () => {
 
     const openai = await panelOf('OpenAI');
     expect(await within(openai).findByText('Chave de OpenAI guardada: o provedor a aceitou.')).toBeInTheDocument();
-    expect(cardOf('OpenAI')).toHaveTextContent('Conectado');
+    expect(cardOf('OpenAI')).toHaveTextContent('Conectada');
     expect(cardOf('OpenAI')).toHaveTextContent('Padrão');
     await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'OpenAI' })).toHaveFocus());
     expect(screen.queryByText('Nenhum modelo conectado')).not.toBeInTheDocument();
@@ -336,7 +376,7 @@ describe('Modelos de IA · provedores', () => {
     expect(await within(panel).findByRole('alert')).toHaveTextContent(
       'O provedor recusou a chave. Confira se copiou a chave inteira'
     );
-    expect(screen.queryByText('Conectado')).not.toBeInTheDocument();
+    expect(screen.queryByText('Conectada')).not.toBeInTheDocument();
     expect(screen.getByText('Nenhum modelo conectado')).toBeInTheDocument();
     await waitFor(() => expect(within(panel).getByLabelText('Chave de API (OpenAI)')).toHaveFocus());
   });
@@ -403,7 +443,7 @@ describe('Modelos de IA · provedores', () => {
 
     const openai = await panelOf('OpenAI');
 
-    expect(cardOf('OpenAI')).toHaveTextContent('Conectado');
+    expect(cardOf('OpenAI')).toHaveTextContent('Conectada');
     expect(within(openai).getByText('Modelo padrão').nextElementSibling).toHaveTextContent('gpt-4o-mini');
     expect(within(openai).getByText('Última conferência').nextElementSibling).not.toHaveTextContent(/nunca conferida/i);
   });
@@ -413,9 +453,9 @@ describe('Modelos de IA · provedores', () => {
 
     const openai = await panelOf('OpenAI');
 
-    expect(cardOf('OpenAI')).toHaveTextContent('Ainda não conferida');
+    expect(cardOf('OpenAI')).toHaveTextContent('Não testada');
     expect(within(openai).getByText(/nunca conferida com o provedor/i)).toBeInTheDocument();
-    expect(cardOf('OpenAI')).not.toHaveTextContent('Conectado');
+    expect(cardOf('OpenAI')).not.toHaveTextContent('Conectada');
   });
 
   it('diz onde cada chave está guardada, sem rodeio', async () => {
@@ -434,8 +474,8 @@ describe('Modelos de IA · provedores', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Testar a conexão com OpenAI' }));
 
     expect(await screen.findByText('OpenAI aceitou a chave.')).toBeInTheDocument();
-    expect(cardOf('OpenAI')).toHaveTextContent('Conectado');
-    expect(cardOf('Anthropic')).toHaveTextContent('Com erro');
+    expect(cardOf('OpenAI')).toHaveTextContent('Conectada');
+    expect(cardOf('Anthropic')).toHaveTextContent('Chave recusada');
     expect(api.requests.find((request) => request.method === 'model.test')!.params).toEqual({ provider: 'openai' });
   });
 
@@ -444,8 +484,10 @@ describe('Modelos de IA · provedores', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Testar a conexão com OpenAI' }));
 
-    expect(await screen.findByText('Com erro')).toBeInTheDocument();
-    expect(screen.getByText(/^O provedor recusou a chave\. Confira se copiou a chave inteira/)).toBeInTheDocument();
+    expect(await screen.findByText('Chave recusada')).toBeInTheDocument();
+    expect(
+      screen.getByText(/^O provedor recusou a chave de API: .* Crie outra chave no site do provedor/)
+    ).toBeInTheDocument();
     expect(screen.queryByText('OpenAI aceitou a chave.')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -471,8 +513,8 @@ describe('Modelos de IA · provedores', () => {
     await connectWith('Anthropic');
 
     expect(await screen.findByText('Chave de Anthropic guardada: o provedor a aceitou.')).toBeInTheDocument();
-    expect(cardOf('Anthropic')).toHaveTextContent('Conectado');
-    expect(cardOf('OpenAI')).toHaveTextContent('Conectado');
+    expect(cardOf('Anthropic')).toHaveTextContent('Conectada');
+    expect(cardOf('OpenAI')).toHaveTextContent('Conectada');
     expect(screen.getAllByText('Padrão')).toHaveLength(1);
     expect(cardOf('OpenAI')).toHaveTextContent('Padrão');
   });
@@ -515,7 +557,7 @@ describe('Modelos de IA · provedores', () => {
 
     expect(await screen.findByText('Chave de Anthropic removida deste computador.')).toBeInTheDocument();
     expect(cardOf('Anthropic')).toHaveTextContent('Sem chave');
-    expect(cardOf('OpenAI')).toHaveTextContent('Conectado');
+    expect(cardOf('OpenAI')).toHaveTextContent('Conectada');
     expect(api.requests.find((request) => request.method === 'model.remove')!.params).toEqual({
       provider: 'anthropic'
     });

@@ -3,7 +3,7 @@ import type { EngineReport, Resource } from '@/shared/hooks';
 import { paths } from '@/shared/routing';
 import type { AiTool, ModelConnection } from '@/shared/schema';
 
-import { describeFailure, withNextStep } from './model-errors';
+import { describeFailure } from './model-errors';
 
 export type CheckState = 'ok' | 'normal' | 'attention' | 'problem' | 'waiting';
 
@@ -100,9 +100,7 @@ function modelCheck(input: ChecksInput): DiagnosticCheck {
     };
 
   if (main.status === 'error') {
-    const reason = main.lastError
-      ? withNextStep(main.lastError.code, main.lastError.message)
-      : 'A última conferência falhou.';
+    const reason = [main.health.message, main.health.fix].filter(Boolean).join(' ') || 'A última conferência falhou.';
     return { ...base, state: 'problem', summary: `${main.name}, o provedor padrão: ${reason}`, action: OPEN_MODELS };
   }
   if (main.status !== 'connected')

@@ -8,4 +8,3 @@ export { NotificationsPage } from './notifications-page';
 export { UpdatesPage } from './updates-page';
 export { useModelConfigured } from './hooks/use-model-configured';
 export { createModelApi } from './service/model-api';
-export { describeProviderState } from './domain/provider-labels';

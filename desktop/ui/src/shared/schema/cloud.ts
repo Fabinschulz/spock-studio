@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { connectionHealthSchema } from './integration';
+
 const cloudFieldSchema = z.object({ name: z.string(), label: z.string(), hint: z.string(), required: z.boolean() });
 
 /** Um jeito oficial do provedor de achar credencial; os campos são nomes (perfil, região, tenant), nunca segredo. */
@@ -81,7 +83,9 @@ export const cloudConnectionSchema = z.object({
   checkedAt: z.string(),
   lastError: z.object({ code: z.string(), message: z.string(), at: z.string() }).nullable(),
   providerVersion: z.string(),
-  projects: z.number()
+  projects: z.number(),
+  /** O estado explicado pelo motor, com a mesma regra dos serviços e dos modelos. */
+  health: connectionHealthSchema
 });
 
 export const cloudConnectionListSchema = z.object({ connections: z.array(cloudConnectionSchema) });

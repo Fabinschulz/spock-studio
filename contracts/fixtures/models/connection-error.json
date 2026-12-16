@@ -25,7 +25,14 @@
           "id": "gpt-4o",
           "name": "GPT-4o"
         }
-      ]
+      ],
+      "health": {
+        "state": "attention",
+        "reason": "credential_rejected",
+        "label": "Chave recusada",
+        "message": "O provedor recusou a chave de API: ela foi apagada, venceu ou foi copiada pela metade.",
+        "fix": "Crie outra chave no site do provedor e salve em Conexões › Modelos de IA."
+      }
     },
     {
       "id": "anthropic",
@@ -50,7 +57,14 @@
           "id": "claude-opus-5-5",
           "name": "Claude Opus 5.5"
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     },
     {
       "id": "google",
@@ -71,7 +85,14 @@
           "id": "gemini-2.5-pro",
           "name": "Gemini 2.5 Pro"
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     },
     {
       "id": "compatible",
@@ -148,7 +169,14 @@
             }
           ]
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     }
   ],
   "purposes": [
