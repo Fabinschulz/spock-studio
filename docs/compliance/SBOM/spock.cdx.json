@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:3add0f26-e2bf-4066-828b-db3a576a42fb",
+  "serialNumber": "urn:uuid:466251a9-867e-4061-98d2-1b0595ebd317",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-16T18:21:30Z",
+    "timestamp": "2026-12-16T19:12:56Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -35936,9 +35936,13 @@
       ],
       "licenses": [
         {
-          "license": {
-            "name": "Unknown"
-          }
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/tauri#readme"
         }
       ],
       "properties": [
@@ -35956,11 +35960,15 @@
         },
         {
           "name": "spock:dependency",
-          "value": "transitiva"
+          "value": "direta"
         },
         {
           "name": "spock:license-file-check",
-          "value": "SEM ARQUIVO"
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
         },
         {
           "name": "spock:risk",
@@ -35995,9 +36003,13 @@
       ],
       "licenses": [
         {
-          "license": {
-            "name": "Unknown"
-          }
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/tauri#readme"
         }
       ],
       "properties": [
@@ -69569,6 +69581,7 @@
         "npm--mui-x-charts-9.19.0",
         "npm--sentry-react-10.78.0",
         "npm--tauri-apps-api-2.12.5",
+        "npm--tauri-apps-cli-2.12.6",
         "npm--testing-library-jest-dom-7.0.1",
         "npm--testing-library-react-16.3.3",
         "npm--testing-library-user-event-14.6.8",
@@ -74072,7 +74085,9 @@
     },
     {
       "ref": "npm--tauri-apps-cli-2.12.6",
-      "dependsOn": []
+      "dependsOn": [
+        "npm--tauri-apps-cli-win32-x64-msvc-2.12.6"
+      ]
     },
     {
       "ref": "npm--tauri-apps-cli-win32-x64-msvc-2.12.6",

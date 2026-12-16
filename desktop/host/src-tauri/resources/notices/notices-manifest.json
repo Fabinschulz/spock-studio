@@ -1,10 +1,8 @@
 {
   "product": "Spock Studio 0.1.0",
   "components": 630,
-  "complete": false,
-  "gaps": [
-    "gsap 3.15.1: declarado Standard 'no charge' license: https://gsap.com/standard-license., sem texto no pacote (origem: https://gsap.com)"
-  ],
+  "complete": true,
+  "gaps": [],
   "licenseFiles": [
     "licenses/cpython-3.14.10-LICENSE.txt",
     "licenses/dotnet-runtime-LICENSE.TXT",
@@ -39,6 +37,7 @@
     "licenses/upstream/azure-sdk-for-net-LICENSE.txt",
     "licenses/upstream/dlopen2-LICENSE",
     "licenses/upstream/dotnet-LICENSE.TXT",
+    "licenses/upstream/gsap-standard-license.txt",
     "licenses/upstream/identitymodel-LICENSE.txt",
     "licenses/upstream/libappindicator-rs-LICENSE-APACHE",
     "licenses/upstream/libappindicator-rs-LICENSE-MIT",

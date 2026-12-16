@@ -132,8 +132,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   mapa central, várias conversas por projeto no motor (emenda da ADR-0019: nova, retomar, renomear, buscar, arquivar, excluir
   com confirmação) e Home em conversa de largura inteira: cabeçalho compacto com seletor de projeto (status, postura, Brain),
   campo de pedido do kit (MUI `InputBase`) com Enviar/Parar, avisos junto do campo no lugar dos cartões de configuração, e
-  animações GSAP só de entrada, com movimento reduzido respeitado. Licença do GSAP (não SPDX) registrada como R-19 PENDENTE:
-  o aviso do instalador fica com lacuna até a dona decidir. Abertas: conferir o SSE com cada provedor real, o
+  animações GSAP só de entrada, com movimento reduzido respeitado. Licença do GSAP (não SPDX): texto oficial guardado nos
+  avisos e registrado como R-19. Abertas: conferir o SSE com cada provedor real, o
   "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
   boas-vindas no app com conexões reais.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.

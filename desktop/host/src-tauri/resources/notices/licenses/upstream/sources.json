@@ -327,6 +327,17 @@
         "npm:@mui/x-charts-vendor"
       ],
       "retrieved": "2026-12-08"
+    },
+    {
+      "id": "gsap",
+      "file": "gsap-standard-license.txt",
+      "url": "https://gsap.com/standard-license",
+      "retrieved": "2026-12-16",
+      "sha256": "caebcf3a57bd278569c3c45eb67db340aabd90fa03d130d935a5972f5d777c5e",
+      "covers": [
+        "npm:gsap"
+      ],
+      "note": "o pacote e o reposit\u00f3rio greensock/GSAP n\u00e3o trazem arquivo de licen\u00e7a; o package.json aponta para esta p\u00e1gina"
     }
   ]
 }
