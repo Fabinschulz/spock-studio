@@ -1,5 +1,7 @@
 export const paths = {
   home: '/',
+  /** A primeira abertura: perfil, projeto, conexões, modelo e resumo. Volta pelas Configurações › Geral. */
+  onboarding: '/boas-vindas',
   project: '/projeto',
   projectHarness: '/projeto/harness',
   projectKnowledge: '/projeto/conhecimento',

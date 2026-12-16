@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
+import { readOnboarding } from '@/shared/usage-profile';
 import { readAppearance, readRestoreLastProject } from '@/shared/utils';
 
 import { GeneralPage } from './general-page';
@@ -65,5 +66,12 @@ describe('GeneralPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ambientes de tarefa' })).toBeInTheDocument();
     expect(await screen.findByRole('checkbox', { name: 'projeto: spock/app-1-segura' })).not.toBeChecked();
+  });
+
+  it('o perfil de uso pode ser trocado aqui e fica guardado', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('radio', { name: 'Infraestrutura e Cloud' }));
+    expect(readOnboarding().profile).toBe('infrastructure');
   });
 });

@@ -120,9 +120,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   da Home. Fonte com problema: a resposta diz que os dados são os já sincronizados. Sem GitHub ou Jira reais. Fatia 6
   feita: `spock_work_items` (tarefas abertas para a IDE, `mine`, só metadado e só fonte com nível `items`) e contratos MCP
   versionados (esquema de entrada, versão no `$id` e no `tools/list`, `versions.json` que barra mudança sem versão nova).
-  Testada pelo fio do MCP, sem IDE real. Abertas: fatia 7 (onboarding por perfil), conferir o SSE com cada provedor real,
-  o "minhas" e o estado fino com Jira real, `spock_work_items` chamado de uma IDE real e o mesmo estado fino para nuvem e
-  modelos.
+  Testada pelo fio do MCP, sem IDE real. Fatia 7 feita: a primeira abertura leva a `/boas-vindas` (perfil, projeto,
+  conexões, modelo, resumo), nada obrigatório e conclusão com pendências; o perfil fica só na tela e ordena sugestões e
+  conexões, sem dar nem tirar permissão; troca em Configurações › Geral. Testada com o motor fora do ar, não vista no app.
+  Abertas: conferir o SSE com cada provedor real, o "minhas" e o estado fino com Jira real, `spock_work_items` chamado
+  de uma IDE real, o mesmo estado fino para nuvem e modelos e ver as boas-vindas no app com conexões reais.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no
