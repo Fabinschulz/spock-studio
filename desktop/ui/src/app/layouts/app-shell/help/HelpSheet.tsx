@@ -1,6 +1,6 @@
 import { Button, Modal } from '@mariliz/ui-kit';
 
-import { AREAS } from '../navigation';
+import { useNavigation } from '../use-navigation';
 import { shortcutLabel } from '../shortcuts/shortcuts';
 import styles from './HelpSheet.module.scss';
 
@@ -13,6 +13,7 @@ interface HelpSheetProps {
 
 /** O mapa do aplicativo em linguagem simples: para que serve cada área, e por onde recomeçar. */
 export function HelpSheet({ open, onClose, onShowSetup, onShowShortcuts }: HelpSheetProps) {
+  const navigation = useNavigation();
   return (
     <Modal open={open} onClose={onClose} title="Ajuda" closeLabel="Fechar" sizeModal="small">
       <div className={styles.help}>
@@ -21,7 +22,7 @@ export function HelpSheet({ open, onClose, onShowSetup, onShowShortcuts }: HelpS
           {shortcutLabel('palette')}).
         </p>
         <dl className={styles.areas}>
-          {AREAS.map((area) => (
+          {[...navigation.work, navigation.settings].map((area) => (
             <div key={area.id} className={styles.area}>
               <dt>{area.label}</dt>
               <dd>{area.description}</dd>
@@ -33,7 +34,7 @@ export function HelpSheet({ open, onClose, onShowSetup, onShowShortcuts }: HelpS
             Ver os atalhos de teclado
           </Button>
           <Button variant="contained" onClick={onShowSetup}>
-            Ver os primeiros passos na Home
+            Abrir a configuração guiada
           </Button>
         </div>
       </div>

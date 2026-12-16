@@ -15,6 +15,8 @@ import { AppProviders, Page } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { hubHandlers } from '@/test/fake-hub-engine';
 
+import { saveUsageProfiles } from '@/shared/usage-profile';
+
 import { AppShell } from './AppShell';
 import { NavEntry } from './NavEntry';
 
@@ -99,12 +101,12 @@ describe('AppShell · áreas', () => {
     expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Conteúdo' })).toBeInTheDocument();
   });
 
-  it('a barra mostra o nome de cada área sob o ícone, e o nome acessível é o mesmo; a atual fica marcada', () => {
+  it('a barra mostra só ícones, cada um com o nome da área como nome acessível; a atual fica marcada', () => {
     renderShell();
     const nav = areas();
     const links = within(nav).getAllByRole('link');
 
-    expect(links.map((link) => link.textContent)).toEqual([
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
       'Home',
       'Inteligência',
       'Engenharia',
@@ -113,10 +115,10 @@ describe('AppShell · áreas', () => {
       'Gestão',
       'Configurações'
     ]);
-    // O nome à vista é o próprio nome do link: nada fica só com ícone.
+    // Nenhum texto permanente: o nome vem na dica e no nome acessível.
     for (const link of links) {
-      expect(within(link).getByText(link.textContent!)).toBeVisible();
-      expect(link).toHaveAccessibleName(link.textContent!);
+      expect(link.textContent).toBe('');
+      expect(link).toHaveAccessibleName(link.getAttribute('aria-label')!);
     }
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Engenharia' })).not.toHaveAttribute('aria-current');
@@ -567,15 +569,13 @@ describe('AppShell · ajuda', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
   });
 
-  it('"Ver os primeiros passos na Home" leva à Home e traz o guia de volta, mesmo o ocultado', async () => {
-    window.localStorage.setItem('spock.setup', 'hidden');
+  it('"Abrir a configuração guiada" leva à configuração guiada e fecha a ajuda', async () => {
     renderShell('/execucoes');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos na Home' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir a configuração guiada' }));
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/');
-    expect(window.localStorage.getItem('spock.setup')).toBe('shown');
+    expect(screen.getByTestId('where')).toHaveTextContent('/boas-vindas');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
   });
 
@@ -1132,13 +1132,13 @@ describe('AppShell · menu recolhível', () => {
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
   });
 
-  it('a descrição da área aparece como dica, sem trocar o nome acessível', async () => {
+  it('o nome da área aparece como dica ao passar o mouse, e é o mesmo do nome acessível', async () => {
     renderShell();
     const operations = within(areas()).getByRole('link', { name: 'Operações' });
 
     await userEvent.hover(operations);
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^O que espera a sua decisão, o que está executando/);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Operações$/);
     expect(operations).toHaveAccessibleName('Operações');
   });
 
@@ -1266,5 +1266,87 @@ describe('AppShell · item indisponível', () => {
     const item = screen.getByRole('button', { name: /Novidade/ });
     expect(item).toHaveAttribute('aria-disabled', 'true');
     expect(item).toHaveAccessibleDescription('Em breve');
+  });
+});
+
+describe('AppShell · menu por perfil', () => {
+  const names = () =>
+    within(areas())
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('aria-label'));
+
+  it('só Qualidade: Início, Inteligência (modelos e conexões), Qualidade, Operações e Configurações', () => {
+    saveUsageProfiles(['quality']);
+    renderShell();
+    expect(names()).toEqual(['Home', 'Inteligência', 'Qualidade', 'Operações', 'Configurações']);
+  });
+
+  it('só Gestão: Início, Inteligência, Gestão e Configurações', () => {
+    saveUsageProfiles(['management']);
+    renderShell();
+    expect(names()).toEqual(['Home', 'Inteligência', 'Gestão', 'Configurações']);
+  });
+
+  it('perfis combinados somam os menus sem repetir nenhuma área', () => {
+    saveUsageProfiles(['quality', 'management']);
+    renderShell();
+    expect(names()).toEqual(['Home', 'Inteligência', 'Qualidade', 'Operações', 'Gestão', 'Configurações']);
+    expect(new Set(names()).size).toBe(names().length);
+  });
+
+  it('os três perfis mostram toda a navegação', () => {
+    saveUsageProfiles(['engineering', 'quality', 'management']);
+    renderShell();
+    expect(names()).toEqual([
+      'Home',
+      'Inteligência',
+      'Engenharia',
+      'Qualidade',
+      'Operações',
+      'Gestão',
+      'Configurações'
+    ]);
+  });
+
+  it('dentro da área, as telas também seguem o perfil: Qualidade vê Avaliações, Engenharia só a Revisão de código', () => {
+    saveUsageProfiles(['engineering']);
+    const { unmount } = renderShell('/qualidade');
+    const panel = () => screen.getByRole('navigation', { name: 'Qualidade' });
+    expect(within(panel()).queryByRole('link', { name: /Avaliações do sistema/ })).not.toBeInTheDocument();
+    expect(within(panel()).getByRole('link', { name: /Revisão de código/ })).toBeInTheDocument();
+    unmount();
+
+    saveUsageProfiles(['quality']);
+    renderShell('/qualidade');
+    expect(within(panel()).getByRole('link', { name: /Avaliações do sistema/ })).toBeInTheDocument();
+  });
+
+  it('trocar o perfil refaz o menu na hora, sem reiniciar', async () => {
+    saveUsageProfiles(['management']);
+    renderShell();
+    expect(names()).not.toContain('Engenharia');
+    act(() => {
+      saveUsageProfiles(['management', 'engineering']);
+    });
+    expect(names()).toContain('Engenharia');
+  });
+
+  it('a dica com o nome da área aparece também pelo teclado', async () => {
+    // O jsdom só dá `:focus-visible` ao primeiro foco da página; o navegador dá a todo foco vindo do teclado.
+    const matches = Element.prototype.matches;
+    const spy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      return selector === ':focus-visible' ? this === document.activeElement : matches.call(this, selector);
+    });
+    try {
+      const user = userEvent.setup();
+      renderShell();
+      act(() => within(areas()).getByRole('link', { name: 'Operações' }).focus());
+      await user.tab();
+
+      expect(within(areas()).getByRole('link', { name: 'Gestão' })).toHaveFocus();
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Gestão');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

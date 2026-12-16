@@ -1,6 +1,5 @@
 @use '@/shared/styles/abstracts' as *;
 
-$bar-width: 5.5rem;
 $panel-width: 13.5rem;
 
 // A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | atividade.
@@ -36,9 +35,10 @@ button.skip {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
-  width: $bar-width;
+  align-items: center;
+  width: var(--nav-rail-width);
   min-height: 0;
-  padding: var(--space-3) 2px;
+  padding: var(--space-3) var(--space-2);
   border-right: var(--border-width-divider) solid var(--color-divider);
   background-color: var(--color-sidebar);
 }
@@ -94,18 +94,17 @@ button.skip {
   list-style: none;
 }
 
-// Ícone e nome à vista, um sobre o outro: quem chega não precisa adivinhar o que cada ícone abre.
+// Só o ícone, num alvo quadrado: o nome vem na dica (mouse e teclado) e no nome acessível do link.
 .area,
 button.area {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  width: 100%;
-  min-height: 3.25rem;
-  padding: var(--space-2) 2px;
+  width: 2.5rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -139,8 +138,7 @@ button.area {
 
   // Janela baixa (o mínimo do app é 600 px): sem esse respiro a lista passa da altura e Configurações some.
   @media (max-height: 40rem) {
-    min-height: 2.75rem;
-    padding-block: var(--space-1);
+    height: 2.25rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -169,7 +167,7 @@ button.area {
     position: absolute;
     top: 10px;
     bottom: 10px;
-    left: 0;
+    left: calc(var(--space-2) * -1);
     width: 2px;
     border-radius: 2px;
     background-color: var(--color-primary);
@@ -186,17 +184,10 @@ button.area {
   border-radius: var(--radius-sm);
   color: var(--color-text-menu);
   background-color: transparent;
-  font-size: 1.25rem;
   transition:
     color var(--duration-fast) var(--ease),
     background-color var(--duration-fast) var(--ease),
     transform var(--duration-fast) var(--ease);
-
-  // O TestTubeIcon do ui-kit traz o traço fixo em #373737 em vez de `currentColor`: sobre a barra escura ele some. Só o traço
-  // fixo é trocado; os demais ícones já seguem a cor do texto.
-  path[stroke^='#'] {
-    stroke: currentColor;
-  }
 
   @media (prefers-reduced-motion: reduce) {
     transition:
@@ -205,34 +196,10 @@ button.area {
   }
 }
 
-.areaLabel {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .areaBadge {
   position: absolute;
-  top: 4px;
-  right: 4px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .areaBadge :global(.MuiBadge-badge),
-  .area[aria-current] .areaBadge {
-    animation: badge-soft-pulse 2.4s var(--ease) infinite;
-  }
-}
-
-@keyframes badge-soft-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.08);
-  }
+  top: -2px;
+  right: -4px;
 }
 
 // Rodapé da barra: ferramentas fixadas (se houver), o menu de todas e Configurações. Se a lista rolar, ele fica à vista.

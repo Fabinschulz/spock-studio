@@ -1,6 +1,5 @@
 import { useConnectionsAttention } from '@/features/connections-hub';
 import { useAutoCleanupOnOpen } from '@/features/task-environments';
-import { setSetupGuideVisible } from '@/features/home';
 import { useIndexRefreshOnOpen } from '@/features/project';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID, ActivityPanel, useRunActivity } from '@/features/runs';
@@ -18,7 +17,8 @@ import {
   useRevealReadOnlyFocus,
   useScrollToTop
 } from '@/shared/hooks';
-import { Button, LayoutLeftLineIcon, LoadingBar } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button, LoadingBar, Tooltip } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityBar } from './ActivityBar';
@@ -37,6 +37,7 @@ import { ReturnBar } from './ReturnBar';
 import { StatusBar } from './StatusBar';
 import { tabSetOf, trailOf } from './trail';
 import { ACTIVITY_WIDTH, maxActivityWidth, useActivityPanel } from './use-activity-panel';
+import { useNavigation } from './use-navigation';
 import { useRail } from './use-rail';
 
 const MAIN_CONTENT_ID = 'conteudo';
@@ -49,7 +50,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { selected } = useProjectSelectionContext();
-  const area = useMemo(() => areaOf(pathname), [pathname]);
+  const navigation = useNavigation();
+  const routeArea = useMemo(() => areaOf(pathname), [pathname]);
+  // O painel mostra as telas que os perfis veem; a rota continua sendo da área inteira, aberta por onde a pessoa vier.
+  const area = useMemo(() => (routeArea ? navigation.shown(routeArea) : null), [navigation, routeArea]);
   const trail = useMemo(() => trailOf(pathname), [pathname]);
   const tabs = useMemo(() => tabSetOf(pathname), [pathname]);
   const layout = layoutOf(pathname);
@@ -64,8 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hideHelp = useCallback(() => setHelpOpen(false), []);
   const showSetupGuide = () => {
     setHelpOpen(false);
-    setSetupGuideVisible(true);
-    navigate(pathTo('home'));
+    navigate(pathTo('onboarding'));
   };
   const showShortcutsFromHelp = () => {
     setHelpOpen(false);
@@ -173,24 +176,27 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className={styles.bar}>
         <ActivityBar
+          areas={navigation.work}
+          settings={navigation.settings}
           current={area?.id ?? null}
           notices={{ operations: runNotice, intelligence: describeConnectionAttention(connectionsAttention) }}
         />
         {hasPanel ? (
-          <Button
-            variant="text"
-            color="inherit"
-            className={cn(styles.area, styles.railToggle)}
-            aria-label={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'}
-            aria-expanded={!rail.collapsed}
-            aria-controls={rail.collapsed ? undefined : AREA_PANEL_ID}
-            onClick={rail.toggle}
-          >
-            <span className={styles.areaIcon} aria-hidden="true">
-              <LayoutLeftLineIcon fontSize="small" />
-            </span>
-            <span className={styles.areaLabel}>{rail.collapsed ? 'Mostrar' : 'Esconder'}</span>
-          </Button>
+          <Tooltip title={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'} placement="right" enterDelay={250}>
+            <Button
+              variant="text"
+              color="inherit"
+              className={cn(styles.area, styles.railToggle)}
+              aria-label={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'}
+              aria-expanded={!rail.collapsed}
+              aria-controls={rail.collapsed ? undefined : AREA_PANEL_ID}
+              onClick={rail.toggle}
+            >
+              <span className={styles.areaIcon} aria-hidden="true">
+                <AppIcon name={rail.collapsed ? 'railOpen' : 'railClose'} />
+              </span>
+            </Button>
+          </Tooltip>
         ) : null}
       </div>
 

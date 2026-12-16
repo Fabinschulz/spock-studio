@@ -9,6 +9,7 @@ import { Modal, TextField } from '@mariliz/ui-kit';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useNavigation } from '../use-navigation';
 import { buildCommands, taskCommands, type Command, type ShellAction } from './commands';
 import styles from './CommandPalette.module.scss';
 import { searchCommands, suggestCommands } from './search-commands';
@@ -49,7 +50,9 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
   const activity = useActivityFeed(client);
   const feed = activity.status === 'ready' ? activity.value : undefined;
   const tools = useInstalledTools(client);
-  const commands = useMemo(() => buildCommands(recents, { feed, tools }), [recents, feed, tools]);
+  const navigation = useNavigation();
+  const areas = useMemo(() => [...navigation.work, navigation.settings], [navigation]);
+  const commands = useMemo(() => buildCommands(recents, { feed, tools, areas }), [recents, feed, tools, areas]);
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -94,7 +97,7 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
 
     // Quem escreveu o nome de algo quer esse algo; quem escreveu uma frase quer pedir, e as telas só complementam.
     const exact = searchCommands(commands, text);
-    const tasks = text === '' ? taskCommands() : [];
+    const tasks = text === '' ? taskCommands(areas) : [];
     const list =
       exact.length > 0 || !sentence
         ? [...tasks.map(toEntry), ...exact.map(toEntry), ...asks]
@@ -102,7 +105,7 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
     // A lista segue a ordem em que aparece na tela, grupo a grupo: as setas andam por ela sem saltar.
     const order = [...new Set(list.map((entry) => entry.group))];
     return order.flatMap((group) => list.filter((entry) => entry.group === group));
-  }, [commands, query, selected, navigate, openRecent, pick, onShellAction]);
+  }, [commands, areas, query, selected, navigate, openRecent, pick, onShellAction]);
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, { entry: Entry; index: number }[]>();

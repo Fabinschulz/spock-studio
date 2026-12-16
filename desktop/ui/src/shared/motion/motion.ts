@@ -17,7 +17,10 @@ export const MOTION = {
 export const ALLOW_MOTION = '(prefers-reduced-motion: no-preference)';
 
 export function canAnimate(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  // O GSAP escuta a mudança da preferência; um `matchMedia` parcial (de teste) não deixa, e aí nada se move.
+  const query = window.matchMedia(ALLOW_MOTION) as Partial<MediaQueryList> | undefined;
+  return typeof query?.addEventListener === 'function' || typeof query?.addListener === 'function';
 }
 
 /** Para a animação disparada por um gesto (fora do `useMotion`): pergunta agora se pode. */
