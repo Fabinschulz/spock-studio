@@ -1,6 +1,6 @@
-import { InputField, StatusChip } from '@/shared/components';
+import { InputField, SelectInput, StatusChip } from '@/shared/components';
 import type { PlanScenario, PlanStep } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { CRITICALITIES, criticalityLabel, criticalityTone } from '../domain/labels';
@@ -79,7 +79,7 @@ export function ScenarioEditor({
             : `Dizer por que ${scenario.title} existe (objetivo, risco, critérios)`}
         </summary>
         <div className={styles.stack}>
-          <SelectField
+          <SelectInput
             label={`Criticidade de ${scenario.title}`}
             size="small"
             value={scenario.criticality ?? ''}

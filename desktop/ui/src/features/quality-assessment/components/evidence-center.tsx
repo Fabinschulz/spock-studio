@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, SelectInput, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { AssessmentExecution, EvidenceComment } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { defaultStep, imageAtStep, screenshotsOf, stepLog } from '../domain/evidence';
@@ -56,7 +56,7 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
         description="A tela depois de cada passo, como a página mostrou, e ao lado o registro do que o Spock fez. Só a senha e o campo da credencial de teste saem cobertos; o resto da imagem é a página como estava."
       >
         {scenarios.length > 1 ? (
-          <SelectField
+          <SelectInput
             label="Cenário"
             value={scenario.scenarioId}
             onChange={(event) => setScenarioId(String(event.target.value))}

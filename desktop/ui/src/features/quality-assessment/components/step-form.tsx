@@ -1,6 +1,6 @@
-import { InputField } from '@/shared/components';
+import { InputField, SelectInput } from '@/shared/components';
 import type { PlanStep } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import {
@@ -56,7 +56,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
 
   return (
     <form className={styles.stepForm} onSubmit={submit} aria-label={`Novo passo em ${scenarioTitle}`}>
-      <SelectField
+      <SelectInput
         label="Tipo de passo"
         fullWidth
         value={draft.kind}
@@ -65,7 +65,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
       />
       {fields.target ? (
         <>
-          <SelectField
+          <SelectInput
             label="Como achar o elemento"
             fullWidth
             value={draft.by}
@@ -73,7 +73,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
             options={LOCATOR_KINDS.map((kind) => ({ label: kind.label, value: kind.value }))}
           />
           {draft.by === 'role' ? (
-            <SelectField
+            <SelectInput
               label="Papel do elemento"
               fullWidth
               value={draft.role}
@@ -93,7 +93,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         </>
       ) : null}
       {fields.secret ? (
-        <SelectField
+        <SelectInput
           label="Valor digitado"
           fullWidth
           value={draft.secret}
@@ -106,7 +106,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
       ) : null}
       {fields.text && !withSecret ? (
         draft.kind === 'press' ? (
-          <SelectField
+          <SelectInput
             label="Tecla"
             fullWidth
             value={draft.text}
@@ -134,7 +134,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         />
       ) : null}
       {fields.method ? (
-        <SelectField
+        <SelectInput
           label="Método"
           fullWidth
           value={draft.method}
@@ -148,7 +148,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         </p>
       ) : null}
       {fields.auth ? (
-        <SelectField
+        <SelectInput
           label="Autenticação da chamada"
           fullWidth
           value={draft.auth}
@@ -160,7 +160,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         />
       ) : null}
       {fields.rule ? (
-        <SelectField
+        <SelectInput
           label="Regra de acessibilidade"
           fullWidth
           value={draft.rule}

@@ -1,6 +1,6 @@
-import { InputField, PageSection, Radio } from '@/shared/components';
+import { InputField, PageSection, Radio, SelectInput } from '@/shared/components';
 import type { ProjectScope } from '@/shared/schema';
-import { SelectField } from '@mariliz/ui-kit';
+
 import { useId } from 'react';
 
 import styles from '../idea-page.module.scss';
@@ -162,7 +162,7 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
 
         {references.length > 0 ? (
           <>
-            <SelectField
+            <SelectInput
               label="4. Projeto de referência visual (opcional)"
               fullWidth
               value={form.reference}

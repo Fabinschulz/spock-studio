@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { AppIcon, EmptyPanel, ErrorState, InlineNotice, LoadingState } from '@/shared/components';
+import { AppIcon, EmptyPanel, ErrorState, InlineNotice, LoadingState, SelectInput } from '@/shared/components';
 import { ConfirmAction, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { plural } from '@/shared/utils';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import {
@@ -50,7 +50,7 @@ export function EnvironmentCleanupCard({ client }: { client: EngineClient }) {
         servidor. Nada é apagado sem você marcar e confirmar.
       </p>
 
-      <SelectField
+      <SelectInput
         label="Parados há pelo menos"
         size="small"
         fullWidth={false}

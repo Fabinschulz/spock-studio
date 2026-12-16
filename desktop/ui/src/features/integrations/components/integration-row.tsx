@@ -1,7 +1,7 @@
 import { formatEngineDate } from '@/shared/utils';
-import { ConfirmAction, Disclosure, StatusChip } from '@/shared/components';
+import { ConfirmAction, Disclosure, SelectInput, StatusChip } from '@/shared/components';
 import type { Connector, IdeLevel, ProjectIntegration, SyncExecution } from '@/shared/schema';
-import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
 import { CONNECTION_STATUS, SYNC_STATUS, itemsSummary, syncCounts } from '../domain/labels';
@@ -175,7 +175,7 @@ export function IntegrationRow({
                   assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
                   acompanhamento. O detalhe do que vai está em Conhecimento.
                 </p>
-                <SelectField
+                <SelectInput
                   label="O que as IDEs conectadas recebem desta fonte"
                   fullWidth
                   value={policy.ide}

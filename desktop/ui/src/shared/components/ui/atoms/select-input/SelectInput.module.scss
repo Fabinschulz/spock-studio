@@ -1,0 +1,25 @@
+@use '../input-field/field-skin' as *;
+
+.field.field.field {
+  // Sem caixa própria: quem posiciona é o FormControl do kit, como se o invólucro não existisse.
+  display: contents;
+
+  @include field-skin;
+
+  :global(.MuiFormControl-root) {
+    gap: var(--space-1);
+  }
+
+  // O kit fixa a altura do select com `!important` (40 ou 56 px); só outro `!important` devolve a altura ao padding.
+  :global(.MuiInputBase-input) {
+    height: auto !important;
+  }
+
+  // O valor escolhido aparece com o texto da opção do menu (um parágrafo maior e em negrito); no campo ele segue o texto
+  // dos outros campos.
+  :global(.MuiSelect-select) > * {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+  }
+}

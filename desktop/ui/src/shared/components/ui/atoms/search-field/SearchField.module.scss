@@ -5,7 +5,16 @@
   }
 }
 
+.icon {
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: var(--space-2);
+  color: var(--color-text-subtle);
+}
+
 .shortcut {
+  flex: none;
+  margin-inline-start: var(--space-2);
   padding: 0.125rem 0.4rem;
   font-family: var(--font-sans);
   font-size: var(--font-size-caption);

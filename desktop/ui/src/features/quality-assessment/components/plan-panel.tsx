@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, ResourceView, SelectInput, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type {
   AssessmentView,
@@ -11,7 +11,7 @@ import type {
   TestDataView
 } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import type { PlanApprovalState } from '../domain/approval';
@@ -526,7 +526,7 @@ function Approval({
         disabled={blocked}
         onChange={(_, checked) => onLiveView(checked)}
       />
-      <SelectField
+      <SelectInput
         label="Tamanho da janela do navegador"
         value={viewport}
         disabled={blocked}

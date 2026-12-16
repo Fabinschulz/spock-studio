@@ -1,9 +1,9 @@
-import { InputField } from '@/shared/components';
+import { InputField, SelectInput } from '@/shared/components';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, SurfaceCard } from '@/shared/components/ui';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { ENVIRONMENT_LABEL } from '../domain/labels';
@@ -70,7 +70,7 @@ export function HandoffPrefillPanel({ client, projectId, prefill, onCreated }: H
         </p>
 
         <div className={styles.fields}>
-          <SelectField
+          <SelectInput
             label="Onde a aplicação roda"
             fullWidth
             value={kind}

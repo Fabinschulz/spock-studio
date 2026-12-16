@@ -11,7 +11,7 @@ function renderGroup(values: string[]) {
       ))}
     </OptionCardGroup>
   );
-  return screen.getByRole('radio', { name: values[0] }).closest('label')!.parentElement!;
+  return screen.getByRole('radio', { name: values[0] }).closest('[data-count]')!;
 }
 
 describe('OptionCardGroup', () => {
@@ -29,6 +29,6 @@ describe('OptionCardGroup', () => {
       </OptionCardGroup>
     );
 
-    expect(screen.getByRole('radio', { name: 'a' }).closest('label')!.parentElement).toHaveAttribute('data-count', '2');
+    expect(screen.getByRole('radio', { name: 'a' }).closest('[data-count]')).toHaveAttribute('data-count', '2');
   });
 });

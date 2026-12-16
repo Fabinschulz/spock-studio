@@ -30,8 +30,11 @@
   background: var(--color-surface-sunken);
 }
 
-.option {
+// `label.option` ganha do estilo do kit sem `!important`. A marca do Radio some da vista (o trilho mostra o estado), mas
+// o input continua ali para foco, setas e leitor de tela.
+label.option {
   display: inline-flex;
+  margin: 0;
   align-items: center;
   gap: var(--control-gap);
   min-height: 1.5rem;
@@ -54,9 +57,23 @@
   &:has(input:focus-visible) {
     @include focus-ring(1px);
   }
+
+  > :first-child {
+    @include visually-hidden;
+  }
+
+  > :last-child {
+    font: inherit;
+  }
 }
 
-.selected {
+.content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--control-gap);
+}
+
+label.selected {
   background-color: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
   color: var(--color-text);

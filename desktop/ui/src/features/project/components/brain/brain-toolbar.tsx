@@ -6,9 +6,10 @@ import {
   FilterChipRow,
   FilterToolbar,
   SearchField,
-  SegmentedControl
+  SegmentedControl,
+  SelectInput
 } from '@/shared/components';
-import { Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Checkbox } from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
 import { periodText, type ActivityScope } from '../../domain/brain/brain-activity';
@@ -285,7 +286,7 @@ export function BrainToolbar({
       }
       trailing={
         <>
-          <SelectField
+          <SelectInput
             label="Recorte"
             size="small"
             fullWidth={false}
@@ -335,7 +336,7 @@ export function BrainToolbar({
             </FilterChipRow>
           </fieldset>
           <div className={`${styles.filterGroup} ${styles.filterSelects}`}>
-            <SelectField
+            <SelectInput
               label="Módulo"
               size="small"
               value={filters.module ?? ''}
@@ -345,7 +346,7 @@ export function BrainToolbar({
                 ...modules.map((module) => ({ value: module.id, label: module.label }))
               ]}
             />
-            <SelectField
+            <SelectInput
               label="Profundidade"
               size="small"
               disabled={!hasSelection}
@@ -379,7 +380,7 @@ export function BrainToolbar({
                 onChange={(_, checked) => activity.onPeriod(checked ? WHOLE_PERIOD : null)}
               />
               <div className={styles.filterSelects}>
-                <SelectField
+                <SelectInput
                   label="De"
                   size="small"
                   disabled={activity.period === null}
@@ -392,7 +393,7 @@ export function BrainToolbar({
                     ...activity.months.map((month) => ({ value: month, label: monthLabel(month) }))
                   ]}
                 />
-                <SelectField
+                <SelectInput
                   label="Até"
                   size="small"
                   disabled={activity.period === null}

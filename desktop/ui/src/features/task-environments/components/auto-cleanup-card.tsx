@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
-import { ErrorState, InlineNotice, LoadingState } from '@/shared/components';
+import { ErrorState, InlineNotice, LoadingState, SelectInput } from '@/shared/components';
 import { SurfaceCard } from '@/shared/components/ui';
-import { Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Checkbox } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import { describeLastRun } from '../domain/auto-cleanup';
@@ -43,7 +43,7 @@ export function AutoCleanupCard({ client }: { client: EngineClient }) {
             disabled={auto.busy}
             onChange={(_, next) => void auto.change({ enabled: next })}
           />
-          <SelectField
+          <SelectInput
             label="Parados há pelo menos"
             size="small"
             fullWidth={false}

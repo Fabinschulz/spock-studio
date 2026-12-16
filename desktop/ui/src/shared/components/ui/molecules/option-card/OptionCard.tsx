@@ -1,5 +1,5 @@
-import { AppIcon } from '../../atoms/app-icon';
 import { cn } from '@/shared/utils';
+import { Radio } from '@mariliz/ui-kit';
 
 import { Children, type ReactNode } from 'react';
 
@@ -57,8 +57,8 @@ export interface OptionCardProps {
 }
 
 /**
- * Uma opção em cartão, com ícone, nome, descrição curta e estado. Por baixo é um botão de rádio de verdade: setas,
- * Tab e leitor de tela funcionam como em qualquer escolha única, e o cartão só desenha o que o navegador já sabe.
+ * Uma opção em cartão, com ícone, nome, descrição curta e estado. Por baixo é o `Radio` do kit: setas, Tab e leitor de
+ * tela funcionam como em qualquer escolha única; o rótulo dele é o cartão inteiro, então o nome acessível leva tudo.
  */
 export function OptionCard({
   name,
@@ -72,31 +72,29 @@ export function OptionCard({
   disabled = false
 }: OptionCardProps) {
   return (
-    <label className={cn(styles.card, checked && styles.checked, disabled && styles.disabled)}>
-      <input
-        type="radio"
-        className={styles.input}
+    <div className={cn(styles.card, checked && styles.checked, disabled && styles.disabled)}>
+      <Radio
         name={name}
         value={value}
         checked={checked}
         disabled={disabled}
         onChange={() => onSelect(value)}
-      />
-      <span className={styles.top}>
-        {icon ? (
-          <span className={styles.icon} aria-hidden="true">
-            {icon}
+        labelProps={{ className: styles.hit }}
+        label={
+          <span className={styles.content}>
+            {icon ? (
+              <span className={styles.icon} aria-hidden="true">
+                {icon}
+              </span>
+            ) : null}
+            <span className={styles.text}>
+              <span className={styles.title}>{title}</span>
+              {description ? <span className={styles.description}>{description}</span> : null}
+            </span>
+            {status ? <span className={styles.status}>{status}</span> : null}
           </span>
-        ) : null}
-        <span className={styles.mark} aria-hidden="true">
-          {checked ? <AppIcon name="success" size="lg" /> : <span className={styles.ring} />}
-        </span>
-      </span>
-      <span className={styles.text}>
-        <span className={styles.title}>{title}</span>
-        {description ? <span className={styles.description}>{description}</span> : null}
-      </span>
-      {status ? <span className={styles.status}>{status}</span> : null}
-    </label>
+        }
+      />
+    </div>
   );
 }

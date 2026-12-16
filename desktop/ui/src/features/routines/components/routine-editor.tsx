@@ -4,11 +4,12 @@ import {
   InputField,
   OptionCard,
   OptionCardGroup,
-  PrimaryActionFooter
+  PrimaryActionFooter,
+  SelectInput
 } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { RoutineStepOption } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import { draftIsReady } from '../domain/draft';
 import { triggerDescription } from '../domain/labels';
@@ -100,7 +101,7 @@ export function RoutineEditor({
       </OptionCardGroup>
 
       {trigger === 'interval' ? (
-        <SelectField
+        <SelectInput
           label={t('routines.interval')}
           value={String(draft.intervalHours ?? 24)}
           onChange={(event) => onChange({ ...draft, intervalHours: Number(event.target.value) })}
@@ -115,7 +116,7 @@ export function RoutineEditor({
       ) : null}
 
       {trigger === 'event' ? (
-        <SelectField
+        <SelectInput
           label={t('routines.event')}
           value={draft.eventKind ?? 'sync.finished'}
           onChange={(event) =>
@@ -138,7 +139,7 @@ export function RoutineEditor({
       <div className={styles.steps} role="group" aria-label={t('routines.steps')}>
         {draft.steps.map((step, index) => (
           <div key={`${step.capabilityId}-${index}`} className={styles.stepRow}>
-            <SelectField
+            <SelectInput
               label={t('routines.stepN', { n: String(index + 1) })}
               value={step.capabilityId}
               onChange={(event) =>
@@ -151,7 +152,7 @@ export function RoutineEditor({
               }
               options={steps.map((option) => ({ value: option.capabilityId, label: option.name }))}
             />
-            <SelectField
+            <SelectInput
               label={t('routines.onFailure')}
               value={step.onFailure ?? 'stop'}
               onChange={(event) =>

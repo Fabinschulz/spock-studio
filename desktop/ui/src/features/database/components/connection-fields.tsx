@@ -1,5 +1,5 @@
-import { AppIcon, InputField } from '@/shared/components';
-import { Checkbox, SelectField } from '@mariliz/ui-kit';
+import { AppIcon, InputField, SelectInput } from '@/shared/components';
+import { Checkbox } from '@mariliz/ui-kit';
 
 import {
   DEFAULT_MAX_ROWS,
@@ -69,7 +69,7 @@ export function ConnectionFields({
         />
         {/* O kit aplica o className ao campo de dentro: quem ocupa a coluna da grade é o envoltório. */}
         <div className={styles.c5}>
-          <SelectField
+          <SelectInput
             label="Tipo de banco"
             fullWidth
             value={form.engine}

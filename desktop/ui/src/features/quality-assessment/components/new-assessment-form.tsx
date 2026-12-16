@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, InputField } from '@/shared/components';
+import { InlineNotice, InputField, SelectInput } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
-import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { DEFAULT_KIND, ENVIRONMENT_KINDS, splitLines } from '../domain/labels';
@@ -59,7 +59,7 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
         </p>
 
         <div className={styles.fields}>
-          <SelectField
+          <SelectInput
             label="Onde a aplicação roda"
             fullWidth
             value={kind}

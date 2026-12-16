@@ -1,7 +1,6 @@
 import { InputField, type InputFieldProps } from '../input-field';
 import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
-import { InputAdornment } from '@mui/material';
 
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
@@ -54,14 +53,14 @@ export function SearchField({
         htmlInput: { ...htmlInput, 'aria-label': label ?? placeholder, spellCheck: false },
         input: {
           startAdornment: (
-            <InputAdornment position="start" aria-hidden="true">
+            <span className={styles.icon} aria-hidden="true">
               <AppIcon name="search" size="lg" />
-            </InputAdornment>
+            </span>
           ),
           endAdornment: shortcut ? (
-            <InputAdornment position="end" aria-hidden="true">
-              <kbd className={styles.shortcut}>{shortcut}</kbd>
-            </InputAdornment>
+            <kbd className={styles.shortcut} aria-hidden="true">
+              {shortcut}
+            </kbd>
           ) : undefined
         }
       }}

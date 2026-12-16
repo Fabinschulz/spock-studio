@@ -25,6 +25,7 @@ export * from './provider-logo';
 export * from './ratio-meter';
 export * from './remove-from-list-action';
 export * from './search-field';
+export * from './select-input';
 export * from './skeleton';
 export * from './stack-icon';
 export * from './status-badge';

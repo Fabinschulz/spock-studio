@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, InputField } from '@/shared/components';
+import { InlineNotice, InputField, SelectInput } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -61,7 +61,7 @@ export function KnowledgeProposeForm({
         void submit();
       }}
     >
-      <SelectField
+      <SelectInput
         label="Tipo"
         fullWidth
         value={form.kind}

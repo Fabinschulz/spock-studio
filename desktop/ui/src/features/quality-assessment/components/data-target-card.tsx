@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, PageSection, SelectInput, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { TestDataView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { DEFAULT_ISOLATION, ISOLATION_OPTIONS, isWritableEngine, isolationLabel } from '../domain/data-labels';
@@ -128,7 +128,7 @@ export function DataTargetCard({ client, projectId, assessmentId, data, closed, 
               nelas, crie o dado pela própria aplicação, num passo de preparação do cenário.
             </p>
           ) : null}
-          <SelectField
+          <SelectInput
             label="Conexão do banco de teste"
             fullWidth
             value={connectionId}
@@ -136,7 +136,7 @@ export function DataTargetCard({ client, projectId, assessmentId, data, closed, 
             onChange={(event) => setConnectionId(String(event.target.value))}
             options={options}
           />
-          <SelectField
+          <SelectInput
             label="Como os dados de teste ficam separados dos demais"
             fullWidth
             value={isolation}
