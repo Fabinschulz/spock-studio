@@ -31,7 +31,9 @@ export const conversationProgressSchema = z.discriminatedUnion('type', [
     type: z.literal('conversation.state'),
     data: z.object({ stage: z.enum(['thinking', 'tool', 'answering']) })
   }),
-  z.object({ type: z.literal('conversation.tool'), data: conversationToolUseSchema })
+  z.object({ type: z.literal('conversation.tool'), data: conversationToolUseSchema }),
+  // O texto do modelo até agora, já sem segredo: o trecho inteiro, não a diferença.
+  z.object({ type: z.literal('conversation.text'), data: z.object({ text: z.string() }) })
 ]);
 
 export type ConversationToolUse = z.infer<typeof conversationToolUseSchema>;

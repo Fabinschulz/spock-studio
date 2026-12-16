@@ -110,9 +110,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   (ferramentas no contrato do gateway e nos formatos OpenAI, Anthropic e Gemini; sem chamada a provedor real). Fatia 3a feita
   ([ADR-0020](architecture/adr/0020-turno-de-conversa-com-ferramentas.md)): `conversation.turn` responde com texto do modelo,
   histórico da sessão e leituras do catálogo autorizadas a cada chamada; a Home usa o turno quando há modelo e cai no Boot sem
-  ele. Testada com provedor roteirizado no transporte; nada com modelo real nem no app. Abertas: 3b (texto chegando aos
-  poucos, L5), fatias 4–7 (cancelar, "minhas", estado fino da conexão, pré-requisitos únicos, MCP de tarefas, onboarding
-  por perfil).
+  ele. Testada com provedor roteirizado no transporte; nada com modelo real nem no app. Fatia 3b feita: o texto do modelo
+  chega aos poucos (SSE de OpenAI, Anthropic e Gemini; compatíveis e motor local seguem de uma vez), sem segredo nem pela
+  metade; testada com o fio montado à mão, sem provedor real. Abertas: fatias 4–7 (cancelar, "minhas", estado fino da
+  conexão, pré-requisitos únicos, MCP de tarefas, onboarding por perfil) e conferir o SSE com cada provedor real.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

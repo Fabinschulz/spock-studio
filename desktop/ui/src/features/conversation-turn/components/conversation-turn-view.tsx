@@ -25,23 +25,35 @@ function ToolLine({ tool }: { tool: ConversationToolUse }) {
   );
 }
 
-/** O andamento do turno enquanto o motor trabalha: a etapa e cada leitura que já terminou. */
+/**
+ * O andamento do turno enquanto o motor trabalha: a etapa, cada leitura que já terminou e o texto que o modelo já escreveu.
+ * O texto fica fora da região anunciada: um leitor de tela leria cada pedaço de novo; a resposta inteira chega na conversa.
+ */
 export function ConversationTurnProgress({
   stage,
-  tools
+  tools,
+  preview = ''
 }: {
   stage: ConversationStage;
   tools: readonly ConversationToolUse[];
+  preview?: string;
 }) {
   return (
-    <div className={styles.progress} role="status" aria-live="polite">
-      <p className={styles.stage}>{STAGE_LABEL[stage]}</p>
-      {tools.length > 0 ? (
-        <ul className={styles.tools} aria-label="Leituras deste turno">
-          {tools.map((tool, index) => (
-            <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
-          ))}
-        </ul>
+    <div className={styles.progress}>
+      <div className={styles.progress} role="status" aria-live="polite">
+        <p className={styles.stage}>{STAGE_LABEL[stage]}</p>
+        {tools.length > 0 ? (
+          <ul className={styles.tools} aria-label="Leituras deste turno">
+            {tools.map((tool, index) => (
+              <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {preview ? (
+        <p className={styles.preview} data-testid="conversation-preview">
+          {preview}
+        </p>
       ) : null}
     </div>
   );

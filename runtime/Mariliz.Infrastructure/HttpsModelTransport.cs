@@ -38,6 +38,85 @@ public sealed class HttpsModelTransport : IModelTransport, IModelChatTransport, 
         return new ChatTransportResult(reply.Text, reply.Version.Length > 0 ? reply.Version : model, reply.InputTokens, reply.OutputTokens, reply.ToolCalls);
     }
 
+    // Pedido em JSON e provedor sem leitura aos poucos seguem de uma vez: o texto parcial de um JSON não serve para quem olha.
+    public async Task<ChatTransportResult> StreamChatAsync(Uri endpoint, string key, string model, ChatRequest chat, Action<string> onText, CancellationToken ct)
+    {
+        var provider = Allowed(endpoint);
+        var format = ModelFormatRegistry.For(provider);
+        if (chat.JsonObject || format.Stream(provider) is not { } stream)
+            return await SendChatAsync(endpoint, key, model, chat, ct);
+        var reply = await StreamAsync(provider, format, stream, key, model, chat, onText, ct);
+        return new ChatTransportResult(reply.Text, reply.Version.Length > 0 ? reply.Version : model, reply.InputTokens, reply.OutputTokens, reply.ToolCalls);
+    }
+
+    private async Task<ModelReply> StreamAsync(ModelProvider provider, IModelFormat format, IModelStream stream, string key, string model,
+        ChatRequest chat, Action<string> onText, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, format.StreamUrl(provider, model));
+        format.Authenticate(request, key);
+        var body = format.Body(model, chat);
+        stream.Prepare(body);
+        request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+        {
+            throw new EngineException("MODEL_UNAVAILABLE", $"O modelo não pôde ser contactado ({Cause(ex)}).");
+        }
+
+        using (response)
+        {
+            // Recusa e erro vêm como resposta inteira, não como eventos: a mesma leitura da chamada de uma vez.
+            if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType != "text/event-stream")
+            {
+                var text = await response.Content.ReadAsStringAsync(ct);
+                ThrowIfRefused(format, response.StatusCode, text);
+                if ((int)response.StatusCode >= 500)
+                    throw new EngineException("MODEL_OVERLOADED", $"O provedor está indisponível ou sobrecarregado agora (HTTP {(int)response.StatusCode}).");
+                return ReadReply(format, response.IsSuccessStatusCode, text);
+            }
+
+            try
+            {
+                await using var content = await response.Content.ReadAsStreamAsync(ct);
+                using var reader = new StreamReader(content, Encoding.UTF8);
+                var data = new StringBuilder();
+                while (await reader.ReadLineAsync(ct) is { } line)
+                {
+                    if (line.Length == 0) Dispatch(stream, data, onText);
+                    else if (line.StartsWith("data:", StringComparison.Ordinal))
+                        data.Append(data.Length > 0 ? "\n" : "").Append(line.AsSpan(5).TrimStart(' '));
+                }
+                Dispatch(stream, data, onText);
+                return format.Read(stream.Document());
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
+            {
+                throw new EngineException("MODEL_UNAVAILABLE", $"A conexão com o modelo caiu no meio da resposta ({Cause(ex)}).");
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+            {
+                throw new EngineException("MODEL_INVALID_RESPONSE", $"O modelo respondeu fora do contrato ({ex.GetType().Name}).");
+            }
+        }
+    }
+
+    // Um evento SSE termina na linha em branco; "[DONE]" é só o fim do OpenAI.
+    private static void Dispatch(IModelStream stream, StringBuilder data, Action<string> onText)
+    {
+        if (data.Length == 0) return;
+        var raw = data.ToString();
+        data.Clear();
+        if (raw == "[DONE]") return;
+        if (JsonNode.Parse(raw) is not JsonObject chunk) throw new FormatException("Evento fora de um objeto JSON.");
+        var piece = stream.Push(chunk);
+        if (piece.Length > 0) onText(piece);
+    }
+
     private async Task<ModelReply> ExchangeAsync(ModelProvider provider, string key, string model, ChatRequest chat, CancellationToken ct)
     {
         var jsonObject = chat.JsonObject;

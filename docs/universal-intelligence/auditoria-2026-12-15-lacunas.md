@@ -78,8 +78,14 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
      seguem pelo Boot, e a falha do modelo cai no Boot com um aviso de uma linha. Quando o modelo leu as tarefas, o quadro de
      tarefas aparece embaixo da resposta (é ele que sincroniza as fontes). Testada com o provedor roteirizado no transporte
      (`ConversationTurnTests`) e na Home com o motor simulado; nada com modelo real nem no app.
-   - **3b, aberta:** texto chegando aos poucos (L5). Hoje o andamento sai por etapa (pensando, lendo, escrevendo) e por
-     leitura terminada; o texto parcial do provedor precisa de streaming no transporte dos três formatos.
+   - **3b, feita:** texto chegando aos poucos (L5). `IModelChatTransport.StreamChatAsync` lê o SSE de OpenAI (com
+     `stream_options.include_usage`), Anthropic (eventos de bloco, argumento da ferramenta em pedaços de JSON) e Gemini
+     (`streamGenerateContent?alt=sse`) e remonta a resposta inteira, que o mesmo `Read` do formato lê. Pedido em JSON,
+     compatíveis e motor local seguem de uma vez. O gateway solta só até o último espaço, sempre redigido de novo (a chave
+     dividida entre dois pedaços não aparece nem pela metade); o turno publica `conversation.text` com no máximo um evento a
+     cada 100 ms, e a Home mostra o texto fora da região anunciada, apagando-o quando o modelo para para ler dados. Testado
+     com o fio SSE montado à mão a partir da documentação de cada provedor (`ModelStreamingTests`); nenhuma chamada a
+     provedor real, então o formato exato que cada um manda hoje não foi conferido.
 4. Cancelar e "minhas" (L7, L8).
 5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
 6. MCP: lista de tarefas e contratos versionados (L11, L12).

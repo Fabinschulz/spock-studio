@@ -17,6 +17,11 @@ internal interface IModelFormat
 
     ModelReply Read(JsonObject document);
 
+    /// <summary>Como juntar a resposta em SSE; nulo quando este provedor responde só de uma vez.</summary>
+    IModelStream? Stream(ModelProvider provider) => null;
+
+    Uri StreamUrl(ModelProvider provider, string model) => Url(provider, model);
+
     /// <summary>O corpo só serve para reconhecer o motivo: nunca é repetido, porque pode citar a chave.</summary>
     bool RefusesKey(HttpStatusCode status, string body) => status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
 }

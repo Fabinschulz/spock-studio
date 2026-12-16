@@ -49,5 +49,9 @@ A fatia 2 deu ao gateway de modelo o transporte de ferramentas nos três formato
   Boot, que sabe abrir a tela certa. Se o modelo falhar, o Boot responde e a tela diz em uma linha que foi sem o modelo.
 - Cada turno gasta tokens: o custo aparece na auditoria e na finalidade própria do modelo (`conversation`), que a pessoa pode
   apontar para um modelo mais barato.
-- Streaming de tokens não entra nesta decisão: o turno publica o andamento por etapa (pensando, ferramenta, resposta) no canal
-  de eventos que a Home já ouve. O texto parcial do provedor fica para outra fatia (L5).
+- O turno publica o andamento por etapa (pensando, ferramenta, resposta) no canal de eventos que a Home já ouve e, desde a
+  fatia 3b, o texto parcial do modelo (`conversation.text`). O transporte lê a resposta em SSE de OpenAI, Anthropic e Gemini e
+  remonta a resposta inteira, lida pelo mesmo `Read` de cada formato; compatíveis e motor local seguem de uma vez. O gateway
+  só solta o texto até o último espaço e passa o trecho inteiro pela redação a cada vez, para um segredo nunca sair pela
+  metade; o turno manda no máximo um evento a cada 100 ms. O texto parcial não vai para a sessão nem para a auditoria: o que
+  fica é a resposta final, igual à da chamada de uma vez.

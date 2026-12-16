@@ -515,7 +515,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : null;
   const trailing =
     turn.state.status === 'running' ? (
-      <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} />
+      <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} preview={turn.state.preview} />
     ) : boot.state.status === 'running' ? (
       <BootProgressList label={boot.state.label} progress={boot.state.progress} />
     ) : boot.state.status === 'failed' ? (
