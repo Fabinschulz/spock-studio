@@ -635,9 +635,14 @@ describe('OpenItemsPicker · plano das tarefas selecionadas', () => {
     await user.click(await panel.findByRole('button', { name: 'Aprovar a versão 1' }));
     await user.click(await panel.findByRole('button', { name: 'Acompanhar aqui' }));
 
-    const keys = onFollowCycle.mock.calls[0]![0] as string[];
+    const targets = onFollowCycle.mock.calls[0]![0] as { key: string; blockedBy: string | null }[];
+    const keys = targets.map((target) => target.key);
     expect(keys[0]).toBe(approved.plan.content.schedule.steps[0]!.items[0]);
     expect([...keys].sort()).toEqual([...new Set(approved.plan.content.selection)].sort());
+    for (const target of targets) {
+      const item = approved.plan.content.items.find((candidate) => candidate.key === target.key)!;
+      expect(target.blockedBy).toBe(item.classification === 'blocked' ? item.reason : null);
+    }
   });
 
   it('recusa da aprovação aparece no painel e o plano continua na tela', async () => {

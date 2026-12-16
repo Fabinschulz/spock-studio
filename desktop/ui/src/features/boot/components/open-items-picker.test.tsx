@@ -372,6 +372,73 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
     await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledTimes(1));
   });
 
+  it('lista vazia enquanto a fonte é lida diz que está lendo, não que não há tarefa', async () => {
+    let finish: () => void = () => undefined;
+    let synced = false;
+    const api = {
+      taskSources: {
+        list: vi.fn(async () => [jiraSource({ syncedAt: synced ? minutesAgo(0) : null })]),
+        sync: vi.fn(
+          () =>
+            new Promise((resolve) => {
+              finish = () => {
+                synced = true;
+                resolve({});
+              };
+            })
+        )
+      },
+      openItems: vi.fn(async () => ({
+        projectId: 'p-1',
+        generatedAt: new Date().toISOString(),
+        complete: synced,
+        total: synced ? 1 : 0,
+        items: synced ? [item({ key: 'ESM0036-186', title: 'Isolar o atraso' })] : [],
+        limitations: []
+      }))
+    };
+    render(
+      <AppProviders>
+        <OpenItemsPicker api={api as unknown as BootApi} projectId="p-1" onPick={vi.fn()} onRemoved={vi.fn()} />
+      </AppProviders>
+    );
+
+    expect(await screen.findByText('Lendo as tarefas')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhuma tarefa aberta')).not.toBeInTheDocument();
+    finish();
+    expect(await screen.findByRole('button', { name: /Ver a tarefa ESM0036-186/ })).toBeInTheDocument();
+    expect(screen.queryByText('Lendo as tarefas')).not.toBeInTheDocument();
+  });
+
+  it('lista vazia antes de saber se a fonte precisa ser lida não afirma que não há tarefa', async () => {
+    let answer: (sources: ProjectIntegration[]) => void = () => undefined;
+    const api = {
+      taskSources: {
+        list: vi.fn(() => new Promise<ProjectIntegration[]>((resolve) => (answer = resolve))),
+        sync: vi.fn()
+      },
+      openItems: vi.fn(async () => ({
+        projectId: 'p-1',
+        generatedAt: new Date().toISOString(),
+        complete: true,
+        total: 0,
+        items: [],
+        limitations: []
+      }))
+    };
+    render(
+      <AppProviders>
+        <OpenItemsPicker api={api as unknown as BootApi} projectId="p-1" onPick={vi.fn()} onRemoved={vi.fn()} />
+      </AppProviders>
+    );
+
+    expect(await screen.findByText('Lendo as tarefas')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhuma tarefa aberta')).not.toBeInTheDocument();
+    answer([jiraSource({ syncedAt: minutesAgo(1) })]);
+    expect(await screen.findByText('Nenhuma tarefa aberta')).toBeInTheDocument();
+    expect(api.taskSources.sync).not.toHaveBeenCalled();
+  });
+
   it('leitura recente não chama o Jira de novo ao abrir', async () => {
     const api = renderWithJira({ syncedAt: minutesAgo(2) });
 

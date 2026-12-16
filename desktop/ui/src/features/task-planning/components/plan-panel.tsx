@@ -5,7 +5,7 @@ import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
-import { firstScheduleKey, firstScheduleWorkItem, scheduleKeys } from '../domain/plan-handoff';
+import { firstScheduleKey, firstScheduleWorkItem, followTargets, type PlanFollowTarget } from '../domain/plan-handoff';
 import {
   BASIS_HINT,
   BASIS_LABEL,
@@ -36,7 +36,7 @@ interface PlanPanelProps {
   /** Depois de aprovar: abrir o pedido de engenharia com a 1ª etapa do cronograma. */
   onOpenFirstWork?: (item: OpenWorkItem) => void;
   /** Depois de aprovar: acompanhar o ciclo das tarefas do plano ali mesmo, na ordem do cronograma. */
-  onFollowCycle?: (keys: readonly string[]) => void;
+  onFollowCycle?: (targets: readonly PlanFollowTarget[]) => void;
 }
 
 const BASES = ['declared', 'observed', 'inferred'] as const;
@@ -203,7 +203,7 @@ export function PlanPanel({
                 </p>
                 <div className={styles.nextActions} aria-label="Próximos passos do plano">
                   {onFollowCycle ? (
-                    <Button variant="contained" onClick={() => onFollowCycle(scheduleKeys(shown.content))}>
+                    <Button variant="contained" onClick={() => onFollowCycle(followTargets(shown.content))}>
                       Acompanhar aqui
                     </Button>
                   ) : null}

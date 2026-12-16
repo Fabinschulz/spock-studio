@@ -1,16 +1,27 @@
+/** Uma tarefa do plano aprovado, com o motivo quando o plano a deixou bloqueada. */
+export interface CycleTarget {
+  key: string;
+  blockedBy: string | null;
+}
+
 /** As tarefas de um plano aprovado que a pessoa acompanha na Home, e qual delas está aberta. */
 export interface FollowedCycle {
-  keys: readonly string[];
+  targets: readonly CycleTarget[];
   active: string;
 }
 
 /** Começa pela primeira tarefa do plano; sem tarefa, não há o que acompanhar. */
-export function followCycle(keys: readonly string[]): FollowedCycle | null {
-  const unique = [...new Set(keys)];
-  return unique[0] ? { keys: unique, active: unique[0] } : null;
+export function followCycle(targets: readonly CycleTarget[]): FollowedCycle | null {
+  const unique = [...new Map(targets.map((target) => [target.key, target])).values()];
+  return unique[0] ? { targets: unique, active: unique[0].key } : null;
 }
 
 /** Abre outra tarefa do mesmo plano; uma chave de fora não muda nada. */
 export function showCycleOf(followed: FollowedCycle, key: string): FollowedCycle {
-  return followed.keys.includes(key) ? { ...followed, active: key } : followed;
+  return followed.targets.some((target) => target.key === key) ? { ...followed, active: key } : followed;
+}
+
+/** O bloqueio que o plano registrou para a tarefa aberta, se houver. */
+export function activeBlocker(followed: FollowedCycle): string | null {
+  return followed.targets.find((target) => target.key === followed.active)?.blockedBy ?? null;
 }

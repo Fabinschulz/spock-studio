@@ -11,7 +11,7 @@ import { CycleFollow } from './cycle-follow';
 
 afterEach(cleanup);
 
-function show(keys: string[]) {
+function show(keys: string[], blocked: Record<string, string> = {}) {
   const engine = fakeCycleEngine();
   const onShow = vi.fn();
   const onClose = vi.fn();
@@ -20,7 +20,7 @@ function show(keys: string[]) {
       <CycleFollow
         client={engine.client}
         projectId="p-000000000001"
-        followed={followCycle(keys)!}
+        followed={followCycle(keys.map((key) => ({ key, blockedBy: blocked[key] ?? null })))!}
         onShow={onShow}
         onClose={onClose}
       />
@@ -53,5 +53,19 @@ describe('CycleFollow', () => {
 
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('avisa quando o plano aprovado deixou a tarefa bloqueada, com o motivo do plano', async () => {
+    show([baseTask.key], { [baseTask.key]: 'Sem critérios de aceite mínimos.' });
+    await screen.findByRole('list', { name: 'Detalhe de cada etapa' });
+
+    expect(screen.getByText('Bloqueada no plano aprovado')).toBeInTheDocument();
+    expect(screen.getByText(/Sem critérios de aceite mínimos\. Ela só entra no cronograma/)).toBeInTheDocument();
+  });
+
+  it('tarefa livre no plano não leva aviso de bloqueio', async () => {
+    show([baseTask.key]);
+    await screen.findByRole('list', { name: 'Detalhe de cada etapa' });
+    expect(screen.queryByText('Bloqueada no plano aprovado')).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ export interface TaskPlan {
 }
 
 const FALLBACK = 'O Spock não conseguiu analisar a seleção. Tente de novo.';
+const versionKey = (plan: PlanVersion) => `${plan.planId}:${plan.version}`;
 
 /**
  * Analisa a seleção ao abrir e guarda a versão do plano que a tela mostra. Ajustar parte sempre da versão que está na tela: se outra
@@ -32,6 +33,9 @@ export function useTaskPlan(api: PlanningApi, projectId: string, initial: readon
   const current = useRef<PlanVersion | null>(null);
   const request = useRef(0);
   const first = useRef(initial);
+  // A análise é idempotente: se a mesma seleção sai duas vezes (o efeito montado de novo), a 1ª resposta cria a versão e a 2ª diz
+  // que ela já existia. Quem criou foi esta tela, então a versão criada vale mesmo quando a resposta dela foi descartada.
+  const createdHere = useRef(new Set<string>());
 
   const fail = useCallback((error: unknown, ticket: number) => {
     if (ticket !== request.current) return;
@@ -44,10 +48,18 @@ export function useTaskPlan(api: PlanningApi, projectId: string, initial: readon
   }, []);
 
   const succeed = useCallback((plan: PlanVersion, created: boolean, ticket: number) => {
-    if (ticket !== request.current) return;
+    if (created) createdHere.current.add(versionKey(plan));
+    const createdByThisScreen = createdHere.current.has(versionKey(plan));
+    if (ticket !== request.current) {
+      if (createdByThisScreen)
+        setState((shown) =>
+          shown.status === 'ready' && versionKey(shown.plan) === versionKey(plan) ? { ...shown, created: true } : shown
+        );
+      return;
+    }
     current.current = plan;
     setApproval({ busy: false, error: null });
-    setState({ status: 'ready', plan, created });
+    setState({ status: 'ready', plan, created: createdByThisScreen });
   }, []);
 
   const analyze = useCallback(() => {

@@ -24,3 +24,18 @@ export function scheduleKeys(content: PlanContent): string[] {
   ];
   return [...new Set(ordered)];
 }
+
+/** Uma tarefa do plano aprovado para acompanhar, com o motivo quando o plano a deixou bloqueada. */
+export interface PlanFollowTarget {
+  key: string;
+  blockedBy: string | null;
+}
+
+/** As tarefas do plano na ordem de `scheduleKeys`, cada uma com o bloqueio que o plano registrou. */
+export function followTargets(content: PlanContent): PlanFollowTarget[] {
+  const items = new Map(content.items.map((item) => [item.key, item]));
+  return scheduleKeys(content).map((key) => {
+    const item = items.get(key);
+    return { key, blockedBy: item?.classification === 'blocked' ? item.reason : null };
+  });
+}

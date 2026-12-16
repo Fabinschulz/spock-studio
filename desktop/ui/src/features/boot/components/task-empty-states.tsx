@@ -14,6 +14,16 @@ export function NoOpenTasks({ removed }: { removed: boolean }) {
   );
 }
 
+/** A lista ainda vazia enquanto a fonte é lida: dizer "nenhuma tarefa" agora seria afirmar o que ninguém conferiu. */
+export function ReadingTasks({ source }: { source: string }) {
+  return (
+    <EmptyState title="Lendo as tarefas">
+      O Spock está buscando as tarefas abertas {source ? `no ${source}` : 'nas fontes do projeto'} agora. Elas aparecem
+      aqui assim que a leitura terminar.
+    </EmptyState>
+  );
+}
+
 export function NoMatchingTasks({ total, onClear }: { total: number; onClear: () => void }) {
   return (
     <EmptyState

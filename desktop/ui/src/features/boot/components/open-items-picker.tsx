@@ -1,3 +1,4 @@
+import type { PlanFollowTarget } from '@/features/task-planning';
 import { InlineNotice, SkeletonList } from '@/shared/components';
 import { useAsyncResource, useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import type { OpenWorkItem } from '@/shared/schema';
@@ -12,7 +13,7 @@ import { useTaskSignals } from '../hooks/use-task-signals';
 import type { TaskViewMemory } from '../hooks/use-task-view';
 import type { BootApi } from '../service/boot-api';
 import styles from './open-items-picker.module.scss';
-import { NoOpenTasks } from './task-empty-states';
+import { NoOpenTasks, ReadingTasks } from './task-empty-states';
 import { TaskBoard } from './task-board';
 import { TaskPickerHeader } from './task-picker-header';
 
@@ -26,7 +27,7 @@ interface OpenItemsPickerProps {
   /** A pessoa escolheu a tarefa: quem chama abre o pedido de engenharia com ela. */
   onPick: (item: OpenWorkItem) => void;
   /** O plano aprovado pede para acompanhar o ciclo das tarefas sem sair da tela. */
-  onFollowCycle?: (keys: readonly string[]) => void;
+  onFollowCycle?: (targets: readonly PlanFollowTarget[]) => void;
   /** Avisa a Home de que a pessoa tirou uma tarefa da lista, com o caminho de volta. */
   onRemoved: (notice: UndoNotice) => void;
   /** Algo a mais na prévia da tarefa aberta, de outra frente (os anexos lidos): o seletor não sabe o que é. */
@@ -74,6 +75,8 @@ export function OpenItemsPicker({
   const [now] = useState(() => new Date());
 
   const ready = feed.status === 'ready' ? feed.value : null;
+  // Até a fonte ser conferida, sincronizada e a lista relida, vazio não quer dizer "sem tarefa".
+  const reading = refresh.phase === 'checking' || refresh.phase === 'syncing' || feed.refreshing;
   const visible = ready?.items.filter((item) => !hidden.has(hiddenTaskId(projectId, item))) ?? [];
   const mine = (id: string) => id.startsWith(`${projectId}:`);
   const removedCount = [...hidden].filter(mine).length;
@@ -129,7 +132,13 @@ export function OpenItemsPicker({
           viewMemory={viewMemory}
         />
       ) : null}
-      {ready && visible.length === 0 ? <NoOpenTasks removed={removedCount > 0} /> : null}
+      {ready && visible.length === 0 ? (
+        reading && removedCount === 0 ? (
+          <ReadingTasks source={refresh.sourceLabel} />
+        ) : (
+          <NoOpenTasks removed={removedCount > 0} />
+        )
+      ) : null}
       {removedCount > 0 ? (
         <Button
           variant="text"
