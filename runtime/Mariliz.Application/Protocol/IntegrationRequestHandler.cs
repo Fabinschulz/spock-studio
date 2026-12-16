@@ -1,3 +1,4 @@
+using Mariliz.Application.Preflight;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 
@@ -91,6 +92,7 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
     {
         var json = IntegrationJson.Node(connection)!.AsObject();
         json["projects"] = hub.Connections.ProjectsUsing(connection.Id);
+        json["health"] = IntegrationJson.Node(ConnectionHealth.Of(connection));
         return json;
     }
 

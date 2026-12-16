@@ -98,7 +98,19 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
      por quê. O quadro abre com "Só minhas" ligado quando o Boot ou o turno leram assim.
    - Testado no motor (`CancellableRequestsTests`, `ConversationTurnTests`, `MineFilterTests`, `OpenItemsTests`) e na Home
      com o motor simulado. Nada com Jira real nem no app.
-5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
+5. Estado fino da conexão e pré-requisitos únicos (L9, L10). **Feita:**
+   - `ConnectionHealth` é a regra única de "esta conexão serve?": `ok`, `attention` com o motivo, ou `disconnected`. O motivo
+     vem do mesmo mapeamento de código de erro que a pré-checagem usa (`PreflightProbes.ReasonOf`), e o texto vem de `PreflightText`:
+     credencial recusada, sem permissão, limite de chamadas, provedor fora do ar. A mensagem do provedor não entra. Quem entrou
+     pela conta Atlassian ou pelo login do `gh` ouve "entrar de novo", não "cole outro token".
+   - `connection.list` manda `health`. Serviços e Conexões mostram o selo ("Credencial recusada") e o que fazer. A tela
+     tinha o seu próprio dicionário de códigos `INTEGRATION_*`, que saiu; nuvem e modelos seguem com o deles, fora desta fatia.
+   - Usam a mesma regra: os fatos do Boot (`ConnectedIntegrations` e as fontes vinculadas com problema), a pré-checagem
+     (sem credencial) e o passo "ferramentas" do começo da Home. Esse passo contava qualquer conexão, até a recusada.
+   - Fonte do projeto com problema: o Boot responde com o que já foi sincronizado e diz por que pode estar velho. O turno de
+     conversa põe o mesmo aviso no que o modelo lê.
+   - Testado no motor (`ConnectionHealthTests`, com uma credencial recusada pelo caminho de "Testar conexão") e na tela com
+     o motor simulado. Nada com GitHub ou Jira reais.
 6. MCP: lista de tarefas e contratos versionados (L11, L12). **Feita:**
    - `spock_work_items`: as tarefas abertas que o Spock já sincronizou, das mais recentes para as mais antigas. `mine` traz só
      as da conta conectada; sem saber quem é a pessoa, vêm todas e a resposta diz por quê. É a mesma lista da tela de Tarefas,

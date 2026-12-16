@@ -1,8 +1,8 @@
 import { CLOUD_STATUS } from '@/features/cloud';
-import { CONNECTION_STATUS } from '@/features/integrations';
 import { describeProviderState } from '@/features/settings';
 import type { Tone } from '@/shared/components';
 import { paths } from '@/shared/routing';
+import type { FailureExplanation } from './failure-explanation';
 import type {
   CloudConnection,
   CloudProvider,
@@ -39,6 +39,8 @@ export interface HubEntry {
   tone: Tone;
   checkedAt: string | null;
   failure: HubFailure | null;
+  /** O que houve e o que fazer quando o motor já explica (serviços); sem isso, a tela traduz `failure`. */
+  explanation?: FailureExplanation | null;
   /** Quantos projetos usam esta conexão; nulo quando o conceito não se aplica (modelos de IA). */
   projects: number | null;
   /** A tela que faz tudo o que o hub não faz: credencial, vínculo com projeto, remoção. */
@@ -91,8 +93,14 @@ function connectedHealth(checkedAt: string | null, now: Date): { health: HubHeal
     : { health: 'ok', tone: 'success' };
 }
 
+const HEALTH_TONE: Record<Connection['health']['state'], Tone> = {
+  ok: 'success',
+  attention: 'danger',
+  disconnected: 'neutral'
+};
+
 function serviceEntry(connection: Connection, connectors: Connector[], now: Date): HubEntry {
-  const status = CONNECTION_STATUS[connection.status];
+  const { health } = connection;
   const connector = connectors.find((entry) => entry.provider === connection.provider);
   const connected = connection.status === 'connected';
   const live = connected ? connectedHealth(connection.checkedAt, now) : null;
@@ -103,10 +111,11 @@ function serviceEntry(connection: Connection, connectors: Connector[], now: Date
     name: connection.name,
     detail: `${connector?.name ?? connection.provider} · ${connection.account}`,
     health: live?.health ?? 'attention',
-    statusLabel: live?.health === 'stale' ? 'Conferir de novo' : status.label,
-    tone: live?.tone ?? status.tone,
+    statusLabel: live?.health === 'stale' ? 'Conferir de novo' : health.label,
+    tone: live?.tone ?? HEALTH_TONE[health.state],
     checkedAt: connection.checkedAt,
     failure: connection.lastError,
+    explanation: health.message ? { happened: health.message, todo: health.fix ?? '' } : null,
     projects: connection.projects,
     manageTo: paths.integrations,
     recheck: connection.status === 'disconnected' ? null : { kind: 'service', id: connection.id }

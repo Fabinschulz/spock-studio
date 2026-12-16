@@ -1,3 +1,4 @@
+import { CREDENTIAL_REJECTED, NO_CREDENTIAL } from '@/test/fake-integration-engine';
 import cloudCatalogFixture from '@contracts/fixtures/cloud/catalog.json';
 import cloudConnectionsFixture from '@contracts/fixtures/cloud/connections.json';
 import integrationCatalogFixture from '@contracts/fixtures/integrations/catalog.json';
@@ -14,6 +15,7 @@ import {
   modelConnectionSchema
 } from '@/shared/schema';
 
+import { explainEntry } from './failure-explanation';
 import { agoText, buildEntries, daysSince, recheckable, type HubSources } from './hub-entry';
 
 // Um dia depois das conexões de nuvem e seis depois das demais: nada ainda é antigo.
@@ -68,9 +70,32 @@ describe('hub · entradas', () => {
     });
   });
 
+  it('serviço com erro mostra o motivo e o que fazer como o motor diz, não um "com erro" genérico', () => {
+    const [first] = connectionListSchema.parse(connectionsFixture).connections;
+    const refused = {
+      ...first!,
+      id: 'conn-r',
+      status: 'error' as const,
+      lastError: {
+        code: 'INTEGRATION_AUTH_FAILED',
+        message: 'O provedor recusou a credencial.',
+        at: '2026-11-15T12:00:00Z'
+      },
+      health: CREDENTIAL_REJECTED
+    };
+    const entry = byId(
+      'service:conn-r',
+      NOW,
+      sources({ services: { ...sources().services!, connections: [refused] } })
+    );
+
+    expect(entry).toMatchObject({ health: 'attention', statusLabel: 'Credencial recusada', tone: 'danger' });
+    expect(explainEntry(entry)).toEqual({ happened: CREDENTIAL_REJECTED.message, todo: CREDENTIAL_REJECTED.fix });
+  });
+
   it('uma conexão sem credencial pede atenção e não oferece conferir', () => {
     const [first] = connectionListSchema.parse(connectionsFixture).connections;
-    const disconnected = { ...first!, id: 'conn-x', status: 'disconnected' as const };
+    const disconnected = { ...first!, id: 'conn-x', status: 'disconnected' as const, health: NO_CREDENTIAL };
     const from = sources({
       services: { ...sources().services!, connections: [disconnected] }
     });

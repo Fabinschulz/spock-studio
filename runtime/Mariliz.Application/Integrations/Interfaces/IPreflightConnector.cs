@@ -112,20 +112,25 @@ internal static class PreflightProbes
     public static ProbeFinding? FindingOf(string capability, Exception error) => error switch
     {
         PreflightTimeoutException => ProbeFinding.NotVerified(capability, PreflightReasons.Timeout),
-        Mariliz.Application.Execution.EngineException ex => ex.Code switch
-        {
-            IntegrationErrors.AuthFailedCode or IntegrationErrors.ReauthRequiredCode or IntegrationErrors.CliNotSignedInCode
-                or "INTEGRATION_CLI_NOT_INSTALLED" or "INTEGRATION_CLI_FAILED"
-                => ProbeFinding.Missing(capability, PreflightReasons.CredentialRejected),
-            "INTEGRATION_FORBIDDEN" => ProbeFinding.Missing(capability, PreflightReasons.PermissionDenied),
-            "INTEGRATION_RESOURCE_NOT_FOUND" => ProbeFinding.Missing(capability, PreflightReasons.NotFound),
-            "CONNECTION_DISCONNECTED" => ProbeFinding.Missing(capability, PreflightReasons.NotConnected),
-            "INTEGRATION_RATE_LIMITED" => ProbeFinding.NotVerified(capability, PreflightReasons.RateLimited),
-            "INTEGRATION_UNAVAILABLE" => ProbeFinding.NotVerified(capability, PreflightReasons.ProviderUnavailable),
-            _ when ex.Code.StartsWith(IntegrationErrors.Prefix, StringComparison.Ordinal)
-                => ProbeFinding.NotVerified(capability, PreflightReasons.InvalidResponse),
-            _ => null
-        },
+        Mariliz.Application.Execution.EngineException ex when ReasonOf(ex.Code) is { } found => new ProbeFinding(capability, found.Status, found.Reason),
+        _ => null
+    };
+
+    /// <summary>
+    /// O motivo de uma falha de integração pelo código dela. É a mesma regra para a pré-checagem e para o estado que a conexão mostra
+    /// (<c>ConnectionHealth</c>): uma credencial recusada se chama igual nos dois lugares. Nulo para código que não é de integração.
+    /// </summary>
+    public static (string Status, string Reason)? ReasonOf(string code) => code switch
+    {
+        IntegrationErrors.AuthFailedCode or IntegrationErrors.ReauthRequiredCode or IntegrationErrors.CliNotSignedInCode
+            or "INTEGRATION_CLI_NOT_INSTALLED" or "INTEGRATION_CLI_FAILED"
+            => (PreflightStatus.Missing, PreflightReasons.CredentialRejected),
+        "INTEGRATION_FORBIDDEN" => (PreflightStatus.Missing, PreflightReasons.PermissionDenied),
+        "INTEGRATION_RESOURCE_NOT_FOUND" => (PreflightStatus.Missing, PreflightReasons.NotFound),
+        "CONNECTION_DISCONNECTED" => (PreflightStatus.Missing, PreflightReasons.NotConnected),
+        "INTEGRATION_RATE_LIMITED" => (PreflightStatus.NotVerified, PreflightReasons.RateLimited),
+        "INTEGRATION_UNAVAILABLE" => (PreflightStatus.NotVerified, PreflightReasons.ProviderUnavailable),
+        _ when code.StartsWith(IntegrationErrors.Prefix, StringComparison.Ordinal) => (PreflightStatus.NotVerified, PreflightReasons.InvalidResponse),
         _ => null
     };
 

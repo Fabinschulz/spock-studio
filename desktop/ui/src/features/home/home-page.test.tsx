@@ -72,7 +72,8 @@ function engine(facts: Facts): EngineClient {
   return {
     request: vi.fn(async (method: string, params: Record<string, unknown>, schema) => {
       if (method === 'model.status') return schema.parse({ configured: facts.model ?? false, provider: 'anthropic' });
-      if (method === 'connection.list') return { connections: Array(facts.connections ?? 0).fill({}) } as never;
+      if (method === 'connection.list')
+        return { connections: Array(facts.connections ?? 0).fill({ health: { state: 'ok' } }) } as never;
       if (method === 'aitool.list')
         return schema.parse({
           tools: [

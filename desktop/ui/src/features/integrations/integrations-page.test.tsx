@@ -12,7 +12,12 @@ import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { connectionReachListSchema, type ConnectionReach } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
-import { fakeIntegrationEngine, githubConnection } from '@/test/fake-integration-engine';
+import {
+  CREDENTIAL_REJECTED,
+  fakeIntegrationEngine,
+  githubConnection,
+  NO_CREDENTIAL
+} from '@/test/fake-integration-engine';
 
 import { IntegrationsPage } from './integrations-page';
 
@@ -156,7 +161,7 @@ describe('Integrações · conexões', () => {
   });
 
   it('desconectada, a ferramenta volta a oferecer conectar', async () => {
-    const off = { ...githubConnection, status: 'disconnected' as const };
+    const off = { ...githubConnection, status: 'disconnected' as const, health: NO_CREDENTIAL };
     render(page(fakeIntegrationEngine({ connections: [off] }).client, null));
 
     expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument();
@@ -168,7 +173,8 @@ describe('Integrações · conexões', () => {
       id: 'conn-jira',
       name: 'Jira da equipe',
       provider: 'jira',
-      status: 'error' as const
+      status: 'error' as const,
+      health: CREDENTIAL_REJECTED
     };
     render(page(fakeIntegrationEngine({ connections: [githubConnection, jira] }).client, null));
     const connected = () => screen.queryByRole('list', { name: 'Integrações conectadas' });
@@ -195,7 +201,8 @@ describe('Integrações · conexões', () => {
       id: 'conn-jira',
       name: 'Jira da equipe',
       provider: 'jira',
-      status: 'error' as const
+      status: 'error' as const,
+      health: CREDENTIAL_REJECTED
     };
     const unlinked = { ...githubConnection, projects: 0 };
     render(page(fakeIntegrationEngine({ connections: [unlinked, jira] }).client, null));
@@ -239,7 +246,7 @@ describe('Integrações · conexões', () => {
   });
 
   it('o serviço que perdeu a credencial volta como «Sem credencial» e diz que é reconectar', async () => {
-    const off = { ...githubConnection, status: 'disconnected' as const };
+    const off = { ...githubConnection, status: 'disconnected' as const, health: NO_CREDENTIAL };
     render(page(fakeIntegrationEngine({ connections: [off] }).client, null));
 
     expect(await screen.findByText(/perdeu a credencial: conecte de novo/)).toBeInTheDocument();
@@ -595,7 +602,10 @@ describe('Integrações · conexões', () => {
 
     await userEvent.click(within(row).getByRole('button', { name: 'Testar conexão' }));
 
-    expect(await within(row).findByText(/O provedor recusou a credencial\./)).toBeInTheDocument();
+    expect(
+      await within(row).findByText(/O provedor recusou a credencial: .*Atualize a credencial da conexão em Serviços\./)
+    ).toBeInTheDocument();
+    expect(within(row).getByText('Credencial recusada')).toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'connection.test')).toBe(true);
     expect(screen.queryByText(/aceitou a credencial/)).not.toBeInTheDocument();
   });
@@ -821,7 +831,7 @@ describe('Integrações · o que destrava o projeto fica no topo', () => {
   });
 
   it('conexão com problema abre os detalhes para a pessoa ver a conta e trocar a credencial', async () => {
-    const broken = { ...githubConnection, status: 'error' as const };
+    const broken = { ...githubConnection, status: 'error' as const, health: CREDENTIAL_REJECTED };
     render(page(fakeIntegrationEngine({ connections: [broken] }).client, null));
 
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
@@ -879,7 +889,7 @@ describe('Integrações · «Gerenciar vínculo» sempre responde', () => {
   });
 
   it('conexão que não está ativa diz como reativá-la antes de vincular', async () => {
-    const broken = { ...githubConnection, status: 'error' as const };
+    const broken = { ...githubConnection, status: 'error' as const, health: CREDENTIAL_REJECTED };
     render(page(fakeIntegrationEngine({ connections: [broken] }).client, loja));
 
     await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));

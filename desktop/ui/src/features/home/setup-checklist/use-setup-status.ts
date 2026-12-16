@@ -28,7 +28,8 @@ export function useSetupStatus(client: EngineClient, projectId: string | null, e
     const connected = settled(connections);
     return {
       model: settled(model)?.configured ?? null,
-      tools: connected ? connected.length > 0 : null,
+      // A mesma regra do Boot: só conta a conexão que responde, não a que está com a credencial recusada ou sem credencial.
+      tools: connected ? connected.some((connection) => connection.health.state === 'ok') : null,
       prepare: projectId ? (settled(harness)?.applied ?? null) : false
     };
   }, [client, projectId, enabled]);

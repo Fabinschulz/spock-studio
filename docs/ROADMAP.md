@@ -114,11 +114,15 @@ limite de gasto, ou uma pessoa na frente da tela:
   chega aos poucos (SSE de OpenAI, Anthropic e Gemini; compatíveis e motor local seguem de uma vez), sem segredo nem pela
   metade; testada com o fio montado à mão, sem provedor real. Fatia 4 feita: `progress.cancel` para o Boot e o turno
   (botão Parar na Home; o turno roda fora do laço do motor) e o filtro "minhas" nas tarefas abertas (pela conta conectada;
-  sem saber quem é a pessoa, lista todas e diz por quê). Testada no motor e com o motor simulado, sem Jira real. Fatia 6
+  sem saber quem é a pessoa, lista todas e diz por quê). Testada no motor e com o motor simulado, sem Jira real. Fatia 5
+  feita: `ConnectionHealth` é a regra única de "a conexão serve?" (motivo da pré-checagem: credencial recusada, sem
+  permissão, limite, provedor fora do ar). A usam a lista de conexões, os fatos do Boot, a pré-checagem e o passo de ferramentas
+  da Home. Fonte com problema: a resposta diz que os dados são os já sincronizados. Sem GitHub ou Jira reais. Fatia 6
   feita: `spock_work_items` (tarefas abertas para a IDE, `mine`, só metadado e só fonte com nível `items`) e contratos MCP
   versionados (esquema de entrada, versão no `$id` e no `tools/list`, `versions.json` que barra mudança sem versão nova).
-  Testada pelo fio do MCP, sem IDE real. Abertas: fatias 5 (no PR #806) e 7 (onboarding por perfil), conferir o SSE com
-  cada provedor real, o "minhas" com Jira real e `spock_work_items` chamado de uma IDE real.
+  Testada pelo fio do MCP, sem IDE real. Abertas: fatia 7 (onboarding por perfil), conferir o SSE com cada provedor real,
+  o "minhas" e o estado fino com Jira real, `spock_work_items` chamado de uma IDE real e o mesmo estado fino para nuvem e
+  modelos.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

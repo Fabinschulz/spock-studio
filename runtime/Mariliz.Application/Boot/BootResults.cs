@@ -245,6 +245,10 @@ public static class BootResults
         ? $"Nenhum provedor de IA configurado: o pedido segue pelas regras do motor, sem planejamento nem análise por modelo. Agentes instalados neste computador: {string.Join(", ", facts.Agents)}; o Spock trabalha com eles pela tela Agentes de IA e pelo MCP do projeto, sem chave."
         : "Nenhum provedor de IA configurado: o pedido segue pelas regras do motor, sem planejamento nem análise por modelo. Para ter modelo, configure a chave de um provedor em Modelos de IA, ou instale um agente (Claude Code, Cursor ou Codex) para o Spock trabalhar com ele pelo MCP do projeto.";
 
+    private static bool ReadsProjectSources(Capability capability, CapabilityRegistry registry) =>
+        capability.Needs.HasFlag(CapabilityNeeds.ProjectIntegration)
+        || capability.IsComposite && capability.Composes.Any(id => registry.Find(id)?.Needs.HasFlag(CapabilityNeeds.ProjectIntegration) == true);
+
     private static string? AlreadyReady(Capability member, BootFacts facts) =>
         member.Id == "engineering.configure" && facts.HarnessApplied ? "o Harness do Spock já está aplicado neste projeto" : null;
 
@@ -257,6 +261,9 @@ public static class BootResults
         result.Done.Add("Conferi o projeto, a disponibilidade e a permissão.");
         if (!facts.ModelConfigured && (capability.Id == RequestId || capability.IsComposite && capability.Composes.Contains(RequestId)))
             result.Problems.Add(WithoutModel(facts));
+        // A leitura segue com o que já foi sincronizado: a pessoa precisa saber que pode estar velho, e por quê.
+        if (ReadsProjectSources(capability, registry))
+            foreach (var issue in facts.SourceIssues) result.Problems.Add($"{issue.Describe()} Mostro o que já foi sincronizado.");
 
         if (capability.IsComposite)
         {

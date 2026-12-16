@@ -3,7 +3,7 @@ import { useCopyToClipboard } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
 
-import { explainFailure, formatEntryReport } from '../domain/failure-explanation';
+import { explainEntry, formatEntryReport } from '../domain/failure-explanation';
 import { agoText, KIND_LABEL, KIND_LABEL_PLURAL, type HubEntry } from '../domain/hub-entry';
 import styles from '../connections-hub-page.module.scss';
 
@@ -24,7 +24,7 @@ const manageLabel = (entry: HubEntry) =>
 export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }: HubDetailProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const { state, copy } = useCopyToClipboard({ resetAfterMs: 4000 });
-  const explanation = entry.failure ? explainFailure(entry.failure.code, entry.failure.message) : null;
+  const explanation = explainEntry(entry);
 
   const panel = useRef<HTMLElement>(null);
 
@@ -93,24 +93,26 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
         ) : null}
       </dl>
 
-      {entry.failure && explanation ? (
+      {explanation ? (
         <InlineNotice tone="danger" title="O que aconteceu">
           <p>{explanation.happened}</p>
           <p>
             <strong>O que fazer:</strong> {explanation.todo}
           </p>
-          <Disclosure summary="Detalhe técnico">
-            <p className={styles.technical}>
-              {entry.failure.code} · {entry.failure.message}
-              <br />
-              {entry.failure.at}
-            </p>
-          </Disclosure>
+          {entry.failure ? (
+            <Disclosure summary="Detalhe técnico">
+              <p className={styles.technical}>
+                {entry.failure.code} · {entry.failure.message}
+                <br />
+                {entry.failure.at}
+              </p>
+            </Disclosure>
+          ) : null}
         </InlineNotice>
       ) : null}
 
       <div className={styles.detailActions}>
-        {entry.failure ? (
+        {explanation ? (
           <Button type="button" variant="text" color="inherit" onClick={() => void copy(formatEntryReport(entry, now))}>
             Copiar relatório
           </Button>
