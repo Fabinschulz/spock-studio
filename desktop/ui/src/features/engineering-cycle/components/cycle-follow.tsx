@@ -1,6 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, SurfaceCard } from '@/shared/components/ui';
-import { cyclePath } from '@/shared/routing';
+import { cyclePath, executionPath } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
@@ -35,6 +35,11 @@ export function CycleFollow({ client, projectId, followed, onShow, onClose }: Cy
           <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
             {cycle.refreshing ? 'Atualizando…' : 'Atualizar'}
           </Button>
+          {followed.runId ? (
+            <Button variant="text" size="small" href={executionPath(followed.runId)}>
+              Execução
+            </Button>
+          ) : null}
           <Button variant="text" size="small" href={cyclePath(followed.active)}>
             Tela cheia
           </Button>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -194,11 +194,23 @@ describe('OpenItemsPicker · tipo e métricas das tarefas', () => {
     await summary();
 
     await userEvent.click(rowOf('APP-2', 'Cobrar frete por região'));
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
+    // O foco está dentro da prévia quando a tecla chega.
+    act(() => screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }).focus());
     await userEvent.keyboard('{Escape}');
 
     expect(screen.queryByRole('complementary', { name: 'Prévia da tarefa' })).not.toBeInTheDocument();
     expect(rowOf('APP-2', 'Cobrar frete por região')).toHaveFocus();
+  });
+
+  it('escolher a tarefa entrega o pedido e fecha a prévia, que não fica por cima do que abriu', async () => {
+    const { onPick } = renderPicker();
+    await summary();
+
+    await userEvent.click(rowOf('APP-2', 'Cobrar frete por região'));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
+
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: 'APP-2' }));
+    expect(screen.queryByRole('complementary', { name: 'Prévia da tarefa' })).not.toBeInTheDocument();
   });
 
   it('a busca acha pela chave e pelo título', async () => {

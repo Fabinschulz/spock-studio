@@ -1,6 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
-import { openCycleTask } from '@/features/pipeline-task';
+import { cycleKeyOf, openCycleTask } from '@/features/pipeline-task';
 import { executionPath } from '@/shared/routing';
 import { rememberRunRequest } from '@/shared/utils';
 import { useCallback, useState } from 'react';
@@ -10,7 +10,18 @@ import type { EngineeringRequestFormValues } from '../domain/form-schema';
 import { toWorkflowStartInput } from '../domain/form-schema';
 import { startWorkflow } from '../service/workflow-api';
 
-export function useStartEngineeringRequest(client: EngineClient, projectId: string) {
+/** O pedido que acabou de começar: quem o acompanha na própria tela recebe isto em vez de ser levado à execução. */
+export interface StartedRequest {
+  runId: string;
+  /** A chave da tarefa do ciclo, quando o objetivo a cita. */
+  cycleKey: string | null;
+}
+
+export function useStartEngineeringRequest(
+  client: EngineClient,
+  projectId: string,
+  onStarted?: (started: StartedRequest) => void
+) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,13 +44,14 @@ export function useStartEngineeringRequest(client: EngineClient, projectId: stri
         });
         // A tarefa do ciclo nasce com o pedido; se falhar, o pedido segue sem ela.
         await openCycleTask(client, projectId, values.goal, runId);
-        navigate(executionPath(runId));
+        if (onStarted) onStarted({ runId, cycleKey: cycleKeyOf(values.goal) });
+        else navigate(executionPath(runId));
       } catch (cause) {
         setError(errorMessage(cause, 'Não foi possível iniciar o pedido.'));
         setBusy(false);
       }
     },
-    [client, navigate, projectId]
+    [client, navigate, onStarted, projectId]
   );
 
   return { submit, busy, error };

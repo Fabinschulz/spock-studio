@@ -152,6 +152,8 @@ function engine(facts: Facts): EngineClient {
               : []
           }
         });
+      if (method === 'workflow.start') return schema.parse({ runId: 'run-pedido-1' });
+      if (method === 'pipeline.task.open') throw new Error('sem ciclo neste teste');
       throw new Error(`método inesperado: ${method}`);
     }) as EngineClient['request'],
     onEvent: vi.fn().mockResolvedValue(() => undefined)
@@ -209,6 +211,51 @@ beforeEach(() => {
 afterEach(() => {
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 });
+
+/** Home com a lista de tarefas aberta e a tarefa APP-2 escolhida: o card do pedido já está na conversa. */
+const startsOf = (client: EngineClient) =>
+  vi.mocked(client.request).mock.calls.filter(([method]) => method === 'workflow.start');
+
+async function pickedTaskRequest() {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+  const taskBoot = {
+    ...bootHandoff,
+    boot: {
+      ...bootHandoff.boot,
+      intent: { ...bootHandoff.boot.intent, capabilityId: 'composite.task_to_development' },
+      result: { ...bootHandoff.boot.result, route: null, routeLabel: null }
+    }
+  };
+  const item = (key: string, title: string) => ({
+    source: 'jira',
+    key,
+    title,
+    type: 'Story',
+    status: 'A fazer',
+    statusCategory: 'todo',
+    priority: null,
+    url: `https://example.test/${key}`,
+    updatedAt: '2026-12-08T10:00:00Z',
+    assignees: []
+  });
+  const openItems = {
+    projectId: 'p-1',
+    generatedAt: '2026-12-09T12:00:00Z',
+    complete: true,
+    total: 1,
+    items: [item('APP-2', 'Cobrar frete por região')],
+    limitations: []
+  };
+  const client = engine({ model: true, boot: () => taskBoot, openItems });
+  renderHome({ picker: withProject, client });
+  await userEvent.type(field(), 'Quero que atue nas tarefas disponiveis no Jira{Enter}');
+  const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+  await userEvent.click(await within(card).findByRole('button', { name: /Ver a tarefa APP-2/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
+  await screen.findByRole('region', { name: 'Pedido de engenharia' });
+  return client;
+}
 
 describe('Início · quem ainda não tem projeto', () => {
   it('pergunta o que a pessoa quer fazer e oferece o caminho para começar', () => {
@@ -862,8 +909,45 @@ describe('Início · o pedido passa pelo Boot', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
 
+    // O pedido se prepara na própria conversa, com o objetivo da tarefa já escrito, e a tela não muda.
+    const request = await screen.findByRole('region', { name: 'Pedido de engenharia' });
+    expect(within(request).getByRole('textbox', { name: /Objetivo/ })).toHaveValue(
+      'Atuar na tarefa APP-2: Cobrar frete por região'
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('/');
+    expect(screen.getByTestId('where')).not.toHaveTextContent('/pedido');
+    // A prévia da tarefa já cumpriu o papel: não fica por cima do pedido.
+    expect(screen.queryByText('Prévia da tarefa')).not.toBeInTheDocument();
+  });
+
+  it('o pedido da tarefa: "Mais opções" leva o objetivo ao formulário completo, "Fechar" o dispensa', async () => {
+    hosted();
+    const client = await pickedTaskRequest();
+
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Pedido de engenharia' })).getByRole('button', { name: 'Fechar' })
+    );
+    expect(screen.queryByRole('region', { name: 'Pedido de engenharia' })).not.toBeInTheDocument();
+    expect(startsOf(client)).toHaveLength(0);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Ver a tarefa APP-2/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais opções' }));
+
     expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
+  });
+
+  it('o pedido da tarefa: iniciar leva ao ciclo da tarefa dentro da conversa, sem trocar de tela', async () => {
+    hosted();
+    const client = await pickedTaskRequest();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar pedido' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ciclo de APP-2' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Pedido de engenharia' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('where')).not.toHaveTextContent('/execucao');
+    expect(startsOf(client)).toHaveLength(1);
   });
 
   it('tirar uma tarefa da lista só a esconde daqui: ela continua no Jira, e dá para desfazer ou mostrar de novo', async () => {
