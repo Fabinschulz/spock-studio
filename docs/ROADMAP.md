@@ -104,6 +104,12 @@ limite de gasto, ou uma pessoa na frente da tela:
   (Claude depois) → (4) MAF só após PoC (ADR-0018 = C enquanto isso). Detalhe em
   [universal-intelligence/universal-intelligence-roadmap.md](universal-intelligence/universal-intelligence-roadmap.md).
 - **Fase 0 (documentação):** feita em 2026-12-12 — auditoria, visão, ADRs 0017–0019.
+- **Auditoria do caminho real (2026-12-15):** matriz L1–L17 e sete fatias em
+  [auditoria-2026-12-15-lacunas.md](universal-intelligence/auditoria-2026-12-15-lacunas.md). Fatia 1 feita (Jira conectado
+  sem vínculo diz só o que falta; lista vazia não manda mais para Serviços, o quadro lê as fontes). Fatia 2 feita
+  (ferramentas no contrato do gateway e nos formatos OpenAI, Anthropic e Gemini; sem chamada a provedor real). Abertas:
+  fatias 3–7 (turno de conversa com modelo e streaming, cancelar, "minhas", estado fino da conexão, pré-requisitos únicos,
+  MCP de tarefas, onboarding por perfil).
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

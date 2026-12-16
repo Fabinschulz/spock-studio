@@ -1,0 +1,73 @@
+# Auditoria do caminho real — 2026-12-15
+
+> Complementa [current-state-capability-audit.md](current-state-capability-audit.md) (2026-12-12). Método: rastrear o
+> caminho que um pedido percorre da Home até a resposta, lendo o código do master `05aa84a7`. Nenhum modelo, Jira ou IDE
+> foi exercitado nesta auditoria: onde a evidência é só de código, está dito.
+
+## Classificação
+
+1 implementada e funcional · 2 implementada, fora do fluxo principal · 3 integrada sem uso efetivo · 4 parcial ·
+5 simulada ou dependente de dado artificial · 6 não implementada · 7 implementada com problema de arquitetura.
+
+## Caminho de um pedido hoje
+
+```text
+Home (RequestComposer) ─ boot.start {projectId, text, source, capabilityId?, progressId}
+  └─ BootService: IntentRecognizer (léxico) → ModelIntentStage (só se o léxico não resolver)
+     → BootFacts → CapabilityRegistry → PermissionEvaluator (teto nível 1) → BootPlanner
+     → passos: contexto, índice, capacidade (despacho interno) ou abrir tela
+  └─ resultado: manchete e evidências de modelo de texto fixo + rota
+Home grava o turno em workspace.session.append (texto da pessoa + manchete + bootId)
+```
+
+Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histórico da sessão não volta ao motor.
+
+## Matriz de lacunas
+
+| # | Capacidade | Classe | Severidade | Impacto na pessoa | Causa raiz | Evidência | Correção proposta |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | Listar tarefas do Jira pela conversa | 7 | Crítica | Jira conectado manda para Serviços | A disponibilidade conta só vínculos do projeto, não a conexão | `BootFacts.cs:76`, `CapabilityRegistry.cs:41` | Fatos distinguem conectado de vinculado; a resposta diz qual dos dois falta e, sem projeto, quais projetos têm a fonte (fatia 1) |
+| L2 | Lista vazia por falta de sincronização | 7 | Crítica | "Nenhuma tarefa aberta" + "Abrir Serviços" quando só faltou ler o Jira | Lista vazia vira rota para Serviços e esconde o quadro que sincroniza | `BootResults.cs:370-377`, `open-items.ts:12-19`, `use-task-refresh.ts:97-104` | Sem rota quando a lista é a resposta: o quadro abre e sincroniza (fatia 1) |
+| L3 | Resposta escrita por modelo | 6 | Crítica | Conversa parece formulário: manchete fixa, sem raciocínio sobre o projeto | Boot é só roteador determinístico (ADR-0010) | `CapabilitySummaries`, `BootResults`; `ModelIntentStage.cs:37-72` | Turno de conversa com modelo sobre o resultado do Boot (fatia 3, ADR nova) |
+| L4 | Tool calling | 6 | Crítica | O modelo não consegue consultar Jira, busca, Brain ou Harness | `ChatRequest` sem ferramentas; formatos dos provedores só texto | `ModelContracts.cs:55`, `AnthropicFormat.cs:19-33,53-54` | Ferramentas no contrato do gateway (Anthropic e OpenAI primeiro); as ferramentas são as capacidades `Direct` do catálogo, autorizadas pelo mesmo `PermissionEvaluator` (fatia 2) |
+| L5 | Streaming de texto | 6 | Alta | Espera em silêncio até o fim | Transporte faz um `SendAsync` só | `HttpsModelTransport.cs:51-52` | Streaming no transporte, publicado no canal de progresso que a Home já escuta (fatia 3) |
+| L6 | Continuidade multi-turno | 3 | Alta | "e as do GitHub?" não sabe do que se fala | `boot.start` leva só o texto atual; a sessão grava mas ninguém lê | `BootService.cs:32-43`, `WorkspaceSessionService.cs:10-13` | O turno de conversa lê as últimas mensagens da sessão (fatia 3) |
+| L7 | Cancelamento | 6 | Média | Sem botão de parar; só o prazo de 300 s | Não há `boot.cancel` | `ProtocolMethods.cs:496`, `ProtocolDeadlines.cs:23` | `boot.cancel` por `progressId` + botão no campo (fatia 4) |
+| L8 | "Minhas" tarefas | 4 | Média | O pedido "minhas" mostra todas | `open_items` não aceita filtro; o quadro tem "Só minhas" mas começa desligado | `CapabilityParameters.cs:46-47`, `task-filters.ts:60` | O Boot lê "minhas" como filtro e o quadro abre filtrado quando há identidade (fatia 4) |
+| L9 | Estado da conexão | 4 | Média | "Expirada" e "sem permissão" aparecem como "erro" genérico | `ConnectionStatus` tem 3 estados; motivo fino só no Preflight | `ConnectionStatus.cs`, `IPreflightConnector.cs:4-29` | Motivo do Preflight exposto na conexão (fatia 5) |
+| L10 | Pré-requisitos | 7 | Média | Regras repetidas divergem (setup conta conexão com erro como ferramenta) | Preflight central existe, mas Boot e UI têm checagens próprias | `PreflightService.cs`, `CapabilityRegistry.cs:38-44`, `use-setup-status.ts:23-33`, dois `useModelConfigured` | Boot e setup passam a consultar o Preflight (fatia 5) |
+| L11 | MCP: tarefas da pessoa | 6 | Média | IDE não consegue "liste minhas tarefas" sem `spock_boot` | Não há ferramenta de lista; só contexto de uma tarefa | `McpToolGuide.cs:14-68`, `WorkItemContextTool.cs` | `spock_work_items` só leitura, com o mesmo filtro de visibilidade (fatia 6) |
+| L12 | Contratos MCP versionados | 4 | Baixa | Mudança de esquema quebra IDE sem aviso | Só esquemas de saída, sem versão no `$id` | `contracts/schemas/mcp/*` | Versão no `$id` e esquema de entrada (fatia 6) |
+| L13 | Execução de CLI de IA governada | 2 | Média | `agent.run` fora do gateway: sem orçamento nem registro de modelo | Caminho próprio, texto puro | `AgentRunService.cs`, `AiToolCatalog.cs:16-26` | Mantido: o gateway com ferramentas é o caminho da conversa; CLI segue para tarefas longas |
+| L14 | Agentes Python | 4 | Média | Sem ferramentas; um pedido de modelo por nó | Desenho LangGraph sem `bind_tools` | `agents/runner.py:45-92` | Não mexer agora: o laço de ferramentas fica no motor .NET, onde estão permissão e auditoria |
+| L15 | Onboarding por perfil | 6 | Média | Primeira abertura sem guia de perfil | Só o checklist da Home | `home/setup-checklist` | Fatia 7, depois do turno de conversa |
+| L16 | Judges e evals | 1 | — | Determinísticos e honestos sobre o que não rodou | — | `ReviewJudges.cs:17-23`, Fase 4 da Home | Entram como ferramentas na fatia 2 (`quality.review_changes`) |
+| L17 | Busca vetorial | 6 | — | — | Decidido não construir (PB-8, #505) | ROADMAP | Mantido |
+
+## O que não muda
+
+- O catálogo continua sendo a autoridade: o modelo só chama capacidades `Direct` que o `PermissionEvaluator` permite, com
+  os parâmetros limitados pela ficha (`CapabilityParameters`). Escrita, credencial e o que é da pessoa (`MethodRoles.Person`)
+  continuam na tela, com a aprovação dela.
+- Nenhum token de IDE é reutilizado; Cursor, Claude Code e Codex entram pelo MCP e pela CLI oficial.
+
+## Fatias
+
+1. Jira conectado e lista vazia (L1, L2) — determinística, sem modelo. **Feita:** os fatos do Boot contam as conexões que
+   respondem e os projetos com fonte vinculada; a falta de vínculo diz "falta só escolher a fonte do projeto" com o botão
+   "Vincular ao projeto"; sem projeto, o Boot cita os projetos que têm a fonte; a lista vazia sem leitura completa diz
+   "Ainda não há tarefas lidas" e o quadro aparece e lê as fontes, em vez de mandar para Serviços. Testado em unidade
+   (`BootNextStepTests`, `BootSummariesTests`); não visto no app com Jira real.
+2. Ferramentas no gateway de modelo (L4). **Feita:** `ChatRequest.Tools`, `ChatMessage.ToolCalls`/`ToolCallId` (papel
+   `tool`) e `ChatCompletion.ToolCalls`, nos formatos OpenAI (também compatíveis e Ollama), Anthropic e Gemini. O gateway
+   recusa antes de sair um pedido mal montado (`MODEL_TOOLS_INVALID`: JSON e ferramentas juntos, resultado sem chamada,
+   chamada sem resultado, nome fora de `^[a-z][a-z0-9_]{0,63}$`, mais de 32 ferramentas), recusa a chamada a uma ferramenta
+   que não foi oferecida (`MODEL_INVALID_RESPONSE`) e passa a redação de segredo também nos argumentos, na ida e na volta.
+   O hash do pedido inclui chamadas e ferramentas só quando existem. O gateway não executa nada: quem executa e autoriza é o
+   turno de conversa da fatia 3. O proxy do Python (`ModelBroker`) continua sem ferramentas. Testado com o fio HTTP gravado
+   dos três formatos (`ModelToolCallingTests`); nenhuma chamada a um provedor real.
+3. Turno de conversa: modelo + histórico + ferramentas + streaming (L3, L5, L6), com ADR que estende a 0010.
+4. Cancelar e "minhas" (L7, L8).
+5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
+6. MCP: lista de tarefas e contratos versionados (L11, L12).
+7. Onboarding por perfil (L15).
