@@ -1,4 +1,5 @@
 import type { AskKind } from '@/features/ask';
+import { orderByProfile, useOnboarding, usageProfile } from '@/shared/usage-profile';
 import { Button } from '@mariliz/ui-kit';
 
 import styles from './quick-starts.module.scss';
@@ -39,11 +40,16 @@ interface QuickStartsProps {
   busy?: boolean;
 }
 
-/** Quatro atalhos curtos sob o campo. Nenhum envia nada por conta própria, exceto a consulta de tarefas, que só lê. */
+/**
+ * Quatro atalhos curtos sob o campo, na ordem do perfil de uso. Nenhum envia nada por conta própria, exceto a consulta de
+ * tarefas, que só lê.
+ */
 export function QuickStarts({ onFill, onRun, busy = false }: QuickStartsProps) {
+  const { profile } = useOnboarding();
+  const starts = orderByProfile(QUICK_STARTS, usageProfile(profile));
   return (
     <ul className={styles.row} aria-label="Sugestões para começar">
-      {QUICK_STARTS.map((start) => (
+      {starts.map((start) => (
         <li key={start.id}>
           <Button
             type="button"

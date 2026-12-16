@@ -39,6 +39,17 @@ describe('rotas', () => {
     expect(screen.getByRole('link', { name: 'Voltar para o início' })).toHaveAttribute('href', '/');
   });
 
+  it('na primeira abertura do aplicativo, o Início leva às boas-vindas', async () => {
+    window.localStorage.clear();
+    Object.assign(window, { __TAURI_INTERNALS__: {} });
+    try {
+      renderAt(paths.home);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Boas-vindas ao Spock' })).toBeInTheDocument();
+    } finally {
+      delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    }
+  });
+
   it('as rotas montadas a partir de paths resolvem as páginas', async () => {
     renderAt(paths.configure);
 

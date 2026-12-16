@@ -117,9 +117,12 @@ limite de gasto, ou uma pessoa na frente da tela:
   sem saber quem é a pessoa, lista todas e diz por quê). Testada no motor e com o motor simulado, sem Jira real. Fatia 5
   feita: `ConnectionHealth` é a regra única de "a conexão serve?" (motivo da pré-checagem: credencial recusada, sem
   permissão, limite, provedor fora do ar). A usam a lista de conexões, os fatos do Boot, a pré-checagem e o passo de ferramentas
-  da Home. Fonte com problema: a resposta diz que os dados são os já sincronizados. Sem GitHub ou Jira reais. Abertas: fatias
-  6–7 (MCP de tarefas, onboarding por perfil), conferir o SSE com cada provedor real, o "minhas" e o estado fino com
-  Jira real, e o mesmo estado fino para nuvem e modelos.
+  da Home. Fonte com problema: a resposta diz que os dados são os já sincronizados. Sem GitHub ou Jira reais. Fatia 7
+  feita: a primeira abertura leva a `/boas-vindas` (perfil, projeto, conexões, modelo, resumo), nada obrigatório e
+  conclusão com pendências; o perfil fica só na tela e ordena sugestões e conexões, sem dar nem tirar permissão; troca em
+  Configurações › Geral. Testada com o motor fora do ar, não vista no app. Abertas: fatia 6 (MCP de tarefas), conferir o
+  SSE com cada provedor real, o "minhas" e o estado fino com Jira real, o mesmo estado fino para nuvem e modelos e ver as
+  boas-vindas no app com conexões reais.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

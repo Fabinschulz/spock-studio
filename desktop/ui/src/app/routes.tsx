@@ -39,6 +39,7 @@ export const routes: RouteObject[] = [
       {
         element: <Pages />,
         children: [
+          { path: paths.onboarding, element: page(() => import('./routes/onboarding')) },
           { path: paths.configure, element: page(() => import('./routes/configure')) },
           { path: paths.engineeringRequest, element: page(() => import('./routes/engineering-request')) },
           { path: paths.settings, element: <Navigate to={paths.settingsGeneral} replace /> },

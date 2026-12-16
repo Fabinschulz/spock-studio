@@ -40,7 +40,7 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
 | L12 | Contratos MCP versionados | 4 | Baixa | Mudança de esquema quebra IDE sem aviso | Só esquemas de saída, sem versão no `$id` | `contracts/schemas/mcp/*` | Versão no `$id` e esquema de entrada (fatia 6) |
 | L13 | Execução de CLI de IA governada | 2 | Média | `agent.run` fora do gateway: sem orçamento nem registro de modelo | Caminho próprio, texto puro | `AgentRunService.cs`, `AiToolCatalog.cs:16-26` | Mantido: o gateway com ferramentas é o caminho da conversa; CLI segue para tarefas longas |
 | L14 | Agentes Python | 4 | Média | Sem ferramentas; um pedido de modelo por nó | Desenho LangGraph sem `bind_tools` | `agents/runner.py:45-92` | Não mexer agora: o laço de ferramentas fica no motor .NET, onde estão permissão e auditoria |
-| L15 | Onboarding por perfil | 6 | Média | Primeira abertura sem guia de perfil | Só o checklist da Home | `home/setup-checklist` | Fatia 7, depois do turno de conversa |
+| L15 | Onboarding por perfil | 6 | Média | Primeira abertura sem guia de perfil | Só o checklist da Home | `home/setup-checklist` | Fatia 7: `/boas-vindas` em cinco etapas, perfil só na tela |
 | L16 | Judges e evals | 1 | — | Determinísticos e honestos sobre o que não rodou | — | `ReviewJudges.cs:17-23`, Fase 4 da Home | Entram como ferramentas na fatia 2 (`quality.review_changes`) |
 | L17 | Busca vetorial | 6 | — | — | Decidido não construir (PB-8, #505) | ROADMAP | Mantido |
 
@@ -112,4 +112,20 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
    - Testado no motor (`ConnectionHealthTests`, com uma credencial recusada pelo caminho de "Testar conexão") e na tela com
      o motor simulado. Nada com GitHub ou Jira reais.
 6. MCP: lista de tarefas e contratos versionados (L11, L12).
-7. Onboarding por perfil (L15).
+7. Onboarding por perfil (L15). **Feita:**
+   - Primeira abertura no aplicativo leva a `/boas-vindas`, com cinco etapas: perfil, projeto, conexões, modelo de IA e
+     resumo. Nenhuma é obrigatória: "Terminar depois" conclui de qualquer etapa e o resumo deixa concluir com pendências,
+     dizendo o que fica faltando e onde resolver. Concluído, vai direto ao Início.
+   - Perfil: os seis da especificação. Fica só na tela (`spock.onboarding` no armazenamento local), fora do motor, porque
+     não é autorização: nada que o Spock permite ou recusa olha para ele. Ele ordena os atalhos sob o campo da Home e põe
+     primeiro as conexões do perfil. Troca e "Refazer os primeiros passos" ficam em Configurações › Geral.
+   - Projeto: escolhe a pasta ou um recente, ou deixa para depois. Com projeto, mostra o que as leituras de sempre dizem
+     (git, tecnologias, Harness, arquivos indexados, fontes vinculadas); a leitura que falha aparece como "não foi possível
+     ler agora", sem inventar valor.
+   - Conexões: o estado vem do hub de conexões, com a regra de saúde da fatia 5. Conectada e válida não pede nada; as
+     outras oferecem Testar e Gerenciar, que leva à tela que já cuida de credencial e permissão.
+   - Modelo: os dois caminhos que já existem, chave de provedor ou agente instalado pela CLI oficial. O Spock não lê nem
+     reaproveita a assinatura da IDE.
+   - Quem já usava o Spock vê as boas-vindas uma vez depois de atualizar, com "Terminar depois" à mão.
+   - Testado na tela com o motor fora do ar (o caminho inteiro anda mesmo assim) e nas regras de perfil, conexões, leituras
+     do projeto e resumo. Não visto no app real, nem com conexões e modelos reais.
