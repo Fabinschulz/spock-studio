@@ -60,8 +60,11 @@ public sealed class EnvironmentProbeTests
     [Fact]
     public async Task Porta_fechada_vira_falha_de_conexao_sem_detalhe()
     {
-        int port;
-        using (var server = new TinyHttpServer(_ => "")) port = server.Port;
+        // A porta fica presa sem ouvir: recusa a conexão e nenhum outro teste em paralelo consegue ocupá-la, o que acontecia
+        // quando ela era liberada antes do pedido e a conexão caía no servidor de outro teste.
+        using var reserved = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
+        reserved.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var port = ((IPEndPoint)reserved.LocalEndPoint!).Port;
 
         var failure = await Assert.ThrowsAsync<EnvironmentProbeException>(() => new HttpEnvironmentProbe().GetAsync(new Uri($"http://localhost:{port}/"), IPAddress.Loopback, None));
 
