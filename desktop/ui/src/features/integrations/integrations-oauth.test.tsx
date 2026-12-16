@@ -12,7 +12,7 @@ vi.mock('@/shared/api/external-link', () => ({ openAuthorizationPage, openExtern
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
-import { fakeIntegrationEngine, oauthConnection } from '@/test/fake-integration-engine';
+import { CREDENTIAL_REJECTED, fakeIntegrationEngine, oauthConnection } from '@/test/fake-integration-engine';
 
 import { IntegrationsPage } from './integrations-page';
 
@@ -31,6 +31,10 @@ const lostLogin = {
     code: 'INTEGRATION_REAUTH_REQUIRED',
     message: 'A autorização expirou ou foi revogada.',
     at: '2026-11-12T12:00:00+00:00'
+  },
+  health: {
+    ...CREDENTIAL_REJECTED,
+    fix: 'Use «Entrar de novo» na conexão, em Serviços, e autorize a conta outra vez.'
   }
 };
 
@@ -201,7 +205,10 @@ describe('Integrações · login com a conta do provedor', () => {
     render(page(engine.client));
 
     const row = (await screen.findByText(lostLogin.name)).closest('li')!;
-    expect(within(row).getByText(/A autorização expirou ou foi revogada\./)).toBeInTheDocument();
+    // O texto é o do motor: o que houve e, para quem entrou pela conta, entrar de novo (não colar token).
+    expect(
+      within(row).getByText(/O provedor recusou a credencial: .*Use «Entrar de novo» na conexão/)
+    ).toBeInTheDocument();
     expect(
       within(row).getByText(/Os vínculos dos projetos e o que já foi sincronizado continuam aqui/)
     ).toBeInTheDocument();

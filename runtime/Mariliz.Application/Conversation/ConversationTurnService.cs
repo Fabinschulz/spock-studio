@@ -208,7 +208,7 @@ public sealed class ConversationTurnService(
             var arguments = ConversationTools.Arguments(capability, toolCall.Arguments, turn.ProjectId);
             var result = await _dispatch!(capability.Method!, arguments, ct);
             var summary = CapabilitySummaries.Describe(capability.Id, result);
-            return Record(turn, capability.Id, capability.Name, "completed", summary.Headline, null, ToolContent(capability, summary, result),
+            return Record(turn, capability.Id, capability.Name, "completed", summary.Headline, null, ToolContent(capability, summary, result, facts),
                 ConversationTools.FiltersOf(arguments));
         }
         catch (EngineException ex)
@@ -233,10 +233,13 @@ public sealed class ConversationTurnService(
     }
 
     // Resumo do motor primeiro (o que já é confiável), depois o dado cortado para o modelo citar itens.
-    private static string ToolContent(Capability capability, CapabilitySummary summary, JsonObject result)
+    internal static string ToolContent(Capability capability, CapabilitySummary summary, JsonObject result, BootFacts facts)
     {
         var builder = new StringBuilder();
         builder.AppendLine($"Resumo: {summary.Headline}");
+        // Sem isso o modelo trataria dado velho como atual: a fonte com problema entra no que ele lê, com o que a pessoa pode fazer.
+        if (capability.Needs.HasFlag(CapabilityNeeds.ProjectIntegration))
+            foreach (var issue in facts.SourceIssues) builder.AppendLine($"Aviso: {issue.Describe()} Os dados são os da última sincronização.");
         foreach (var line in summary.Evidence) builder.AppendLine($"- {line}");
         var json = result.ToJsonString();
         if (json.Length > MaxToolResultChars) json = json[..MaxToolResultChars] + " …(cortado)";

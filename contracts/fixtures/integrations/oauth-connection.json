@@ -21,6 +21,13 @@
     "lastError": null,
     "connectorVersion": "1.0.0",
     "credentialSource": "oauth",
-    "projects": 0
+    "projects": 0,
+    "health": {
+      "state": "ok",
+      "reason": null,
+      "label": "Conectada",
+      "message": null,
+      "fix": null
+    }
   }
 }

@@ -19,6 +19,7 @@ import risksFixture from '@contracts/fixtures/management/risks.json';
 import { EngineError, type EngineClient } from '@/shared/api';
 import type {
   Connection,
+  ConnectionHealth,
   ConnectionReach,
   IdeLevel,
   ProjectIntegration,
@@ -27,6 +28,23 @@ import type {
 } from '@/shared/schema';
 
 type Call = { method: string; params: Record<string, unknown> };
+
+/** Os estados que o motor manda (`ConnectionHealth`), com o texto dele: as telas só repetem o que ele diz. */
+export const HEALTHY: ConnectionHealth = { state: 'ok', reason: null, label: 'Conectada', message: null, fix: null };
+export const CREDENTIAL_REJECTED: ConnectionHealth = {
+  state: 'attention',
+  reason: 'credential_rejected',
+  label: 'Credencial recusada',
+  message: 'O provedor recusou a credencial: o token foi revogado, venceu ou não tem os escopos certos.',
+  fix: 'Atualize a credencial da conexão em Serviços.'
+};
+export const NO_CREDENTIAL: ConnectionHealth = {
+  state: 'disconnected',
+  reason: 'not_connected',
+  label: 'Sem credencial',
+  message: 'A conexão está sem credencial ou foi desconectada.',
+  fix: 'Reconecte ou atualize a credencial em Serviços.'
+};
 
 /** Uma conexão e um vínculo já sincronizado, exatamente como o motor real os devolve (fixtures do contrato). */
 export const githubConnection = connectionsFixture.connections[0] as Connection;
@@ -181,9 +199,10 @@ export function fakeIntegrationEngine(
               code: 'INTEGRATION_AUTH_FAILED',
               message: 'O provedor recusou a credencial.',
               at: '2026-11-12T12:00:00+00:00'
-            }
+            },
+            health: CREDENTIAL_REJECTED
           }
-        : { ...connection, status: 'connected', lastError: null };
+        : { ...connection, status: 'connected', lastError: null, health: HEALTHY };
       connections = connections.map((entry) => (entry.id === tested.id ? tested : entry));
       return { connection: tested };
     },
@@ -191,14 +210,14 @@ export function fakeIntegrationEngine(
     'connection.rotate': (params) => {
       const connection = connections.find((entry) => entry.id === params.connectionId);
       if (!connection) throw new EngineError('CONNECTION_NOT_FOUND', 'Conexão não encontrada.');
-      const updated: Connection = { ...connection, status: 'connected', lastError: null };
+      const updated: Connection = { ...connection, status: 'connected', lastError: null, health: HEALTHY };
       connections = connections.map((entry) => (entry.id === updated.id ? updated : entry));
       return { connection: updated };
     },
     'connection.disconnect': (params) => {
       const connection = connections.find((entry) => entry.id === params.connectionId);
       if (!connection) throw new EngineError('CONNECTION_NOT_FOUND', 'Conexão não encontrada.');
-      const updated: Connection = { ...connection, status: 'disconnected', scopes: [] };
+      const updated: Connection = { ...connection, status: 'disconnected', scopes: [], health: NO_CREDENTIAL };
       connections = connections.map((entry) => (entry.id === updated.id ? updated : entry));
       return { connection: updated };
     },
@@ -383,7 +402,7 @@ export function fakeIntegrationEngine(
       }
       const existing = connections.find((entry) => entry.id === pending.params.connectionId);
       const connection: Connection = existing
-        ? { ...existing, status: 'connected', lastError: null, checkedAt: '2026-11-12T12:00:00+00:00' }
+        ? { ...existing, status: 'connected', lastError: null, health: HEALTHY, checkedAt: '2026-11-12T12:00:00+00:00' }
         : {
             ...oauthConnection,
             id: nextId('conn'),

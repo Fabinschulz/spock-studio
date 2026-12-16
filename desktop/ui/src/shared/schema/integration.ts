@@ -69,6 +69,18 @@ export const credentialSourceSchema = z.enum(['token', 'cli', 'oauth']);
 export type CredentialSource = z.infer<typeof credentialSourceSchema>;
 
 /** A credencial nunca faz parte da resposta. */
+/**
+ * O estado da conexão como o motor o explica (a mesma regra da pré-checagem): `ok` serve, `attention` falhou com um motivo,
+ * `disconnected` está sem credencial. `label`, `message` e `fix` são texto do Spock, nunca do provedor.
+ */
+export const connectionHealthSchema = z.object({
+  state: z.enum(['ok', 'attention', 'disconnected']),
+  reason: z.string().nullable(),
+  label: z.string(),
+  message: z.string().nullable(),
+  fix: z.string().nullable()
+});
+
 export const connectionSchema = z.object({
   id: z.string(),
   provider: z.string(),
@@ -83,7 +95,8 @@ export const connectionSchema = z.object({
   lastError: integrationErrorSchema.nullable(),
   connectorVersion: z.string(),
   credentialSource: credentialSourceSchema,
-  projects: z.number()
+  projects: z.number(),
+  health: connectionHealthSchema
 });
 
 export const connectionListSchema = z.object({ connections: z.array(connectionSchema) });
@@ -195,6 +208,7 @@ export const syncHistorySchema = z.object({ syncs: z.array(syncExecutionSchema) 
 export type ConnectionReach = z.infer<typeof connectionReachSchema>;
 export type Connector = z.infer<typeof connectorSchema>;
 export type IntegrationCatalog = z.infer<typeof integrationCatalogSchema>;
+export type ConnectionHealth = z.infer<typeof connectionHealthSchema>;
 export type Connection = z.infer<typeof connectionSchema>;
 export type ConnectionStatus = z.infer<typeof connectionStatusSchema>;
 export type ProjectIntegration = z.infer<typeof projectIntegrationSchema>;

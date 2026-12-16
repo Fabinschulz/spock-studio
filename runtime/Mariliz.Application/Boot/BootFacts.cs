@@ -4,6 +4,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Cloud;
 using Mariliz.Application.Models;
+using Mariliz.Application.Preflight;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
@@ -12,6 +13,8 @@ namespace Mariliz.Application.Boot;
 /// <summary>O que é verdade agora sobre o projeto e a máquina; é a única entrada de disponibilidade e de permissão.</summary>
 /// <param name="ModelProvider">Id do provedor padrão quando a sessão conhece o gateway; nulo se desconhecido ou sem chave.</param>
 /// <param name="ConnectedIntegrations">Conexões de GitHub ou Jira que respondem agora, vinculadas ou não a algum projeto.</param>
+/// <param name="LinkedSourceIssues">As fontes vinculadas a este projeto cuja conexão não responde agora (credencial, permissão, limite).
+/// A leitura segue com o que já foi sincronizado; quem responde avisa disso e do que fazer.</param>
 /// <param name="LinkedProjects">Nomes dos projetos autorizados que têm GitHub ou Jira vinculado, para sugerir quando falta escolher.</param>
 public sealed record BootFacts(
     string? ProjectId,
@@ -30,7 +33,8 @@ public sealed record BootFacts(
     int HarnessModified = 0,
     int HarnessMissing = 0,
     int ConnectedIntegrations = 0,
-    IReadOnlyList<string>? LinkedProjects = null)
+    IReadOnlyList<string>? LinkedProjects = null,
+    IReadOnlyList<LinkedSourceIssue>? LinkedSourceIssues = null)
 {
     public const int MaxLinkedProjects = 5;
 
@@ -38,6 +42,17 @@ public sealed record BootFacts(
     public IReadOnlyList<string> Agents => AgentTools ?? [];
 
     public IReadOnlyList<string> ProjectsWithIntegration => LinkedProjects ?? [];
+
+    public IReadOnlyList<LinkedSourceIssue> SourceIssues => LinkedSourceIssues ?? [];
+}
+
+/// <summary>Uma fonte do projeto (GitHub ou Jira) cuja conexão está com problema, com o estado como a pessoa o lê.</summary>
+public sealed record LinkedSourceIssue(string Provider, ConnectionHealth Health)
+{
+    public string ProviderName => Provider == IntegrationProviders.Jira ? "Jira" : "GitHub";
+
+    /// <summary>Uma frase: qual fonte, o que houve e o que fazer.</summary>
+    public string Describe() => $"{ProviderName} deste projeto: {Health.Message} {Health.Fix}";
 }
 
 /// <summary>
@@ -80,15 +95,26 @@ public sealed class BootFactsProbe(
         var portfolio = 0;
         var connected = 0;
         List<string> linkedProjects = [];
+        List<LinkedSourceIssue> sourceIssues = [];
         if (integrations is null) unknown.Add("integrations");
         else
         {
-            if (authorized) links = integrations.Projects.List(projectId!).Count;
+            if (authorized)
+            {
+                var linked = integrations.Projects.List(projectId!);
+                links = linked.Count;
+                var byId = integrations.Connections.List().ToDictionary(connection => connection.Id, StringComparer.Ordinal);
+                sourceIssues = [.. linked
+                    .Select(link => byId.GetValueOrDefault(link.ConnectionId) is { } connection ? new LinkedSourceIssue(link.Provider, ConnectionHealth.Of(connection)) : null)
+                    .OfType<LinkedSourceIssue>()
+                    .Where(issue => !issue.Health.Usable)
+                    .DistinctBy(issue => (issue.Provider, issue.Health.Reason))];
+            }
             var perProject = workspace.Projects().Select(project => (project.DisplayName, Links: integrations.Projects.List(project.ProjectId).Count)).ToList();
             portfolio = perProject.Sum(project => project.Links);
             linkedProjects = [.. perProject.Where(project => project.Links > 0).Select(project => project.DisplayName)
                 .Order(StringComparer.CurrentCultureIgnoreCase).Take(BootFacts.MaxLinkedProjects)];
-            connected = integrations.Connections.List().Count(connection => connection.Status == ConnectionStatus.Connected);
+            connected = integrations.Connections.List().Count(connection => ConnectionHealth.Of(connection).Usable);
         }
 
         var cloudLinks = 0;
@@ -112,7 +138,7 @@ public sealed class BootFactsProbe(
         else if (authorized) analyzed = profiles.Read(projectId!)?.AnalyzedAt;
 
         return new BootFacts(projectId, authorized, name, routedMethods, modelConfigured, links, portfolio, cloudLinks, harnessApplied, analyzed, unknown,
-            InstalledAgents(), modelProvider, harnessModified, harnessMissing, connected, linkedProjects);
+            InstalledAgents(), modelProvider, harnessModified, harnessMissing, connected, linkedProjects, sourceIssues);
     }
 
     // Só procura o executável no PATH, sem rodá-lo: os fatos são lidos a cada pedido e não podem esperar um processo.
