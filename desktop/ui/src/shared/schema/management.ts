@@ -240,7 +240,9 @@ export const projectOpenItemsSchema = z.object({
   items: z.array(openWorkItemSchema),
   limitations: z.array(z.string()),
   /** Como a conta conectada aparece como responsável. Vazio: a fonte não diz quem é a pessoa, então "só minhas" não se afirma. */
-  viewers: z.array(z.string()).optional()
+  viewers: z.array(z.string()).optional(),
+  /** A lista já é só das tarefas em nome da pessoa: pedido "minhas" e fonte que diz quem ela é. */
+  mine: z.boolean().optional()
 });
 
 /** Os checks do pull request, contados. `read` falso: a credencial não alcança os checks, o que não é "nenhum check". */

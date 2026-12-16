@@ -85,8 +85,10 @@ internal static class ManagementSummaries
         // Lida do que já estava sincronizado: a data é a da leitura, e a da última sincronização de cada fonte está em Serviços.
         if (Day(result, "generatedAt") is { } day) evidence.Add($"Lista lida do que o Spock já sincronizou, em {day}.");
         // Vazia sem uma leitura completa não quer dizer "sem tarefas": a fonte pode nunca ter sido lida.
-        var headline = total > 0 ? $"{Plural(total, "tarefa aberta", "tarefas abertas")} nas fontes do projeto."
+        var mine = Flag(result, "mine") == true;
+        var headline = total > 0 ? $"{Plural(total, "tarefa aberta", "tarefas abertas")}{(mine ? " em seu nome" : "")} nas fontes do projeto."
             : Flag(result, "complete") == false ? $"{OpenItemsNotRead} das fontes do projeto."
+            : mine ? "Nenhuma tarefa aberta em seu nome nas fontes do projeto."
             : $"{NoOpenItems} nas fontes do projeto.";
         return new CapabilitySummary(headline, evidence);
     }

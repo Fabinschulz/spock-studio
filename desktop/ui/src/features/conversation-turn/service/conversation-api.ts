@@ -2,6 +2,7 @@ import type { EngineClient } from '@/shared/api';
 import {
   conversationProgressSchema,
   conversationTurnResponseSchema,
+  progressCancelResultSchema,
   type ConversationProgressEvent,
   type ConversationTurn
 } from '@/shared/schema';
@@ -17,6 +18,9 @@ export function createConversationApi(client: EngineClient) {
           conversationTurnResponseSchema
         )
       ).turn,
+    /** Para o turno que usa este `progressId`; o motor responde `cancelled` no próprio turno, sem gravar nada. */
+    cancel: async (progressId: string): Promise<boolean> =>
+      (await client.request('progress.cancel', { progressId }, progressCancelResultSchema)).cancelled,
     /** O andamento do turno que usa este `progressId`, em ordem e sem repetição. Escute antes de pedir. */
     onProgress: async (
       progressId: string,

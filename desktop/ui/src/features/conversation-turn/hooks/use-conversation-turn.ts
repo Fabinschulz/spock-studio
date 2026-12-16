@@ -16,6 +16,8 @@ export type ConversationTurnState =
       preview: string;
     }
   | { status: 'answered'; text: string; turn: ConversationTurn }
+  // A pessoa parou: nada foi gravado, e o Boot não responde no lugar.
+  | { status: 'cancelled'; text: string }
   // O modelo respondeu com erro (chave recusada, prazo): a tela segue com o Boot e diz por quê, em uma linha.
   | { status: 'fell-back'; errorCode: string | null };
 
@@ -24,17 +26,20 @@ const newProgressId = () => `turn-${Date.now().toString(36)}-${(progressCounter 
 
 /**
  * Um turno de conversa por vez. Devolve `null` quando quem chama deve seguir com o Boot: sem modelo configurado, motor que
- * não conhece o método ou turno que falhou. Só o turno respondido fica na tela; a resposta já está na sessão do projeto.
+ * não conhece o método ou turno que falhou. Respondido ou parado, devolve o turno: a resposta já está na sessão do projeto, e o
+ * turno parado não grava nada.
  */
 export function useConversationTurn(api: ConversationApi | null) {
   const [state, setState] = useState<ConversationTurnState>({ status: 'idle' });
   const running = useRef(false);
+  const progress = useRef<string | null>(null);
 
   const ask = useCallback(
     async (projectId: string, text: string): Promise<ConversationTurn | null> => {
       if (!api || running.current) return null;
       running.current = true;
       const progressId = newProgressId();
+      progress.current = progressId;
       let stopListening: (() => void) | null = null;
       setState({ status: 'running', text, stage: 'thinking', tools: [], preview: '' });
       try {
@@ -60,6 +65,10 @@ export function useConversationTurn(api: ConversationApi | null) {
           setState({ status: 'answered', text, turn });
           return turn;
         }
+        if (turn.state === 'cancelled') {
+          setState({ status: 'cancelled', text });
+          return turn;
+        }
         setState(
           turn.state === 'failed' ? { status: 'fell-back', errorCode: turn.errorCode ?? null } : { status: 'idle' }
         );
@@ -71,6 +80,7 @@ export function useConversationTurn(api: ConversationApi | null) {
       } finally {
         stopListening?.();
         running.current = false;
+        progress.current = null;
       }
     },
     [api]
@@ -78,5 +88,16 @@ export function useConversationTurn(api: ConversationApi | null) {
 
   const reset = useCallback(() => setState({ status: 'idle' }), []);
 
-  return { state, ask, reset, isRunning: () => running.current, available: api !== null };
+  /** Pede ao motor para parar o turno em andamento; a resposta do turno (`cancelled`) é que muda a tela. */
+  const cancel = useCallback(async () => {
+    const id = progress.current;
+    if (!api || !id) return false;
+    try {
+      return await api.cancel(id);
+    } catch {
+      return false;
+    }
+  }, [api]);
+
+  return { state, ask, reset, cancel, isRunning: () => running.current, available: api !== null };
 }

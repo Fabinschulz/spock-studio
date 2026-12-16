@@ -44,6 +44,7 @@ public sealed class EngineSession
     private readonly RunTracker? _tracker;
     private readonly IErrorReporter _errors;
     private readonly Dictionary<string, IRequestHandler> _routes;
+    private readonly CancellableRequests _cancellable = new();
     private readonly SemaphoreSlim _outputGate = new(1, 1);
     private readonly ChannelAuthenticator _channels;
     private readonly Mariliz.Application.Integrations.IAuditLog? _channelAudit;
@@ -228,6 +229,7 @@ public sealed class EngineSession
         [
             .. capabilities ?? [],
             .. workspace is null ? Array.Empty<string>() : [ProtocolMethods.AuthorizeWorkspace],
+            .. present.Any(handler => handler.Methods.Any(ProtocolMethods.Cancellable.Contains)) ? [ProtocolMethods.ProgressCancel] : Array.Empty<string>(),
             .. present.SelectMany(handler => handler.Methods)
         ];
     }
@@ -439,6 +441,11 @@ public sealed class EngineSession
             ProtocolMethods.Shutdown => (ProtocolMessages.Ok(id, new JsonObject()), true),
             ProtocolMethods.AuthorizeWorkspace when _workspace is not null => Reply(Authorize(id, parameters)),
             ProtocolMethods.RuntimeHealth when _workflows is not null => Reply(Health(id)),
+            ProtocolMethods.ProgressCancel => Reply(Cancel(id, parameters, channel)),
+            _ when ProtocolMethods.Cancellable.Contains(method) && _routes.TryGetValue(method, out var handler)
+                && JsonRead.Text(parameters, "progressId") is { } progressId && CancellableRequests.IsValidId(progressId) =>
+                Reply(ProtocolMessages.Ok(id, await _cancellable.RunAsync(channel, progressId, ct,
+                    token => handler.HandleAsync(method, new RequestParams(parameters, channel), token)))),
             _ when _routes.TryGetValue(method, out var handler) =>
                 Reply(ProtocolMessages.Ok(id, await handler.HandleAsync(method, new RequestParams(parameters, channel), ct))),
             _ => Reply(ProtocolMessages.Error(id, ProtocolErrorCodes.MethodNotFound, "Método desconhecido."))
@@ -452,6 +459,7 @@ public sealed class EngineSession
         method == ProtocolMethods.Shutdown
         || (method == ProtocolMethods.AuthorizeWorkspace && _workspace is not null)
         || (method == ProtocolMethods.RuntimeHealth && _workflows is not null)
+        || method == ProtocolMethods.ProgressCancel
         || _routes.ContainsKey(method);
 
     // O papel do canal decide; o "actor" do pedido só é conferido contra ele: declarar outro ator é tentativa de forjar, e é recusado.
@@ -487,6 +495,14 @@ public sealed class EngineSession
         {
             // A trilha é complemento: perdê-la não muda a recusa.
         }
+    }
+
+    private JsonObject Cancel(string id, JsonObject? parameters, ChannelIdentity channel)
+    {
+        var progressId = JsonRead.Text(parameters, "progressId");
+        if (!CancellableRequests.IsValidId(progressId))
+            return ProtocolMessages.Error(id, ProtocolErrorCodes.InvalidParams, "'progressId' precisa ter até 64 caracteres entre letras, números, '-' e '_'.");
+        return ProtocolMessages.Ok(id, new JsonObject { ["cancelled"] = _cancellable.Cancel(channel, progressId!) });
     }
 
     private JsonObject Health(string id) =>

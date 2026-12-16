@@ -9,6 +9,7 @@ import {
   bootResponseSchema,
   linkedItemsResultSchema,
   pipelineListResultSchema,
+  progressCancelResultSchema,
   projectOpenItemsSchema,
   repositoryWorkspacesResultSchema
 } from '@/shared/schema';
@@ -97,6 +98,9 @@ export function createBootApi(client: EngineClient) {
      * O andamento do pedido que usa este `progressId`, em ordem e sem repetição. Devolve como parar de escutar. Quem chama
      * escuta antes de pedir: o primeiro evento sai antes de o pedido responder.
      */
+    /** Para o pedido que usa este `progressId`: o Boot termina interrompido e pode ser retomado. */
+    cancel: async (progressId: string): Promise<boolean> =>
+      (await client.request('progress.cancel', { progressId }, progressCancelResultSchema)).cancelled,
     onProgress: async (progressId: string, handler: (event: BootProgressEvent) => void): Promise<() => void> => {
       let last = 0;
       return client.onEvent((event) => {

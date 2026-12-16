@@ -237,6 +237,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "workspace.session.read",
     "workspace.session.append",
     "conversation.turn",
+    "progress.cancel",
     "quality.review.start",
     "quality.review.list",
     "quality.review.detail",

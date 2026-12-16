@@ -247,6 +247,7 @@ export const ENGINE_METHODS = [
   'workspace.session.read',
   'workspace.session.append',
   'conversation.turn',
+  'progress.cancel',
   'quality.review.start',
   'quality.review.list',
   'quality.review.detail',

@@ -14,10 +14,12 @@ import {
   BootProgressList,
   BootResultCard,
   createBootApi,
+  asksForMine,
   offersOpenItems,
   OpenItemsPicker,
   RecentBoots,
   taskGoal,
+  toolsAskForMine,
   useBoot
 } from '@/features/boot';
 import {
@@ -54,6 +56,7 @@ import { HomeStatus } from './home-status';
 import { IntelligencePostureStrip } from './intelligence-posture';
 import { HomeOverview } from './overview';
 import { ProjectResources } from './project-resources';
+import { StopRequest } from './stop-request';
 import { QuickStarts, TASKS_QUERY, type QuickStart } from './quick-starts';
 import {
   countDone,
@@ -447,6 +450,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               onRemoved={feedback.announce}
               selectionMemory={conversation.selection}
               viewMemory={conversation.taskView}
+              initialMine={asksForMine(boot.state.record)}
               renderPreviewExtras={(item) => (
                 <AttachmentInsightsPanel
                   client={client}
@@ -468,7 +472,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // O que a pessoa pediu fica na conversa desde o envio até a sessão guardar a mensagem dela, sem piscar entre o andamento e o resultado.
   // Uma retomada já tem o pedido guardado: só a resposta nova entra.
   const pendingRequest =
-    turn.state.status === 'running'
+    turn.state.status === 'running' || turn.state.status === 'cancelled'
       ? turn.state.text
       : turn.state.status === 'answered' && turn.state.text !== lastRequestText
         ? turn.state.text
@@ -500,6 +504,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             onRemoved={feedback.announce}
             selectionMemory={conversation.selection}
             viewMemory={conversation.taskView}
+            initialMine={toolsAskForMine(turn.state.turn.tools)}
           />
         ) : null}
         <Disclosure summary="Ver como o Spock chegou nisso">
@@ -515,9 +520,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : null;
   const trailing =
     turn.state.status === 'running' ? (
-      <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} preview={turn.state.preview} />
+      <StopRequest onStop={turn.cancel}>
+        <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} preview={turn.state.preview} />
+      </StopRequest>
+    ) : turn.state.status === 'cancelled' ? (
+      <InlineNotice tone="info">
+        Você parou o pedido antes da resposta. Nada dele ficou guardado na conversa.
+      </InlineNotice>
     ) : boot.state.status === 'running' ? (
-      <BootProgressList label={boot.state.label} progress={boot.state.progress} />
+      <StopRequest onStop={boot.cancel}>
+        <BootProgressList label={boot.state.label} progress={boot.state.progress} />
+      </StopRequest>
     ) : boot.state.status === 'failed' ? (
       <InlineNotice tone="danger">
         <p>{boot.state.message}</p>

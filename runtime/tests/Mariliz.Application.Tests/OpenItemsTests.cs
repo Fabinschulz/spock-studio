@@ -174,6 +174,44 @@ public class OpenItemsTests
         Assert.NotEmpty(viewers[0]);
     }
 
+    // O filtro vale antes do teto: as suas mais antigas não somem atrás das tarefas recentes dos outros.
+    [Fact]
+    public async Task So_as_minhas_filtra_pela_conta_conectada_antes_do_limite()
+    {
+        var h = new IntegrationHarness();
+        h.Clock.UtcNow = Now;
+        var integration = await h.LinkGitHubAsync();
+        var account = h.Hub.Connections.List().Single().Account;
+        Write(h, integration,
+        [
+            .. Enumerable.Range(1, ProjectOpenItems.MaxItems).Select(n => Item("o" + n, DataKinds.Issues, StatusCategories.Todo, n) with { Assignees = ["outra"] }),
+            Item("m1", DataKinds.Issues, StatusCategories.Todo, 90) with { Assignees = [account] },
+            Item("m2", DataKinds.Issues, StatusCategories.InProgress, 95) with { Assignees = ["outra", account] }
+        ]);
+        using var _ = h;
+
+        var mine = h.Request("management.workitems", new JsonObject { ["projectId"] = h.ProjectId, ["assignee"] = new JsonArray("me") })["result"]!;
+        var all = Request(h)["result"]!;
+
+        Assert.Equal(["m1", "m2"], mine["items"]!.AsArray().Select(item => item!["key"]!.GetValue<string>()));
+        Assert.Equal(2, mine["total"]!.GetValue<int>());
+        Assert.True(mine["mine"]!.GetValue<bool>());
+        Assert.Empty(mine["limitations"]!.AsArray());
+        Assert.False(all["mine"]!.GetValue<bool>());
+        Assert.Equal(ProjectOpenItems.MaxItems + 2, all["total"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Valor_de_filtro_desconhecido_nao_filtra()
+    {
+        using var h = await Seed([Item("1", DataKinds.Issues, StatusCategories.Todo, 1) with { Assignees = ["outra"] }]);
+
+        var result = h.Request("management.workitems", new JsonObject { ["projectId"] = h.ProjectId, ["assignee"] = new JsonArray("todos") })["result"]!;
+
+        Assert.False(result["mine"]!.GetValue<bool>());
+        Assert.Single(result["items"]!.AsArray());
+    }
+
     [Fact]
     public async Task Fixture_de_contrato_das_tarefas_abertas()
     {

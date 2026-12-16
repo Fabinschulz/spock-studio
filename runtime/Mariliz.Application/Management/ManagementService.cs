@@ -100,7 +100,9 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
     /// request não é tarefa a começar. Lê o que está guardado, sem chamar o provedor. <paramref name="limit"/> pede mais que as
     /// <see cref="ProjectOpenItems.MaxItems"/> mais recentes, até <see cref="ProjectOpenItems.MaxRequested"/>.
     /// </summary>
-    public ProjectOpenItems OpenItems(string projectId, int? limit = null)
+    // mine: só as tarefas em nome da pessoa. Sem fonte que diga quem ela é, a lista vem inteira e diz por quê: filtrar no escuro
+    // daria uma lista vazia que parece verdade.
+    public ProjectOpenItems OpenItems(string projectId, int? limit = null, bool mine = false)
     {
         var take = Math.Clamp(limit ?? ProjectOpenItems.MaxItems, 1, ProjectOpenItems.MaxRequested);
         var sources = Sources(projectId);
@@ -113,7 +115,11 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             .ThenBy(entry => entry.Item.ExternalId, StringComparer.Ordinal)
             .ToList();
 
+        var viewers = Viewers(visible.Select(source => source.Integration));
         var limitations = new List<string>();
+        var filtered = mine && viewers.Count > 0;
+        if (filtered) open = [.. open.Where(entry => entry.Item.Assignees.Any(name => viewers.Contains(name, StringComparer.Ordinal)))];
+        else if (mine) limitations.Add("A fonte não diz quem é você: aparecem todas as tarefas abertas, não só as suas.");
         var complete = Complete(sources);
         if (sources.Count > 0 && !complete) limitations.Add("A última sincronização de alguma fonte não terminou: a lista pode estar desatualizada.");
         if (open.Count > take) limitations.Add($"Só as {take} mais recentes de {open.Count} aparecem.");
@@ -124,7 +130,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             .Where(entry => entry.Item.Kind == DataKinds.PullRequests)
             .ToList();
         var items = open.Take(take).Select(entry => OpenItem(entry.Integration, entry.Item, pullRequests)).ToList();
-        return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations, Viewers(visible.Select(source => source.Integration)));
+        return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations, viewers, filtered);
     }
 
     private static OpenWorkItem OpenItem(ProjectIntegration integration, WorkItem item, IReadOnlyList<(ProjectIntegration Integration, WorkItem Item)> pullRequests)

@@ -1996,6 +1996,109 @@ describe('Início · conversa com o modelo (ADR-0020)', () => {
     expect(screen.queryByTestId('conversation-preview')).not.toBeInTheDocument();
   });
 
+  it('Parar interrompe o turno pelo mesmo canal do andamento, e o Boot não responde no lugar', async () => {
+    hosted();
+    let stop: () => void = () => undefined;
+    const stopped = new Promise<void>((resolve) => (stop = resolve));
+    let progressId = '';
+    const client = engine({ model: true, boot: () => bootAnswered });
+    const base = client.request;
+    client.request = vi.fn(async (method, params, schema) => {
+      if (method === 'conversation.turn') {
+        progressId = String(params.progressId);
+        await stopped;
+        return schema.parse({ turn: { ...answeredTurn('').turn, state: 'cancelled', answer: null } });
+      }
+      if (method === 'progress.cancel') {
+        stop();
+        return schema.parse({ cancelled: params.progressId === progressId });
+      }
+      return base(method, params, schema);
+    }) as EngineClient['request'];
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Explique a arquitetura inteira{Enter}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Parar' }));
+
+    expect(await screen.findByText(/Você parou o pedido antes da resposta/)).toBeInTheDocument();
+    expect(calls(client, 'progress.cancel')[0]![1]).toEqual({ progressId });
+    expect(screen.getByText('Explique a arquitetura inteira')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Parar' })).not.toBeInTheDocument();
+    expect(calls(client, 'boot.start')).toHaveLength(0);
+  });
+
+  it('Parar que chega tarde diz que o pedido já estava terminando', async () => {
+    hosted();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const client = engine({ model: true, conversation: () => answeredTurn('Pronto.') });
+    const base = client.request;
+    client.request = vi.fn(async (method, params, schema) => {
+      if (method === 'conversation.turn') await gate;
+      if (method === 'progress.cancel') return schema.parse({ cancelled: false });
+      return base(method, params, schema);
+    }) as EngineClient['request'];
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'O que mudou?{Enter}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Parar' }));
+
+    expect(await screen.findByText('Não deu para parar: o pedido já estava terminando.')).toBeInTheDocument();
+    release();
+  });
+
+  it('"minhas tarefas" pelo modelo abre o quadro já filtrado nas da pessoa', async () => {
+    hosted();
+    let answered = false;
+    const question = 'Liste minhas tarefas abertas no Jira';
+    const answer = 'Você tem 1 tarefa aberta em seu nome: APP-1.';
+    const task = (key: string, assignees: string[]) => ({
+      source: 'jira',
+      key,
+      title: `Tarefa ${key}`,
+      type: 'Story',
+      status: 'A fazer',
+      statusCategory: 'todo',
+      priority: null,
+      url: `https://example.test/${key}`,
+      updatedAt: '2026-12-08T10:00:00Z',
+      assignees
+    });
+    const client = engine({
+      model: true,
+      openItems: {
+        projectId: 'p-1',
+        generatedAt: '2026-12-15T12:00:00Z',
+        complete: true,
+        total: 2,
+        items: [task('APP-1', ['Ana Souza']), task('APP-2', ['Bruno Lima'])],
+        limitations: [],
+        viewers: ['Ana Souza']
+      },
+      conversation: () => {
+        answered = true;
+        return answeredTurn(answer, [
+          {
+            capabilityId: 'management.open_items',
+            name: 'Tarefas abertas',
+            status: 'completed',
+            headline: '1 tarefa aberta em seu nome nas fontes do projeto.',
+            errorCode: null,
+            filters: { assignee: ['me'] }
+          }
+        ]);
+      },
+      sessionMessages: () => (answered ? sessionAfter(question, answer) : [])
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), `${question}{Enter}`);
+
+    expect(await screen.findByRole('button', { name: 'Só minhas (1)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Ver a tarefa APP-1/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver a tarefa APP-2/ })).not.toBeInTheDocument();
+  });
+
   it('quando o modelo leu as tarefas, o quadro de tarefas aparece embaixo da resposta', async () => {
     hosted();
     let answered = false;

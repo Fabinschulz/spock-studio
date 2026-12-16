@@ -43,14 +43,15 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
     ) => {
       const session = shared ? shared.of(projectId) : own;
       if (!api || !session.begin()) return null;
+      // O andamento é um favor a quem olha: se não der para escutar, o pedido segue e o resultado vem igual no fim.
+      const progressId = newProgressId();
       session.set({
         status: 'running',
         label,
         progress: EMPTY_PROGRESS,
+        progressId,
         ...(typeof text === 'string' && text ? { text } : {})
       });
-      // O andamento é um favor a quem olha: se não der para escutar, o pedido segue e o resultado vem igual no fim.
-      const progressId = newProgressId();
       let stopListening = () => {};
       try {
         stopListening = await api.onProgress(progressId, (event) => {
@@ -138,5 +139,16 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
 
   const isRunning = useCallback(() => current.isRunning(), [current]);
 
-  return { state, request, project, resume, open, dismiss, isRunning, available: api !== null };
+  /** Para o pedido em andamento: o motor devolve o Boot interrompido, que pode ser retomado. */
+  const cancel = useCallback(async () => {
+    const now = current.get();
+    if (!api || now.status !== 'running' || !now.progressId) return false;
+    try {
+      return await api.cancel(now.progressId);
+    } catch {
+      return false;
+    }
+  }, [api, current]);
+
+  return { state, request, project, resume, open, dismiss, isRunning, cancel, available: api !== null };
 }

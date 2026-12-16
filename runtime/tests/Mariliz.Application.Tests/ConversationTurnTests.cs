@@ -42,10 +42,12 @@ public sealed class ConversationTurnTests : IDisposable
         var harness = new HarnessStatusService(engine.Workspace, new TestFilesFactory(), clock);
         var registry = new CapabilityRegistry();
         var facts = new BootFactsProbe(engine.Workspace, null, hub, null, harness, profileStore);
-        var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry), facts, new BootPlanner(registry),
-            new FileBootStore(_project.DataDir), clock, _audit,
-            new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), clock, hub));
         var models = new ModelGateway(new EnvModelSettings("openai", Key), new NoTransport(), chat: configured ? _chat : null);
+        // O Boot com modelo, para o teste de parar no meio da chamada; o turno segue com os fatos de sempre.
+        var bootFacts = new BootFactsProbe(engine.Workspace, models, hub, null, harness, profileStore);
+        var boot = new BootService(engine.Workspace, registry, new IntentRecognizer(registry), bootFacts, new BootPlanner(registry),
+            new FileBootStore(_project.DataDir), clock, _audit,
+            new ContextEngine(engine.Workspace, harness, profileStore, new TiktokenTokenizers(), clock, hub), new ModelIntentStage(models, registry));
         _sessions = new WorkspaceSessionService(engine.Workspace, new FileWorkspaceSessionStore(_project.DataDir), clock);
         var conversation = new ConversationTurnService(engine.Workspace, registry, facts, models, _sessions, _audit);
         _conversation = conversation;
@@ -203,6 +205,64 @@ public sealed class ConversationTurnTests : IDisposable
         Assert.DoesNotContain(Key, result.Answer);
     }
 
+    private Task<(JsonObject Response, bool Shutdown)> Send(string method, JsonObject parameters) =>
+        _session.HandleAsync(new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = method, ["method"] = method, ["params"] = parameters }.ToJsonString(),
+            CancellationToken.None);
+
+    // L7: o botão de parar. O turno termina sem resposta, nada vai para a sessão, e a trilha diz que a pessoa parou.
+    [Fact]
+    public async Task Parar_pelo_progressId_termina_o_turno_sem_gravar()
+    {
+        _chat.Hold = new TaskCompletionSource();
+        _chat.Reply(text: "Resposta que não deveria ficar.");
+
+        var running = Send(ProtocolMethods.ConversationTurn, new JsonObject { ["projectId"] = _projectId, ["text"] = "Pergunta longa", ["progressId"] = "turn-1" });
+        await _chat.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var (cancel, _) = await Send(ProtocolMethods.ProgressCancel, new JsonObject { ["progressId"] = "turn-1" });
+        var (response, _) = await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(cancel["result"]!["cancelled"]!.GetValue<bool>());
+        var turn = response["result"]!["turn"]!;
+        Assert.Equal(ConversationStates.Cancelled, turn["state"]!.GetValue<string>());
+        Assert.Null(turn["answer"]);
+        Assert.Empty(_sessions.Read(_projectId).Messages);
+        var entry = Assert.Single(_audit.Entries, entry => entry.Action == "conversation.turn");
+        Assert.Contains("cancelled", entry.Detail);
+    }
+
+    // O mesmo botão no Boot (pedido vago, que passa pelo modelo): o registro termina interrompido (e pode ser retomado), em vez de o pedido ficar rodando sem ninguém olhar.
+    [Fact]
+    public async Task Parar_o_Boot_devolve_o_registro_interrompido()
+    {
+        _chat.Hold = new TaskCompletionSource();
+
+        var running = Send(ProtocolMethods.BootStart, new JsonObject { ["projectId"] = _projectId, ["text"] = "Quero ver o conhecimento e o catálogo", ["progressId"] = "boot-1" });
+        await _chat.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var (cancel, _) = await Send(ProtocolMethods.ProgressCancel, new JsonObject { ["progressId"] = "boot-1" });
+        var (response, _) = await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(cancel["result"]!["cancelled"]!.GetValue<bool>());
+        Assert.Equal("interrupted", response["result"]!["boot"]!["state"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Parar_um_pedido_que_nao_existe_diz_que_nao_parou_nada()
+    {
+        var (unknown, _) = await Send(ProtocolMethods.ProgressCancel, new JsonObject { ["progressId"] = "nao-existe" });
+        var (invalid, _) = await Send(ProtocolMethods.ProgressCancel, new JsonObject { ["progressId"] = "../fora" });
+
+        Assert.False(unknown["result"]!["cancelled"]!.GetValue<bool>());
+        Assert.Equal(ProtocolErrorCodes.InvalidParams, invalid["error"]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void O_turno_roda_fora_do_laco_e_parar_e_da_pessoa()
+    {
+        Assert.Contains(ProtocolMethods.ConversationTurn, ProtocolMethods.Slow);
+        Assert.Contains(ProtocolMethods.ConversationTurn, ProtocolMethods.Cancellable);
+        Assert.Contains(ProtocolMethods.ProgressCancel, MethodRoles.Methods(MethodRoles.Person));
+    }
+
     [Fact]
     public void A_auditoria_guarda_contagens_e_nunca_o_texto()
     {
@@ -254,10 +314,16 @@ public sealed class ConversationTurnTests : IDisposable
         public void Reply(string text = "", IReadOnlyList<ChatToolCall>? tools = null) =>
             _replies.Enqueue(new ChatTransportResult(text, "gpt-teste", 10, 5, tools));
 
-        public Task<ChatTransportResult> SendChatAsync(Uri endpoint, string key, string model, ChatRequest request, CancellationToken ct)
+        /// <summary>Com isto, a chamada ao modelo espera até ser liberada ou cancelada, como um provedor lento.</summary>
+        public TaskCompletionSource? Hold { get; set; }
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<ChatTransportResult> SendChatAsync(Uri endpoint, string key, string model, ChatRequest request, CancellationToken ct)
         {
             Seen.Add(request);
-            return Task.FromResult(_replies.Count > 0 ? _replies.Dequeue() : new ChatTransportResult("", "gpt-teste", 1, 1));
+            Entered.TrySetResult();
+            if (Hold is not null) await Hold.Task.WaitAsync(ct);
+            return _replies.Count > 0 ? _replies.Dequeue() : new ChatTransportResult("", "gpt-teste", 1, 1);
         }
 
         // O texto sai em pedaços de 7 caracteres, como um provedor que manda aos poucos.
