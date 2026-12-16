@@ -1,4 +1,5 @@
-import { Button, TextField } from '@mariliz/ui-kit';
+import { InputField } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { InlineNotice, StatusChip } from '@/shared/components/ui';
 import type { LessonSummary } from '@/shared/schema/delivery-decision';
 import { useState } from 'react';
@@ -104,7 +105,7 @@ function LessonRow({ lesson, actions }: { lesson: LessonSummary; actions: Lesson
             confirm();
           }}
         >
-          <TextField
+          <InputField
             label={mode === 'promote' ? 'Sua aprovação' : 'Motivo da rejeição'}
             helperText={
               mode === 'promote'

@@ -1,7 +1,7 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, StatusChip, type Tone } from '@/shared/components';
+import { ErrorState, InputField, StatusChip, type Tone } from '@/shared/components';
 import type { RunItem, RunLink } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { linkRun, unlinkRun } from '../service/runs-api';
@@ -93,7 +93,7 @@ export function RunLinks({ client, run, initial }: { client: EngineClient; run: 
       )}
       <form className={styles.linkForm} onSubmit={(event) => void submit(event)}>
         <div className={styles.linkInput}>
-          <TextField
+          <InputField
             label="Ligar a um item (número ou chave)"
             size="small"
             fullWidth

@@ -1,0 +1,176 @@
+@use '@/shared/styles/abstracts' as *;
+
+// O visual do campo da conversa sobre o TextField do ui-kit: superfície do compositor, borda sutil e, no foco, a borda
+// na cor da marca com um anel suave. O comportamento continua o do kit; aqui só muda a aparência.
+// A classe repetida vence os seletores do kit (que fixam 56 px de altura, ícone e texto de apoio na cor da marca) sem
+// `!important` e sem depender da ordem em que os estilos são injetados.
+.field.field.field {
+  --field-pad-y: 0.625rem; // 10 + 20 + 10 = 40 px no tamanho médio
+  --field-pad-x: 0.875rem;
+
+  gap: var(--space-1);
+
+  // O pequeno é o padrão do InputField: 7 + 20 + 7 = 34 px, a altura de controle do tema (--control-height).
+  &:has(:global(.MuiInputBase-sizeSmall)) {
+    --field-pad-y: 0.4375rem;
+    --field-pad-x: 0.75rem;
+  }
+
+  :global(.MuiInputLabel-root) {
+    position: static;
+    max-width: 100%;
+    transform: none;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-normal);
+    letter-spacing: normal;
+    white-space: normal;
+
+    &:global(.Mui-focused) {
+      color: var(--color-text-muted);
+    }
+
+    &:global(.Mui-error) {
+      color: var(--tone-danger-fg);
+    }
+
+    &:global(.Mui-disabled) {
+      color: var(--color-text-subtle);
+    }
+  }
+
+  :global(.MuiOutlinedInput-root) {
+    padding: 0;
+    color: var(--color-text);
+    background-color: var(--color-composer-surface);
+    border-radius: var(--radius-md);
+    transition: box-shadow var(--duration-base) var(--ease);
+
+    // No MUI 9 a marca de várias linhas e de adorno fica só no contêiner: o recuo passa do input para ele.
+    &:global(.MuiInputBase-multiline) {
+      padding: var(--field-pad-y) var(--field-pad-x);
+
+      :global(.MuiInputBase-input) {
+        padding: 0;
+      }
+    }
+
+    &:global(.MuiInputBase-adornedStart) {
+      padding-left: var(--field-pad-x);
+
+      :global(.MuiInputBase-input) {
+        padding-left: 0;
+      }
+    }
+
+    &:global(.MuiInputBase-adornedEnd) {
+      padding-right: var(--field-pad-x);
+
+      :global(.MuiInputBase-input) {
+        padding-right: 0;
+      }
+    }
+
+    :global(.MuiOutlinedInput-notchedOutline) {
+      top: 0;
+      border: var(--border-width) solid var(--color-composer-border);
+      transition: border-color var(--duration-base) var(--ease);
+
+      legend {
+        display: none;
+      }
+    }
+
+    @include hover {
+      :global(.MuiOutlinedInput-notchedOutline) {
+        border-color: var(--color-border-strong);
+      }
+    }
+
+    &:global(.Mui-focused) {
+      box-shadow: 0 0 0 3px var(--color-primary-subtle);
+
+      :global(.MuiOutlinedInput-notchedOutline) {
+        border-width: var(--border-width);
+        border-color: var(--color-composer-border-focus);
+      }
+    }
+
+    &:global(.Mui-error) :global(.MuiOutlinedInput-notchedOutline) {
+      border-width: var(--border-width);
+      border-color: var(--tone-danger-fg);
+    }
+
+    &:global(.Mui-error.Mui-focused) {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-danger-fg) 18%, transparent);
+    }
+
+    &:global(.Mui-disabled) {
+      background-color: transparent;
+
+      :global(.MuiOutlinedInput-notchedOutline) {
+        border-color: var(--color-border);
+      }
+    }
+
+    :global(.MuiSvgIcon-root) {
+      color: var(--color-text-subtle);
+      font-size: 1.25rem;
+    }
+
+    :global(.MuiInputAdornment-root) {
+      color: var(--color-text-subtle);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      :global(.MuiOutlinedInput-notchedOutline) {
+        transition: none;
+      }
+    }
+  }
+
+  :global(.MuiInputBase-input) {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 1.25rem;
+    padding: var(--field-pad-y) var(--field-pad-x);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.25rem;
+    letter-spacing: normal;
+
+    &::placeholder {
+      color: var(--color-text-subtle);
+      font: inherit;
+      opacity: 1;
+    }
+
+    &:global(.Mui-disabled) {
+      color: var(--color-text-subtle);
+      -webkit-text-fill-color: var(--color-text-subtle);
+    }
+  }
+
+  :global(.MuiSelect-select.MuiInputBase-input) {
+    padding-right: calc(var(--field-pad-x) + 1.5rem);
+  }
+
+  :global(.MuiFormHelperText-root) {
+    margin: 0;
+    color: var(--color-text-subtle);
+    font-family: inherit;
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-caption);
+    letter-spacing: normal;
+
+    &:global(.Mui-error) {
+      color: var(--tone-danger-fg);
+    }
+  }
+}

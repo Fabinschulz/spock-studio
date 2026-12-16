@@ -1,5 +1,6 @@
+import { InputField } from '@/shared/components';
 import type { PlanStep } from '@/shared/schema';
-import { Button, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import {
@@ -80,7 +81,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
               options={options(LOCATOR_ROLES)}
             />
           ) : null}
-          <TextField
+          <InputField
             label={
               draft.by === 'role' ? 'Nome do elemento' : draft.by === 'label' ? 'Rótulo do campo' : 'Identificador'
             }
@@ -113,7 +114,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
             options={[{ label: 'Escolha…', value: '' }, ...options(PRESS_KEYS)]}
           />
         ) : (
-          <TextField
+          <InputField
             label="Texto"
             fullWidth
             value={draft.text}
@@ -123,7 +124,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         )
       ) : null}
       {fields.path ? (
-        <TextField
+        <InputField
           label="Caminho"
           fullWidth
           value={draft.path}
@@ -171,7 +172,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         />
       ) : null}
       {fields.status ? (
-        <TextField
+        <InputField
           label="Código da resposta"
           fullWidth
           value={draft.status}

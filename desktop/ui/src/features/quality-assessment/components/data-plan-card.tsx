@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { PlanProblem, TestDataSchema, TestDataView } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { EXAMPLE_DATA_PLAN, operationSentence } from '../domain/data-labels';
@@ -111,7 +111,7 @@ export function DataPlanCard({ client, projectId, assessmentId, data, closed, on
         }
       />
 
-      <TextField
+      <InputField
         label="Plano de dados (JSON)"
         fullWidth
         multiline

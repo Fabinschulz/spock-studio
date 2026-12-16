@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { EmptyState, InlineNotice, InputField, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { SharedConsumption, SharedView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, Checkbox, Disclosure, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox, Disclosure } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -211,7 +211,7 @@ function LibraryRow({
         {active ? (
           <Disclosure summary="Despromover">
             <div className={styles.meta}>
-              <TextField
+              <InputField
                 label={`Nota para despromover ${entry.title} (opcional)`}
                 size="small"
                 fullWidth

@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, InputField } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
-import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { DEFAULT_KIND, ENVIRONMENT_KINDS, splitLines } from '../domain/labels';
@@ -66,7 +66,7 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
             onChange={(event) => setKind(String(event.target.value))}
             options={ENVIRONMENT_KINDS.map((item) => ({ label: item.label, value: item.value }))}
           />
-          <TextField
+          <InputField
             label="Endereço da aplicação"
             fullWidth
             value={baseUrl}
@@ -79,7 +79,7 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
             onChange={(event) => setBaseUrl(event.target.value)}
             slotProps={{ htmlInput: { ...noSpell, placeholder: 'http://localhost:3000' } }}
           />
-          <TextField
+          <InputField
             label="Outras origens que a aplicação pode usar"
             fullWidth
             multiline
@@ -89,7 +89,7 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
             onChange={(event) => setAllowed(event.target.value)}
             slotProps={{ htmlInput: noSpell }}
           />
-          <TextField
+          <InputField
             label="Origens só de leitura"
             fullWidth
             multiline

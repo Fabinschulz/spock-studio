@@ -1,6 +1,6 @@
-import { AppIcon, Disclosure, PageSection, StatusChip } from '@/shared/components';
+import { AppIcon, Disclosure, InputField, PageSection, StatusChip } from '@/shared/components';
 import { cn } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 import styles from './generate.module.scss';
@@ -36,7 +36,7 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
         description="A IA sugere componentes e tamanhos; conta e rede continuam sendo as do formulário."
         action={<StatusChip tone="neutral">Usa o modelo configurado</StatusChip>}
       >
-        <TextField
+        <InputField
           label="O que o sistema precisa"
           multiline
           minRows={3}

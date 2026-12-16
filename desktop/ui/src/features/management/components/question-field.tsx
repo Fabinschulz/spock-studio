@@ -1,4 +1,5 @@
-import { Button, TextField } from '@mariliz/ui-kit';
+import { InputField } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { useRef } from 'react';
 
 import { MAX_QUESTION, MIN_QUESTION, SUGGESTED_QUESTIONS } from '../domain/assistant';
@@ -39,7 +40,7 @@ export function QuestionField({ label, question, disabled, onChange }: QuestionF
           </Button>
         ))}
       </div>
-      <TextField
+      <InputField
         label={label}
         multiline
         minRows={2}

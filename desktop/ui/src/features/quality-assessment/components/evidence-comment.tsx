@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, InputField } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { EvidenceComment } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { COMMENT_MAX_LENGTH } from '../domain/package';
@@ -60,7 +60,7 @@ export function EvidenceCommentBox({
 
   return (
     <div className={styles.evidenceComment}>
-      <TextField
+      <InputField
         label={`Comentário sobre o passo ${stepIndex + 1}`}
         fullWidth
         multiline

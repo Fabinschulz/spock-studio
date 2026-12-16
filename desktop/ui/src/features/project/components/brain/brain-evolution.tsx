@@ -1,4 +1,4 @@
-import { LinkButton } from '@/shared/components';
+import { InputField, LinkButton } from '@/shared/components';
 
 import { count } from '../../domain/knowledge-text';
 import {
@@ -159,18 +159,24 @@ function PeriodPicker({
   ));
   return (
     <div className={styles.period} role="group" aria-label="Período">
-      <label>
-        De{' '}
-        <select value={evolution.axis[0] ?? ''} onChange={(event) => onPeriod(withFrom(period, event.target.value))}>
-          {options}
-        </select>
-      </label>
-      <label>
-        até{' '}
-        <select value={evolution.axis.at(-1) ?? ''} onChange={(event) => onPeriod(withTo(period, event.target.value))}>
-          {options}
-        </select>
-      </label>
+      <InputField
+        select
+        label="De"
+        value={evolution.axis[0] ?? ''}
+        onChange={(event) => onPeriod(withFrom(period, event.target.value))}
+        slotProps={{ select: { native: true } }}
+      >
+        {options}
+      </InputField>
+      <InputField
+        select
+        label="até"
+        value={evolution.axis.at(-1) ?? ''}
+        onChange={(event) => onPeriod(withTo(period, event.target.value))}
+        slotProps={{ select: { native: true } }}
+      >
+        {options}
+      </InputField>
       {isWholePeriod(period) ? null : <LinkButton onClick={() => onPeriod(WHOLE_PERIOD)}>Mostrar tudo</LinkButton>}
     </div>
   );

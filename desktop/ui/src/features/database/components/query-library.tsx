@@ -1,3 +1,4 @@
+import { InputField } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
@@ -35,13 +36,12 @@ export function QueryLibrary({ saved, history, sql, onLoad, onSave, onRemove }: 
             setName('');
           }}
         >
-          <input
-            type="text"
+          <InputField
             className={styles.input}
-            aria-label="Nome da consulta"
             placeholder="Nome para a consulta do editor"
             value={name}
             onChange={(event) => setName(event.target.value)}
+            slotProps={{ htmlInput: { 'aria-label': 'Nome da consulta' } }}
           />
           <Button type="submit" variant="outlined" size="small" disabled={!canSave}>
             Salvar

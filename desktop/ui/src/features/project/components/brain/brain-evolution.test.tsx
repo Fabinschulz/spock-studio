@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { AppProviders } from '@/shared/components';
 import { knowledgeSeriesSchema } from '@/shared/schema';
 
 import { buildEvolution, WHOLE_PERIOD } from '../../domain/brain/brain-series';
@@ -20,18 +21,21 @@ const evolution = (value = series) =>
     labelOf: (id) => id
   });
 
+// O seletor de período é o InputField, que usa o tema do kit.
 const view = (overrides: Partial<React.ComponentProps<typeof BrainEvolution>> = {}) => (
-  <BrainEvolution
-    evolution={evolution()}
-    notes={[]}
-    period={WHOLE_PERIOD}
-    onPeriod={vi.fn()}
-    selectable={() => true}
-    selectedModuleId={null}
-    onSelectModule={vi.fn()}
-    onViewInMap={vi.fn()}
-    {...overrides}
-  />
+  <AppProviders>
+    <BrainEvolution
+      evolution={evolution()}
+      notes={[]}
+      period={WHOLE_PERIOD}
+      onPeriod={vi.fn()}
+      selectable={() => true}
+      selectedModuleId={null}
+      onSelectModule={vi.fn()}
+      onViewInMap={vi.fn()}
+      {...overrides}
+    />
+  </AppProviders>
 );
 
 describe('BrainEvolution · Ver no mapa', () => {

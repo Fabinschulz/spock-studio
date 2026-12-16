@@ -1,10 +1,10 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { Disclosure, ErrorState, LoadingState, Page, WizardSteps } from '@/shared/components';
+import { Disclosure, ErrorState, InputField, LoadingState, Page, WizardSteps } from '@/shared/components';
 import { pathTo, readHandoff } from '@/shared/routing';
 import { IDEA_STAGES, type IdeaStage } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 
@@ -75,7 +75,7 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
   const busyNotice = busy ? <LoadingState>{BUSY_LABEL[busy]}</LoadingState> : null;
 
   const ideaField = (
-    <TextField
+    <InputField
       label="Sua ideia"
       multiline
       minRows={4}

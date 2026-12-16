@@ -1,7 +1,16 @@
-import { AppIcon, ConfirmAction, FormSection, ProviderLogo, Radio, SecretField, StatusChip } from '@/shared/components';
+import {
+  AppIcon,
+  ConfirmAction,
+  FormSection,
+  InputField,
+  ProviderLogo,
+  Radio,
+  SecretField,
+  StatusChip
+} from '@/shared/components';
 import type { Connector, CredentialSource } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, LoadingState, TextField } from '@mariliz/ui-kit';
+import { Button, LoadingState } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { fieldProblem, guideFor, normalizeJiraSite } from '../domain/connector-guide';
@@ -231,7 +240,7 @@ export function ConnectionForm({
           title="Identificação"
           description="O nome com que a conexão aparece na lista e no vínculo dos projetos."
         >
-          <TextField
+          <InputField
             label="Nome da conexão"
             inputRef={firstField}
             fullWidth
@@ -257,7 +266,7 @@ export function ConnectionForm({
             {fields.map((field) => {
               const message = problem(field.name, settings[field.name] ?? '');
               return (
-                <TextField
+                <InputField
                   key={field.name}
                   label={field.label}
                   fullWidth

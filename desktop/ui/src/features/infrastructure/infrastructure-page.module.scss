@@ -66,13 +66,6 @@
   padding: var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-md);
-
-  // O espaço entre os blocos já vem do gap: a margem que o texto seguido de campo ganha (_base.scss) o dobraria. Com
-  // 16 px, o rótulo que sobe sobre a borda do campo não encosta no texto de apoio do campo de cima.
-  > :global(.MuiTextField-root.MuiTextField-root),
-  .formGrid :global(.MuiTextField-root.MuiTextField-root) {
-    margin-top: 0;
-  }
 }
 
 .formGrid {

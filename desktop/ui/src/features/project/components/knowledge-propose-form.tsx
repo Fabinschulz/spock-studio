@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, InputField } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
-import { Button, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -68,13 +68,13 @@ export function KnowledgeProposeForm({
         onChange={(event) => setForm({ ...form, kind: String(event.target.value) })}
         options={KIND_OPTIONS}
       />
-      <TextField
+      <InputField
         label="Título"
         fullWidth
         value={form.title}
         onChange={(event) => setForm({ ...form, title: event.target.value })}
       />
-      <TextField
+      <InputField
         label="O que vale para este projeto"
         multiline
         minRows={3}
@@ -82,7 +82,7 @@ export function KnowledgeProposeForm({
         value={form.text}
         onChange={(event) => setForm({ ...form, text: event.target.value })}
       />
-      <TextField
+      <InputField
         label="Arquivos ou pastas a que se refere (um por linha)"
         multiline
         minRows={2}

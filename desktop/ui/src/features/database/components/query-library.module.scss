@@ -32,18 +32,6 @@
 .input {
   flex: 1;
   min-width: 0;
-  min-height: var(--target-min);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-border-field);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-sm);
-
-  &:focus-visible {
-    @include focus-ring(1px);
-  }
 }
 
 .list {

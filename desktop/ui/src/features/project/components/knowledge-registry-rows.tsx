@@ -1,8 +1,8 @@
-import { InlineNotice, Radio, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, Radio, StatusChip } from '@/shared/components';
 import { runningOn, type RunningAction } from '@/shared/hooks';
 import type { KnowledgeView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, Disclosure, TextField } from '@mariliz/ui-kit';
+import { Button, Disclosure } from '@mariliz/ui-kit';
 import { useId, useState, type ReactNode } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -87,7 +87,7 @@ export function CandidateRow({
           </>
         ) : null}
         <div className={styles.meta}>
-          <TextField
+          <InputField
             label={`Texto de ${entry.title}`}
             multiline
             minRows={2}
@@ -123,7 +123,7 @@ export function CandidateRow({
           </p>
         ) : null}
         <div className={styles.meta}>
-          <TextField
+          <InputField
             label={`Nota da decisão sobre ${entry.title} (opcional)`}
             size="small"
             fullWidth
@@ -182,7 +182,7 @@ export function ValidRow({ entry, actions, extra }: { entry: KnowledgeView; acti
         ) : null}
         <Disclosure summary="Invalidar este conhecimento">
           <div className={styles.meta}>
-            <TextField
+            <InputField
               label={`Nota para invalidar ${entry.title} (opcional)`}
               size="small"
               fullWidth

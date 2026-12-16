@@ -4,6 +4,7 @@ import {
   ConfirmAction,
   Disclosure,
   InlineNotice,
+  InputField,
   ProviderLogo,
   StatusChip,
   SurfaceCard
@@ -11,7 +12,7 @@ import {
 import { pathTo } from '@/shared/routing';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { splitResource } from '../domain/catalog-view';
@@ -236,7 +237,7 @@ export function IntegrationCard({
           {viaCli || viaOAuth ? null : (
             <Disclosure summary={`Atualizar credencial de ${connection.name}`}>
               <form className={styles.form} aria-label={`Nova credencial de ${connection.name}`} onSubmit={rotate}>
-                <TextField
+                <InputField
                   label={connector?.secret.label ?? 'Credencial'}
                   type="password"
                   autoComplete="off"

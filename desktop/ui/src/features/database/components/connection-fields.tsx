@@ -1,5 +1,5 @@
-import { AppIcon } from '@/shared/components';
-import { Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
+import { AppIcon, InputField } from '@/shared/components';
+import { Checkbox, SelectField } from '@mariliz/ui-kit';
 
 import {
   DEFAULT_MAX_ROWS,
@@ -59,7 +59,7 @@ export function ConnectionFields({
         icon={<AppIcon name="service" size="lg" />}
         hint="Como esta conexão aparece na lista e no spock.yaml do projeto."
       >
-        <TextField
+        <InputField
           {...field('id', locked || editing)}
           className={styles.c7}
           label="Nome da conexão"
@@ -87,7 +87,7 @@ export function ConnectionFields({
             icon={<AppIcon name="infrastructure" size="lg" />}
             hint={`Só o nome ou o IP, sem porta. Porta vazia usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
           >
-            <TextField
+            <InputField
               {...field('host', networkLocked)}
               className={styles.c8}
               label="Endereço (host)"
@@ -105,7 +105,7 @@ export function ConnectionFields({
               }}
               slotProps={{ htmlInput: noSpell }}
             />
-            <TextField
+            <InputField
               {...field('port', networkLocked)}
               className={styles.c4}
               label="Porta"
@@ -113,7 +113,7 @@ export function ConnectionFields({
               onChange={(event) => onChange({ port: event.target.value.replace(/\D/g, '') })}
               slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 5 } }}
             />
-            <TextField
+            <InputField
               {...field('database', networkLocked)}
               className={styles.c12}
               label="Banco de dados"
@@ -132,7 +132,7 @@ export function ConnectionFields({
                 : 'A senha vai direto para o cofre do sistema, nunca para o projeto nem o Git. Prefira um usuário só de leitura.'
             }
           >
-            <TextField
+            <InputField
               {...field('user', networkLocked)}
               className={styles.c6}
               label="Usuário"
@@ -140,7 +140,7 @@ export function ConnectionFields({
               onChange={(event) => onChange({ user: event.target.value })}
               slotProps={{ htmlInput: { ...noSpell, autoComplete: 'off' } }}
             />
-            <TextField
+            <InputField
               {...field('password', networkLocked)}
               className={styles.c6}
               label="Senha"
@@ -158,7 +158,7 @@ export function ConnectionFields({
           icon={<AppIcon name="file" size="lg" />}
           hint="Caminho dentro do projeto. O SQLite não tem senha. Se o arquivo ainda não existir, o Spock salva e deixa o banco de fora da IDE até ele existir."
         >
-          <TextField
+          <InputField
             {...field('path', locked)}
             className={styles.c12}
             label="Arquivo do banco (SQLite)"
@@ -184,7 +184,7 @@ export function ConnectionFields({
             />
           </div>
         ) : null}
-        <TextField
+        <InputField
           {...field('maxRows', locked)}
           className={network ? styles.c5 : styles.c12}
           label="Limite de linhas"

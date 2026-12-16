@@ -4,6 +4,7 @@ import {
   ConfirmGate,
   Disclosure,
   InlineNotice,
+  InputField,
   LinkButton,
   StatusBadge,
   StatusChip,
@@ -12,7 +13,7 @@ import {
 import { useAction } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Drawer, Button, TextField } from '@mariliz/ui-kit';
+import { Drawer, Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { PLAN_CHECKS, STATUS, SUPPORT_ICON, type StepState, modernizationAgentPrompt } from './modernization-labels';
@@ -242,7 +243,7 @@ function StepRow({
 
           {decidable ? (
             <div className={styles.decide}>
-              <TextField
+              <InputField
                 label={`Motivo da decisão de ${step.id} (opcional)`}
                 size="small"
                 fullWidth

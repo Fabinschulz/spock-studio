@@ -58,10 +58,6 @@
   gap: var(--space-stack);
   max-width: 44rem;
   min-width: 0;
-
-  :global(.MuiTextField-root.MuiTextField-root) {
-    margin-top: 0;
-  }
 }
 
 .steps {

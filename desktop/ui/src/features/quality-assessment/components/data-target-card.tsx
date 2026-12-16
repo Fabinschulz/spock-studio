@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { TestDataView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { DEFAULT_ISOLATION, ISOLATION_OPTIONS, isWritableEngine, isolationLabel } from '../domain/data-labels';
@@ -144,7 +144,7 @@ export function DataTargetCard({ client, projectId, assessmentId, data, closed, 
             onChange={(event) => setIsolation(String(event.target.value))}
             options={ISOLATION_OPTIONS.map((item) => ({ label: item.label, value: item.value }))}
           />
-          <TextField
+          <InputField
             label="Nome do banco, schema ou tenant de teste (opcional)"
             fullWidth
             value={note}
@@ -247,7 +247,7 @@ export function WriteCredentialsCard({
         )}
       </p>
       <form className={styles.fields} onSubmit={(event) => void submit(event)} aria-label="Credencial de escrita">
-        <TextField
+        <InputField
           label="Usuário de escrita"
           fullWidth
           value={username}
@@ -256,7 +256,7 @@ export function WriteCredentialsCard({
           onChange={(event) => setUsername(event.target.value)}
           slotProps={{ htmlInput: noSpell }}
         />
-        <TextField
+        <InputField
           label="Senha de escrita"
           type="password"
           fullWidth

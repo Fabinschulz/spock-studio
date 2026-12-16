@@ -18,6 +18,7 @@ export {
 export * from './app-icon';
 export * from './container';
 export * from './icon-action';
+export * from './input-field';
 export * from './link-button';
 export * from './logo';
 export * from './provider-logo';

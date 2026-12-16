@@ -1,7 +1,7 @@
-import { ResourceView, StatusChip } from '@/shared/components';
+import { InputField, ResourceView, StatusChip } from '@/shared/components';
 import { InlineNotice } from '@/shared/components/ui';
 import { useAsyncResource } from '@/shared/hooks';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState, type FormEvent } from 'react';
 
 import styles from '../quality-page.module.scss';
@@ -139,7 +139,7 @@ function ItemSearch({
   return (
     <div className={styles.itemSearch}>
       <form className={styles.branchForm} role="search" aria-label="Buscar item sincronizado" onSubmit={search}>
-        <TextField
+        <InputField
           label="Buscar por id ou título"
           size="small"
           value={text}
