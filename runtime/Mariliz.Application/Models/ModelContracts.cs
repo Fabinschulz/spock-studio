@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Mariliz.Application.Preflight;
 
 namespace Mariliz.Application.Models;
 
@@ -35,7 +36,11 @@ public sealed record ProviderConnection(
     string Model,
     IReadOnlyList<ModelOption> Models,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Gateway = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CompatibleGatewayOption>? Gateways = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CompatibleGatewayOption>? Gateways = null)
+{
+    /// <summary>O estado explicado, com a mesma regra dos serviços e da nuvem.</summary>
+    public ConnectionHealth Health => ConnectionHealth.Of(this);
+}
 
 public sealed record ModelConnection(
     bool Configured,

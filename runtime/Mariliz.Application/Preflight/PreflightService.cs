@@ -236,13 +236,16 @@ public sealed class PreflightService(
         }
     }
 
+    // Chave recusada no último teste é falta, como nos serviços; limite ou provedor fora do ar passam, porque podem já ter voltado.
     private Found ModelFound(string purpose)
     {
         var connection = models();
         var state = connection.Purposes.FirstOrDefault(item => item.Id == purpose);
-        return connection.Configured && state is { Model.Length: > 0 }
-            ? new Found(PreflightStatus.Ok, null)
-            : new Found(PreflightStatus.Missing, PreflightReasons.NoModel);
+        if (!connection.Configured || state is not { Model.Length: > 0 }) return new Found(PreflightStatus.Missing, PreflightReasons.NoModel);
+        var provider = connection.Providers.FirstOrDefault(item => item.Id == state.Provider);
+        return provider is not null && ConnectionHealth.Of(provider).Reason == PreflightReasons.CredentialRejected
+            ? new Found(PreflightStatus.Missing, PreflightReasons.CredentialRejected)
+            : new Found(PreflightStatus.Ok, null);
     }
 
     private Found McpFound(string projectId)

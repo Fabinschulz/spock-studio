@@ -78,7 +78,14 @@
       "checkedAt": "2026-11-15T04:46:12.9518787+00:00",
       "lastError": null,
       "providerVersion": "1.0.0",
-      "projects": 1
+      "projects": 1,
+      "health": {
+        "state": "ok",
+        "reason": null,
+        "label": "Conectada",
+        "message": null,
+        "fix": null
+      }
     },
     {
       "id": "cloud-1a2b3c4d5e6f",
@@ -132,7 +139,14 @@
         "at": "2026-11-15T04:40:10.0000000+00:00"
       },
       "providerVersion": "1.0.0",
-      "projects": 0
+      "projects": 0,
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem credencial",
+        "message": "Este computador não está autenticado na conta de nuvem.",
+        "fix": "Não há credencial onde o SDK do provedor procura. Rode gcloud auth application-default login (ou defina GOOGLE_APPLICATION_CREDENTIALS) e valide de novo."
+      }
     },
     {
       "id": "cloud-6f5e4d3c2b1a",
@@ -210,7 +224,14 @@
         "at": "2026-11-15T04:40:09.0000000+00:00"
       },
       "providerVersion": "1.0.0",
-      "projects": 0
+      "projects": 0,
+      "health": {
+        "state": "attention",
+        "reason": "credential_expired",
+        "label": "Autenticação expirada",
+        "message": "As credenciais da nuvem venceram.",
+        "fix": "A credencial venceu. Renove a credencial da cadeia padrão (aws sso login, aws configure ou variáveis de ambiente) e valide de novo."
+      }
     }
   ]
 }

@@ -20,7 +20,7 @@ import styles from './cloud-page.module.scss';
 import { CloudConnectionForm } from './components/cloud-connection-form';
 import { CloudConnectionRow } from './components/cloud-connection-row';
 import { CloudProjectLinks } from './components/cloud-project-links';
-import { CLOUD_STATUS, formatCloudMeta, providerBlurb } from './domain/labels';
+import { formatCloudMeta, providerBlurb } from './domain/labels';
 import { createCloudApi } from './service/cloud-api';
 
 export function CloudPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -74,7 +74,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                 onSubmit={(input) =>
                   void action
                     .run(() => api.create(input), 'Não foi possível criar a conexão.', {
-                      success: (connection) => `Conexão gravada: ${CLOUD_STATUS[connection.status].label}.`
+                      success: (connection) => `Conexão gravada: ${connection.health.label}.`
                     })
                     .then((ok) => ok && setAdding(null))
                 }
@@ -130,7 +130,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                       void action.run(() => api.validate(connection.id), 'Não foi possível validar.', {
                         name: 'validate',
                         target: connection.id,
-                        success: (updated) => `${updated.name}: ${CLOUD_STATUS[updated.status].label}.`
+                        success: (updated) => `${updated.name}: ${updated.health.label}.`
                       })
                     }
                     onPermissions={() =>

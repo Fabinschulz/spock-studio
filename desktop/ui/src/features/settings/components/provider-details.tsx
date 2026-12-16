@@ -4,7 +4,6 @@ import { formatEngineDate } from '@/shared/utils';
 import { Button, SeverityErrorIcon } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
-import { withNextStep } from '../domain/model-errors';
 import { protectionText, readKey } from '../domain/provider-labels';
 import { useRefocus } from '../hooks/use-refocus';
 import styles from './provider-details.module.scss';
@@ -61,10 +60,10 @@ export function ProviderDetails({
         ) : null}
       </dl>
 
-      {provider.lastError ? (
+      {provider.health.state === 'attention' && provider.health.reason !== 'untested' ? (
         <p className={styles.error}>
           <SeverityErrorIcon sx={{ fontSize: 16 }} aria-hidden="true" className={styles.errorIcon} />
-          {withNextStep(provider.lastError.code, provider.lastError.message)}
+          {provider.health.message} {provider.health.fix}
         </p>
       ) : null}
 

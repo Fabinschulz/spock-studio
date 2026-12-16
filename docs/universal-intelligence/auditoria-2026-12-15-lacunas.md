@@ -34,7 +34,7 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
 | L6 | Continuidade multi-turno | 3 | Alta | "e as do GitHub?" não sabe do que se fala | `boot.start` leva só o texto atual; a sessão grava mas ninguém lê | `BootService.cs:32-43`, `WorkspaceSessionService.cs:10-13` | O turno de conversa lê as últimas mensagens da sessão (fatia 3) |
 | L7 | Cancelamento | 6 | Média | Sem botão de parar; só o prazo de 300 s | Não há `boot.cancel` | `ProtocolMethods.cs:496`, `ProtocolDeadlines.cs:23` | `boot.cancel` por `progressId` + botão no campo (fatia 4) |
 | L8 | "Minhas" tarefas | 4 | Média | O pedido "minhas" mostra todas | `open_items` não aceita filtro; o quadro tem "Só minhas" mas começa desligado | `CapabilityParameters.cs:46-47`, `task-filters.ts:60` | O Boot lê "minhas" como filtro e o quadro abre filtrado quando há identidade (fatia 4) |
-| L9 | Estado da conexão | 4 | Média | "Expirada" e "sem permissão" aparecem como "erro" genérico | `ConnectionStatus` tem 3 estados; motivo fino só no Preflight | `ConnectionStatus.cs`, `IPreflightConnector.cs:4-29` | Motivo do Preflight exposto na conexão (fatia 5) |
+| L9 | Estado da conexão | 4 | Média | "Expirada" e "sem permissão" aparecem como "erro" genérico | `ConnectionStatus` tem 3 estados; motivo fino só no Preflight | `ConnectionStatus.cs`, `IPreflightConnector.cs:4-29` | Motivo do Preflight exposto na conexão (fatia 5); nuvem e modelos com a mesma regra depois da fatia 7 |
 | L10 | Pré-requisitos | 7 | Média | Regras repetidas divergem (setup conta conexão com erro como ferramenta) | Preflight central existe, mas Boot e UI têm checagens próprias | `PreflightService.cs`, `CapabilityRegistry.cs:38-44`, `use-setup-status.ts:23-33`, dois `useModelConfigured` | Boot e setup passam a consultar o Preflight (fatia 5) |
 | L11 | MCP: tarefas da pessoa | 6 | Média | IDE não consegue "liste minhas tarefas" sem `spock_boot` | Não há ferramenta de lista; só contexto de uma tarefa | `McpToolGuide.cs:14-68`, `WorkItemContextTool.cs` | `spock_work_items` só leitura, com o mesmo filtro de visibilidade (fatia 6) |
 | L12 | Contratos MCP versionados | 4 | Baixa | Mudança de esquema quebra IDE sem aviso | Só esquemas de saída, sem versão no `$id` | `contracts/schemas/mcp/*` | Versão no `$id` e esquema de entrada (fatia 6) |
@@ -104,7 +104,7 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
      credencial recusada, sem permissão, limite de chamadas, provedor fora do ar. A mensagem do provedor não entra. Quem entrou
      pela conta Atlassian ou pelo login do `gh` ouve "entrar de novo", não "cole outro token".
    - `connection.list` manda `health`. Serviços e Conexões mostram o selo ("Credencial recusada") e o que fazer. A tela
-     tinha o seu próprio dicionário de códigos `INTEGRATION_*`, que saiu; nuvem e modelos seguem com o deles, fora desta fatia.
+     tinha o seu próprio dicionário de códigos `INTEGRATION_*`, que saiu. Nuvem e modelos vieram depois da fatia 7 (abaixo).
    - Usam a mesma regra: os fatos do Boot (`ConnectedIntegrations` e as fontes vinculadas com problema), a pré-checagem
      (sem credencial) e o passo "ferramentas" do começo da Home. Esse passo contava qualquer conexão, até a recusada.
    - Fonte do projeto com problema: o Boot responde com o que já foi sincronizado e diz por que pode estar velho. O turno de
@@ -139,3 +139,24 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
    - Quem já usava o Spock vê as boas-vindas uma vez depois de atualizar, com "Terminar depois" à mão.
    - Testado na tela com o motor fora do ar (o caminho inteiro anda mesmo assim) e nas regras de perfil, conexões, leituras
      do projeto e resumo. Não visto no app real, nem com conexões e modelos reais.
+
+## Depois das fatias: estado fino de nuvem e modelos (L9, L10)
+
+**Feita:**
+- `ConnectionHealth` explica também a nuvem e cada provedor de modelo, com os mesmos estados (`ok`, `attention`,
+  `disconnected`) e os motivos da pré-checagem. Entram três motivos novos: credencial vencida, configuração incompleta e
+  chave ainda não testada.
+- Nuvem: "Sem credencial", "Autenticação expirada", "Configuração incompleta" (identidade ou região), "Sem permissão" e
+  "Provedor fora do ar". Para sem credencial e vencida, o que fazer é o texto que o conector montou para aquele provedor
+  (como `aws sso login` e o perfil): é do Spock, não do provedor.
+- Modelos: "Sem chave", "Não testada", "Chave recusada", "Limite de chamadas", "Provedor fora do ar", "Provedor
+  sobrecarregado", "Sem resposta no prazo" e "Resposta inesperada". A mensagem do provedor nunca entra.
+- `cloud.list` e as respostas de conexão da nuvem mandam `health`; `model.connection` (e o que devolve a conexão do
+  modelo) manda `health` em cada provedor.
+- A pré-checagem trata chave de modelo recusada no último teste como falta, com o caminho para Modelos; limite e provedor
+  fora do ar não barram, porque podem já ter passado.
+- A tela não tem mais dicionário próprio: o hub, Nuvem, Infraestrutura, Modelos e o Diagnóstico mostram o selo, o motivo e
+  o que fazer que o motor manda. A cor do selo vem de uma regra só (`healthTone`).
+- A fixture de nuvem foi escrita à mão; um teste confere que o estado nela é o que o motor calcula.
+- Testado no motor (`CloudModelHealthTests` e a pré-checagem) e na tela com fixtures geradas pelo motor. Nada com nuvem ou
+  provedor de modelo reais, nem visto no app.

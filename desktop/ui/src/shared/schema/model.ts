@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { connectionHealthSchema } from './integration';
+
 export const modelStatusSchema = z.object({
   configured: z.boolean(),
   provider: z.string()
@@ -39,7 +41,9 @@ export const providerConnectionSchema = z.object({
   models: z.array(modelOptionSchema),
   /** Destino allowlisted do provedor OpenAI-compatible; ausente nos demais. */
   gateway: z.string().optional(),
-  gateways: z.array(compatibleGatewayOptionSchema).optional()
+  gateways: z.array(compatibleGatewayOptionSchema).optional(),
+  /** O estado explicado pelo motor, com a mesma regra dos serviços e da nuvem. */
+  health: connectionHealthSchema
 });
 
 /** O modelo de uma finalidade hoje: o escolhido ou, sem escolha, o padrão do provedor padrão (`isDefault`). */

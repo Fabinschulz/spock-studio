@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Cloud;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Preflight;
 
 namespace Mariliz.Application.Protocol;
 
@@ -38,6 +39,7 @@ internal sealed class CloudRequestHandler(CloudHub hub) : IRequestHandler
     {
         var json = IntegrationJson.Node(connection)!.AsObject();
         json["projects"] = hub.Connections.ProjectsUsing(connection.Id);
+        json["health"] = IntegrationJson.Node(ConnectionHealth.Of(connection));
         return json;
     }
 

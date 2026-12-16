@@ -1,11 +1,11 @@
-import { formatEngineDate } from '@/shared/utils';
+import { formatEngineDate, healthTone } from '@/shared/utils';
 import { ConfirmGate, Disclosure, StatusChip, SurfaceCard } from '@/shared/components';
 import type { CloudConnection, CloudProvider, CloudRead } from '@/shared/schema';
 import { Button, Drawer } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../cloud-page.module.scss';
-import { CLOUD_STATUS, PERMISSION_STATE, capabilityTitle, identityText, permissionSummary } from '../domain/labels';
+import { PERMISSION_STATE, capabilityTitle, identityText, permissionSummary } from '../domain/labels';
 import { CloudReadTable } from './cloud-read-table';
 import rowStyles from './cloud-connection-row.module.scss';
 
@@ -32,7 +32,7 @@ export function CloudConnectionRow({
   onRead
 }: CloudConnectionRowProps) {
   const [read, setRead] = useState<CloudRead | null>(null);
-  const status = CLOUD_STATUS[connection.status];
+  const { health } = connection;
   const mechanism = provider?.mechanisms.find((option) => option.id === connection.settings.mechanism);
   const allowed = connection.permissions.filter((permission) => permission.state === 'allowed');
   const providerLabel = provider?.name ?? connection.provider;
@@ -49,7 +49,7 @@ export function CloudConnectionRow({
             </p>
           </div>
           <div className={rowStyles.badges}>
-            <StatusChip tone={status.tone}>{status.label}</StatusChip>
+            <StatusChip tone={healthTone(health)}>{health.label}</StatusChip>
           </div>
         </div>
 
@@ -63,7 +63,11 @@ export function CloudConnectionRow({
               ? ' · nenhum projeto vinculado'
               : ` · ${connection.projects} ${connection.projects === 1 ? 'projeto' : 'projetos'}`}
           </p>
-          {connection.lastError ? <p className={rowStyles.error}>{connection.lastError.message}</p> : null}
+          {health.message ? (
+            <p className={rowStyles.error}>
+              {health.message} {health.fix}
+            </p>
+          ) : null}
         </div>
 
         <Disclosure summary={`Permissões de ${connection.name}`}>

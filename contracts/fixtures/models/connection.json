@@ -21,7 +21,14 @@
           "id": "gpt-4o",
           "name": "GPT-4o"
         }
-      ]
+      ],
+      "health": {
+        "state": "ok",
+        "reason": null,
+        "label": "Conectada",
+        "message": null,
+        "fix": null
+      }
     },
     {
       "id": "anthropic",
@@ -46,7 +53,14 @@
           "id": "claude-opus-5-5",
           "name": "Claude Opus 5.5"
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     },
     {
       "id": "google",
@@ -67,7 +81,14 @@
           "id": "gemini-2.5-pro",
           "name": "Gemini 2.5 Pro"
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     },
     {
       "id": "compatible",
@@ -144,7 +165,14 @@
             }
           ]
         }
-      ]
+      ],
+      "health": {
+        "state": "disconnected",
+        "reason": "not_connected",
+        "label": "Sem chave",
+        "message": "Este provedor não tem chave de API.",
+        "fix": "Cole a chave do provedor em Conexões › Modelos de IA."
+      }
     }
   ],
   "purposes": [

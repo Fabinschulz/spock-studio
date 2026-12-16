@@ -1,7 +1,6 @@
-import { CLOUD_STATUS } from '@/features/cloud';
-import { describeProviderState } from '@/features/settings';
 import type { Tone } from '@/shared/components';
 import { paths } from '@/shared/routing';
+import { healthTone } from '@/shared/utils';
 import type { FailureExplanation } from './failure-explanation';
 import type {
   CloudConnection,
@@ -93,11 +92,10 @@ function connectedHealth(checkedAt: string | null, now: Date): { health: HubHeal
     : { health: 'ok', tone: 'success' };
 }
 
-const HEALTH_TONE: Record<Connection['health']['state'], Tone> = {
-  ok: 'success',
-  attention: 'danger',
-  disconnected: 'neutral'
-};
+/** O que houve e o que fazer, quando o motor explicou. */
+function explained(health: Connection['health']): FailureExplanation | null {
+  return health.message ? { happened: health.message, todo: health.fix ?? '' } : null;
+}
 
 function serviceEntry(connection: Connection, connectors: Connector[], now: Date): HubEntry {
   const { health } = connection;
@@ -112,10 +110,10 @@ function serviceEntry(connection: Connection, connectors: Connector[], now: Date
     detail: `${connector?.name ?? connection.provider} · ${connection.account}`,
     health: live?.health ?? 'attention',
     statusLabel: live?.health === 'stale' ? 'Conferir de novo' : health.label,
-    tone: live?.tone ?? HEALTH_TONE[health.state],
+    tone: live?.tone ?? healthTone(health),
     checkedAt: connection.checkedAt,
     failure: connection.lastError,
-    explanation: health.message ? { happened: health.message, todo: health.fix ?? '' } : null,
+    explanation: explained(health),
     projects: connection.projects,
     manageTo: paths.integrations,
     recheck: connection.status === 'disconnected' ? null : { kind: 'service', id: connection.id }
@@ -123,7 +121,7 @@ function serviceEntry(connection: Connection, connectors: Connector[], now: Date
 }
 
 function cloudEntry(connection: CloudConnection, providers: CloudProvider[], now: Date): HubEntry {
-  const status = CLOUD_STATUS[connection.status];
+  const { health } = connection;
   const provider = providers.find((entry) => entry.provider === connection.provider);
   const connected = connection.status === 'connected';
   const live = connected ? connectedHealth(connection.checkedAt, now) : null;
@@ -135,10 +133,11 @@ function cloudEntry(connection: CloudConnection, providers: CloudProvider[], now
     name: connection.name,
     detail: account ? `${provider?.name ?? connection.provider} · ${account}` : (provider?.name ?? connection.provider),
     health: live?.health ?? 'attention',
-    statusLabel: live?.health === 'stale' ? 'Conferir de novo' : status.label,
-    tone: live?.tone ?? status.tone,
+    statusLabel: live?.health === 'stale' ? 'Conferir de novo' : health.label,
+    tone: live?.tone ?? healthTone(health),
     checkedAt: connection.checkedAt,
     failure: connection.lastError,
+    explanation: explained(health),
     projects: connection.projects,
     manageTo: paths.cloud,
     recheck: { kind: 'cloud', id: connection.id }
@@ -146,7 +145,7 @@ function cloudEntry(connection: CloudConnection, providers: CloudProvider[], now
 }
 
 function modelEntry(provider: ProviderConnection, now: Date): HubEntry {
-  const state = describeProviderState(provider.status);
+  const { health } = provider;
   const base = {
     id: `model:${provider.id}`,
     kind: 'model' as const,
@@ -159,6 +158,7 @@ function modelEntry(provider: ProviderConnection, now: Date): HubEntry {
         : 'Sem chave',
     checkedAt: provider.checkedAt,
     failure: provider.lastError,
+    explanation: explained(health),
     projects: null,
     manageTo: paths.connectionsModels
   };
@@ -176,16 +176,16 @@ function modelEntry(provider: ProviderConnection, now: Date): HubEntry {
     return {
       ...base,
       health: live.health,
-      statusLabel: live.health === 'stale' ? 'Conferir de novo' : state.label,
+      statusLabel: live.health === 'stale' ? 'Conferir de novo' : health.label,
       tone: live.tone,
       recheck: { kind: 'model', id: provider.id }
     };
   }
   return {
     ...base,
-    health: provider.status === 'error' ? 'attention' : 'untested',
-    statusLabel: state.label,
-    tone: state.tone,
+    health: health.reason === 'untested' ? 'untested' : 'attention',
+    statusLabel: health.label,
+    tone: healthTone(health),
     recheck: { kind: 'model', id: provider.id }
   };
 }

@@ -1,4 +1,5 @@
 export * from './cn';
+export * from './connection-health';
 export * from './fold-text';
 export * from './format-date';
 export * from './format-data-size';

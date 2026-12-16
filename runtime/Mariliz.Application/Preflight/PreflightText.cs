@@ -18,6 +18,9 @@ internal static class PreflightText
         var writes = capability is PreflightCapabilities.GitPush or PreflightCapabilities.GitOpenPullRequest;
         return code switch
         {
+            PreflightReasons.CredentialRejected when capability.StartsWith("model.", StringComparison.Ordinal) => new(
+                "O provedor de IA desta etapa recusou a chave no último teste.",
+                "Crie outra chave no site do provedor e salve em Conexões › Modelos.", Models),
             PreflightReasons.CredentialRejected => new(
                 "O provedor recusou a credencial: o token foi revogado, venceu ou não tem os escopos certos.",
                 "Atualize a credencial da conexão em Serviços.", Connections),

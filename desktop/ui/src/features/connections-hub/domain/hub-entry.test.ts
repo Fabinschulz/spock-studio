@@ -58,15 +58,19 @@ describe('hub · entradas', () => {
     expect(byId('model:openai', later)).toMatchObject({ health: 'stale' });
   });
 
-  it('nuvem sem autenticação ou expirada pede atenção e traz o erro do motor', () => {
+  it('nuvem sem autenticação ou expirada pede atenção com o motivo e o que fazer que o motor manda', () => {
     expect(byId('cloud:cloud-1a2b3c4d5e6f')).toMatchObject({
       health: 'attention',
-      statusLabel: 'Aguardando autenticação',
-      failure: { code: 'CLOUD_NOT_AUTHENTICATED' }
+      statusLabel: 'Sem credencial',
+      failure: { code: 'CLOUD_NOT_AUTHENTICATED' },
+      explanation: {
+        happened: 'Este computador não está autenticado na conta de nuvem.',
+        todo: expect.stringContaining('gcloud auth application-default login')
+      }
     });
     expect(byId('cloud:cloud-6f5e4d3c2b1a')).toMatchObject({
       health: 'attention',
-      statusLabel: 'Credenciais expiradas'
+      statusLabel: 'Autenticação expirada'
     });
   });
 

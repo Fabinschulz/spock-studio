@@ -324,6 +324,29 @@ public sealed class PreflightTests : IDisposable
         Assert.DoesNotContain(PreflightCapabilities.ModelWorkflow, implement.Blocking);
     }
 
+    [Theory]
+    [InlineData("MODEL_AUTH_FAILED", PreflightStatus.Missing)]
+    [InlineData("MODEL_RATE_LIMITED", PreflightStatus.Ok)]
+    [InlineData("MODEL_UNAVAILABLE", PreflightStatus.Ok)]
+    public async Task Chave_de_modelo_recusada_no_ultimo_teste_falta_mas_limite_e_provedor_fora_do_ar_nao(string code, string expected)
+    {
+        await _f.LinkJiraAsync();
+        var openai = new ProviderConnection("openai", "OpenAI", true, true, "error", "vault", null,
+            new ModelCheckError(code, "texto do provedor", DateTimeOffset.UnixEpoch), "m", []);
+        _f.Model = new ModelConnection(true, "openai", [openai], [new ModelPurposeState(ModelPurposes.Workflow, "w", "d", "openai", "m", true),
+            new ModelPurposeState(ModelPurposes.Judge, "j", "d", "openai", "m", true)], []);
+
+        var judge = Cap(await _f.CheckAsync(PreflightPurposes.Qa, "APP-1"), PreflightCapabilities.ModelJudge);
+
+        Assert.Equal(expected, judge.Status);
+        if (expected == PreflightStatus.Missing)
+        {
+            Assert.Equal(PreflightReasons.CredentialRejected, judge.Reason!.Code);
+            Assert.Equal("models", judge.Target);
+            Assert.Contains("Modelos", judge.Fix, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task Agente_hook_e_mcp_saem_do_estado_real_da_ide_do_harness_e_dos_programas()
     {
