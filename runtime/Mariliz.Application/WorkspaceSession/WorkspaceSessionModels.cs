@@ -23,6 +23,12 @@ public sealed class WorkspaceSessionDocument
 {
     public string Contract { get; set; } = WorkspaceSessionContract.Version;
     public string ProjectId { get; set; } = "";
+    /// <summary>Conversa dentro do projeto; arquivos antigos, sem o campo, são a conversa padrão.</summary>
+    public string SessionId { get; set; } = WorkspaceSessionIds.Default;
+    /// <summary>Nome dado pela pessoa; sem ele, a lista usa o primeiro pedido.</summary>
+    public string? Title { get; set; }
+    public DateTimeOffset? CreatedAt { get; set; }
+    public DateTimeOffset? ArchivedAt { get; set; }
     public int Version { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public List<WorkspaceSessionMessage> Messages { get; set; } = [];
@@ -72,10 +78,39 @@ public sealed record WorkspaceSessionAttachmentDraft(string Name, string? MediaT
 /// <summary>Rascunho de crumb; o serviço gera o carimbo.</summary>
 public sealed record WorkspaceSessionCrumbDraft(string Route, string Label, string? BootId);
 
+/// <summary>Linha da lista de conversas: o que a tela precisa sem trazer as mensagens.</summary>
+public sealed record WorkspaceSessionSummary(
+    string SessionId,
+    string Title,
+    bool Named,
+    DateTimeOffset? CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? ArchivedAt,
+    int MessageCount);
+
 public interface IWorkspaceSessionStore
 {
-    WorkspaceSessionDocument? Load(string projectId);
+    WorkspaceSessionDocument? Load(string projectId, string sessionId = WorkspaceSessionIds.Default);
+    IReadOnlyList<WorkspaceSessionDocument> List(string projectId);
     void Save(WorkspaceSessionDocument session);
+    bool Delete(string projectId, string sessionId);
+}
+
+/// <summary>
+/// "workspace" é a conversa que já existia antes de haver várias (o arquivo <c>workspace.json</c>);
+/// as novas levam <c>ses-</c> e 12 dígitos hexadecimais, que também nomeiam o arquivo.
+/// </summary>
+public static partial class WorkspaceSessionIds
+{
+    public const string Default = "workspace";
+    public const string Prefix = "ses-";
+
+    public static string New() => Ids.New(Prefix);
+
+    public static bool IsValid(string? value) => value == Default || (value is not null && Pattern().IsMatch(value));
+
+    [GeneratedRegex("^ses-[0-9a-f]{12}$")]
+    private static partial Regex Pattern();
 }
 
 public static partial class WorkspaceSessionMessageIds

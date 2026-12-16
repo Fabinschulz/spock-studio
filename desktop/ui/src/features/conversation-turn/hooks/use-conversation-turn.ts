@@ -35,7 +35,7 @@ export function useConversationTurn(api: ConversationApi | null) {
   const progress = useRef<string | null>(null);
 
   const ask = useCallback(
-    async (projectId: string, text: string): Promise<ConversationTurn | null> => {
+    async (projectId: string, text: string, sessionId?: string): Promise<ConversationTurn | null> => {
       if (!api || running.current) return null;
       running.current = true;
       const progressId = newProgressId();
@@ -60,7 +60,7 @@ export function useConversationTurn(api: ConversationApi | null) {
             }
           });
         });
-        const turn = await api.turn(projectId, text, progressId);
+        const turn = await api.turn(projectId, text, progressId, sessionId);
         if (turn.state === 'answered') {
           setState({ status: 'answered', text, turn });
           return turn;

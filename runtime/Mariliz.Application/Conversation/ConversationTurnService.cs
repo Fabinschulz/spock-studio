@@ -11,7 +11,7 @@ using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Conversation;
 
-public sealed record ConversationTurnRequest(string ProjectId, string Text, BootProgressSink? Progress = null);
+public sealed record ConversationTurnRequest(string ProjectId, string Text, BootProgressSink? Progress = null, string? SessionId = null);
 
 /// <param name="Status">completed, failed ou denied.</param>
 /// <param name="Filters">Os filtros de lista fechada com que a leitura rodou ("assignee": ["me"]), para a tela abrir a lista do mesmo jeito.</param>
@@ -96,7 +96,7 @@ public sealed class ConversationTurnService(
         var facts = probe.Read(request.ProjectId, _routed);
         var offer = ConversationTools.Offer(registry, facts);
         var messages = new List<ChatMessage> { new(ChatRoles.System, SystemPrompt(workspace.DisplayNameOf(request.ProjectId), offer)) };
-        messages.AddRange(History(request.ProjectId));
+        messages.AddRange(History(request.ProjectId, request.SessionId));
         messages.Add(new ChatMessage(ChatRoles.User, text));
 
         var turn = new Turn(request.ProjectId, request.Progress);
@@ -125,7 +125,7 @@ public sealed class ConversationTurnService(
         [
             new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.User, text, null),
             new WorkspaceSessionAppendDraft(WorkspaceSessionRoles.Assistant, Stored(answer), null)
-        ]);
+        ], sessionId: request.SessionId);
         return Finish(turn, ConversationStates.Answered, answer, null);
     }
 
@@ -251,9 +251,9 @@ public sealed class ConversationTurnService(
     internal static string Fenced(string capabilityId, string content) =>
         $"<dados capacidade=\"{capabilityId}\">\n{content.Replace("</dados", "</ dados", StringComparison.OrdinalIgnoreCase)}\n</dados>";
 
-    private IEnumerable<ChatMessage> History(string projectId)
+    private IEnumerable<ChatMessage> History(string projectId, string? sessionId)
     {
-        var messages = sessions.Read(projectId).Messages
+        var messages = sessions.Read(projectId, sessionId).Messages
             .Where(message => !string.IsNullOrWhiteSpace(message.Text) && WorkspaceSessionRoles.IsKnown(message.Role))
             .TakeLast(MaxHistory);
         foreach (var message in messages)

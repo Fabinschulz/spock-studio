@@ -8,13 +8,7 @@ import { PreferenceList, PreferenceRow } from './components/preference-row';
 import { UsageProfileSection } from './components/usage-profile-section';
 
 /** O comportamento do aplicativo neste computador. O que mexe no sistema (segundo plano, iniciar com o Windows) fica para o host. */
-export function GeneralPage({
-  client,
-  onRestartOnboarding
-}: {
-  client: EngineClient;
-  onRestartOnboarding?: () => void;
-}) {
+export function GeneralPage({ client, onGuidedSetup }: { client: EngineClient; onGuidedSetup?: () => void }) {
   const [restoreLast, setRestoreLast] = useState(readRestoreLastProject);
   const { appearance, setAppearance } = useAppearance();
   const light = appearance === 'light';
@@ -52,7 +46,7 @@ export function GeneralPage({
           Desativado, o Spock abre na Home e você escolhe o projeto na lista de recentes.
         </InlineNotice>
       </PageSection>
-      <UsageProfileSection onRestartOnboarding={onRestartOnboarding} />
+      <UsageProfileSection onGuidedSetup={onGuidedSetup} />
       <EnvironmentCleanupCard client={client} />
       <AutoCleanupCard client={client} />
     </Page>

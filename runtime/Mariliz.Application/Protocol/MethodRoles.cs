@@ -58,7 +58,7 @@ public static class MethodRoles
             ProtocolMethods.IacOperation, ProtocolMethods.IacState, ProtocolMethods.IacStateResources, ProtocolMethods.IacBootstrapPlan,
             ProtocolMethods.IacArchitectProposal, ProtocolMethods.IacGenerateOptions, ProtocolMethods.IacGeneratePlan, ProtocolMethods.IacDrift,
             ProtocolMethods.IacCostEstimate, ProtocolMethods.IacCostPlan, ProtocolMethods.IacDriftSchedule,
-            ProtocolMethods.BootList, ProtocolMethods.BootDetail, ProtocolMethods.BootCapabilities, ProtocolMethods.WorkspaceSessionRead,
+            ProtocolMethods.BootList, ProtocolMethods.BootDetail, ProtocolMethods.BootCapabilities, ProtocolMethods.WorkspaceSessionRead, ProtocolMethods.WorkspaceSessionList,
             ProtocolMethods.QualityReviewStart, ProtocolMethods.QualityReviewList, ProtocolMethods.QualityReviewDetail, ProtocolMethods.QualityGatesList, ProtocolMethods.QualityReviewBrief,
             ProtocolMethods.QualityItemList, ProtocolMethods.QualityItemCriteria, ProtocolMethods.QualityDeliveryEvaluate,
             ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal,
@@ -102,6 +102,9 @@ public static class MethodRoles
             ProtocolMethods.IacRuntimeAdopt, ProtocolMethods.IacRuntimePin, ProtocolMethods.IacApply, ProtocolMethods.IacStateUnlock,
             ProtocolMethods.IacBootstrapSave, ProtocolMethods.IacArchitectDraft, ProtocolMethods.IacGenerateSave, ProtocolMethods.IacDriftScheduleSet,
             ProtocolMethods.BootStart, ProtocolMethods.BootProject, ProtocolMethods.BootResume, ProtocolMethods.WorkspaceSessionAppend,
+            // Criar, renomear, arquivar e excluir conversas é escolha da pessoa.
+            ProtocolMethods.WorkspaceSessionCreate, ProtocolMethods.WorkspaceSessionRename,
+            ProtocolMethods.WorkspaceSessionArchive, ProtocolMethods.WorkspaceSessionDelete,
             // A conversa gasta tokens do modelo e grava na sessão: é a pessoa que pede, nunca o Boot, uma rotina ou um agente.
             ProtocolMethods.ConversationTurn,
             // Parar é da pessoa que pediu; o canal precisa ser o mesmo do pedido.

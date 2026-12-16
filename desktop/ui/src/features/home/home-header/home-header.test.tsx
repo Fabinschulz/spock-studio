@@ -2,39 +2,38 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { HomeHeader } from './home-header';
+import { ConversationWelcome, HomeHeader } from './home-header';
 
-describe('HomeHeader · identidade e contexto', () => {
-  it('mostra o projeto aberto e a pergunta que convida ao pedido', () => {
+describe('HomeHeader · barra compacta', () => {
+  it('leva o seletor de projeto, o título da conversa e as ações', () => {
     render(
       <MemoryRouter>
-        <HomeHeader projectName="loja-api" />
+        <HomeHeader
+          project={<button type="button">loja-api</button>}
+          conversationTitle="Riscos da migração"
+          actions={<button type="button">Conversas</button>}
+        />
       </MemoryRouter>
     );
 
-    expect(screen.getByText('loja-api')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'loja-api' })).toBeInTheDocument();
+    expect(screen.getByText('Riscos da migração')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conversas' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+});
+
+describe('ConversationWelcome · conversa vazia', () => {
+  it('convida ao pedido com o contexto do projeto', () => {
+    render(<ConversationWelcome projectName="loja-api" />);
+
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que vamos construir hoje?');
     expect(screen.getByText(/O Spock usa o contexto de loja-api/)).toBeInTheDocument();
   });
 
   it('sem projeto, convida a abrir um', () => {
-    render(
-      <MemoryRouter>
-        <HomeHeader />
-      </MemoryRouter>
-    );
+    render(<ConversationWelcome projectName={null} />);
 
-    expect(screen.getByText('Nenhum projeto aberto')).toBeInTheDocument();
     expect(screen.getByText(/Abra um projeto para pedir com contexto/)).toBeInTheDocument();
-  });
-
-  it('as ações da barra ficam à direita, e nada mais fica fixo na Home', () => {
-    render(
-      <MemoryRouter>
-        <HomeHeader projectName="loja-api" actions={<button type="button">Histórico</button>} />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByRole('button', { name: 'Histórico' })).toBeInTheDocument();
   });
 });

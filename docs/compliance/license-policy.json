@@ -33,6 +33,7 @@
     "cargo:webpki-root-certs": "ADR-0012 (dependência opcional do ureq, que o sentry lista mas o host não compila; dados de certificados raiz)",
     "pypi:certifi": "R-07",
     "pypi:orjson": "R-07",
+    "npm:gsap": "R-19",
     "nuget:Microsoft.Data.SqlClient.SNI.runtime": "R-18 / D-09",
     "nuget:JsonSchema.Net": "R-17 / D-11",
     "nuget:Json.More.Net": "R-17 / D-11",

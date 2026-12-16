@@ -39,6 +39,19 @@ não consome o arquivo; a UI deixa isso explícito. Retenção avançada e leitu
 Boot/Gateway ficam para entregas seguintes. Sessões antigas sem `attachments` continuam
 válidas.
 
+**Várias conversas por projeto (emenda de 2026-12-16):** cada conversa é um arquivo
+`projects/{id}/sessions/{sessionId}.json`. O id é `workspace` (a conversa de sempre, que
+continua no mesmo arquivo) ou `ses-` seguido de 12 dígitos hexadecimais; qualquer outro id é
+recusado antes de tocar o disco. O documento ganha `sessionId`, `title`, `createdAt` e
+`archivedAt`; um arquivo antigo sem esses campos é a conversa `workspace`. Métodos novos:
+`workspace.session.list` (aberto; busca no título e no texto, arquivadas só a pedido),
+`create`, `rename`, `archive` e `delete` (da pessoa). `read`, `append` e `conversation.turn`
+aceitam `sessionId` opcional; sem ele vale `workspace`. O turno lê só o histórico da conversa
+pedida, então duas conversas do mesmo projeto não se misturam, e conversas de projetos
+diferentes já ficam em pastas diferentes. Excluir apaga o arquivo e pede confirmação na tela.
+Limite de 500 conversas por projeto (`SESSION_LIMIT`). Conversa sem projeto aberto ainda não é
+guardada.
+
 ## Alternativas rejeitadas
 
 - Chat só em `localStorage` (perde evidência e correlação com auditoria).

@@ -204,6 +204,11 @@ public static class ProtocolMethods
     public const string BootCapabilities = "boot.capabilities";
     public const string WorkspaceSessionRead = "workspace.session.read";
     public const string WorkspaceSessionAppend = "workspace.session.append";
+    public const string WorkspaceSessionList = "workspace.session.list";
+    public const string WorkspaceSessionCreate = "workspace.session.create";
+    public const string WorkspaceSessionRename = "workspace.session.rename";
+    public const string WorkspaceSessionArchive = "workspace.session.archive";
+    public const string WorkspaceSessionDelete = "workspace.session.delete";
     public const string ConversationTurn = "conversation.turn";
     public const string ProgressCancel = "progress.cancel";
     public const string QualityReviewStart = "quality.review.start";
@@ -499,7 +504,11 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Boot = [BootStart, BootProject, BootResume, BootList, BootDetail, BootCapabilities];
 
-    public static readonly IReadOnlyList<string> WorkspaceSession = [WorkspaceSessionRead, WorkspaceSessionAppend];
+    public static readonly IReadOnlyList<string> WorkspaceSession =
+    [
+        WorkspaceSessionRead, WorkspaceSessionAppend, WorkspaceSessionList, WorkspaceSessionCreate,
+        WorkspaceSessionRename, WorkspaceSessionArchive, WorkspaceSessionDelete
+    ];
 
     public static readonly IReadOnlyList<string> Conversation = [ConversationTurn];
 

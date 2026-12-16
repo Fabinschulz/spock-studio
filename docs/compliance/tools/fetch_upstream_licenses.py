@@ -6,12 +6,15 @@ padrão no dia da consulta. O resultado vai para docs/compliance/notices/upstrea
 cada arquivo (URL, commit e SHA-256) e quais componentes ele cobre. Os textos não são editados.
 
   python docs/compliance/tools/fetch_upstream_licenses.py
+  python docs/compliance/tools/fetch_upstream_licenses.py --only gsap   # só uma fonte; as outras ficam como estão
 """
 
 from __future__ import annotations
 
 import hashlib
+import html
 import json
+import re
 import subprocess
 import sys
 import urllib.request
@@ -68,6 +71,28 @@ OFFICIAL_TEXTS = [
 ]
 
 
+# Licença publicada só como página do titular, sem arquivo no pacote nem no repositório: o trecho da licença, do título até o
+# marcador de fim, convertido de HTML para texto (tags e espaços), sem editar as palavras.
+OFFICIAL_PAGES = [
+    ("gsap", "https://gsap.com/standard-license", "standard-license.txt", ['Standard "No Charge" GSAP License', "FAQ"],
+     ["npm:gsap"], "o pacote e o repositório greensock/GSAP não trazem arquivo de licença; o package.json aponta para esta página"),
+]
+
+
+def page_text(page: str, start: str, end: str) -> str:
+    """Texto visível entre `start` e `end`: sem comentários, scripts e estilos; cada bloco numa linha."""
+    page = re.sub(r"<!--.*?-->|<script.*?</script>|<style.*?</style>", "", page, flags=re.DOTALL)
+    page = re.sub(r"<br\s*/?>|</(p|li|h[1-6]|div|tr)>", "\n", page)
+    text = html.unescape(re.sub(r"<[^>]+>", "", page))
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.splitlines()]
+    text = "\n".join(line for line in lines if line)
+    begin = text.find(start)
+    finish = re.search(rf"\n{re.escape(end)}(\n|$)", text[begin:]) if begin >= 0 else None
+    if finish is None:
+        raise ValueError(f"marcadores não encontrados ({start!r} … {end!r}): a página mudou")
+    return text[begin : begin + finish.start()].strip() + "\n"
+
+
 def gh(path: str) -> str:
     return subprocess.run(["gh", "api", path, "-q", ".sha"], check=True, capture_output=True, text=True).stdout.strip()
 
@@ -89,9 +114,12 @@ def fetch(repo: str, commit: str, candidates: list[str]) -> tuple[str, bytes] | 
 
 
 def main() -> int:
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     TARGET.mkdir(parents=True, exist_ok=True)
     manifest, failures = [], []
     for source_id, repo, ref, groups, covers in SOURCES:
+        if only and source_id != only:
+            continue
         try:
             commit = resolve(repo, ref)
         except subprocess.CalledProcessError:
@@ -109,6 +137,8 @@ def main() -> int:
                              "commit": commit, "url": url, "sha256": hashlib.sha256(data).hexdigest(), "covers": covers})
             print(f"ok {file_name} ({repo}@{commit[:12]})")
     for source_id, url, name, covers, reason in OFFICIAL_TEXTS:
+        if only and source_id != only:
+            continue
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
                 data = response.read()
@@ -120,7 +150,28 @@ def main() -> int:
         manifest.append({"id": source_id, "file": file_name, "url": url, "sha256": hashlib.sha256(data).hexdigest(), "covers": covers,
                          "note": reason})
         print(f"ok {file_name} ({url})")
-    (TARGET / "sources.json").write_text(json.dumps({"retrieved": date.today().isoformat(), "files": manifest}, indent=2) + "\n",
+    for source_id, url, name, (start, end), covers, reason in OFFICIAL_PAGES:
+        if only and source_id != only:
+            continue
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = page_text(response.read().decode("utf-8"), start, end).encode("utf-8")
+        except Exception as error:  # noqa: BLE001
+            failures.append(f"{source_id}: {error}")
+            continue
+        file_name = f"{source_id}-{name}"
+        (TARGET / file_name).write_bytes(data)
+        manifest.append({"id": source_id, "file": file_name, "url": url, "retrieved": date.today().isoformat(),
+                         "sha256": hashlib.sha256(data).hexdigest(), "covers": covers, "note": reason})
+        print(f"ok {file_name} ({url})")
+    retrieved = date.today().isoformat()
+    if only:
+        # Só a fonte pedida muda: as outras continuam fixadas no commit e na data em que foram baixadas.
+        current = json.loads((TARGET / "sources.json").read_text(encoding="utf-8"))
+        retrieved = current["retrieved"]
+        manifest = [entry for entry in current["files"] if entry["id"] != only] + manifest
+    (TARGET / "sources.json").write_text(json.dumps({"retrieved": retrieved, "files": manifest}, indent=2) + "\n",
                                          encoding="utf-8")
     for failure in failures:
         print("FALHA", failure)

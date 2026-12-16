@@ -1,5 +1,5 @@
 import type { AskKind } from '@/features/ask';
-import { orderByProfile, useOnboarding, usageProfile } from '@/shared/usage-profile';
+import { orderByProfiles, useUsageProfiles } from '@/shared/usage-profile';
 import { Button } from '@mariliz/ui-kit';
 
 import styles from './quick-starts.module.scss';
@@ -45,8 +45,8 @@ interface QuickStartsProps {
  * tarefas, que só lê.
  */
 export function QuickStarts({ onFill, onRun, busy = false }: QuickStartsProps) {
-  const { profile } = useOnboarding();
-  const starts = orderByProfile(QUICK_STARTS, usageProfile(profile));
+  const { profiles } = useUsageProfiles();
+  const starts = orderByProfiles(QUICK_STARTS, profiles);
   return (
     <ul className={styles.row} aria-label="Sugestões para começar">
       {starts.map((start) => (

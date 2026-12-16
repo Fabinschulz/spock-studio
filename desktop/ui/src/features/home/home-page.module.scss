@@ -1,27 +1,48 @@
-// Largura de trabalho: cabe o resultado + painel de contexto sem esticar o pedido pela tela toda.
+// A Home é a conversa: barra no alto, histórico rolando no meio e o campo preso embaixo, numa largura de leitura.
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: 60rem;
-  margin-inline: auto;
-  padding-bottom: var(--space-6);
+  height: 100%;
+  min-height: 0;
 }
 
-.canvas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
+.top {
+  flex: none;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
-.composer {
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.thread {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
+  max-width: var(--conversation-width);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: var(--space-5);
+}
+
+.dock {
+  flex: none;
+
+  .thread {
+    min-height: 0;
+    padding-block: var(--space-2) var(--space-4);
+  }
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .bootOutcome {
@@ -29,28 +50,4 @@
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
-}
-
-.restore {
-  margin: 0;
-  text-align: center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .canvas > * {
-    animation: rise var(--duration-slow) var(--ease) backwards;
-
-    @for $i from 1 through 8 {
-      &:nth-child(#{$i}) {
-        animation-delay: #{($i - 1) * 45}ms;
-      }
-    }
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
 }

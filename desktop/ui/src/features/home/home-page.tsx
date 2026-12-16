@@ -1,4 +1,4 @@
-import { AiWaysCard, hasAiWay, useAiToolList, usableAgents } from '@/features/agents';
+import { useAiToolList } from '@/features/agents';
 import { useConnectionsAttention } from '@/features/connections-hub';
 import { countOpenActivity, useActivityFeed, type ActivityCounts, type ActivityFeed } from '@/features/runs';
 import { AttachmentInsightsPanel } from '@/features/attachment-insights';
@@ -36,38 +36,31 @@ import {
 } from '@/features/conversation-turn';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
-import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } from '@/features/workspace-session';
+import {
+  ConversationList,
+  ConversationTimeline,
+  createWorkspaceSessionApi,
+  useWorkspaceSession
+} from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import type { BootRecord } from '@/shared/schema';
+import { DEFAULT_SESSION_ID, type BootRecord } from '@/shared/schema';
 import { handoffState, pathTo, paths, returnState } from '@/shared/routing';
-import { Disclosure, InlineNotice, UndoFeedback } from '@/shared/components';
+import { AppIcon, Disclosure, IconAction, InlineNotice, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
-import { useValueStore } from '@/shared/utils';
+import { MOTION, motionAllowed, staggerIn, useMotion } from '@/shared/motion';
+import { readPreference, savePreference, useValueStore } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 
-import { ApprovalQueue } from './approval-queue';
 import { AwaitingNotice, useAwaitingResume } from './awaiting-request';
-import { HomeHeader, type HomeWorkspaceFacts } from './home-header';
+import { ConversationWelcome, HomeHeader, type HomeWorkspaceFacts } from './home-header';
 import { HomeHistory } from './home-history';
 import styles from './home-page.module.scss';
-import { HomeStatus } from './home-status';
-import { IntelligencePostureStrip } from './intelligence-posture';
 import { HomeOverview } from './overview';
-import { ProjectResources } from './project-resources';
-import { StopRequest } from './stop-request';
-import { QuickStarts, TASKS_QUERY, type QuickStart } from './quick-starts';
-import {
-  countDone,
-  NextStepCard,
-  nextSetupStep,
-  SETUP_STEPS,
-  setSetupGuideVisible,
-  SetupChecklist,
-  useSetupGuidePreference,
-  useSetupStatus
-} from './setup-checklist';
+import { ProjectSelector } from './project-selector';
+import { QuickStarts, type QuickStart } from './quick-starts';
+import { SETUP_STEPS, useSetupStatus } from './setup-checklist';
 
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
 const CAPABILITY_BY_KIND: Record<AskKind, string> = {
@@ -76,6 +69,9 @@ const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   assistant: 'management.assistant',
   idea: 'ideas.idea_to_project'
 };
+// A conversa aberta de cada projeto volta a ser a mesma ao reabrir o app.
+const conversationKey = (projectId: string) => `spock.home.conversation.${projectId}`;
+
 interface HomePageProps {
   client: EngineClient;
   findShortcuts?: (text: string) => readonly ComposerShortcut[];
@@ -105,13 +101,12 @@ function HomeActivityReader({
 
 export function HomePage({ client, findShortcuts }: HomePageProps) {
   const navigate = useNavigate();
-  const { selected, recents, pick, error } = useProjectSelectionContext();
+  const { selected, recents, pick, error, setSwitcherOpen } = useProjectSelectionContext();
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
   const aiTools = useAiToolList(client, engineReady);
   const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
-  const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   // A conversa do projeto vive acima das rotas: o pedido, o que a pessoa marcou e o que ela escreveu sobrevivem à ida à configuração.
   const conversation = useConversation(selected?.projectId ?? null);
@@ -122,11 +117,12 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const bootRunning = boot.state.status === 'running' || turn.state.status === 'running';
   const awaiting = useValueStore(conversation.awaiting);
   const sessionApi = useMemo(() => (engineReady ? createWorkspaceSessionApi(client) : null), [client, engineReady]);
-  const session = useWorkspaceSession(sessionApi, selected?.projectId ?? null);
+  const [sessionId, setSessionId] = useState(() =>
+    selected ? (readPreference(conversationKey(selected.projectId)) ?? DEFAULT_SESSION_ID) : DEFAULT_SESSION_ID
+  );
+  const session = useWorkspaceSession(sessionApi, selected?.projectId ?? null, sessionId);
   const lastProject = useRef<string | null>(null);
   const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
-  // A lista completa só abre sob pedido: o cartão do próximo passo já basta na maioria das visitas.
-  const [checklistOpen, setChecklistOpen] = useState(false);
   // Um aviso só para as listas da tela: tirar um item de qualquer uma delas fala por aqui e oferece o "Desfazer".
   const feedback = useUndoFeedback();
 
@@ -149,7 +145,35 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     setRecoveries({});
     setActivityFeed(null);
     setActivityCounts(null);
+    // Cada projeto tem as próprias conversas: trocar de projeto nunca leva a conversa do outro.
+    setSessionId(
+      selected ? (readPreference(conversationKey(selected.projectId)) ?? DEFAULT_SESSION_ID) : DEFAULT_SESSION_ID
+    );
   }
+
+  // O turno vai para a conversa aberta; se o envio acabou de abrir outro projeto, para a conversa padrão dele.
+  const sessionFor = (projectId: string) => (projectId === selected?.projectId ? sessionId : undefined);
+
+  const selectConversation = (next: string) => {
+    if (!selected || boot.isRunning() || turn.isRunning()) return;
+    turn.reset();
+    boot.dismiss();
+    conversation.awaiting.set(null);
+    setSessionId(next);
+    savePreference(conversationKey(selected.projectId), next);
+  };
+
+  // Uma conversa ainda vazia já é a nova: não empilha conversas sem mensagem.
+  const startConversation = async () => {
+    if (!selected || !sessionApi || boot.isRunning() || turn.isRunning()) return;
+    if (session.state.status === 'ready' && session.messages.length === 0) return;
+    try {
+      const created = await sessionApi.create(selected.projectId);
+      selectConversation(created.sessionId);
+    } catch {
+      feedback.announce({ message: 'Não foi possível abrir uma conversa nova.' });
+    }
+  };
 
   const rememberTurn = async (
     projectId: string | undefined,
@@ -194,7 +218,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       !(request.attachments && request.attachments.length > 0);
     if (conversational && request.projectId) {
       boot.dismiss();
-      if (await turn.ask(request.projectId, request.text)) {
+      if (await turn.ask(request.projectId, request.text, sessionFor(request.projectId))) {
         await session.refresh(request.projectId);
         return true;
       }
@@ -287,29 +311,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const pickAndConfigure = async () => {
     if (await pick()) navigate(SETUP_STEPS[0]!.to);
   };
-
-  const dismissSetup = () => {
-    setChecklistOpen(false);
-    setSetupGuideVisible(false);
+  const switchProject = () => {
+    if (recents.length > 0) setSwitcherOpen(true);
+    else void pickAndConfigure();
   };
 
-  const showSetup = () => {
-    setChecklistOpen(true);
-    setSetupGuideVisible(true);
-  };
-
-  // O passo da IA vale por qualquer das duas vias; o aviso do compositor segue olhando só a chave (`setup.model`),
-  // porque o assistente de gestão ainda precisa de provedor.
-  const guide = { ...setup, model: hasAiWay(setup.model, usableAgents(aiTools)) };
-  const setupPending = countDone(guide) < SETUP_STEPS.length;
-  // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
-  const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
-  const nextStep = setupVisible ? nextSetupStep(guide) : null;
-  // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
-  const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
-
-  const blockingSetup = Boolean(nextStep && !nextStep.optional && !showFullChecklist);
-  const optionalSetup = Boolean(nextStep && nextStep.optional && !showFullChecklist);
   const postureFacts: HomeWorkspaceFacts | null = engineReady
     ? {
         harness: setup.prepare,
@@ -321,63 +327,12 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           : {})
       }
     : null;
-  const setupProgress =
-    setupVisible && setupPending
-      ? {
-          done: countDone(guide),
-          total: SETUP_STEPS.length,
-          ...(nextStep?.id === 'project'
-            ? { onPickProject: () => void pickAndConfigure() }
-            : { to: nextStep?.to ?? paths.configure })
-        }
-      : null;
-  const setupCard =
-    nextStep && !showFullChecklist ? (
-      nextStep.id === 'model' ? (
-        <AiWaysCard
-          modelConfigured={setup.model}
-          tools={aiTools}
-          keyTo={paths.connectionsModels}
-          agentTo={paths.agentsIde}
-          footer={
-            <>
-              <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
-                Ver todos os primeiros passos
-              </Button>
-              <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
-                Ocultar
-              </Button>
-            </>
-          }
-        />
-      ) : (
-        <NextStepCard
-          step={nextStep}
-          onPickProject={() => void pickAndConfigure()}
-          onDismiss={dismissSetup}
-          onShowAll={() => setChecklistOpen(true)}
-        />
-      )
-    ) : null;
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const conversationStarted =
     session.messages.length > 0 || boot.state.status !== 'idle' || turn.state.status !== 'idle';
   const lastRequestText = [...session.messages].reverse().find((message) => message.role === 'user')?.text ?? null;
-
-  // O passo seguinte do guia continua à vista: é a ação que falta, e some quando tudo está pronto.
-  const setupExtras = (
-    <>
-      {optionalSetup ? setupCard : null}
-      {setupPending && setupGuide === 'hidden' ? (
-        <p className={styles.restore}>
-          <Button variant="text" color="inherit" size="small" onClick={showSetup}>
-            Mostrar os primeiros passos
-          </Button>
-        </p>
-      ) : null}
-    </>
-  );
+  const conversationTitle = session.state.status === 'ready' ? (session.state.session.title ?? null) : null;
 
   // O progresso e o resultado aparecem na conversa, atrás do painel: ele fecha ao pedir, e a pessoa vê o que acontece.
   const resumeFromHistory = (bootId: string) => {
@@ -520,17 +475,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : null;
   const trailing =
     turn.state.status === 'running' ? (
-      <StopRequest onStop={turn.cancel}>
-        <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} preview={turn.state.preview} />
-      </StopRequest>
+      <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} preview={turn.state.preview} />
     ) : turn.state.status === 'cancelled' ? (
       <InlineNotice tone="info">
         Você parou o pedido antes da resposta. Nada dele ficou guardado na conversa.
       </InlineNotice>
     ) : boot.state.status === 'running' ? (
-      <StopRequest onStop={boot.cancel}>
-        <BootProgressList label={boot.state.label} progress={boot.state.progress} />
-      </StopRequest>
+      <BootProgressList label={boot.state.label} progress={boot.state.progress} />
     ) : boot.state.status === 'failed' ? (
       <InlineNotice tone="danger">
         <p>{boot.state.message}</p>
@@ -551,73 +502,170 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       turnOutcome
     );
 
-  const headerActions = (
+  // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
+  const noModel = setup.model === false && agentInstalled === false;
+  const composerNotices =
+    engineReady && selected && (noModel || setup.prepare === false) ? (
+      <div className={styles.notices}>
+        {noModel ? (
+          <InlineNotice tone="warning">
+            Nenhum modelo conectado: o Spock responde pelas leituras do projeto, sem conversar.{' '}
+            <Button variant="text" size="small" href={paths.connectionsModels}>
+              Configurar o modelo
+            </Button>
+          </InlineNotice>
+        ) : null}
+        {setup.prepare === false ? (
+          <InlineNotice tone="info">
+            As regras da IA deste projeto ainda não foram preparadas.{' '}
+            <Button variant="text" size="small" href={paths.configure}>
+              Preparar
+            </Button>
+          </InlineNotice>
+        ) : null}
+      </div>
+    ) : null;
+
+  // Movimento só onde diz algo: a conversa que abre, a fala nova que chega e a rolagem que acompanha a última.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickToEnd = useRef(true);
+  const shownTurns = useRef(0);
+  const turnCount = session.messages.length + (pendingRequest ? 1 : 0) + (trailing ? 1 : 0);
+  const preview = turn.state.status === 'running' ? turn.state.preview.length : 0;
+
+  useMotion(scrollRef, () => {
+    if (!conversationStarted) staggerIn('[data-reveal] > *', { duration: MOTION.slow });
+  }, [conversationStarted, sessionId]);
+
+  useMotion(scrollRef, () => {
+    const turns = scrollRef.current?.querySelectorAll('[data-turn]') ?? [];
+    const added = Math.min(turns.length - shownTurns.current, 6);
+    shownTurns.current = turns.length;
+    if (added > 0) staggerIn(Array.from(turns).slice(-added));
+  }, [turnCount, sessionId]);
+
+  // Quem rolou para ler o começo não é puxado de volta; quem está no fim acompanha a resposta enquanto ela chega.
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element || typeof element.scrollTo !== 'function') return;
+    // Sem conversa, a tela começa do topo (boas-vindas e recentes); com conversa, vai para a última fala.
+    if (!conversationStarted) {
+      stickToEnd.current = true;
+      element.scrollTo({ top: 0 });
+      return;
+    }
+    if (!stickToEnd.current) return;
+    element.scrollTo({ top: element.scrollHeight, behavior: motionAllowed() && preview === 0 ? 'smooth' : 'auto' });
+  }, [conversationStarted, turnCount, preview, sessionId]);
+
+  const stopRequest =
+    turn.state.status === 'running' ? turn.cancel : boot.state.status === 'running' ? boot.cancel : undefined;
+
+  const headerActions = selected ? (
     <>
-      {postureFacts ? (
-        <HomeStatus facts={postureFacts} projectOpen={Boolean(selected)} connectionsAttention={connectionsAttention}>
-          <IntelligencePostureStrip
-            facts={postureFacts}
-            projectOpen={Boolean(selected)}
-            connectionsAttention={connectionsAttention}
-            setupProgress={setupProgress}
+      <IconAction label="Nova conversa" size="medium" disabled={bootRunning} onClick={() => void startConversation()}>
+        <AppIcon name="newConversation" />
+      </IconAction>
+      <HomeHistory open={historyOpen} onOpen={() => setHistoryOpen(true)} onClose={() => setHistoryOpen(false)}>
+        {sessionApi ? (
+          <ConversationList
+            api={sessionApi}
+            projectId={selected.projectId}
+            currentSessionId={sessionId}
+            refreshKey={session.state.status === 'ready' ? session.state.session.version : null}
+            onSelect={(next) => {
+              setHistoryOpen(false);
+              selectConversation(next);
+            }}
+            onRemoved={(removed) => {
+              if (removed === sessionId) selectConversation(DEFAULT_SESSION_ID);
+            }}
           />
-        </HomeStatus>
-      ) : null}
-      {selected ? (
-        <HomeHistory open={historyOpen} onOpen={() => setHistoryOpen(true)} onClose={() => setHistoryOpen(false)}>
-          {history}
-        </HomeHistory>
-      ) : (
-        <Button variant="outlined" size="small" onClick={() => void pickAndConfigure()}>
-          Abrir projeto
-        </Button>
-      )}
+        ) : null}
+        <Disclosure summary="Pedidos anteriores e atividades">{history}</Disclosure>
+      </HomeHistory>
     </>
-  );
+  ) : null;
 
   return (
     <div className={styles.page}>
-      <div className={styles.canvas}>
-        <HomeHeader projectName={selected?.displayName ?? null} actions={headerActions} />
-        {engineReady ? (
-          <HomeActivityReader client={client} setFeed={setActivityFeed} setCounts={setActivityCounts} />
-        ) : null}
-        {activityFeed && selected ? <ApprovalQueue tasks={activityFeed.tasks} /> : null}
-        {blockingSetup ? setupCard : null}
-        <ErrorReportingNotice />
-        {error ? (
-          <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
-            {error}
-          </InlineNotice>
-        ) : null}
+      <div className={styles.top}>
+        <HomeHeader
+          project={
+            <ProjectSelector
+              client={client}
+              projectId={selected?.projectId ?? null}
+              projectName={selected?.displayName ?? null}
+              facts={postureFacts}
+              connectionsAttention={connectionsAttention}
+              onOpen={() => void pickAndConfigure()}
+              onSwitch={switchProject}
+            />
+          }
+          conversationTitle={conversationTitle}
+          actions={headerActions}
+        />
+      </div>
+      {engineReady ? (
+        <HomeActivityReader client={client} setFeed={setActivityFeed} setCounts={setActivityCounts} />
+      ) : null}
 
-        <div className={styles.composer}>
-          <ConversationTimeline
-            messages={session.messages}
-            crumbs={session.crumbs}
-            recoveries={recoveries}
-            loading={session.state.status === 'loading'}
-            busy={bootRunning}
-            onOpenBoot={(bootId) => void openBoot(bootId)}
-            onOpenCrumb={(route) => navigate(route)}
-            resultBootId={readyBootId}
-            pendingRequest={pendingRequest}
-            trailing={trailing}
-          />
+      <div
+        ref={scrollRef}
+        className={styles.scroll}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          stickToEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+        }}
+      >
+        <div className={styles.thread}>
+          <ErrorReportingNotice />
+          {error ? (
+            <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
+              {error}
+            </InlineNotice>
+          ) : null}
+          {conversationStarted ? (
+            <>
+              <h1 className="visually-hidden">Conversa com o Spock</h1>
+              <ConversationTimeline
+                messages={session.messages}
+                crumbs={session.crumbs}
+                recoveries={recoveries}
+                loading={session.state.status === 'loading'}
+                busy={bootRunning}
+                onOpenBoot={(bootId) => void openBoot(bootId)}
+                onOpenCrumb={(route) => navigate(route)}
+                resultBootId={readyBootId}
+                pendingRequest={pendingRequest}
+                trailing={trailing}
+              />
+            </>
+          ) : (
+            <ConversationWelcome projectName={selected?.displayName ?? null}>
+              {selected ? (
+                <QuickStarts onFill={fillQuickStart} onRun={runProjectShortcut} busy={bootRunning} />
+              ) : (
+                history
+              )}
+            </ConversationWelcome>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.dock}>
+        <div className={styles.thread}>
           <RequestComposer
             prefill={prefill}
             findShortcuts={findShortcuts}
             onRequest={boot.available ? prepareRequest : undefined}
             lastRequestText={lastRequestText}
             busy={bootRunning}
+            onStop={stopRequest}
             readiness={{ modelConfigured: setup.model, agentInstalled }}
             initialText={conversation.draft.get()}
             onTextChange={conversation.draft.set}
-            suggestions={
-              selected && !conversationStarted ? (
-                <QuickStarts onFill={fillQuickStart} onRun={runProjectShortcut} busy={bootRunning} />
-              ) : null
-            }
+            notices={composerNotices}
           />
           {awaiting ? (
             <AwaitingNotice
@@ -629,21 +677,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             />
           ) : null}
         </div>
-
-        {showFullChecklist ? (
-          <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
-        ) : null}
-        {setupExtras}
-
-        {selected ? (
-          <ProjectResources
-            onTasks={() => runProjectShortcut(TASKS_QUERY)}
-            onActivity={() => setHistoryOpen(true)}
-            busy={bootRunning}
-          />
-        ) : (
-          history
-        )}
       </div>
       <UndoFeedback feedback={feedback} />
     </div>

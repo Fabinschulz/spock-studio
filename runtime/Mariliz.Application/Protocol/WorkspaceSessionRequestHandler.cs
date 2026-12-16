@@ -13,10 +13,20 @@ internal sealed class WorkspaceSessionRequestHandler(WorkspaceSessionService ser
 
     public JsonObject Handle(string method, RequestParams p) => method switch
     {
-        ProtocolMethods.WorkspaceSessionRead => Wrap(service.Read(p.Str("projectId"))),
-        ProtocolMethods.WorkspaceSessionAppend => Wrap(service.Append(p.Str("projectId"), MessageDrafts(p), CrumbDrafts(p))),
+        ProtocolMethods.WorkspaceSessionRead => Wrap(service.Read(p.Str("projectId"), SessionId(p))),
+        ProtocolMethods.WorkspaceSessionAppend => Wrap(service.Append(p.Str("projectId"), MessageDrafts(p), CrumbDrafts(p), SessionId(p))),
+        ProtocolMethods.WorkspaceSessionList => new JsonObject
+        {
+            ["sessions"] = IntegrationJson.Node(service.List(p.Str("projectId"), p.OptionalStr("query"), p.Flag("includeArchived")))
+        },
+        ProtocolMethods.WorkspaceSessionCreate => Wrap(service.Create(p.Str("projectId"), p.OptionalStr("title"))),
+        ProtocolMethods.WorkspaceSessionRename => Wrap(service.Rename(p.Str("projectId"), p.Str("sessionId"), p.OptionalStr("title"))),
+        ProtocolMethods.WorkspaceSessionArchive => Wrap(service.Archive(p.Str("projectId"), p.Str("sessionId"), p.OptionalFlag("archived") ?? true)),
+        ProtocolMethods.WorkspaceSessionDelete => new JsonObject { ["deleted"] = service.Delete(p.Str("projectId"), p.Str("sessionId")) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    private static string? SessionId(RequestParams p) => p.OptionalStr("sessionId");
 
     private static JsonObject Wrap(WorkspaceSessionDocument session) =>
         new() { ["session"] = IntegrationJson.Node(session) };

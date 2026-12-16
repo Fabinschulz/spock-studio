@@ -20,6 +20,14 @@ export function savePreference(key: string, value: string): boolean {
   }
 }
 
+export function removePreference(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Sem armazenamento não há o que apagar.
+  }
+}
+
 export function writePreference(key: string, value: string): void {
   savePreference(key, value);
 }

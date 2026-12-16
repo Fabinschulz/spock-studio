@@ -66,6 +66,8 @@ interface Facts {
   conversation?: (params: Record<string, unknown>) => unknown;
   /** As mensagens que a sessão do projeto devolve ao ser lida. */
   sessionMessages?: () => unknown[];
+  /** As conversas do projeto, no formato da lista do motor. */
+  sessionList?: () => unknown[];
 }
 
 function engine(facts: Facts): EngineClient {
@@ -105,7 +107,22 @@ function engine(facts: Facts): EngineClient {
             projectId: String(params.projectId ?? 'p-1'),
             version: 0,
             updatedAt: '2026-12-13T12:00:00Z',
-            messages: facts.sessionMessages ? facts.sessionMessages() : [],
+            sessionId: String(params.sessionId ?? 'workspace'),
+            messages:
+              facts.sessionMessages && (params.sessionId ?? 'workspace') === 'workspace' ? facts.sessionMessages() : [],
+            crumbs: []
+          }
+        });
+      if (method === 'workspace.session.list') return schema.parse({ sessions: facts.sessionList?.() ?? [] });
+      if (method === 'workspace.session.create')
+        return schema.parse({
+          session: {
+            contract: 'workspace.session.v1',
+            projectId: String(params.projectId ?? 'p-1'),
+            sessionId: 'ses-000000000001',
+            version: 0,
+            updatedAt: '2026-12-13T12:00:00Z',
+            messages: [],
             crumbs: []
           }
         });
@@ -199,8 +216,9 @@ describe('Início · quem ainda não tem projeto', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que vamos construir hoje?');
     expect(screen.getByRole('button', { name: 'Abrir projeto' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Abrir um projeto' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Sugestões para começar' })).not.toBeInTheDocument();
+    // Sem cartões de configuração nem guia de primeiros passos: a Home é a conversa.
+    expect(screen.queryByText(/Seu próximo passo|Primeiros passos/)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Explorar o Spock' })).not.toBeInTheDocument();
   });
 
@@ -211,22 +229,6 @@ describe('Início · quem ainda não tem projeto', () => {
 
     expect(port.pick).toHaveBeenCalled();
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
-  });
-
-  it('o próximo passo basta; a lista completa só abre se a pessoa pedir', async () => {
-    renderHome();
-
-    expect(screen.getByRole('region', { name: 'Abrir um projeto' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Ver todos os primeiros passos' }));
-
-    const steps = screen.getByRole('region', { name: 'Primeiros passos' });
-    expect(within(steps).getByText('0 de 4 concluídos')).toBeInTheDocument();
-    expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
-    expect(within(steps).getByRole('button', { name: 'Selecionar pasta' })).toBeInTheDocument();
-    expect(within(steps).getByText('Depois de abrir um projeto')).toBeInTheDocument();
-    expect(within(steps).getByRole('link', { name: 'Ver as opções' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 
   it('quem já abriu projetos antes é convidado a abrir um, não a conectar o primeiro', async () => {
@@ -314,13 +316,15 @@ describe('Início · tirar da lista', () => {
   });
 });
 
-function activityKindsDetails() {
-  const summary = screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/);
-  return summary.closest('details')!;
+// O tipo só vale quando a pessoa marca: sem marca, o chip de tipo não existe e o Spock interpreta o texto.
+function expectActivityKindsClosed() {
+  expect(screen.queryByRole('menu', { name: 'Tipo de atividade' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Deixar o Spock interpretar' })).not.toBeInTheDocument();
 }
 
-function expectActivityKindsClosed() {
-  expect(activityKindsDetails()).not.toHaveAttribute('open');
+async function chooseKind(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: 'Tipo de atividade' }));
+  await userEvent.click(screen.getByRole('menuitemradio', { name }));
 }
 
 describe('Início · cartões de começo', () => {
@@ -381,7 +385,7 @@ describe('Início · a complexidade fica por trás', () => {
 
   it('o estado padrão não usa o vocabulário interno do Spock', async () => {
     await openReadyProject();
-    await screen.findByRole('button', { name: 'Projeto conectado' });
+    await screen.findByRole('button', { name: /loja-api.*Projeto conectado/ });
 
     const visible = document.body.textContent ?? '';
     for (const term of ['Boot', 'MCP', 'RAG', 'harness', 'Harness', 'capacidade', 'pipeline', 'juiz', 'juízes']) {
@@ -391,7 +395,7 @@ describe('Início · a complexidade fica por trás', () => {
 
   it('a faixa de situação, aberta, também fica sem o vocabulário interno', async () => {
     await openReadyProject();
-    await userEvent.click(await screen.findByRole('button', { name: 'Projeto conectado' }));
+    await userEvent.click(await screen.findByRole('button', { name: /loja-api.*Projeto conectado/ }));
     const strip = await screen.findByRole('list', { name: 'Situação do projeto' });
 
     for (const term of ['Boot', 'MCP', 'RAG', 'harness', 'Harness', 'capacidade', 'pipeline', 'Provedor']) {
@@ -400,96 +404,25 @@ describe('Início · a complexidade fica por trás', () => {
     expect(within(strip).getByText('Ambiente')).toBeInTheDocument();
   });
 
-  it('o estado do projeto é uma pílula, e a faixa de situação só abre sob pedido', async () => {
+  it('o projeto é um seletor compacto, e o estado dele só abre sob pedido', async () => {
     await openReadyProject();
 
     expect(screen.queryByRole('list', { name: 'Situação do projeto' })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: 'Projeto conectado' }));
+    await userEvent.click(await screen.findByRole('button', { name: /loja-api.*Projeto conectado/ }));
 
-    expect(await screen.findByRole('list', { name: 'Situação do projeto' })).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', { name: 'Projeto loja-api' });
+    expect(within(panel).getByRole('list', { name: 'Situação do projeto' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Trocar de projeto' })).toBeInTheDocument();
   });
 
-  it('o histórico e as atividades ficam num painel, sem tirar a conversa da tela', async () => {
+  it('as conversas e os pedidos anteriores ficam num painel, sem tirar a conversa da tela', async () => {
     await openReadyProject();
 
     expect(screen.queryByRole('region', { name: 'Pedidos recentes' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Histórico e atividades' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Conversas' }));
 
-    expect(await screen.findByRole('button', { name: 'Fechar o histórico' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Fechar as conversas' })).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
-  });
-
-  it('o cartão Atividades dos recursos abre o mesmo painel', async () => {
-    await openReadyProject();
-
-    await userEvent.click(
-      within(screen.getByRole('region', { name: 'Recursos do projeto' })).getByRole('button', { name: /Atividades/ })
-    );
-
-    expect(await screen.findByRole('button', { name: 'Fechar o histórico' })).toBeInTheDocument();
-  });
-});
-
-describe('Início · próximo passo', () => {
-  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
-
-  it('sem projeto, o próximo passo é abrir um, com um botão só', async () => {
-    const { port } = renderHome();
-
-    const card = screen.getByRole('region', { name: 'Abrir um projeto' });
-    expect(card).toHaveTextContent('Seu próximo passo · 1 de 4');
-
-    await userEvent.click(within(card).getByRole('button', { name: 'Selecionar pasta' }));
-    expect(port.pick).toHaveBeenCalled();
-  });
-
-  it('com o projeto pronto, o próximo passo é o primeiro que o motor não confirmou, e diz quando é opcional', async () => {
-    hosted();
-    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 0 }) });
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
-
-    const card = await screen.findByRole('region', { name: 'Conectar ferramentas' });
-
-    expect(card).toHaveTextContent('Seu próximo passo · 4 de 4 · opcional');
-    expect(within(card).getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integracoes');
-  });
-
-  async function openReadyProject(facts: Facts) {
-    hosted();
-    renderHome({ picker: withProject, client: engine({ applied: true, ...facts }) });
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
-  }
-
-  it('sem chave nem agente, o passo da IA mostra as duas maneiras lado a lado, com um botão para cada', async () => {
-    await openReadyProject({ model: false, agent: false });
-
-    const card = await screen.findByRole('region', { name: 'Duas maneiras de usar IA no Spock' });
-
-    expect(within(card).getByText('Sem chave')).toBeInTheDocument();
-    expect(within(card).getByText('Nenhum agente encontrado')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Configurar a chave' })).toHaveAttribute('href', '/conexoes/modelos');
-    expect(within(card).getByRole('link', { name: 'Ver como instalar e ligar' })).toHaveAttribute(
-      'href',
-      '/agentes/ide'
-    );
-    expect(within(card).getByRole('button', { name: 'Ocultar' })).toBeInTheDocument();
-  });
-
-  it('um agente instalado já vale como maneira de usar IA: o passo é dado como feito e o cartão não aparece', async () => {
-    await openReadyProject({ model: false, agent: true, connections: 0 });
-
-    expect(await screen.findByRole('region', { name: 'Conectar ferramentas' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Duas maneiras de usar IA no Spock' })).not.toBeInTheDocument();
-  });
-
-  it('com os primeiros passos ocultos, o cartão também some', async () => {
-    renderHome();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
-
-    expect(screen.queryByText(/Seu próximo passo/)).not.toBeInTheDocument();
   });
 });
 
@@ -501,7 +434,7 @@ describe('Início · com projeto aberto', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
   }
 
-  it('com projeto, a Home mostra só o campo, as sugestões e os recursos do projeto', async () => {
+  it('com projeto, a Home mostra só o campo e as sugestões', async () => {
     renderHome({ picker: withProject });
     await openProject();
 
@@ -511,18 +444,10 @@ describe('Início · com projeto aberto', () => {
         .getAllByRole('button')
         .map((button) => button.textContent)
     ).toEqual(['Investigar um bug', 'Listar tarefas', 'Preparar implementação', 'Analisar projeto']);
-
-    const resources = screen.getByRole('region', { name: 'Recursos do projeto' });
-    expect(within(resources).getByRole('button', { name: /Tarefas/ })).toBeInTheDocument();
-    expect(within(resources).getByRole('link', { name: /Conexões/ })).toHaveAttribute('href', '/integracoes');
-    expect(within(resources).getByRole('button', { name: /Atividades/ })).toBeInTheDocument();
-    expect(within(resources).getByRole('link', { name: /Conhecimento/ })).toHaveAttribute(
-      'href',
-      '/projeto/conhecimento'
-    );
+    expect(screen.queryByRole('region', { name: 'Recursos do projeto' })).not.toBeInTheDocument();
   });
 
-  it('as sugestões saem quando a conversa começa, e os recursos continuam disponíveis', async () => {
+  it('as sugestões saem quando a conversa começa', async () => {
     hosted();
     renderHome({ picker: withProject, client: engine({ boot: () => bootAnswered }) });
     await openProject();
@@ -534,49 +459,6 @@ describe('Início · com projeto aberto', () => {
     await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
 
     expect(screen.queryByRole('list', { name: 'Sugestões para começar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Recursos do projeto' })).toBeInTheDocument();
-  });
-
-  it('os primeiros passos marcam só o que o motor confirma', async () => {
-    hosted();
-    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 0 }) });
-    await openProject();
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver todos os primeiros passos' }));
-    const steps = screen.getByRole('region', { name: 'Primeiros passos' });
-    expect(await within(steps).findByText('3 de 4 concluídos')).toBeInTheDocument();
-    expect(within(steps).getAllByRole('img', { name: 'Concluído' })).toHaveLength(3);
-    expect(within(steps).getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integracoes');
-  });
-
-  it('com tudo feito, os primeiros passos saem da tela', async () => {
-    hosted();
-    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 2 }) });
-    await openProject();
-
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument());
-  });
-
-  it('ocultar os primeiros passos vale para a próxima abertura, e dá para trazê-los de volta', async () => {
-    renderHome();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
-    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
-    expect(window.localStorage.getItem('spock.setup')).toBe('hidden');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Mostrar os primeiros passos' }));
-    expect(screen.getByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
-  });
-
-  it('quem pediu o guia o vê mesmo com tudo feito, e pode ocultá-lo de novo', async () => {
-    window.localStorage.setItem('spock.setup', 'shown');
-    hosted();
-    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 2 }) });
-    await openProject();
-
-    expect(await screen.findByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
-    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
   });
 
   it('a atividade recente aparece só quando há o que mostrar, e cada linha abre o detalhe', async () => {
@@ -603,33 +485,31 @@ describe('Início · com projeto aberto', () => {
 describe('Início · entrada de pedidos', () => {
   const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
 
-  async function openActivityKinds() {
-    const details = activityKindsDetails();
-    if (!details.hasAttribute('open'))
-      await userEvent.click(screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/));
-  }
-
-  it('o tipo fica fechado; ao abrir, a pessoa marca e a escolha passa a valer', async () => {
+  it('o tipo fica num menu; a pessoa marca, a escolha aparece ao lado do campo e dá para desfazer', async () => {
     renderHome();
     expectActivityKindsClosed();
 
-    await openActivityKinds();
-    await userEvent.click(screen.getByRole('radio', { name: 'Nova ideia' }));
-    expect(screen.getByRole('radio', { name: 'Nova ideia' })).toBeChecked();
-    expect(screen.getByText(/Tipo marcado: Nova ideia/)).toBeInTheDocument();
+    await chooseKind('Nova ideia');
+    expect(screen.getByText('Nova ideia')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tipo de atividade' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Nova ideia' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deixar o Spock interpretar' }));
+    expectActivityKindsClosed();
   });
 
-  it('oferece os quatro caminhos sob o avançado, com nomes que dizem para que servem', async () => {
+  it('oferece os quatro caminhos no menu, com nomes que dizem para que servem', async () => {
     renderHome();
-    await openActivityKinds();
+    await userEvent.click(screen.getByRole('button', { name: 'Tipo de atividade' }));
 
-    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
-      'request',
-      'agent',
-      'assistant',
-      'idea'
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
+      'Pedido de engenharia',
+      'Pergunta sobre o código',
+      'Pergunta sobre o andamento',
+      'Nova ideia'
     ]);
-    expect(screen.getByRole('radio', { name: 'Pergunta sobre o código' })).toBeInTheDocument();
   });
 
   it('uma pergunta sem vocabulário de gestão é sobre o código, e segue para a tela de agentes', async () => {
@@ -645,8 +525,7 @@ describe('Início · entrada de pedidos', () => {
     hosted();
     renderHome({ client: engine({ model: false, agent: true }) });
 
-    await openActivityKinds();
-    await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' }));
+    await chooseKind('Pergunta sobre o andamento');
 
     const notice = await screen.findByRole('note');
     expect(notice).toHaveTextContent(/usa um modelo de IA.*nenhum está conectado/);
@@ -661,8 +540,7 @@ describe('Início · entrada de pedidos', () => {
     hosted();
     renderHome({ client: engine({ model: true, agent: false }) });
 
-    await openActivityKinds();
-    await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o código' }));
+    await chooseKind('Pergunta sobre o código');
 
     expect(await screen.findByRole('note')).toHaveTextContent(/nenhuma foi encontrada/);
   });
@@ -676,8 +554,7 @@ describe('Início · entrada de pedidos', () => {
 
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
 
-    await openActivityKinds();
-    await userEvent.click(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' }));
+    await chooseKind('Pergunta sobre o andamento');
     expect(await screen.findByRole('note')).toBeInTheDocument();
   });
 
@@ -689,18 +566,16 @@ describe('Início · entrada de pedidos', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
-  it('só continua com texto, e explica o que vai acontecer', async () => {
+  it('só envia com texto, e o campo diz como enviar e o que falta', async () => {
     renderHome();
 
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    expect(screen.queryByText('Ao continuar')).not.toBeInTheDocument();
-    expect(field()).toHaveAccessibleDescription(/Analisa o pedido no projeto e mostra o impacto/);
-    expect(field()).toHaveAccessibleDescription(/Ao continuar, você escolhe a pasta do projeto/);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(field()).toHaveAccessibleDescription(/Ao enviar, você escolhe a pasta do projeto/);
+    expect(field()).toHaveAccessibleDescription(/Enter envia; Shift\+Enter quebra a linha/);
 
     await userEvent.type(field(), 'trocar o contrato de autenticação');
 
-    const preview = screen.getByRole('status', { name: 'Prévia ao continuar' });
-    expect(preview).toHaveTextContent(/Abre Pedido de engenharia:/);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled();
   });
 
   it('Enter leva o texto à tela que trata o pedido, depois de escolher a pasta', async () => {
@@ -726,7 +601,7 @@ describe('Início · entrada de pedidos', () => {
     renderHome();
 
     await userEvent.type(field(), 'trocar o contrato de autenticação');
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
     expect(field()).toHaveValue('trocar o contrato de autenticação');
@@ -764,17 +639,6 @@ describe('Início · o pedido passa pelo Boot', () => {
     vi
       .mocked(client.request)
       .mock.calls.filter(([method]) => String(method).startsWith('boot.') && method !== 'boot.list');
-
-  it('antes de enviar, a prévia diz que o preparo fica na Home', async () => {
-    hosted();
-    renderHome({ picker: withProject, client: engine({}) });
-
-    await userEvent.type(field(), 'Quais tecnologias o projeto usa?');
-
-    expect(screen.getByRole('status', { name: 'Prévia ao continuar' })).toHaveTextContent(
-      /interpreta o pedido.*plano.*próximo passo/i
-    );
-  });
 
   it('depois de enviar, o campo fica livre para a próxima mensagem', async () => {
     hosted();
@@ -1078,9 +942,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     const client = engine({ boot: () => bootAnswered });
     renderHome({ picker: withProject, client });
 
-    const kinds = screen.getByText(/Avançado: marcar um tipo|Escolher o tipo de atividade|Tipo marcado:/);
-    await userEvent.click(kinds);
-    await userEvent.click(screen.getByRole('radio', { name: 'Nova ideia' }));
+    await chooseKind('Nova ideia');
     await userEvent.type(field(), 'um aplicativo de entregas{Enter}');
 
     await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
@@ -1128,7 +990,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.getByTestId('handoff')).toHaveTextContent('Como funciona a autenticação?');
   });
 
-  it('com um pedido em preparo o Continuar espera: um segundo Enter não cria outro Boot', async () => {
+  it('com um pedido em preparo o envio espera: um segundo Enter não cria outro Boot', async () => {
     hosted();
     const base = engine({ boot: () => bootAnswered });
     let release: () => void = () => undefined;
@@ -1145,7 +1007,9 @@ describe('Início · o pedido passa pelo Boot', () => {
     renderHome({ picker: withProject, client });
 
     await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
+    // Enquanto o pedido roda, o botão de enviar vira o de parar: não há como mandar outro por ele.
+    expect(await screen.findByRole('button', { name: 'Parar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
     release();
 
@@ -1271,8 +1135,10 @@ describe('Início · pedidos recentes e Retomar', () => {
   }
   // Os pedidos recentes moram no painel de histórico: abre uma vez e devolve o bloco.
   const openHistory = async () => {
-    if (screen.queryByRole('button', { name: 'Fechar o histórico' })) return;
-    await userEvent.click(await screen.findByRole('button', { name: 'Histórico e atividades' }));
+    if (!screen.queryByRole('button', { name: 'Fechar as conversas' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Conversas' }));
+    const summary = await screen.findByText('Pedidos anteriores e atividades');
+    if (!summary.closest('details')?.hasAttribute('open')) await userEvent.click(summary);
   };
   const region = async () => {
     await openHistory();
@@ -2189,5 +2055,105 @@ describe('Início · conversa com o modelo (ADR-0020)', () => {
     await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
     expect(screen.getByText(/O modelo não respondeu \(MODEL_AUTH\)/)).toBeInTheDocument();
     expect(calls(client, 'boot.start')).toHaveLength(1);
+  });
+});
+
+describe('Início · várias conversas por projeto', () => {
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+  const turn = (answer: string) => ({
+    turn: {
+      state: 'answered',
+      answer,
+      tools: [],
+      model: 'gpt-teste',
+      inputTokens: 1,
+      outputTokens: 1,
+      errorCode: null,
+      limited: false
+    }
+  });
+  const calls = (client: EngineClient, method: string) =>
+    vi.mocked(client.request).mock.calls.filter(([called]) => called === method);
+
+  it('Nova conversa abre uma conversa vazia do projeto, e o próximo turno vai só para ela', async () => {
+    hosted();
+    let answered = false;
+    const client = engine({
+      model: true,
+      conversation: () => {
+        answered = true;
+        return turn('Há 3 riscos.');
+      },
+      sessionMessages: () =>
+        answered
+          ? [
+              { id: 'msg-000000000001', role: 'user', text: 'Quais riscos?', bootId: null, at: '2026-12-16T12:00:00Z' },
+              {
+                id: 'msg-000000000002',
+                role: 'assistant',
+                text: 'Há 3 riscos.',
+                bootId: null,
+                at: '2026-12-16T12:00:01Z'
+              }
+            ]
+          : []
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quais riscos?{Enter}');
+    expect(await screen.findByText('Há 3 riscos.')).toBeInTheDocument();
+    expect(calls(client, 'conversation.turn')[0]![1]).not.toHaveProperty('sessionId');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nova conversa' }));
+
+    expect(calls(client, 'workspace.session.create')[0]![1]).toEqual({ projectId: 'p-1' });
+    await waitFor(() => expect(screen.queryByText('Há 3 riscos.')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que vamos construir hoje?');
+    expect(window.localStorage.getItem('spock.home.conversation.p-1')).toBe('ses-000000000001');
+
+    await userEvent.type(field(), 'Por onde começo?{Enter}');
+    await waitFor(() => expect(calls(client, 'conversation.turn')).toHaveLength(2));
+    expect(calls(client, 'conversation.turn')[1]![1]).toMatchObject({ sessionId: 'ses-000000000001' });
+  });
+
+  it('numa conversa ainda vazia, Nova conversa não cria outra', async () => {
+    hosted();
+    const client = engine({});
+    renderHome({ picker: withProject, client });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova conversa' }));
+
+    expect(calls(client, 'workspace.session.create')).toHaveLength(0);
+  });
+});
+
+describe('Início · avisos junto do campo', () => {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+
+  it('sem modelo nem agente, e com as regras por preparar, os avisos ficam acima do campo com o caminho', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ model: false, agent: false, applied: false }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+
+    const composer = screen.getByRole('form', { name: 'Pedido' });
+    expect(await within(composer).findByText(/Nenhum modelo conectado/)).toBeInTheDocument();
+    expect(within(composer).getByRole('link', { name: 'Configurar o modelo' })).toHaveAttribute(
+      'href',
+      '/conexoes/modelos'
+    );
+    expect(within(composer).getByText(/regras da IA deste projeto ainda não foram preparadas/)).toBeInTheDocument();
+    expect(within(composer).getByRole('link', { name: 'Preparar' })).toHaveAttribute('href', '/configurar');
+  });
+
+  it('com modelo e regras prontos, nenhum aviso disputa espaço com a conversa', async () => {
+    hosted();
+    const { client } = renderHome({ picker: withProject, client: engine({ model: true, applied: true }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+    await waitFor(() => expect(client.request).toHaveBeenCalledWith('model.status', {}, expect.anything()));
+
+    expect(screen.queryByText(/Nenhum modelo conectado/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ainda não foram preparadas/)).not.toBeInTheDocument();
   });
 });

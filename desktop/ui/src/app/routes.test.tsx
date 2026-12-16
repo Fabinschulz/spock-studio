@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectSelectionProvider } from '@/features/project-selection';
 import { AppProviders } from '@/shared/components';
 import { cyclePath, executionPath, paths } from '@/shared/routing';
+import { readUsageProfiles, saveUsageProfiles } from '@/shared/usage-profile';
 
 import { routes } from './routes';
 
@@ -21,6 +23,11 @@ function renderAt(path: string) {
     </AppProviders>
   );
 }
+
+beforeEach(() => {
+  window.localStorage.clear();
+  saveUsageProfiles(['engineering', 'quality', 'management']);
+});
 
 describe('rotas', () => {
   it.each([
@@ -39,15 +46,31 @@ describe('rotas', () => {
     expect(screen.getByRole('link', { name: 'Voltar para o início' })).toHaveAttribute('href', '/');
   });
 
-  it('na primeira abertura do aplicativo, o Início leva às boas-vindas', async () => {
-    window.localStorage.clear();
-    Object.assign(window, { __TAURI_INTERNALS__: {} });
-    try {
-      renderAt(paths.home);
-      expect(await screen.findByRole('heading', { level: 1, name: 'Boas-vindas ao Spock' })).toBeInTheDocument();
-    } finally {
-      delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  it.each([paths.home, paths.review, paths.settingsGeneral])(
+    'na primeira abertura, %s mostra só a escolha de perfil, sem navegação',
+    async (path) => {
+      window.localStorage.clear();
+      renderAt(path);
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Como você pretende utilizar o SPOCK?' })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Começar' })).toBeDisabled();
     }
+  );
+
+  it('escolher ao menos um perfil guarda a escolha e libera o ambiente', async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    renderAt(paths.home);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Qualidade' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Gestão' }));
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
+
+    expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(readUsageProfiles().profiles).toEqual(['quality', 'management']);
   });
 
   it('as rotas montadas a partir de paths resolvem as páginas', async () => {

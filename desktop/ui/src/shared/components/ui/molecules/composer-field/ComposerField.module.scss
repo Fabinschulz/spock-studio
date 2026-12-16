@@ -1,0 +1,17 @@
+.field {
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+
+  textarea {
+    padding: var(--space-1) 0;
+
+    &::placeholder {
+      color: var(--color-text-subtle);
+      opacity: 1;
+    }
+  }
+}

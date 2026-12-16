@@ -35,10 +35,4 @@ describe('alvos de ponteiro de 24px (WCAG 2.5.8)', () => {
 
     expect(minHeightPx(css)).toBeGreaterThanOrEqual(24);
   });
-
-  it('o link de ação de cada passo da lista de primeiros passos', () => {
-    const css = block(read('features/home/setup-checklist/setup-checklist.module.scss'), '.stepLink {');
-
-    expect(minHeightPx(css)).toBeGreaterThanOrEqual(24);
-  });
 });

@@ -99,9 +99,9 @@ const COMMON_TASKS: readonly { label: string; itemId: string }[] = [
 ];
 
 /** O que a busca oferece antes de a pessoa escrever qualquer coisa. */
-export function taskCommands(): Command[] {
+export function taskCommands(areas: readonly NavArea[] = AREAS): Command[] {
   return COMMON_TASKS.flatMap(({ label, itemId }): Command[] => {
-    for (const area of AREAS) {
+    for (const area of areas) {
       const item = area.items.find((entry) => entry.id === itemId);
       if (item?.to)
         return [
@@ -211,13 +211,18 @@ function agentCommands(tools: readonly AiTool[]): Command[] {
 export interface CommandSources {
   feed?: ActivityFeed;
   tools?: readonly AiTool[];
+  /** As áreas do menu dos perfis escolhidos; sem elas, todas. */
+  areas?: readonly NavArea[];
 }
 
-export function buildCommands(recents: readonly RecentProject[], { feed, tools = [] }: CommandSources = {}): Command[] {
+export function buildCommands(
+  recents: readonly RecentProject[],
+  { feed, tools = [], areas = AREAS }: CommandSources = {}
+): Command[] {
   return [
     ...ACTIONS,
     ...runCommands(feed),
-    ...AREAS.flatMap(areaCommands),
+    ...areas.flatMap(areaCommands),
     ...OFF_MENU,
     ...agentCommands(tools),
     ...projectCommands(recents)

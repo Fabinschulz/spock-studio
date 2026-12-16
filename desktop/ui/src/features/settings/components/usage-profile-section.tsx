@@ -1,44 +1,64 @@
-import { ChoiceTiles, InlineNotice, PageSection } from '@/shared/components';
-import { setUsageProfile, useOnboarding, USAGE_PROFILES, type UsageProfileId } from '@/shared/usage-profile';
+import { AppIcon, CheckTiles, InlineNotice, PageSection } from '@/shared/components';
+import {
+  USAGE_PROFILES,
+  resetUsageProfiles,
+  saveUsageProfiles,
+  useUsageProfiles,
+  type UsageProfileId
+} from '@/shared/usage-profile';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
+
+import styles from './usage-profile-section.module.scss';
 
 const OPTIONS = USAGE_PROFILES.map((profile) => ({
   value: profile.id,
   label: profile.label,
-  description: profile.description
+  icon: <AppIcon name={profile.icon} />,
+  description: profile.audience
 }));
 
-/** O mesmo perfil da primeira abertura. Só orienta a ordem das sugestões: não dá nem tira permissão nenhuma. */
-export function UsageProfileSection({ onRestartOnboarding }: { onRestartOnboarding?: () => void }) {
-  const { profile } = useOnboarding();
+/**
+ * A mesma escolha da primeira abertura. Trocar vale na hora: o menu se refaz sem reiniciar. É preferência de visualização
+ * deste computador, não permissão: nada que o Spock pode fazer muda por aqui.
+ */
+export function UsageProfileSection({ onGuidedSetup }: { onGuidedSetup?: () => void }) {
+  const { profiles } = useUsageProfiles();
   const [unsaved, setUnsaved] = useState(false);
+  const [emptied, setEmptied] = useState(false);
+
+  const change = (next: UsageProfileId[]) => {
+    // Desmarcar o último não apaga a escolha: sem perfil o ambiente fecharia, e para isso existe o "Redefinir".
+    if (next.length === 0) {
+      setEmptied(true);
+      return;
+    }
+    setEmptied(false);
+    setUnsaved(!saveUsageProfiles(next));
+  };
 
   return (
     <PageSection
-      title="Perfil de uso"
-      description="Muda a ordem das sugestões do Início e das conexões nos primeiros passos. Não muda o que o Spock pode fazer."
+      title="Perfil de utilização"
+      description="Decide o que o menu mostra e a ordem das sugestões da conversa. Combine os perfis que quiser."
     >
-      <ChoiceTiles
-        legend="Perfil de uso"
-        hideLegend
-        name="perfil-de-uso-configuracoes"
-        options={OPTIONS}
-        value={(profile ?? '') as UsageProfileId}
-        onChange={(next) => setUnsaved(!setUsageProfile(next))}
-      />
+      <CheckTiles legend="Perfis de utilização" hideLegend options={OPTIONS} value={profiles} onChange={change} />
+      {emptied ? <InlineNotice tone="warning">Deixe ao menos um perfil marcado.</InlineNotice> : null}
       {unsaved ? (
         <InlineNotice tone="warning">
-          Não foi possível guardar o perfil neste computador: ele vale até fechar o aplicativo.
+          Não foi possível guardar a escolha neste computador: ela vale até fechar o aplicativo.
         </InlineNotice>
       ) : null}
-      {onRestartOnboarding ? (
-        <div>
-          <Button type="button" variant="outlined" onClick={onRestartOnboarding}>
-            Refazer os primeiros passos
+      <div className={styles.actions}>
+        {onGuidedSetup ? (
+          <Button type="button" variant="outlined" onClick={onGuidedSetup}>
+            Abrir a configuração guiada
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        <Button type="button" variant="text" color="inherit" onClick={() => resetUsageProfiles()}>
+          Redefinir e escolher de novo
+        </Button>
+      </div>
     </PageSection>
   );
 }

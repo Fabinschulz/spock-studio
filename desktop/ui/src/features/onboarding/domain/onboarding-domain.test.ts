@@ -1,5 +1,4 @@
 import type { HubEntry } from '@/features/connections-hub';
-import { usageProfile } from '@/shared/usage-profile';
 import type { AiTool, Discovery, HarnessStatus, ProjectIntegration, ProjectKnowledge } from '@/shared/schema';
 import { describe, expect, it } from 'vitest';
 
@@ -29,16 +28,20 @@ const AWS = entry('aws', 'cloud', 'aws', 'available');
 const AZURE = entry('azure', 'cloud', 'azure', 'ok');
 const OPENAI = entry('openai', 'model', 'openai', 'available');
 
-describe('onboarding · conexões', () => {
+describe('configuração guiada · conexões', () => {
   it('as do perfil vêm primeiro; das outras só as que a pessoa já conectou', () => {
-    const groups = groupConnections([JIRA, GITHUB, AWS, AZURE, OPENAI], usageProfile('management'));
+    const groups = groupConnections([JIRA, GITHUB, AWS, AZURE, OPENAI], ['management']);
     expect(groups.relevant.map((item) => item.id)).toEqual(['jira', 'github', 'openai']);
     expect(groups.others.map((item) => item.id)).toEqual(['azure']);
   });
 
-  it('sem perfil, ou com Outro perfil, mostra todas', () => {
-    expect(groupConnections([JIRA, AWS], null).relevant).toHaveLength(2);
-    expect(groupConnections([JIRA, AWS], usageProfile('other')).relevant).toHaveLength(2);
+  it('perfis combinados somam as conexões de cada um', () => {
+    const groups = groupConnections([JIRA, AWS, AZURE], ['management', 'engineering']);
+    expect(groups.relevant.map((item) => item.id)).toEqual(['jira', 'aws', 'azure']);
+  });
+
+  it('sem perfil, mostra todas', () => {
+    expect(groupConnections([JIRA, AWS], []).relevant).toHaveLength(2);
   });
 
   it('conta prontas e as que pedem uma ação da pessoa', () => {
@@ -83,19 +86,20 @@ const agent = { name: 'Claude Code', installed: true, harnessSupport: true } as 
 describe('onboarding · resumo', () => {
   it('tudo pronto', () => {
     const rows = summaryRows({
-      profile: usageProfile('engineering'),
+      profiles: ['engineering', 'quality'],
       projectName: 'loja',
       connections: [JIRA],
       modelConfigured: true,
       agents: [agent]
     });
     expect(rows.map((row) => row.state)).toEqual(['done', 'done', 'done', 'done']);
+    expect(rows[0]?.text).toBe('Engenharia e Qualidade');
     expect(rows[3]?.text).toBe('Pronto: chave de provedor configurada e agente instalado (Claude Code).');
   });
 
   it('pendências viram texto, e sem resposta do motor a linha diz que não leu em vez de dizer que falta', () => {
     const rows = summaryRows({
-      profile: null,
+      profiles: [],
       projectName: null,
       connections: null,
       modelConfigured: null,
@@ -106,7 +110,7 @@ describe('onboarding · resumo', () => {
 
   it('sem chave nem agente, o modelo fica pendente e diz o que deixa de funcionar', () => {
     const [, , connections, model] = summaryRows({
-      profile: null,
+      profiles: [],
       projectName: null,
       connections: [GITHUB, AWS],
       modelConfigured: false,

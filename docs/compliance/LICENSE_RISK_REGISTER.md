@@ -27,6 +27,7 @@ de parecer.
 | R-16 | BAIXO | T | Divergência de licença em `crossbeam-channel` | P1 |
 | R-17 | ALTO | J (custo) | `JsonSchema.Net` 9.5.0, `Json.More.Net` 3.0.1, `JsonPointer.Net` 7.0.3 (testes) | P1 |
 | R-18 | MÉDIO | J/D | `Microsoft.Data.SqlClient.SNI.runtime` 6.0.3 (licença da Microsoft com "Distributable Code") | P0 |
+| R-19 | BAIXO (era PENDENTE) | J | `gsap` 3.15.1 (Standard "no charge" license, fora do SPDX): texto oficial guardado | P2 |
 
 ---
 
@@ -242,6 +243,27 @@ de parecer.
   inventário o marcava como BAIXO, porque o gerador não reconhecia a licença em arquivo; agora ele a reconhece e a classifica
   como MÉDIO.
 - **Prioridade.** P0, junto com a D-09.
+
+### R-19: `gsap` 3.15.1: BAIXO (era PENDENTE), jurídico
+
+- **Evidência.** O `package.json` declara `"license": "Standard 'no charge' license: https://gsap.com/standard-license."`.
+  Nem o pacote nem o repositório `greensock/GSAP` trazem arquivo de licença. O texto da página oficial foi guardado em
+  [notices/upstream/gsap-standard-license.txt](notices/upstream/gsap-standard-license.txt) em 2026-12-16 pela
+  `fetch_upstream_licenses.py --only gsap` (trecho da licença, do título ao fim da seção VI, sem o FAQ; SHA-256 em
+  `sources.json`) e entra nos avisos do instalador. Uso no Spock: animações da interface em `desktop/ui/src/shared/motion`,
+  sem os plugins.
+- **O que o texto diz (leitura, sem parecer).** Concede uso, reprodução e implementação em qualquer site, aplicação web ou
+  interface digital. Proíbe usar em ferramentas que deixem o usuário montar animações visuais sem código concorrendo com a
+  Webflow, fazer engenharia reversa para criar produto concorrente e tirar avisos ou marcas. A Webflow pode encerrar a licença
+  de quem descumprir e mudar os termos; quem não aceitar a mudança continua com as versões anteriores nos termos antigos.
+  O texto se subordina aos Termos de Serviço da Webflow.
+- **Motivo do nível.** O Spock usa a biblioteca na própria interface e não oferece montagem de animações sem código, então
+  cai no uso permitido. Sobram dois cuidados: a licença não é OSI (o gerador continua a marcá-la como PENDENTE por estar fora
+  do SPDX) e os termos podem mudar a cada versão.
+- **Ação.** Ao subir a versão do `gsap`, rodar de novo `fetch_upstream_licenses.py --only gsap` e conferir se o texto mudou
+  (o SHA-256 em `sources.json` muda junto). Registrado na política (`license-policy.json`, `npm:gsap`). Trocar por uma
+  biblioteca MIT continua possível e mexe em um lugar só.
+- **Prioridade.** P2.
 
 ## Componentes avaliados como BAIXO que merecem nota
 

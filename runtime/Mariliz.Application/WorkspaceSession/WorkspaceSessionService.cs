@@ -25,19 +25,74 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
     public const int MaxAttachmentName = 200;
     public const int MaxMediaType = 120;
     public const long MaxAttachmentBytes = 50L * 1024 * 1024;
+    public const int MaxTitle = 80;
+    public const int MaxQuery = 200;
+    public const int MaxSessions = 500;
+    public const string UntitledLabel = "Nova conversa";
 
-    public WorkspaceSessionDocument Read(string projectId)
+    /// <summary>Lê uma conversa; a padrão começa vazia, uma criada que não existe mais é erro.</summary>
+    public WorkspaceSessionDocument Read(string projectId, string? sessionId = null)
+    {
+        var id = RequireSession(projectId, sessionId);
+        return NormalizeLoaded(Load(projectId, id));
+    }
+
+    /// <summary>Conversas do projeto, da mais recente para a mais antiga. A busca olha o título e o texto das mensagens.</summary>
+    public IReadOnlyList<WorkspaceSessionSummary> List(string projectId, string? query = null, bool includeArchived = false)
     {
         RequireProject(projectId);
-        return NormalizeLoaded(store.Load(projectId) ?? Empty(projectId));
+        var needle = CleanQuery(query);
+        return store.List(projectId)
+            .Select(NormalizeLoaded)
+            .Where(session => session.Messages.Count > 0 || session.SessionId != WorkspaceSessionIds.Default)
+            .Where(session => includeArchived || session.ArchivedAt is null)
+            .Where(session => needle is null || Matches(session, needle))
+            .OrderByDescending(session => session.UpdatedAt)
+            .Select(Summarize)
+            .ToList();
+    }
+
+    public WorkspaceSessionDocument Create(string projectId, string? title = null)
+    {
+        RequireProject(projectId);
+        if (store.List(projectId).Count >= MaxSessions)
+            throw new EngineException("SESSION_LIMIT", $"O projeto já tem {MaxSessions} conversas. Exclua as que não servem mais para abrir outra.");
+        var session = Empty(projectId, WorkspaceSessionIds.New());
+        session.Title = CleanTitle(title);
+        store.Save(session);
+        return session;
+    }
+
+    public WorkspaceSessionDocument Rename(string projectId, string? sessionId, string? title)
+    {
+        var id = RequireSession(projectId, sessionId);
+        var session = NormalizeLoaded(Load(projectId, id));
+        session.Title = CleanTitle(title);
+        return Touch(session, bumpUpdatedAt: false);
+    }
+
+    /// <summary>Arquivar tira a conversa da lista sem apagar; desarquivar a traz de volta.</summary>
+    public WorkspaceSessionDocument Archive(string projectId, string? sessionId, bool archived)
+    {
+        var id = RequireSession(projectId, sessionId);
+        var session = NormalizeLoaded(Load(projectId, id));
+        session.ArchivedAt = archived ? clock.UtcNow : null;
+        return Touch(session, bumpUpdatedAt: false);
+    }
+
+    public bool Delete(string projectId, string? sessionId)
+    {
+        var id = RequireSession(projectId, sessionId);
+        return store.Delete(projectId, id);
     }
 
     public WorkspaceSessionDocument Append(
         string projectId,
         IReadOnlyList<WorkspaceSessionAppendDraft> drafts,
-        IReadOnlyList<WorkspaceSessionCrumbDraft>? crumbs = null)
+        IReadOnlyList<WorkspaceSessionCrumbDraft>? crumbs = null,
+        string? sessionId = null)
     {
-        RequireProject(projectId);
+        var id = RequireSession(projectId, sessionId);
         crumbs ??= [];
         if (drafts.Count == 0 && crumbs.Count == 0)
             throw new EngineException("SESSION_INVALID", "Informe ao menos uma mensagem ou um crumb.");
@@ -46,7 +101,7 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         if (crumbs.Count > MaxAppendBatch)
             throw new EngineException("SESSION_INVALID", $"Dá para acrescentar no máximo {MaxAppendBatch} crumbs de uma vez.");
 
-        var session = NormalizeLoaded(store.Load(projectId) ?? Empty(projectId));
+        var session = NormalizeLoaded(Load(projectId, id));
         var now = clock.UtcNow;
         foreach (var draft in drafts)
             session.Messages.Add(NormalizeMessage(draft, now));
@@ -211,6 +266,68 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         return trimmed;
     }
 
+    private WorkspaceSessionDocument Touch(WorkspaceSessionDocument session, bool bumpUpdatedAt)
+    {
+        session.Version += 1;
+        if (bumpUpdatedAt) session.UpdatedAt = clock.UtcNow;
+        store.Save(session);
+        return session;
+    }
+
+    private WorkspaceSessionDocument Load(string projectId, string sessionId)
+    {
+        if (store.Load(projectId, sessionId) is { } session) return session;
+        if (sessionId == WorkspaceSessionIds.Default) return Empty(projectId, sessionId);
+        throw new EngineException("SESSION_NOT_FOUND", "Essa conversa não existe mais.");
+    }
+
+    private string RequireSession(string projectId, string? sessionId)
+    {
+        RequireProject(projectId);
+        var id = string.IsNullOrWhiteSpace(sessionId) ? WorkspaceSessionIds.Default : sessionId.Trim();
+        if (!WorkspaceSessionIds.IsValid(id)) throw new EngineException("SESSION_INVALID", "Id de conversa inválido.");
+        return id;
+    }
+
+    private static string? CleanTitle(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return null;
+        var trimmed = string.Join(' ', title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (trimmed.Length > MaxTitle)
+            throw new EngineException("SESSION_INVALID", $"O nome da conversa passa de {MaxTitle} caracteres.");
+        return SecretScanner.RedactLines(trimmed);
+    }
+
+    private static string? CleanQuery(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return null;
+        var trimmed = query.Trim();
+        return trimmed.Length > MaxQuery ? trimmed[..MaxQuery] : trimmed;
+    }
+
+    private static bool Matches(WorkspaceSessionDocument session, string needle) =>
+        TitleOf(session).Contains(needle, StringComparison.CurrentCultureIgnoreCase)
+        || session.Messages.Any(message => message.Text?.Contains(needle, StringComparison.CurrentCultureIgnoreCase) == true);
+
+    // Sem nome dado, a conversa se chama pelo primeiro pedido, numa linha só.
+    private static string TitleOf(WorkspaceSessionDocument session)
+    {
+        if (session.Title is { Length: > 0 } title) return title;
+        var first = session.Messages.FirstOrDefault(message => message.Role == WorkspaceSessionRoles.User && !string.IsNullOrWhiteSpace(message.Text))?.Text;
+        if (first is null) return UntitledLabel;
+        var line = string.Join(' ', first.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length > MaxTitle ? line[..(MaxTitle - 1)] + "…" : line;
+    }
+
+    private static WorkspaceSessionSummary Summarize(WorkspaceSessionDocument session) => new(
+        session.SessionId,
+        TitleOf(session),
+        session.Title is { Length: > 0 },
+        session.CreatedAt,
+        session.UpdatedAt,
+        session.ArchivedAt,
+        session.Messages.Count);
+
     private void RequireProject(string projectId)
     {
         if (!Ids.IsProjectId(projectId)) throw new EngineException("SESSION_INVALID", "Id de projeto inválido.");
@@ -238,10 +355,12 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         return session;
     }
 
-    private WorkspaceSessionDocument Empty(string projectId) => new()
+    private WorkspaceSessionDocument Empty(string projectId, string sessionId) => new()
     {
         Contract = WorkspaceSessionContract.Version,
         ProjectId = projectId,
+        SessionId = sessionId,
+        CreatedAt = clock.UtcNow,
         Version = 0,
         UpdatedAt = clock.UtcNow,
         Messages = [],

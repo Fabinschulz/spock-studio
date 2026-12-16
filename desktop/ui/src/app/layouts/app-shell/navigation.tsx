@@ -1,43 +1,8 @@
 import { attentionLabel } from '@/features/connections-hub';
 import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
-import {
-  AgentTeamIcon,
-  BoltIcon,
-  BookOpenIcon,
-  CalendarIcon,
-  ChartBarIcon,
-  ChartPieIcon,
-  ChartWaveIcon,
-  CheckCircleIcon,
-  CheckRectangleIcon,
-  CloudIcon,
-  CodeIcon,
-  CpuIcon,
-  DashboardIcon,
-  DatabaseIcon,
-  DownloadCircleIcon,
-  GitBranchIcon,
-  GlobeIcon,
-  GridIcon,
-  Home01Icon,
-  IntersectingArrowsIcon,
-  LayersIcon,
-  NotificationIcon,
-  PenIcon,
-  PlayIcon,
-  PlugIcon,
-  PulseIcon,
-  ReportIcon,
-  RobotIcon,
-  ServerIcon,
-  SettingIcon,
-  ShieldAlertIcon,
-  ShieldCheckIcon,
-  SparkIcon,
-  TestTubeIcon,
-  WorkflowIcon
-} from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { USAGE_PROFILE_IDS, type UsageProfileId } from '@/shared/usage-profile';
 import type { ReactNode } from 'react';
 
 /** Uma tela que divide o item do menu com outras. `keywords` guarda o nome antigo, para a busca ainda achá-la por ele. */
@@ -84,6 +49,8 @@ export interface NavItem {
    * regiões (lista, editor, resultado). O padrão é a página, com a coluna de leitura.
    */
   layout?: 'page' | 'workspace';
+  /** Os perfis que veem a tela no menu; sem a lista, todos. Visibilidade, não autorização: a rota abre do mesmo jeito. */
+  profiles?: readonly UsageProfileId[];
 }
 
 /**
@@ -109,6 +76,8 @@ export interface NavArea {
   needsProjectNotice?: string;
   /** As telas da área são do projeto aberto: o painel diz de qual projeto, para não se confundir com o que é global. */
   projectScoped?: boolean;
+  /** Os perfis que veem a área no menu; sem a lista, todos. Dentro dela, cada tela ainda pode restringir. */
+  profiles?: readonly UsageProfileId[];
 }
 
 const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
@@ -116,7 +85,7 @@ const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
 const HOME: NavArea = {
   id: 'home',
   label: 'Home',
-  icon: <Home01Icon fontSize="small" />,
+  icon: <AppIcon name="home" />,
   to: pathTo('home'),
   description: 'O que fazer agora e o estado da inteligência.',
   keywords: 'início home começar',
@@ -127,7 +96,7 @@ const HOME: NavArea = {
 const INTELLIGENCE: NavArea = {
   id: 'intelligence',
   label: 'Inteligência',
-  icon: <SparkIcon fontSize="small" />,
+  icon: <AppIcon name="intelligence" />,
   to: pathTo('connections'),
   description: 'Modelos, agentes, regras, conhecimento e as ferramentas que o Spock Studio usa.',
   keywords: 'conexões projeto preparar ia',
@@ -138,7 +107,7 @@ const INTELLIGENCE: NavArea = {
       group: 'Modelos e agentes',
       label: 'Modelos de IA',
       summary: 'A IA que responde aos pedidos',
-      icon: <CpuIcon fontSize="small" />,
+      icon: <AppIcon name="model" />,
       iconTone: 'info',
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
@@ -147,10 +116,11 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'agents',
+      profiles: ['engineering'],
       group: 'Modelos e agentes',
       label: 'Agentes de IA',
       summary: 'Ferramentas de IA deste computador',
-      icon: <AgentTeamIcon fontSize="small" />,
+      icon: <AppIcon name="agent" />,
       iconTone: 'primary',
       description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
       keywords: 'assistentes especializados MCP IDE conexões',
@@ -172,13 +142,14 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'harness',
+      profiles: ['engineering'],
       group: 'Preparar a IA',
       label: 'Regras e assistentes',
       needsProject: true,
       summary: 'Prepare e confira as regras da IA',
       technical: 'Harness',
       keywords: 'padrões do projeto engenharia conexões',
-      icon: <ShieldCheckIcon fontSize="small" />,
+      icon: <AppIcon name="harness" />,
       iconTone: 'success',
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
@@ -202,13 +173,14 @@ const INTELLIGENCE: NavArea = {
     },
     {
       id: 'knowledge',
+      profiles: ['engineering'],
       group: 'Preparar a IA',
       label: 'Conhecimento',
       needsProject: true,
       summary: 'O que a IA pode ler do projeto',
       technical: 'RAG',
       keywords: 'documentos arquivos indexados busca projeto',
-      icon: <BookOpenIcon fontSize="small" />,
+      icon: <AppIcon name="knowledge" />,
       iconTone: 'info',
       description: 'O que os assistentes podem ler do projeto e o que fica de fora.',
       to: pathTo('projectKnowledge'),
@@ -220,7 +192,7 @@ const INTELLIGENCE: NavArea = {
       label: 'Visão geral',
       keywords: 'conexões saúde estado conferir funcionando',
       summary: 'O que está conectado e como está',
-      icon: <IntersectingArrowsIcon fontSize="small" />,
+      icon: <AppIcon name="connections" />,
       description: 'Todas as conexões em um lugar, com o estado de cada uma e como corrigir o que falhou.',
       to: pathTo('connections'),
       end: true
@@ -231,7 +203,7 @@ const INTELLIGENCE: NavArea = {
       label: 'Serviços',
       keywords: 'github jira ferramentas conexões integrações',
       summary: 'Ferramentas, como GitHub e Jira',
-      icon: <PlugIcon fontSize="small" />,
+      icon: <AppIcon name="service" />,
       description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
       technical: 'Integrações GitHub Jira',
       to: pathTo('integrations')
@@ -241,7 +213,7 @@ const INTELLIGENCE: NavArea = {
       group: 'Conexões',
       label: 'Nuvem',
       summary: 'Contas de nuvem para consulta',
-      icon: <CloudIcon fontSize="small" />,
+      icon: <AppIcon name="cloud" />,
       description: 'Contas de nuvem que o projeto pode consultar.',
       technical: 'Conexões cloud AWS Azure Google',
       keywords: 'conexões',
@@ -254,10 +226,11 @@ const INTELLIGENCE: NavArea = {
 const ENGINEERING: NavArea = {
   id: 'engineering',
   label: 'Engenharia',
-  icon: <CodeIcon fontSize="small" />,
+  icon: <AppIcon name="engineering" />,
   to: pathTo('project'),
   description: 'O código do projeto aberto, o pedido de mudança e o ciclo até a entrega.',
   keywords: 'projeto trabalho código',
+  profiles: ['engineering'],
   alsoOwns: [paths.idea],
   needsProjectNotice: 'Abra um projeto para liberar as telas do código.',
   projectScoped: true,
@@ -269,7 +242,7 @@ const ENGINEERING: NavArea = {
       needsProject: true,
       summary: 'Resumo do que há no projeto aberto',
       keywords: 'visão geral engenharia',
-      icon: <DashboardIcon fontSize="small" />,
+      icon: <AppIcon name="overview" />,
       description: 'O que o Spock Studio encontrou no projeto aberto.',
       to: pathTo('project'),
       end: true
@@ -281,7 +254,7 @@ const ENGINEERING: NavArea = {
       needsProject: true,
       summary: 'Avaliação e plano de modernização',
       keywords: 'camadas dependências divergências referências versões atualizar saltos de versão',
-      icon: <LayersIcon fontSize="small" />,
+      icon: <AppIcon name="architecture" />,
       description: 'O que o código é hoje, a avaliação do seu agente contra as referências e o plano de modernização.',
       to: pathTo('projectArchitecture'),
       layout: 'workspace'
@@ -294,7 +267,7 @@ const ENGINEERING: NavArea = {
       summary: 'Consultas, diagrama e conexões',
       technical: 'SQL DBA ER',
       keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas',
-      icon: <DatabaseIcon fontSize="small" />,
+      icon: <AppIcon name="database" />,
       description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
       to: pathTo('projectDatabase'),
       layout: 'workspace'
@@ -304,7 +277,7 @@ const ENGINEERING: NavArea = {
       group: 'Entregar',
       label: 'Pedidos',
       summary: 'Peça uma mudança e veja o impacto',
-      icon: <PenIcon fontSize="small" />,
+      icon: <AppIcon name="request" />,
       description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
       keywords: 'pedido de engenharia workflow trabalho',
       to: pathTo('engineeringRequest')
@@ -315,7 +288,7 @@ const ENGINEERING: NavArea = {
       label: 'Ciclo de engenharia',
       summary: 'Cada tarefa, da demanda à entrega',
       keywords: 'tarefa pipeline etapas demanda planejamento qualidade pull request qa entrega trace trabalho',
-      icon: <GitBranchIcon fontSize="small" />,
+      icon: <AppIcon name="cycle" />,
       description:
         'Onde cada tarefa está no ciclo: demanda, planejamento, engenharia, qualidade, PR, QA e a sua decisão de entrega.',
       to: pathTo('cycle')
@@ -326,7 +299,7 @@ const ENGINEERING: NavArea = {
       label: 'Segurança',
       needsProject: true,
       summary: 'Procura segredos e riscos',
-      icon: <ShieldAlertIcon fontSize="small" />,
+      icon: <AppIcon name="security" />,
       iconTone: 'danger',
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
       to: pathTo('security')
@@ -338,7 +311,7 @@ const ENGINEERING: NavArea = {
       label: 'Infraestrutura',
       summary: 'Arquivos de infraestrutura do projeto',
       technical: 'IaC OpenTofu Terraform',
-      icon: <ServerIcon fontSize="small" />,
+      icon: <AppIcon name="infrastructure" />,
       description: 'Os arquivos de infraestrutura do projeto: validar, planejar e aplicar.',
       to: pathTo('infrastructure')
     },
@@ -349,7 +322,7 @@ const ENGINEERING: NavArea = {
       keywords: 'atividade linha do tempo auditoria projeto',
       summary: 'A linha do tempo e a auditoria',
       needsProject: true,
-      icon: <CalendarIcon fontSize="small" />,
+      icon: <AppIcon name="timeline" />,
       description: 'A linha do tempo do projeto e a trilha de auditoria.',
       to: pathTo('timeline'),
       tabs: [
@@ -364,19 +337,21 @@ const ENGINEERING: NavArea = {
 const QUALITY: NavArea = {
   id: 'quality',
   label: 'Qualidade',
-  icon: <TestTubeIcon fontSize="small" />,
+  icon: <AppIcon name="quality" />,
   to: pathTo('qualityAssessments'),
   description: 'Avalie o sistema em execução e revise o que mudou no código.',
+  profiles: ['quality', 'engineering'],
   needsProjectNotice: 'Abra um projeto para liberar as telas de qualidade.',
   projectScoped: true,
   items: [
     {
       id: 'assessments',
+      profiles: ['quality'],
       label: 'Avaliações do sistema',
       needsProject: true,
       summary: 'Leia e teste o sistema rodando',
       keywords: 'testes e2e navegador ambiente homologação rotas telas endpoints mapa plano cenários credenciais',
-      icon: <GlobeIcon fontSize="small" />,
+      icon: <AppIcon name="assessment" />,
       iconTone: 'info',
       description:
         'O ambiente de teste, o mapa do que o sistema tem e, depois, o plano de testes que você aprova antes de qualquer execução.',
@@ -389,7 +364,7 @@ const QUALITY: NavArea = {
       needsProject: true,
       summary: 'Revisa o que mudou no código',
       keywords: 'code review alterações diff commit branch qualidade juízes',
-      icon: <CheckCircleIcon fontSize="small" />,
+      icon: <AppIcon name="review" />,
       iconTone: 'success',
       description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
       to: pathTo('quality'),
@@ -402,10 +377,11 @@ const QUALITY: NavArea = {
 const OPERATIONS: NavArea = {
   id: 'operations',
   label: 'Operações',
-  icon: <BoltIcon fontSize="small" />,
+  icon: <AppIcon name="operations" />,
   to: pathTo('review'),
   description: 'O que espera a sua decisão, o que está executando e as rotinas sob demanda.',
   keywords: 'trabalho execuções aprovar',
+  profiles: ['engineering', 'quality'],
   alsoOwns: [EXECUTION_PREFIX],
   items: [
     {
@@ -413,7 +389,7 @@ const OPERATIONS: NavArea = {
       label: 'Para revisar',
       keywords: 'aprovar aprovação pendências decisões esperando fila histórico atividade trabalho',
       summary: 'O que espera a sua decisão',
-      icon: <CheckRectangleIcon fontSize="small" />,
+      icon: <AppIcon name="approvals" />,
       iconTone: 'warning',
       description: 'Execuções, passos do plano de modernização e planos de infraestrutura que esperam a sua decisão.',
       to: pathTo('review')
@@ -423,7 +399,7 @@ const OPERATIONS: NavArea = {
       label: 'Execuções',
       summary: 'O que rodou e o que espera você',
       keywords: 'histórico atividade trabalho',
-      icon: <PlayIcon fontSize="small" />,
+      icon: <AppIcon name="run" />,
       iconTone: 'info',
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
@@ -433,7 +409,7 @@ const OPERATIONS: NavArea = {
       label: 'Rotinas',
       summary: 'Sequências reutilizáveis de leituras',
       keywords: 'automação automatizar passos modelos tarefas trabalho',
-      icon: <WorkflowIcon fontSize="small" />,
+      icon: <AppIcon name="routine" />,
       description: 'Monte, salve e execute sequências de leituras do projeto sob demanda.',
       to: pathTo('routines')
     }
@@ -444,9 +420,10 @@ const OPERATIONS: NavArea = {
 const MANAGEMENT: NavArea = {
   id: 'management',
   label: 'Gestão',
-  icon: <ChartPieIcon fontSize="small" />,
+  icon: <AppIcon name="management" />,
   to: pathTo('portfolio'),
   description: 'Prazos, riscos, relatórios e uso de modelos, de um projeto ou de todos.',
+  profiles: ['management'],
   needsProjectNotice: 'Abra um projeto para liberar Andamento e Relatório.',
   items: [
     {
@@ -454,7 +431,7 @@ const MANAGEMENT: NavArea = {
       label: 'Portfólio',
       summary: 'Todos os projetos, lado a lado',
       keywords: 'gestão',
-      icon: <GridIcon fontSize="small" />,
+      icon: <AppIcon name="portfolio" />,
       description: 'Prazos, riscos e entregas de todos os projetos, lado a lado.',
       to: pathTo('portfolio')
     },
@@ -464,7 +441,7 @@ const MANAGEMENT: NavArea = {
       needsProject: true,
       keywords: 'acompanhamento gestão',
       summary: 'Andamento do projeto aberto',
-      icon: <ChartBarIcon fontSize="small" />,
+      icon: <AppIcon name="progress" />,
       description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
       to: pathTo('management'),
       end: true,
@@ -475,7 +452,7 @@ const MANAGEMENT: NavArea = {
       label: 'Assistente',
       summary: 'Pergunte sobre prazos e riscos',
       keywords: 'gestão',
-      icon: <RobotIcon fontSize="small" />,
+      icon: <AppIcon name="assistant" />,
       description: 'Pergunte sobre andamento, riscos e previsão, de um projeto ou de vários.',
       to: pathTo('assistant')
     },
@@ -485,7 +462,7 @@ const MANAGEMENT: NavArea = {
       needsProject: true,
       summary: 'Resumo pronto para compartilhar',
       keywords: 'gestão',
-      icon: <ReportIcon fontSize="small" />,
+      icon: <AppIcon name="report" />,
       description: 'O resumo do projeto pronto para compartilhar.',
       to: pathTo('report')
     },
@@ -494,7 +471,7 @@ const MANAGEMENT: NavArea = {
       label: 'Uso de modelos',
       keywords: 'tokens custo gasto consumo modelo projeto histórico',
       summary: 'Tokens por projeto e por modelo',
-      icon: <ChartWaveIcon fontSize="small" />,
+      icon: <AppIcon name="usage" />,
       description: 'Quanto de modelo de IA cada projeto e cada modelo consumiu, em tokens, num período.',
       to: pathTo('usage')
     }
@@ -505,7 +482,7 @@ const MANAGEMENT: NavArea = {
 const SETTINGS: NavArea = {
   id: 'settings',
   label: 'Configurações',
-  icon: <SettingIcon fontSize="small" />,
+  icon: <AppIcon name="settings" />,
   to: pathTo('settingsGeneral'),
   description: 'Preferências do aplicativo neste computador.',
   alsoOwns: [paths.settings, paths.settingsAi],
@@ -516,7 +493,7 @@ const SETTINGS: NavArea = {
       label: 'Geral',
       summary: 'Como o app se comporta',
       keywords: 'iniciar abrir último projeto comportamento tema',
-      icon: <SettingIcon fontSize="small" />,
+      icon: <AppIcon name="settings" />,
       description: 'Como o Spock Studio se comporta ao abrir neste computador.',
       to: pathTo('settingsGeneral')
     },
@@ -525,7 +502,7 @@ const SETTINGS: NavArea = {
       group: 'Aplicativo',
       label: 'Idioma',
       summary: 'Interface e agentes',
-      icon: <GlobeIcon fontSize="small" />,
+      icon: <AppIcon name="language" />,
       description: 'Idioma da interface e preferência separada para respostas dos agentes.',
       to: pathTo('settingsLanguage')
     },
@@ -534,7 +511,7 @@ const SETTINGS: NavArea = {
       group: 'Aplicativo',
       label: 'Notificações',
       summary: 'Avisos do sistema operacional',
-      icon: <NotificationIcon fontSize="small" />,
+      icon: <AppIcon name="notification" />,
       description: 'Aprovação pendente, falha de rotina e sincronização.',
       to: pathTo('settingsNotifications')
     },
@@ -543,7 +520,7 @@ const SETTINGS: NavArea = {
       group: 'Aplicativo',
       label: 'Atualizações',
       summary: 'Versão e canal de release',
-      icon: <DownloadCircleIcon fontSize="small" />,
+      icon: <AppIcon name="update" />,
       description: 'Versão instalada e checagem manual de novas releases.',
       to: pathTo('settingsUpdates')
     },
@@ -552,7 +529,7 @@ const SETTINGS: NavArea = {
       group: 'Suporte',
       label: 'Diagnóstico',
       summary: 'O estado do app e o registro',
-      icon: <PulseIcon fontSize="small" />,
+      icon: <AppIcon name="diagnostics" />,
       description: 'O estado do motor e o registro para suporte.',
       to: pathTo('settingsDiagnostics')
     },
@@ -561,7 +538,7 @@ const SETTINGS: NavArea = {
       group: 'Suporte',
       label: 'Sobre',
       summary: 'Versão e licenças',
-      icon: <BookOpenIcon fontSize="small" />,
+      icon: <AppIcon name="about" />,
       description: 'Versão, licenças e o que o nome quer dizer.',
       to: pathTo('settingsAbout')
     }
@@ -602,6 +579,8 @@ export function areaOf(pathname: string): NavArea | null {
  * específico: o resumo do projeto está em `/projeto` e não pode falar pela tela de banco, que está sob ele.
  */
 export function layoutOf(pathname: string): 'page' | 'workspace' {
+  // A Home é a conversa: ocupa a área inteira, com o histórico rolando por dentro e o campo fixo embaixo.
+  if (pathname === HOME.to) return 'workspace';
   let best: { layout: NavItem['layout']; length: number } | null = null;
   for (const area of AREAS) {
     for (const item of area.items) {
@@ -663,4 +642,41 @@ export function describeReviewCount(count: number): NavItem['activity'] {
 /** Conexões que pedem correção: o número fica na área Inteligência e no item Visão geral. */
 export function describeConnectionAttention(count: number): NavItem['activity'] {
   return count > 0 ? { text: String(count), label: attentionLabel(count), tone: 'warning' } : undefined;
+}
+
+/** Sem lista de perfis, todos veem; com ela, basta um perfil escolhido estar nela. */
+export function visibleTo(
+  entry: { profiles?: readonly UsageProfileId[] },
+  profiles: readonly UsageProfileId[]
+): boolean {
+  return !entry.profiles || entry.profiles.some((id) => profiles.includes(id));
+}
+
+export interface Navigation {
+  /** As áreas de trabalho que o menu mostra, já com as telas filtradas. */
+  work: readonly NavArea[];
+  settings: NavArea;
+  /** A área como o menu a mostra; uma área fora dos perfis (aberta por um link da conversa) aparece inteira. */
+  shown: (area: NavArea) => NavArea;
+}
+
+/**
+ * O menu de quem escolheu estes perfis: a união do que cada um vê. Cada área e cada tela existe uma vez só nas definições
+ * acima, então perfis que se sobrepõem não repetem nada. A Home e as Configurações são de todos. Sem escolha (o portão da
+ * primeira abertura impede isso na janela), nada é escondido.
+ */
+export function navigationFor(chosen: readonly UsageProfileId[]): Navigation {
+  const profiles = chosen.length > 0 ? chosen : USAGE_PROFILE_IDS;
+  const filtered = (area: NavArea): NavArea => ({
+    ...area,
+    items: area.items.filter((item) => visibleTo(item, profiles))
+  });
+  const work = WORK_AREAS.filter((area) => visibleTo(area, profiles))
+    .map(filtered)
+    .filter((area) => area.id === 'home' || area.items.length > 0);
+  return {
+    work,
+    settings: filtered(SETTINGS),
+    shown: (area) => (area.id === 'settings' ? filtered(area) : (work.find((item) => item.id === area.id) ?? area))
+  };
 }

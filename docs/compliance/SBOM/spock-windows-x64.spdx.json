@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--c1f5956a-a4e5-4862-ab59-4cd6dc02d90b",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--6be0b83a-4e85-4714-90a3-de002323217e",
   "creationInfo": {
-    "created": "2026-12-11T17:59:41Z",
+    "created": "2026-12-16T19:12:56Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -7896,7 +7896,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+utils@9.6.0_@types+react@19.3.0_react@19.3.1/node_modules/@mui/utils.",
+      "comment": "Uso: transitiva de @mui/x-data-grid. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+utils@9.6.0_@types+react@19.3.0_react@19.3.1/node_modules/@mui/utils.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9687,6 +9687,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-gsap-3.15.1",
+      "name": "gsap",
+      "versionInfo": "3.15.1",
+      "downloadLocation": "https://gsap.com",
+      "filesAnalyzed": false,
+      "licenseDeclared": "LicenseRef-Standard-no-charge-license-https-gsap.com-standard-license.",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: SEM ARQUIVO. Risco: PENDENTE. Evidência: pnpm-lock.yaml | node_modules/.pnpm/gsap@3.15.1/node_modules/gsap.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/gsap@3.15.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "eb7ca35911568f74113f550eb83f24722742732de7c5bd66311a701ebff1251bcf7e6f46b5639714061488bd2ba357e03eada7639dcb47ef7ca40832f41ba606"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-has-flag-4.0.0",
       "name": "has-flag",
       "versionInfo": "4.0.0",
@@ -9983,6 +10008,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "972bb13c6aff59f86b95e9b608bfd472751cd7372a280226043cee918ed8e45ff242235d928ebe7d12debe5c351e03324b0edfeb5d54218e34f04b71452a0add"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "name": "lucide-react",
+      "versionInfo": "1.90.0",
+      "downloadLocation": "https://lucide.dev",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: DIVERGE (ISC, MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/lucide-react@1.90.0_@types+react@19.3.0_react@19.3.1/node_modules/lucide-react.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/lucide-react@1.90.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "5c8f27ee9d3f6bf99acb39ee3b26131ae751112cc825c8c97d0919c3bfe57ae7b78008ebef0418712367ac8d59634e5abe0f5cd666f23a6f89a1b4ca99fab99f"
         }
       ]
     },
@@ -18043,7 +18093,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0",
@@ -18113,7 +18163,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
@@ -18168,7 +18218,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-virtualizer-0.7.4",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-virtualizer-0.7.4",
@@ -18486,6 +18536,11 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-is-arrayish-0.2.1"
     },
     {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-gsap-3.15.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-npm-hasown-2.0.4",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-function-bind-1.1.2"
@@ -18514,6 +18569,21 @@
       "spdxElementId": "SPDXRef-Package-npm-loose-envify-1.4.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-js-tokens-4.0.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-lucide-react-1.90.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm-parent-module-1.0.1",
@@ -19740,6 +19810,11 @@
     {
       "licenseId": "LicenseRef-Proprietary-Spock",
       "name": "Proprietary-Spock",
+      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
+    },
+    {
+      "licenseId": "LicenseRef-Standard-no-charge-license-https-gsap.com-standard-license.",
+      "name": "Standard-no-charge-license-https-gsap.com-standard-license.",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
     }
   ]

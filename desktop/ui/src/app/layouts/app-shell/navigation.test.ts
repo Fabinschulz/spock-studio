@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { executionPath, paths } from '@/shared/routing';
 
-import { areaOf, AREAS, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
+import {
+  areaOf,
+  AREAS,
+  describeReviewCount,
+  describeRunActivity,
+  layoutOf,
+  navigationFor,
+  WORK_AREAS
+} from './navigation';
 
 describe('resumo dos itens do menu', () => {
   const items = AREAS.flatMap((area) => area.items);
@@ -207,5 +215,58 @@ describe('layout · como a tela ocupa a área de trabalho', () => {
   it('as demais telas, e as rotas fora do menu, seguem como página', () => {
     expect(layoutOf(paths.project)).toBe('page');
     expect(layoutOf('/rota-que-nao-existe')).toBe('page');
+  });
+});
+
+describe('menu por perfil', () => {
+  const ids = (profiles: Parameters<typeof navigationFor>[0]) => navigationFor(profiles).work.map((area) => area.id);
+  const itemIds = (profiles: Parameters<typeof navigationFor>[0], area: string) =>
+    navigationFor(profiles)
+      .work.find((entry) => entry.id === area)
+      ?.items.map((item) => item.id) ?? [];
+
+  it('cada combinação mostra a união das áreas dos perfis, sem repetir', () => {
+    const combos = [
+      ['engineering'],
+      ['quality'],
+      ['management'],
+      ['engineering', 'quality'],
+      ['engineering', 'management'],
+      ['quality', 'management'],
+      ['engineering', 'quality', 'management']
+    ] as const;
+    for (const combo of combos) {
+      const shown = ids(combo);
+      expect(new Set(shown).size).toBe(shown.length);
+      const union = new Set(combo.flatMap((profile) => ids([profile])));
+      expect(new Set(shown)).toEqual(union);
+    }
+  });
+
+  it('os três perfis mostram todas as áreas e todas as telas', () => {
+    const all = navigationFor(['engineering', 'quality', 'management']);
+    expect(all.work.map((area) => area.id)).toEqual(WORK_AREAS.map((area) => area.id));
+    for (const area of all.work)
+      expect(area.items).toHaveLength(WORK_AREAS.find((entry) => entry.id === area.id)!.items.length);
+  });
+
+  it('Início e Configurações são de todos os perfis', () => {
+    for (const profile of ['engineering', 'quality', 'management'] as const) {
+      expect(ids([profile])[0]).toBe('home');
+      expect(navigationFor([profile]).settings.items.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('modelos e conexões ficam à mão de qualquer perfil; Harness e agentes, da Engenharia', () => {
+    expect(itemIds(['management'], 'intelligence')).toEqual(['models', 'connections-hub', 'integrations', 'cloud']);
+    expect(itemIds(['engineering'], 'intelligence')).toEqual(
+      expect.arrayContaining(['agents', 'harness', 'knowledge'])
+    );
+  });
+
+  it('uma área fora dos perfis, aberta por um link, aparece inteira no painel', () => {
+    const management = navigationFor(['management']);
+    const engineering = WORK_AREAS.find((area) => area.id === 'engineering')!;
+    expect(management.shown(engineering)).toBe(engineering);
   });
 });
