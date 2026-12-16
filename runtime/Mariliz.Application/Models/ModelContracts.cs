@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Mariliz.Application.Models;
@@ -50,11 +51,36 @@ public sealed record ModelPurposeState(string Id, string Label, string Descripti
 /// <param name="Tokens">O teto que vale agora, escolhido ou padrão.</param>
 public sealed record ModelBudgetState(string Purpose, string Label, string Description, int Tokens, int DefaultTokens, int MinTokens, int MaxTokens, bool IsDefault);
 
-public sealed record ChatMessage(string Role, string Content, IReadOnlyList<ChatImage>? Images = null);
+/// <param name="ToolCalls">Só na mensagem do assistente: as ferramentas que o modelo pediu nesta vez.</param>
+/// <param name="ToolCallId">Só na mensagem de papel <c>tool</c>: a chamada que este conteúdo responde.</param>
+public sealed record ChatMessage(
+    string Role,
+    string Content,
+    IReadOnlyList<ChatImage>? Images = null,
+    IReadOnlyList<ChatToolCall>? ToolCalls = null,
+    string? ToolCallId = null);
 
-public sealed record ChatRequest(IReadOnlyList<ChatMessage> Messages, int MaxTokens, bool JsonObject);
+/// <summary>Uma ferramenta oferecida ao modelo. Quem a executa e decide se pode executar é o chamador, nunca o modelo.</summary>
+/// <param name="InputSchema">JSON Schema (objeto) dos argumentos.</param>
+public sealed record ChatTool(string Name, string Description, JsonObject InputSchema);
 
-public sealed record ChatTransportResult(string Text, string ModelVersion, int InputTokens, int OutputTokens);
+/// <param name="Id">Id que o provedor deu à chamada; o resultado volta com ele em <see cref="ChatMessage.ToolCallId"/>.</param>
+public sealed record ChatToolCall(string Id, string Name, JsonObject Arguments);
+
+public static class ChatRoles
+{
+    public const string System = "system";
+    public const string User = "user";
+    public const string Assistant = "assistant";
+    public const string Tool = "tool";
+}
+
+public sealed record ChatRequest(IReadOnlyList<ChatMessage> Messages, int MaxTokens, bool JsonObject, IReadOnlyList<ChatTool>? Tools = null)
+{
+    public IReadOnlyList<ChatTool> OfferedTools => Tools ?? [];
+}
+
+public sealed record ChatTransportResult(string Text, string ModelVersion, int InputTokens, int OutputTokens, IReadOnlyList<ChatToolCall>? ToolCalls = null);
 
 // PromptHash é o SHA-256 das mensagens como saíram, já sem segredos: prova do que o modelo recebeu.
 /// <param name="Provider">Provedor que atendeu a chamada (pode ser o de reserva após falha transitória).</param>
@@ -71,4 +97,8 @@ public sealed record ChatCompletion(
     string? Provider = null,
     string? FallbackFrom = null,
     double CostUsd = 0,
-    long DurationMs = 0);
+    long DurationMs = 0,
+    IReadOnlyList<ChatToolCall>? ToolCalls = null)
+{
+    public IReadOnlyList<ChatToolCall> RequestedTools => ToolCalls ?? [];
+}

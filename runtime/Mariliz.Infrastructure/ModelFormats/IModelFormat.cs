@@ -4,7 +4,7 @@ using Mariliz.Application.Models;
 
 namespace Mariliz.Infrastructure.ModelFormats;
 
-internal sealed record ModelReply(string Text, string Version, int InputTokens, int OutputTokens, int TotalTokens);
+internal sealed record ModelReply(string Text, string Version, int InputTokens, int OutputTokens, int TotalTokens, IReadOnlyList<ChatToolCall>? ToolCalls = null);
 
 /// <summary>Como um provedor recebe o pedido e devolve a resposta. O formato vem do provedor, nunca do chamador.</summary>
 internal interface IModelFormat
@@ -13,7 +13,7 @@ internal interface IModelFormat
 
     void Authenticate(HttpRequestMessage request, string key);
 
-    JsonObject Body(string model, IReadOnlyList<ChatMessage> messages, int maxTokens, bool jsonObject);
+    JsonObject Body(string model, ChatRequest request);
 
     ModelReply Read(JsonObject document);
 

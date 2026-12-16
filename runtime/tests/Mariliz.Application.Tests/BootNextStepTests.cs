@@ -153,6 +153,47 @@ public class BootNextStepTests
         Assert.Equal("Abrir Serviços", result.RouteLabel);
     }
 
+    private static IntentResult Resolved(string id) =>
+        new(IntentResolution.Resolved, id, "text", "management", [new IntentCandidate(id, 20, 1, [])], null, "pedido");
+
+    private static BootResult BlockedOpenItems(BootFacts facts)
+    {
+        var registry = new CapabilityRegistry();
+        var capability = registry.Find("management.open_items")!;
+        return BootResults.Blocked(capability, registry.Resolve(capability, facts), Resolved(capability.Id), registry, facts);
+    }
+
+    [Fact]
+    public void Jira_conectado_sem_vinculo_pede_so_o_vinculo()
+    {
+        var result = BlockedOpenItems(WithoutIntegration() with { ConnectedIntegrations = 1 });
+
+        Assert.Equal(BootOutcomes.NeedsInput, result.Outcome);
+        Assert.Contains(result.Problems, problem => problem.Contains("já está conectado", StringComparison.Ordinal));
+        Assert.Equal("Vincular ao projeto", result.RouteLabel);
+        Assert.Contains("não é preciso conectar outra vez", result.NextStep, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sem_conexao_nenhuma_pede_conectar()
+    {
+        var result = BlockedOpenItems(WithoutIntegration());
+
+        Assert.Contains(result.Problems, problem => problem.Contains("Nenhum GitHub ou Jira está conectado", StringComparison.Ordinal));
+        Assert.Equal("Abrir Serviços", result.RouteLabel);
+    }
+
+    [Fact]
+    public void Sem_projeto_escolhido_cita_os_projetos_que_tem_a_fonte()
+    {
+        var facts = WithoutIntegration() with { ProjectId = null, ProjectAuthorized = false, ProjectName = null, LinkedProjects = ["api", "loja"] };
+
+        var result = BlockedOpenItems(facts);
+
+        Assert.Null(result.Route);
+        Assert.Contains(result.Problems, problem => problem.EndsWith("Com GitHub ou Jira vinculado: api, loja.", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Esclarecimento_com_uma_opcao_disponivel_continua_perguntando()
     {

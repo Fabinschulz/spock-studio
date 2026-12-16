@@ -71,6 +71,9 @@ internal static class ManagementSummaries
         return new CapabilitySummary(milestones.Count == 0 ? "Nenhum marco encontrado nas fontes do projeto." : $"{Plural(milestones.Count, "marco", "marcos")} no projeto.", evidence);
     }
 
+    public const string NoOpenItems = "Nenhuma tarefa aberta";
+    public const string OpenItemsNotRead = "Ainda não há tarefas lidas";
+
     // Só a contagem: chave e título de tarefa são texto da fonte e a pessoa os vê na lista da tela, não no registro do Boot.
     public static CapabilitySummary OpenItems(JsonObject result)
     {
@@ -81,7 +84,11 @@ internal static class ManagementSummaries
         if (Flag(result, "complete") == false) evidence.Add(PartialSync);
         // Lida do que já estava sincronizado: a data é a da leitura, e a da última sincronização de cada fonte está em Serviços.
         if (Day(result, "generatedAt") is { } day) evidence.Add($"Lista lida do que o Spock já sincronizou, em {day}.");
-        return new CapabilitySummary(total == 0 ? "Nenhuma tarefa aberta nas fontes do projeto." : $"{Plural(total, "tarefa aberta", "tarefas abertas")} nas fontes do projeto.", evidence);
+        // Vazia sem uma leitura completa não quer dizer "sem tarefas": a fonte pode nunca ter sido lida.
+        var headline = total > 0 ? $"{Plural(total, "tarefa aberta", "tarefas abertas")} nas fontes do projeto."
+            : Flag(result, "complete") == false ? $"{OpenItemsNotRead} das fontes do projeto."
+            : $"{NoOpenItems} nas fontes do projeto.";
+        return new CapabilitySummary(headline, evidence);
     }
 
     public static CapabilitySummary Report(JsonObject result)

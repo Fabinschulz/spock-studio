@@ -11,6 +11,8 @@ namespace Mariliz.Application.Boot;
 
 /// <summary>O que é verdade agora sobre o projeto e a máquina; é a única entrada de disponibilidade e de permissão.</summary>
 /// <param name="ModelProvider">Id do provedor padrão quando a sessão conhece o gateway; nulo se desconhecido ou sem chave.</param>
+/// <param name="ConnectedIntegrations">Conexões de GitHub ou Jira que respondem agora, vinculadas ou não a algum projeto.</param>
+/// <param name="LinkedProjects">Nomes dos projetos autorizados que têm GitHub ou Jira vinculado, para sugerir quando falta escolher.</param>
 public sealed record BootFacts(
     string? ProjectId,
     bool ProjectAuthorized,
@@ -26,10 +28,16 @@ public sealed record BootFacts(
     IReadOnlyList<string>? AgentTools = null,
     string? ModelProvider = null,
     int HarnessModified = 0,
-    int HarnessMissing = 0)
+    int HarnessMissing = 0,
+    int ConnectedIntegrations = 0,
+    IReadOnlyList<string>? LinkedProjects = null)
 {
+    public const int MaxLinkedProjects = 5;
+
     /// <summary>Os agentes de IA com suporte do Harness que estão instalados neste computador (Claude Code, Cursor Agent, Codex).</summary>
     public IReadOnlyList<string> Agents => AgentTools ?? [];
+
+    public IReadOnlyList<string> ProjectsWithIntegration => LinkedProjects ?? [];
 }
 
 /// <summary>
@@ -70,11 +78,17 @@ public sealed class BootFactsProbe(
 
         var links = 0;
         var portfolio = 0;
+        var connected = 0;
+        List<string> linkedProjects = [];
         if (integrations is null) unknown.Add("integrations");
         else
         {
             if (authorized) links = integrations.Projects.List(projectId!).Count;
-            portfolio = workspace.Projects().Sum(project => integrations.Projects.List(project.ProjectId).Count);
+            var perProject = workspace.Projects().Select(project => (project.DisplayName, Links: integrations.Projects.List(project.ProjectId).Count)).ToList();
+            portfolio = perProject.Sum(project => project.Links);
+            linkedProjects = [.. perProject.Where(project => project.Links > 0).Select(project => project.DisplayName)
+                .Order(StringComparer.CurrentCultureIgnoreCase).Take(BootFacts.MaxLinkedProjects)];
+            connected = integrations.Connections.List().Count(connection => connection.Status == ConnectionStatus.Connected);
         }
 
         var cloudLinks = 0;
@@ -98,7 +112,7 @@ public sealed class BootFactsProbe(
         else if (authorized) analyzed = profiles.Read(projectId!)?.AnalyzedAt;
 
         return new BootFacts(projectId, authorized, name, routedMethods, modelConfigured, links, portfolio, cloudLinks, harnessApplied, analyzed, unknown,
-            InstalledAgents(), modelProvider, harnessModified, harnessMissing);
+            InstalledAgents(), modelProvider, harnessModified, harnessMissing, connected, linkedProjects);
     }
 
     // Só procura o executável no PATH, sem rodá-lo: os fatos são lidos a cada pedido e não podem esperar um processo.

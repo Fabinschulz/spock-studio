@@ -90,6 +90,16 @@ public class BootSummariesTests
         Assert.True(wrong.Count == 0, "Resumos que não batem:\n" + string.Join("\n", wrong));
     }
 
+    [Theory]
+    [InlineData(false, "Ainda não há tarefas lidas das fontes do projeto.")]
+    [InlineData(true, "Nenhuma tarefa aberta nas fontes do projeto.")]
+    public void Lista_vazia_so_diz_que_nao_ha_tarefa_depois_de_uma_leitura_completa(bool complete, string headline)
+    {
+        var result = new JsonObject { ["items"] = new JsonArray(), ["total"] = 0, ["complete"] = complete };
+
+        Assert.Equal(headline, CapabilitySummaries.Describe("management.open_items", result).Headline);
+    }
+
     [Fact]
     public void Toda_capacidade_direta_do_catalogo_tem_resumo_proprio()
     {
