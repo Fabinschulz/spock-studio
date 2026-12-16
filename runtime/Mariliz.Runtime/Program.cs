@@ -175,8 +175,9 @@ if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);
 var bootRegistry = new CapabilityRegistry();
+var bootFacts = new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore, executables: ExecutableLocator.FromEnvironment());
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
-    new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore, executables: ExecutableLocator.FromEnvironment()),
+    bootFacts,
     new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry),
@@ -193,6 +194,7 @@ var workspaceSessions = new Mariliz.Application.WorkspaceSession.WorkspaceSessio
     engine.Workspace,
     new Mariliz.Infrastructure.WorkspaceSession.FileWorkspaceSessionStore(engine.DataRoot),
     engine.Clock);
+var conversation = new Mariliz.Application.Conversation.ConversationTurnService(engine.Workspace, bootRegistry, bootFacts, models, workspaceSessions, integrations.Audit);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
 var updateChecker = new Mariliz.Application.Settings.UpdateChecker(new Mariliz.Infrastructure.Settings.HttpReleaseFeed(), engine.Clock);
@@ -381,6 +383,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     routines: routines,
     workspaceSessions: workspaceSessions,
+    conversation: conversation,
     notifications: notificationPrefs,
     locales: localePrefs,
     updatePrefs: updatePrefs,

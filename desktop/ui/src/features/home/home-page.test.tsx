@@ -62,6 +62,10 @@ interface Facts {
   bootList?: () => unknown;
   /** As tarefas abertas que o motor já sincronizou, no formato do contrato. */
   openItems?: unknown;
+  /** O turno de conversa do motor (ADR-0020), no formato do contrato; sem isso o método não existe, como num motor antigo. */
+  conversation?: (params: Record<string, unknown>) => unknown;
+  /** As mensagens que a sessão do projeto devolve ao ser lida. */
+  sessionMessages?: () => unknown[];
 }
 
 function engine(facts: Facts): EngineClient {
@@ -92,6 +96,7 @@ function engine(facts: Facts): EngineClient {
       if (method === 'management.workitems' && facts.openItems) return schema.parse(facts.openItems);
       if (method === 'boot.list') return schema.parse(facts.bootList ? facts.bootList() : { boots: [] });
       if (method.startsWith('boot.') && facts.boot) return schema.parse(facts.boot(method, params));
+      if (method === 'conversation.turn' && facts.conversation) return schema.parse(facts.conversation(params));
       if (method === 'workspace.session.read')
         return schema.parse({
           session: {
@@ -99,7 +104,7 @@ function engine(facts: Facts): EngineClient {
             projectId: String(params.projectId ?? 'p-1'),
             version: 0,
             updatedAt: '2026-12-13T12:00:00Z',
-            messages: [],
+            messages: facts.sessionMessages ? facts.sessionMessages() : [],
             crumbs: []
           }
         });
@@ -1881,5 +1886,153 @@ describe('Início · o andamento do pedido é o que o motor confirma', () => {
     await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
 
     expect(await screen.findByRole('region', { name: 'Resultado do preparo do pedido' })).toBeVisible();
+  });
+});
+
+describe('Início · conversa com o modelo (ADR-0020)', () => {
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+  const calls = (client: EngineClient, method: string) =>
+    vi.mocked(client.request).mock.calls.filter(([called]) => called === method);
+  const answeredTurn = (answer: string, tools: unknown[] = []) => ({
+    turn: {
+      state: 'answered',
+      answer,
+      tools,
+      model: 'gpt-teste',
+      inputTokens: 120,
+      outputTokens: 40,
+      errorCode: null,
+      limited: false
+    }
+  });
+  const sessionAfter = (question: string, answer: string) => [
+    { id: 'msg-000000000001', role: 'user', text: question, bootId: null, at: '2026-12-15T12:00:00Z' },
+    { id: 'msg-000000000002', role: 'assistant', text: answer, bootId: null, at: '2026-12-15T12:00:01Z' }
+  ];
+
+  it('com modelo, texto livre vira turno de conversa e a resposta do modelo fica na conversa, sem Boot', async () => {
+    hosted();
+    let answered = false;
+    const question = 'O que mudou no projeto esta semana?';
+    const answer = 'Entraram 3 execuções e nenhuma falhou.';
+    const client = engine({
+      model: true,
+      conversation: () => {
+        answered = true;
+        return answeredTurn(answer, [
+          {
+            capabilityId: 'platform.runs',
+            name: 'Execuções',
+            status: 'completed',
+            headline: '3 execuções.',
+            errorCode: null
+          }
+        ]);
+      },
+      sessionMessages: () => (answered ? sessionAfter(question, answer) : [])
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), `${question}{Enter}`);
+
+    expect(await screen.findByText(answer)).toBeInTheDocument();
+    expect(calls(client, 'conversation.turn')[0]![1]).toMatchObject({ projectId: 'p-1', text: question });
+    expect(calls(client, 'boot.start')).toHaveLength(0);
+    // A explicação do turno fica recolhida e diz o que foi lido e com qual modelo.
+    const summary = screen.getByText('Ver como o Spock chegou nisso');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText(/Modelo gpt-teste/)).toBeInTheDocument();
+  });
+
+  it('quando o modelo leu as tarefas, o quadro de tarefas aparece embaixo da resposta', async () => {
+    hosted();
+    let answered = false;
+    const question = 'Liste minhas tarefas abertas no Jira';
+    const answer = 'Você tem 1 tarefa aberta: APP-1.';
+    const openItems = {
+      projectId: 'p-1',
+      generatedAt: '2026-12-15T12:00:00Z',
+      complete: true,
+      total: 1,
+      items: [
+        {
+          source: 'jira',
+          key: 'APP-1',
+          title: 'Corrigir arredondamento',
+          type: 'Story',
+          status: 'A fazer',
+          statusCategory: 'todo',
+          priority: null,
+          url: 'https://example.test/APP-1',
+          updatedAt: '2026-12-08T10:00:00Z',
+          assignees: []
+        }
+      ],
+      limitations: []
+    };
+    const client = engine({
+      model: true,
+      openItems,
+      conversation: () => {
+        answered = true;
+        return answeredTurn(answer, [
+          {
+            capabilityId: 'management.open_items',
+            name: 'Tarefas abertas',
+            status: 'completed',
+            headline: '1 tarefa aberta.',
+            errorCode: null
+          }
+        ]);
+      },
+      sessionMessages: () => (answered ? sessionAfter(question, answer) : [])
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), `${question}{Enter}`);
+
+    expect(await screen.findByText(answer)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ver a tarefa APP-1/ })).toBeInTheDocument();
+    expect(calls(client, 'boot.start')).toHaveLength(0);
+  });
+
+  it('sem modelo configurado, o pedido segue pelo Boot e o turno nem é pedido', async () => {
+    hosted();
+    const client = engine({ model: false, boot: () => bootAnswered, conversation: () => answeredTurn('não deveria') });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(calls(client, 'conversation.turn')).toHaveLength(0);
+    expect(calls(client, 'boot.start')).toHaveLength(1);
+  });
+
+  it('quando o modelo falha, o Boot responde e a tela diz em uma linha que foi sem o modelo', async () => {
+    hosted();
+    const client = engine({
+      model: true,
+      boot: () => bootAnswered,
+      conversation: () => ({
+        turn: {
+          state: 'failed',
+          answer: null,
+          tools: [],
+          model: null,
+          inputTokens: 0,
+          outputTokens: 0,
+          errorCode: 'MODEL_AUTH',
+          limited: false
+        }
+      })
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(screen.getByText(/O modelo não respondeu \(MODEL_AUTH\)/)).toBeInTheDocument();
+    expect(calls(client, 'boot.start')).toHaveLength(1);
   });
 });

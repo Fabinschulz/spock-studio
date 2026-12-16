@@ -26,6 +26,12 @@ import {
   useConversation,
   type AwaitingRequest
 } from '@/features/conversation-state';
+import {
+  ConversationTurnDetails,
+  ConversationTurnProgress,
+  createConversationApi,
+  useConversationTurn
+} from '@/features/conversation-turn';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import { ConversationTimeline, createWorkspaceSessionApi, useWorkspaceSession } from '@/features/workspace-session';
@@ -107,7 +113,10 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // A conversa do projeto vive acima das rotas: o pedido, o que a pessoa marcou e o que ela escreveu sobrevivem à ida à configuração.
   const conversation = useConversation(selected?.projectId ?? null);
   const boot = useBoot(bootApi, conversation.bootSessions);
-  const bootRunning = boot.state.status === 'running';
+  const conversationApi = useMemo(() => (engineReady ? createConversationApi(client) : null), [client, engineReady]);
+  const turn = useConversationTurn(conversationApi);
+  // Um pedido por vez, seja ele turno de conversa ou Boot: os dois escrevem na mesma conversa.
+  const bootRunning = boot.state.status === 'running' || turn.state.status === 'running';
   const awaiting = useValueStore(conversation.awaiting);
   const sessionApi = useMemo(() => (engineReady ? createWorkspaceSessionApi(client) : null), [client, engineReady]);
   const session = useWorkspaceSession(sessionApi, selected?.projectId ?? null);
@@ -171,8 +180,24 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   const prepareRequest = async (request: ComposerRequest) => {
     // Já há um pedido em preparo: este é descartado, e a tela não navega no lugar do primeiro.
-    if (boot.isRunning()) return true;
+    if (boot.isRunning() || turn.isRunning()) return true;
     lastProject.current = request.projectId;
+    // Com modelo e projeto, texto livre vira conversa (ADR-0020). O tipo marcado e os anexos seguem pelo Boot, que sabe abrir
+    // a tela certa; sem modelo, ou se o turno falhar, o Boot responde do jeito de sempre.
+    const conversational =
+      Boolean(request.projectId) &&
+      setup.model === true &&
+      !request.explicit &&
+      !(request.attachments && request.attachments.length > 0);
+    if (conversational && request.projectId) {
+      boot.dismiss();
+      if (await turn.ask(request.projectId, request.text)) {
+        await session.refresh(request.projectId);
+        return true;
+      }
+    } else {
+      turn.reset();
+    }
     // Sem tipo marcado, o Boot interpreta só o texto (Universal Intelligence). Hint/capacidade só quando a pessoa escolheu.
     const record = await boot.request({
       projectId: request.projectId,
@@ -186,7 +211,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   // O Boot antigo volta ao mesmo cartão do pedido novo; `null` quando já há um em preparo ou o motor não respondeu.
   const resumeBoot = async (bootId: string) => {
-    if (!selected || boot.isRunning()) return null;
+    if (!selected || boot.isRunning() || turn.isRunning()) return null;
+    turn.reset();
     lastProject.current = selected.projectId;
     const record = await boot.resume(selected.projectId, bootId);
     if (record) await rememberTurn(selected.projectId, record.request ?? '', record);
@@ -194,13 +220,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   };
 
   const openBoot = async (bootId: string) => {
-    if (!selected || boot.isRunning()) return null;
+    if (!selected || boot.isRunning() || turn.isRunning()) return null;
+    turn.reset();
     lastProject.current = selected.projectId;
     return boot.open(selected.projectId, bootId);
   };
 
   const chooseCapability = (capabilityId: string) => {
-    if (boot.state.status !== 'ready') return;
+    if (boot.state.status !== 'ready' || turn.isRunning()) return;
     const text = boot.state.text;
     const projectId = lastProject.current ?? selected?.projectId ?? undefined;
     void (async () => {
@@ -211,7 +238,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   // Consulta direta no projeto aberto (ex.: listar tarefas), sem AskKind.
   const runProjectShortcut = (shortcut: { text: string; capabilityId?: string }) => {
-    if (!selected || boot.isRunning()) return;
+    if (!selected || boot.isRunning() || turn.isRunning()) return;
+    turn.reset();
     lastProject.current = selected.projectId;
     void (async () => {
       const record = await boot.request({
@@ -225,7 +253,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   // A conexão que faltava existe: o pedido volta a rodar como a pessoa o escreveu, e a conversa continua de onde parou.
   const resumeAwaiting = (request: AwaitingRequest) => {
-    if (!selected || boot.isRunning()) return;
+    if (!selected || boot.isRunning() || turn.isRunning()) return;
+    turn.reset();
     conversation.awaiting.set(null);
     lastProject.current = selected.projectId;
     void (async () => {
@@ -329,7 +358,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : null;
 
   const [historyOpen, setHistoryOpen] = useState(false);
-  const conversationStarted = session.messages.length > 0 || boot.state.status !== 'idle';
+  const conversationStarted =
+    session.messages.length > 0 || boot.state.status !== 'idle' || turn.state.status !== 'idle';
   const lastRequestText = [...session.messages].reverse().find((message) => message.role === 'user')?.text ?? null;
 
   // O passo seguinte do guia continua à vista: é a ação que falta, e some quando tudo está pronto.
@@ -438,16 +468,55 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // O que a pessoa pediu fica na conversa desde o envio até a sessão guardar a mensagem dela, sem piscar entre o andamento e o resultado.
   // Uma retomada já tem o pedido guardado: só a resposta nova entra.
   const pendingRequest =
-    boot.state.status === 'running'
-      ? (boot.state.text ?? null)
-      : boot.state.status === 'ready' &&
-          boot.state.text &&
-          boot.state.text !== lastRequestText &&
-          !session.messages.some((message) => message.bootId === readyBootId)
-        ? boot.state.text
-        : null;
+    turn.state.status === 'running'
+      ? turn.state.text
+      : turn.state.status === 'answered' && turn.state.text !== lastRequestText
+        ? turn.state.text
+        : boot.state.status === 'running'
+          ? (boot.state.text ?? null)
+          : boot.state.status === 'ready' &&
+              boot.state.text &&
+              boot.state.text !== lastRequestText &&
+              !session.messages.some((message) => message.bootId === readyBootId)
+            ? boot.state.text
+            : null;
+  // A resposta do turno já está na conversa (o motor gravou); aqui fica só o que a explica, e a lista de tarefas quando o
+  // modelo as leu: o quadro sincroniza as fontes, que o turno sozinho não pode fazer.
+  const turnOutcome =
+    turn.state.status === 'answered' ? (
+      <div className={styles.bootOutcome}>
+        {bootApi &&
+        selected &&
+        turn.state.turn.tools.some(
+          (tool) => tool.capabilityId === 'management.open_items' && tool.status === 'completed'
+        ) ? (
+          <OpenItemsPicker
+            key={selected.projectId}
+            api={bootApi}
+            projectId={selected.projectId}
+            onPick={(item) =>
+              navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
+            }
+            onRemoved={feedback.announce}
+            selectionMemory={conversation.selection}
+            viewMemory={conversation.taskView}
+          />
+        ) : null}
+        <Disclosure summary="Ver como o Spock chegou nisso">
+          <ConversationTurnDetails turn={turn.state.turn} />
+        </Disclosure>
+      </div>
+    ) : null;
+  const fellBack =
+    turn.state.status === 'fell-back' ? (
+      <InlineNotice tone="info">
+        O modelo não respondeu{turn.state.errorCode ? ` (${turn.state.errorCode})` : ''}; respondi sem ele, pelo Spock.
+      </InlineNotice>
+    ) : null;
   const trailing =
-    boot.state.status === 'running' ? (
+    turn.state.status === 'running' ? (
+      <ConversationTurnProgress stage={turn.state.stage} tools={turn.state.tools} />
+    ) : boot.state.status === 'running' ? (
       <BootProgressList label={boot.state.label} progress={boot.state.progress} />
     ) : boot.state.status === 'failed' ? (
       <InlineNotice tone="danger">
@@ -460,8 +529,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           .
         </p>
       </InlineNotice>
+    ) : outcome ? (
+      <>
+        {fellBack}
+        {outcome}
+      </>
     ) : (
-      outcome
+      turnOutcome
     );
 
   const headerActions = (

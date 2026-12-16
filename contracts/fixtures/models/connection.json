@@ -179,6 +179,14 @@
       "provider": "openai",
       "model": "gpt-4o-mini",
       "isDefault": true
+    },
+    {
+      "id": "conversation",
+      "label": "Conversa do Início",
+      "description": "Escreve a resposta da conversa no Início com o histórico da sessão e o que leu pelas ferramentas de leitura do Spock. Só propõe leituras; cada uma passa pela permissão do motor antes de executar.",
+      "provider": "openai",
+      "model": "gpt-4o-mini",
+      "isDefault": true
     }
   ],
   "budgets": [

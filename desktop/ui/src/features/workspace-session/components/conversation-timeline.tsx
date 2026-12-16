@@ -113,7 +113,10 @@ export function ConversationTimeline({
                         {relation}
                       </span>
                     ) : null}
-                    {message.text && !resultShown ? <p className={styles.headline}>{message.text}</p> : null}
+                    {/* Sem Boot, o texto foi escrito pelo modelo no turno de conversa: é a resposta, não a manchete de um cartão. */}
+                    {message.text && !resultShown ? (
+                      <p className={message.bootId ? styles.headline : styles.answer}>{message.text}</p>
+                    ) : null}
                     {message.bootId && onOpenBoot && !resultShown ? (
                       <Button
                         className={styles.open}

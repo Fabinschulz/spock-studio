@@ -13,7 +13,8 @@ const PURPOSE_NAME: Record<string, string> = {
   assistant: 'Assistente gerencial',
   judge: 'Juiz',
   workflow: 'Fluxos de engenharia',
-  boot: 'Entendimento do pedido'
+  boot: 'Entendimento do pedido',
+  conversation: 'Conversa do Início'
 };
 
 export const providerName = (provider: string): string => PROVIDER_NAME[provider] ?? provider;

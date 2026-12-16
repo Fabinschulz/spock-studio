@@ -22,6 +22,9 @@ public static class ProtocolDeadlines
     // programas instalados). Cada leitura tem o próprio prazo, e o Boot não passa disso por muito.
     public static readonly TimeSpan Boot = TimeSpan.FromSeconds(300);
 
+    // Até quatro chamadas ao modelo de 60 s e oito leituras do catálogo entre elas (ADR-0020).
+    public static readonly TimeSpan Conversation = TimeSpan.FromSeconds(420);
+
     // Cinco chamadas de git de 60 s, a análise de arquitetura do projeto inteiro e, se pedidas, duas chamadas de modelo e até quatro
     // verificações do projeto de 5 min cada. O motor tem prazos próprios para cada uma; este é o teto do pedido.
     public static readonly TimeSpan QualityReview = TimeSpan.FromMinutes(30);
@@ -72,6 +75,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.BootStart] = Boot,
             [ProtocolMethods.BootProject] = Boot,
             [ProtocolMethods.BootResume] = Boot,
+            [ProtocolMethods.ConversationTurn] = Conversation,
             [ProtocolMethods.QualityReviewStart] = QualityReview,
             [ProtocolMethods.EngineeringKnowledgeRefresh] = KnowledgeRefresh,
             [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare,

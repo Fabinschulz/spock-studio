@@ -103,6 +103,12 @@
   overflow-wrap: anywhere;
 }
 
+.answer {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .open {
   flex-shrink: 0;
 }

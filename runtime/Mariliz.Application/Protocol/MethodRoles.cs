@@ -102,6 +102,8 @@ public static class MethodRoles
             ProtocolMethods.IacRuntimeAdopt, ProtocolMethods.IacRuntimePin, ProtocolMethods.IacApply, ProtocolMethods.IacStateUnlock,
             ProtocolMethods.IacBootstrapSave, ProtocolMethods.IacArchitectDraft, ProtocolMethods.IacGenerateSave, ProtocolMethods.IacDriftScheduleSet,
             ProtocolMethods.BootStart, ProtocolMethods.BootProject, ProtocolMethods.BootResume, ProtocolMethods.WorkspaceSessionAppend,
+            // A conversa gasta tokens do modelo e grava na sessão: é a pessoa que pede, nunca o Boot, uma rotina ou um agente.
+            ProtocolMethods.ConversationTurn,
             ProtocolMethods.QualityFindingDecide, ProtocolMethods.QualityDeliveryDecide,
             ProtocolMethods.QualityAssessmentCreate, ProtocolMethods.QualityAssessmentCheck, ProtocolMethods.QualityAssessmentDetail,
             ProtocolMethods.QualityAssessmentCredentialsSet, ProtocolMethods.QualityAssessmentCredentialsDiscard, ProtocolMethods.QualityAssessmentCancel,

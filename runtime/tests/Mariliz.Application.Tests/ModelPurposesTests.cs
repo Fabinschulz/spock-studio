@@ -66,7 +66,7 @@ public class ModelPurposesTests
     [Fact]
     public void As_finalidades_sao_quatro_com_nome_e_descricao_sem_travessao()
     {
-        Assert.Equal(["assistant", "judge", "workflow", "boot"], ModelPurposes.All.Select(purpose => purpose.Id));
+        Assert.Equal(["assistant", "judge", "workflow", "boot", "conversation"], ModelPurposes.All.Select(purpose => purpose.Id));
         Assert.All(ModelPurposes.All, purpose =>
         {
             Assert.NotEmpty(purpose.Label);
@@ -109,7 +109,7 @@ public class ModelPurposesTests
 
         var purposes = s.Gateway.Connection().Purposes;
 
-        Assert.Equal(["assistant", "judge", "workflow", "boot"], purposes.Select(item => item.Id));
+        Assert.Equal(["assistant", "judge", "workflow", "boot", "conversation"], purposes.Select(item => item.Id));
         Assert.All(purposes, item => Assert.Equal((ModelProviders.OpenAi.DefaultModel, true), (item.Model, item.IsDefault)));
         Assert.All(purposes, item => Assert.NotEmpty(item.Label));
     }

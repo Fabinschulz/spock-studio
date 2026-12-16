@@ -40,6 +40,22 @@ export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: 
     queueMicrotask(() => void load());
   }, [load]);
 
+  // O motor gravou a conversa sozinho (turno de conversa): lê de novo sem passar por "carregando", que esvaziaria a tela.
+  // O projeto vem de quem pediu: o pedido pode ter escolhido o projeto no mesmo envio, antes de esta tela saber dele.
+  const refresh = useCallback(
+    async (target: string) => {
+      if (!api) return null;
+      try {
+        const session = await api.read(target);
+        setState({ status: 'ready', session });
+        return session;
+      } catch {
+        return null;
+      }
+    },
+    [api]
+  );
+
   const append = useCallback(
     async (messages: readonly WorkspaceSessionAppendInput[]) => {
       if (!api || !projectId || messages.length === 0) return null;
@@ -75,6 +91,7 @@ export function useWorkspaceSession(api: WorkspaceSessionApi | null, projectId: 
     append,
     appendCrumbs,
     reload: load,
+    refresh,
     messages: state.status === 'ready' ? state.session.messages : [],
     crumbs: state.status === 'ready' ? (state.session.crumbs ?? []) : [],
     available: api !== null && projectId !== null
