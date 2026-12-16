@@ -1,0 +1,251 @@
+@use '@/shared/styles/abstracts' as *;
+
+.root {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+}
+
+// O rótulo do checkbox cobre o cartão inteiro (::after): qualquer ponto dele marca. Só "Ver o que inclui" fica por cima.
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    background-color var(--duration-base) var(--ease),
+    box-shadow var(--duration-base) var(--ease),
+    transform var(--duration-base) var(--ease);
+
+  @include hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:has(input:focus-visible) {
+    @include focus-ring(2px);
+  }
+
+  // A descrição que o checkbox liga ao campo (vem logo depois do rótulo): texto de apoio, sem o recuo do formulário.
+  label.hit + * {
+    display: block;
+    margin: 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.selected {
+  background: var(--color-primary-subtle);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+
+  @include hover {
+    border-color: var(--color-primary);
+  }
+}
+
+// `label.hit` ganha do estilo do MUI sem `!important`: o rótulo vira a linha de cima do cartão, com a marca à direita.
+label.hit {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-md);
+  transition:
+    color var(--duration-base) var(--ease),
+    background-color var(--duration-base) var(--ease),
+    box-shadow var(--duration-base) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.selected .glyph {
+  color: var(--color-primary-text);
+  background: var(--color-primary-subtle);
+}
+
+.name {
+  color: var(--color-text);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+
+button.more {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: auto;
+  margin-left: calc(var(--space-2) * -1);
+}
+
+// A primeira abertura: cartões em destaque sobre a rede do fundo, o ícone num nó que acende ao escolher.
+.showcase {
+  // 13.5rem: os três cabem lado a lado já na janela mínima do aplicativo (760px).
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  .card {
+    gap: var(--space-4);
+    min-height: 15rem;
+    padding: var(--space-5);
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    border-radius: var(--radius-xl);
+    backdrop-filter: var(--backdrop-overlay);
+
+    @include hover {
+      border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+      transform: translateY(-2px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      @include hover {
+        transform: none;
+      }
+    }
+  }
+
+  .selected {
+    background: color-mix(in srgb, var(--color-primary-subtle) 70%, var(--color-surface));
+    box-shadow:
+      0 0 0 1px var(--color-primary),
+      0 24px 56px -28px var(--color-ambient-glow);
+  }
+
+  label.hit {
+    align-items: flex-start;
+  }
+
+  .heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .glyph {
+    width: 3.5rem;
+    height: 3.5rem;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-pill);
+  }
+
+  .selected .glyph {
+    border-color: color-mix(in srgb, var(--color-primary) 60%, transparent);
+    box-shadow: 0 0 28px var(--color-ambient-glow);
+  }
+
+  .name {
+    font-size: var(--font-size-xl);
+    letter-spacing: var(--letter-spacing-display);
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
+.detailsTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.resources {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+
+    &::before {
+      flex: none;
+      width: 0.375rem;
+      height: 0.375rem;
+      background: var(--color-primary);
+      border-radius: var(--radius-pill);
+      content: '';
+    }
+  }
+}
+
+.detailsText,
+.detailsNote {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.detailsText {
+  color: var(--color-text-muted);
+}
+
+.detailsNote {
+  padding: var(--space-3);
+  color: var(--color-text-subtle);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-md);
+}

@@ -17,9 +17,11 @@ export interface UsageProfile {
   id: UsageProfileId;
   label: string;
   icon: AppIconName;
+  /** O que a pessoa faz com o perfil, numa linha: é o que o cartão mostra. */
+  summary: string;
   /** Para quem é, em uma frase. */
   audience: string;
-  /** O que o perfil põe à mão: exemplos que a tela de escolha mostra, não uma lista de permissões. */
+  /** O que o perfil põe à mão, mostrado só quando a pessoa pede o detalhe: exemplos, não uma lista de permissões. */
   resources: readonly string[];
   /** A ordem dos atalhos da conversa (ids de QUICK_STARTS). Os que não estão aqui vêm depois, na ordem de sempre. */
   quickStarts: readonly string[];
@@ -32,6 +34,7 @@ export const USAGE_PROFILES: readonly UsageProfile[] = [
     id: 'engineering',
     label: 'Engenharia',
     icon: 'engineering',
+    summary: 'Código, arquitetura e agentes que implementam e revisam junto com você.',
     audience: 'Para desenvolvedores, arquitetos e profissionais de engenharia de software.',
     resources: [
       'Projetos',
@@ -50,6 +53,7 @@ export const USAGE_PROFILES: readonly UsageProfile[] = [
     id: 'quality',
     label: 'Qualidade',
     icon: 'quality',
+    summary: 'Testes, validação automatizada e as evidências de cada entrega.',
     audience: 'Para profissionais de QA, testes e validação de software.',
     resources: [
       'Avaliações do sistema',
@@ -68,6 +72,7 @@ export const USAGE_PROFILES: readonly UsageProfile[] = [
     id: 'management',
     label: 'Gestão',
     icon: 'management',
+    summary: 'Backlog, indicadores e andamento dos projetos para decidir com clareza.',
     audience: 'Para gestores, Product Owners, Product Managers e responsáveis por operações e projetos.',
     resources: [
       'Portfólio',
@@ -126,9 +131,24 @@ export function relevantConnection(ids: readonly UsageProfileId[], kind: Connect
   );
 }
 
-/** "Engenharia", "Engenharia e Qualidade", "Engenharia, Qualidade e Gestão". */
-export function describeProfiles(ids: readonly UsageProfileId[]): string {
-  const labels = profilesOf(ids).map((profile) => profile.label);
+function joinLabels(labels: readonly string[]): string {
   if (labels.length <= 1) return labels[0] ?? '';
   return `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`;
+}
+
+/** "Engenharia", "Engenharia e Qualidade", "Engenharia, Qualidade e Gestão". */
+export function describeProfiles(ids: readonly UsageProfileId[]): string {
+  return joinLabels(profilesOf(ids).map((profile) => profile.label));
+}
+
+const CONNECTION_LABELS: Record<string, string> = {
+  'service:github': 'GitHub',
+  'service:jira': 'Jira',
+  model: 'um modelo de IA',
+  cloud: 'a nuvem'
+};
+
+/** "GitHub, Jira e um modelo de IA": as conexões que o perfil põe primeiro, na ordem dele. */
+export function describeConnections(profile: UsageProfile): string {
+  return joinLabels(profile.connections.map((id) => CONNECTION_LABELS[id] ?? id));
 }

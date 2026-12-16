@@ -7,11 +7,12 @@ import { ALLOW_MOTION, canAnimate, gsap } from './motion';
  * listeners do GSAP) fica no contexto do `matchMedia` e é desfeito quando o componente sai, quando as dependências mudam ou
  * quando a pessoa passa a preferir movimento reduzido: nada vaza e o estado inicial do elemento volta.
  *
- * Os seletores em texto dentro de `setup` valem só dentro de `scope`.
+ * Os seletores em texto dentro de `setup` valem só dentro de `scope`. O que o GSAP não rastreia sozinho (um ouvinte do
+ * `gsap.ticker`, um observador) sai pela função que `setup` devolver.
  */
 export function useMotion(
   scope: RefObject<HTMLElement | null>,
-  setup: (context: gsap.Context) => void,
+  setup: (context: gsap.Context) => void | (() => void),
   deps: DependencyList = []
 ): void {
   // A função mais recente, sem pôr a função nas dependências: quem chama decide quando reanimar.

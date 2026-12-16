@@ -1,11 +1,11 @@
 export {
   USAGE_PROFILE_IDS,
   USAGE_PROFILES,
+  describeConnections,
   describeProfiles,
   isUsageProfileId,
   normalizeProfiles,
   orderByProfiles,
-  profilesOf,
   relevantConnection,
   type ConnectionKind,
   type UsageProfile,
@@ -19,3 +19,4 @@ export {
   useUsageProfiles,
   type UsageProfileState
 } from './profile-store';
+export { ProfilePicker, type ProfilePickerProps } from './profile-picker/profile-picker';
