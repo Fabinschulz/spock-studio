@@ -73,10 +73,10 @@ export function PreparingStage({ client, profiles, onBack, onFinish, busy }: Pre
       </section>
 
       <footer className={cn(styles.footer, styles.narrow)} data-reveal>
-        <Button type="button" variant="text" color="inherit" disabled={busy} onClick={onBack}>
+        <Button type="button" variant="text" color="inherit" size="small" disabled={busy} onClick={onBack}>
           Voltar e ajustar
         </Button>
-        <Button type="button" variant="contained" size="large" disabled={busy} onClick={onFinish}>
+        <Button type="button" variant="contained" size="small" disabled={busy} onClick={onFinish}>
           Abrir o Spock
         </Button>
       </footer>
