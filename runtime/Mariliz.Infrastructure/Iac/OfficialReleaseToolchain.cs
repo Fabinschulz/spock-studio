@@ -8,6 +8,7 @@ using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
+using Mariliz.Core.Text;
 using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Iac;
@@ -156,7 +157,7 @@ public abstract class OfficialReleaseToolchain : IIacToolchain, IDisposable
     public string HashFile(string path)
     {
         using var stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        return Hashing.Sha256(stream);
     }
 
     public void Dispose()

@@ -26,7 +26,7 @@ public sealed class KnowledgeRefreshService(
     GitTrackedReader? git = null,
     GitHistoryReader? history = null)
 {
-    // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/index.py). Entra no resumo das fontes: quando o formato
+    // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/store.py). Entra no resumo das fontes: quando o formato
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
     public const int IndexSchema = 5;
 

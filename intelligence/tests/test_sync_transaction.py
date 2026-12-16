@@ -10,6 +10,7 @@ from unittest import mock
 import _paths  # noqa: F401
 
 from knowledge import index as rag
+from knowledge import store
 
 PROJECT = "p-aaaaaaaaaaaa"
 
@@ -79,7 +80,7 @@ class SyncTransactionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as each:
             together = [rag.sync(one, PROJECT, first), rag.sync(one, PROJECT, second)]
             # Sem abrir a transação, o SAVEPOINT de cada documento abre e grava a dele: era assim antes.
-            with mock.patch.object(rag, "_begin", lambda conn: None):
+            with mock.patch.object(store, "begin", lambda conn: None):
                 apart = [rag.sync(each, PROJECT, first), rag.sync(each, PROJECT, second)]
             self.assertEqual(together, apart)
             self.assertEqual(together[1]["updated"], 9)

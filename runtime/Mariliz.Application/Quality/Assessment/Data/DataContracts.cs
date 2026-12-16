@@ -1,7 +1,6 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Integrations;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Quality.Assessment.Data;
 
@@ -74,7 +73,7 @@ public sealed record StoredDataPlan(string Hash, DateTimeOffset At, DataPlan Pla
 public static class DataPlanHash
 {
     public static string Of(DataPlan plan) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(plan, IntegrationJson.Options)))).ToLowerInvariant();
+        Hashing.Sha256(JsonSerializer.Serialize(plan, IntegrationJson.Options));
 }
 
 public sealed record DataPlanProblem(string Code, string Where, string Message);

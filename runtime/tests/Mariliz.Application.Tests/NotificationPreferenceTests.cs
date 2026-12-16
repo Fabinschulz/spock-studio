@@ -1,6 +1,4 @@
-using System.Net;
-using System.Net.Http;
-using System.Text;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Settings;
 using Mariliz.Application.Tests.Support;
@@ -32,7 +30,7 @@ public sealed class NotificationPreferenceTests : IDisposable
         var locales = new FileLocalePreferenceStore(_project.DataDir);
         var updatePrefs = new FileUpdatePreferenceStore(_project.DataDir);
         var session = new EngineSession("test", notifications: store, locales: locales, updatePrefs: updatePrefs,
-            updates: new UpdateChecker(new NotFoundHandler()));
+            updates: new UpdateChecker(new NoReleaseFeed()));
         var hello = session.Handle("""{"v":1,"kind":"request","id":"0","method":"engine.hello","params":{"protocol":[1],"hostVersion":"t"}}""").Response;
         Assert.Contains("settings.notifications.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
         Assert.Contains("settings.locale.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
@@ -60,12 +58,8 @@ public sealed class NotificationPreferenceTests : IDisposable
         Assert.False(updates["result"]!["newerAvailable"]!.GetValue<bool>());
     }
 
-    private sealed class NotFoundHandler : HttpMessageHandler
+    private sealed class NoReleaseFeed : IReleaseFeed
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
-            {
-                Content = new StringContent("{}", Encoding.UTF8, "application/json")
-            });
+        public Task<string?> LatestAsync(CancellationToken ct) => Task.FromResult<string?>(null);
     }
 }

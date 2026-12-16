@@ -5,6 +5,8 @@ public static class Ids
 {
     public const int HexLength = 12;
 
+    public static string New(string prefix) => prefix + Guid.NewGuid().ToString("N")[..HexLength];
+
     public static bool IsProjectId(string? value) => Is(value, "p-");
 
     public static bool IsInterruptId(string? value) => Is(value, "int-");

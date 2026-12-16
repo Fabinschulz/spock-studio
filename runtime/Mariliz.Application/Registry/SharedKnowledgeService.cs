@@ -57,7 +57,7 @@ public sealed class SharedKnowledgeService(
 
             var stacks = Stacks(draft);
             var entry = new SharedKnowledgeEntry(
-                "sk-" + Guid.NewGuid().ToString("N")[..Ids.HexLength], source.Kind, draft.Title.Trim(), draft.WhatIs.Trim(), draft.Problem.Trim(),
+                Ids.New("sk-"), source.Kind, draft.Title.Trim(), draft.WhatIs.Trim(), draft.Problem.Trim(),
                 draft.WhenToUse.Trim(), draft.WhenToAvoid.Trim(), stacks, SharedStates.Active, projectId, entryId, clock.UtcNow, null, null);
             var twin = all.FirstOrDefault(item => item.State == SharedStates.Active && SameText(item, entry));
             if (twin is not null)

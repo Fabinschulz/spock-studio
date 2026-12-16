@@ -1,9 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Integrations;
 using Mariliz.Core.Policy;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Quality.Assessment;
 
@@ -16,7 +15,7 @@ public static class PlanHash
 {
     // Sobre o plano já normalizado: dois planos que dizem a mesma coisa têm o mesmo hash.
     public static string Of(AssessmentPlan plan) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(plan, IntegrationJson.Options)))).ToLowerInvariant();
+        Hashing.Sha256(JsonSerializer.Serialize(plan, IntegrationJson.Options));
 }
 
 /// <summary>

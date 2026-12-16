@@ -9,6 +9,7 @@ using Mariliz.Application.Protocol;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Management.Investigation;
 
@@ -99,8 +100,8 @@ public sealed class InvestigationService
         if (!_workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
 
         var startedAt = _clock.UtcNow;
-        var investigationId = "inv-" + Guid.NewGuid().ToString("N")[..12];
-        var executionId = "ex-" + Guid.NewGuid().ToString("N")[..12];
+        var investigationId = Ids.New("inv-");
+        var executionId = Ids.New("ex-");
         ModelUsage? usage = null;
         IReadOnlyList<ModelCallRecord>? calls = null;
         try

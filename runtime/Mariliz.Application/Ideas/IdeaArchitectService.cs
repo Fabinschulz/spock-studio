@@ -6,6 +6,7 @@ using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Ideas;
 
@@ -165,7 +166,7 @@ public sealed class IdeaArchitectService(
     {
         var journal = new RunJournal
         {
-            RunId = "idea-" + Guid.NewGuid().ToString("N")[..12],
+            RunId = Ids.New("idea-"),
             ProjectId = projectId,
             Kind = RunKinds.Idea,
             StartedAt = startedAt,

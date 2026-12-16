@@ -4,6 +4,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Routines;
 
@@ -377,7 +378,7 @@ public sealed class RoutineService(
         return cleaned;
     }
 
-    private static string NewId() => "rtn-" + Guid.NewGuid().ToString("N")[..12];
+    private static string NewId() => Ids.New("rtn-");
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max].TrimEnd();
 }

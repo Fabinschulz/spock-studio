@@ -48,7 +48,7 @@ from evaluations import ide_questions as ide  # noqa: E402
 from evaluations import ide_questions_external as external  # noqa: E402
 from evaluations.project_recall import project_sources  # noqa: E402
 from knowledge import index as rag  # noqa: E402
-from knowledge import retrieval  # noqa: E402
+from knowledge import retrieval, store  # noqa: E402
 
 MODEL_ID = "intfloat/multilingual-e5-small"
 MODEL_DIR_ENV = "MARILIZ_E5_DIR"
@@ -163,7 +163,7 @@ class Chunks:
 
 def read_chunks(index_root: str, project_id: str) -> Chunks:
     # O arquivo do índice é uma decisão de ``knowledge.index``: aqui só se lê o que ele gravou.
-    with closing(sqlite3.connect(rag._index_file(index_root, project_id))) as conn:
+    with closing(sqlite3.connect(store.index_file(index_root, project_id))) as conn:
         rows = conn.execute(
             "SELECT c.chunk_id, c.path, c.body, d.technologies FROM chunks c JOIN documents d ON d.path = c.path ORDER BY c.chunk_id"
         ).fetchall()
@@ -179,7 +179,7 @@ def passage_text(path: str, body: str, passage: str) -> str:
 
 
 def index_bytes(index_root: str, project_id: str) -> int:
-    return rag._index_file(index_root, project_id).stat().st_size
+    return store.index_file(index_root, project_id).stat().st_size
 
 
 def peak_memory_mb() -> float | None:

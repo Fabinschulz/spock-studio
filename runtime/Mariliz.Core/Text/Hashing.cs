@@ -9,6 +9,8 @@ public static class Hashing
 
     public static string Sha256(string text) => Sha256(Encoding.UTF8.GetBytes(text));
 
+    public static string Sha256(Stream stream) => Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+
     // SHA-256 sobre cada caminho relativo (com '/', ordenado) seguido dos bytes do arquivo. Verificado contra o lockfile real do instalador.
     public static string SkillContentHash(IReadOnlyDictionary<string, byte[]> files)
     {

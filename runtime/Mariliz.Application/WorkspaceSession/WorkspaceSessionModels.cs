@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.WorkspaceSession;
 
@@ -81,7 +82,7 @@ public static partial class WorkspaceSessionMessageIds
 {
     public const string Prefix = "msg-";
 
-    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+    public static string New() => Ids.New(Prefix);
 
     public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);
 
@@ -93,7 +94,7 @@ public static partial class WorkspaceSessionAttachmentIds
 {
     public const string Prefix = "att-";
 
-    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+    public static string New() => Ids.New(Prefix);
 
     public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);
 

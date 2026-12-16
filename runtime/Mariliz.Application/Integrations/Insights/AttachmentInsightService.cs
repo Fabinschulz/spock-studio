@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Audit;
@@ -224,7 +223,7 @@ public sealed partial class AttachmentInsightService(
                 return null;
             }
             var bytes = File.ReadAllBytes(path);
-            if (!string.Equals(Convert.ToHexStringLower(SHA256.HashData(bytes)), record.Sha256, StringComparison.Ordinal))
+            if (!string.Equals(Hashing.Sha256(bytes), record.Sha256, StringComparison.Ordinal))
             {
                 problem = InsightCodes.FileChanged;
                 return null;

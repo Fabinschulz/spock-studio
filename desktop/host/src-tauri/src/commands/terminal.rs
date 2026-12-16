@@ -3,13 +3,11 @@ use tauri::State;
 
 use crate::diagnostic_log::Diagnostics;
 use crate::engine::Engine;
-use crate::protocol::{method, HostError};
+use crate::protocol::HostError;
 use crate::recents::Recents;
-use std::path::PathBuf;
 
 use crate::terminal::{
-    missing_from_path, plan_agent, Activity, ActivitySink, AgentLaunch, ChannelSink, TerminalEvent,
-    TerminalOpened, Terminals,
+    launch_agent, AgentLaunch, ChannelSink, TerminalEvent, TerminalOpened, Terminals,
 };
 
 /// Como em `open_recent_project`, a UI manda o id do recente e o host resolve a pasta: o terminal só abre num projeto
@@ -35,31 +33,7 @@ pub async fn terminal_open(
         return terminals.open(&project_dir, cols, rows, sink);
     };
 
-    // Comando `async`: bloquear aqui com `block_on` derruba o host ("Cannot start a runtime from within a runtime").
-    let environment = engine
-        .request(
-            method::TASK_ENVIRONMENT_STATUS,
-            serde_json::json!({ "projectId": agent.project_id, "branch": agent.branch }),
-        )
-        .await?;
-    let start = plan_agent(&environment, &agent.agent_id, |path| path.exists())?;
-    let agent_dir = missing_from_path(
-        start.binary,
-        &std::env::var_os("PATH").unwrap_or_default(),
-        std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .as_deref(),
-    );
-    let activity = Activity::default();
-    let opened = terminals.open_with(
-        &start.folder,
-        cols,
-        rows,
-        agent_dir.as_deref(),
-        ActivitySink::wrap(sink, activity.clone()),
-    )?;
-    terminals.type_when_quiet(opened.session_id.clone(), start.line, activity);
-    Ok(opened)
+    launch_agent(&engine, &terminals, agent, cols, rows, sink).await
 }
 
 // Os três abaixo são `async`: síncronos, rodavam na thread principal, e o `taskkill` do fechar ou um PTY que não

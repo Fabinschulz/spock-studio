@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from knowledge import index
+from knowledge import store
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES
 
 _DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
@@ -16,10 +16,10 @@ MAX_COMMITS = 50
 
 def history(index_root: str, project_id: str, path: str, limit: int = 5) -> list[dict]:
     """Os commits que tocaram ``path``, do mais recente para o mais antigo. Cada um sai com o documento inteiro como corpo."""
-    file = index._index_file(index_root, project_id)
+    file = store.index_file(index_root, project_id)
     if not path or not file.exists():
         return []
-    with index._session(file) as conn:
+    with store.session(file) as conn:
         sources = [row[0] for row in conn.execute("SELECT DISTINCT source FROM edges WHERE kind = ? AND target = ?", (TOUCHES, path))]
         found = []
         for source in sources:

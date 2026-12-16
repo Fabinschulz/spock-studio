@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Text;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Quality.Assessment;
@@ -151,7 +151,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
         var bytes = new UTF8Encoding(false).GetBytes(text);
         var relative = $"{EvidenceFolder}/{scenarioId}/{name}";
         lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), EvidenceFolder, scenarioId, name), bytes);
-        return new StoredEvidence(relative, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.Length);
+        return new StoredEvidence(relative, Hashing.Sha256(bytes), bytes.Length);
     }
 
     public StoredEvidence WriteEvidenceImage(string projectId, string assessmentId, string scenarioId, string name, byte[] png)
@@ -160,7 +160,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
             throw new InvalidOperationException("Nome de evidência inválido.");
         var relative = $"{EvidenceFolder}/{scenarioId}/{name}";
         lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), EvidenceFolder, scenarioId, name), png);
-        return new StoredEvidence(relative, Convert.ToHexString(SHA256.HashData(png)).ToLowerInvariant(), png.Length);
+        return new StoredEvidence(relative, Hashing.Sha256(png), png.Length);
     }
 
     public byte[]? ReadEvidence(string projectId, string assessmentId, EvidenceRef evidence)

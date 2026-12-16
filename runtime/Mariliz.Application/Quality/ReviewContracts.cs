@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Quality;
 
@@ -259,7 +260,7 @@ public static partial class ReviewIds
 {
     public const string Prefix = "rev-";
 
-    public static string New() => Prefix + Guid.NewGuid().ToString("N")[..12];
+    public static string New() => Ids.New(Prefix);
 
     // O id vira nome de arquivo: só o formato exato passa.
     public static bool IsValid(string? value) => value is not null && Pattern().IsMatch(value);

@@ -42,6 +42,7 @@ public sealed class ScenarioExecutor(
     private static readonly System.Text.RegularExpressions.Regex ClosedCode = new(@"\A[A-Z][A-Z0-9_]{0,39}\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private readonly ExecutionLimits _limits = limits ?? ExecutionLimits.Default;
+    private readonly StepEvidenceWriter _evidence = new(artifacts, clock, limits ?? ExecutionLimits.Default);
 
     public BrowserAvailability BrowserAvailability => driver.Availability();
 
@@ -230,7 +231,7 @@ public sealed class ScenarioExecutor(
         var scenarioClock = Stopwatch.StartNew();
         string? interruption = null;
         IBrowserScenario? browser = null;
-        var images = new ImageTally();
+        var images = new StepEvidenceWriter.ImageTally();
         try
         {
             for (var index = 0; index < scenario.Steps.Count; index++)
@@ -274,15 +275,15 @@ public sealed class ScenarioExecutor(
                 var observable = StepKinds.IsExpectation(plan.Kind) && (outcome.State == StepStates.Done || outcome.State == StepStates.Unmet);
                 var used = evidenceBytes + evidence.Sum(item => (long)item.Bytes);
                 EvidenceRef? captured = !observable ? null
-                    : ownEvidence is { } own ? WriteStepEvidence(assessment, scenario, index, own, redact, used)
-                    : browser is not null ? await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, used, budget.Token) : null;
+                    : ownEvidence is { } own ? _evidence.WriteStepEvidence(assessment, scenario, index, own, redact, used)
+                    : browser is not null ? await _evidence.CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, used, budget.Token) : null;
                 if (captured is not null) evidence.Add(captured);
 
                 // Um passo que usa a credencial nunca deixa imagem: é onde a senha está na tela.
                 if (request.EvidenceImages && browser is not null && plan.Kind != StepKinds.Request && plan.Kind != StepKinds.A11y && plan.Secret is null
                     && outcome.State is StepStates.Done or StepStates.Unmet)
                 {
-                    var shot = await CaptureImageAsync(assessment, browser, scenario, index, images, notes, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token);
+                    var shot = await _evidence.CaptureImageAsync(assessment, browser, scenario, index, images, notes, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token);
                     if (shot is not null) evidence.Add(shot);
                 }
 
@@ -371,16 +372,6 @@ public sealed class ScenarioExecutor(
         var call = new ApiCall(assessment.Environment.Scope(), new Uri(assessment.Environment.BaseUrl), step, scenario.Writes ?? [], _limits.Step) { Body = body, Credentials = credentials };
         var outcome = await api.RunAsync(call, ct);
         return (outcome.Result, outcome.Evidence);
-    }
-
-    // Evidência que o motor monta por conta própria (resumo de API, resultado por regra de acessibilidade), e não o retrato da página.
-    private EvidenceRef? WriteStepEvidence(AssessmentRecord assessment, PlanScenario scenario, int index, (string Kind, string File, string Text) own, Func<string, string> redact, long used)
-    {
-        var at = clock.UtcNow;
-        var body = $"# cenário {scenario.Id}, passo {index + 1} ({scenario.Steps[index].Kind}), {at:O}\n{redact(own.Text)}";
-        if (used + Encoding.UTF8.GetByteCount(body) > _limits.MaxEvidenceBytes) return null;
-        var stored = artifacts.WriteEvidence(assessment.ProjectId, assessment.Id, scenario.Id, own.File, body);
-        return new EvidenceRef($"{scenario.Id}-{index + 1:00}", own.Kind, stored.File, stored.Sha256, stored.Bytes, index, at);
     }
 
     // As regras são decididas aqui, sobre o retrato já redigido: o que a página mostrou de sensível não chega nos achados.
@@ -486,81 +477,6 @@ public sealed class ScenarioExecutor(
         if (blocking is not null && (outcome.State == StepStates.Done || outcome is { State: StepStates.Blocked, Code: ExecutionCodes.StepError }))
             return new BrowserStepResult(StepStates.Blocked, Closed(blocking.Code, ExecutionCodes.StepError), $"{blocking.ResourceType} para {blocking.Origin} barrado.");
         return outcome;
-    }
-
-    private async Task<EvidenceRef?> CaptureAsync(
-        AssessmentRecord assessment, IBrowserScenario browser, PlanScenario scenario, int index, string kind, Func<string, string> redact, long used, CancellationToken ct)
-    {
-        string text;
-        try
-        {
-            text = redact(await browser.SnapshotAsync(_limits.MaxSnapshotChars, ct));
-        }
-        catch (Exception failure) when (failure is not OperationCanceledException)
-        {
-            return null;
-        }
-        if (text.Length > _limits.MaxSnapshotChars) text = text[.._limits.MaxSnapshotChars] + "\n[retrato cortado no limite de tamanho]";
-        var at = clock.UtcNow;
-        var body = $"# cenário {scenario.Id}, passo {index + 1} ({kind}), {at:O}\n{text}\n";
-        if (used + Encoding.UTF8.GetByteCount(body) > _limits.MaxEvidenceBytes) return null;
-        var stored = artifacts.WriteEvidence(assessment.ProjectId, assessment.Id, scenario.Id, $"{index + 1:00}-snapshot.txt", body);
-        return new EvidenceRef($"{scenario.Id}-{index + 1:00}", "snapshot", stored.File, stored.Sha256, stored.Bytes, index, at);
-    }
-
-    // Imagens por cenário: um fluxo longo não pode encher o disco com quadros quase iguais.
-    public const int MaxImagesPerScenario = 12;
-
-    private sealed class ImageTally
-    {
-        public int Count;
-        public string? LastHash;
-        public bool Stopped;
-    }
-
-    // A imagem é evidência do que a página mostrou depois do passo. O que ela não pode ser: um segredo em arquivo. Por isso o adaptador
-    // cobre os campos da credencial e recusa a imagem se o valor dela está no texto da página. Quando não sai imagem, o cenário
-    // segue como estava e uma nota diz por quê: faltar a foto não reprova nem aprova ninguém.
-    private async Task<EvidenceRef?> CaptureImageAsync(
-        AssessmentRecord assessment, IBrowserScenario browser, PlanScenario scenario, int index, ImageTally tally, List<string> notes, long used, CancellationToken ct)
-    {
-        if (tally.Stopped) return null;
-        if (tally.Count >= MaxImagesPerScenario)
-        {
-            tally.Stopped = true;
-            notes.Add($"Imagens da tela: só as {MaxImagesPerScenario} primeiras deste cenário foram guardadas.");
-            return null;
-        }
-        EvidenceShot shot;
-        try
-        {
-            shot = await browser.CaptureEvidenceAsync(ct);
-        }
-        catch (Exception failure) when (failure is not OperationCanceledException)
-        {
-            return null;
-        }
-        if (shot.Refused == EvidenceRefusals.SecretOnPage)
-        {
-            tally.Stopped = true;
-            notes.Add($"Imagem da tela do passo {index + 1} não guardada, nem as dos passos seguintes: o valor da credencial de teste aparece no texto da página, e uma tarja sobre um campo não o cobriria.");
-            return null;
-        }
-        if (shot.Png is not { Length: > 0 } png) return null;
-        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png));
-        // A tela que não mudou desde o passo anterior não é outra evidência.
-        if (hash == tally.LastHash) return null;
-        if (used + png.Length > _limits.MaxEvidenceBytes)
-        {
-            tally.Stopped = true;
-            notes.Add("Imagens da tela: o limite de tamanho das evidências da avaliação foi atingido, e as imagens deste ponto em diante não foram guardadas.");
-            return null;
-        }
-        var at = clock.UtcNow;
-        var stored = artifacts.WriteEvidenceImage(assessment.ProjectId, assessment.Id, scenario.Id, $"{index + 1:00}-screenshot.png", png);
-        tally.Count++;
-        tally.LastHash = hash;
-        return new EvidenceRef($"{scenario.Id}-{index + 1:00}-img", "screenshot", stored.File, stored.Sha256, stored.Bytes, index, at);
     }
 
     private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];

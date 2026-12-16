@@ -7,6 +7,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Iac;
 
@@ -532,7 +533,7 @@ public sealed partial class IacOperationService(
         return index < 0 ? "" : file[..index];
     }
 
-    private static string NewId() => "iac-" + Guid.NewGuid().ToString("N")[..12];
+    private static string NewId() => Ids.New("iac-");
 
     // "Error acquiring the state lock ... Lock Info: ID: <uuid>": o id que o force-unlock pede.
     private static string? LockIdIn(string error) =>

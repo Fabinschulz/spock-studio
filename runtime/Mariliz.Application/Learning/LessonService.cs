@@ -67,7 +67,7 @@ public sealed class LessonService(
     public void OnDecisionClosed(string projectId, string taskId, DecisionRecord decision)
     {
         var improvement = decision.Guidance ?? decision.Expected ?? decision.Reason;
-        Propose(new LessonProposal(projectId, LessonLayers.TaskMemory, $"Iteração {decision.Iteration}: {Clip(decision.Problem ?? decision.Reason, 90)}", decision.Problem ?? decision.Reason, improvement,
+        Propose(new LessonProposal(projectId, LessonLayers.TaskMemory, $"Iteração {decision.Iteration}: {Clipping.Cut(decision.Problem ?? decision.Reason, 90)}", decision.Problem ?? decision.Reason, improvement,
             [], null, LessonOriginKinds.Rejection, taskId, decision.Id, decision.Iteration, decision.Evidence, LessonActors.Engine));
     }
 
@@ -294,7 +294,7 @@ public sealed class LessonService(
         }
 
         var current = registry.Get(lesson.ProjectId, entryId).Entry;
-        if (current.State == KnowledgeStates.Candidate) registry.Approve(lesson.ProjectId, entryId, null, null, Clip(note, KnowledgeRegistryService.MaxNote));
+        if (current.State == KnowledgeStates.Candidate) registry.Approve(lesson.ProjectId, entryId, null, null, Clipping.Cut(note, KnowledgeRegistryService.MaxNote));
         return entryId;
     }
 
@@ -391,6 +391,4 @@ public sealed class LessonService(
 
     private static EngineException StateInvalid(LessonRecord lesson, string action) =>
         new(LearningErrors.StateInvalid, $"A lição está {lesson.State}: não dá para {action} agora.");
-
-    private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
 }

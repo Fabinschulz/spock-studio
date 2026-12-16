@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
@@ -35,7 +36,7 @@ public sealed class OAuthConnectionService(
         var target = Target.For(connections, connector, name, settings, connectionId);
         var pending = await login.BeginAsync(connector.OAuthProfile, ct);
 
-        var entry = new Pending("login-" + Guid.NewGuid().ToString("N")[..12], new CancellationTokenSource());
+        var entry = new Pending(Ids.New("login-"), new CancellationTokenSource());
         Pending? previous;
         lock (_gate)
         {

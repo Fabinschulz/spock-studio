@@ -1,11 +1,10 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Ports;
 using Mariliz.Core.Policy;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Analysis;
 
@@ -158,7 +157,7 @@ public static partial class ModernizationPlans
             step.Id, step.Title, step.Kind, step.Change, step.Divergences, step.Files, step.DependsOn, step.Undo, step.Verification,
             step.Risk, step.Cost, step.Coexistence, step.Upgrade?.Finding, step.Upgrade?.From, step.Upgrade?.To, step.Upgrade?.BreakingChanges
         });
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))[..16];
+        return Hashing.Sha256(canonical)[..16];
     }
 
     private static ModernizationUpgrade? Upgrade(JsonObject? json) =>

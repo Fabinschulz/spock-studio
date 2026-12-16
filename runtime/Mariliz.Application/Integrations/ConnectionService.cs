@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Audit;
+using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
@@ -111,7 +112,7 @@ public sealed class ConnectionService(
     internal static string NewConnectionId()
     {
         string id;
-        do id = "conn-" + Guid.NewGuid().ToString("N")[..12];
+        do id = Ids.New("conn-");
         while (ReservedSecretIds.IsReserved(id));
         return id;
     }
