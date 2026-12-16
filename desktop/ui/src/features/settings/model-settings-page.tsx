@@ -1,6 +1,7 @@
 import { AiWaysCard, useAiToolList } from '@/features/agents';
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   EmptyPanel,
   ErrorState,
   FilterChip,
@@ -12,7 +13,7 @@ import {
   Term
 } from '@/shared/components';
 import { paths } from '@/shared/routing';
-import { PlugIcon } from '@mariliz/ui-kit';
+
 import { useMemo, useState } from 'react';
 
 import { BudgetsSection } from './components/budgets-section';
@@ -64,7 +65,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
       </FilterToolbar>
 
       {connection && connected.length === 0 && panel === 'providers' ? (
-        <EmptyPanel compact icon={<PlugIcon />} title="Nenhum modelo conectado">
+        <EmptyPanel compact icon={<AppIcon name="service" size="inherit" />} title="Nenhum modelo conectado">
           Leituras e verificações locais seguem funcionando. Com um provedor, o Spock explica análises, responde e
           planeja pedidos. Escolha um provedor abaixo e cole a chave dele.
         </EmptyPanel>

@@ -1,10 +1,10 @@
 import { createCloudApi } from '@/features/cloud';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, InlineNotice, PrimaryActionFooter, ResourceView, StepList } from '@/shared/components';
+import { AppIcon, Disclosure, InlineNotice, PrimaryActionFooter, ResourceView, StepList } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CloudConnection, IacProviderOptions } from '@/shared/schema';
-import { ArrowRightIcon, Button, PenIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
 import { isProvider } from '../domain/provider-fields';
@@ -78,7 +78,7 @@ function GenerateFlowView({
             <Button
               type="button"
               variant="outlined"
-              startIcon={<PenIcon aria-hidden="true" />}
+              startIcon={<AppIcon name="draw" size="sm" />}
               onClick={() => flow.dispatch({ type: 'restart' })}
             >
               Voltar ao desenho
@@ -194,7 +194,7 @@ function DesignForm({ flow, api, projectId, providers, connection, linked }: Des
         <Button
           type="button"
           variant="contained"
-          endIcon={<ArrowRightIcon aria-hidden="true" />}
+          endIcon={<AppIcon name="forward" size="sm" />}
           disabled={busy}
           onClick={() => void flow.review()}
         >

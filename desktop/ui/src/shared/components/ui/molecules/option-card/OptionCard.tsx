@@ -1,5 +1,6 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { cn } from '@/shared/utils';
-import { CheckCircleIcon } from '@mariliz/ui-kit';
+
 import { Children, type ReactNode } from 'react';
 
 import styles from './OptionCard.module.scss';
@@ -88,7 +89,7 @@ export function OptionCard({
           </span>
         ) : null}
         <span className={styles.mark} aria-hidden="true">
-          {checked ? <CheckCircleIcon sx={{ fontSize: 20 }} /> : <span className={styles.ring} />}
+          {checked ? <AppIcon name="success" size="lg" /> : <span className={styles.ring} />}
         </span>
       </span>
       <span className={styles.text}>

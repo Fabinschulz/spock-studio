@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   EmptyState,
   ErrorState,
   FilterChip,
@@ -15,7 +16,7 @@ import {
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button, ReloadCircleIcon, SelectField } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -77,7 +78,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
           onClick={() => void reload()}
           disabled={list.status === 'loading'}
         >
-          <ReloadCircleIcon fontSize="small" aria-hidden="true" />
+          <AppIcon name="refresh" size="lg" />
         </Button>
       }
     >

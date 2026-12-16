@@ -1,14 +1,6 @@
-import { MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
 import type { ReviewSummary, ReviewView } from '@/shared/schema';
-import {
-  AlertIcon,
-  CheckCircleIcon,
-  ComplianceIcon,
-  DoneIcon,
-  HourglassIcon,
-  IdeaIcon,
-  InfoIcon
-} from '@mariliz/ui-kit';
+
 import type { ReactNode } from 'react';
 
 import type { FindingFilter } from '../domain/finding-filter';
@@ -87,7 +79,7 @@ export function ReviewKpis({
         label="Verificações"
         value={totals.total}
         hint="juízes e verificações do projeto"
-        icon={<ComplianceIcon fontSize="inherit" />}
+        icon={<AppIcon name="checklist" size="inherit" />}
         help="Os juízes que avaliam a alteração mais as verificações do projeto que você pediu. O juiz da entrega não entra: ele só resume os outros."
         actionLabel={`Verificações: ${totals.total}. Ver por dimensão`}
         onSelect={targets.onShowDimensions}
@@ -96,7 +88,7 @@ export function ReviewKpis({
         label="Concluídas"
         value={percent(totals.completionRate)}
         hint={`${concluded} de ${totals.total} com resultado`}
-        icon={<DoneIcon fontSize="inherit" />}
+        icon={<AppIcon name="check" size="inherit" />}
         help="Verificações que chegaram a um resultado (aprovada, com ressalvas ou reprovada) dividido pelo total. Não executada e inconclusiva não contam."
         actionLabel={`Concluídas: ${percent(totals.completionRate)}. Ver por dimensão`}
         onSelect={targets.onShowDimensions}
@@ -105,7 +97,7 @@ export function ReviewKpis({
         label="Aprovadas"
         value={approvedTotal}
         hint={`${percent(totals.approvalRate)} do total`}
-        icon={<CheckCircleIcon fontSize="inherit" />}
+        icon={<AppIcon name="success" size="inherit" />}
         iconTone="success"
         help="Verificações aprovadas, com ou sem ressalvas, dividido pelo total. O que não rodou fica no total e nunca conta como aprovado."
         actionLabel={`Aprovadas: ${approvedTotal}. Ver por dimensão`}
@@ -117,20 +109,20 @@ export function ReviewKpis({
         hint="não rodaram ou ficaram inconclusivas"
         tone={withoutResult > 0 ? 'warning' : 'neutral'}
         iconTone="warning"
-        icon={<HourglassIcon fontSize="inherit" />}
+        icon={<AppIcon name="pending" size="inherit" />}
         help="Verificações que não rodaram, ou que rodaram e não chegaram a uma conclusão. Nenhuma conta como aprovada."
         actionLabel={`Sem resultado: ${withoutResult}. Ver por dimensão`}
         onSelect={targets.onShowDimensions}
       />
-      {severity('critical', 'Críticos', 'danger', <AlertIcon fontSize="inherit" />)}
-      {severity('high', 'Graves', 'danger', <AlertIcon fontSize="inherit" />)}
-      {severity('medium', 'Médios', 'warning', <AlertIcon fontSize="inherit" />)}
-      {severity('low', 'Baixos', 'info', <InfoIcon fontSize="inherit" />)}
+      {severity('critical', 'Críticos', 'danger', <AppIcon name="error" size="inherit" />)}
+      {severity('high', 'Graves', 'danger', <AppIcon name="error" size="inherit" />)}
+      {severity('medium', 'Médios', 'warning', <AppIcon name="warning" size="inherit" />)}
+      {severity('low', 'Baixos', 'info', <AppIcon name="info" size="inherit" />)}
       <MetricItem
         label="Recomendações"
         value={pending}
         hint={`de ${recommendations.length}, ainda em aberto`}
-        icon={<IdeaIcon fontSize="inherit" />}
+        icon={<AppIcon name="idea" size="inherit" />}
         help="Achados só informativos, que não bloqueiam a entrega. Descartar ou aceitar o risco tira da conta."
         actionLabel={`Recomendações em aberto: ${pending}. Ver na lista`}
         onSelect={targets.onShowRecommendations}

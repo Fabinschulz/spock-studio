@@ -1,8 +1,16 @@
-import { AgentPrompt, Disclosure, InlineNotice, LoadingState, PageSection, StatusChip } from '@/shared/components';
+import {
+  AgentPrompt,
+  AppIcon,
+  Disclosure,
+  InlineNotice,
+  LoadingState,
+  PageSection,
+  StatusChip
+} from '@/shared/components';
 import { useReloadable } from '@/shared/hooks';
 import type { IacArchitectProposal, IacBlueprint } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { Button, HourglassIcon, ReloadIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState, type ReactNode } from 'react';
 
 import type { IacApi } from '../service/iac-api';
@@ -38,7 +46,7 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
       type="button"
       variant="outlined"
       size="small"
-      startIcon={<ReloadIcon aria-hidden="true" />}
+      startIcon={<AppIcon name="refresh" size="sm" />}
       disabled={busy}
       onClick={() => {
         setUsed(false);
@@ -85,7 +93,7 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
         />
       ) : (
         <div className={styles.waiting}>
-          <HourglassIcon aria-hidden="true" />
+          <AppIcon name="pending" size="inherit" />
           <p>
             <strong>Aguardando o agente.</strong> Nenhuma proposta gravada ainda; depois que o agente terminar, leia de
             novo.

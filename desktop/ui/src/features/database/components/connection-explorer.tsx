@@ -1,6 +1,6 @@
-import { SearchField, TreeView } from '@/shared/components';
+import { AppIcon, SearchField, TreeView } from '@/shared/components';
 import type { DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
-import { DatabaseIcon } from '@mariliz/ui-kit';
+
 import { useMemo, useState } from 'react';
 
 import { formatDatabasesMeta, MAX_DECLARED_DATABASES } from '../domain/connection-form';
@@ -82,7 +82,7 @@ export function ConnectionExplorer({
       {databases.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon} aria-hidden="true">
-            <DatabaseIcon fontSize="inherit" />
+            <AppIcon name="database" size="inherit" />
           </span>
           <p className={styles.hint}>{formatDatabasesMeta(0)} ligado a este projeto.</p>
           <p className={styles.hint}>

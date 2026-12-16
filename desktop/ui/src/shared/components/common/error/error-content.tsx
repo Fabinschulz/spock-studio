@@ -1,4 +1,5 @@
-import { Alert, Button, ReloadIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '../../ui/atoms/app-icon';
+import { Alert, Button } from '@mariliz/ui-kit';
 import { useEffect } from 'react';
 import styles from './error-content.module.scss';
 
@@ -19,7 +20,11 @@ export function ErrorContent({ error, source }: ErrorContentProps) {
         title="Algo não saiu como esperado"
         description="Tivemos um problema ao exibir esta tela. Tente novamente e, se o problema persistir, reinicie o aplicativo."
       />
-      <Button variant="contained" startIcon={<ReloadIcon />} onClick={() => window.location.reload()}>
+      <Button
+        variant="contained"
+        startIcon={<AppIcon name="refresh" size="sm" />}
+        onClick={() => window.location.reload()}
+      >
         Tentar novamente
       </Button>
     </div>

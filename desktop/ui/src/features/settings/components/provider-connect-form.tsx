@@ -1,6 +1,6 @@
-import { OptionCard, OptionCardGroup, SecretField } from '@/shared/components';
+import { AppIcon, OptionCard, OptionCardGroup, SecretField } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
-import { Button, KeyIcon, SecureLockIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { keySource, readKey } from '../domain/provider-labels';
@@ -56,7 +56,7 @@ export function ProviderConnectForm({ provider, busy, onConnect }: ProviderConne
       ) : null}
 
       <div className={styles.guide}>
-        <KeyIcon sx={{ fontSize: 18 }} aria-hidden="true" className={styles.guideIcon} />
+        <AppIcon name="credential" className={styles.guideIcon} />
         <div className={styles.guideText}>
           <p className={styles.guideLead}>{keySource(provider.id)}</p>
           <p className={styles.hint}>A chave é como uma senha da sua conta, e o provedor pode cobrar pelo uso.</p>
@@ -82,7 +82,7 @@ export function ProviderConnectForm({ provider, busy, onConnect }: ProviderConne
             'Escolha o destino da lista para continuar.'
           ) : (
             <span className={styles.secure}>
-              <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              <AppIcon name="secure" size="xs" />
               Cole a chave para continuar.
             </span>
           )}

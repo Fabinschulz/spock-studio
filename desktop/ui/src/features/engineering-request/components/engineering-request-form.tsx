@@ -1,21 +1,8 @@
 import type { McpStatus } from '@/features/agents';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Button,
-  CheckboxFormField,
-  EyeIcon,
-  FormProvider,
-  PlayIcon,
-  SearchIcon,
-  ShieldCheckIcon,
-  SparkIcon,
-  TargetIcon,
-  TextFormField,
-  Tooltip,
-  useFormContext
-} from '@mariliz/ui-kit';
+import { Button, CheckboxFormField, FormProvider, TextFormField, Tooltip, useFormContext } from '@mariliz/ui-kit';
 
-import { Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
+import { AppIcon, Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
 import { readHandoff, readHandoffTaskType } from '@/shared/routing';
 import { useId, useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
@@ -147,9 +134,9 @@ function RequestOptions() {
 }
 
 const OUTCOME: readonly { icon: ReactNode; text: string }[] = [
-  { icon: <PlayIcon />, text: 'O motor planeja e analisa fora do repositório.' },
-  { icon: <EyeIcon />, text: 'Você acompanha cada etapa na tela de execução.' },
-  { icon: <ShieldCheckIcon />, text: 'Nada é gravado no repositório sem a sua aprovação.' }
+  { icon: <AppIcon name="run" size="inherit" />, text: 'O motor planeja e analisa fora do repositório.' },
+  { icon: <AppIcon name="show" size="inherit" />, text: 'Você acompanha cada etapa na tela de execução.' },
+  { icon: <AppIcon name="safe" size="inherit" />, text: 'Nada é gravado no repositório sem a sua aprovação.' }
 ];
 
 function RequestOutcome() {
@@ -191,14 +178,14 @@ function FormActions({
           type="button"
           variant="outlined"
           color="inherit"
-          startIcon={<SearchIcon aria-hidden="true" />}
+          startIcon={<AppIcon name="search" size="sm" />}
           disabled={disabled || reviewing}
           onClick={() => onReview(String(getValues('goal')).trim())}
         >
           {reviewing ? 'Revisando…' : 'Revisar contexto'}
         </Button>
       </Tooltip>
-      <Button type="submit" variant="contained" startIcon={<PlayIcon aria-hidden="true" />} disabled={disabled}>
+      <Button type="submit" variant="contained" startIcon={<AppIcon name="run" size="sm" />} disabled={disabled}>
         {starting ? 'Iniciando…' : 'Iniciar pedido'}
       </Button>
     </PrimaryActionFooter>
@@ -233,7 +220,7 @@ export function EngineeringRequestForm({
     >
       <div className={styles.form}>
         <Block
-          icon={<TargetIcon />}
+          icon={<AppIcon name="goal" size="inherit" />}
           title="Objetivo"
           tag="required"
           hint="Diga o que precisa mudar ou ser analisado, e onde. Quanto mais concreto, melhor o planejamento."
@@ -252,7 +239,7 @@ export function EngineeringRequestForm({
         </Block>
 
         <Block
-          icon={<SparkIcon />}
+          icon={<AppIcon name="intelligence" size="inherit" />}
           title="IA no planejamento"
           tag="optional"
           hint="São duas conexões diferentes, e nenhuma é obrigatória: ligar a sua ferramenta ao Spock não configura o modelo que o motor usa para planejar, e o contrário também."

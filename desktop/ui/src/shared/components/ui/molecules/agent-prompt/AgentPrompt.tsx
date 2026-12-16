@@ -1,5 +1,6 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { useCopyToClipboard } from '@/shared/hooks';
-import { Button, CopyIcon, DoneIcon, TerminalIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react';
 
 import styles from './AgentPrompt.module.scss';
@@ -48,7 +49,7 @@ export function AgentPrompt({ prompt, label = 'Pedido para o agente' }: AgentPro
     <figure className={styles.root} aria-labelledby={labelId}>
       <div className={styles.bar}>
         <span id={labelId} className={styles.label}>
-          <TerminalIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+          <AppIcon name="terminal" size="sm" />
           {label}
         </span>
         <Button
@@ -56,7 +57,9 @@ export function AgentPrompt({ prompt, label = 'Pedido para o agente' }: AgentPro
           variant="contained"
           size="small"
           className={styles.copy}
-          startIcon={state === 'copied' ? <DoneIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+          startIcon={
+            state === 'copied' ? <AppIcon name="check" size="inherit" /> : <AppIcon name="copy" size="inherit" />
+          }
           onClick={() => void copy(prompt)}
         >
           {state === 'copied' ? 'Copiado' : 'Copiar pedido'}

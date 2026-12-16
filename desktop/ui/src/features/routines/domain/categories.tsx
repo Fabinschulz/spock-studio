@@ -1,17 +1,7 @@
+import { AppIcon } from '@/shared/components';
 import type { RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 import type { Tone } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
-import {
-  ChartBarIcon,
-  CodeIcon,
-  DatabaseIcon,
-  FolderIcon,
-  PlugIcon,
-  ServerIcon,
-  ShieldCheckIcon,
-  SparkIcon,
-  TargetIcon
-} from '@mariliz/ui-kit';
 
 /** Domínio do Boot: a categoria do modelo vem da capacidade real do catálogo, não de texto inventado. */
 export type RoutineCategoryId =
@@ -26,15 +16,15 @@ export type RoutineCategory = {
 };
 
 const CATEGORY_META: Record<RoutineCategoryId, Omit<RoutineCategory, 'id'>> = {
-  engineering: { label: 'Engenharia', icon: <CodeIcon fontSize="inherit" />, tone: 'info' },
-  management: { label: 'Gestão', icon: <ChartBarIcon fontSize="inherit" />, tone: 'warning' },
-  platform: { label: 'Plataforma', icon: <ShieldCheckIcon fontSize="inherit" />, tone: 'success' },
-  infrastructure: { label: 'Infraestrutura', icon: <ServerIcon fontSize="inherit" />, tone: 'info' },
-  standards: { label: 'Padrões', icon: <TargetIcon fontSize="inherit" />, tone: 'warning' },
-  ideas: { label: 'Ideias', icon: <SparkIcon fontSize="inherit" />, tone: 'info' },
-  ai: { label: 'IA', icon: <SparkIcon fontSize="inherit" />, tone: 'info' },
-  connections: { label: 'Conexões', icon: <PlugIcon fontSize="inherit" />, tone: 'success' },
-  other: { label: 'Outros', icon: <FolderIcon fontSize="inherit" />, tone: 'neutral' }
+  engineering: { label: 'Engenharia', icon: <AppIcon name="engineering" size="inherit" />, tone: 'info' },
+  management: { label: 'Gestão', icon: <AppIcon name="management" size="inherit" />, tone: 'warning' },
+  platform: { label: 'Plataforma', icon: <AppIcon name="harness" size="inherit" />, tone: 'success' },
+  infrastructure: { label: 'Infraestrutura', icon: <AppIcon name="infrastructure" size="inherit" />, tone: 'info' },
+  standards: { label: 'Padrões', icon: <AppIcon name="goal" size="inherit" />, tone: 'warning' },
+  ideas: { label: 'Ideias', icon: <AppIcon name="idea" size="inherit" />, tone: 'info' },
+  ai: { label: 'IA', icon: <AppIcon name="intelligence" size="inherit" />, tone: 'info' },
+  connections: { label: 'Conexões', icon: <AppIcon name="connections" size="inherit" />, tone: 'success' },
+  other: { label: 'Outros', icon: <AppIcon name="folder" size="inherit" />, tone: 'neutral' }
 };
 
 const KNOWN = new Set<string>(Object.keys(CATEGORY_META));
@@ -94,7 +84,7 @@ export function routineIcon(
   capabilityId: string | undefined,
   stepsByCapability: ReadonlyMap<string, RoutineStepOption>
 ): ReactNode {
-  if (!capabilityId) return <DatabaseIcon fontSize="inherit" />;
+  if (!capabilityId) return <AppIcon name="database" size="inherit" />;
   const option = stepsByCapability.get(capabilityId);
   return categoryOf(categoryIdOf(capabilityId, option?.domain)).icon;
 }

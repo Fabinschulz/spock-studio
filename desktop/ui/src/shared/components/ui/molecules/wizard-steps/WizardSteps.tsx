@@ -1,4 +1,5 @@
-import { DoneIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '../../atoms/app-icon';
+
 import { cn } from '@/shared/utils';
 import styles from './WizardSteps.module.scss';
 
@@ -71,7 +72,7 @@ export function WizardSteps({
                 ) : problem === 'blocked' ? (
                   '×'
                 ) : state === 'done' ? (
-                  <DoneIcon sx={{ fontSize: 14 }} />
+                  <AppIcon name="check" size="xs" />
                 ) : (
                   index + 1
                 )}

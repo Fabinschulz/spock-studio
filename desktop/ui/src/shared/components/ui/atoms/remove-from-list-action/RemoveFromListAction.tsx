@@ -1,5 +1,6 @@
+import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
-import { Button, DeleteIcon, Tooltip } from '@mariliz/ui-kit';
+import { Button, Tooltip } from '@mariliz/ui-kit';
 
 import styles from './RemoveFromListAction.module.scss';
 
@@ -27,7 +28,7 @@ export function RemoveFromListAction({ itemLabel, onRemove, disabled, className 
       className={cn(styles.action, className)}
       onClick={onRemove}
     >
-      <DeleteIcon fontSize="small" aria-hidden="true" />
+      <AppIcon name="remove" size="lg" />
     </Button>
   );
   // Um botão desabilitado não dispara os eventos de que a dica precisa: o invólucro os recebe no lugar dele.

@@ -1,6 +1,7 @@
+import { AppIcon } from '@/shared/components';
 import { openExternalLink } from '@/shared/api';
 import type { Connector } from '@/shared/schema';
-import { Button, Disclosure, ShieldIcon } from '@mariliz/ui-kit';
+import { Button, Disclosure } from '@mariliz/ui-kit';
 
 import { cliStepsFor, oauthStepsFor, type ConnectorGuide } from '../domain/connector-guide';
 import styles from './guide-panel.module.scss';
@@ -72,7 +73,7 @@ export function GuidePanel({ connector, guide, viaCli, viaOAuth = false }: Guide
 
           <div className={styles.security}>
             <h4 className={styles.securityTitle}>
-              <ShieldIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+              <AppIcon name="security" size="sm" />
               Segurança
             </h4>
             <p className={styles.hint}>{oauthMode ? oauth.hint : cliMode ? cli.hint : guide?.afterNote}</p>

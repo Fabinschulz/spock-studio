@@ -1,3 +1,4 @@
+import { AppIcon } from '@/shared/components';
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { DeliveryDecisionPanel } from '@/features/delivery-decision';
 import { PipelineTaskSummary, handoffRecordedIn, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
@@ -12,7 +13,7 @@ import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } f
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isSucceededRun, isTerminalState, type PreflightPurpose } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
-import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -146,7 +147,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<ArrowBackIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="back" size="sm" />}
             onClick={() => navigate(pathTo('runs'))}
           >
             Voltar para Execuções
@@ -264,7 +265,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           variant="outlined"
           color="inherit"
           size="small"
-          startIcon={<ArrowBackIcon aria-hidden="true" />}
+          startIcon={<AppIcon name="back" size="sm" />}
           onClick={() => navigate(pathTo('runs'))}
         >
           Todas as execuções

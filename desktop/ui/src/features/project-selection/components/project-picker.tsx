@@ -1,4 +1,5 @@
-import { Button, CopyIcon, DoneIcon, FolderIcon, InfoIcon, SecureLockIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { useId } from 'react';
 import type { SelectedProject } from '../domain/types';
@@ -26,13 +27,18 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
       <div className={`${styles.card} ${selected ? styles.hasProject : ''}`}>
         <div className={styles.header}>
           <span className={styles.icon} aria-hidden="true">
-            <FolderIcon />
+            <AppIcon name="project" size="inherit" />
           </span>
           <span className={styles.text}>
             <span className={styles.title}>Selecionar pasta do projeto</span>
             <span className={styles.note}>{unavailableReason ?? 'Os arquivos permanecem no computador.'}</span>
           </span>
-          <Button variant="contained" onClick={onPick} disabled={inactive} startIcon={<FolderIcon />}>
+          <Button
+            variant="contained"
+            onClick={onPick}
+            disabled={inactive}
+            startIcon={<AppIcon name="project" size="sm" />}
+          >
             {busy ? 'Abrindo…' : 'Selecionar pasta'}
           </Button>
         </div>
@@ -40,7 +46,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
         {selected ? (
           <div className={styles.selected}>
             <span className={styles.check} aria-hidden="true">
-              <DoneIcon fontSize="small" />
+              <AppIcon name="check" size="lg" />
             </span>
             <span className={styles.text}>
               <span className={styles.title}>{selected.displayName}</span>
@@ -73,7 +79,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
                   aria-label="Copiar o caminho exibido"
                   onClick={() => void copy(selected.displayPath)}
                 >
-                  <CopyIcon fontSize="small" aria-hidden="true" />
+                  <AppIcon name="copy" size="lg" />
                 </Button>
                 <span role="status" className="visually-hidden">
                   {copyState === 'copied' ? 'Caminho copiado' : ''}
@@ -102,7 +108,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
                 Trocar
               </Button>
               <span className={styles.lockNote}>
-                <SecureLockIcon sx={{ fontSize: 16 }} />
+                <AppIcon name="secure" size="sm" />
                 Arquivos permanecem no computador
               </span>
             </span>
@@ -111,7 +117,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
       </div>
 
       <p className={styles.info}>
-        <InfoIcon sx={{ fontSize: 16 }} />
+        <AppIcon name="info" size="sm" />
         <span>
           Você pode trocar a pasta a qualquer momento. A análise inicial é somente de leitura e não altera seus
           arquivos.

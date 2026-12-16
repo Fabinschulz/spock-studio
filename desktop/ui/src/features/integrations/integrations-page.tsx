@@ -1,8 +1,8 @@
 import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { Disclosure, ErrorState, InlineNotice, Page, SkeletonCards, StatusChip } from '@/shared/components';
-import { AddIcon, Button } from '@mariliz/ui-kit';
+import { AppIcon, Disclosure, ErrorState, InlineNotice, Page, SkeletonCards, StatusChip } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
@@ -72,7 +72,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
           <Button
             type="button"
             variant="contained"
-            startIcon={<AddIcon />}
+            startIcon={<AppIcon name="add" size="sm" />}
             onClick={() => setAddRequest((current) => current + 1)}
           >
             Adicionar integração

@@ -1,6 +1,7 @@
+import { AppIcon } from '@/shared/components';
 import type { SelectedProject } from '@/features/project-selection';
 import { pathTo } from '@/shared/routing';
-import { Button, FolderIcon, SettingIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
 
 import styles from '../engineering-request-page.module.scss';
@@ -11,7 +12,7 @@ export function ProjectContextBanner({ project }: { project: SelectedProject }) 
   return (
     <div className={styles.context} role="group" aria-label="Projeto do pedido">
       <span className={styles.contextIcon} aria-hidden="true">
-        <FolderIcon />
+        <AppIcon name="project" size="inherit" />
       </span>
       <div className={styles.contextText}>
         <span className={styles.contextLabel}>Projeto</span>
@@ -23,7 +24,7 @@ export function ProjectContextBanner({ project }: { project: SelectedProject }) 
         variant="text"
         color="inherit"
         size="small"
-        startIcon={<SettingIcon aria-hidden="true" />}
+        startIcon={<AppIcon name="settings" size="sm" />}
         onClick={() => navigate(pathTo('configure'))}
       >
         Configurar projeto

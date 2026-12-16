@@ -1,8 +1,8 @@
-import { EmptyPanel, PageSection } from '@/shared/components';
+import { AppIcon, EmptyPanel, PageSection } from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
-import { Button, PlayIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { Link, useNavigate } from 'react-router';
 
 import { runRowText } from '../domain/run-labels';
@@ -21,7 +21,7 @@ export function RunsSection({ runs }: { runs: RunSummary[] }) {
       {runs.length === 0 ? (
         <EmptyPanel
           compact
-          icon={<PlayIcon fontSize="small" />}
+          icon={<AppIcon name="run" size="lg" />}
           title="Nenhuma execução ainda"
           actions={
             <Button

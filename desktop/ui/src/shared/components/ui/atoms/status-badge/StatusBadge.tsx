@@ -1,5 +1,6 @@
+import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
-import { SeverityErrorIcon, SeverityInfoIcon, SeverityWarningIcon, StatusChip, type Tone } from '@mariliz/ui-kit';
+import { StatusChip, type Tone } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from './StatusBadge.module.scss';
@@ -48,9 +49,9 @@ export const SEVERITY_META: Record<Severity, { tone: Tone; label: string; rank: 
 };
 
 const SEVERITY_ICON: Record<Severity, ReactNode> = {
-  high: <SeverityErrorIcon fontSize="inherit" />,
-  medium: <SeverityWarningIcon fontSize="inherit" />,
-  low: <SeverityInfoIcon fontSize="inherit" />
+  high: <AppIcon name="error" size="inherit" />,
+  medium: <AppIcon name="warning" size="inherit" />,
+  low: <AppIcon name="info" size="inherit" />
 };
 
 export interface SeverityBadgeProps {

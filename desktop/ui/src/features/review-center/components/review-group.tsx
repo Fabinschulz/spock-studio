@@ -1,5 +1,5 @@
-import { Disclosure, ErrorState, PageSection, SkeletonList, StatusChip } from '@/shared/components';
-import { CheckRectangleIcon } from '@mariliz/ui-kit';
+import { AppIcon, Disclosure, ErrorState, PageSection, SkeletonList, StatusChip } from '@/shared/components';
+
 import { Link } from 'react-router';
 
 import type { ReviewItem, ReviewSource } from '../domain/review-item';
@@ -46,7 +46,7 @@ function ReviewRow({ item }: { item: ReviewItem }) {
     <li className={styles.item}>
       <Link to={item.href} className={styles.row} aria-label={`Abrir ${item.title}`}>
         <span className={styles.icon} aria-hidden="true">
-          <CheckRectangleIcon fontSize="inherit" />
+          <AppIcon name="review" size="inherit" />
         </span>
         <span className={styles.text}>
           <span className={styles.title}>{item.title}</span>

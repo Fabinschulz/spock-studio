@@ -1,8 +1,8 @@
-import { LinkButton, SeverityBadge } from '@/shared/components';
+import { AppIcon, LinkButton, SeverityBadge } from '@/shared/components';
 import { useIncrementalList } from '@/shared/hooks';
 import type { SecurityFinding } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { RightIcon } from '@mariliz/ui-kit';
+
 import { useId } from 'react';
 
 import {
@@ -146,7 +146,7 @@ function FindingRow({ finding, byLocation, showAdvice, selected, onSelect }: Fin
         <span className={styles.rowOwner}>
           <OwnerBadge owner={ownerOf(finding)} />
         </span>
-        <RightIcon fontSize="small" className={styles.rowChevron} aria-hidden="true" />
+        <AppIcon name="next" size="lg" className={styles.rowChevron} />
       </button>
     </li>
   );

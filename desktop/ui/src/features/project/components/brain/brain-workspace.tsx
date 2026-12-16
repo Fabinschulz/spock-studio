@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, IconAction, LinkButton } from '@/shared/components';
+import { AppIcon, EmptyState, IconAction, LinkButton } from '@/shared/components';
 import { useMediaQuery, useNarrowContainer } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
-import { CloseIcon, Disclosure, RightIcon } from '@mariliz/ui-kit';
+import { Disclosure } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
@@ -310,10 +310,10 @@ export function BrainWorkspace({
         >
           <div className={styles.inspectorBar}>
             <IconAction label="Recolher o painel" onClick={() => setInspector('closed')}>
-              <RightIcon fontSize="small" aria-hidden="true" />
+              <AppIcon name="next" size="lg" />
             </IconAction>
             <IconAction label="Fechar o painel" shortcut="Esc" onClick={() => select(null)}>
-              <CloseIcon fontSize="small" aria-hidden="true" />
+              <AppIcon name="close" size="lg" />
             </IconAction>
           </div>
           {panel}

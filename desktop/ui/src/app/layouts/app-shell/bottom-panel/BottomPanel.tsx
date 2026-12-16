@@ -1,7 +1,6 @@
-import { CloseIcon } from '@mariliz/ui-kit';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import { Splitter } from '@/shared/components';
+import { AppIcon, Splitter } from '@/shared/components';
 import { maxPanelHeight, PANEL_HEIGHT, PANEL_TABS, type PanelTab } from './use-bottom-panel';
 import styles from './BottomPanel.module.scss';
 
@@ -79,7 +78,7 @@ export function BottomPanel({ open, tab, height, onSelectTab, onResize, onClose,
           ))}
         </div>
         <button type="button" className={styles.close} aria-label="Fechar o painel inferior" onClick={onClose}>
-          <CloseIcon fontSize="small" aria-hidden="true" />
+          <AppIcon name="close" size="lg" />
         </button>
       </div>
       {PANEL_TABS.filter((entry) => visited.includes(entry.id)).map((entry) => (

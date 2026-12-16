@@ -1,7 +1,7 @@
-import { ConfirmAction, FormSection, ProviderLogo, Radio, SecretField, StatusChip } from '@/shared/components';
+import { AppIcon, ConfirmAction, FormSection, ProviderLogo, Radio, SecretField, StatusChip } from '@/shared/components';
 import type { Connector, CredentialSource } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, KeyIcon, LoadingState, SecureLockIcon, ShieldCheckIcon, TextField } from '@mariliz/ui-kit';
+import { Button, LoadingState, TextField } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { fieldProblem, guideFor, normalizeJiraSite } from '../domain/connector-guide';
@@ -129,7 +129,7 @@ export function ConnectionForm({
           </div>
           <StatusChip tone="success">
             <span className={styles.secure}>
-              <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              <AppIcon name="secure" size="xs" />
               Configuração segura
             </span>
           </StatusChip>
@@ -245,7 +245,7 @@ export function ConnectionForm({
         {accountStep === null ? null : (
           <FormSection
             step={accountStep}
-            icon={KeyIcon}
+            icon="credential"
             done={complete}
             title={viaOAuth ? 'Conta' : 'Credenciais'}
             description={
@@ -274,8 +274,8 @@ export function ConnectionForm({
             {viaOAuth ? (
               <>
                 <p className={styles.secure}>
-                  <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />A autorização renovável fica guardada de
-                  forma protegida, no cofre deste computador.
+                  <AppIcon name="secure" size="xs" />A autorização renovável fica guardada de forma protegida, no cofre
+                  deste computador.
                 </p>
                 <p className={styles.hint}>{oauthOffer.hint}</p>
                 {oauthOffer.limits.length > 0 ? (
@@ -302,8 +302,8 @@ export function ConnectionForm({
                   helperText={secretProblem ?? connector.secret.hint}
                 />
                 <p className={styles.secure}>
-                  <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida,
-                  no cofre deste computador.
+                  <AppIcon name="secure" size="xs" />O token fica guardado de forma protegida, no cofre deste
+                  computador.
                 </p>
                 <p className={styles.hint}>{scoped ? scopedOffer.hint : connector.scopesNote}</p>
               </>
@@ -313,7 +313,7 @@ export function ConnectionForm({
 
         <FormSection
           step={viaCli ? 2 : 3}
-          icon={ShieldCheckIcon}
+          icon="safe"
           title="Verificação da conexão"
           description={`Ao conectar, o Spock confere a credencial com ${connector.name} antes de guardar qualquer coisa.`}
         >

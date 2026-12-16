@@ -1,5 +1,4 @@
-import { TabStrip, type TabStripItem } from '@/shared/components';
-import { DashboardIcon, PenIcon, ServerIcon } from '@mariliz/ui-kit';
+import { AppIcon, TabStrip, type TabStripItem } from '@/shared/components';
 
 export type InfrastructureWorkspace = 'overview' | 'design' | 'operate';
 
@@ -7,9 +6,9 @@ export type InfrastructureWorkspace = 'overview' | 'design' | 'operate';
 export const INFRA_TABS_ID = 'infra';
 
 const TABS: readonly TabStripItem<InfrastructureWorkspace>[] = [
-  { id: 'overview', label: 'Visão geral', icon: <DashboardIcon /> },
-  { id: 'design', label: 'Desenhar', icon: <PenIcon /> },
-  { id: 'operate', label: 'Operar', icon: <ServerIcon /> }
+  { id: 'overview', label: 'Visão geral', icon: <AppIcon name="overview" size="inherit" /> },
+  { id: 'design', label: 'Desenhar', icon: <AppIcon name="draw" size="inherit" /> },
+  { id: 'operate', label: 'Operar', icon: <AppIcon name="infrastructure" size="inherit" /> }
 ];
 
 interface WorkspaceTabsProps {

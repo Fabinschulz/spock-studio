@@ -1,6 +1,6 @@
-import { LinkButton, MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, LinkButton, MetricGrid, MetricItem } from '@/shared/components';
 import { formatEngineDate } from '@/shared/utils';
-import { Disclosure, FileIcon, SeverityWarningIcon, ShareIcon } from '@mariliz/ui-kit';
+import { Disclosure } from '@mariliz/ui-kit';
 
 import type { BrainIndicators } from '../../domain/brain/brain-indicators';
 import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
@@ -54,13 +54,13 @@ export function BrainIndicatorsView({
     <div className={styles.indicatorsBlock}>
       <MetricGrid aria-label="Indicadores do conhecimento" density="compact">
         <MetricItem
-          icon={<FileIcon fontSize="inherit" aria-hidden />}
+          icon={<AppIcon name="file" size="inherit" />}
           label="Cobertura do índice"
           value={coverage ? `${number(coverage.indexed)} de ${number(coverage.allowed)}` : 'Sem dados'}
           hint="Dos arquivos que a IA pode ler, quantos estão no índice."
         />
         <MetricItem
-          icon={<SeverityWarningIcon fontSize="inherit" aria-hidden />}
+          icon={<AppIcon name="warning" size="inherit" />}
           tone={stale > 0 ? 'warning' : 'neutral'}
           label="Desatualizados e pendentes"
           value={freshness ? `${number(freshness.outdated)} e ${number(freshness.pending)}` : 'Sem dados'}
@@ -70,7 +70,7 @@ export function BrainIndicatorsView({
           actionLabel="Ver só desatualizados"
         />
         <MetricItem
-          icon={<ShareIcon fontSize="inherit" aria-hidden />}
+          icon={<AppIcon name="graph" size="inherit" />}
           label="Relações mapeadas"
           value={relations ? number(relations.total) : 'Sem dados'}
           hint={

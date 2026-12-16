@@ -1,7 +1,7 @@
-import { ConfirmGate, DiffView, StatusChip, SuccessState } from '@/shared/components';
+import { AppIcon, ConfirmGate, DiffView, StatusChip, SuccessState } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacGeneratePlan } from '@/shared/schema';
-import { ArrowBackIcon, Button, SaveIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import pageStyles from '../infrastructure-page.module.scss';
@@ -52,7 +52,7 @@ export function SaveReviewedFiles({ what, busy, canSave = true, onSave, onBack, 
       {(ask) => (
         <div className={pageStyles.actions}>
           {canSave ? (
-            <Button type="button" disabled={busy} startIcon={<SaveIcon aria-hidden="true" />} onClick={ask}>
+            <Button type="button" disabled={busy} startIcon={<AppIcon name="save" size="sm" />} onClick={ask}>
               Gravar no projeto
             </Button>
           ) : null}
@@ -60,7 +60,7 @@ export function SaveReviewedFiles({ what, busy, canSave = true, onSave, onBack, 
             type="button"
             variant="outlined"
             disabled={busy}
-            startIcon={<ArrowBackIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="back" size="sm" />}
             onClick={onBack}
           >
             {backLabel}

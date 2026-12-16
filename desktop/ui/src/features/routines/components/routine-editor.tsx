@@ -1,7 +1,7 @@
-import { InlineNotice, OptionCard, OptionCardGroup, PrimaryActionFooter } from '@/shared/components';
+import { AppIcon, InlineNotice, OptionCard, OptionCardGroup, PrimaryActionFooter } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { RoutineStepOption } from '@/shared/schema';
-import { Button, NotificationIcon, PlayIcon, SelectField, TextField, TimeOClockIcon } from '@mariliz/ui-kit';
+import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 
 import { draftIsReady } from '../domain/draft';
 import { triggerDescription } from '../domain/labels';
@@ -65,7 +65,7 @@ export function RoutineEditor({
           value="manual"
           checked={trigger === 'manual'}
           onSelect={(value) => setTrigger(value as Trigger)}
-          icon={<PlayIcon fontSize="inherit" />}
+          icon={<AppIcon name="run" size="inherit" />}
           title={t('routines.triggerManual')}
           description={triggerDescription('manual', t)}
           disabled={busy}
@@ -75,7 +75,7 @@ export function RoutineEditor({
           value="interval"
           checked={trigger === 'interval'}
           onSelect={(value) => setTrigger(value as Trigger)}
-          icon={<TimeOClockIcon fontSize="inherit" />}
+          icon={<AppIcon name="time" size="inherit" />}
           title={t('routines.triggerInterval')}
           description={triggerDescription('interval', t)}
           disabled={busy}
@@ -85,7 +85,7 @@ export function RoutineEditor({
           value="event"
           checked={trigger === 'event'}
           onSelect={(value) => setTrigger(value as Trigger)}
-          icon={<NotificationIcon fontSize="inherit" />}
+          icon={<AppIcon name="notification" size="inherit" />}
           title={t('routines.triggerEvent')}
           description={triggerDescription('event', t)}
           disabled={busy}

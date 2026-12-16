@@ -1,13 +1,5 @@
-import {
-  Checkbox,
-  FileIcon,
-  KeyIcon,
-  PlugIcon,
-  SelectField,
-  ServerIcon,
-  ShieldCheckIcon,
-  TextField
-} from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
 
 import {
   DEFAULT_MAX_ROWS,
@@ -64,7 +56,7 @@ export function ConnectionFields({
     <>
       <FormCard
         title="Conexão"
-        icon={<PlugIcon fontSize="small" />}
+        icon={<AppIcon name="service" size="lg" />}
         hint="Como esta conexão aparece na lista e no spock.yaml do projeto."
       >
         <TextField
@@ -92,7 +84,7 @@ export function ConnectionFields({
         <>
           <FormCard
             title="Servidor"
-            icon={<ServerIcon fontSize="small" />}
+            icon={<AppIcon name="infrastructure" size="lg" />}
             hint={`Só o nome ou o IP, sem porta. Porta vazia usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
           >
             <TextField
@@ -133,7 +125,7 @@ export function ConnectionFields({
 
           <FormCard
             title="Acesso"
-            icon={<KeyIcon fontSize="small" />}
+            icon={<AppIcon name="credential" size="lg" />}
             hint={
               editing
                 ? 'Digite a senha de novo: ela nunca volta para esta tela. Prefira um usuário só de leitura.'
@@ -163,7 +155,7 @@ export function ConnectionFields({
       ) : (
         <FormCard
           title="Arquivo"
-          icon={<FileIcon fontSize="small" />}
+          icon={<AppIcon name="file" size="lg" />}
           hint="Caminho dentro do projeto. O SQLite não tem senha. Se o arquivo ainda não existir, o Spock salva e deixa o banco de fora da IDE até ele existir."
         >
           <TextField
@@ -179,7 +171,7 @@ export function ConnectionFields({
 
       <FormCard
         title="Segurança e limites"
-        icon={<ShieldCheckIcon fontSize="small" />}
+        icon={<AppIcon name="safe" size="lg" />}
         hint={`A IDE só faz consultas de leitura. Limite vazio usa ${DEFAULT_MAX_ROWS} linhas; o máximo é ${MAX_ROWS_CEILING}.`}
       >
         {network ? (

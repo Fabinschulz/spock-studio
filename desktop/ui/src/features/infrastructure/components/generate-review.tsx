@@ -1,7 +1,7 @@
-import { InlineNotice, MetricGrid, MetricItem, StatusChip } from '@/shared/components';
+import { AppIcon, InlineNotice, MetricGrid, MetricItem, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, IacGeneratePlan } from '@/shared/schema';
-import { Button, ChartBarIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
@@ -73,7 +73,7 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
                 <Button
                   type="button"
                   variant="outlined"
-                  startIcon={<ChartBarIcon aria-hidden="true" />}
+                  startIcon={<AppIcon name="estimate" size="sm" />}
                   disabled={busy}
                   onClick={() => void flow.estimate(connection)}
                 >

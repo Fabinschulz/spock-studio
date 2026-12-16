@@ -1,10 +1,10 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
-import { ErrorState, LoadingState, TabStrip, tabId, tabPanelId, Workspace } from '@/shared/components';
+import { AppIcon, ErrorState, LoadingState, tabId, tabPanelId, TabStrip, Workspace } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { DatabaseOverview, DatabaseSchemaResult } from '@/shared/schema';
-import { Button, PlusIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { MAX_DECLARED_DATABASES } from '../domain/connection-form';
@@ -208,7 +208,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
             type="button"
             variant="contained"
             size="small"
-            startIcon={<PlusIcon fontSize="small" aria-hidden="true" />}
+            startIcon={<AppIcon name="add" size="sm" />}
             disabled={!canCreate}
             onClick={openCreate}
           >

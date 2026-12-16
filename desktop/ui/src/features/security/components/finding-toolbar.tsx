@@ -1,7 +1,14 @@
-import { ActiveFilters, FilterToolbar, SearchField, SegmentedControl, type ActiveFilter } from '@/shared/components';
+import {
+  type ActiveFilter,
+  ActiveFilters,
+  AppIcon,
+  FilterToolbar,
+  SearchField,
+  SegmentedControl
+} from '@/shared/components';
 import { useSlashFocusSearch } from '@/shared/hooks';
 import type { SecurityFinding } from '@/shared/schema';
-import { ListViewRectangleIcon, MenuLineHorizontalIcon, SelectField } from '@mariliz/ui-kit';
+import { SelectField } from '@mariliz/ui-kit';
 import type { Ref } from 'react';
 
 import {
@@ -41,13 +48,13 @@ const DENSITY_OPTIONS = [
   {
     value: 'compact',
     label: 'Compacta',
-    icon: <MenuLineHorizontalIcon fontSize="inherit" />,
+    icon: <AppIcon name="list" size="inherit" />,
     hint: 'Uma linha por achado'
   },
   {
     value: 'detailed',
     label: 'Detalhada',
-    icon: <ListViewRectangleIcon fontSize="inherit" />,
+    icon: <AppIcon name="listDetailed" size="inherit" />,
     hint: 'Com a orientação de cada achado'
   }
 ] as const;

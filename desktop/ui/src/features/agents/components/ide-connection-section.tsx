@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
 import {
+  AppIcon,
   CatalogCard,
   DetailsDrawer,
   Disclosure,
@@ -14,7 +15,7 @@ import {
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { IdeConnection, IdeSetupResult } from '@/shared/schema';
-import { ArrowBackIcon, Button, DoneIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { CURSOR_MCP_PATHS, honestyLimits } from '../domain/cursor-limits';
@@ -176,7 +177,7 @@ function Setup({
           onSelect={(id) => goToStep(id as IdeGuideStepId)}
         />
         <p className={styles.trust}>
-          <DoneIcon sx={{ fontSize: 14 }} />
+          <AppIcon name="check" size="xs" />
           Local e sob seu controle: a IDE só lê o projeto aberto no Spock.
         </p>
       </aside>
@@ -203,7 +204,7 @@ function Setup({
             <h3 id="ide-copy-title" className={styles.blockTitle}>
               2. Configure no {setup.name}
             </h3>
-            <LinkButton icon={<ArrowBackIcon fontSize="inherit" />} onClick={() => goToStep('choose')}>
+            <LinkButton icon={<AppIcon name="back" size="inherit" />} onClick={() => goToStep('choose')}>
               Trocar de ferramenta
             </LinkButton>
           </div>
@@ -279,7 +280,7 @@ function Setup({
             <h3 id="ide-restart-title" className={styles.blockTitle}>
               3. Reinicie e confirme
             </h3>
-            <LinkButton icon={<ArrowBackIcon fontSize="inherit" />} onClick={() => goToStep('copy')}>
+            <LinkButton icon={<AppIcon name="back" size="inherit" />} onClick={() => goToStep('copy')}>
               Voltar à configuração
             </LinkButton>
           </div>

@@ -1,8 +1,8 @@
-import { StatusChip } from '@/shared/components';
+import { AppIcon, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button, FolderIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import type { OpenAction } from '../domain/open-project';
 import { attentionSignals } from '../domain/portfolio-signals';
@@ -146,7 +146,7 @@ function ProjectHead({ project, action, busy, onOpen }: ProjectGroupProps) {
   const body = (
     <>
       <span className={styles.projectIcon} aria-hidden="true">
-        <FolderIcon fontSize="inherit" />
+        <AppIcon name="project" size="inherit" />
       </span>
       <span className={styles.projectText}>
         <span className={styles.projectTitle}>{project.displayName}</span>

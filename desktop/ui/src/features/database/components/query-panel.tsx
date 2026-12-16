@@ -1,7 +1,7 @@
-import { InlineNotice, LoadingState, TabStrip, tabId, tabPanelId } from '@/shared/components';
+import { AppIcon, InlineNotice, LoadingState, tabId, tabPanelId, TabStrip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { DatabaseQueryResult, DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
-import { Button, PlayIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { notReady } from '../domain/database-readiness';
@@ -66,7 +66,7 @@ export function QueryPanel({ database, schema, session, saved, onSave, onRemoveS
           <Button
             type="button"
             variant="contained"
-            startIcon={<PlayIcon fontSize="small" aria-hidden="true" />}
+            startIcon={<AppIcon name="run" size="sm" />}
             disabled={!canRun}
             onClick={() => void run()}
           >

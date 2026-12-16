@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   EmptyPanel,
   InlineNotice,
   MetricGrid,
@@ -11,7 +12,7 @@ import {
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { McpInventory } from '@/shared/schema';
-import { FileIcon, SecureLockIcon, ServerIcon, ShieldCheckIcon, ShieldWarningIcon } from '@mariliz/ui-kit';
+
 import { useCallback } from 'react';
 
 import { reachBreakdown, summarizeMcp } from '../domain/mcp-summary';
@@ -37,7 +38,7 @@ export function McpSection({ client, projectId }: { client: EngineClient; projec
           escrito no arquivo, não se cada servidor está conectado.
         </>
       }
-      action={<StatusBadge icon={<SecureLockIcon fontSize="inherit" />}>Somente leitura</StatusBadge>}
+      action={<StatusBadge icon={<AppIcon name="secure" size="inherit" />}>Somente leitura</StatusBadge>}
     >
       <ResourceView
         resource={inventory}
@@ -54,7 +55,7 @@ export function McpSection({ client, projectId }: { client: EngineClient; projec
 function McpBody({ inventory }: { inventory: McpInventory }) {
   if (!inventory.present) {
     return (
-      <EmptyPanel icon={<FileIcon />} title="Nenhum servidor MCP declarado" compact>
+      <EmptyPanel icon={<AppIcon name="file" size="inherit" />} title="Nenhum servidor MCP declarado" compact>
         Este projeto não tem .mcp.json: nenhum servidor MCP declarado.
       </EmptyPanel>
     );
@@ -69,7 +70,7 @@ function McpBody({ inventory }: { inventory: McpInventory }) {
   }
   if (inventory.servers.length === 0) {
     return (
-      <EmptyPanel icon={<ServerIcon />} title="Nenhum servidor MCP declarado" compact>
+      <EmptyPanel icon={<AppIcon name="infrastructure" size="inherit" />} title="Nenhum servidor MCP declarado" compact>
         O .mcp.json não declara nenhum servidor.
       </EmptyPanel>
     );
@@ -79,7 +80,7 @@ function McpBody({ inventory }: { inventory: McpInventory }) {
     <div className={styles.body}>
       <McpMetrics servers={inventory.servers} />
       <p className={styles.notice}>
-        <ShieldCheckIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+        <AppIcon name="safe" size="sm" />
         <span>
           O Spock Studio só lê o <span className={styles.mono}>.mcp.json</span>: não o grava e nunca mostra valores de
           variáveis, argumentos ou cabeçalhos. Servidores da sua conta pessoal não aparecem aqui.
@@ -104,7 +105,7 @@ function McpMetrics({ servers }: { servers: McpInventory['servers'] }) {
         label="Servidores"
         value={summary.total}
         hint={reachBreakdown(summary)}
-        icon={<ServerIcon fontSize="inherit" />}
+        icon={<AppIcon name="infrastructure" size="inherit" />}
       />
       <MetricItem
         label="Credenciais no arquivo"
@@ -115,13 +116,13 @@ function McpMetrics({ servers }: { servers: McpInventory['servers'] }) {
             : 'nenhuma credencial escrita no arquivo'
         }
         tone={exposed ? 'warning' : 'success'}
-        icon={exposed ? <ShieldWarningIcon fontSize="inherit" /> : <ShieldCheckIcon fontSize="inherit" />}
+        icon={exposed ? <AppIcon name="security" size="inherit" /> : <AppIcon name="safe" size="inherit" />}
       />
       <MetricItem
         label="Origem"
         value={<span className={styles.mono}>.mcp.json</span>}
         hint="Arquivo do projeto, só leitura"
-        icon={<FileIcon fontSize="inherit" />}
+        icon={<AppIcon name="file" size="inherit" />}
       />
     </MetricGrid>
   );

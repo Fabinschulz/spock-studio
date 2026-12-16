@@ -1,4 +1,5 @@
-import { Button, FolderIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 
 import { RecentProjects, useProjectSelectionContext } from '@/features/project-selection';
 import { InlineNotice, PageSection } from '@/shared/components/ui';
@@ -40,7 +41,7 @@ export function FolderPickerCard() {
           aria-label="Selecionar pasta do projeto"
           onClick={inactive ? undefined : onPick}
         >
-          <FolderIcon />
+          <AppIcon name="projectOpen" size="inherit" />
         </Button>
       </div>
 

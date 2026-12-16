@@ -1,7 +1,6 @@
-import { MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
 import type { SecurityReport } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { FileIcon, SeverityErrorIcon, SeverityWarningIcon, TimeOClockIcon } from '@mariliz/ui-kit';
 
 import { ALL, summarize, type FindingView } from '../domain/finding-view';
 
@@ -20,7 +19,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
     <MetricGrid aria-label="Resumo da varredura" density="compact">
       <MetricItem
         label="Achados"
-        icon={<FileIcon fontSize="inherit" />}
+        icon={<AppIcon name="file" size="inherit" />}
         iconTone="info"
         value={summary.total}
         hint={`${summary.fixable} o Spock corrige`}
@@ -30,7 +29,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
       />
       <MetricItem
         label="Graves"
-        icon={<SeverityErrorIcon fontSize="inherit" />}
+        icon={<AppIcon name="error" size="inherit" />}
         value={summary.high}
         tone={summary.high > 0 ? 'danger' : 'neutral'}
         iconTone={summary.high > 0 ? 'danger' : 'info'}
@@ -40,7 +39,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
       />
       <MetricItem
         label="Atenção"
-        icon={<SeverityWarningIcon fontSize="inherit" />}
+        icon={<AppIcon name="warning" size="inherit" />}
         value={summary.medium}
         tone={summary.medium > 0 ? 'warning' : 'neutral'}
         iconTone={summary.medium > 0 ? 'warning' : 'info'}
@@ -50,14 +49,14 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
       />
       <MetricItem
         label="Arquivos afetados"
-        icon={<FileIcon fontSize="inherit" />}
+        icon={<AppIcon name="file" size="inherit" />}
         iconTone="info"
         value={summary.files}
         hint={`de ${plural(report.filesScanned, 'lido', 'lidos')}`}
       />
       <MetricItem
         label="Última varredura"
-        icon={<TimeOClockIcon fontSize="inherit" />}
+        icon={<AppIcon name="time" size="inherit" />}
         value={<time dateTime={report.scannedAt}>{formatEngineDate(report.scannedAt)}</time>}
         hint={report.truncated ? 'Parte do projeto ficou de fora' : 'O projeto inteiro foi lido'}
         tone={report.truncated ? 'warning' : 'neutral'}

@@ -1,6 +1,7 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { useMediaQuery, useResizablePanel } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { Button, Disclosure, LayoutLeftLineIcon } from '@mariliz/ui-kit';
+import { Button, Disclosure } from '@mariliz/ui-kit';
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { Link } from 'react-router';
@@ -86,7 +87,7 @@ export function Workspace({
             aria-controls={visible ? sidebarId : undefined}
             onClick={toggle}
           >
-            <LayoutLeftLineIcon fontSize="small" />
+            <AppIcon name="navigationPanel" size="lg" />
           </Button>
         ) : null}
         <div className={styles.heading}>

@@ -1,6 +1,5 @@
-import { MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
 import type { Discovery } from '@/shared/schema';
-import { CodeIcon, GitBranchIcon, LayersIcon, PlayIcon } from '@mariliz/ui-kit';
 
 import { countCapabilities, countManaged, gitMetric, stackMetric } from '../domain/overview-summary';
 
@@ -13,21 +12,21 @@ export function OverviewMetrics({ discovery, runs }: { discovery: Discovery; run
     <MetricGrid aria-label="Resumo rápido" density="compact">
       <MetricItem
         label="Capacidades"
-        icon={<LayersIcon fontSize="inherit" />}
+        icon={<AppIcon name="catalog" size="inherit" />}
         iconTone="info"
         value={countCapabilities(discovery)}
         hint={`${countManaged(discovery)} gerenciadas pelo Spock`}
       />
       <MetricItem
         label="Execuções"
-        icon={<PlayIcon fontSize="inherit" />}
+        icon={<AppIcon name="run" size="inherit" />}
         iconTone={runs > 0 ? 'success' : 'info'}
         value={runs}
         hint={runs === 0 ? 'Nenhuma ainda' : 'Na lista abaixo'}
       />
       <MetricItem
         label="Git"
-        icon={<GitBranchIcon fontSize="inherit" />}
+        icon={<AppIcon name="branch" size="inherit" />}
         value={git.value}
         hint={git.hint}
         tone={git.warn ? 'warning' : 'neutral'}
@@ -35,7 +34,7 @@ export function OverviewMetrics({ discovery, runs }: { discovery: Discovery; run
       />
       <MetricItem
         label="Stack"
-        icon={<CodeIcon fontSize="inherit" />}
+        icon={<AppIcon name="code" size="inherit" />}
         iconTone="info"
         value={stack.value}
         hint={stack.hint}

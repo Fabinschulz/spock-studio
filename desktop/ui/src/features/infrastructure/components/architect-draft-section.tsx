@@ -1,6 +1,6 @@
-import { Disclosure, PageSection, StatusChip } from '@/shared/components';
+import { AppIcon, Disclosure, PageSection, StatusChip } from '@/shared/components';
 import { cn } from '@/shared/utils';
-import { Button, SparkIcon, TextField } from '@mariliz/ui-kit';
+import { Button, TextField } from '@mariliz/ui-kit';
 
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 import styles from './generate.module.scss';
@@ -51,7 +51,7 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
           <Button
             type="button"
             variant="outlined"
-            startIcon={<SparkIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="intelligence" size="sm" />}
             disabled={busy || length < MIN_NEED}
             onClick={() => void flow.propose()}
           >

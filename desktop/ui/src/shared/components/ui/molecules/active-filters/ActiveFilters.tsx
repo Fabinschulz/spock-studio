@@ -1,4 +1,4 @@
-import { CloseIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '../../atoms/app-icon';
 
 import { LinkButton } from '../../atoms/link-button';
 import styles from './ActiveFilters.module.scss';
@@ -25,7 +25,7 @@ export function ActiveFilters({ filters, onClear, clearLabel = 'Limpar filtros' 
           <span className={styles.chip}>
             {filter.label}
             <button type="button" aria-label={`Remover filtro: ${filter.label}`} onClick={filter.onRemove}>
-              <CloseIcon fontSize="inherit" aria-hidden="true" />
+              <AppIcon name="close" size="inherit" />
             </button>
           </span>
         </li>

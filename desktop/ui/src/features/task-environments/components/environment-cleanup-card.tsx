@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyPanel, ErrorState, InlineNotice, LoadingState } from '@/shared/components';
+import { AppIcon, EmptyPanel, ErrorState, InlineNotice, LoadingState } from '@/shared/components';
 import { ConfirmAction, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { plural } from '@/shared/utils';
-import { ArchiveIcon, Button, SelectField } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import {
@@ -78,7 +78,7 @@ export function EnvironmentCleanupCard({ client }: { client: EngineClient }) {
           {offered === 0 ? (
             <EmptyPanel
               compact
-              icon={<ArchiveIcon fontSize="small" />}
+              icon={<AppIcon name="archive" size="lg" />}
               title={keptCount > 0 ? 'Nada seguro para limpar agora' : 'Nenhum ambiente abandonado'}
             >
               {keptCount > 0
