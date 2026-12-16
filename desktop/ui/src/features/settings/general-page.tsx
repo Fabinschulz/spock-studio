@@ -34,17 +34,23 @@ export function GeneralPage({ client, onGuidedSetup }: { client: EngineClient; o
             stateLabel={restoreLast ? 'Ativado' : 'Desativado'}
             onChange={change}
           />
+        </PreferenceList>
+        {restoreLast ? null : (
+          <InlineNotice tone="info">
+            Desativado, o Spock abre na Home e você escolhe o projeto na lista de recentes.
+          </InlineNotice>
+        )}
+      </PageSection>
+      <PageSection title="Aparência" description="Muda na hora e fica neste computador.">
+        <PreferenceList>
           <PreferenceRow
             label="Tema claro"
-            description="O padrão é o tema escuro. A escolha fica neste computador."
+            description="O padrão é o tema escuro."
             checked={light}
             stateLabel={light ? 'Claro' : 'Escuro'}
             onChange={(on) => setAppearance(on ? 'light' : 'dark')}
           />
         </PreferenceList>
-        <InlineNotice tone="info">
-          Desativado, o Spock abre na Home e você escolhe o projeto na lista de recentes.
-        </InlineNotice>
       </PageSection>
       <UsageProfileSection onGuidedSetup={onGuidedSetup} />
       <EnvironmentCleanupCard client={client} />
