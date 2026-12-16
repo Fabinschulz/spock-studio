@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
+import { useQuietRead } from '@/shared/hooks';
 import type { ProjectHarness } from '@/shared/schema';
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 
 import { readProjectHarness } from '../service/execution-api';
 
@@ -13,23 +14,9 @@ export function useProjectHarness(
   projectId: string | null,
   enabled: boolean
 ): ProjectHarness | null {
-  const [harness, setHarness] = useState<ProjectHarness | null>(null);
-
-  useEffect(() => {
-    if (!enabled || projectId === null) return;
-    let active = true;
-    readProjectHarness(client, projectId).then(
-      (found) => {
-        if (active) setHarness(found);
-      },
-      () => {
-        if (active) setHarness(null);
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [client, projectId, enabled]);
-
-  return harness;
+  const load = useMemo(
+    () => (enabled && projectId !== null ? () => readProjectHarness(client, projectId) : null),
+    [client, projectId, enabled]
+  );
+  return useQuietRead(load);
 }
