@@ -1945,6 +1945,57 @@ describe('Início · conversa com o modelo (ADR-0020)', () => {
     expect(screen.getByText(/Modelo gpt-teste/)).toBeInTheDocument();
   });
 
+  it('o texto do modelo aparece enquanto ele escreve e some quando ele para para ler dados', async () => {
+    hosted();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let progressId = '';
+    let listener: ((event: unknown) => void) | null = null;
+    const answer = 'Entraram 3 execuções.';
+    let answered = false;
+    const client = engine({
+      model: true,
+      conversation: () => {
+        answered = true;
+        return answeredTurn(answer);
+      },
+      sessionMessages: () => (answered ? sessionAfter('O que mudou no projeto?', answer) : [])
+    });
+    const base = client.request;
+    client.request = vi.fn(async (method, params, schema) => {
+      if (method === 'conversation.turn') {
+        progressId = String(params.progressId);
+        await gate;
+      }
+      return base(method, params, schema);
+    }) as EngineClient['request'];
+    client.onEvent = vi.fn(async (handler) => {
+      listener = handler as (event: unknown) => void;
+      return () => undefined;
+    });
+    let seq = 0;
+    const publish = (type: string, data: Record<string, unknown>) =>
+      act(() => listener?.({ v: 1, kind: 'event', runId: progressId, type, seq: (seq += 1), data }));
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'O que mudou no projeto?{Enter}');
+    await screen.findByText('Pensando no pedido…');
+    await publish('conversation.text', { text: 'Vou olhar as ' });
+    expect(screen.getByTestId('conversation-preview')).toHaveTextContent('Vou olhar as');
+    // O texto parcial não entra na região anunciada: o leitor de tela ouviria cada pedaço.
+    expect(screen.getByText('Pensando no pedido…').closest('[role="status"]')).not.toHaveTextContent('Vou olhar as');
+
+    await publish('conversation.state', { stage: 'tool' });
+    expect(screen.queryByTestId('conversation-preview')).not.toBeInTheDocument();
+    await publish('conversation.state', { stage: 'thinking' });
+    await publish('conversation.text', { text: 'Entraram 3 ' });
+    expect(screen.getByTestId('conversation-preview')).toHaveTextContent('Entraram 3');
+
+    release();
+    expect(await screen.findByText(answer)).toBeInTheDocument();
+    expect(screen.queryByTestId('conversation-preview')).not.toBeInTheDocument();
+  });
+
   it('quando o modelo leu as tarefas, o quadro de tarefas aparece embaixo da resposta', async () => {
     hosted();
     let answered = false;

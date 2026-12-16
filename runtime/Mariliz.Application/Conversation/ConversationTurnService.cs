@@ -41,6 +41,9 @@ public static class ConversationEvents
     public const string State = "conversation.state";
     /// <summary>Cada ferramenta ao terminar: <c>capabilityId</c>, <c>name</c>, <c>status</c>, <c>headline</c>.</summary>
     public const string Tool = "conversation.tool";
+    /// <summary>O texto do modelo até agora, já sem segredo: <c>text</c> é o trecho inteiro, não a diferença. Uma chamada que
+    /// termina pedindo leitura pode ter escrito antes; o estágio <c>tool</c> diz que esse texto não é a resposta.</summary>
+    public const string Text = "conversation.text";
 }
 
 /// <summary>
@@ -65,6 +68,8 @@ public sealed class ConversationTurnService(
     public const int MaxAnswerTokens = 1200;
     public const int MaxToolResultChars = 6000;
     public static readonly TimeSpan DefaultCallTimeout = TimeSpan.FromSeconds(60);
+    // Um evento por pedaço do provedor afogaria o canal; o último trecho que ficar para trás chega na resposta.
+    public static readonly TimeSpan TextInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly TimeSpan _callTimeout = callTimeout ?? DefaultCallTimeout;
     private IReadOnlySet<string> _routed = new HashSet<string>();
@@ -98,7 +103,7 @@ public sealed class ConversationTurnService(
             ChatCompletion completion;
             try
             {
-                completion = await CallAsync(messages, offer, ct);
+                completion = await CallAsync(turn, messages, offer, ct);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -137,12 +142,21 @@ public sealed class ConversationTurnService(
         return Finish(turn, ConversationStates.Answered, answer, null);
     }
 
-    private async Task<ChatCompletion> CallAsync(List<ChatMessage> messages, ConversationOffer offer, CancellationToken ct)
+    private async Task<ChatCompletion> CallAsync(Turn turn, List<ChatMessage> messages, ConversationOffer offer, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(_callTimeout);
         var tools = offer.Offered.Count > 0 ? offer.Tools : null;
-        return await models.ChatAsync(new ChatRequest(messages, MaxAnswerTokens, JsonObject: false, tools), limit.Token, ModelPurposes.Conversation);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var published = TimeSpan.MinValue;
+        void OnText(string text)
+        {
+            if (published != TimeSpan.MinValue && clock.Elapsed - published < TextInterval) return;
+            published = clock.Elapsed;
+            Publish(turn, ConversationEvents.Text, new JsonObject { ["text"] = text });
+        }
+        return await models.ChatAsync(new ChatRequest(messages, MaxAnswerTokens, JsonObject: false, tools), limit.Token, ModelPurposes.Conversation,
+            turn.Progress is null ? null : OnText);
     }
 
     private async Task<string> RunToolAsync(Turn turn, ConversationOffer offer, BootFacts facts, ChatToolCall toolCall, CancellationToken ct)

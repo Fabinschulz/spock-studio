@@ -7,7 +7,14 @@ export type ConversationStage = 'thinking' | 'tool' | 'answering';
 
 export type ConversationTurnState =
   | { status: 'idle' }
-  | { status: 'running'; text: string; stage: ConversationStage; tools: readonly ConversationToolUse[] }
+  | {
+      status: 'running';
+      text: string;
+      stage: ConversationStage;
+      tools: readonly ConversationToolUse[];
+      /** O que o modelo já escreveu nesta chamada; some quando ele para para ler dados, porque aquilo não era a resposta. */
+      preview: string;
+    }
   | { status: 'answered'; text: string; turn: ConversationTurn }
   // O modelo respondeu com erro (chave recusada, prazo): a tela segue com o Boot e diz por quê, em uma linha.
   | { status: 'fell-back'; errorCode: string | null };
@@ -29,14 +36,23 @@ export function useConversationTurn(api: ConversationApi | null) {
       running.current = true;
       const progressId = newProgressId();
       let stopListening: (() => void) | null = null;
-      setState({ status: 'running', text, stage: 'thinking', tools: [] });
+      setState({ status: 'running', text, stage: 'thinking', tools: [], preview: '' });
       try {
         stopListening = await api.onProgress(progressId, (event) => {
           setState((previous) => {
             if (previous.status !== 'running') return previous;
-            return event.type === 'conversation.state'
-              ? { ...previous, stage: event.data.stage }
-              : { ...previous, tools: [...previous.tools, event.data] };
+            switch (event.type) {
+              case 'conversation.state':
+                return {
+                  ...previous,
+                  stage: event.data.stage,
+                  preview: event.data.stage === 'tool' ? '' : previous.preview
+                };
+              case 'conversation.tool':
+                return { ...previous, tools: [...previous.tools, event.data] };
+              case 'conversation.text':
+                return { ...previous, preview: event.data.text };
+            }
           });
         });
         const turn = await api.turn(projectId, text, progressId);

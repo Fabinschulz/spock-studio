@@ -344,7 +344,9 @@ public sealed class ModelGateway(
 
     // As mensagens saem sem a chave nem formato de segredo, e a resposta volta pela mesma redação. Quem cobra o orçamento é o chamador.
     // Com mais de um provedor configurado, uma falha transitória do escolhido passa ao próximo (Model Hub: reserva).
-    public async Task<ChatCompletion> ChatAsync(ChatRequest request, CancellationToken ct, string purpose = ModelPurposes.Workflow)
+    // Com onText, o texto chega aos poucos já sem segredo (ChatTextPreview); a resposta devolvida é a mesma da chamada de uma vez.
+    public async Task<ChatCompletion> ChatAsync(ChatRequest request, CancellationToken ct, string purpose = ModelPurposes.Workflow,
+        Action<string>? onText = null)
     {
         if (chat is null) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
         ChatTools.Validate(request);
@@ -360,7 +362,7 @@ public sealed class ModelGateway(
             requestedProvider ??= provider.Id;
             try
             {
-                var completion = await ChatOnceAsync(provider, model, key, request, ct);
+                var completion = await ChatOnceAsync(provider, model, key, request, ct, onText);
                 return completion with
                 {
                     Provider = provider.Id,
@@ -398,7 +400,8 @@ public sealed class ModelGateway(
         return null;
     }
 
-    private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
+    private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct,
+        Action<string>? onText = null)
     {
         string Clean(string text) => Redact(text, key);
         var messages = request.Messages.Select(m => m with
@@ -417,7 +420,9 @@ public sealed class ModelGateway(
         {
             if (ModelProviders.IsLocal(provider.Id) && localServer is not null)
                 lease = await localServer.LeaseAsync(model, budget.Token);
-            result = await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
+            result = onText is null
+                ? await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token)
+                : await chat!.StreamChatAsync(provider.Endpoint, key, model, bounded, new ChatTextPreview(onText, Clean, MaxChatText).Push, budget.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

@@ -8,6 +8,9 @@ internal sealed class OpenAiFormat : IModelFormat
 {
     public Uri Url(ModelProvider provider, string model) => provider.Endpoint;
 
+    // Os compatíveis e o motor local seguem de uma vez: nem todo servidor compatível aceita stream_options, e sem ele o uso não volta.
+    public IModelStream? Stream(ModelProvider provider) => provider.Id == ModelProviders.OpenAi.Id ? new OpenAiStream() : null;
+
     // O modelo local não tem chave: sem ela não há o que mandar, e um "Bearer" vazio seria um cabeçalho inválido.
     public void Authenticate(HttpRequestMessage request, string key)
     {

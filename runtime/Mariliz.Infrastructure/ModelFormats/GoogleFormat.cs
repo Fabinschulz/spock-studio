@@ -15,6 +15,11 @@ internal sealed class GoogleFormat : IModelFormat
         return new Uri($"{provider.Endpoint.AbsoluteUri.TrimEnd('/')}/{model}:generateContent");
     }
 
+    public IModelStream? Stream(ModelProvider provider) => new GoogleStream();
+
+    public Uri StreamUrl(ModelProvider provider, string model) =>
+        new(Url(provider, model).AbsoluteUri.Replace(":generateContent", ":streamGenerateContent?alt=sse", StringComparison.Ordinal));
+
     public void Authenticate(HttpRequestMessage request, string key) => request.Headers.Add("x-goog-api-key", key);
 
     // Campos de JSON Schema que o Gemini recusa nas declarações de função.

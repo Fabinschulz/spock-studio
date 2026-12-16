@@ -48,9 +48,12 @@ public sealed class ConversationTurnTests : IDisposable
         var models = new ModelGateway(new EnvModelSettings("openai", Key), new NoTransport(), chat: configured ? _chat : null);
         _sessions = new WorkspaceSessionService(engine.Workspace, new FileWorkspaceSessionStore(_project.DataDir), clock);
         var conversation = new ConversationTurnService(engine.Workspace, registry, facts, models, _sessions, _audit);
+        _conversation = conversation;
         _session = new EngineSession("test", workspace: engine.Workspace, configure: engine.Configure, profiles: profiles, harness: harness,
             integrations: hub, runs: engine.Runs, management: new ManagementService(engine.Workspace, hub, clock), boot: boot, workspaceSessions: _sessions, conversation: conversation);
     }
+
+    private readonly ConversationTurnService _conversation;
 
     public void Dispose() => _project.Dispose();
 
@@ -183,6 +186,23 @@ public sealed class ConversationTurnTests : IDisposable
         Assert.DoesNotContain(_sessions.Read(_projectId).Messages, message => message.Text?.Contains(Key) == true);
     }
 
+    // Com alguém olhando, o texto sai aos poucos pelo canal; a chave que o modelo repetiu não sai nem pela metade.
+    [Fact]
+    public async Task O_texto_do_modelo_sai_aos_poucos_e_sem_segredo()
+    {
+        _chat.Reply(text: $"Você colou a chave {Key} aqui; troque-a.");
+        var events = new List<(string Type, JsonObject Data)>();
+
+        var result = await _conversation.TurnAsync(
+            new ConversationTurnRequest(_projectId, "Revise meu texto", (type, data) => events.Add((type, data))), CancellationToken.None);
+
+        Assert.Equal(ConversationStates.Answered, result.State);
+        var texts = events.Where(e => e.Type == ConversationEvents.Text).Select(e => e.Data["text"]!.GetValue<string>()).ToList();
+        Assert.NotEmpty(texts);
+        Assert.All(texts, text => Assert.DoesNotContain(Key[..12], text));
+        Assert.DoesNotContain(Key, result.Answer);
+    }
+
     [Fact]
     public void A_auditoria_guarda_contagens_e_nunca_o_texto()
     {
@@ -238,6 +258,15 @@ public sealed class ConversationTurnTests : IDisposable
         {
             Seen.Add(request);
             return Task.FromResult(_replies.Count > 0 ? _replies.Dequeue() : new ChatTransportResult("", "gpt-teste", 1, 1));
+        }
+
+        // O texto sai em pedaços de 7 caracteres, como um provedor que manda aos poucos.
+        public async Task<ChatTransportResult> StreamChatAsync(Uri endpoint, string key, string model, ChatRequest request, Action<string> onText,
+            CancellationToken ct)
+        {
+            var result = await SendChatAsync(endpoint, key, model, request, ct);
+            for (var i = 0; i < result.Text.Length; i += 7) onText(result.Text.Substring(i, Math.Min(7, result.Text.Length - i)));
+            return result;
         }
     }
 

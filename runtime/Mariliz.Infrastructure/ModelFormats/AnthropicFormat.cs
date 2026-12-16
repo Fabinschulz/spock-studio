@@ -10,6 +10,8 @@ internal sealed class AnthropicFormat : IModelFormat
 
     public Uri Url(ModelProvider provider, string model) => provider.Endpoint;
 
+    public IModelStream? Stream(ModelProvider provider) => new AnthropicStream();
+
     public void Authenticate(HttpRequestMessage request, string key)
     {
         request.Headers.Add("x-api-key", key);
