@@ -14,6 +14,8 @@ namespace Mariliz.Application.WorkspaceSession;
 public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWorkspaceSessionStore store, IClock clock)
 {
     public const int MaxText = BootService.MaxText;
+    // A resposta escrita pelo modelo na conversa (ADR-0020) passa do tamanho de um pedido.
+    public const int MaxAssistantText = 8000;
     public const int MaxMessages = 100;
     public const int MaxCrumbs = 50;
     public const int MaxAppendBatch = 8;
@@ -72,7 +74,7 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         if (!WorkspaceSessionRoles.IsKnown(draft.Role))
             throw new EngineException("SESSION_INVALID", "O papel da mensagem precisa ser user ou assistant.");
 
-        var text = CleanText(draft.Text);
+        var text = CleanText(draft.Text, draft.Role == WorkspaceSessionRoles.Assistant ? MaxAssistantText : MaxText);
         var bootId = CleanBootId(draft.BootId);
         var attachments = NormalizeAttachments(draft.Attachments);
         if (text is null && bootId is null && attachments.Count == 0)
@@ -167,12 +169,12 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         };
     }
 
-    private static string? CleanText(string? text)
+    private static string? CleanText(string? text, int max)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var trimmed = text.Trim();
-        if (trimmed.Length > MaxText)
-            throw new EngineException("SESSION_INVALID", $"O texto passa de {MaxText} caracteres.");
+        if (trimmed.Length > max)
+            throw new EngineException("SESSION_INVALID", $"O texto passa de {max} caracteres.");
         return SecretScanner.RedactLines(trimmed);
     }
 

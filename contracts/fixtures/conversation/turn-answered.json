@@ -1,0 +1,20 @@
+{
+  "turn": {
+    "state": "answered",
+    "answer": "O projeto é .NET.",
+    "tools": [
+      {
+        "capabilityId": "engineering.project_overview",
+        "name": "Resumo do projeto",
+        "status": "completed",
+        "headline": "O projeto ainda não foi analisado.",
+        "errorCode": null
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "inputTokens": 20,
+    "outputTokens": 10,
+    "errorCode": null,
+    "limited": false
+  }
+}

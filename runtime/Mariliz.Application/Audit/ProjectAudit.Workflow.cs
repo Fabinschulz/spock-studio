@@ -52,6 +52,12 @@ public sealed partial class ProjectAuditService
                     $"{(Text(d, "stage") == "failed" ? "A resposta do modelo não serviu" : "O modelo respondeu")}; {Count(Count(d, "proposed"), "capacidade proposta", "capacidades propostas")}; " +
                     $"{Count(d, "inputTokens")} tokens de entrada e {Count(d, "outputTokens")} de saída. O texto do pedido não é registrado.");
                 break;
+            case AuditActions.ConversationTurn:
+                yield return Entry("", AuditCategories.Model, ConversationTitle(Text(d, "state"), JsonRead.Flag(d, "limited")),
+                    $"{Count(d["tools"] is JsonArray tools ? tools.Count : 0, "leitura do Spock", "leituras do Spock")}, " +
+                    $"{Count(Count(d, "modelCalls"), "chamada", "chamadas")} ao modelo, {Count(d, "inputTokens")} tokens de entrada e {Count(d, "outputTokens")} de saída. " +
+                    "A pergunta e a resposta não são registradas aqui.");
+                break;
             case AuditActions.PipelineProgress:
                 yield return Entry("", AuditCategories.Change, PipelineProgressTitle(Text(d, "outcome")), PipelineProgressDetail(d));
                 break;

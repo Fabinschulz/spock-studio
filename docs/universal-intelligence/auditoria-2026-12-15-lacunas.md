@@ -66,7 +66,20 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
    O hash do pedido inclui chamadas e ferramentas só quando existem. O gateway não executa nada: quem executa e autoriza é o
    turno de conversa da fatia 3. O proxy do Python (`ModelBroker`) continua sem ferramentas. Testado com o fio HTTP gravado
    dos três formatos (`ModelToolCallingTests`); nenhuma chamada a um provedor real.
-3. Turno de conversa: modelo + histórico + ferramentas + streaming (L3, L5, L6), com ADR que estende a 0010.
+3. Turno de conversa: modelo + histórico + ferramentas + streaming (L3, L5, L6), com ADR que estende a 0010. Dividida em duas.
+   - **3a, feita** ([ADR-0020](../architecture/adr/0020-turno-de-conversa-com-ferramentas.md)): `conversation.turn` (papel
+     da pessoa, prazo de 420 s, finalidade de modelo própria `conversation`). O modelo recebe as últimas 12 mensagens da
+     sessão e, como ferramentas, as capacidades `Direct` que não gravam (`Read`, `Query`, `Analysis`), cabem no prazo comum e
+     o `PermissionEvaluator` libera agora; as que faltam vão ao modelo com o motivo, para ele explicar o que falta. Cada
+     chamada é conferida de novo e despachada como o Boot; o argumento passa pela ficha (`CapabilityParameters`) e o projeto
+     é sempre o do turno. O resultado volta como dado delimitado; no máximo 4 chamadas ao modelo e 8 leituras por turno.
+     Sem modelo o turno devolve `model_unavailable`. Pergunta e resposta ficam na sessão; a auditoria guarda só contagens,
+     ids, tokens e hash. Na Home, texto livre com projeto e modelo vai ao turno; tipo marcado, anexos, atalhos e retomadas
+     seguem pelo Boot, e a falha do modelo cai no Boot com um aviso de uma linha. Quando o modelo leu as tarefas, o quadro de
+     tarefas aparece embaixo da resposta (é ele que sincroniza as fontes). Testada com o provedor roteirizado no transporte
+     (`ConversationTurnTests`) e na Home com o motor simulado; nada com modelo real nem no app.
+   - **3b, aberta:** texto chegando aos poucos (L5). Hoje o andamento sai por etapa (pensando, lendo, escrevendo) e por
+     leitura terminada; o texto parcial do provedor precisa de streaming no transporte dos três formatos.
 4. Cancelar e "minhas" (L7, L8).
 5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
 6. MCP: lista de tarefas e contratos versionados (L11, L12).

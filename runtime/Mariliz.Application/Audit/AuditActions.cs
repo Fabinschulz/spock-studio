@@ -61,6 +61,7 @@ public static class AuditActions
     public const string BootStarted = "boot.started";
     public const string BootFinished = "boot.finished";
     public const string BootIntentModel = "boot.intent_model";
+    public const string ConversationTurn = "conversation.turn";
     public const string QualityReviewed = "quality.reviewed";
     public const string QualityFindingDecided = "quality.finding_decided";
     public const string QualityDeliveryDecided = "quality.delivery_decided";

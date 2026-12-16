@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
@@ -7,7 +6,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed partial class BootRequestHandler(
+internal sealed class BootRequestHandler(
     BootService service,
     WorkspaceAuthorizer? workspace = null,
     Func<TaskBriefReader?>? briefs = null,
@@ -34,23 +33,7 @@ internal sealed partial class BootRequestHandler(
         _ => throw new ParamException("'autonomy' precisa ficar entre 0 e 4.")
     };
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$")]
-    private static partial Regex ProgressIdPattern();
-
-    /// <summary>
-    /// Quando a tela manda um <c>progressId</c>, o andamento do pedido sai como eventos desse canal enquanto o pedido roda
-    /// (o pedido só responde no fim). Sem ele, ou numa sessão sem canal de eventos, nada é publicado.
-    /// </summary>
-    private BootProgressSink? Progress(RequestParams p)
-    {
-        var id = p.OptionalStr("progressId");
-        if (id is null) return null;
-        if (!ProgressIdPattern().IsMatch(id))
-            throw new ParamException("'progressId' precisa ter até 64 caracteres entre letras, números, '-' e '_'.");
-        if (relay is null) return null;
-        var seq = 0;
-        return (type, data) => relay.Emit(id, Interlocked.Increment(ref seq), type, data, DateTimeOffset.UtcNow);
-    }
+    private BootProgressSink? Progress(RequestParams p) => ProgressChannel.From(p, relay);
 
     private static string? Source(RequestParams p) =>
         p.OptionalStr("source") is { Length: <= 40 } source ? source : null;

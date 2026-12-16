@@ -1,0 +1,39 @@
+import { z } from 'zod';
+
+/** Uma leitura que o modelo pediu e o motor executou (ou recusou) durante o turno. */
+export const conversationToolUseSchema = z.object({
+  capabilityId: z.string(),
+  name: z.string(),
+  status: z.enum(['completed', 'failed', 'denied']),
+  headline: z.string().nullish(),
+  errorCode: z.string().nullish()
+});
+
+/**
+ * O turno de conversa (ADR-0020). `model_unavailable` quer dizer que não há modelo configurado: a tela segue com o Boot.
+ * `limited` diz que o motor parou num limite e respondeu com o que já tinha lido.
+ */
+export const conversationTurnSchema = z.object({
+  state: z.enum(['answered', 'model_unavailable', 'failed']),
+  answer: z.string().nullish(),
+  tools: z.array(conversationToolUseSchema),
+  model: z.string().nullish(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  errorCode: z.string().nullish(),
+  limited: z.boolean()
+});
+
+export const conversationTurnResponseSchema = z.object({ turn: conversationTurnSchema });
+
+export const conversationProgressSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('conversation.state'),
+    data: z.object({ stage: z.enum(['thinking', 'tool', 'answering']) })
+  }),
+  z.object({ type: z.literal('conversation.tool'), data: conversationToolUseSchema })
+]);
+
+export type ConversationToolUse = z.infer<typeof conversationToolUseSchema>;
+export type ConversationTurn = z.infer<typeof conversationTurnSchema>;
+export type ConversationProgressEvent = z.infer<typeof conversationProgressSchema>;

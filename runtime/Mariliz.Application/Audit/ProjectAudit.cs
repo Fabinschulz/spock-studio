@@ -349,6 +349,14 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
         _ => "Confirmado"
     };
 
+    private static string ConversationTitle(string state, bool limited) => state switch
+    {
+        "answered" when limited => "Conversa respondida pela IA no limite de leituras",
+        "answered" => "Conversa respondida pela IA",
+        "model_unavailable" => "Conversa sem modelo configurado: respondeu o Boot",
+        _ => "Conversa: o modelo não respondeu"
+    };
+
     private static string BootLabel(string mode) => mode switch
     {
         "project" => "Project Boot",

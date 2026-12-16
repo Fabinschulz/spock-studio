@@ -51,6 +51,7 @@ universal-boot) e confronta documentação antiga com o código.
 | [0017](../architecture/adr/0017-universal-intelligence-gateway.md) | Dual mode Workspace + Gateway sobre o mesmo núcleo |
 | [0018](../architecture/adr/0018-langgraph-maf-boundary.md) | Estratégia C: sem MAF agora; A só como on-ramp futuro |
 | [0019](../architecture/adr/0019-workspace-session-persistence.md) | Sessão conversacional distinta do Boot e do Harness |
+| [0020](../architecture/adr/0020-turno-de-conversa-com-ferramentas.md) | Turno de conversa: o modelo propõe leituras do catálogo, o motor autoriza cada uma |
 
 ## Relação com estudos anteriores
 

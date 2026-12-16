@@ -102,6 +102,7 @@ import integrationReach from '@contracts/fixtures/integrations/reach.json';
 import modelConnectionError from '@contracts/fixtures/models/connection-error.json';
 import modelConnectionMulti from '@contracts/fixtures/models/connection-multi.json';
 import modelConnectionPurposes from '@contracts/fixtures/models/connection-purposes.json';
+import conversationTurnAnswered from '@contracts/fixtures/conversation/turn-answered.json';
 import modelConnection from '@contracts/fixtures/models/connection.json';
 import assistantAnswer from '@contracts/fixtures/management/assistant-answer.json';
 import assistantEvidence from '@contracts/fixtures/management/assistant-evidence.json';
@@ -164,6 +165,7 @@ import {
   evidencePackSchema,
   harnessCatalogSchema,
   modelConnectionSchema,
+  conversationTurnResponseSchema,
   mcpInventorySchema,
   agentPolicySchema,
   harnessRevisionsSchema,
@@ -1077,7 +1079,13 @@ describe('contrato da conexão do modelo (fixtures do motor)', () => {
   it('cada finalidade diz o provedor e o modelo de hoje, e sem escolha é o padrão do provedor padrão', () => {
     const parsed = modelConnectionSchema.parse(modelConnection);
     const fallback = providerOf(parsed, parsed.provider);
-    expect(parsed.purposes.map((purpose) => purpose.id)).toEqual(['assistant', 'judge', 'workflow', 'boot']);
+    expect(parsed.purposes.map((purpose) => purpose.id)).toEqual([
+      'assistant',
+      'judge',
+      'workflow',
+      'boot',
+      'conversation'
+    ]);
     expect(
       parsed.purposes.every(
         (purpose) => purpose.isDefault && purpose.model === fallback.model && purpose.provider === fallback.id
@@ -1094,7 +1102,8 @@ describe('contrato da conexão do modelo (fixtures do motor)', () => {
     expect(parsed.purposes.filter((purpose) => purpose.isDefault).map((purpose) => purpose.id)).toEqual([
       'assistant',
       'workflow',
-      'boot'
+      'boot',
+      'conversation'
     ]);
     expect(providerOf(parsed, judge.provider).models.map((option) => option.id)).toContain(judge.model);
   });
@@ -2097,5 +2106,16 @@ describe('contrato do harness do projeto (fixture do motor)', () => {
     expect(() =>
       projectHarnessResultSchema.parse({ harness: { ...projectHarnessFixture.harness, state: 'ok' } })
     ).toThrow();
+  });
+});
+
+describe('contrato do turno de conversa (fixture do motor)', () => {
+  it('a resposta respondida, com a leitura que o modelo pediu, passa pelo Zod da interface', () => {
+    const { turn } = conversationTurnResponseSchema.parse(conversationTurnAnswered);
+    expect(turn.state).toBe('answered');
+    expect(turn.tools.map((tool) => [tool.capabilityId, tool.status])).toEqual([
+      ['engineering.project_overview', 'completed']
+    ]);
+    expect(turn.limited).toBe(false);
   });
 });

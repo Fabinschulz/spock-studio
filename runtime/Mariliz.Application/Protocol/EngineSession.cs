@@ -110,6 +110,7 @@ public sealed class EngineSession
         PermissionRuleService? permissions = null,
         RoutineService? routines = null,
         WorkspaceSessionService? workspaceSessions = null,
+        Conversation.ConversationTurnService? conversation = null,
         Mariliz.Application.Settings.INotificationPreferenceStore? notifications = null,
         Mariliz.Application.Settings.ILocalePreferenceStore? locales = null,
         Mariliz.Application.Settings.IUpdatePreferenceStore? updatePrefs = null,
@@ -209,6 +210,7 @@ public sealed class EngineSession
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),
             workspaceSessions is null ? null : new WorkspaceSessionRequestHandler(workspaceSessions),
+            conversation is null ? null : new ConversationRequestHandler(conversation, relay),
             notifications is null || locales is null || updatePrefs is null || updates is null
                 ? null
                 : new SettingsRequestHandler(notifications, locales, updatePrefs, updates, engineVersion)
@@ -216,6 +218,9 @@ public sealed class EngineSession
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
         boot?.BindEngine(new HashSet<string>(_routes.Keys, StringComparer.Ordinal),
+            (method, parameters, ct) => DispatchInternalAsync(ChannelIdentity.Boot, method, parameters, ct));
+        // A conversa lê pelo mesmo despacho e com a mesma identidade do Boot (ADR-0020): o que é da pessoa é recusado lá.
+        conversation?.BindEngine(new HashSet<string>(_routes.Keys, StringComparer.Ordinal),
             (method, parameters, ct) => DispatchInternalAsync(ChannelIdentity.Boot, method, parameters, ct));
         // As rotinas reutilizam o mesmo despacho de leituras Direct do Boot, com o papel do próprio motor.
         routines?.BindEngine((method, parameters, ct) => DispatchInternalAsync(ChannelIdentity.Routine, method, parameters, ct));
@@ -242,7 +247,7 @@ public sealed class EngineSession
     // Nenhum dos dois é a pessoa: um método só da pessoa é recusado aqui mesmo que um catálogo errado o oferecesse.
     internal async Task<JsonObject> DispatchInternalAsync(ChannelIdentity who, string method, JsonObject parameters, CancellationToken ct)
     {
-        if (ProtocolMethods.Boot.Contains(method) || !_routes.TryGetValue(method, out var handler))
+        if (ProtocolMethods.Boot.Contains(method) || ProtocolMethods.Conversation.Contains(method) || !_routes.TryGetValue(method, out var handler))
             throw new EngineException(ProtocolErrorCodes.MethodNotFound, "Método desconhecido.");
         if (Denial(method, parameters, who) is { } reason)
         {
