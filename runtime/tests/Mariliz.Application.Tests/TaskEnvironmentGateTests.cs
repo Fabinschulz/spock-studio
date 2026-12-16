@@ -35,7 +35,7 @@ public sealed class TaskEnvironmentGateTests : IDisposable
     {
         var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(project.DataDir));
         var id = workspace.Authorize(project.Root).Project!.ProjectId;
-        return (new TaskEnvironmentService(workspace, _runner, new LocalProjectFilesFactory(), project.DataDir, new FakeClock()), id);
+        return (new TaskEnvironmentService(workspace, _runner, new LocalProjectFilesFactory(), new LocalFileSystem(), project.DataDir, new FakeClock()), id);
     }
 
     [Fact]

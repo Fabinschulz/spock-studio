@@ -57,7 +57,7 @@ public sealed class IdeSetupTests : IDisposable
     private string Authorize() => Workspace().Authorize(_project.Root).Project!.ProjectId;
 
     private IdeSetupService Service() => new(Workspace(), new IdeConnection(Engine, () => _launcher), new MapLocator(_installed),
-        new ScriptedRunner(_calls, () => _reply), new ListAuditLog(_audit), () => _home.FullName);
+        new ScriptedRunner(_calls, () => _reply), new Mariliz.Infrastructure.LocalFileSystem(), new ListAuditLog(_audit), () => _home.FullName);
 
     private static ProcessResult Failure(string error) => new(1, "", error + "\n", false, false);
 

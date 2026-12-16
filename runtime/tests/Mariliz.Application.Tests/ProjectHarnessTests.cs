@@ -138,7 +138,7 @@ public sealed class ProjectHarnessTests : IDisposable
     public async Task O_metodo_do_protocolo_devolve_o_harness_do_projeto()
     {
         _project.Write(".claude/CLAUDE.md", "regras\n");
-        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, new FakeClock());
+        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, new FakeClock());
         var handler = new TaskEnvironmentRequestHandler(service);
         var asked = new System.Text.Json.Nodes.JsonObject { ["projectId"] = _projectId };
 
@@ -152,7 +152,7 @@ public sealed class ProjectHarnessTests : IDisposable
     [Fact]
     public async Task Projeto_nao_autorizado_nao_e_lido()
     {
-        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, new FakeClock());
+        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, new FakeClock());
         var handler = new TaskEnvironmentRequestHandler(service);
         var asked = new System.Text.Json.Nodes.JsonObject { ["projectId"] = "p-naoexiste0000" };
 
@@ -168,7 +168,7 @@ public sealed class ProjectHarnessTests : IDisposable
         _project.Write(".claude/agents/verificador.md", "x\n");
         _project.Write(".claude/rules/dotnet.md", "x\n");
         _project.Write(".specs/STATE.md", "x\n");
-        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, new FakeClock());
+        var service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, new FakeClock());
         var handler = new TaskEnvironmentRequestHandler(service);
         var asked = new System.Text.Json.Nodes.JsonObject { ["projectId"] = _projectId };
         var result = await handler.HandleAsync(ProtocolMethods.TaskEnvironmentHarness, new RequestParams(asked), CancellationToken.None);

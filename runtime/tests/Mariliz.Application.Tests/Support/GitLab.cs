@@ -131,7 +131,7 @@ internal sealed class RepositoryRig : IDisposable
         Runner = new ScriptedRunner(new SystemProcessRunner());
         var files = new LocalProjectFilesFactory();
         var clock = Clock;
-        Tasks = new TaskEnvironmentService(Workspace, Runner, files, Project.DataDir, clock);
+        Tasks = new TaskEnvironmentService(Workspace, Runner, files, new LocalFileSystem(), Project.DataDir, clock);
         Scans = new Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore(Project.DataDir);
         Services = RepositoryServices.Create(Workspace, Runner, files, new LocalFileSystem(), Project.DataDir, clock, Tasks, access ?? new FakeAccessSource(githubToken),
             new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), Audit, allowLocalSources, Scans, concluded);

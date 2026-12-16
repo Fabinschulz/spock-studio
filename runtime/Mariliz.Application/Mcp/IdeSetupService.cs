@@ -30,6 +30,7 @@ public sealed partial class IdeSetupService(
     IdeConnection connection,
     IExecutableLocator locator,
     IProcessRunner runner,
+    IFileSystem fs,
     IAuditLog audit,
     Func<string> home)
 {
@@ -115,7 +116,7 @@ public sealed partial class IdeSetupService(
         var directory = Path.Combine(home(), target.ConfigDirectory!);
         var path = Path.Combine(directory, target.ConfigFile!);
         // Sem a pasta, a ferramenta nunca rodou neste usuário: criar a pasta de outra ferramenta seria deixar lixo.
-        if (!Directory.Exists(directory))
+        if (!fs.DirectoryExists(directory))
             return Result(target, IdeSetupOutcomes.ToolMissing,
                 $"A pasta {Shown(directory)} não existe, então o {target.Name} ainda não foi aberto neste computador. Abra-o uma vez ou use o passo manual abaixo.");
 
@@ -147,9 +148,9 @@ public sealed partial class IdeSetupService(
     }
 
     // Aceita o que a própria ferramenta aceita (comentários e vírgula sobrando); um arquivo vazio é um objeto novo.
-    private static JsonObject? ReadRoot(string path, out string? original)
+    private JsonObject? ReadRoot(string path, out string? original)
     {
-        original = File.Exists(path) ? File.ReadAllText(path) : null;
+        original = fs.FileExists(path) ? fs.ReadAllText(path) : null;
         if (string.IsNullOrWhiteSpace(original)) return new JsonObject();
         try
         {
@@ -163,10 +164,10 @@ public sealed partial class IdeSetupService(
 
     // Gravar por cima de um arquivo que a pessoa escreveu à mão perde o que o JSON não guarda (comentários, formatação): a cópia fica
     // ao lado, uma vez só, para nunca trocar a original por uma já alterada.
-    private static void Save(string path, JsonObject root, string? original)
+    private void Save(string path, JsonObject root, string? original)
     {
-        if (!string.IsNullOrWhiteSpace(original) && !File.Exists(path + ".spock-backup")) File.WriteAllText(path + ".spock-backup", original);
-        AtomicFile.Write(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
+        if (!string.IsNullOrWhiteSpace(original) && !fs.FileExists(path + ".spock-backup")) fs.WriteTextAtomic(path + ".spock-backup", original);
+        fs.WriteTextAtomic(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
     }
 
     private string Shown(string path)

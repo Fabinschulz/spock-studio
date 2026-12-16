@@ -62,7 +62,7 @@ public sealed class BranchNamingTests : IDisposable
         var outcome = await _rig.PrepareAsync(branch);
         Assert.Equal(PreparationStates.Ready, outcome.State);
         var worktree = outcome.Workspace!.WorkingDirectory;
-        return (worktree, TaskEnvironmentService.ReadRecord(Path.Combine(Directory.GetParent(worktree)!.FullName, "environment.json"))!);
+        return (worktree, TaskEnvironmentService.ReadRecord(new Mariliz.Infrastructure.LocalFileSystem(), Path.Combine(Directory.GetParent(worktree)!.FullName, "environment.json"))!);
     }
 
     [Fact]

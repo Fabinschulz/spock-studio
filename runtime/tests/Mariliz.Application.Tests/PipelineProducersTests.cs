@@ -46,7 +46,7 @@ public sealed class PipelineProducersTests : IDisposable
         _runs = new FileRunStore(_project.DataDir);
         var runner = new SystemProcessRunner();
         var files = new LocalProjectFilesFactory();
-        _environments = new TaskEnvironmentService(_workspace, runner, files, _project.DataDir, _clock);
+        _environments = new TaskEnvironmentService(_workspace, runner, files, new LocalFileSystem(), _project.DataDir, _clock);
         var git = new GitChangeReader(runner, files);
         var delivery = new DeliveryEvaluationService(_workspace, git, _reviews, new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), files);
         var reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, _environments, null, null, _workspace, git, null, new HarnessEvalService(_workspace, _runs));

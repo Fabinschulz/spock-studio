@@ -59,7 +59,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         var entries = new List<WorkspaceEntry>();
         foreach (var folder in fs.EnumerateDirectories(tasksFolder).Order(StringComparer.Ordinal))
         {
-            var record = TaskEnvironmentService.ReadRecord(Path.Combine(folder, "environment.json"));
+            var record = TaskEnvironmentService.ReadRecord(fs, Path.Combine(folder, "environment.json"));
             if (record is null || (projectId is not null && record.ProjectId != projectId)) continue;
             entries.Add(await EntryAsync(folder, record, ct));
         }
@@ -156,7 +156,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         if (!TaskEnvironmentService.IsTaskBranch(branch)) throw new ParamException($"A branch da tarefa precisa ter o formato {TaskEnvironmentService.BranchFormat}.");
         workspace.RequireRoot(projectId);
         var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, branch);
-        return TaskEnvironmentService.ReadRecord(Path.Combine(folder, "environment.json")) is { } record && record.ProjectId == projectId
+        return TaskEnvironmentService.ReadRecord(fs, Path.Combine(folder, "environment.json")) is { } record && record.ProjectId == projectId
             ? (folder, record)
             : throw new EngineException(RepositoryErrorCodes.WorkspaceUnknown, "Não há ambiente registrado para esta tarefa.");
     }
