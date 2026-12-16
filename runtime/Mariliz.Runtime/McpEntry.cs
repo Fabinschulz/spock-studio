@@ -120,6 +120,9 @@ internal static class McpEntry
             var theme = new DesignThemeTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var workItem = new WorkItemContextTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
                 workingDirectory, options.Scope, audit, clock);
+            // A lista de tarefas é a da tela, montada como para a IDE (forIde): só fonte que libera o nível 'items'.
+            var workItems = new WorkItemsTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
+                (workspace, hub) => composition.Management(workspace, hub, forIde: true), workingDirectory, options.Scope, audit);
             // A entrega só lê a revisão que a pessoa já rodou na tela Qualidade e as decisões dela: o serviço de decisões entra só para a leitura.
             var reviewStore = new FileReviewStore(dataRoot);
             // O ambiente de uma tarefa é uma worktree: git, revisão e entrega leem a dela quando o git prova que é do projeto autorizado.
@@ -140,7 +143,7 @@ internal static class McpEntry
             var cycle = new TaskCycleTools(workspaces,
                 workspace => new Mariliz.Application.Pipeline.PipelineAgentPort(new Mariliz.Application.Pipeline.PipelineService(workspace, cycleStore, clock), new Mariliz.Application.Pipeline.PipelineTrail(audit)),
                 workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,

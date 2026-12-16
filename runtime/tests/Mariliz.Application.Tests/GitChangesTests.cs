@@ -550,20 +550,9 @@ public sealed class GitChangesTests : IDisposable
     [Fact]
     public void O_schema_de_saida_e_o_do_contrato()
     {
-        var schema = GitChangesTool.OutputSchema();
-        schema.Insert(0, "$schema", "https://json-schema.org/draft/2020-12/schema");
-        schema.Insert(1, "$id", "https://mariliz.dev/schemas/mcp/spock_git_changes.output.schema.json");
-        var pretty = schema.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping })
-            .ReplaceLineEndings("\n");
-        var path = ContractFiles.Path_("schemas", "mcp", "spock_git_changes.output.schema.json");
-        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
-        {
-            File.WriteAllText(path, pretty + "\n");
-            return;
-        }
+        var info = McpCatalog.Fixed.Single(item => item.Name == "spock_git_changes");
 
-        Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
-            "spock_git_changes: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
+        McpContracts.AssertSchemaIsContract(info.Name, GitChangesTool.OutputSchema(), info.ContractVersion);
     }
 
     [Fact]

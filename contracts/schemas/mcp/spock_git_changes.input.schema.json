@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_git_changes.input.schema.json",
+  "type": "object",
+  "properties": {
+    "base": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Branch, tag ou commit contra o qual comparar a branch atual, como main ou origin/main. Sem ele: o upstream, senão main ou master."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "additionalProperties": false
+}

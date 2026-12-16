@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_design_theme_read.input.schema.json",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string",
+      "description": "Nome ou id do projeto de referência, como em spock_list_projects."
+    }
+  },
+  "required": [
+    "reference"
+  ],
+  "additionalProperties": false
+}

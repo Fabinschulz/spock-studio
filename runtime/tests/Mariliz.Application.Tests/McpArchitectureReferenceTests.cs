@@ -121,22 +121,8 @@ public sealed class McpArchitectureReferenceTests : IDisposable
     [Fact]
     public void O_schema_de_saida_e_o_do_contrato()
     {
-        var schema = ArchitectureReferenceTool.OutputSchema();
-        schema.Insert(0, "$schema", "https://json-schema.org/draft/2020-12/schema");
-        schema.Insert(1, "$id", "https://mariliz.dev/schemas/mcp/spock_architecture_reference.output.schema.json");
-        var pretty = schema.ToJsonString(new JsonSerializerOptions
-        {
-            WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        }).ReplaceLineEndings("\n");
-        var path = ContractFiles.Path_("schemas", "mcp", "spock_architecture_reference.output.schema.json");
-        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, pretty + "\n");
-            return;
-        }
+        var info = McpCatalog.Fixed.Single(item => item.Name == "spock_architecture_reference");
 
-        Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
-            "spock_architecture_reference: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
+        McpContracts.AssertSchemaIsContract(info.Name, ArchitectureReferenceTool.OutputSchema(), info.ContractVersion);
     }
 }

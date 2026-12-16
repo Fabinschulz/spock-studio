@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_work_items.input.schema.json",
+  "type": "object",
+  "properties": {
+    "mine": {
+      "type": "boolean",
+      "description": "Só as tarefas em nome da pessoa conectada. Padrão: falso."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Quantas devolver; padrão 30."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "additionalProperties": false
+}

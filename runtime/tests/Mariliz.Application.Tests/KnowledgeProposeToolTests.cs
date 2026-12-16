@@ -241,6 +241,6 @@ public class KnowledgeProposeToolTests : IDisposable
         Assert.Equal(["kind", "title", "text", "anchors"],
             KnowledgeProposeTool.Info.InputSchema["required"]!.AsArray().Select(name => name!.GetValue<string>()));
         Assert.Equal(KnowledgeKinds.All, KnowledgeProposeTool.Info.InputSchema["properties"]!["kind"]!["enum"]!.AsArray().Select(kind => kind!.GetValue<string>()));
-        McpContracts.AssertSchemaIsContract(KnowledgeProposeTool.Name, KnowledgeProposeTool.Info.OutputSchema!);
+        McpContracts.AssertSchemaIsContract(KnowledgeProposeTool.Name, KnowledgeProposeTool.Info.OutputSchema!, KnowledgeProposeTool.Info.ContractVersion);
     }
 }

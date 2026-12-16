@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_boot.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "request": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "O que você quer saber ou fazer, em texto livre. Ex.: 'quais riscos o projeto tem?'."
+    },
+    "capabilityId": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "A capacidade do catálogo, quando você já sabe qual (os ids vêm nas opções de um pedido ambíguo). Dispensa a interpretação do texto."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "request",
+        "project"
+      ],
+      "description": "'request' (padrão) responde um pedido; 'project' é o Project Boot: contexto, Harness, marcos e o que falta, sem pedido."
+    }
+  },
+  "additionalProperties": false
+}
