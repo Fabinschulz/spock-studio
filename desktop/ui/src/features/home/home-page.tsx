@@ -533,31 +533,30 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const turnCount = session.messages.length + (pendingRequest ? 1 : 0) + (trailing ? 1 : 0);
   const preview = turn.state.status === 'running' ? turn.state.preview.length : 0;
 
-  useMotion(
-    scrollRef,
-    () => {
-      if (!conversationStarted) staggerIn('[data-reveal] > *', { duration: MOTION.slow });
-    },
-    [conversationStarted, sessionId]
-  );
+  useMotion(scrollRef, () => {
+    if (!conversationStarted) staggerIn('[data-reveal] > *', { duration: MOTION.slow });
+  }, [conversationStarted, sessionId]);
 
-  useMotion(
-    scrollRef,
-    () => {
-      const turns = scrollRef.current?.querySelectorAll('[data-turn]') ?? [];
-      const added = Math.min(turns.length - shownTurns.current, 6);
-      shownTurns.current = turns.length;
-      if (added > 0) staggerIn(Array.from(turns).slice(-added));
-    },
-    [turnCount, sessionId]
-  );
+  useMotion(scrollRef, () => {
+    const turns = scrollRef.current?.querySelectorAll('[data-turn]') ?? [];
+    const added = Math.min(turns.length - shownTurns.current, 6);
+    shownTurns.current = turns.length;
+    if (added > 0) staggerIn(Array.from(turns).slice(-added));
+  }, [turnCount, sessionId]);
 
   // Quem rolou para ler o começo não é puxado de volta; quem está no fim acompanha a resposta enquanto ela chega.
   useEffect(() => {
     const element = scrollRef.current;
-    if (!element || !stickToEnd.current || typeof element.scrollTo !== 'function') return;
+    if (!element || typeof element.scrollTo !== 'function') return;
+    // Sem conversa, a tela começa do topo (boas-vindas e recentes); com conversa, vai para a última fala.
+    if (!conversationStarted) {
+      stickToEnd.current = true;
+      element.scrollTo({ top: 0 });
+      return;
+    }
+    if (!stickToEnd.current) return;
     element.scrollTo({ top: element.scrollHeight, behavior: motionAllowed() && preview === 0 ? 'smooth' : 'auto' });
-  }, [turnCount, preview, sessionId]);
+  }, [conversationStarted, turnCount, preview, sessionId]);
 
   const stopRequest =
     turn.state.status === 'running' ? turn.cancel : boot.state.status === 'running' ? boot.cancel : undefined;
