@@ -1,11 +1,11 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, InlineNotice, Page, ResourceView, SkeletonList, SplitView } from '@/shared/components';
+import { AppIcon, EmptyState, InlineNotice, Page, ResourceView, SkeletonList, SplitView } from '@/shared/components';
 import { useAsyncResource, useElementHeight } from '@/shared/hooks';
 import type { SecurityReport } from '@/shared/schema';
 import { pathTo } from '@/shared/routing';
-import { Button, ReloadIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
 import { FindingDetail } from './components/finding-detail';
@@ -50,7 +50,7 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
         type="button"
         variant={fixable > 0 ? 'outlined' : 'contained'}
         color={fixable > 0 ? 'inherit' : 'primary'}
-        startIcon={<ReloadIcon fontSize="small" />}
+        startIcon={<AppIcon name="refresh" size="sm" />}
         loading={scanning}
         disabled={fixing}
         onClick={rescan}

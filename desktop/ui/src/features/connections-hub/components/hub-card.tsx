@@ -1,5 +1,5 @@
-import { CatalogCard, ProviderLogo, StatusChip } from '@/shared/components';
-import { Button, CloudIcon, CpuIcon, PlugIcon } from '@mariliz/ui-kit';
+import { AppIcon, type AppIconName, CatalogCard, ProviderLogo, StatusChip } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 
 import { KIND_LABEL, type HubEntry, type HubKind } from '../domain/hub-entry';
 import styles from '../connections-hub-page.module.scss';
@@ -12,19 +12,19 @@ interface HubCardProps {
   onSelect: () => void;
 }
 
-const KIND_ICON: Record<HubKind, typeof PlugIcon> = {
-  service: PlugIcon,
-  cloud: CloudIcon,
-  model: CpuIcon
+const KIND_ICON: Record<HubKind, AppIconName> = {
+  service: 'service',
+  cloud: 'cloud',
+  model: 'model'
 };
 
 export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubCardProps) {
-  const KindIcon = KIND_ICON[entry.kind];
+  const kindIcon = KIND_ICON[entry.kind];
   const available = entry.health === 'available';
 
   return (
     <CatalogCard
-      icon={<ProviderLogo provider={entry.provider} fallback={<KindIcon sx={{ fontSize: 18 }} />} />}
+      icon={<ProviderLogo provider={entry.provider} fallback={<AppIcon name={kindIcon} />} />}
       title={entry.name}
       description={`${KIND_LABEL[entry.kind]} · ${entry.detail}`}
       badge={<StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>}

@@ -1,7 +1,7 @@
-import { Disclosure, RatioMeter, StatusChip, SurfaceCard } from '@/shared/components';
+import { AppIcon, type AppIconName, Disclosure, RatioMeter, StatusChip, SurfaceCard } from '@/shared/components';
 import type { ModelBudget } from '@/shared/schema';
-import { Button, ChatIcon, MinusIcon, PlusIcon, TextField, WorkflowIcon } from '@mariliz/ui-kit';
-import { useState, type ElementType } from 'react';
+import { Button, TextField } from '@mariliz/ui-kit';
+import { useState } from 'react';
 
 import {
   describeRange,
@@ -24,7 +24,7 @@ interface BudgetCardProps {
   onSave: (budget: ModelBudget, tokens: number | null) => Promise<boolean>;
 }
 
-const PURPOSE_ICON: Record<string, ElementType> = { workflow: WorkflowIcon, assistant: ChatIcon };
+const PURPOSE_ICON: Record<string, AppIconName> = { workflow: 'routine', assistant: 'assistant' };
 
 /** Um teto de tokens: o que vale hoje, o padrão e a faixa à vista; o campo edita um rascunho que só vale ao salvar. */
 export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) {
@@ -37,7 +37,7 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
     setText(String(budget.tokens));
   }
 
-  const Icon = PURPOSE_ICON[budget.purpose];
+  const icon = PURPOSE_ICON[budget.purpose];
   const tokens = readTokens(text);
   const valid = isWithinRange(tokens, budget);
   const pending = text.trim() !== String(budget.tokens);
@@ -51,7 +51,7 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
     <li>
       <SurfaceCard className={styles.card} aria-label={budget.label}>
         <header className={styles.header}>
-          {Icon ? <Icon sx={{ fontSize: 20 }} aria-hidden="true" className={styles.icon} /> : null}
+          {icon ? <AppIcon name={icon} size="lg" className={styles.icon} /> : null}
           <h3 className={styles.name}>{budget.label}</h3>
           {pending ? (
             <StatusChip tone="warning">Alteração não salva</StatusChip>
@@ -96,7 +96,7 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
               aria-label={`Diminuir o teto de ${budget.label}`}
               onClick={() => setText(String(stepTokens(text, budget, -1)))}
             >
-              <MinusIcon fontSize="small" />
+              <AppIcon name="decrease" size="lg" />
             </Button>
             <TextField
               className={styles.field}
@@ -119,7 +119,7 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
               aria-label={`Aumentar o teto de ${budget.label}`}
               onClick={() => setText(String(stepTokens(text, budget, 1)))}
             >
-              <PlusIcon fontSize="small" />
+              <AppIcon name="add" size="lg" />
             </Button>
           </div>
 

@@ -1,7 +1,7 @@
-import { IconAction, LinkButton, SeverityBadge } from '@/shared/components';
+import { AppIcon, IconAction, LinkButton, SeverityBadge } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { SecurityFinding } from '@/shared/schema';
-import { CopyIcon } from '@mariliz/ui-kit';
+
 import { useId } from 'react';
 
 import { KIND_LABEL, locationOf, ownerOf } from '../domain/finding-view';
@@ -38,7 +38,7 @@ export function FindingDetail({ finding, related, onSelect }: FindingDetailProps
           <dd className={styles.location}>
             <code className={styles.mono}>{location}</code>
             <IconAction label="Copiar a localização" onClick={() => void copy(location)}>
-              <CopyIcon fontSize="small" />
+              <AppIcon name="copy" size="lg" />
             </IconAction>
             <span className="visually-hidden" role="status">
               {COPY_MESSAGE[state]}

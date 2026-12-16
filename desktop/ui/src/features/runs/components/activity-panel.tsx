@@ -1,9 +1,9 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, EmptyState, ErrorState, LoadingState, MetricGrid, MetricItem } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { Button, CloseIcon, TabBar } from '@mariliz/ui-kit';
+import { Button, TabBar } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { countOpenActivity } from '../domain/activity-counts';
@@ -65,7 +65,7 @@ export function ActivityPanel({
           <p className={styles.kicker}>Operações</p>
         </div>
         <button type="button" className={styles.close} aria-label="Fechar o painel de atividade" onClick={onClose}>
-          <CloseIcon fontSize="small" aria-hidden="true" />
+          <AppIcon name="close" size="lg" />
         </button>
       </div>
       {!hosted ? (

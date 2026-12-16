@@ -1,4 +1,5 @@
-import { Button, EyeDisableIcon, EyeShowIcon, TextField, type TextFieldProps } from '@mariliz/ui-kit';
+import { AppIcon } from '../../atoms/app-icon';
+import { Button, TextField, type TextFieldProps } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 type SecretFieldProps = Omit<TextFieldProps, 'type' | 'label'> & {
@@ -36,7 +37,7 @@ export function SecretField({ label, slotProps, ...rest }: SecretFieldProps) {
               title={shown ? 'Ocultar' : 'Mostrar'}
               onClick={() => setShown((current) => !current)}
             >
-              {shown ? <EyeDisableIcon fontSize="small" /> : <EyeShowIcon fontSize="small" />}
+              {shown ? <AppIcon name="hide" size="lg" /> : <AppIcon name="show" size="lg" />}
             </Button>
           )
         }

@@ -1,7 +1,7 @@
 import { cn } from '@/shared/utils';
-import { PlugIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
+import { AppIcon } from '../app-icon';
 import styles from './ProviderLogo.module.scss';
 import { hasProviderLogo, PROVIDER_LOGOS } from './provider-logos';
 
@@ -29,7 +29,7 @@ export function ProviderLogo({ provider, fallback, size = 'md', className }: Pro
           <path d={logo.path} fill={color ?? 'currentColor'} />
         </svg>
       ) : (
-        (fallback ?? <PlugIcon sx={{ fontSize: size === 'sm' ? 14 : 18 }} />)
+        (fallback ?? <AppIcon name="service" size={size === 'sm' ? 'xs' : 'md'} />)
       )}
     </span>
   );

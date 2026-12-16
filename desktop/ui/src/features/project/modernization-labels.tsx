@@ -1,5 +1,6 @@
+import { AppIcon } from '@/shared/components';
 import type { ProjectModernization } from '@/shared/schema';
-import { SeverityErrorIcon, SeverityInfoIcon, SeverityWarningIcon } from '@mariliz/ui-kit';
+
 import { type ReactNode } from 'react';
 
 export type StepState = ProjectModernization['steps'][number];
@@ -21,11 +22,11 @@ export const PLAN_CHECKS = [
 ];
 
 export const SUPPORT_ICON: Record<string, ReactNode> = {
-  danger: <SeverityErrorIcon fontSize="inherit" />,
-  warning: <SeverityWarningIcon fontSize="inherit" />,
-  info: <SeverityInfoIcon fontSize="inherit" />,
-  success: <SeverityInfoIcon fontSize="inherit" />,
-  neutral: <SeverityInfoIcon fontSize="inherit" />
+  danger: <AppIcon name="error" size="inherit" />,
+  warning: <AppIcon name="warning" size="inherit" />,
+  info: <AppIcon name="info" size="inherit" />,
+  success: <AppIcon name="info" size="inherit" />,
+  neutral: <AppIcon name="info" size="inherit" />
 };
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o roteiro completo vem da ferramenta. */

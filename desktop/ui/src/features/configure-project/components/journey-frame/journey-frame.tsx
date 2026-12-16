@@ -1,5 +1,6 @@
+import { AppIcon } from '@/shared/components';
 import { PageHeader, PageTabs, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
-import { Button, LayoutRightLineIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
 import { journeySteps } from '../../constants/journey-steps';
 import { usePanelOpen } from '../../hooks/use-panel-open';
@@ -77,7 +78,7 @@ export function JourneyFrame({
                   toggle();
                 }}
               >
-                <LayoutRightLineIcon sx={{ fontSize: 17 }} />
+                <AppIcon name="sidePanel" />
                 {live && !open ? <span className={styles.pip} aria-hidden="true" /> : null}
               </Button>
             ) : null

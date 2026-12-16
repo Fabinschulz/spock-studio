@@ -1,4 +1,5 @@
-import { Button, FolderIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 import type { RecentProject } from '../domain/types';
 
@@ -32,7 +33,7 @@ export function RecentProjectButton({ project, current, busy, formatDate, classe
       onClick={inactive ? undefined : () => onOpen(project.id)}
     >
       <span className={classes.icon} aria-hidden="true">
-        <FolderIcon fontSize="small" />
+        <AppIcon name="project" size="lg" />
       </span>
       <span className={classes.text}>
         <span className={classes.name}>{project.displayName}</span>

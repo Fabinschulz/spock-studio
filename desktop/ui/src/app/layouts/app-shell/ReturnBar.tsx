@@ -1,5 +1,6 @@
+import { AppIcon } from '@/shared/components';
 import { paths, readReturnTarget, returnDestination, type ReturnTarget } from '@/shared/routing';
-import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -46,7 +47,7 @@ export function ReturnBar() {
         type="button"
         variant="contained"
         size="small"
-        startIcon={<ArrowBackIcon aria-hidden="true" />}
+        startIcon={<AppIcon name="back" size="sm" />}
         onClick={back}
       >
         Voltar para {target.label}

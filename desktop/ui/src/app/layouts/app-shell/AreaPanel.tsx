@@ -1,9 +1,9 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
-import { Disclosure } from '@/shared/components';
+import { AppIcon, Disclosure } from '@/shared/components';
 import { areaLabel, itemLabel, useLocale } from '@/shared/i18n';
 import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
-import { ArrowLeftIcon, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useId, type KeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
@@ -89,7 +89,7 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
       {/* Configurações é um lugar à parte: dali se volta ao trabalho com um clique. */}
       {area.id === 'settings' ? (
         <Link to={pathTo('home')} className={styles.panelBack}>
-          <ArrowLeftIcon fontSize="small" aria-hidden="true" />
+          <AppIcon name="back" size="lg" />
           <span>Voltar ao Spock</span>
         </Link>
       ) : null}

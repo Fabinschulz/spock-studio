@@ -1,7 +1,7 @@
-import { Radio } from '@/shared/components';
+import { AppIcon, Radio } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection } from '@/shared/schema';
-import { Button, PlugIcon, SearchIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import pageStyles from '../infrastructure-page.module.scss';
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
@@ -31,7 +31,7 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
               type="button"
               variant="outlined"
               size="small"
-              startIcon={<PlugIcon aria-hidden="true" />}
+              startIcon={<AppIcon name="service" size="sm" />}
               disabled={busy}
               onClick={() => flow.dispatch({ type: 'connection', connection })}
             >
@@ -42,7 +42,7 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
                 type="button"
                 variant="outlined"
                 size="small"
-                startIcon={<SearchIcon aria-hidden="true" />}
+                startIcon={<AppIcon name="search" size="sm" />}
                 disabled={busy || noRegion}
                 onClick={() => void flow.readVpcs(connection, fields.subnetDiscovery!)}
               >

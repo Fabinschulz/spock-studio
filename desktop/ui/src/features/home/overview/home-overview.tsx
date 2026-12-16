@@ -1,8 +1,8 @@
 import { useActivityFeed, type ActivityFeed } from '@/features/runs';
 import type { EngineClient } from '@/shared/api';
-import { MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
 import type { UndoNotice } from '@/shared/hooks';
-import { FolderIcon } from '@mariliz/ui-kit';
+
 import type { ReactNode } from 'react';
 
 import { RecentActivity } from '../recent-activity';
@@ -55,7 +55,11 @@ function Layout({ recentProjects, projects, requests, activity = null }: LayoutP
     <>
       {hasMetrics ? (
         <MetricGrid aria-label="Resumo do seu trabalho" density="compact">
-          <MetricItem label="Projetos recentes" value={recentProjects} icon={<FolderIcon />} />
+          <MetricItem
+            label="Projetos recentes"
+            value={recentProjects}
+            icon={<AppIcon name="project" size="inherit" />}
+          />
         </MetricGrid>
       ) : null}
       <div className={styles.grid}>

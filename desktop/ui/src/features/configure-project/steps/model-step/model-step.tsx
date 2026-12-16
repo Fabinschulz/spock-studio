@@ -1,4 +1,5 @@
-import { ArrowRightIcon, Button } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 
 import { InlineNotice, PrimaryActionFooter, Term } from '@/shared/components/ui';
 import type { Discovery } from '@/shared/schema';
@@ -83,7 +84,7 @@ export function ModelStep({
           variant="contained"
           onClick={onPlan}
           disabled={aiEnvironments.length === 0 || generating}
-          endIcon={<ArrowRightIcon />}
+          endIcon={<AppIcon name="forward" size="sm" />}
         >
           {generating ? 'Gerando plano…' : 'Gerar plano'}
         </Button>

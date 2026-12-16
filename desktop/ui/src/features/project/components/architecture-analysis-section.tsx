@@ -1,4 +1,5 @@
 import {
+  AppIcon,
   CountBadge,
   Disclosure,
   EmptyState,
@@ -17,7 +18,7 @@ import {
 import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
 import { cn, formatEngineDate, plural } from '@/shared/utils';
-import { ArrowRightIcon, Button, SeverityInfoIcon, SeverityWarningIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import {
@@ -240,11 +241,7 @@ function FindingCard({ view, tone, open }: { view: FindingView; tone: 'warning' 
     <li className={cn(styles.finding, tone === 'warning' && styles.findingWarning)}>
       <div className={styles.findingHead}>
         <span className={cn(styles.rule, tone === 'warning' && styles.ruleWarning)}>
-          {tone === 'warning' ? (
-            <SeverityWarningIcon sx={{ fontSize: 16 }} aria-hidden="true" />
-          ) : (
-            <SeverityInfoIcon sx={{ fontSize: 16 }} aria-hidden="true" />
-          )}
+          {tone === 'warning' ? <AppIcon name="warning" size="sm" /> : <AppIcon name="info" size="sm" />}
           {view.rule}
         </span>
       </div>
@@ -284,7 +281,7 @@ function Flow({ flow }: { flow: FindingFlow }) {
       <FlowEnd label="Origem" name={flow.from.name} kind={flow.from.kind} />
       <span className={styles.relation}>
         <span>{flow.relation}</span>
-        <ArrowRightIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+        <AppIcon name="forward" size="sm" />
       </span>
       <FlowEnd label="Destino" name={flow.to.name} kind={flow.to.kind} />
     </div>

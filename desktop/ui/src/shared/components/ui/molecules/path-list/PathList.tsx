@@ -1,6 +1,7 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { Button, CopyIcon, DoneIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
 import styles from './PathList.module.scss';
@@ -65,9 +66,9 @@ export function PathList({ 'aria-label': label, items, initialCount = 8, total }
               onClick={() => copyText(item.path)}
             >
               {state === 'copied' && copied === item.path ? (
-                <DoneIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+                <AppIcon name="check" size="sm" />
               ) : (
-                <CopyIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+                <AppIcon name="copy" size="sm" />
               )}
             </Button>
           </li>

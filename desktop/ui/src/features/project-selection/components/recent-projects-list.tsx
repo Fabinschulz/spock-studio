@@ -1,7 +1,7 @@
-import { RecentListItem, RemoveFromListAction, StatusChip } from '@/shared/components';
+import { AppIcon, RecentListItem, RemoveFromListAction, StatusChip } from '@/shared/components';
 import type { UndoNotice } from '@/shared/hooks';
 import { formatRecentDateTime } from '@/shared/utils';
-import { FolderIcon } from '@mariliz/ui-kit';
+
 import { useId } from 'react';
 
 import { useProjectSelectionContext } from '../context/project-selection-context';
@@ -50,7 +50,7 @@ export function RecentProjectsList({ onRemoved }: RecentProjectsListProps) {
           return (
             <RecentListItem
               key={project.id}
-              icon={<FolderIcon />}
+              icon={<AppIcon name="project" size="inherit" />}
               title={project.displayName}
               meta={
                 <>

@@ -1,7 +1,7 @@
-import { EmptyPanel, OptionCard, OptionCardGroup, ProviderLogo, StatusChip } from '@/shared/components';
+import { AppIcon, EmptyPanel, OptionCard, OptionCardGroup, ProviderLogo, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { AiTool } from '@/shared/schema';
-import { Button, CursorIcon, TerminalIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import { describeToolAvailability, toolBlurb, toolLogoProvider } from '../domain/tool-view';
 import styles from './tool-picker.module.scss';
@@ -37,7 +37,7 @@ export function ToolPicker({ tools, chosen, disabled, onChoose, onRescan }: Tool
               checked={chosen === tool.id}
               disabled={!tool.installed}
               onSelect={onChoose}
-              icon={<ProviderLogo provider={toolLogoProvider(tool)} fallback={<CursorIcon sx={{ fontSize: 18 }} />} />}
+              icon={<ProviderLogo provider={toolLogoProvider(tool)} fallback={<AppIcon name="editor" />} />}
               title={tool.name}
               description={toolBlurb(tool)}
               status={
@@ -62,7 +62,7 @@ export function ToolPicker({ tools, chosen, disabled, onChoose, onRescan }: Tool
 function NoToolsState({ tools, onRescan }: Pick<ToolPickerProps, 'tools' | 'onRescan'>) {
   return (
     <EmptyPanel
-      icon={<TerminalIcon sx={{ fontSize: 28 }} />}
+      icon={<AppIcon name="terminal" size="xl" />}
       title="Nenhuma ferramenta de IA foi encontrada"
       steps={[
         'Instale uma das ferramentas acima (por exemplo, Claude Code ou Codex).',

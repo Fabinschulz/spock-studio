@@ -1,8 +1,8 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { FilterChip, FilterChipRow, FilterToolbar, Page } from '@/shared/components';
+import { AppIcon, FilterChip, FilterChipRow, FilterToolbar, Page } from '@/shared/components';
 import { readReturnTarget, returnDestination } from '@/shared/routing';
-import { ArrowBackIcon, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -49,7 +49,7 @@ export function AgentsIdePage({ client, project }: { client: EngineClient; proje
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<ArrowBackIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="back" size="sm" />}
             onClick={returnTo.go}
           >
             Voltar para {returnTo.label}

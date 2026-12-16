@@ -1,21 +1,14 @@
 import {
+  type ActiveFilter,
   ActiveFilters,
+  AppIcon,
   FilterChip,
   FilterChipRow,
   FilterToolbar,
   SearchField,
-  SegmentedControl,
-  type ActiveFilter
+  SegmentedControl
 } from '@/shared/components';
-import {
-  BarChartIcon,
-  Checkbox,
-  FilterIcon,
-  ListViewRectangleIcon,
-  MenuLineHorizontalIcon,
-  SelectField,
-  ShareIcon
-} from '@mariliz/ui-kit';
+import { Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
 import { periodText, type ActivityScope } from '../../domain/brain/brain-activity';
@@ -96,18 +89,24 @@ const VIEW_OPTIONS: {
   hint: string;
   needsDraw?: boolean;
 }[] = [
-  { value: 'map', label: 'Mapa', icon: <ShareIcon fontSize="inherit" />, hint: 'Grafo desenhado', needsDraw: true },
-  { value: 'list', label: 'Lista', icon: <MenuLineHorizontalIcon fontSize="inherit" />, hint: 'Árvore navegável' },
+  {
+    value: 'map',
+    label: 'Mapa',
+    icon: <AppIcon name="graph" size="inherit" />,
+    hint: 'Grafo desenhado',
+    needsDraw: true
+  },
+  { value: 'list', label: 'Lista', icon: <AppIcon name="list" size="inherit" />, hint: 'Árvore navegável' },
   {
     value: 'table',
     label: 'Tabela',
-    icon: <ListViewRectangleIcon fontSize="inherit" />,
+    icon: <AppIcon name="table" size="inherit" />,
     hint: 'Linhas ordenáveis'
   },
   {
     value: 'evolution',
     label: 'Evolução',
-    icon: <BarChartIcon fontSize="inherit" />,
+    icon: <AppIcon name="timeline" size="inherit" />,
     hint: 'Commits e marcos no tempo'
   }
 ];
@@ -278,7 +277,7 @@ export function BrainToolbar({
             aria-controls="brain-filter-panel"
             onClick={() => setOpen(!open)}
           >
-            <FilterIcon fontSize="small" aria-hidden="true" />
+            <AppIcon name="filter" size="lg" />
             Filtros
             {active.length > 0 ? <span className={styles.filterCount}>{active.length}</span> : null}
           </button>

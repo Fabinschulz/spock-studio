@@ -1,5 +1,5 @@
-import { MetricGrid, MetricItem } from '@/shared/components';
-import { FlagIcon, HourglassIcon, NaturalPersonIcon } from '@mariliz/ui-kit';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
+
 import type { ReactNode } from 'react';
 
 import { clearing, isFilterOn, NO_ASSIGNEE, type TaskFilters } from '../domain/task-filters';
@@ -45,7 +45,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
       only: 'as de prioridade alta',
       value: summary.highPriority,
       tone: 'warning',
-      icon: <FlagIcon fontSize="inherit" />
+      icon: <AppIcon name="priority" size="inherit" />
     },
     {
       key: 'unassigned',
@@ -54,7 +54,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
       only: 'as sem responsável',
       value: summary.unassigned,
       tone: 'neutral',
-      icon: <NaturalPersonIcon fontSize="inherit" />
+      icon: <AppIcon name="person" size="inherit" />
     },
     {
       key: 'stale',
@@ -63,7 +63,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
       only: `as sem mudança há ${STALE_AFTER_DAYS} dias ou mais`,
       value: summary.stale,
       tone: 'warning',
-      icon: <HourglassIcon fontSize="inherit" />,
+      icon: <AppIcon name="pending" size="inherit" />,
       hint: `Sem mudança há ${STALE_AFTER_DAYS}+ dias`
     }
   ];

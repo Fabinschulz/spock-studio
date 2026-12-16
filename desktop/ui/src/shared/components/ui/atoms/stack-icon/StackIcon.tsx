@@ -1,5 +1,6 @@
+import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
-import { LayersIcon, WorkflowIcon } from '@mariliz/ui-kit';
+
 import type { ReactNode } from 'react';
 
 import styles from './StackIcon.module.scss';
@@ -150,13 +151,13 @@ function StackMark({ id }: { id: string }): ReactNode {
         </g>
       );
     default:
-      return <WorkflowIcon />;
+      return <AppIcon name="routine" size="inherit" />;
   }
 }
 
 export function StackGlyph({ id }: { id: string }) {
-  if (id === 'all') return <LayersIcon />;
-  if (id === 'general') return <WorkflowIcon />;
+  if (id === 'all') return <AppIcon name="architecture" size="inherit" />;
+  if (id === 'general') return <AppIcon name="routine" size="inherit" />;
   return (
     <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <StackMark id={id} />

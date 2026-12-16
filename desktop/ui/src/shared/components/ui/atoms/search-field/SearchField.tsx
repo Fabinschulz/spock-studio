@@ -1,5 +1,6 @@
+import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
-import { SearchIcon } from '@mariliz/ui-kit';
+
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import styles from './SearchField.module.scss';
@@ -28,7 +29,7 @@ export function SearchField({
   return (
     <div className={cn(styles.wrap, density === 'compact' && styles.compact, className)}>
       <span className={styles.icon} aria-hidden="true">
-        <SearchIcon fontSize="small" />
+        <AppIcon name="search" size="lg" />
       </span>
       <label className="visually-hidden" htmlFor={fieldId}>
         {label ?? placeholder}

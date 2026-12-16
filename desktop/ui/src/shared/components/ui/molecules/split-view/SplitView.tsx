@@ -1,6 +1,7 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { useNarrowContainer } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { CloseIcon, DownIcon, Drawer, UpIcon } from '@mariliz/ui-kit';
+import { Drawer } from '@mariliz/ui-kit';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 
 import { IconAction } from '../../atoms/icon-action';
@@ -66,7 +67,7 @@ export function SplitView({
             <div className={styles.headerActions}>
               {nav}
               <IconAction label="Fechar o detalhe" shortcut="Esc" onClick={onClose}>
-                <CloseIcon fontSize="small" />
+                <AppIcon name="close" size="lg" />
               </IconAction>
             </div>
           </header>
@@ -87,11 +88,11 @@ function PanelNavigation({ position, onPrevious, onNext }: SplitNavigation) {
   return (
     <nav className={styles.nav} aria-label="Navegar entre os itens">
       <IconAction label="Item anterior" disabled={!onPrevious} onClick={onPrevious}>
-        <UpIcon fontSize="small" />
+        <AppIcon name="collapse" size="lg" />
       </IconAction>
       <span className={styles.position}>{position}</span>
       <IconAction label="Próximo item" disabled={!onNext} onClick={onNext}>
-        <DownIcon fontSize="small" />
+        <AppIcon name="expand" size="lg" />
       </IconAction>
     </nav>
   );

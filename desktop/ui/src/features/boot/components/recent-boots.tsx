@@ -1,7 +1,14 @@
-import { InlineNotice, RecentListItem, RemoveFromListAction, SkeletonList, StatusChip } from '@/shared/components';
+import {
+  AppIcon,
+  InlineNotice,
+  RecentListItem,
+  RemoveFromListAction,
+  SkeletonList,
+  StatusChip
+} from '@/shared/components';
 import { useAsyncResource, useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, ListViewRectangleIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useId, useRef } from 'react';
 
 import { canResume, listedLabel, listedTone, type BootListItem } from '../domain/boot-labels';
@@ -102,7 +109,7 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
             return (
               <RecentListItem
                 key={item.id}
-                icon={<ListViewRectangleIcon />}
+                icon={<AppIcon name="task" size="inherit" />}
                 title={title}
                 meta={meta}
                 status={<StatusChip tone={listedTone(item)}>{listedLabel(item)}</StatusChip>}

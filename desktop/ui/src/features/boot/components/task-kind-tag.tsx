@@ -1,16 +1,17 @@
+import { AppIcon } from '@/shared/components';
 import { cn } from '@/shared/utils';
-import { AlertIcon, AssignmentIcon, IdeaIcon, LayersIcon } from '@mariliz/ui-kit';
+
 import type { ReactNode } from 'react';
 
 import { TASK_KIND_LABEL, type TaskKind } from '../domain/task-insights';
 import styles from './task-kind-tag.module.scss';
 
 const KIND_ICON: Record<TaskKind, ReactNode> = {
-  bug: <AlertIcon fontSize="inherit" />,
-  feature: <IdeaIcon fontSize="inherit" />,
-  task: <AssignmentIcon fontSize="inherit" />,
-  epic: <LayersIcon fontSize="inherit" />,
-  other: <AssignmentIcon fontSize="inherit" />
+  bug: <AppIcon name="bug" size="inherit" />,
+  feature: <AppIcon name="idea" size="inherit" />,
+  task: <AppIcon name="task" size="inherit" />,
+  epic: <AppIcon name="epic" size="inherit" />,
+  other: <AppIcon name="task" size="inherit" />
 };
 
 /** Ícone de cada família, para o resumo e a linha falarem a mesma língua. */

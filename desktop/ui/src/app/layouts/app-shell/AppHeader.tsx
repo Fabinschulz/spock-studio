@@ -1,9 +1,9 @@
 import { ProjectSwitcher } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID } from '@/features/runs';
-import { Logo } from '@/shared/components';
+import { AppIcon, Logo } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { pathTo } from '@/shared/routing';
-import { Button, CountBadge, HelpCircleIcon, LayoutRightLineIcon, SearchIcon } from '@mariliz/ui-kit';
+import { Button, CountBadge } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import styles from './AppShell.module.scss';
@@ -38,7 +38,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.search}
-        startIcon={<SearchIcon fontSize="small" />}
+        startIcon={<AppIcon name="search" size="sm" />}
         onClick={onSearch}
       >
         <span className={styles.searchText}>Ir para tela, pedido ou comando…</span>
@@ -49,7 +49,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.helpButton}
-        startIcon={<HelpCircleIcon fontSize="small" />}
+        startIcon={<AppIcon name="help" size="sm" />}
         aria-haspopup="dialog"
         onClick={onHelp}
       >
@@ -61,7 +61,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.activityToggle}
-        startIcon={<LayoutRightLineIcon fontSize="small" />}
+        startIcon={<AppIcon name="sidePanel" size="sm" />}
         title="O que espera você e o que está rodando"
         aria-expanded={activity.open}
         aria-controls={activity.open ? ACTIVITY_PANEL_ID : undefined}

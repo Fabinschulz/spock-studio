@@ -1,7 +1,8 @@
+import { AppIcon } from '@/shared/components';
 import { attentionLabel } from '@/features/connections-hub';
 import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
-import { SeverityWarningIcon } from '@mariliz/ui-kit';
+
 import { Link } from 'react-router';
 
 import styles from './AppShell.module.scss';
@@ -11,7 +12,7 @@ export function ConnectionsAttention({ count }: { count: number }) {
   if (count < 1) return null;
   return (
     <Link to={pathTo('connections')} className={cn(styles.statusButton, styles.statusAttention)}>
-      <SeverityWarningIcon fontSize="inherit" aria-hidden="true" />
+      <AppIcon name="warning" size="inherit" />
       {attentionLabel(count)}
     </Link>
   );

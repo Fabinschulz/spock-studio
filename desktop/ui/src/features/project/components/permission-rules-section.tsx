@@ -1,10 +1,10 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyPanel, PageSection, ResourceView } from '@/shared/components';
+import { AppIcon, EmptyPanel, PageSection, ResourceView } from '@/shared/components';
 import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { PermissionRule } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, ShieldCheckIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { permissionRuleLabel } from '../domain/permission-labels';
@@ -45,7 +45,7 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
       >
         {(value) =>
           value.length === 0 ? (
-            <EmptyPanel compact icon={<ShieldCheckIcon fontSize="small" />} title="Nenhuma regra ainda">
+            <EmptyPanel compact icon={<AppIcon name="safe" size="lg" />} title="Nenhuma regra ainda">
               Toda ação proposta espera a sua aprovação. Para liberar um tipo de ação neste projeto, marque “Sempre
               permitir este tipo de ação neste projeto” ao aprovar uma.
             </EmptyPanel>

@@ -1,15 +1,17 @@
-import { ConfirmAction, Disclosure, InlineNotice, ProviderLogo, StatusChip, SurfaceCard } from '@/shared/components';
+import {
+  AppIcon,
+  type AppIconName,
+  ConfirmAction,
+  Disclosure,
+  InlineNotice,
+  ProviderLogo,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import {
-  Button,
-  CheckCircleIcon,
-  GitBranchIcon,
-  SeverityErrorIcon,
-  SeverityWarningIcon,
-  TextField
-} from '@mariliz/ui-kit';
+import { Button, TextField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { splitResource } from '../domain/catalog-view';
@@ -47,10 +49,10 @@ interface IntegrationCardProps {
 type Mode = 'idle' | 'confirming-disconnect' | 'confirming-remove';
 
 const STATUS_ICON = {
-  connected: CheckCircleIcon,
-  error: SeverityErrorIcon,
-  disconnected: SeverityWarningIcon
-} as const;
+  connected: 'success',
+  error: 'error',
+  disconnected: 'warning'
+} as const satisfies Record<string, AppIconName>;
 
 /** Um serviço conectado, em blocos: quem é, com que conta entra, o que está vinculado e o que se pode fazer. */
 export function IntegrationCard({
@@ -75,7 +77,7 @@ export function IntegrationCard({
   // Quando o vínculo não pode ser feito agora, o clique diz por quê e o que fazer, em vez de não mostrar nada.
   const [manageAsked, setManageAsked] = useState(false);
   const status = CONNECTION_STATUS[connection.status];
-  const StatusIcon = STATUS_ICON[connection.status];
+  const statusIcon = STATUS_ICON[connection.status];
   const connected = connection.status !== 'disconnected';
   const providerLabel = connector?.name ?? connection.provider;
   // Numa conexão que usa o login de uma ferramenta não há credencial guardada nem para trocar: só se lê o login de novo.
@@ -119,7 +121,7 @@ export function IntegrationCard({
           </div>
           <StatusChip tone={status.tone}>
             <span className={styles.status}>
-              <StatusIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              <AppIcon name={statusIcon} size="xs" />
               {connection.health.label}
             </span>
           </StatusChip>
@@ -210,7 +212,7 @@ export function IntegrationCard({
                     const { owner, name } = splitResource(link.resourceName);
                     return (
                       <li key={`${link.projectId}:${link.resource}`} className={styles.link}>
-                        <GitBranchIcon sx={{ fontSize: 18 }} aria-hidden="true" className={styles.linkIcon} />
+                        <AppIcon name="branch" className={styles.linkIcon} />
                         <span className={styles.linkText}>
                           <span className={styles.resource}>
                             {owner ? <span className={styles.owner}>{owner}/</span> : null}

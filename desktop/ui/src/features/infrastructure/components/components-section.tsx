@@ -1,4 +1,5 @@
-import { ArchiveIcon, DatabaseIcon, NotificationIcon, ServerIcon } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+
 import type { ReactNode } from 'react';
 
 import pageStyles from '../infrastructure-page.module.scss';
@@ -27,7 +28,7 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
   const fields = PROVIDER_FIELDS[form.provider];
   return (
     <section className={styles.step} aria-label="Componentes">
-      <Group title="Serviço" icon={<ServerIcon />}>
+      <Group title="Serviço" icon={<AppIcon name="infrastructure" size="inherit" />}>
         <div className={pageStyles.formSpan}>
           <FormFlag flow={flow} field="withService" label={fields.service} />
         </div>
@@ -65,7 +66,7 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
         ) : null}
       </Group>
 
-      <Group title="Banco de dados" icon={<DatabaseIcon />}>
+      <Group title="Banco de dados" icon={<AppIcon name="database" size="inherit" />}>
         <div className={pageStyles.formSpan}>
           <FormFlag flow={flow} field="withDatabase" label={fields.database} />
         </div>
@@ -95,7 +96,7 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
         ) : null}
       </Group>
 
-      <Group title="Filas e alarmes" icon={<NotificationIcon />}>
+      <Group title="Filas e alarmes" icon={<AppIcon name="notification" size="inherit" />}>
         <FormText
           className={pageStyles.formSpan}
           flow={flow}
@@ -108,7 +109,7 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
         <FormText flow={flow} field={{ key: 'alarmEmail', label: 'E-mail dos alarmes (opcional)' }} />
       </Group>
 
-      <Group title="State remoto" icon={<ArchiveIcon />}>
+      <Group title="State remoto" icon={<AppIcon name="storage" size="inherit" />}>
         <FormText
           className={pageStyles.formSpan}
           flow={flow}

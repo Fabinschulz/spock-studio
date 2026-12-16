@@ -1,5 +1,4 @@
-import { StatusBadge } from '@/shared/components';
-import { NaturalPersonIcon, RobotIcon } from '@mariliz/ui-kit';
+import { AppIcon, StatusBadge } from '@/shared/components';
 
 import { OWNER_LABEL, type FindingOwner } from '../domain/finding-view';
 
@@ -8,7 +7,7 @@ export function OwnerBadge({ owner, variant = 'label' }: { owner: FindingOwner; 
   return (
     <StatusBadge
       tone={owner === 'spock' ? 'info' : 'neutral'}
-      icon={owner === 'spock' ? <RobotIcon fontSize="inherit" /> : <NaturalPersonIcon fontSize="inherit" />}
+      icon={owner === 'spock' ? <AppIcon name="agent" size="inherit" /> : <AppIcon name="person" size="inherit" />}
       variant={variant}
     >
       {OWNER_LABEL[owner]}

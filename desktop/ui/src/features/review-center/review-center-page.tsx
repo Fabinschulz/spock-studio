@@ -1,8 +1,8 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, EmptyState, Page, StatusChip } from '@/shared/components';
+import { AppIcon, Disclosure, EmptyState, Page, StatusChip } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import { Button, ReloadCircleIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
 
 import { ReviewGlance } from './components/review-glance';
@@ -66,7 +66,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
           disabled={summary.loading}
           onClick={reloadAll}
         >
-          <ReloadCircleIcon fontSize="small" aria-hidden="true" />
+          <AppIcon name="refresh" size="lg" />
         </Button>
       }
     >

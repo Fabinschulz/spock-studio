@@ -1,8 +1,8 @@
 import type { McpStatus } from '@/features/agents';
-import { StatusChip, SurfaceCard } from '@/shared/components';
+import { AppIcon, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo, returnState } from '@/shared/routing';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, PlugIcon, SettingIcon, SparkIcon, useFormContext, type Tone } from '@mariliz/ui-kit';
+import { Button, useFormContext, type Tone } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -128,7 +128,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
   return (
     <ul className={styles.list} aria-label="Conexões de IA">
       <Connection
-        icon={<PlugIcon />}
+        icon={<AppIcon name="service" size="inherit" />}
         title="Sua ferramenta de IA (MCP)"
         flow="A ferramenta consulta o Spock"
         what="Claude Code, Cursor ou Codex, que você já usa, passam a ler o contexto deste projeto pelo Spock. Não muda o planejamento do pedido."
@@ -140,7 +140,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<SettingIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="settings" size="sm" />}
             onClick={configureMcp}
           >
             {mcp.state === 'configured' ? 'Ver configuração do MCP' : 'Configurar MCP'}
@@ -148,7 +148,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
         }
       />
       <Connection
-        icon={<SparkIcon />}
+        icon={<AppIcon name="intelligence" size="inherit" />}
         title="Modelo de IA do motor"
         flow="O Spock consulta o provedor"
         what="OpenAI, Anthropic, Gemini ou outro provedor com chave neste computador. É ele que o motor chama para planejar e analisar o pedido."
@@ -160,7 +160,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<SettingIcon aria-hidden="true" />}
+            startIcon={<AppIcon name="settings" size="sm" />}
             onClick={configureModel}
           >
             {modelConfigured ? 'Gerenciar modelos' : 'Configurar modelo'}

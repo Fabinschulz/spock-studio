@@ -1,6 +1,5 @@
-import { MetricGrid, MetricItem } from '@/shared/components';
+import { AppIcon, MetricGrid, MetricItem } from '@/shared/components';
 import type { Connection } from '@/shared/schema';
-import { AppsAddIcon, CheckCircleIcon, PlugIcon, SeverityErrorIcon, SeverityWarningIcon } from '@mariliz/ui-kit';
 
 import { summarizeConnections } from '../domain/catalog-view';
 
@@ -20,7 +19,7 @@ export function IntegrationsOverview({
     <MetricGrid aria-label="Resumo das integrações" density="compact">
       <MetricItem
         label="Conexões ativas"
-        icon={<PlugIcon sx={{ fontSize: 18 }} />}
+        icon={<AppIcon name="service" />}
         iconTone={active > 0 ? 'success' : 'neutral'}
         value={connections.length === 0 ? '0' : `${active}/${connections.length}`}
         hint={
@@ -29,13 +28,13 @@ export function IntegrationsOverview({
       />
       <MetricItem
         label="Serviços disponíveis"
-        icon={<AppsAddIcon sx={{ fontSize: 18 }} />}
+        icon={<AppIcon name="catalog" />}
         value={availableCount}
         hint={availableCount === 0 ? 'Todos já estão conectados' : 'Prontos para conectar'}
       />
       <MetricItem
         label="Com problemas"
-        icon={failing === 0 ? <CheckCircleIcon sx={{ fontSize: 18 }} /> : <SeverityErrorIcon sx={{ fontSize: 18 }} />}
+        icon={failing === 0 ? <AppIcon name="success" /> : <AppIcon name="error" />}
         tone={failing === 0 ? 'neutral' : 'danger'}
         iconTone={failing === 0 ? 'success' : 'danger'}
         value={failing}
@@ -43,7 +42,7 @@ export function IntegrationsOverview({
       />
       <MetricItem
         label="Pendências"
-        icon={<SeverityWarningIcon sx={{ fontSize: 18 }} />}
+        icon={<AppIcon name="warning" />}
         tone={pending === 0 ? 'neutral' : 'warning'}
         iconTone={pending === 0 ? 'neutral' : 'warning'}
         value={pending}

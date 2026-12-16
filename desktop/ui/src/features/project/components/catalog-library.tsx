@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   CountBadge,
   EmptyState,
   FilterChip,
@@ -15,7 +16,7 @@ import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { CatalogEntry, HarnessCatalog } from '@/shared/schema';
 import { plural } from '@/shared/utils';
-import { BoltIcon, Button, InfoIcon, LayersIcon, SparkIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -159,7 +160,7 @@ function CatalogBody({
       {projectOpen && catalog.applied === true ? <CatalogSummary entries={catalog.entries} /> : null}
 
       <p className={styles.readOnly}>
-        <InfoIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+        <AppIcon name="info" size="sm" />
         <span>
           Só leitura: o que muda no projeto muda pela jornada Configurar, com diferença, aprovação e reversão.
         </span>
@@ -293,21 +294,21 @@ function CatalogSummary({ entries }: { entries: readonly CatalogEntry[] }) {
     <MetricGrid aria-label="Resumo da biblioteca" density="compact">
       <MetricItem
         label="No catálogo"
-        icon={<LayersIcon fontSize="inherit" />}
+        icon={<AppIcon name="catalog" size="inherit" />}
         iconTone="info"
         value={summary.total}
         hint={plural(new Set(entries.map((entry) => entry.sheet.kind)).size, 'tipo', 'tipos')}
       />
       <MetricItem
         label="Aplicadas"
-        icon={<SparkIcon fontSize="inherit" />}
+        icon={<AppIcon name="intelligence" size="inherit" />}
         iconTone={summary.applied > 0 ? 'success' : 'info'}
         value={summary.applied}
         hint="Com arquivos neste projeto"
       />
       <MetricItem
         label="Modificadas à mão"
-        icon={<BoltIcon fontSize="inherit" />}
+        icon={<AppIcon name="automation" size="inherit" />}
         value={summary.modified}
         tone={summary.modified > 0 ? 'warning' : 'neutral'}
         iconTone={summary.modified > 0 ? 'warning' : 'info'}
@@ -315,7 +316,7 @@ function CatalogSummary({ entries }: { entries: readonly CatalogEntry[] }) {
       />
       <MetricItem
         label="Fora do projeto"
-        icon={<InfoIcon fontSize="inherit" />}
+        icon={<AppIcon name="info" size="inherit" />}
         iconTone="info"
         value={summary.notApplied + summary.excluded}
         hint={`${summary.notApplied} não ${summary.notApplied === 1 ? 'aplicada' : 'aplicadas'} · ${summary.excluded} ${summary.excluded === 1 ? 'dispensada' : 'dispensadas'}`}

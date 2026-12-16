@@ -1,7 +1,8 @@
+import { AppIcon } from '@/shared/components';
 import { awaitingRunsLabel } from '@/features/review-center';
 import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
-import { SeverityWarningIcon } from '@mariliz/ui-kit';
+
 import { Link } from 'react-router';
 
 import styles from './AppShell.module.scss';
@@ -11,7 +12,7 @@ export function ReviewAttention({ count }: { count: number }) {
   if (count < 1) return null;
   return (
     <Link to={pathTo('review')} className={cn(styles.statusButton, styles.statusAttention)}>
-      <SeverityWarningIcon fontSize="inherit" aria-hidden="true" />
+      <AppIcon name="warning" size="inherit" />
       {awaitingRunsLabel(count)}
     </Link>
   );

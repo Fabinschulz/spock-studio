@@ -1,7 +1,7 @@
-import { ConfirmAction, Disclosure, SecretField } from '@/shared/components';
+import { AppIcon, ConfirmAction, Disclosure, SecretField } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, SeverityErrorIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { protectionText, readKey } from '../domain/provider-labels';
@@ -62,7 +62,7 @@ export function ProviderDetails({
 
       {provider.health.state === 'attention' && provider.health.reason !== 'untested' ? (
         <p className={styles.error}>
-          <SeverityErrorIcon sx={{ fontSize: 16 }} aria-hidden="true" className={styles.errorIcon} />
+          <AppIcon name="error" size="sm" className={styles.errorIcon} />
           {provider.health.message} {provider.health.fix}
         </p>
       ) : null}

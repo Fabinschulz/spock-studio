@@ -1,7 +1,7 @@
-import { ProviderLogo, RemoveFromListAction, StatusLabel } from '@/shared/components';
+import { AppIcon, ProviderLogo, RemoveFromListAction, StatusLabel } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { Checkbox, FlagIcon, TimeOClockIcon } from '@mariliz/ui-kit';
+import { Checkbox } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
@@ -82,7 +82,7 @@ export function TaskCard({ item, now, selected, onSelect, checked, onToggle, sig
             {item.priority ? (
               <span className={cn(styles.fact, isHighPriority(item) && styles.attention)}>
                 <span className={styles.factIcon} aria-hidden="true">
-                  <FlagIcon fontSize="inherit" />
+                  <AppIcon name="priority" size="inherit" />
                 </span>
                 <span className="visually-hidden">Prioridade</span> {item.priority}
               </span>
@@ -96,7 +96,7 @@ export function TaskCard({ item, now, selected, onSelect, checked, onToggle, sig
             {days !== null ? (
               <span className={cn(styles.fact, isStale(item, now) && styles.attention)}>
                 <span className={styles.factIcon} aria-hidden="true">
-                  <TimeOClockIcon fontSize="inherit" />
+                  <AppIcon name="time" size="inherit" />
                 </span>
                 {updatedAgo(days)}
               </span>

@@ -1,5 +1,6 @@
+import { AppIcon } from '../../atoms/app-icon';
 import { cn } from '@/shared/utils';
-import { ArrowRightIcon, Button, Tooltip } from '@mariliz/ui-kit';
+import { Button, Tooltip } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 import styles from './ActionCard.module.scss';
 
@@ -63,7 +64,7 @@ export function ActionCard({
       </span>
       {unavailable ? null : (
         <span className={styles.arrow} aria-hidden="true">
-          <ArrowRightIcon fontSize="small" />
+          <AppIcon name="forward" size="lg" />
         </span>
       )}
     </Button>

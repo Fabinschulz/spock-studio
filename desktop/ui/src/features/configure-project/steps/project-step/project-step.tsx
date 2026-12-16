@@ -1,4 +1,5 @@
-import { ArrowRightIcon, Button, LoadingBar } from '@mariliz/ui-kit';
+import { AppIcon } from '@/shared/components';
+import { Button, LoadingBar } from '@mariliz/ui-kit';
 
 import { EngineeringRequestShortcut } from '@/features/engineering-request';
 import { InlineNotice, PrimaryActionFooter } from '@/shared/components/ui';
@@ -94,7 +95,12 @@ export function ProjectStep({
       {project ? <EngineeringRequestShortcut /> : null}
 
       <PrimaryActionFooter hint={continueHint(project, discovery.status)}>
-        <Button variant="contained" onClick={onContinue} disabled={!ready} endIcon={<ArrowRightIcon />}>
+        <Button
+          variant="contained"
+          onClick={onContinue}
+          disabled={!ready}
+          endIcon={<AppIcon name="forward" size="sm" />}
+        >
           Próximo
         </Button>
       </PrimaryActionFooter>

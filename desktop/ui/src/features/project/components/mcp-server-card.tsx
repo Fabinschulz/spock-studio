@@ -1,16 +1,16 @@
-import { StatusBadge } from '@/shared/components';
+import { AppIcon, StatusBadge } from '@/shared/components';
 import type { McpServer } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { GlobeIcon, PlugIcon, ShieldWarningIcon, TerminalIcon } from '@mariliz/ui-kit';
+
 import type { ReactNode } from 'react';
 
 import { envBreakdown, transportInfo, type McpReach } from '../domain/mcp-summary';
 import styles from './mcp.module.scss';
 
 const REACH_ICON: Record<McpReach, ReactNode> = {
-  local: <TerminalIcon />,
-  remote: <GlobeIcon />,
-  unknown: <PlugIcon />
+  local: <AppIcon name="terminal" size="inherit" />,
+  remote: <AppIcon name="remote" size="inherit" />,
+  unknown: <AppIcon name="service" size="inherit" />
 };
 
 /** Só o que o `.mcp.json` declara: nome, o que roda, de onde vêm as variáveis e onde há credencial escrita. Nunca valores. */
@@ -30,7 +30,7 @@ export function McpServerCard({ server }: { server: McpServer }) {
         </div>
         {exposed ? (
           <span className={styles.state}>
-            <StatusBadge tone="warning" icon={<ShieldWarningIcon fontSize="inherit" />}>
+            <StatusBadge tone="warning" icon={<AppIcon name="security" size="inherit" />}>
               Credencial escrita no arquivo
             </StatusBadge>
           </span>

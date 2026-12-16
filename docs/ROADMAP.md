@@ -133,7 +133,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   com confirmação) e Home em conversa de largura inteira: cabeçalho compacto com seletor de projeto (status, postura, Brain),
   campo de pedido do kit (MUI `InputBase`) com Enviar/Parar, avisos junto do campo no lugar dos cartões de configuração, e
   animações GSAP só de entrada, com movimento reduzido respeitado. Licença do GSAP (não SPDX): texto oficial guardado nos
-  avisos e registrado como R-19. Abertas: conferir o SSE com cada provedor real, o
+  avisos e registrado como R-19. Ícones (2026-12-16): toda a UI desktop usa o catálogo do `AppIcon`
+  (Lucide, por conceito); nenhum ícone do ui-kit é importado nas telas, só sobram os que o kit desenha dentro dos próprios
+  componentes (checkbox, radio, select). Abertas: conferir o SSE com cada provedor real, o
   "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
   boas-vindas no app com conexões reais.
   Onboarding de perfis redesenhado (2026-12-16, branch `feat/onboarding-perfis-redesign`): a primeira abertura virou um

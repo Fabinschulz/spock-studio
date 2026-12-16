@@ -1,15 +1,6 @@
+import { AppIcon } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import {
-  ArrowRightIcon,
-  Button,
-  CheckCircleIcon,
-  DatabaseIcon,
-  LayersIcon,
-  PlusIcon,
-  SecureLockIcon,
-  ShareIcon,
-  TerminalIcon
-} from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -17,17 +8,17 @@ import styles from './empty-workspace.module.scss';
 
 const CAPABILITIES: readonly { icon: ReactNode; title: string; text: string }[] = [
   {
-    icon: <TerminalIcon />,
+    icon: <AppIcon name="terminal" size="inherit" />,
     title: 'Consultas',
     text: 'SELECT com limite de linhas, plano de execução e consultas salvas.'
   },
   {
-    icon: <LayersIcon />,
+    icon: <AppIcon name="architecture" size="inherit" />,
     title: 'Estrutura',
     text: 'Colunas, chaves, índices, tamanho e linhas de cada tabela.'
   },
   {
-    icon: <ShareIcon />,
+    icon: <AppIcon name="graph" size="inherit" />,
     title: 'Relacionamentos',
     text: 'Um mapa das chaves estrangeiras entre as tabelas.'
   }
@@ -52,7 +43,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
     <div className={styles.empty}>
       <div className={styles.hero}>
         <span className={styles.icon} aria-hidden="true">
-          <DatabaseIcon />
+          <AppIcon name="database" size="inherit" />
         </span>
         <h2 className={styles.title}>Nenhum banco ligado a este projeto</h2>
         <p className={styles.lead}>
@@ -64,7 +55,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
         <ol className={styles.steps}>
           <li className={styles.step} data-state={projectReady ? 'done' : 'current'}>
             <span className={styles.marker} aria-hidden="true">
-              {projectReady ? <CheckCircleIcon fontSize="inherit" /> : '1'}
+              {projectReady ? <AppIcon name="success" size="inherit" /> : '1'}
             </span>
             <span className={styles.stepBody}>
               <span className={styles.stepTitle}>
@@ -101,7 +92,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
             <Button
               type="button"
               variant="contained"
-              startIcon={<PlusIcon fontSize="small" aria-hidden="true" />}
+              startIcon={<AppIcon name="add" size="sm" />}
               disabled={!canCreate}
               onClick={onCreate}
             >
@@ -111,7 +102,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
             <Button
               type="button"
               variant="contained"
-              endIcon={<ArrowRightIcon fontSize="small" aria-hidden="true" />}
+              endIcon={<AppIcon name="forward" size="sm" />}
               onClick={() => navigate(pathTo('configure'))}
             >
               Configurar projeto
@@ -133,8 +124,8 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
       </ul>
 
       <p className={styles.note}>
-        <SecureLockIcon fontSize="inherit" aria-hidden="true" />A senha vai para o cofre do sistema. O projeto e o Git
-        recebem só a declaração, sem credencial.
+        <AppIcon name="secure" size="inherit" />A senha vai para o cofre do sistema. O projeto e o Git recebem só a
+        declaração, sem credencial.
       </p>
     </div>
   );
