@@ -47,6 +47,18 @@ describe('GeneralPage', () => {
     expect(readRestoreLastProject()).toBe(false);
   });
 
+  it('o aviso de como o Spock abre aparece só com Reabrir desligado, e o tema fica em Aparência', async () => {
+    renderPage();
+    const notice = /Desativado, o Spock abre na Home/;
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ativado' }));
+
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ao abrir o Spock' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Aparência' })).toBeInTheDocument();
+  });
+
   it('o tema claro começa desligado e a escolha fica neste computador', async () => {
     renderPage();
     const box = screen.getByRole('checkbox', { name: 'Escuro' });
