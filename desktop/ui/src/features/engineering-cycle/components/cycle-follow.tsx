@@ -1,10 +1,10 @@
 import type { EngineClient } from '@/shared/api';
-import { SurfaceCard } from '@/shared/components/ui';
+import { InlineNotice, SurfaceCard } from '@/shared/components/ui';
 import { cyclePath } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
-import type { FollowedCycle } from '../domain/followed-cycle';
+import { activeBlocker, type FollowedCycle } from '../domain/followed-cycle';
 import { useCycle } from '../hooks/use-cycle';
 import { CycleView } from './cycle-detail';
 import styles from './engineering-cycle.module.scss';
@@ -24,6 +24,7 @@ interface CycleFollowProps {
 export function CycleFollow({ client, projectId, followed, onShow, onClose }: CycleFollowProps) {
   const titleId = useId();
   const cycle = useCycle(client, projectId, followed.active);
+  const blocker = activeBlocker(followed);
   return (
     <SurfaceCard as="section" aria-labelledby={titleId} className={styles.follow}>
       <header className={styles.followHeader}>
@@ -42,9 +43,9 @@ export function CycleFollow({ client, projectId, followed, onShow, onClose }: Cy
           </Button>
         </div>
       </header>
-      {followed.keys.length > 1 ? (
+      {followed.targets.length > 1 ? (
         <div className={styles.followTasks} role="group" aria-label="Tarefas do plano, na ordem do cronograma">
-          {followed.keys.map((key) => (
+          {followed.targets.map(({ key }) => (
             <Button
               key={key}
               type="button"
@@ -57,6 +58,11 @@ export function CycleFollow({ client, projectId, followed, onShow, onClose }: Cy
             </Button>
           ))}
         </div>
+      ) : null}
+      {blocker ? (
+        <InlineNotice tone="warning" title="Bloqueada no plano aprovado">
+          {blocker} Ela só entra no cronograma quando isso for resolvido no Jira ou no GitHub e o plano for atualizado.
+        </InlineNotice>
       ) : null}
       <CycleView client={client} projectId={projectId} cycle={cycle} />
     </SurfaceCard>

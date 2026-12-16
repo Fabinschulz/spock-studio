@@ -1,7 +1,7 @@
 import { InlineNotice, SplitView } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
 import type { ValueStore } from '@/shared/utils';
-import { PlanPanel } from '@/features/task-planning';
+import { PlanPanel, type PlanFollowTarget } from '@/features/task-planning';
 import { useRef, type ReactNode } from 'react';
 
 import { groupOpenItems, taskGroupOf, taskKeyOf } from '../domain/open-items';
@@ -35,7 +35,7 @@ interface TaskBoardProps {
   now: Date;
   onPick: (item: OpenWorkItem) => void;
   /** O plano aprovado pede para acompanhar o ciclo das tarefas sem sair da tela. */
-  onFollowCycle?: (keys: readonly string[]) => void;
+  onFollowCycle?: (targets: readonly PlanFollowTarget[]) => void;
   onRemove: (item: OpenWorkItem) => void;
   /** Algo a mais na prévia da tarefa aberta (por exemplo, os anexos lidos). */
   renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;

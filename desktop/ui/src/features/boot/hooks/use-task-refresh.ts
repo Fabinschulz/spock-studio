@@ -7,7 +7,8 @@ import type { BootApi } from '../service/boot-api';
 export const POLL_MS = 1500;
 export const MAX_WAIT_MS = 90_000;
 
-export type TaskRefreshPhase = 'idle' | 'syncing' | 'failed';
+/** `checking`: as fontes ainda estão sendo lidas para saber se a lista precisa sincronizar. */
+export type TaskRefreshPhase = 'checking' | 'idle' | 'syncing' | 'failed';
 
 export interface TaskRefresh {
   phase: TaskRefreshPhase;
@@ -38,7 +39,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
  * Quando termina, `onSynced` recarrega a lista. Falhar ao ler as fontes nunca esconde a lista: ela segue com o que já havia.
  */
 export function useTaskRefresh(api: BootApi, projectId: string, onSynced: () => void): TaskRefresh {
-  const [phase, setPhase] = useState<TaskRefreshPhase>('idle');
+  const [phase, setPhase] = useState<TaskRefreshPhase>('checking');
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [sourceLabel, setSourceLabel] = useState('');
   const onSyncedRef = useRef(onSynced);
@@ -102,9 +103,12 @@ export function useTaskRefresh(api: BootApi, projectId: string, onSynced: () => 
         if (own.signal.aborted) return;
         show(sources);
         if (needsSync(sources, Date.now()) || sources.some((source) => source.syncing)) await run(own.signal, sources);
+        else setPhase('idle');
       },
       // Sem ler as fontes a tela não sabe a idade da lista, mas a lista continua valendo: nada é dito além do que o motor deu.
-      () => undefined
+      () => {
+        if (!own.signal.aborted) setPhase('idle');
+      }
     );
     return () => own.abort();
   }, [read, run, show]);

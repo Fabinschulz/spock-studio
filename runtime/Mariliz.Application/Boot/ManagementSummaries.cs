@@ -72,7 +72,7 @@ internal static class ManagementSummaries
     }
 
     public const string NoOpenItems = "Nenhuma tarefa aberta";
-    public const string OpenItemsNotRead = "Ainda não há tarefas lidas";
+    public const string OpenItemsNotRead = "Quando o pedido chegou, o Spock ainda não tinha lido as tarefas";
 
     // Só a contagem: chave e título de tarefa são texto da fonte e a pessoa os vê na lista da tela, não no registro do Boot.
     public static CapabilitySummary OpenItems(JsonObject result)

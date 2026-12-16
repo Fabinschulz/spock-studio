@@ -34,7 +34,7 @@ import {
   createConversationApi,
   useConversationTurn
 } from '@/features/conversation-turn';
-import { CycleFollow, followCycle, showCycleOf } from '@/features/engineering-cycle';
+import { CycleFollow, followCycle, showCycleOf, type CycleTarget } from '@/features/engineering-cycle';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import {
@@ -135,7 +135,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   };
 
   const followed = useValueStore(conversation.followedCycle);
-  const followPlan = (keys: readonly string[]) => conversation.followedCycle.set(followCycle(keys));
+  const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
 
   const [activityFeed, setActivityFeed] = useState<ActivityFeed | null>(null);
   const [activityCounts, setActivityCounts] = useState<ActivityCounts | null>(null);

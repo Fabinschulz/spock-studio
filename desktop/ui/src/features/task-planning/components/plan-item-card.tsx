@@ -7,7 +7,8 @@ import {
   CLASSIFICATION_TONE,
   RISK_LEVEL_LABEL,
   RISK_LEVEL_TONE,
-  isGuessOnly
+  isGuessOnly,
+  itemReadings
 } from '../domain/plan-labels';
 import { EvidenceList } from './evidence-list';
 import styles from './plan-panel.module.scss';
@@ -36,6 +37,18 @@ function estimateText(estimate: PlanItem['estimate']): string {
 /** Uma tarefa do plano: a classe com a razão e a evidência, as ligações com as outras, o paralelismo, os riscos e a estimativa. */
 export function PlanItemCard({ item, removable, onRemove }: PlanItemCardProps) {
   const guess = isGuessOnly(item.evidence);
+  const { blockersAsReason, risks } = itemReadings(item);
+  const blockers =
+    item.blockers.length > 0 ? (
+      <ul className={styles.blockers} aria-label={`O que bloqueia ${item.key}`}>
+        {item.blockers.map((blocker, index) => (
+          <li key={`${blocker.kind}-${index}`}>
+            <p className={styles.blockerReason}>{blocker.reason}</p>
+            <EvidenceList evidence={blocker.evidence} label={`Evidências do bloqueio de ${item.key}`} />
+          </li>
+        ))}
+      </ul>
+    ) : null;
   return (
     <li className={styles.item}>
       <div className={styles.itemHead}>
@@ -55,22 +68,18 @@ export function PlanItemCard({ item, removable, onRemove }: PlanItemCardProps) {
         </Button>
       </div>
       <p className={styles.itemTitle}>{item.title}</p>
-      <p className={styles.reason}>
-        {item.reason}
-        {guess ? ' Só há palpite por trás desta classificação.' : ''}
-      </p>
-      <EvidenceList evidence={item.evidence} label={`Evidências de ${item.key}`} />
-
-      {item.blockers.length > 0 ? (
-        <ul className={styles.blockers} aria-label={`O que bloqueia ${item.key}`}>
-          {item.blockers.map((blocker, index) => (
-            <li key={`${blocker.kind}-${index}`}>
-              <p className={styles.blockerReason}>{blocker.reason}</p>
-              <EvidenceList evidence={blocker.evidence} label={`Evidências do bloqueio de ${item.key}`} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {blockersAsReason ? (
+        blockers
+      ) : (
+        <>
+          <p className={styles.reason}>
+            {item.reason}
+            {guess ? ' Só há palpite por trás desta classificação.' : ''}
+          </p>
+          <EvidenceList evidence={item.evidence} label={`Evidências de ${item.key}`} />
+          {blockers}
+        </>
+      )}
 
       <dl className={styles.relations}>
         {keysLine('Depende de', item.dependsOn)}
@@ -89,9 +98,9 @@ export function PlanItemCard({ item, removable, onRemove }: PlanItemCardProps) {
         </div>
       </dl>
 
-      {item.risks.length > 0 ? (
+      {risks.length > 0 ? (
         <ul className={styles.risks} aria-label={`Riscos de ${item.key}`}>
-          {item.risks.map((risk, index) => (
+          {risks.map((risk, index) => (
             <li key={`${risk.kind}-${index}`}>
               <StatusLabel tone={RISK_LEVEL_TONE[risk.level]}>
                 Risco {RISK_LEVEL_LABEL[risk.level].toLowerCase()}

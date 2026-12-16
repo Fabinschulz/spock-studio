@@ -85,3 +85,15 @@ export function selectionDrift(plan: PlanContent, selectedKeys: readonly string[
     removed: plan.selection.filter((key) => !chosen.has(key))
   };
 }
+
+/**
+ * Numa tarefa bloqueada o motivo do motor é a soma dos bloqueios, e cada bloqueio também vira risco: os bloqueios ficam no lugar
+ * do motivo e os riscos que só os repetem saem, para cada coisa aparecer uma vez.
+ */
+export function itemReadings(item: PlanItem): { blockersAsReason: boolean; risks: PlanItem['risks'] } {
+  const blockerReasons = new Set(item.blockers.map((blocker) => blocker.reason));
+  return {
+    blockersAsReason: item.classification === 'blocked' && item.blockers.length > 0,
+    risks: item.risks.filter((risk) => !blockerReasons.has(risk.detail))
+  };
+}

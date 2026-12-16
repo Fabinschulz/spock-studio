@@ -91,7 +91,7 @@ public class BootSummariesTests
     }
 
     [Theory]
-    [InlineData(false, "Ainda não há tarefas lidas das fontes do projeto.")]
+    [InlineData(false, "Quando o pedido chegou, o Spock ainda não tinha lido as tarefas das fontes do projeto.")]
     [InlineData(true, "Nenhuma tarefa aberta nas fontes do projeto.")]
     public void Lista_vazia_so_diz_que_nao_ha_tarefa_depois_de_uma_leitura_completa(bool complete, string headline)
     {
