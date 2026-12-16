@@ -1,11 +1,16 @@
+// Um brilho suave no alto e a rede por cima: o fundo é o mesmo do tema, só ambientado.
 .window {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
-  background-color: var(--color-background);
+  overflow: hidden;
+  background:
+    radial-gradient(60rem 32rem at 50% -12%, var(--color-ambient-glow), transparent 70%), var(--color-background);
 }
 
 .titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -28,6 +33,7 @@
 }
 
 .main {
+  position: relative;
   min-height: 0;
   overflow: auto;
 }

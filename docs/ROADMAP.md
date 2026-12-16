@@ -136,6 +136,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   avisos e registrado como R-19. Abertas: conferir o SSE com cada provedor real, o
   "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
   boas-vindas no app com conexões reais.
+  Onboarding de perfis redesenhado (2026-12-16, branch `feat/onboarding-perfis-redesign`): a primeira abertura virou um
+  fluxo de três etapas (boas-vindas, perfis, preparação do ambiente) sobre uma rede neural em canvas (relógio do GSAP,
+  parada com movimento reduzido, some em alto contraste). Cartões de perfil com uma linha de descrição; a lista de recursos
+  e as conexões úteis ficam num painel lateral sob demanda. A escolha só é guardada ao abrir o Spock. A preparação confere
+  motor, IA e as conexões dos perfis escolhidos e nunca bloqueia (8 s de espera, depois "sem leitura"). O mesmo
+  `ProfilePicker` serve Configurações; `CheckTiles` e `ProfileSetup` saíram. Abertas: ver a preparação no app desktop com
+  motor real (só vista no navegador, onde tudo aparece como "sem leitura"); unificar os ícones: 86 arquivos ainda usam
+  ícones do `@mariliz/ui-kit` ao lado do catálogo Lucide do `AppIcon`.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

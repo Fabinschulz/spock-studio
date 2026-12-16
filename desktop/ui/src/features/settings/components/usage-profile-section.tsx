@@ -1,6 +1,6 @@
-import { AppIcon, CheckTiles, InlineNotice, PageSection } from '@/shared/components';
+import { InlineNotice, PageSection } from '@/shared/components';
 import {
-  USAGE_PROFILES,
+  ProfilePicker,
   resetUsageProfiles,
   saveUsageProfiles,
   useUsageProfiles,
@@ -10,13 +10,6 @@ import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from './usage-profile-section.module.scss';
-
-const OPTIONS = USAGE_PROFILES.map((profile) => ({
-  value: profile.id,
-  label: profile.label,
-  icon: <AppIcon name={profile.icon} />,
-  description: profile.audience
-}));
 
 /**
  * A mesma escolha da primeira abertura. Trocar vale na hora: o menu se refaz sem reiniciar. É preferência de visualização
@@ -42,7 +35,7 @@ export function UsageProfileSection({ onGuidedSetup }: { onGuidedSetup?: () => v
       title="Perfil de utilização"
       description="Decide o que o menu mostra e a ordem das sugestões da conversa. Combine os perfis que quiser."
     >
-      <CheckTiles legend="Perfis de utilização" hideLegend options={OPTIONS} value={profiles} onChange={change} />
+      <ProfilePicker variant="compact" value={profiles} onChange={change} />
       {emptied ? <InlineNotice tone="warning">Deixe ao menos um perfil marcado.</InlineNotice> : null}
       {unsaved ? (
         <InlineNotice tone="warning">

@@ -21,7 +21,6 @@ export * from './action-menu';
 export * from './active-filters';
 export * from './agent-prompt';
 export * from './catalog-card';
-export * from './check-tiles';
 export * from './choice-tiles';
 export * from './collapsible-section';
 export * from './composer-field';

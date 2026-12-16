@@ -23,7 +23,8 @@ export interface SummaryInput {
   agents: readonly AiTool[] | null;
 }
 
-function modelRow(modelConfigured: boolean | null, agents: readonly AiTool[] | null): SummaryRow {
+/** Basta um caminho para a IA: chave de provedor ou agente instalado. Também serve à preparação da primeira abertura. */
+export function modelRow(modelConfigured: boolean | null, agents: readonly AiTool[] | null): SummaryRow {
   const base = { id: 'model' as const, label: 'Modelo de IA' };
   const ways = [
     modelConfigured ? 'chave de provedor configurada' : null,

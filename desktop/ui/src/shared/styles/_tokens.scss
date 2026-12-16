@@ -52,6 +52,12 @@
   --color-canvas-dot: rgb(255 255 255 / 0.17);
   --canvas-dot-gap: 1.25rem; // 20px
 
+  // Ambientação da primeira abertura (a rede neural ao fundo): decoração de baixo contraste, nunca carrega informação.
+  --color-ambient-node: rgb(79 211 204 / 0.5);
+  --color-ambient-line: rgb(79 211 204 / 0.14);
+  --color-ambient-pulse: rgb(140 236 230 / 0.9);
+  --color-ambient-glow: rgb(51 193 186 / 0.16);
+
   --color-text: var(--ash-50);
   --color-text-muted: var(--ash-300);
   --color-text-menu: var(--ash-300);
@@ -198,6 +204,11 @@
 
   --color-canvas: var(--color-surface-sunken);
   --color-canvas-dot: rgb(0 0 0 / 0.16);
+
+  --color-ambient-node: rgb(14 124 116 / 0.42);
+  --color-ambient-line: rgb(14 124 116 / 0.12);
+  --color-ambient-pulse: rgb(11 100 93 / 0.85);
+  --color-ambient-glow: rgb(14 124 116 / 0.1);
 
   --color-text: #1a1a1a;
   --color-text-muted: #4a4a4a;

@@ -47,30 +47,57 @@ describe('rotas', () => {
   });
 
   it.each([paths.home, paths.review, paths.settingsGeneral])(
-    'na primeira abertura, %s mostra só a escolha de perfil, sem navegação',
+    'na primeira abertura, %s mostra só as boas-vindas, sem navegação',
     async (path) => {
       window.localStorage.clear();
       renderAt(path);
 
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Como você pretende utilizar o SPOCK?' })
+        await screen.findByRole('heading', { level: 1, name: 'Seu ambiente de engenharia com inteligência artificial' })
       ).toBeInTheDocument();
       expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Começar' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Começar' })).toBeEnabled();
     }
   );
 
-  it('escolher ao menos um perfil guarda a escolha e libera o ambiente', async () => {
+  it('a primeira abertura vai das boas-vindas aos perfis, à preparação e ao Início, e só guarda no fim', async () => {
     window.localStorage.clear();
     const user = userEvent.setup();
-    renderAt(paths.home);
+    renderAt(paths.review);
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Qualidade' }));
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
+    const title = await screen.findByRole('heading', { level: 1, name: 'Como você pretende utilizar o SPOCK?' });
+    expect(title).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum perfil selecionado');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Qualidade' }));
+    expect(screen.getByRole('button', { name: 'Continuar com 1 perfil' })).toBeEnabled();
     await user.click(screen.getByRole('checkbox', { name: 'Gestão' }));
-    await user.click(screen.getByRole('button', { name: 'Começar' }));
+    expect(screen.getByRole('status')).toHaveTextContent('2 de 3 selecionados');
+    await user.click(screen.getByRole('button', { name: 'Continuar com 2 perfis' }));
 
+    expect(await screen.findByText(/Perfis escolhidos: Qualidade e Gestão/)).toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveTextContent('Motor do Spock');
+    // Até abrir o Spock a escolha não é guardada: voltar e ajustar não deixa nada pela metade.
+    expect(readUsageProfiles().profiles).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Voltar e ajustar' }));
+    expect(await screen.findByRole('checkbox', { name: 'Qualidade' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Gestão' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Engenharia' })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Continuar com 2 perfis' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir o Spock' }));
     expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
     expect(readUsageProfiles().profiles).toEqual(['quality', 'management']);
+  });
+
+  it('com o perfil já escolhido, a janela abre direto no ambiente', async () => {
+    renderAt(paths.home);
+
+    expect(await screen.findByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Começar' })).not.toBeInTheDocument();
   });
 
   it('as rotas montadas a partir de paths resolvem as páginas', async () => {
