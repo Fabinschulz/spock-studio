@@ -48,8 +48,7 @@ from evaluations import ide_questions as ide  # noqa: E402
 from evaluations import ide_questions_external as external  # noqa: E402
 from evaluations.project_recall import project_sources  # noqa: E402
 from knowledge import index as rag  # noqa: E402
-from knowledge import store  # noqa: E402
-from knowledge import retrieval  # noqa: E402
+from knowledge import retrieval, store  # noqa: E402
 
 MODEL_ID = "intfloat/multilingual-e5-small"
 MODEL_DIR_ENV = "MARILIZ_E5_DIR"
