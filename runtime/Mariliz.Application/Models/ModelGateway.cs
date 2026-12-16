@@ -347,6 +347,7 @@ public sealed class ModelGateway(
     public async Task<ChatCompletion> ChatAsync(ChatRequest request, CancellationToken ct, string purpose = ModelPurposes.Workflow)
     {
         if (chat is null) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
+        ChatTools.Validate(request);
 
         var candidates = Candidates(purpose).ToList();
         if (candidates.Count == 0) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
@@ -399,7 +400,12 @@ public sealed class ModelGateway(
 
     private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
     {
-        var messages = request.Messages.Select(m => m with { Content = Redact(m.Content, key) }).ToList();
+        string Clean(string text) => Redact(text, key);
+        var messages = request.Messages.Select(m => m with
+        {
+            Content = Clean(m.Content),
+            ToolCalls = m.ToolCalls?.Select(call => call with { Arguments = ChatTools.Redacted(call.Arguments, Clean) }).ToList()
+        }).ToList();
         var bounded = request with { Messages = messages, MaxTokens = Math.Clamp(request.MaxTokens, 1, MaxChatTokens) };
 
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -431,12 +437,15 @@ public sealed class ModelGateway(
             if (lease is not null) await lease.DisposeAsync();
         }
 
-        var text = Redact(result.Text, key);
+        var text = Clean(result.Text);
         if (text.Length > MaxChatText) text = text[..MaxChatText];
+        var calls = ChatTools.Accepted(bounded, result.ToolCalls)
+            .Select(call => call with { Arguments = ChatTools.Redacted(call.Arguments, Clean) }).ToList();
         var input = Math.Max(0, result.InputTokens);
         var output = Math.Max(0, result.OutputTokens);
-        return new ChatCompletion(text, model, result.ModelVersion, input, output, HashOf(messages), provider.Id,
-            CostUsd: ModelPrices.EstimateUsd(model, input, output), DurationMs: Math.Max(0, clock.ElapsedMilliseconds));
+        return new ChatCompletion(text, model, result.ModelVersion, input, output, HashOf(messages, bounded.OfferedTools), provider.Id,
+            CostUsd: ModelPrices.EstimateUsd(model, input, output), DurationMs: Math.Max(0, clock.ElapsedMilliseconds),
+            ToolCalls: calls.Count > 0 ? calls : null);
     }
 
     // Ordem: o da finalidade (ou o padrão), depois os demais configurados na ordem do catálogo, cada um com o modelo
@@ -491,12 +500,19 @@ public sealed class ModelGateway(
         return provider.DefaultModel;
     }
 
-    private static string HashOf(IReadOnlyList<ChatMessage> messages)
+    private static string HashOf(IReadOnlyList<ChatMessage> messages, IReadOnlyList<ChatTool>? tools = null)
     {
-        // Só a mensagem com imagem leva os hashes dela: o hash das conversas de texto fica como era.
-        var json = JsonSerializer.Serialize(messages.Select(m => m.Images is { Count: > 0 } images
-            ? (object)new { role = m.Role, content = m.Content, images = images.Select(image => Hashing.Sha256(image.Data)).ToArray() }
-            : new { role = m.Role, content = m.Content }));
+        // Só a mensagem com imagem ou com ferramenta leva o que tem a mais: o hash das conversas de texto fica como era.
+        var shaped = messages.Select(m => m switch
+        {
+            { Images.Count: > 0 } => (object)new { role = m.Role, content = m.Content, images = m.Images!.Select(image => Hashing.Sha256(image.Data)).ToArray() },
+            { ToolCalls.Count: > 0 } => new { role = m.Role, content = m.Content, toolCalls = m.ToolCalls!.Select(c => new { c.Id, c.Name, arguments = c.Arguments.ToJsonString() }).ToArray() },
+            { ToolCallId: not null } => new { role = m.Role, content = m.Content, toolCallId = m.ToolCallId },
+            _ => new { role = m.Role, content = m.Content }
+        });
+        var json = tools is { Count: > 0 }
+            ? JsonSerializer.Serialize(new { messages = shaped, tools = tools.Select(t => new { t.Name, t.Description, schema = t.InputSchema.ToJsonString() }) })
+            : JsonSerializer.Serialize(shaped);
         return Hashing.Sha256(json);
     }
 

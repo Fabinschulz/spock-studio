@@ -27,24 +27,24 @@ public sealed class HttpsModelTransport : IModelTransport, IModelChatTransport, 
     public async Task<ModelTransportResult> SendAsync(Uri endpoint, string key, string prompt, int maxTokens, CancellationToken ct)
     {
         var provider = Allowed(endpoint);
-        var reply = await ExchangeAsync(provider, key, provider.DefaultModel, [new ChatMessage("user", prompt)], maxTokens, jsonObject: false, ct);
+        var reply = await ExchangeAsync(provider, key, provider.DefaultModel, new ChatRequest([new ChatMessage("user", prompt)], maxTokens, false), ct);
         return new ModelTransportResult(reply.Text, reply.TotalTokens);
     }
 
     public async Task<ChatTransportResult> SendChatAsync(Uri endpoint, string key, string model, ChatRequest chat, CancellationToken ct)
     {
         var provider = Allowed(endpoint);
-        var reply = await ExchangeAsync(provider, key, model, chat.Messages, chat.MaxTokens, chat.JsonObject, ct);
-        return new ChatTransportResult(reply.Text, reply.Version.Length > 0 ? reply.Version : model, reply.InputTokens, reply.OutputTokens);
+        var reply = await ExchangeAsync(provider, key, model, chat, ct);
+        return new ChatTransportResult(reply.Text, reply.Version.Length > 0 ? reply.Version : model, reply.InputTokens, reply.OutputTokens, reply.ToolCalls);
     }
 
-    private async Task<ModelReply> ExchangeAsync(
-        ModelProvider provider, string key, string model, IReadOnlyList<ChatMessage> messages, int maxTokens, bool jsonObject, CancellationToken ct)
+    private async Task<ModelReply> ExchangeAsync(ModelProvider provider, string key, string model, ChatRequest chat, CancellationToken ct)
     {
+        var jsonObject = chat.JsonObject;
         var format = ModelFormatRegistry.For(provider);
         using var request = new HttpRequestMessage(HttpMethod.Post, format.Url(provider, model));
         format.Authenticate(request, key);
-        request.Content = new StringContent(format.Body(model, messages, maxTokens, jsonObject).ToJsonString(), Encoding.UTF8, "application/json");
+        request.Content = new StringContent(format.Body(model, chat).ToJsonString(), Encoding.UTF8, "application/json");
 
         try
         {
