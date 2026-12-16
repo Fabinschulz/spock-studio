@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_prompt_brief.input.schema.json",
+  "type": "object",
+  "required": [
+    "request"
+  ],
+  "properties": {
+    "request": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "O pedido da pessoa (até 500 caracteres). Será preservado em originalText."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Quantas evidências trazer (padrão 5)."
+    }
+  },
+  "additionalProperties": false
+}

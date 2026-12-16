@@ -5,9 +5,11 @@ namespace Mariliz.Application.Mcp;
 /// <param name="OpenWorld">Fala com sistema externo (a cloud); o contexto local do Spock não.</param>
 /// <param name="OutputSchema">Schema do JSON que a ferramenta devolve em structuredContent, quando devolve.</param>
 /// <param name="ReadOnly">Falso só na ferramenta que deixa registro no Spock (iac_validate grava uma operação no histórico).</param>
+/// <param name="ContractVersion">A versão do contrato (entrada e saída). Sobe a cada mudança em um dos dois esquemas; o teste de contrato
+/// recusa mudança sem versão nova. A IDE a lê em _meta (spock/contractVersion) no tools/list.</param>
 /// <param name="ServerAudits">O servidor registra a chamada; as demais ferramentas registram a si mesmas, com o que entregaram.</param>
 public sealed record McpToolInfo(string Name, string Title, string Description, JsonObject InputSchema, bool OpenWorld = false,
-    JsonObject? OutputSchema = null, bool ReadOnly = true, bool ServerAudits = false, IReadOnlyList<string>? Aliases = null);
+    JsonObject? OutputSchema = null, bool ReadOnly = true, bool ServerAudits = false, IReadOnlyList<string>? Aliases = null, int ContractVersion = 1);
 
 /// <param name="Client">O nome que a IDE deu de si no initialize; é o que ela diz, não uma identidade conferida.</param>
 public sealed record McpCall(JsonObject Arguments, string? Client, CancellationToken Ct)

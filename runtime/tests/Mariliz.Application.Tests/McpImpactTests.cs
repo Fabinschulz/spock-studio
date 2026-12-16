@@ -323,7 +323,7 @@ public sealed class McpImpactTests : IDisposable
     [Fact]
     public void O_contrato_do_schema_e_a_entrada_do_guia_existem()
     {
-        McpContracts.AssertSchemaIsContract(ImpactTool.Name, ImpactTool.Info.OutputSchema!);
+        McpContracts.AssertSchemaIsContract(ImpactTool.Name, ImpactTool.Info.OutputSchema!, ImpactTool.Info.ContractVersion);
         Assert.Contains(McpToolGuide.Entries, entry => entry.Name == ImpactTool.Name && entry.Tier == McpGuideTier.Core);
     }
 

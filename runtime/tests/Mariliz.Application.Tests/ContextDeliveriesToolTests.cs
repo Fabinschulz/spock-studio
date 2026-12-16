@@ -109,6 +109,6 @@ public class ContextDeliveriesToolTests : IDisposable
         Assert.Contains(ContextDeliveriesTool.Name, McpCatalog.Fixed.Select(info => info.Name));
         Assert.Null(ContextDeliveriesTool.Info.InputSchema["required"]);
         Assert.True(ContextDeliveriesTool.Info.ReadOnly);
-        McpContracts.AssertSchemaIsContract(ContextDeliveriesTool.Name, ContextDeliveriesTool.Info.OutputSchema!);
+        McpContracts.AssertSchemaIsContract(ContextDeliveriesTool.Name, ContextDeliveriesTool.Info.OutputSchema!, ContextDeliveriesTool.Info.ContractVersion);
     }
 }

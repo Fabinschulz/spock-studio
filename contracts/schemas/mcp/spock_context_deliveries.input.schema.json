@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_context_deliveries.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "delivery": {
+      "type": "string",
+      "description": "O id de uma entrega (ctxd-…), como em uma lista anterior. Sem ele, vêm as mais recentes."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Quantas entregas listar, da mais nova para a mais antiga (padrão 20)."
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_work_item_context.input.schema.json",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "O id do item, como o provedor o chama."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_search_project.input.schema.json",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "O que procurar."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Quantos trechos trazer (padrão 5)."
+    }
+  },
+  "required": [
+    "query"
+  ],
+  "additionalProperties": false
+}

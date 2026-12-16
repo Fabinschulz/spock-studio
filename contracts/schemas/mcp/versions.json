@@ -1,0 +1,207 @@
+{
+  "cloud_read": {
+    "version": 1,
+    "input": null,
+    "output": "68e09c5ec86277c0"
+  },
+  "spock_architecture_assessment_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "907c8d4d1780d860"
+  },
+  "spock_architecture_assessment_prepare": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "1bccb02c4d803a03"
+  },
+  "spock_architecture_reference": {
+    "version": 1,
+    "input": "d523631e9e1f9c52",
+    "output": "875ee8796d8f7a7c"
+  },
+  "spock_assessment_plan_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "40669616fa664479"
+  },
+  "spock_assessment_plan_prepare": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "5304476ac0fe51b3"
+  },
+  "spock_boot": {
+    "version": 1,
+    "input": "3a050f1abc750565",
+    "output": "148b7dddb390f432"
+  },
+  "spock_cloud_connections": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "30cb05fee4ac98db"
+  },
+  "spock_context_bootstrap": {
+    "version": 1,
+    "input": "a0ef640a9265c71b",
+    "output": "9fca2dbc764015e9"
+  },
+  "spock_context_deliveries": {
+    "version": 1,
+    "input": "59b340bd2e5908b2",
+    "output": "6417c595aa90f9b3"
+  },
+  "spock_decisions": {
+    "version": 1,
+    "input": "4a127e2ba206e884",
+    "output": "b19921eeaead9c8f"
+  },
+  "spock_delivery_check": {
+    "version": 1,
+    "input": "33aa669b291dfc7a",
+    "output": "f98d5aabd2aedce8"
+  },
+  "spock_design_theme_read": {
+    "version": 1,
+    "input": "827fe6bef6961432",
+    "output": "6281d0301a57f589"
+  },
+  "spock_git_changes": {
+    "version": 1,
+    "input": "eebdb62ee4ac4746",
+    "output": "b0904a94249ec5f4"
+  },
+  "spock_iac_architecture_prepare": {
+    "version": 1,
+    "input": "36ad7ea8bb9f0484",
+    "output": "5c18fe76089b3423"
+  },
+  "spock_iac_blueprint_check": {
+    "version": 1,
+    "input": "d9c5a165cb236c9e",
+    "output": "ed60c5d106593a5e"
+  },
+  "spock_iac_drift_summary": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "b6342211c773a6ed"
+  },
+  "spock_iac_history": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "78e32814abb0f0a4"
+  },
+  "spock_iac_plan_summary": {
+    "version": 1,
+    "input": "d0c17571aea3a2db",
+    "output": "c9b6eac10a537d75"
+  },
+  "spock_iac_state": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "58a396b811759033"
+  },
+  "spock_iac_status": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "36d61d895461855c"
+  },
+  "spock_iac_validate": {
+    "version": 1,
+    "input": "1b7cb4450678994c",
+    "output": "b0b43d940f398a53"
+  },
+  "spock_impact": {
+    "version": 1,
+    "input": "d34cdb331b16e344",
+    "output": "0417ea041720a3f3"
+  },
+  "spock_knowledge_propose": {
+    "version": 1,
+    "input": "dee1c071587a691f",
+    "output": "1521cd9c87834426"
+  },
+  "spock_list_projects": {
+    "version": 1,
+    "input": "32062bdb9024160d",
+    "output": "1a8eeac5b9e61f3e"
+  },
+  "spock_modernization_plan_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "fe913c4ac7fc5b1e"
+  },
+  "spock_modernization_plan_prepare": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "62b7031d61d95b15"
+  },
+  "spock_project_briefing": {
+    "version": 1,
+    "input": "63f61015bba00ccc",
+    "output": "91c4e841cba32ecc"
+  },
+  "spock_project_design_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "54bc3e85944714ce"
+  },
+  "spock_project_design_prepare": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "0eaa38bcb28e9bba"
+  },
+  "spock_project_scaffold_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "702981ece41fb6fd"
+  },
+  "spock_project_scaffold_prepare": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "2b3db3a6735432f0"
+  },
+  "spock_prompt_brief": {
+    "version": 1,
+    "input": "ee190278dddc8cc4",
+    "output": "936cc6a1f7bfe5e4"
+  },
+  "spock_pull_request_status": {
+    "version": 1,
+    "input": "ec7ef9a5a6fcd8f7",
+    "output": "c1bc71f270e361e5"
+  },
+  "spock_review_changes": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "5cf57277de5173a0"
+  },
+  "spock_search_project": {
+    "version": 1,
+    "input": "2c4349247e857e44",
+    "output": "32ab752bad62235d"
+  },
+  "spock_task_register": {
+    "version": 1,
+    "input": "4270c07bf8f8b784",
+    "output": "87fde77c822c96e9"
+  },
+  "spock_task_status": {
+    "version": 1,
+    "input": "0be798a5028c4fed",
+    "output": "c2675a79a3ed563d"
+  },
+  "spock_version_check": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "b0910b85c96b95cd"
+  },
+  "spock_work_item_context": {
+    "version": 1,
+    "input": "6523bafab172cf6f",
+    "output": "a410f90bf73fc138"
+  },
+  "spock_work_items": {
+    "version": 1,
+    "input": "10322733bb2f3469",
+    "output": "42ad017692498991"
+  }
+}

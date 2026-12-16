@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/spock_iac_drift_summary.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_iac_drift_summary.output.schema.json",
   "type": "object",
   "required": [
     "projectId",

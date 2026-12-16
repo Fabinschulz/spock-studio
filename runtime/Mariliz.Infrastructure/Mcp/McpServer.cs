@@ -116,6 +116,7 @@ public sealed class McpServer(string version, IReadOnlyList<McpTool> tools, IAud
         Description = tool.Info.Description,
         InputSchema = JsonSerializer.SerializeToElement(tool.Info.InputSchema),
         OutputSchema = tool.Info.OutputSchema is { } output ? JsonSerializer.SerializeToElement(output) : null,
+        Meta = new JsonObject { [McpDispatcher.ContractVersionMeta] = tool.Info.ContractVersion },
         Annotations = tool.Info.ReadOnly
             ? new ToolAnnotations { ReadOnlyHint = true, OpenWorldHint = tool.Info.OpenWorld }
             : new ToolAnnotations { ReadOnlyHint = false, DestructiveHint = false, IdempotentHint = false, OpenWorldHint = tool.Info.OpenWorld }

@@ -355,19 +355,8 @@ public sealed class PullRequestStatusTests : IDisposable
     [Fact]
     public void O_schema_de_saida_e_o_do_contrato()
     {
-        var schema = PullRequestStatusTool.OutputSchema();
-        schema.Insert(0, "$schema", "https://json-schema.org/draft/2020-12/schema");
-        schema.Insert(1, "$id", "https://mariliz.dev/schemas/mcp/spock_pull_request_status.output.schema.json");
-        var pretty = schema.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping })
-            .ReplaceLineEndings("\n");
-        var path = ContractFiles.Path_("schemas", "mcp", "spock_pull_request_status.output.schema.json");
-        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
-        {
-            File.WriteAllText(path, pretty + "\n");
-            return;
-        }
+        var info = McpCatalog.Fixed.Single(item => item.Name == "spock_pull_request_status");
 
-        Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
-            "spock_pull_request_status: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
+        McpContracts.AssertSchemaIsContract(info.Name, PullRequestStatusTool.OutputSchema(), info.ContractVersion);
     }
 }

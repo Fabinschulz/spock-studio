@@ -44,6 +44,8 @@ public static class McpToolGuide
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
         new("spock_work_item_context", McpGuideTier.Situational,
             "a descrição, os metadados e o ticket inteiro (comentários, subtarefas, vínculos, anexos) de uma tarefa do Jira ou do GitHub pelo id (só o que a política do projeto libera para a IDE)."),
+        new("spock_work_items", McpGuideTier.Situational,
+            "quando a pessoa pede a lista das tarefas abertas (mine para só as dela): id, título, situação e endereço do que já foi sincronizado. Para a descrição de uma delas, spock_work_item_context."),
         new("spock_design_theme_read", McpGuideTier.Situational, "a identidade visual de um projeto de referência já autorizado, como theme.css."),
         new("spock_cloud_connections", McpGuideTier.Situational,
             "quando o projeto liberou conexões cloud para agentes: quais existem. Depois delas, as ferramentas aws_*, azure_* e gcp_* leem a infraestrutura, também só leitura."),

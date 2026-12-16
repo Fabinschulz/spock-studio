@@ -47,6 +47,9 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
     });
 
     // O mesmo formato para toda leitura: o que cada uma devolve é uma tabela, e as colunas dizem quais.
+    /// <summary>A versão do contrato de saída que todas as leituras de nuvem dividem (cloud_read).</summary>
+    public const int ReadContractVersion = 1;
+
     public static JsonObject ReadSchema() => McpSchema.Root(new JsonObject
     {
         ["capability"] = McpSchema.Text("A leitura (aws.ec2.instances…)."),
@@ -110,7 +113,7 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
         var info = new McpToolInfo(ToolName(capability.Id), capability.Title,
             $"{capability.Description} Serviço {capability.Service}; exige {string.Join(", ", capability.Permissions)}. Só leitura.",
             new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false },
-            OpenWorld: true, OutputSchema: ReadSchema());
+            OpenWorld: true, OutputSchema: ReadSchema(), ContractVersion: ReadContractVersion);
         return McpTool.Structured(info, call => ReadAsync(capability, call));
     }
 
