@@ -6,31 +6,11 @@ export interface FailureExplanation {
   todo: string;
 }
 
-const RECONNECT_SERVICE =
-  'Crie outra credencial no site da ferramenta e use "Atualizar credencial" em Conexões › Serviços.';
 const RETRY_LATER = 'Tente de novo em instantes. Se continuar, o problema está no serviço, não na sua credencial.';
 const CHECK_NETWORK = 'Confira a conexão com a internet, ou o proxy da empresa, e tente de novo.';
 
+// Serviços (GitHub, Jira) não entram aqui: o motor manda o estado já explicado (`health`), com a mesma regra da pré-checagem.
 const KNOWN: Record<string, { happened: string; todo: string | null }> = {
-  INTEGRATION_AUTH_FAILED: { happened: 'A ferramenta recusou a credencial.', todo: RECONNECT_SERVICE },
-  INTEGRATION_SECRET_REJECTED: { happened: 'A ferramenta não aceitou esta credencial.', todo: RECONNECT_SERVICE },
-  INTEGRATION_FORBIDDEN: {
-    happened: 'A credencial vale, mas não tem permissão para ler este recurso.',
-    todo: 'Dê à credencial acesso de leitura ao recurso no site da ferramenta, ou use outra com esse acesso.'
-  },
-  INTEGRATION_RESOURCE_NOT_FOUND: {
-    happened: 'O recurso não foi encontrado: foi apagado, renomeado ou a credencial não o enxerga.',
-    todo: 'Confira o nome do recurso no vínculo do projeto e se a credencial tem acesso a ele.'
-  },
-  INTEGRATION_UNAVAILABLE: { happened: 'A ferramenta não respondeu.', todo: CHECK_NETWORK },
-  INTEGRATION_RATE_LIMITED: {
-    happened: 'A ferramenta pediu uma pausa: o limite de requisições foi atingido.',
-    todo: 'Espere alguns minutos antes de conferir de novo.'
-  },
-  CONNECTION_DISCONNECTED: {
-    happened: 'A conexão está sem credencial: ela foi apagada deste computador.',
-    todo: 'Use "Atualizar credencial" em Conexões › Serviços para conectar de novo.'
-  },
   // Sem `todo`: a mensagem do motor já traz o comando certo para aquele provedor (como `aws sso login`), mais útil que um texto geral.
   CLOUD_NOT_AUTHENTICATED: { happened: 'Este computador não está autenticado na conta de nuvem.', todo: null },
   CLOUD_CREDENTIALS_EXPIRED: { happened: 'As credenciais da nuvem expiraram.', todo: null },
@@ -85,6 +65,12 @@ export function explainFailure(code: string, message: string): FailureExplanatio
   return { happened: known.happened, todo: known.todo ?? message };
 }
 
+/** A explicação do motor quando ele a manda; senão a desta tela, pelo código do erro. */
+export function explainEntry(entry: HubEntry): FailureExplanation | null {
+  if (entry.explanation) return entry.explanation;
+  return entry.failure ? explainFailure(entry.failure.code, entry.failure.message) : null;
+}
+
 /**
  * O texto para o suporte. Só traz o que a tela já mostra: nome, tipo, estado e o erro do motor. Credencial nunca chega
  * até aqui, e o relatório não cita caminho de projeto nem conteúdo do que a pessoa faz.
@@ -96,17 +82,14 @@ export function formatEntryReport(entry: HubEntry, now: Date): string {
     `Estado: ${entry.statusLabel}`,
     `Última conferência: ${entry.checkedAt ? `${agoText(entry.checkedAt, now)} (${entry.checkedAt})` : 'nunca'}`
   ];
-  if (entry.failure) {
-    const explanation = explainFailure(entry.failure.code, entry.failure.message);
+  const explanation = explainEntry(entry);
+  if (explanation) lines.push('', `O que aconteceu: ${explanation.happened}`, `O que fazer: ${explanation.todo}`);
+  if (entry.failure)
     lines.push(
-      '',
-      `O que aconteceu: ${explanation.happened}`,
-      `O que fazer: ${explanation.todo}`,
       '',
       `Código do erro: ${entry.failure.code}`,
       `Mensagem do motor: ${entry.failure.message}`,
       `Quando: ${entry.failure.at}`
     );
-  }
   return lines.join('\n');
 }

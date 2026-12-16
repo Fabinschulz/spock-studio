@@ -130,7 +130,7 @@ public sealed class PreflightService(
         try
         {
             connection = connections.List().FirstOrDefault(item => item.Id == integration.ConnectionId);
-            if (connection is null || connection.Status == ConnectionStatus.Disconnected)
+            if (connection is null || ConnectionHealth.Of(connection).State == ConnectionHealthStates.Disconnected)
             {
                 foreach (var capability in wanted) found[capability] = new Found(PreflightStatus.Missing, PreflightReasons.NotConnected);
                 return;

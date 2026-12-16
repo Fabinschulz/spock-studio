@@ -120,7 +120,7 @@ export function IntegrationCard({
           <StatusChip tone={status.tone}>
             <span className={styles.status}>
               <StatusIcon sx={{ fontSize: 14 }} aria-hidden="true" />
-              {status.label}
+              {connection.health.label}
             </span>
           </StatusChip>
         </header>
@@ -142,9 +142,10 @@ export function IntegrationCard({
         </p>
 
         {notice ? <Feedback kind="success">{notice}</Feedback> : null}
-        {connection.lastError ? (
+        {connection.health.message ? (
           <p className={styles.error}>
-            {connection.lastError.message} ({formatEngineDate(connection.lastError.at)})
+            {connection.health.message} {connection.health.fix}
+            {connection.lastError ? ` ()` : ''}
           </p>
         ) : null}
 

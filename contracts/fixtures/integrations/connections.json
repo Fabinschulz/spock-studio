@@ -17,7 +17,14 @@
       "lastError": null,
       "connectorVersion": "1.0.0",
       "credentialSource": "token",
-      "projects": 1
+      "projects": 1,
+      "health": {
+        "state": "ok",
+        "reason": null,
+        "label": "Conectada",
+        "message": null,
+        "fix": null
+      }
     },
     {
       "id": "conn-000000000002",
@@ -36,7 +43,14 @@
       "lastError": null,
       "connectorVersion": "1.0.0",
       "credentialSource": "token",
-      "projects": 0
+      "projects": 0,
+      "health": {
+        "state": "ok",
+        "reason": null,
+        "label": "Conectada",
+        "message": null,
+        "fix": null
+      }
     }
   ]
 }
