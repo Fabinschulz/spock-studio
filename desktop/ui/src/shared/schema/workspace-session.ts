@@ -26,9 +26,16 @@ export const workspaceSessionCrumbSchema = z.object({
   bootId: z.string().nullable().optional()
 });
 
+/** A conversa que existia antes de haver várias por projeto. */
+export const DEFAULT_SESSION_ID = 'workspace';
+
 export const workspaceSessionSchema = z.object({
   contract: z.literal('workspace.session.v1'),
   projectId: z.string(),
+  sessionId: z.string().default(DEFAULT_SESSION_ID),
+  title: z.string().nullable().optional(),
+  createdAt: z.string().nullable().optional(),
+  archivedAt: z.string().nullable().optional(),
   version: z.number().int().nonnegative(),
   updatedAt: z.string(),
   messages: z.array(workspaceSessionMessageSchema),
@@ -39,6 +46,24 @@ export const workspaceSessionResponseSchema = z.object({
   session: workspaceSessionSchema
 });
 
+/** Uma linha da lista de conversas, sem as mensagens. */
+export const workspaceSessionSummarySchema = z.object({
+  sessionId: z.string(),
+  title: z.string(),
+  named: z.boolean(),
+  createdAt: z.string().nullable().optional(),
+  updatedAt: z.string(),
+  archivedAt: z.string().nullable().optional(),
+  messageCount: z.number().int().nonnegative()
+});
+
+export const workspaceSessionListResponseSchema = z.object({
+  sessions: z.array(workspaceSessionSummarySchema)
+});
+
+export const workspaceSessionDeleteResponseSchema = z.object({ deleted: z.boolean() });
+
+export type WorkspaceSessionSummary = z.infer<typeof workspaceSessionSummarySchema>;
 export type WorkspaceSessionAttachment = z.infer<typeof workspaceSessionAttachmentSchema>;
 export type WorkspaceSessionMessage = z.infer<typeof workspaceSessionMessageSchema>;
 export type WorkspaceSessionCrumb = z.infer<typeof workspaceSessionCrumbSchema>;

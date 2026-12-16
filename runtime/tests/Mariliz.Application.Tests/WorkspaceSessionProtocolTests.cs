@@ -299,4 +299,103 @@ public sealed class WorkspaceSessionProtocolTests : IDisposable
         Assert.Equal("SESSION_INVALID", userBoot["error"]!["code"]!.GetValue<string>());
         Assert.Equal("SESSION_INVALID", badRoute["error"]!["code"]!.GetValue<string>());
     }
+
+    [Fact]
+    public void Conversas_novas_ficam_separadas_da_padrao_e_aparecem_na_lista()
+    {
+        Result(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["messages"] = new JsonArray { new JsonObject { ["role"] = "user", ["text"] = "Quais riscos o projeto tem?" } }
+        });
+        _clock.UtcNow = Now.AddMinutes(5);
+        var created = Result(ProtocolMethods.WorkspaceSessionCreate, new JsonObject { ["projectId"] = _projectId })["session"]!;
+        var sessionId = created["sessionId"]!.GetValue<string>();
+        Assert.Matches("^ses-[0-9a-f]{12}$", sessionId);
+
+        _clock.UtcNow = Now.AddMinutes(10);
+        var written = Result(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["sessionId"] = sessionId,
+            ["messages"] = new JsonArray { new JsonObject { ["role"] = "user", ["text"] = "Como subir o ambiente\nlocal?" } }
+        })["session"]!;
+        Assert.Single(written["messages"]!.AsArray());
+        Assert.Single(_store.Load(_projectId)!.Messages);
+
+        var list = Result(ProtocolMethods.WorkspaceSessionList, new JsonObject { ["projectId"] = _projectId })["sessions"]!.AsArray();
+        Assert.Equal([sessionId, WorkspaceSessionIds.Default], list.Select(item => item!["sessionId"]!.GetValue<string>()));
+        // Sem nome dado, o título é o primeiro pedido numa linha só.
+        Assert.Equal("Como subir o ambiente local?", list[0]!["title"]!.GetValue<string>());
+        Assert.False(list[0]!["named"]!.GetValue<bool>());
+        Assert.Equal(1, list[0]!["messageCount"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Renomear_arquivar_buscar_e_excluir()
+    {
+        var sessionId = Result(ProtocolMethods.WorkspaceSessionCreate, new JsonObject { ["projectId"] = _projectId, ["title"] = "Riscos" })["session"]!["sessionId"]!.GetValue<string>();
+        Result(ProtocolMethods.WorkspaceSessionAppend, new JsonObject
+        {
+            ["projectId"] = _projectId,
+            ["sessionId"] = sessionId,
+            ["messages"] = new JsonArray { new JsonObject { ["role"] = "user", ["text"] = "O prazo da migração preocupa." } }
+        });
+
+        var renamed = Result(ProtocolMethods.WorkspaceSessionRename, new JsonObject
+        {
+            ["projectId"] = _projectId, ["sessionId"] = sessionId, ["title"] = "  Riscos   da migração "
+        })["session"]!;
+        Assert.Equal("Riscos da migração", renamed["title"]!.GetValue<string>());
+
+        List<string> Ids(JsonObject parameters)
+        {
+            parameters["projectId"] = _projectId;
+            return Result(ProtocolMethods.WorkspaceSessionList, parameters)["sessions"]!.AsArray()
+                .Select(item => item!["sessionId"]!.GetValue<string>()).ToList();
+        }
+
+        Assert.Equal([sessionId], Ids(new JsonObject { ["query"] = "PRAZO" }));
+        Assert.Equal([sessionId], Ids(new JsonObject { ["query"] = "migração" }));
+        Assert.Empty(Ids(new JsonObject { ["query"] = "banco" }));
+
+        Result(ProtocolMethods.WorkspaceSessionArchive, new JsonObject { ["projectId"] = _projectId, ["sessionId"] = sessionId });
+        Assert.Empty(Ids(new JsonObject()));
+        Assert.Equal([sessionId], Ids(new JsonObject { ["includeArchived"] = true }));
+        Result(ProtocolMethods.WorkspaceSessionArchive, new JsonObject { ["projectId"] = _projectId, ["sessionId"] = sessionId, ["archived"] = false });
+        Assert.Equal([sessionId], Ids(new JsonObject()));
+
+        var deleted = Result(ProtocolMethods.WorkspaceSessionDelete, new JsonObject { ["projectId"] = _projectId, ["sessionId"] = sessionId });
+        Assert.True(deleted["deleted"]!.GetValue<bool>());
+        Assert.Empty(Ids(new JsonObject { ["includeArchived"] = true }));
+        var gone = Call(ProtocolMethods.WorkspaceSessionRead, new JsonObject { ["projectId"] = _projectId, ["sessionId"] = sessionId });
+        Assert.Equal("SESSION_NOT_FOUND", gone["error"]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Id_de_conversa_que_vira_caminho_e_recusado()
+    {
+        var traversal = Call(ProtocolMethods.WorkspaceSessionRead, new JsonObject { ["projectId"] = _projectId, ["sessionId"] = "../../outro" });
+        var longTitle = Call(ProtocolMethods.WorkspaceSessionCreate, new JsonObject { ["projectId"] = _projectId, ["title"] = new string('a', 81) });
+
+        Assert.Equal("SESSION_INVALID", traversal["error"]!["code"]!.GetValue<string>());
+        Assert.Equal("SESSION_INVALID", longTitle["error"]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Arquivo_antigo_sem_id_de_conversa_continua_sendo_a_padrao()
+    {
+        var folder = Path.Combine(_project.DataDir, "projects", _projectId, "sessions");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "workspace.json"), $$"""
+            {"contract":"workspace.session.v1","projectId":"{{_projectId}}","version":3,"updatedAt":"2026-12-01T10:00:00+00:00",
+             "messages":[{"id":"msg-000000000001","role":"user","text":"Pedido antigo","at":"2026-12-01T10:00:00+00:00"}]}
+            """);
+
+        var session = Result(ProtocolMethods.WorkspaceSessionRead, new JsonObject { ["projectId"] = _projectId })["session"]!;
+        var list = Result(ProtocolMethods.WorkspaceSessionList, new JsonObject { ["projectId"] = _projectId })["sessions"]!.AsArray();
+
+        Assert.Equal(WorkspaceSessionIds.Default, session["sessionId"]!.GetValue<string>());
+        Assert.Equal("Pedido antigo", Assert.Single(list)!["title"]!.GetValue<string>());
+    }
 }

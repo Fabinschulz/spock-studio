@@ -59,12 +59,14 @@ public sealed class ConversationTurnTests : IDisposable
 
     public void Dispose() => _project.Dispose();
 
-    private JsonObject Turn(string text)
+    private JsonObject Turn(string text, string? sessionId = null)
     {
+        var parameters = new JsonObject { ["projectId"] = _projectId, ["text"] = text };
+        if (sessionId is not null) parameters["sessionId"] = sessionId;
         var response = _session.Handle(new JsonObject
         {
             ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.ConversationTurn,
-            ["params"] = new JsonObject { ["projectId"] = _projectId, ["text"] = text }
+            ["params"] = parameters
         }.ToJsonString()).Response;
         return response["result"]?["turn"]?.AsObject() ?? throw new InvalidOperationException(response.ToJsonString());
     }
@@ -127,6 +129,22 @@ public sealed class ConversationTurnTests : IDisposable
         Assert.Equal([ChatRoles.System, ChatRoles.User, ChatRoles.Assistant, ChatRoles.User], second.Select(message => message.Role));
         Assert.Equal("Quais riscos o projeto tem?", second[1].Content);
         Assert.Equal("Há 3 riscos.", second[2].Content);
+    }
+
+    [Fact]
+    public void Cada_conversa_leva_so_o_proprio_historico()
+    {
+        _chat.Reply(text: "Há 3 riscos.");
+        Turn("Quais riscos o projeto tem?");
+        var other = _sessions.Create(_projectId).SessionId;
+        _chat.Reply(text: "Começo pelo README.");
+
+        Turn("Por onde começo?", other);
+
+        var second = _chat.Seen[1].Messages;
+        Assert.Equal([ChatRoles.System, ChatRoles.User], second.Select(message => message.Role));
+        Assert.Equal(["Quais riscos o projeto tem?", "Há 3 riscos."], _sessions.Read(_projectId).Messages.Select(message => message.Text));
+        Assert.Equal(["Por onde começo?", "Começo pelo README."], _sessions.Read(_projectId, other).Messages.Select(message => message.Text));
     }
 
     [Fact]

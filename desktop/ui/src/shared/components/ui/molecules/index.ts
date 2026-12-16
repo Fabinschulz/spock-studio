@@ -17,12 +17,14 @@ export {
 } from '@mariliz/ui-kit';
 
 export * from './action-card';
+export * from './action-menu';
 export * from './active-filters';
 export * from './agent-prompt';
 export * from './catalog-card';
 export * from './check-tiles';
 export * from './choice-tiles';
 export * from './collapsible-section';
+export * from './composer-field';
 export * from './confirm-action';
 export * from './details-drawer';
 export * from './empty-panel';

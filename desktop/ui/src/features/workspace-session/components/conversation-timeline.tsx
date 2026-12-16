@@ -90,7 +90,7 @@ export function ConversationTimeline({
             const resultShown = Boolean(message.bootId) && message.bootId === resultBootId;
 
             return (
-              <li key={message.id} className={styles.turn}>
+              <li key={message.id} className={styles.turn} data-turn>
                 {message.role === 'user' ? (
                   <div className={styles.userTurn}>
                     {message.text ? <p className={styles.user}>{message.text}</p> : null}
@@ -135,14 +135,14 @@ export function ConversationTimeline({
             );
           })}
           {pendingRequest ? (
-            <li className={styles.turn}>
+            <li className={styles.turn} data-turn>
               <div className={styles.userTurn}>
                 <p className={styles.user}>{pendingRequest}</p>
               </div>
             </li>
           ) : null}
           {trailing ? (
-            <li className={styles.turn}>
+            <li className={styles.turn} data-turn>
               <div className={styles.assistant}>
                 <div className={styles.parts}>{trailing}</div>
               </div>

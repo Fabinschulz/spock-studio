@@ -13,8 +13,9 @@ internal sealed class ConversationRequestHandler(ConversationTurnService service
         ProtocolMethods.ConversationTurn => new JsonObject
         {
             ["turn"] = IntegrationJson.Node(await service.TurnAsync(
-                new ConversationTurnRequest(p.Str("projectId"), p.Str("text"), ProgressChannel.From(p, relay)), ct))
+                new ConversationTurnRequest(p.Str("projectId"), p.Str("text"), ProgressChannel.From(p, relay), p.OptionalStr("sessionId")), ct))
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
 }

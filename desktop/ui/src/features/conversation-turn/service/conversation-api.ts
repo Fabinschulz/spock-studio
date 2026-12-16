@@ -10,11 +10,12 @@ import {
 /** O turno de conversa do motor (ADR-0020): a interface só pede e mostra; ler e autorizar cada leitura é do motor. */
 export function createConversationApi(client: EngineClient) {
   return {
-    turn: async (projectId: string, text: string, progressId?: string): Promise<ConversationTurn> =>
+    /** Sem `sessionId`, o turno vai para a conversa padrão do projeto. */
+    turn: async (projectId: string, text: string, progressId?: string, sessionId?: string): Promise<ConversationTurn> =>
       (
         await client.request(
           'conversation.turn',
-          { projectId, text, ...(progressId ? { progressId } : {}) },
+          { projectId, text, ...(progressId ? { progressId } : {}), ...(sessionId ? { sessionId } : {}) },
           conversationTurnResponseSchema
         )
       ).turn,
