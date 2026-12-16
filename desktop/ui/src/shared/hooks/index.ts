@@ -10,6 +10,7 @@ export { useIncrementalList, type IncrementalList } from './use-incremental-list
 export { useMediaQuery } from './use-media-query';
 export { useNarrowContainer } from './use-narrow-container';
 export { usePagedRead, type PagedPage, type PagedState } from './use-paged-read';
+export { useQuietRead } from './use-quiet-read';
 export { useReloadable, type Reloadable } from './use-reloadable';
 export { useResizablePanel, type ResizablePanelOptions } from './use-resizable-panel';
 export { useReturnFocus } from './use-return-focus';

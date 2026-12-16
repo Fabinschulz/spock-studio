@@ -736,7 +736,7 @@ public sealed class IterationServiceTests : IDisposable
         var delivery = new DeliveryEvaluationService(_workspace, new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), reviews,
             new ReviewDecisionService(_workspace, reviews, _clock, new MemoryAudit()), new LocalProjectFilesFactory());
         var reader = new PipelineEvidenceReader(new FileContextDeliveryStore(_project.DataDir), reviews, delivery,
-            new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, _clock), _plans);
+            new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, _clock), _plans);
         var pipeline = new PipelineService(_workspace, _store, _clock, reader, _plans);
         var id = pipeline.Create(new PipelineCreateRequest(_projectId, "ABC-1", [], TaskKinds.Feature, TaskRisks.High, null, null, null, PipelineActors.Person)).View.Task.TaskId;
         var review = SaveReview(reviews, "rev-000000000001", "ABC-1");

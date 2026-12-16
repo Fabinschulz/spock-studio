@@ -52,7 +52,7 @@ public sealed class McpBootTests : IDisposable
         return McpBootComposer.Create(projectId, workspace, _clock, _audit, new FileBootStore(_project.DataDir),
             new ContextEngine(workspace, harness, profiles, Tokenizers, _clock, hub), files, profiles, new FileRunStore(_project.DataDir), hub,
             LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock), StubRefresh,
-            _checkIndex ? RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), _project.DataDir, new FileKnowledgeRefreshStore(_project.DataDir)) : null);
+            _checkIndex ? RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), new LocalFileSystem(), _project.DataDir, new FileKnowledgeRefreshStore(_project.DataDir)) : null);
     }
 
     private McpBootDispatcher Dispatcher(string projectId, WorkspaceAuthorizer workspace, IProjectFilesFactory? files = null,

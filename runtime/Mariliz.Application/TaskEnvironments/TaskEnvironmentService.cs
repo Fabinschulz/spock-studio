@@ -52,7 +52,7 @@ public sealed record TaskEnvironmentRecord(
 /// worktree, nunca dentro dela, para não virar arquivo solto no que o agente pode commitar. Repetir o preparo não cria outra
 /// worktree nem recria a branch.
 /// </summary>
-public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock)
+public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, IFileSystem fs, string dataRoot, IClock clock)
 {
     private readonly GitExecutor _executor = new(runner, Path.Combine(dataRoot, "sem-hooks"));
     private readonly HarnessVersioningChecker _versioning = new(new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks")), files);
@@ -148,14 +148,14 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
                 WriteBrief(paths.Brief, text);
                 return existing;
             }
-            if (Directory.Exists(paths.Worktree) || File.Exists(paths.Worktree))
+            if (fs.DirectoryExists(paths.Worktree) || fs.FileExists(paths.Worktree))
                 throw new EngineException("TASKENV_PATH_TAKEN", "Já existe uma pasta no lugar da worktree desta tarefa e ela não é uma worktree deste projeto. O Spock não a apaga: remova-a ou escolha outra branch.");
 
             var origin = taskBase ?? await DefaultBaseAsync(git, root, ct);
             if (!GitChangeReader.IsSafeRef(origin.Ref) || (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", origin.Ref], root)).ExitCode != 0)
                 throw new EngineException(RepositoryErrorCodes.BaseInvalid, "A base da tarefa não existe neste repositório.");
             var branchExists = (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{branch}"], root)).ExitCode == 0;
-            Directory.CreateDirectory(paths.Folder);
+            fs.CreateDirectory(paths.Folder);
 
             // Hooks desligados (o executor já os desliga): o motor não executa código do projeto. A worktree entra na pasta de dados, fora do projeto.
             List<string> add = ["-c", "core.longpaths=true", "worktree", "add"];
@@ -171,7 +171,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
             var baseCommit = (await git.RunAsync(["rev-parse", "HEAD"], paths.Worktree)).StandardOutput.Trim();
             var record = new TaskEnvironmentRecord(branch, branchExists ? $"refs/heads/{branch}" : origin.Ref, clock.UtcNow,
                 projectId, origin.Branch, baseCommit.Length > 0 ? baseCommit : null, origin.Kind, origin.RepositoryUrl, BranchCreated: !branchExists);
-            AtomicFile.Write(paths.Record, JsonSerializer.Serialize(record, Json));
+            fs.WriteTextAtomic(paths.Record, JsonSerializer.Serialize(record, Json));
             return new TaskEnvironment(projectId, branch, "ready", record.Base, paths.Worktree, paths.Brief, Created: true, record.PreparedAt);
         }
         finally
@@ -181,13 +181,13 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     }
 
     /// <summary>O registro da tarefa, ou nulo se nunca foi preparada (ou se o arquivo se perdeu).</summary>
-    public TaskEnvironmentRecord? RecordOf(string projectId, string branch) => ReadRecord(PathsFor(projectId, Require(branch)).Record);
+    public TaskEnvironmentRecord? RecordOf(string projectId, string branch) => ReadRecord(fs, PathsFor(projectId, Require(branch)).Record);
 
-    public static TaskEnvironmentRecord? ReadRecord(string recordPath)
+    public static TaskEnvironmentRecord? ReadRecord(IFileSystem fs, string recordPath)
     {
         try
         {
-            return File.Exists(recordPath) ? JsonSerializer.Deserialize<TaskEnvironmentRecord>(File.ReadAllText(recordPath), Json) : null;
+            return fs.FileExists(recordPath) ? JsonSerializer.Deserialize<TaskEnvironmentRecord>(fs.ReadAllText(recordPath), Json) : null;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -225,13 +225,13 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     private static TaskEnvironment Absent(string projectId, string branch) => new(projectId, branch, "absent", null, null, null, false, null);
 
     // Pronto só se a worktree existe E o git a conhece nesta branch: uma pasta qualquer no mesmo lugar não conta.
-    private static async Task<TaskEnvironment?> ReadAsync(Git git, string projectId, string branch, Paths paths, bool created)
+    private async Task<TaskEnvironment?> ReadAsync(Git git, string projectId, string branch, Paths paths, bool created)
     {
-        if (!Directory.Exists(paths.Worktree)) return null;
+        if (!fs.DirectoryExists(paths.Worktree)) return null;
         var listed = await git.RunAsync(["worktree", "list", "--porcelain"], git.Root);
         if (listed.ExitCode != 0 || !RegisteredFor(listed.StandardOutput, paths.Worktree, branch)) return null;
-        var record = ReadRecord(paths.Record);
-        return new TaskEnvironment(projectId, branch, "ready", record?.Base, paths.Worktree, File.Exists(paths.Brief) ? paths.Brief : null, created, record?.PreparedAt);
+        var record = ReadRecord(fs, paths.Record);
+        return new TaskEnvironment(projectId, branch, "ready", record?.Base, paths.Worktree, fs.FileExists(paths.Brief) ? paths.Brief : null, created, record?.PreparedAt);
     }
 
     private static bool RegisteredFor(string porcelain, string worktree, string branch)
@@ -265,9 +265,9 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         return new TaskBase(local ? name : $"origin/{name}", name, WorkspaceKinds.Local, null);
     }
 
-    private static void WriteBrief(string path, string text)
+    private void WriteBrief(string path, string text)
     {
-        AtomicFile.Write(path, text + "\n");
+        fs.WriteTextAtomic(path, text + "\n");
     }
 
     private static EngineException Failure(string error)

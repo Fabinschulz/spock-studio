@@ -47,7 +47,7 @@ public sealed class QaHandoffTests : IDisposable
         _projectId = _workspace.Authorize(_project.Root).Project!.ProjectId;
         _pipelineStore = new FilePipelineStore(_project.DataDir);
         _pipeline = new PipelineService(_workspace, _pipelineStore, _clock);
-        _environments = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, _clock);
+        _environments = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, _clock);
         _resolver.Hosts["homolog.example.com"] = [IPAddress.Parse("93.184.216.34")];
         _resolver.Hosts["localhost"] = [IPAddress.Loopback];
     }
@@ -94,7 +94,7 @@ public sealed class QaHandoffTests : IDisposable
 
     private QaHandoffService Service(bool withRoutes = true, AssessmentExecutionService? execution = null) => new(
         _workspace, _pipeline, new PipelineAttachments(_pipelineStore, _clock), _environments,
-        new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), new RecordingFilesFactory(new LocalProjectFilesFactory(), _opened),
+        new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), new RecordingFilesFactory(new LocalProjectFilesFactory(), _opened), new LocalFileSystem(),
         new WorktreeRouteMapReader(new LocalProjectFilesFactory(), withRoutes ? new LoopbackAiRuntime() : null),
         new FileHandoffStore(_project.DataDir), _clock, new EnvironmentPolicy(_resolver),
         new EnvironmentChecker(new NetworkScopeGuard(_resolver), _probe, _clock), execution, _criteria);

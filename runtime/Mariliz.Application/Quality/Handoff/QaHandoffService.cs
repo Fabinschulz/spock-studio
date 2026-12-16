@@ -29,6 +29,7 @@ public sealed class QaHandoffService(
     TaskEnvironmentService environments,
     GitChangeReader git,
     IProjectFilesFactory files,
+    IFileSystem fs,
     WorktreeRouteMapReader routes,
     IHandoffStore store,
     IClock clock,
@@ -251,12 +252,12 @@ public sealed class QaHandoffService(
         return (new HandoffRouteMap(true, null, pages, endpoints, !uncommitted), selection.Changed);
     }
 
-    private static IReadOnlyList<string> BriefCriteria(string? briefPath)
+    private IReadOnlyList<string> BriefCriteria(string? briefPath)
     {
-        if (briefPath is null || !File.Exists(briefPath)) return [];
+        if (briefPath is null || !fs.FileExists(briefPath)) return [];
         try
         {
-            var text = File.ReadAllText(briefPath);
+            var text = fs.ReadAllText(briefPath);
             return ItemCriteriaReader.Read(text.Length > MaxBriefChars ? text[..MaxBriefChars] : text).Items;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -4,6 +4,7 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.TaskEnvironments;
+using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
@@ -124,7 +125,7 @@ public sealed class WorkspaceLifecycleTests : IDisposable
     public async Task Pasta_apagada_a_mao_e_listada_como_sumida_e_o_descarte_limpa_o_resto()
     {
         var workspace = await PreparedAsync();
-        DirectoryCleaner.TryDelete(workspace.WorkingDirectory);
+        new LocalFileSystem().TryDeleteDirectory(workspace.WorkingDirectory);
 
         var entry = Assert.Single(await Lifecycle.ListAsync(_id, CancellationToken.None));
         Assert.Equal(WorkspaceStates.Gone, entry.State);

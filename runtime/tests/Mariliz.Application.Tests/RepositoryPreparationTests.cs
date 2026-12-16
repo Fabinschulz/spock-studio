@@ -1,6 +1,7 @@
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.TaskEnvironments;
+using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
@@ -366,7 +367,7 @@ public sealed class RepositoryPreparationTests : IDisposable
     {
         _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
         var id = _rig.Authorize();
-        DirectoryCleaner.TryDelete(_rig.Project.Root);
+        new LocalFileSystem().TryDeleteDirectory(_rig.Project.Root);
 
         var outcome = await _rig.PrepareAsync();
 

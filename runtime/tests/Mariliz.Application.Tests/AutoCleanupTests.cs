@@ -3,6 +3,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
@@ -110,7 +111,7 @@ public sealed class AutoCleanupTests : IDisposable
 
         Auto.Configure(true, 45);
 
-        var restarted = new AutoCleanupService(_rig.Services.Retention, _rig.Project.DataDir, _rig.Clock).Get();
+        var restarted = new AutoCleanupService(_rig.Services.Retention, new LocalFileSystem(), _rig.Project.DataDir, _rig.Clock).Get();
         Assert.True(restarted.Settings.Enabled);
         Assert.Equal(45, restarted.Settings.MinIdleDays);
     }

@@ -180,7 +180,7 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry),
-    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.DataRoot, knowledgeRefreshStore));
+    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.FileSystem, engine.DataRoot, knowledgeRefreshStore));
 var routineStore = new FileRoutineStore(engine.DataRoot);
 var routines = new RoutineService(
     engine.Workspace,
@@ -224,10 +224,10 @@ var assessmentPackage = new Mariliz.Application.Quality.Assessment.Package.Asses
     new Mariliz.Infrastructure.DownloadsFolder(), assessmentSecrets, engine.Clock, integrations.Audit);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
-var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
+var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.FileSystem, engine.DataRoot, engine.Clock);
 var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
 var pipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
-var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
+var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.FileSystem, engine.DataRoot, engine.Clock, taskEnvironments,
     new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
     new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), integrations.Audit,
     scans: knowledgeRefreshStore, concluded: new Mariliz.Application.Pipeline.PipelineConcludedTasks(pipelineStore));
@@ -286,7 +286,7 @@ var handoffPipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore
 var qaHandoff = new Mariliz.Application.Quality.Handoff.QaHandoffService(engine.Workspace,
     new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, handoffPipelineStore, engine.Clock),
     new Mariliz.Application.Pipeline.PipelineAttachments(handoffPipelineStore, engine.Clock),
-    taskEnvironments, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new LocalProjectFilesFactory(),
+    taskEnvironments, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new LocalProjectFilesFactory(), engine.FileSystem,
     new Mariliz.Application.Quality.Handoff.WorktreeRouteMapReader(new LocalProjectFilesFactory(), aiRuntime),
     new Mariliz.Infrastructure.Pipeline.FileHandoffStore(engine.DataRoot), engine.Clock,
     new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
@@ -326,7 +326,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     pullRequestOps: pullRequestOps,
     learning: lessonService,
     ide: ideConnection,
-    ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, integrations.Audit,
+    ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, engine.FileSystem, integrations.Audit,
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),

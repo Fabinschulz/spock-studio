@@ -1,4 +1,5 @@
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Repositories;
 
@@ -19,11 +20,11 @@ public sealed record LocalRepositoryState(
 /// repositório git, qual o remoto, a branch atual e o estado da árvore de trabalho. Reaproveita o <see cref="GitRepositoryReader"/>
 /// (a leitura do retrato do git que a tela de Qualidade já usa) em vez de repetir o parser de <c>git status</c>.
 /// </summary>
-public sealed class LocalRepositoryInspector(GitRepositoryReader reader, GitExecutor git)
+public sealed class LocalRepositoryInspector(GitRepositoryReader reader, GitExecutor git, IFileSystem fs)
 {
     public async Task<LocalRepositoryState> InspectAsync(string root, CancellationToken ct)
     {
-        if (!Directory.Exists(root))
+        if (!fs.DirectoryExists(root))
             return new LocalRepositoryState(LocalStates.DirectoryMissing, "A pasta do projeto não existe mais neste computador.", null, null, false, null, null, null, null);
 
         var snapshot = await reader.ReadAsync(root, null, ct);
@@ -38,5 +39,5 @@ public sealed class LocalRepositoryInspector(GitRepositoryReader reader, GitExec
 
     /// <summary>O <c>origin</c> sem credencial, ou nulo (sem remoto, ou pasta que não é repositório).</summary>
     public async Task<string?> RemoteOfAsync(string root, CancellationToken ct) =>
-        Directory.Exists(root) ? RepositoryRemoteParser.Redact(await git.TextAsync(["remote", "get-url", "origin"], root, ct)) : null;
+        fs.DirectoryExists(root) ? RepositoryRemoteParser.Redact(await git.TextAsync(["remote", "get-url", "origin"], root, ct)) : null;
 }

@@ -1,11 +1,15 @@
 import type { EngineClient } from '@/shared/api';
+import { useAsyncResource } from '@/shared/hooks';
 import type { TaskEnvironment } from '@/shared/schema';
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo } from 'react';
 
 import { readTaskEnvironment } from '../service/execution-api';
 
 export type TaskEnvironmentState =
   { status: 'unknown' } | { status: 'absent' } | { status: 'ready'; environment: TaskEnvironment };
+
+// Nunca resolve: desligado, o estado fica "unknown" sem perguntar nada ao motor.
+const NEVER = () => new Promise<TaskEnvironment>(() => undefined);
 
 /**
  * O ambiente isolado da tarefa, só para ler. Só pergunta se ele já existe quando a pessoa abre a entrega (`enabled`); quem o
@@ -22,26 +26,19 @@ export function useTaskEnvironment(
   /** Relê o ambiente: usado quando a preparação do projeto o criou. */
   reload: () => void;
 } {
-  const [state, setState] = useState<TaskEnvironmentState>({ status: 'unknown' });
-  const [reads, setReads] = useState(0);
+  const load = useMemo(
+    () => (enabled && projectId !== null ? () => readTaskEnvironment(client, projectId, branch) : NEVER),
+    [client, projectId, branch, enabled]
+  );
+  // Na releitura o estado de antes fica na tela até o novo chegar, como o cartão de preparação espera.
+  const resource = useAsyncResource(load, { keepPrevious: true });
 
-  useEffect(() => {
-    if (!enabled || projectId === null) return;
-    let active = true;
-    readTaskEnvironment(client, projectId, branch).then(
-      (environment) => {
-        if (active) setState(environment.state === 'ready' ? { status: 'ready', environment } : { status: 'absent' });
-      },
-      () => {
-        if (active) setState({ status: 'absent' });
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [client, projectId, branch, enabled, reads]);
+  const state: TaskEnvironmentState =
+    resource.status === 'loading'
+      ? { status: 'unknown' }
+      : resource.status === 'ready' && resource.value.state === 'ready'
+        ? { status: 'ready', environment: resource.value }
+        : { status: 'absent' };
 
-  const reload = useCallback(() => setReads((count) => count + 1), []);
-
-  return { state, reload };
+  return { state, reload: resource.reload };
 }

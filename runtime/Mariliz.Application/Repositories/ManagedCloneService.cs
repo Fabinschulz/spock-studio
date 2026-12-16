@@ -34,7 +34,7 @@ public sealed record ManagedClone(string Id, string Url, string Root, bool Creat
 /// tarefa chama <see cref="HydrateAsync"/> antes, com as credenciais certas, e uma falha aparece ali, antes de qualquer branch ou
 /// pasta ser criada. Um clone completo antigo segue valendo como está.</para>
 /// </summary>
-public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, string dataRoot, bool allowLocalSources = false, bool partialClone = true)
+public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, IFileSystem fs, string dataRoot, bool allowLocalSources = false, bool partialClone = true)
 {
     public const string Folder = "repos";
     public const string RepositoryFolder = "repo";
@@ -62,16 +62,16 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
         await gate.WaitAsync(ct);
         try
         {
-            if (Directory.Exists(final))
+            if (fs.DirectoryExists(final))
             {
                 if (await IsCloneOfAsync(final, remote, ct)) return Describe(remote, final, created: false);
                 throw new EngineException(RepositoryErrorCodes.ClonePathTaken,
                     "Já existe uma pasta onde o Spock guardaria o clone deste repositório e ela não é um clone dele. O Spock não a apaga: remova-a ou use outro repositório.");
             }
 
-            Directory.CreateDirectory(folder);
+            fs.CreateDirectory(folder);
             // Sobras de uma interrupção anterior: só as pastas com o nome que o próprio Spock dá aos parciais, dentro da pasta deste repositório.
-            foreach (var stale in Directory.EnumerateDirectories(folder, PartialPrefix + "*")) DirectoryCleaner.TryDelete(stale);
+            foreach (var stale in fs.EnumerateDirectories(folder, PartialPrefix + "*")) fs.TryDeleteDirectory(stale);
 
             var partial = Path.Combine(folder, PartialPrefix + Guid.NewGuid().ToString("N")[..8]);
             try
@@ -79,7 +79,7 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
                 var result = await CloneAsync(remote, partial, folder, null, ct);
                 var credentialed = await auth.RetryDeniedAsync(remote.Host, result, credentials =>
                 {
-                    DirectoryCleaner.TryDelete(partial);
+                    fs.TryDeleteDirectory(partial);
                     return CloneAsync(remote, partial, folder, credentials, ct);
                 }, ct);
                 result = credentialed.Result;
@@ -91,18 +91,18 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
                 if (result.ExitCode != 0)
                     throw GitFailure.ToException(result.StandardError, RepositoryErrorCodes.CloneFailed, "O git não conseguiu clonar o repositório.");
 
-                var hasSubmodules = File.Exists(Path.Combine(partial, ".gitmodules"));
+                var hasSubmodules = fs.FileExists(Path.Combine(partial, ".gitmodules"));
                 var usesLfs = UsesLfs(partial);
                 // O que vale é o que o git gravou no clone (promisor), não o que o Spock pediu.
                 var isPartial = await IsPartialAsync(partial, ct);
                 WriteRecord(folder, new Record(remote.CloneUrl, DateTimeOffset.UtcNow, hasSubmodules, usesLfs, authenticated, isPartial));
-                Directory.Move(partial, final);
+                fs.MoveDirectory(partial, final);
                 return new ManagedClone(id, remote.CloneUrl, final, true, hasSubmodules, usesLfs, authenticated, isPartial, credentialSource);
             }
             finally
             {
                 // Falha ou cancelamento: o parcial não fica. Depois de um sucesso ele já virou o clone final e não existe mais.
-                if (Directory.Exists(partial)) DirectoryCleaner.TryDelete(partial);
+                if (fs.DirectoryExists(partial)) fs.TryDeleteDirectory(partial);
             }
         }
         finally
@@ -129,7 +129,7 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
     private void RequireClonable(RepositoryRemote remote)
     {
         if (remote.CloneUrl.StartsWith("https://", StringComparison.Ordinal) && !remote.CloneUrl.Contains('@', StringComparison.Ordinal)) return;
-        if (allowLocalSources && Path.IsPathRooted(remote.CloneUrl) && Directory.Exists(remote.CloneUrl)) return;
+        if (allowLocalSources && Path.IsPathRooted(remote.CloneUrl) && fs.DirectoryExists(remote.CloneUrl)) return;
         throw new EngineException(RepositoryRemoteParser.InvalidCode, "Só repositórios com endereço HTTPS, sem credencial no endereço, podem ser clonados.");
     }
 
@@ -146,7 +146,7 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
         try
         {
             var path = Path.Combine(FolderOf(remote), RecordFile);
-            record = File.Exists(path) ? JsonSerializer.Deserialize<Record>(File.ReadAllText(path), Json) : null;
+            record = fs.FileExists(path) ? JsonSerializer.Deserialize<Record>(fs.ReadAllText(path), Json) : null;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -154,36 +154,14 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
         return new ManagedClone(IdOf(remote), remote.CloneUrl, root, created, record?.HasSubmodules ?? false, record?.UsesLfs ?? false, record?.Authenticated ?? false, record?.Partial ?? false);
     }
 
-    private static bool UsesLfs(string root)
+    private bool UsesLfs(string root)
     {
         var attributes = Path.Combine(root, ".gitattributes");
-        return File.Exists(attributes) && File.ReadLines(attributes).Any(line => line.Contains("filter=lfs", StringComparison.Ordinal));
+        return fs.FileExists(attributes) && fs.ReadLines(attributes).Any(line => line.Contains("filter=lfs", StringComparison.Ordinal));
     }
 
-    private static void WriteRecord(string folder, Record record)
+    private void WriteRecord(string folder, Record record)
     {
-        AtomicFile.Write(Path.Combine(folder, RecordFile), JsonSerializer.Serialize(record, Json));
-    }
-}
-
-/// <summary>Apaga pastas que o git deixa com arquivos somente leitura (objetos), que o Windows não deixa apagar sem limpar o atributo.</summary>
-internal static class DirectoryCleaner
-{
-    public static bool TryDelete(string path)
-    {
-        try
-        {
-            if (!Directory.Exists(path)) return true;
-            // Atalhos e junções não são seguidos: um repositório hostil não faz o Spock mexer em arquivos fora da pasta.
-            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
-            foreach (var file in Directory.EnumerateFiles(path, "*", options))
-                File.SetAttributes(file, FileAttributes.Normal);
-            Directory.Delete(path, recursive: true);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
+        fs.WriteTextAtomic(Path.Combine(folder, RecordFile), JsonSerializer.Serialize(record, Json));
     }
 }

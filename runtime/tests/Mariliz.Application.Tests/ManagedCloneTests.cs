@@ -292,7 +292,7 @@ public sealed class ManagedCloneTests : IDisposable
     [Fact]
     public async Task O_servico_de_clone_recusa_endereco_com_credencial_ou_fora_de_https_mesmo_chamado_direto()
     {
-        var service = new ManagedCloneService(new GitExecutor(new SystemProcessRunner(), "x"), new GitHubGitAuth(null), _rig.Project.DataDir, allowLocalSources: false);
+        var service = new ManagedCloneService(new GitExecutor(new SystemProcessRunner(), "x"), new GitHubGitAuth(null), new LocalFileSystem(), _rig.Project.DataDir, allowLocalSources: false);
 
         foreach (var url in new[] { "https://token@github.com/acme/projeto.git", "http://github.com/acme/projeto.git", "file:///tmp/x", "ext::sh -c id", "C:\\repos\\x" })
         {
@@ -306,7 +306,7 @@ public sealed class ManagedCloneTests : IDisposable
     [Fact]
     public void A_pasta_do_clone_vem_do_hash_do_repositorio_e_nao_do_texto_informado()
     {
-        var service = new ManagedCloneService(new GitExecutor(new SystemProcessRunner(), "x"), new GitHubGitAuth(null), _rig.Project.DataDir);
+        var service = new ManagedCloneService(new GitExecutor(new SystemProcessRunner(), "x"), new GitHubGitAuth(null), new LocalFileSystem(), _rig.Project.DataDir);
 
         var folder = service.FolderOf(RepositoryRemoteParser.Parse("https://github.com/Acme/Projeto.git"));
 

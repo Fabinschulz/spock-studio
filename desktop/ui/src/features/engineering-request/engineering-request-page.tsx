@@ -1,5 +1,6 @@
 import { useMcpStatus } from '@/features/agents';
 import { NoProjectState, useProjectSelectionContext, type SelectedProject } from '@/features/project-selection';
+import { useModelConfigured } from '@/features/settings';
 import type { EngineClient } from '@/shared/api';
 
 import { ContextReviewPanel } from './components/context-review-panel';
@@ -7,7 +8,6 @@ import { EngineeringRequestForm } from './components/engineering-request-form';
 import { EngineeringRequestLayout } from './components/engineering-request-layout';
 import { ProjectContextBanner } from './components/project-context-banner';
 import { useContextReview } from './hooks/use-context-review';
-import { useModelConfigured } from './hooks/use-model-configured';
 import { useStartEngineeringRequest } from './hooks/use-start-engineering-request';
 
 interface EngineeringRequestPageProps {

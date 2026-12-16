@@ -42,7 +42,7 @@ public sealed class PipelineServiceTests : IDisposable
         _deliveries = new FileContextDeliveryStore(_project.DataDir);
         _reviews = new FileReviewStore(_project.DataDir);
         _plans = new FilePlanStore(_project.DataDir);
-        _environments = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, _clock);
+        _environments = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), new LocalFileSystem(), _project.DataDir, _clock);
         var delivery = new DeliveryEvaluationService(_workspace, new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), _reviews,
             new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), new LocalProjectFilesFactory());
         _reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, _environments, _plans);

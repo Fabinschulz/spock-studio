@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
+import { useQuietRead } from '@/shared/hooks';
 import type { TaskContext } from '@/shared/schema';
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 
 import { readTaskContext } from '../service/execution-api';
 
@@ -18,24 +19,11 @@ export function useTaskContext(
   task: Task,
   enabled: boolean
 ): TaskContext | null {
-  const [context, setContext] = useState<TaskContext | null>(null);
   const { key } = task;
-
-  useEffect(() => {
-    if (!enabled || projectId === null) return;
-    let active = true;
-    readTaskContext(client, { projectId, runId, taskKey: key, goal }).then(
-      (found) => {
-        if (active) setContext(found);
-      },
-      () => {
-        if (active) setContext(null);
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [client, projectId, runId, goal, key, enabled]);
-
-  return context;
+  const load = useMemo(
+    () =>
+      enabled && projectId !== null ? () => readTaskContext(client, { projectId, runId, taskKey: key, goal }) : null,
+    [client, projectId, runId, goal, key, enabled]
+  );
+  return useQuietRead(load);
 }

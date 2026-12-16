@@ -73,7 +73,7 @@ internal sealed class PipelineWorld : IDisposable
         var processes = new Processes();
         var files = new LocalProjectFilesFactory();
         var git = new GitChangeReader(processes, files);
-        _environments = new TaskEnvironmentService(_workspace, processes, files, _project.DataDir, _clock);
+        _environments = new TaskEnvironmentService(_workspace, processes, files, new LocalFileSystem(), _project.DataDir, _clock);
         var gates = new QualityGateRunner(processes, new QualityGateCatalog(files));
         _review = new CodeReviewService(_workspace, git, _reviews, _clock, files, new MemoryAudit(), gateRunner: gates);
         _gateId = new QualityGateCatalog(files).Discover(_project.Root).First(gate => gate.Kind == GateKinds.Test).Id;
