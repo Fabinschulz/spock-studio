@@ -34,6 +34,8 @@ interface TaskBoardProps {
   limitations: string[];
   now: Date;
   onPick: (item: OpenWorkItem) => void;
+  /** O plano aprovado pede para acompanhar o ciclo das tarefas sem sair da tela. */
+  onFollowCycle?: (keys: readonly string[]) => void;
   onRemove: (item: OpenWorkItem) => void;
   /** Algo a mais na prévia da tarefa aberta (por exemplo, os anexos lidos). */
   renderPreviewExtras?: (item: OpenWorkItem) => ReactNode;
@@ -55,6 +57,7 @@ export function TaskBoard({
   limitations,
   now,
   onPick,
+  onFollowCycle,
   onRemove,
   renderPreviewExtras,
   selectionMemory,
@@ -142,6 +145,7 @@ export function TaskBoard({
           onDeselect={selection.remove}
           onClose={() => setPlanOpen(false)}
           onOpenFirstWork={onPick}
+          onFollowCycle={onFollowCycle}
         />
       ) : null}
       <SplitView

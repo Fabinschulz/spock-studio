@@ -135,6 +135,7 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory, initi
     ...extra
   } as unknown as BootApi;
   const onPick = vi.fn();
+  const onFollowCycle = vi.fn();
   const view = render(
     <AppProviders>
       <MemoryRouter>
@@ -142,6 +143,7 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory, initi
           api={api}
           projectId="p-1"
           onPick={onPick}
+          onFollowCycle={onFollowCycle}
           onRemoved={vi.fn()}
           selectionMemory={memory?.selection}
           viewMemory={memory?.view}
@@ -150,7 +152,7 @@ function renderPicker({ items = ITEMS, feed = {}, api: extra = {}, memory, initi
       </MemoryRouter>
     </AppProviders>
   );
-  return { ...view, onPick, openItems, planning, api };
+  return { ...view, onPick, onFollowCycle, openItems, planning, api };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -623,6 +625,19 @@ describe('OpenItemsPicker · plano das tarefas selecionadas', () => {
     );
     await user.click(panel.getByRole('button', { name: `Abrir pedido da 1ª etapa (${firstKey})` }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ key: firstKey }));
+  });
+
+  it('plano aprovado pode ser acompanhado ali mesmo, na ordem do cronograma', async () => {
+    const user = userEvent.setup();
+    const { onFollowCycle } = renderPicker();
+    const panel = within(await open(user));
+
+    await user.click(await panel.findByRole('button', { name: 'Aprovar a versão 1' }));
+    await user.click(await panel.findByRole('button', { name: 'Acompanhar aqui' }));
+
+    const keys = onFollowCycle.mock.calls[0]![0] as string[];
+    expect(keys[0]).toBe(approved.plan.content.schedule.steps[0]!.items[0]);
+    expect([...keys].sort()).toEqual([...new Set(approved.plan.content.selection)].sort());
   });
 
   it('recusa da aprovação aparece no painel e o plano continua na tela', async () => {

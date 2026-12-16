@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { OpenWorkItem } from '@/shared/schema';
 import { planningOutcomeResultSchema } from '@/shared/schema';
 
-import { firstScheduleKey, firstScheduleWorkItem } from './plan-handoff';
+import { firstScheduleKey, firstScheduleWorkItem, scheduleKeys } from './plan-handoff';
 
 const content = planningOutcomeResultSchema.parse(analyzeFixture).plan.content;
 
@@ -33,5 +33,18 @@ describe('plan-handoff', () => {
 
   it('sem a chave na seleção, não inventa item', () => {
     expect(firstScheduleWorkItem(content, [item('ZZZ')])).toBeNull();
+  });
+
+  it('a ordem para acompanhar segue o cronograma e não repete tarefa', () => {
+    const keys = scheduleKeys(content);
+    expect(keys[0]).toBe(firstScheduleKey(content));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([...keys].sort()).toEqual([...new Set(content.selection)].sort());
+  });
+
+  it('sem cronograma nem fases, acompanha a seleção como veio', () => {
+    expect(scheduleKeys({ ...content, schedule: { ...content.schedule, steps: [] }, phases: [] })).toEqual([
+      ...new Set(content.selection)
+    ]);
   });
 });

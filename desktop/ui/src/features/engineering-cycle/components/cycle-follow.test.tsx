@@ -1,0 +1,57 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { expectNoA11yViolations } from '@/test/a11y';
+import { baseTask, fakeCycleEngine } from '@/test/cycle-engine';
+
+import { followCycle } from '../domain/followed-cycle';
+import { CycleFollow } from './cycle-follow';
+
+afterEach(cleanup);
+
+function show(keys: string[]) {
+  const engine = fakeCycleEngine();
+  const onShow = vi.fn();
+  const onClose = vi.fn();
+  const view = render(
+    <MemoryRouter>
+      <CycleFollow
+        client={engine.client}
+        projectId="p-000000000001"
+        followed={followCycle(keys)!}
+        onShow={onShow}
+        onClose={onClose}
+      />
+    </MemoryRouter>
+  );
+  return { ...view, engine, onShow, onClose };
+}
+
+describe('CycleFollow', () => {
+  it('mostra o ciclo da tarefa aberta com as mesmas etapas da tela cheia', async () => {
+    const { engine, container } = show([baseTask.key]);
+
+    expect(screen.getByRole('heading', { name: `Ciclo de ${baseTask.key}` })).toBeInTheDocument();
+    await screen.findByRole('list', { name: 'Detalhe de cada etapa' });
+    expect(engine.calls[0]).toMatchObject({ method: 'pipeline.task.sync', params: { key: baseTask.key } });
+    expect(screen.getByRole('link', { name: 'Tela cheia' })).toHaveAttribute('href', `/ciclo/${baseTask.key}`);
+    expect(screen.queryByRole('group', { name: /Tarefas do plano/ })).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('com várias tarefas, troca de uma para outra e pode ser fechado', async () => {
+    const user = userEvent.setup();
+    const { onShow, onClose } = show([baseTask.key, 'ABC-99']);
+    await screen.findByRole('list', { name: 'Detalhe de cada etapa' });
+
+    const tasks = within(screen.getByRole('group', { name: /Tarefas do plano/ }));
+    expect(tasks.getByRole('button', { name: baseTask.key })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(tasks.getByRole('button', { name: 'ABC-99' }));
+    expect(onShow).toHaveBeenCalledWith('ABC-99');
+
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
