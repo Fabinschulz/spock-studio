@@ -66,7 +66,7 @@ public sealed class ReviewChangesTests : IDisposable
 
     [Fact]
     public void O_schema_de_saida_e_o_do_contrato() =>
-        McpContracts.AssertSchemaIsContract(ReviewChangesTool.Name, ReviewChangesTool.Info.OutputSchema!);
+        McpContracts.AssertSchemaIsContract(ReviewChangesTool.Name, ReviewChangesTool.Info.OutputSchema!, ReviewChangesTool.Info.ContractVersion);
 
     [Fact]
     public void Sem_git_o_veredito_e_nao_executada()

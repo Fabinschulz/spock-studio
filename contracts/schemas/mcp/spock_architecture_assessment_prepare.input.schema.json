@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_architecture_assessment_prepare.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "additionalProperties": false
+}

@@ -34,6 +34,7 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
     public const string ServerName = "spock-studio";
     public const string ErrorCodeMeta = "spock/errorCode";
     public const string WarningCodeMeta = "spock/warningCode";
+    public const string ContractVersionMeta = "spock/contractVersion";
     public static readonly TimeSpan DefaultWatchInterval = TimeSpan.FromSeconds(5);
 
     // Assinaturas que a IDE já viu; nulas até o primeiro list (antes disso não há o que invalidar).

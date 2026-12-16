@@ -5,6 +5,7 @@ using Mariliz.Application.Tests.Support;
 namespace Mariliz.Application.Tests;
 
 // F3: toda ferramenta fixa devolve texto e JSON juntos, e o JSON tem schema versionado em contracts/schemas/mcp/.
+// L12: a entrada também tem contrato, a versão vai no $id e no tools/list, e o contrato só muda com versão nova.
 public sealed class McpStructuredOutputTests
 {
     public static IEnumerable<object[]> FixedTools() => McpCatalog.Fixed.Select(info => new object[] { info.Name });
@@ -23,20 +24,41 @@ public sealed class McpStructuredOutputTests
     {
         var info = McpCatalog.Fixed.Single(item => item.Name == name);
 
-        McpContracts.AssertSchemaIsContract(name, info.OutputSchema!);
+        McpContracts.AssertSchemaIsContract(name, info.OutputSchema!, info.ContractVersion);
+    }
+
+    [Theory]
+    [MemberData(nameof(FixedTools))]
+    public void O_schema_de_entrada_e_o_do_contrato(string name)
+    {
+        var info = McpCatalog.Fixed.Single(item => item.Name == name);
+
+        McpContracts.AssertSchemaIsContract(name, info.InputSchema, info.ContractVersion, McpContracts.Input);
+    }
+
+    [Fact]
+    public void Um_contrato_so_muda_com_versao_nova()
+    {
+        var entries = McpCatalog.Fixed
+            .Select(info => new McpContracts.Entry(info.Name, info.ContractVersion, info.InputSchema, info.OutputSchema!))
+            .Append(new McpContracts.Entry(McpContracts.CloudRead, CloudMcpTools.ReadContractVersion, null, CloudMcpTools.ReadSchema()))
+            .ToList();
+
+        McpContracts.AssertVersions(entries);
     }
 
     [Fact]
     public void As_leituras_de_nuvem_dividem_um_contrato_so()
     {
-        McpContracts.AssertSchemaIsContract(McpContracts.CloudRead, CloudMcpTools.ReadSchema());
+        McpContracts.AssertSchemaIsContract(McpContracts.CloudRead, CloudMcpTools.ReadSchema(), CloudMcpTools.ReadContractVersion);
     }
 
     [Fact]
     public void Nenhum_contrato_fica_sem_ferramenta()
     {
-        var expected = McpCatalog.Fixed.Select(info => McpContracts.FileName(info.Name)).Append(McpContracts.FileName(McpContracts.CloudRead)).ToHashSet();
-        var files = Directory.GetFiles(ContractFiles.Path_("schemas", "mcp"), "*.output.schema.json").Select(Path.GetFileName).ToList();
+        var expected = McpCatalog.Fixed.SelectMany(info => new[] { McpContracts.FileName(info.Name), McpContracts.FileName(info.Name, McpContracts.Input) })
+            .Append(McpContracts.FileName(McpContracts.CloudRead)).ToHashSet();
+        var files = Directory.GetFiles(ContractFiles.Path_("schemas", "mcp"), "*.schema.json").Select(Path.GetFileName).ToList();
 
         Assert.Empty(files.Where(file => !expected.Contains(file!)));
     }

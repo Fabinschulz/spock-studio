@@ -99,5 +99,15 @@ Nenhum modelo escreve a resposta; o modelo só desempata a intenção. O histór
    - Testado no motor (`CancellableRequestsTests`, `ConversationTurnTests`, `MineFilterTests`, `OpenItemsTests`) e na Home
      com o motor simulado. Nada com Jira real nem no app.
 5. Estado fino da conexão e pré-requisitos únicos (L9, L10).
-6. MCP: lista de tarefas e contratos versionados (L11, L12).
+6. MCP: lista de tarefas e contratos versionados (L11, L12). **Feita:**
+   - `spock_work_items`: as tarefas abertas que o Spock já sincronizou, das mais recentes para as mais antigas. `mine` traz só
+     as da conta conectada; sem saber quem é a pessoa, vêm todas e a resposta diz por quê. É a mesma lista da tela de Tarefas,
+     montada como para a IDE: só fonte com nível `items` ou `full`. Sai só metadado: id, título, situação, prioridade,
+     endereço e data. Descrição, critérios e ticket ficam com `spock_work_item_context`, mesmo no nível `full`. Não chama o
+     provedor, e a leitura fica na trilha sem o conteúdo.
+   - Contratos: toda ferramenta fixa tem agora o esquema de entrada (`<ferramenta>.input.schema.json`) além do de saída. A
+     versão vai no `$id` (`.../schemas/mcp/v1/...`) e no `tools/list` (`_meta` `spock/contractVersion`).
+     `contracts/schemas/mcp/versions.json` guarda a impressão de cada esquema. O teste recusa mudar um contrato sem subir
+     `ContractVersion`, mesmo com `MARILIZ_UPDATE_GOLDEN=1`.
+   - Testado no motor, pelo fio do MCP, com dados sincronizados simulados. Nada com IDE real nem com GitHub ou Jira reais.
 7. Onboarding por perfil (L15).

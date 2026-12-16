@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_task_register.input.schema.json",
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "O id da tarefa do ciclo (tsk-...), como vem no pedido, ou a chave do item (ABC-123)."
+    },
+    "step": {
+      "type": "string",
+      "enum": [
+        "feasibility",
+        "knowledge",
+        "impact",
+        "tech_plan",
+        "implementation",
+        "tests",
+        "pr_prepare"
+      ],
+      "description": "O passo cujo artefato você registra."
+    },
+    "hash": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 64,
+      "pattern": "^[0-9a-fA-F]{16,64}$",
+      "description": "Hash em hexadecimal (16 a 64 caracteres) do que o passo produziu, como o sha do commit ou o sha256 do relatório."
+    },
+    "ref": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Onde achar o original (commit, branch, URL do pull request): curta, sem espaço e sem segredo."
+    },
+    "facts": {
+      "type": "object",
+      "maxProperties": 8,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "description": "Fatos curtos que o critério do passo lê, como result=passed nos testes. Chaves aceitas: result, feasible, files, tests, commits, items."
+    },
+    "prNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "No passo pr_prepare: o número do pull request que você abriu."
+    },
+    "prUrl": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "No passo pr_prepare: o endereço https do pull request."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "required": [
+    "task",
+    "step",
+    "hash",
+    "ref"
+  ],
+  "additionalProperties": false
+}

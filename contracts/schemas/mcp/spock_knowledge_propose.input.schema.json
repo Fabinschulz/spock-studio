@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_knowledge_propose.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "pattern",
+        "known-problem",
+        "business-rule",
+        "convention"
+      ],
+      "description": "pattern (como o projeto resolve algo), known-problem (um defeito ou armadilha que se repete), business-rule (uma regra do negócio que o código cumpre) ou convention (um costume de escrita ou de organização)."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "O assunto em uma linha."
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "O que vale para este projeto, com as suas palavras e sem copiar texto de tarefas, de documentos externos nem segredos."
+    },
+    "anchors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "string"
+      },
+      "description": "Arquivos ou pastas do projeto a que o conhecimento se refere, como caminhos relativos à raiz. Precisam existir."
+    }
+  },
+  "required": [
+    "kind",
+    "title",
+    "text",
+    "anchors"
+  ],
+  "additionalProperties": false
+}

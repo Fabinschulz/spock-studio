@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_list_projects.input.schema.json",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_iac_blueprint_check.input.schema.json",
+  "type": "object",
+  "properties": {
+    "blueprint": {
+      "type": "object",
+      "description": "provider (aws, azure ou gcp), project, region, account (conta AWS, subscription do Azure ou projeto do Google), profile (perfil AWS ou tenant do Azure), network {vpcId, privateSubnets, publicSubnets, privateDnsZone}, service {name, port, healthPath, cpu, memory, desiredCount, certificateArn, publicIp}, database {engine, engineVersion, instanceClass, storageGb, multiAz}, queues, alarmEmail, backend {bucket, region, resourceGroup, container}."
+    }
+  },
+  "required": [
+    "blueprint"
+  ],
+  "additionalProperties": false
+}

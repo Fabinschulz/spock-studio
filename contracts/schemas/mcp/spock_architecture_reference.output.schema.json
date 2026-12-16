@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/spock_architecture_reference.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_architecture_reference.output.schema.json",
   "type": "object",
   "required": [
     "technologies",
