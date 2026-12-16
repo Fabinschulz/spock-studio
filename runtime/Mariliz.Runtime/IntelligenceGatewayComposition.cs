@@ -40,7 +40,7 @@ internal static class IntelligenceGatewayComposition
     }
 
     public static ProjectIndexCheck IndexCheck(WorkspaceAuthorizer workspace, string dataRoot, FileKnowledgeRefreshStore refreshStore) =>
-        RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), dataRoot, refreshStore);
+        RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), new LocalFileSystem(), dataRoot, refreshStore);
 
     /// <summary>
     /// Stack compartilhado: refresh do índice + ContextEngine com as mesmas fontes do MCP.

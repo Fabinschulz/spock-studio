@@ -180,7 +180,7 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry),
-    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.DataRoot, knowledgeRefreshStore));
+    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.FileSystem, engine.DataRoot, knowledgeRefreshStore));
 var routineStore = new FileRoutineStore(engine.DataRoot);
 var routines = new RoutineService(
     engine.Workspace,
@@ -227,7 +227,7 @@ var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSur
 var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
 var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
 var pipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
-var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
+var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.FileSystem, engine.DataRoot, engine.Clock, taskEnvironments,
     new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
     new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), integrations.Audit,
     scans: knowledgeRefreshStore, concluded: new Mariliz.Application.Pipeline.PipelineConcludedTasks(pipelineStore));

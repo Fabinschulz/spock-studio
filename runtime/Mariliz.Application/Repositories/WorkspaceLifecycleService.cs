@@ -46,7 +46,7 @@ public sealed record DiscardResult(string WorkspaceId, string Branch, bool Disca
 /// descartar só o que é seguro. Nada é apagado por conta própria (quem decide é a pessoa, um ambiente por vez) e nada que tenha
 /// alteração não commitada ou commit não publicado é apagado. O registro e o pedido ficam como evidência depois do descarte.
 /// </summary>
-public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, GitExecutor git, string dataRoot, IClock clock, IAuditLog? audit = null)
+public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, GitExecutor git, IFileSystem fs, string dataRoot, IClock clock, IAuditLog? audit = null)
 {
     private const string EvidenceFile = "descartado.json";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -54,10 +54,10 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
     public async Task<IReadOnlyList<WorkspaceEntry>> ListAsync(string? projectId, CancellationToken ct)
     {
         var tasksFolder = Path.Combine(dataRoot, TaskEnvironmentService.Folder);
-        if (!Directory.Exists(tasksFolder)) return [];
+        if (!fs.DirectoryExists(tasksFolder)) return [];
 
         var entries = new List<WorkspaceEntry>();
-        foreach (var folder in Directory.EnumerateDirectories(tasksFolder).Order(StringComparer.Ordinal))
+        foreach (var folder in fs.EnumerateDirectories(tasksFolder).Order(StringComparer.Ordinal))
         {
             var record = TaskEnvironmentService.ReadRecord(Path.Combine(folder, "environment.json"));
             if (record is null || (projectId is not null && record.ProjectId != projectId)) continue;
@@ -82,28 +82,28 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
 
         var root = workspace.RequireRoot(projectId);
         var worktree = Path.Combine(folder, "worktree");
-        var head = Directory.Exists(worktree) ? await git.TextAsync(["rev-parse", "HEAD"], worktree, ct) : null;
+        var head = fs.DirectoryExists(worktree) ? await git.TextAsync(["rev-parse", "HEAD"], worktree, ct) : null;
         var evidence = Path.Combine(folder, EvidenceFile);
 
         // A evidência vem antes: se a remoção falhar no meio, o que existia está descrito.
-        AtomicFile.Write(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = reason }, Json));
+        fs.WriteTextAtomic(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = reason }, Json));
 
-        if (Directory.Exists(worktree))
+        if (fs.DirectoryExists(worktree))
         {
             // O git não remove, sem --force, uma worktree com submódulos baixados (nem depois do deinit: sobra a pasta dos repositórios deles
             // dentro da área do próprio git). A avaliação já provou que não há nada a perder neles; aqui sai o registro e essa pasta.
             if (!await ReleaseSubmodulesAsync(worktree, ct))
             {
-                File.Delete(evidence);
+                fs.DeleteFile(evidence);
                 throw new EngineException(RepositoryErrorCodes.DiscardFailed,
                     "Não consegui soltar os submódulos deste ambiente, então nada foi apagado. Feche o que usa a pasta e tente de novo.");
             }
 
             // Sem --force: o git recusa sozinho se a pasta tiver algo que a avaliação não viu.
             var removed = await git.RunAsync(["worktree", "remove", worktree], root, ct, TimeSpan.FromMinutes(2));
-            if (removed.ExitCode != 0 || Directory.Exists(worktree))
+            if (removed.ExitCode != 0 || fs.DirectoryExists(worktree))
             {
-                File.Delete(evidence);
+                fs.DeleteFile(evidence);
                 throw new EngineException(RepositoryErrorCodes.DiscardFailed,
                     "Não consegui remover a pasta do ambiente (ela pode estar aberta em outro programa). Nada foi apagado além do que o git já tinha removido; feche o que a usa e tente de novo.");
             }
@@ -138,7 +138,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         // Só a área de uma worktree adicional (<repo>/.git/worktrees/<id>): nunca a de outro lugar.
         if (!string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(gitDir))), "worktrees", StringComparison.Ordinal)) return null;
         var modules = Path.Combine(gitDir, "modules");
-        return Directory.Exists(modules) ? modules : null;
+        return fs.DirectoryExists(modules) ? modules : null;
     }
 
     private async Task<bool> ReleaseSubmodulesAsync(string worktree, CancellationToken ct)
@@ -147,8 +147,8 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         // Sem --force: o git recusa se algum submódulo tiver alteração.
         var deinit = await git.RunAsync(["submodule", "deinit", "--all"], worktree, ct, TimeSpan.FromMinutes(2));
         if (deinit.ExitCode != 0) return false;
-        DirectoryCleaner.TryDelete(modules);
-        return !Directory.Exists(modules);
+        fs.TryDeleteDirectory(modules);
+        return !fs.DirectoryExists(modules);
     }
 
     private (string Folder, TaskEnvironmentRecord Record) Find(string projectId, string branch)
@@ -172,7 +172,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         }
 
         var reasons = new List<string>();
-        var exists = Directory.Exists(worktree);
+        var exists = fs.DirectoryExists(worktree);
         if (exists)
         {
             var status = await git.RunAsync(["status", "--porcelain", "--untracked-files=all"], worktree, ct);

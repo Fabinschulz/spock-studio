@@ -63,7 +63,7 @@ internal sealed class GitLab : IDisposable
         return Run(other, "rev-parse", "HEAD");
     }
 
-    public void Dispose() => Mariliz.Application.Repositories.DirectoryCleaner.TryDelete(Folder);
+    public void Dispose() => new LocalFileSystem().TryDeleteDirectory(Folder);
 }
 
 internal sealed class ScriptedRunner(IProcessRunner inner, Func<ProcessSpec, ProcessResult?>? intercept = null) : IProcessRunner
@@ -133,7 +133,7 @@ internal sealed class RepositoryRig : IDisposable
         var clock = Clock;
         Tasks = new TaskEnvironmentService(Workspace, Runner, files, Project.DataDir, clock);
         Scans = new Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore(Project.DataDir);
-        Services = RepositoryServices.Create(Workspace, Runner, files, Project.DataDir, clock, Tasks, access ?? new FakeAccessSource(githubToken),
+        Services = RepositoryServices.Create(Workspace, Runner, files, new LocalFileSystem(), Project.DataDir, clock, Tasks, access ?? new FakeAccessSource(githubToken),
             new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), Audit, allowLocalSources, Scans, concluded);
     }
 

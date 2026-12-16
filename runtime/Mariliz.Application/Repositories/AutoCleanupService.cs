@@ -30,7 +30,7 @@ public sealed record AutoCleanupState(AutoCleanupSettings Settings, AutoCleanupR
 /// plano e o mesmo descarte da limpeza em lote (sem <c>--force</c>, com evidência), então não existe um segundo caminho que apague. O que saiu
 /// fica registrado para a tela dizer à pessoa.
 /// </summary>
-public sealed class AutoCleanupService(WorkspaceRetention retention, string dataRoot, IClock clock)
+public sealed class AutoCleanupService(WorkspaceRetention retention, IFileSystem fs, string dataRoot, IClock clock)
 {
     /// <summary>Mais cuidadosa que a limpeza pedida pela pessoa: nunca abaixo da idade padrão da retenção.</summary>
     public const int MinIdleDaysFloor = WorkspaceRetention.DefaultIdleDays;
@@ -119,7 +119,7 @@ public sealed class AutoCleanupService(WorkspaceRetention retention, string data
     {
         try
         {
-            return File.Exists(FilePath) ? JsonSerializer.Deserialize<Stored>(File.ReadAllText(FilePath), Json) ?? new() : new();
+            return fs.FileExists(FilePath) ? JsonSerializer.Deserialize<Stored>(fs.ReadAllText(FilePath), Json) ?? new() : new();
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -130,6 +130,6 @@ public sealed class AutoCleanupService(WorkspaceRetention retention, string data
 
     private void Write(Stored stored)
     {
-        AtomicFile.Write(FilePath, JsonSerializer.Serialize(stored, Json));
+        fs.WriteTextAtomic(FilePath, JsonSerializer.Serialize(stored, Json));
     }
 }

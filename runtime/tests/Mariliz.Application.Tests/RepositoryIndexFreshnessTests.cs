@@ -1,6 +1,7 @@
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
@@ -140,7 +141,7 @@ public sealed class RepositoryIndexFreshnessTests : IDisposable
         _rig.Authorize();
         var read = _rig.Project.GitOutput("rev-parse", "HEAD");
         IndexRead(read);
-        var check = RepositoryServices.CreateIndexCheck(_rig.Workspace, _rig.Runner, _rig.Project.DataDir, _rig.Scans);
+        var check = RepositoryServices.CreateIndexCheck(_rig.Workspace, _rig.Runner, new LocalFileSystem(), _rig.Project.DataDir, _rig.Scans);
 
         Assert.Equal(IndexStates.Current, (await check.CheckAsync(_rig.ProjectId, CancellationToken.None)).State);
 

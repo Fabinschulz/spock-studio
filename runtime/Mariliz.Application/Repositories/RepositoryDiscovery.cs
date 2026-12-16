@@ -1,5 +1,6 @@
 using Mariliz.Application.Execution;
 using Mariliz.Application.Workspace;
+using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Repositories;
 
@@ -42,7 +43,7 @@ public sealed record RepositoryResolution(
 /// (aberto antes ou clone gerenciado) e que combina com o repositório ou o texto da tarefa; senão o endereço informado, que será
 /// clonado. Só olha o que já está registrado: nunca varre o computador, nunca usa a rede. Quem escolhe entre candidatos é a pessoa.
 /// </summary>
-public sealed class RepositoryDiscovery(WorkspaceAuthorizer workspace, LocalRepositoryInspector inspector, string dataRoot)
+public sealed class RepositoryDiscovery(WorkspaceAuthorizer workspace, LocalRepositoryInspector inspector, IFileSystem fs, string dataRoot)
 {
     private const int MaxCandidates = 20;
     private const int MinHint = 3;
@@ -126,7 +127,7 @@ public sealed class RepositoryDiscovery(WorkspaceAuthorizer workspace, LocalRepo
         var known = new List<Known>();
         foreach (var project in workspace.Projects())
         {
-            if (!workspace.TryGetRoot(project.ProjectId, out var root) || !Directory.Exists(root)) continue;
+            if (!workspace.TryGetRoot(project.ProjectId, out var root) || !fs.DirectoryExists(root)) continue;
             var remote = await inspector.RemoteOfAsync(root, ct);
             known.Add(new Known(project.ProjectId, project.DisplayName, remote, RepositoryRemoteParser.KeyOf(remote), Source(root, ResolutionSources.Registered), Path.GetFileName(root)));
         }

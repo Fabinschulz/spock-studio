@@ -71,6 +71,7 @@ public sealed class LocalEngine
     public RunQueries Runs { get; }
     public IProcessRunner Runner { get; } = new SystemProcessRunner();
     public IProjectFilesFactory Files { get; } = new LocalProjectFilesFactory();
+    public IFileSystem FileSystem { get; } = new LocalFileSystem();
     public IClock Clock { get; } = new SystemClock();
 
     public static LocalEngine Create(string dataRoot, Action<string, int, string, JsonObject, DateTimeOffset> emit, bool rememberWorkspaces) =>

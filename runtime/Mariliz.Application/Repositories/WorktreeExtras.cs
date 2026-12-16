@@ -20,7 +20,7 @@ namespace Mariliz.Application.Repositories;
 /// <para>LFS: precisa do git-lfs no computador; o Spock soma o tamanho do que falta baixar e recusa se passar do limite, em vez de
 /// encher o disco sem avisar.</para>
 /// </summary>
-public sealed partial class WorktreeExtras(GitExecutor git, GitHubGitAuth auth, bool allowLocalSources = false)
+public sealed partial class WorktreeExtras(GitExecutor git, GitHubGitAuth auth, IFileSystem fs, bool allowLocalSources = false)
 {
     public const int MaxDepth = 3;
     public const int MaxSubmodules = 30;
@@ -47,7 +47,7 @@ public sealed partial class WorktreeExtras(GitExecutor git, GitHubGitAuth auth, 
 
     public async Task<PreparationStep> SubmodulesAsync(string worktree, CancellationToken ct)
     {
-        if (!File.Exists(Path.Combine(worktree, ".gitmodules")))
+        if (!fs.FileExists(Path.Combine(worktree, ".gitmodules")))
             return new PreparationStep("submodules", "Baixar os submódulos", StepStatuses.Skipped, "O repositório não declara submódulos.");
 
         var tally = new Tally();
@@ -111,7 +111,7 @@ public sealed partial class WorktreeExtras(GitExecutor git, GitHubGitAuth auth, 
 
             tally.Downloaded++;
             if (depth < MaxDepth) await LevelAsync(Path.Combine(dir, item.Path!), depth + 1, tally, ct);
-            else if (File.Exists(Path.Combine(dir, item.Path!, ".gitmodules"))) tally.Refused.Add($"os submódulos de {label} (passa de {MaxDepth} níveis)");
+            else if (fs.FileExists(Path.Combine(dir, item.Path!, ".gitmodules"))) tally.Refused.Add($"os submódulos de {label} (passa de {MaxDepth} níveis)");
         }
     }
 
@@ -201,7 +201,7 @@ public sealed partial class WorktreeExtras(GitExecutor git, GitHubGitAuth auth, 
         const string Id = "lfs";
         const string Label = "Baixar os arquivos grandes (LFS)";
         var attributes = Path.Combine(worktree, ".gitattributes");
-        if (!File.Exists(attributes) || !File.ReadLines(attributes).Any(line => line.Contains("filter=lfs", StringComparison.Ordinal)))
+        if (!fs.FileExists(attributes) || !fs.ReadLines(attributes).Any(line => line.Contains("filter=lfs", StringComparison.Ordinal)))
             return new PreparationStep(Id, Label, StepStatuses.Skipped, "O repositório não usa Git LFS.");
 
         var version = await git.RunAsync(["lfs", "version"], worktree, ct);

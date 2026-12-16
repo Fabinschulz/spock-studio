@@ -12,20 +12,20 @@ namespace Mariliz.Application.Repositories;
 /// apaga o que está dentro da pasta de clones do Spock e que o Spock reconhece como projeto dele.
 /// </summary>
 public sealed class ManagedCloneRetention(
-    WorkspaceAuthorizer workspace, GitExecutor git, WorkspaceLifecycleService lifecycle, string dataRoot, IClock clock, IAuditLog? audit = null)
+    WorkspaceAuthorizer workspace, GitExecutor git, WorkspaceLifecycleService lifecycle, IFileSystem fs, string dataRoot, IClock clock, IAuditLog? audit = null)
 {
     public async Task<(IReadOnlyList<CloneCandidate> Candidates, IReadOnlyList<CloneKept> Kept)> PlanAsync(int minIdleDays, CancellationToken ct)
     {
         var candidates = new List<CloneCandidate>();
         var kept = new List<CloneKept>();
         var reposFolder = Path.Combine(dataRoot, ManagedCloneService.Folder);
-        if (!Directory.Exists(reposFolder)) return (candidates, kept);
+        if (!fs.DirectoryExists(reposFolder)) return (candidates, kept);
 
-        foreach (var folder in Directory.EnumerateDirectories(reposFolder).Order(StringComparer.Ordinal))
+        foreach (var folder in fs.EnumerateDirectories(reposFolder).Order(StringComparer.Ordinal))
         {
             var id = Path.GetFileName(folder);
             var root = Path.Combine(folder, ManagedCloneService.RepositoryFolder);
-            if (!Directory.Exists(root)) continue; // clone que ainda está sendo baixado ou sobra de uma baixada que falhou: não é da retenção
+            if (!fs.DirectoryExists(root)) continue; // clone que ainda está sendo baixado ou sobra de uma baixada que falhou: não é da retenção
 
             var projectId = ProjectOf(root);
             var origin = await git.TextAsync(["remote", "get-url", "origin"], root, ct);
@@ -62,8 +62,8 @@ public sealed class ManagedCloneRetention(
 
         // O estado pode ter mudado entre o plano e agora: reavalia o risco com o que está no disco neste momento.
         var root = Path.Combine(full, ManagedCloneService.RepositoryFolder);
-        if (Directory.Exists(root) && (await RiskAsync(root, ct)).Count > 0) return false;
-        if (!DirectoryCleaner.TryDelete(full)) return false;
+        if (fs.DirectoryExists(root) && (await RiskAsync(root, ct)).Count > 0) return false;
+        if (!fs.TryDeleteDirectory(full)) return false;
 
         workspace.Forget(candidate.ProjectId);
         try
@@ -87,17 +87,17 @@ public sealed class ManagedCloneRetention(
     }
 
     // Último uso: a baixada ou a última busca de base (o git grava FETCH_HEAD a cada fetch), a que for mais recente.
-    private static DateTimeOffset? LastUse(string folder, string root)
+    private DateTimeOffset? LastUse(string folder, string root)
     {
         DateTimeOffset? last = null;
         try
         {
             var record = Path.Combine(folder, "clone.json");
-            if (File.Exists(record) && JsonNode.Parse(File.ReadAllText(record)) is JsonObject json && DateTimeOffset.TryParse(json["clonedAt"]?.GetValue<string>(), out var cloned))
+            if (fs.FileExists(record) && JsonNode.Parse(fs.ReadAllText(record)) is JsonObject json && DateTimeOffset.TryParse(json["clonedAt"]?.GetValue<string>(), out var cloned))
                 last = cloned;
             var fetched = Path.Combine(root, ".git", "FETCH_HEAD");
-            if (File.Exists(fetched) && new DateTimeOffset(File.GetLastWriteTimeUtc(fetched), TimeSpan.Zero) is var time && (last is null || time > last)) last = time;
-            last ??= new DateTimeOffset(Directory.GetCreationTimeUtc(folder), TimeSpan.Zero);
+            if (fs.FileExists(fetched) && fs.LastWriteUtc(fetched) is var time && (last is null || time > last)) last = time;
+            last ??= fs.CreationUtc(folder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
