@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:805fda2d-5569-4701-be99-36330a2bc0aa",
+  "serialNumber": "urn:uuid:d3ca5ec6-c02b-460d-b5db-26fb9ff86199",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-11T17:59:41Z",
+    "timestamp": "2026-12-16T18:21:30Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -24506,6 +24506,67 @@
     },
     {
       "type": "library",
+      "bom-ref": "npm-gsap-3.15.1",
+      "name": "gsap",
+      "version": "3.15.1",
+      "purl": "pkg:npm/gsap@3.15.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "eb7ca35911568f74113f550eb83f24722742732de7c5bd66311a701ebff1251bcf7e6f46b5639714061488bd2ba357e03eada7639dcb47ef7ca40832f41ba606"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Standard-no-charge-license-https-gsap.com-standard-license."
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://gsap.com"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SEM ARQUIVO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "PENDENTE"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "a definir"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/gsap@3.15.1/node_modules/gsap"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "npm-has-flag-4.0.0",
       "name": "has-flag",
       "version": "4.0.0",
@@ -25253,6 +25314,69 @@
         {
           "name": "spock:evidence",
           "value": "pnpm-lock.yaml | node_modules/.pnpm/loose-envify@1.4.0/node_modules/loose-envify"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-lucide-react-1.90.0",
+      "name": "lucide-react",
+      "version": "1.90.0",
+      "purl": "pkg:npm/lucide-react@1.90.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5c8f27ee9d3f6bf99acb39ee3b26131ae751112cc825c8c97d0919c3bfe57ae7b78008ebef0418712367ac8d59634e5abe0f5cd666f23a6f89a1b4ca99fab99f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://lucide.dev"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "DIVERGE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "ISC, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/lucide-react@1.90.0_@types+react@19.3.0_react@19.3.1/node_modules/lucide-react"
         }
       ]
     },
@@ -34225,6 +34349,8 @@
         "npm--xterm-xterm-6.0.0",
         "npm-clsx-2.1.1",
         "npm-d3-force-3d-3.0.8",
+        "npm-gsap-3.15.1",
+        "npm-lucide-react-1.90.0",
         "npm-react-19.3.1",
         "npm-react-dom-19.3.1",
         "npm-react-hook-form-7.91.0",
@@ -36657,7 +36783,7 @@
         "npm--emotion-styled-11.14.1",
         "npm--mui-material-9.5.0",
         "npm--mui-system-9.5.0",
-        "npm--mui-utils-9.5.0",
+        "npm--mui-utils-9.6.0",
         "npm--mui-x-internals-9.16.0",
         "npm--mui-x-virtualizer-0.7.4",
         "npm-clsx-2.1.1",
@@ -36681,7 +36807,7 @@
       "dependsOn": [
         "npm--babel-runtime-8.0.8",
         "npm--base-ui-utils-0.5.0",
-        "npm--mui-utils-9.5.0",
+        "npm--mui-utils-9.6.0",
         "npm-react-19.3.1",
         "npm-react-dom-19.3.1",
         "npm-reselect-5.3.0"
@@ -36702,7 +36828,7 @@
       "dependsOn": [
         "npm--babel-runtime-8.0.8",
         "npm--base-ui-utils-0.5.0",
-        "npm--mui-utils-9.5.0",
+        "npm--mui-utils-9.6.0",
         "npm--mui-x-internals-9.16.0",
         "npm-react-19.3.1",
         "npm-react-dom-19.3.1"
@@ -37044,6 +37170,10 @@
       "dependsOn": []
     },
     {
+      "ref": "npm-gsap-3.15.1",
+      "dependsOn": []
+    },
+    {
       "ref": "npm-has-flag-4.0.0",
       "dependsOn": []
     },
@@ -37100,6 +37230,13 @@
       "ref": "npm-loose-envify-1.4.0",
       "dependsOn": [
         "npm-js-tokens-4.0.0"
+      ]
+    },
+    {
+      "ref": "npm-lucide-react-1.90.0",
+      "dependsOn": [
+        "npm--types-react-19.3.0",
+        "npm-react-19.3.1"
       ]
     },
     {

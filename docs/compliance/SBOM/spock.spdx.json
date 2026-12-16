@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Inventário consolidado (distribuído, sob demanda, externo e desenvolvimento)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--aa8f095a-cef5-4a1c-85b5-7a95ddbee141",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--adae484b-08b8-4efa-93d4-3672018ff3af",
   "creationInfo": {
-    "created": "2026-12-11T17:59:41Z",
+    "created": "2026-12-16T18:21:30Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -13579,7 +13579,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+utils@9.6.0_@types+react@19.3.0_react@19.3.1/node_modules/@mui/utils.",
+      "comment": "Uso: transitiva de @mui/x-data-grid. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+utils@9.6.0_@types+react@19.3.0_react@19.3.1/node_modules/@mui/utils.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -14198,13 +14198,13 @@
       "SPDXID": "SPDXRef-Package-npm--tauri-apps-cli-2.12.6",
       "name": "@tauri-apps/cli",
       "versionInfo": "2.12.6",
-      "downloadLocation": "https://github.com/tauri-apps/tauri#readme",
+      "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0 OR MIT",
-      "licenseConcluded": "Apache-2.0 OR MIT",
+      "licenseDeclared": "LicenseRef-Unknown",
+      "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: CLI de build e empacotamento do Tauri (gera o instalador). Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@tauri-apps+cli@2.12.6/node_modules/@tauri-apps/cli.",
+      "comment": "Uso: CLI de build e empacotamento do Tauri (gera o instalador). Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@tauri-apps+cli@2.12.6/node_modules/@tauri-apps/cli.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -14223,13 +14223,13 @@
       "SPDXID": "SPDXRef-Package-npm--tauri-apps-cli-win32-x64-msvc-2.12.6",
       "name": "@tauri-apps/cli-win32-x64-msvc",
       "versionInfo": "2.12.6",
-      "downloadLocation": "https://github.com/tauri-apps/tauri#readme",
+      "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseDeclared": "LicenseRef-Unknown",
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de @tauri-apps/cli. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@tauri-apps+cli-win32-x64-msvc@2.12.6/node_modules/@tauri-apps/cli-win32-x64-msvc.",
+      "comment": "Uso: transitiva. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@tauri-apps+cli-win32-x64-msvc@2.12.6/node_modules/@tauri-apps/cli-win32-x64-msvc.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -18764,6 +18764,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-gsap-3.15.1",
+      "name": "gsap",
+      "versionInfo": "3.15.1",
+      "downloadLocation": "https://gsap.com",
+      "filesAnalyzed": false,
+      "licenseDeclared": "LicenseRef-Standard-no-charge-license-https-gsap.com-standard-license.",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: SEM ARQUIVO. Risco: PENDENTE. Evidência: pnpm-lock.yaml | node_modules/.pnpm/gsap@3.15.1/node_modules/gsap.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/gsap@3.15.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "eb7ca35911568f74113f550eb83f24722742732de7c5bd66311a701ebff1251bcf7e6f46b5639714061488bd2ba357e03eada7639dcb47ef7ca40832f41ba606"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-has-bigints-1.1.0",
       "name": "has-bigints",
       "versionInfo": "1.1.0",
@@ -20510,6 +20535,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "2a9340450037230bfe8d3034bad51555bae1f8996baf516fd1ee7a186cc014e5cdedd93f16f89a0d6f0b1e62b9d8395c1f858fda7ea023cbcdd5a7ac045828f7"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "name": "lucide-react",
+      "versionInfo": "1.90.0",
+      "downloadLocation": "https://lucide.dev",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: DIVERGE (ISC, MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/lucide-react@1.90.0_@types+react@19.3.0_react@19.3.1/node_modules/lucide-react.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/lucide-react@1.90.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "5c8f27ee9d3f6bf99acb39ee3b26131ae751112cc825c8c97d0919c3bfe57ae7b78008ebef0418712367ac8d59634e5abe0f5cd666f23a6f89a1b4ca99fab99f"
         }
       ]
     },
@@ -35970,7 +36020,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0",
@@ -36040,7 +36090,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
@@ -36095,7 +36145,7 @@
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-virtualizer-0.7.4",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.5.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-virtualizer-0.7.4",
@@ -36236,16 +36286,6 @@
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--tauri-apps-api-2.12.5"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-spock-studio",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--tauri-apps-cli-2.12.6"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-npm--tauri-apps-cli-2.12.6",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--tauri-apps-cli-win32-x64-msvc-2.12.6"
     },
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
@@ -38173,6 +38213,11 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-gopd-1.2.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-gsap-3.15.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-npm-has-property-descriptors-1.0.2",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-es-define-property-1.0.1"
@@ -38616,6 +38661,21 @@
       "spdxElementId": "SPDXRef-Package-npm-lru-cache-5.1.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-yallist-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-lucide-react-1.90.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-lucide-react-1.90.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm-magic-string-1.4.5",
@@ -41250,6 +41310,16 @@
     {
       "licenseId": "LicenseRef-Proprietary-Spock",
       "name": "Proprietary-Spock",
+      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
+    },
+    {
+      "licenseId": "LicenseRef-Standard-no-charge-license-https-gsap.com-standard-license.",
+      "name": "Standard-no-charge-license-https-gsap.com-standard-license.",
+      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
+    },
+    {
+      "licenseId": "LicenseRef-Unknown",
+      "name": "Unknown",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
     },
     {

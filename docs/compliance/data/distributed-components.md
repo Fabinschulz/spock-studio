@@ -475,6 +475,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | find-root | 1.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | flatqueue | 3.1.0 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | function-bind | 1.1.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| gsap | 3.15.1 | npm | direta | x | x | Standard 'no charge' license: https://gsap.com/standard-license. | SEM ARQUIVO | PENDENTE |
 | has-flag | 4.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | hasown | 2.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | hoist-non-react-statics | 3.3.2 | npm | transitiva | x | x | BSD-3-Clause | TEXTO NÃO RECONHECIDO | BAIXO |
@@ -487,6 +488,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | json-parse-even-better-errors | 2.3.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | lines-and-columns | 1.2.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | loose-envify | 1.4.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| lucide-react | 1.90.0 | npm | direta | x | x | ISC | DIVERGE (ISC, MIT) | BAIXO |
 | ms | 2.1.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | object-assign | 4.1.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | parent-module | 1.0.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |

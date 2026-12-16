@@ -1,11 +1,10 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
-import { Disclosure, IconAction, InlineNotice, Radio } from '@/shared/components';
+import { ActionMenu, AppIcon, ComposerField, IconAction, InlineNotice } from '@/shared/components';
 import { handoffState, paths } from '@/shared/routing';
-import { ArrowUpIcon, Button, CloseIcon, FileIcon, PlugIcon } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -15,15 +14,7 @@ import {
 } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import {
-  ASK_KINDS,
-  ASK_OPTIONS,
-  askNextStep,
-  askNotice,
-  suggestAskKind,
-  type AskKind,
-  type AskReadiness
-} from '../domain/intent';
+import { ASK_KINDS, ASK_OPTIONS, askNotice, suggestAskKind, type AskKind, type AskReadiness } from '../domain/intent';
 import styles from './request-composer.module.scss';
 
 const MIN_TEXT = 3;
@@ -84,6 +75,13 @@ interface RequestComposerProps {
   onTextChange?: (text: string) => void;
   /** O último pedido enviado nesta conversa: um envio igual pede confirmação, para não duplicar sem querer. */
   lastRequestText?: string | null;
+  /**
+   * Pede ao motor para parar o pedido em preparo; falso quando não havia o que parar (já estava terminando). Com ele, o botão
+   * de enviar vira o de parar enquanto `busy`. Quem muda a conversa é a resposta do próprio pedido, que chega parada.
+   */
+  onStop?: () => Promise<boolean>;
+  /** Avisos do contexto (sem modelo, sem projeto) logo acima do campo, onde a pessoa está olhando. */
+  notices?: ReactNode;
 }
 
 /** O que o motor confirmou sobre a IA do pedido. Sem confirmação ainda, o chip não aparece: não há o que dizer. */
@@ -110,7 +108,9 @@ export function RequestComposer({
   suggestions,
   initialText = '',
   onTextChange,
-  lastRequestText = null
+  lastRequestText = null,
+  onStop,
+  notices
 }: RequestComposerProps) {
   const hintId = useId();
   const noticeId = useId();
@@ -126,7 +126,7 @@ export function RequestComposer({
   const [chosen, setChosen] = useState<AskKind | null>(null);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const [repeatConfirmed, setRepeatConfirmed] = useState(false);
-  const input = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<HTMLTextAreaElement | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
 
@@ -137,14 +137,6 @@ export function RequestComposer({
     setText(prefill.text);
     setChosen(null);
   }
-
-  // O campo cresce com o texto, até o limite do CSS; depois disso, rola por dentro.
-  useLayoutEffect(() => {
-    const element = input.current;
-    if (!element) return;
-    element.style.height = 'auto';
-    element.style.height = `${element.scrollHeight}px`;
-  }, [text]);
 
   // O foco vai para a entrada com o cursor no fim: a pessoa continua a frase ou troca o assunto.
   useEffect(() => {
@@ -158,6 +150,19 @@ export function RequestComposer({
   const suggested = suggestAskKind(trimmed);
   const kind = chosen ?? suggested;
   const option = ASK_OPTIONS[kind];
+  const stoppable = preparing && onStop !== undefined;
+  const [stopPhase, setStopPhase] = useState<'idle' | 'stopping' | 'missed'>('idle');
+  const [stopFor, setStopFor] = useState(preparing);
+  // Cada pedido começa sem tentativa de parar: o estado do anterior não vaza para o próximo.
+  if (stopFor !== preparing) {
+    setStopFor(preparing);
+    if (preparing) setStopPhase('idle');
+  }
+  const stop = async () => {
+    if (!onStop) return;
+    setStopPhase('stopping');
+    setStopPhase((await onStop()) ? 'stopping' : 'missed');
+  };
   const bootPrepares = onRequest !== undefined;
   const notice = readiness && chosen ? askNotice(chosen, readiness) : null;
   const hasText = trimmed.length >= MIN_TEXT;
@@ -221,15 +226,23 @@ export function RequestComposer({
     void submit();
   };
 
+  const kindItems = ASK_KINDS.map((entry) => ({
+    id: entry,
+    label: ASK_OPTIONS[entry].label,
+    checked: chosen === entry,
+    onSelect: () => setChosen(entry)
+  }));
+
   return (
     <form className={styles.composer} aria-label="Pedido" onSubmit={(event) => void submit(event)}>
+      {notices}
       <div className={styles.card}>
         {attachments.length > 0 ? (
           <ul className={styles.attachments} aria-label="Anexos do pedido">
             {attachments.map((attachment) => (
               <li key={`${attachment.name}-${attachment.byteLength ?? 0}`}>
                 <span className={styles.attachmentName}>
-                  <FileIcon fontSize="small" aria-hidden />
+                  <AppIcon name="attach" size="sm" />
                   {attachment.name}
                 </span>
                 <IconAction
@@ -242,18 +255,16 @@ export function RequestComposer({
                     )
                   }
                 >
-                  <CloseIcon fontSize="small" />
+                  <AppIcon name="close" size="sm" />
                 </IconAction>
               </li>
             ))}
           </ul>
         ) : null}
 
-        <textarea
-          ref={input}
-          className={styles.field}
-          rows={1}
-          aria-label="O que você deseja fazer?"
+        <ComposerField
+          inputRef={input}
+          label="O que você deseja fazer?"
           placeholder="Descreva uma tarefa, investigue um problema ou planeje uma implementação…"
           value={text}
           onChange={(event) => {
@@ -284,34 +295,61 @@ export function RequestComposer({
                   aria-controls={attachId}
                   onClick={() => fileInput.current?.click()}
                 >
-                  <FileIcon fontSize="small" />
+                  <AppIcon name="attach" />
                 </IconAction>
               </>
             ) : null}
-            <IconAction label="Conectar serviços" href={paths.integrations}>
-              <PlugIcon fontSize="small" />
-            </IconAction>
+            <ActionMenu label="Tipo de atividade" icon="mode" items={kindItems} />
+            {chosen ? (
+              <span className={styles.kindChip}>
+                {ASK_OPTIONS[chosen].label}
+                <IconAction label="Deixar o Spock interpretar" onClick={() => setChosen(null)}>
+                  <AppIcon name="close" size="sm" />
+                </IconAction>
+              </span>
+            ) : null}
           </div>
           <div className={styles.end}>
             {modelChip ? (
               <Link to={paths.connectionsModels} className={styles.model} data-tone={modelChip.tone}>
+                <AppIcon name="model" size="sm" />
                 {modelChip.label}
               </Link>
             ) : null}
-            <Button
-              type="submit"
-              variant="contained"
-              size="medium"
-              className={styles.send}
-              disabled={!ready}
-              aria-label="Continuar"
-              aria-busy={preparing || undefined}
-            >
-              <ArrowUpIcon fontSize="small" />
-            </Button>
+            {stoppable ? (
+              <Button
+                type="button"
+                variant="contained"
+                size="medium"
+                className={styles.send}
+                aria-label={stopPhase === 'stopping' ? 'Parando' : 'Parar'}
+                disabled={stopPhase === 'stopping'}
+                onClick={() => void stop()}
+              >
+                <AppIcon name="stop" size="sm" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                variant="contained"
+                size="medium"
+                className={styles.send}
+                disabled={!ready}
+                aria-label="Enviar"
+                aria-busy={preparing || undefined}
+              >
+                <AppIcon name="send" />
+              </Button>
+            )}
           </div>
         </div>
       </div>
+
+      {stoppable && stopPhase === 'missed' ? (
+        <p className={styles.hint} role="status">
+          Não deu para parar: o pedido já estava terminando.
+        </p>
+      ) : null}
 
       {repeatsLast ? (
         <div className={styles.notice} role="status">
@@ -323,41 +361,6 @@ export function RequestComposer({
       ) : null}
 
       {suggestions}
-
-      <Disclosure
-        className={styles.advanced}
-        summary={
-          chosen
-            ? `Tipo marcado: ${ASK_OPTIONS[chosen].label}`
-            : bootPrepares
-              ? 'Avançado: marcar um tipo de atividade (opcional)'
-              : 'Escolher o tipo de atividade'
-        }
-      >
-        <fieldset className={styles.kinds}>
-          <legend className={styles.legend}>Tipo de atividade</legend>
-          <p className={styles.kindsHint}>
-            {bootPrepares
-              ? 'O Spock já entende o pedido pelo texto. Marque um tipo só se quiser forçar o caminho.'
-              : 'Sem o preparo da Home, o tipo define para qual tela o texto vai.'}
-          </p>
-          {ASK_KINDS.map((entry) => (
-            <Radio
-              key={entry}
-              name="tipo-de-atividade"
-              value={entry}
-              label={ASK_OPTIONS[entry].label}
-              checked={chosen === entry}
-              onChange={() => setChosen(entry)}
-            />
-          ))}
-          {chosen ? (
-            <Button type="button" variant="text" color="inherit" size="small" onClick={() => setChosen(null)}>
-              Deixar o Spock interpretar
-            </Button>
-          ) : null}
-        </fieldset>
-      </Disclosure>
 
       {notice ? (
         <div id={noticeId} className={styles.notice}>
@@ -375,17 +378,9 @@ export function RequestComposer({
         </div>
       ) : null}
 
-      {hasText ? (
-        <p className={styles.preview} role="status" aria-label="Prévia ao continuar" aria-live="polite">
-          <span className={styles.previewLabel}>Ao continuar</span>
-          {askNextStep(kind, { preparesOnHome: bootPrepares, kindExplicit: chosen !== null })}
-        </p>
-      ) : null}
-
       <p id={hintId} className={styles.hint} aria-live="polite">
-        {hasText || bootPrepares ? null : `${option.description} `}
-        {unavailableReason ?? (selected ? null : 'Ao continuar, você escolhe a pasta do projeto. ')}
-        Enter envia; Shift+Enter quebra a linha.
+        {unavailableReason ?? (selected ? null : 'Ao enviar, você escolhe a pasta do projeto. ')}
+        <span className="visually-hidden">Enter envia; Shift+Enter quebra a linha.</span>
         {attachments.length > 0
           ? ' Anexos ficam como referência na conversa; o Spock ainda não lê o conteúdo dos arquivos.'
           : null}

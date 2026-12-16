@@ -579,6 +579,8 @@ export function areaOf(pathname: string): NavArea | null {
  * específico: o resumo do projeto está em `/projeto` e não pode falar pela tela de banco, que está sob ele.
  */
 export function layoutOf(pathname: string): 'page' | 'workspace' {
+  // A Home é a conversa: ocupa a área inteira, com o histórico rolando por dentro e o campo fixo embaixo.
+  if (pathname === HOME.to) return 'workspace';
   let best: { layout: NavItem['layout']; length: number } | null = null;
   for (const area of AREAS) {
     for (const item of area.items) {

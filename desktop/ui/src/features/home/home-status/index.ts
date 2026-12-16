@@ -1,1 +1,1 @@
-export { HomeStatus, homeStatusOf, type HomeStatusTone } from './home-status';
+export { homeStatusOf, type HomeStatusTone } from './home-status';

@@ -27,6 +27,7 @@ de parecer.
 | R-16 | BAIXO | T | Divergência de licença em `crossbeam-channel` | P1 |
 | R-17 | ALTO | J (custo) | `JsonSchema.Net` 9.5.0, `Json.More.Net` 3.0.1, `JsonPointer.Net` 7.0.3 (testes) | P1 |
 | R-18 | MÉDIO | J/D | `Microsoft.Data.SqlClient.SNI.runtime` 6.0.3 (licença da Microsoft com "Distributable Code") | P0 |
+| R-19 | PENDENTE | J | `gsap` 3.15.1 (Standard "no charge" license, fora do SPDX) | P1 |
 
 ---
 
@@ -242,6 +243,20 @@ de parecer.
   inventário o marcava como BAIXO, porque o gerador não reconhecia a licença em arquivo; agora ele a reconhece e a classifica
   como MÉDIO.
 - **Prioridade.** P0, junto com a D-09.
+
+### R-19: `gsap` 3.15.1: PENDENTE, jurídico
+
+- **Evidência.** O `package.json` declara `"license": "Standard 'no charge' license: https://gsap.com/standard-license."`.
+  O pacote não traz o texto da licença, só o README, que diz que a biblioteca é gratuita inclusive para uso comercial. Entrou
+  em 2026-12-16 para as animações da interface (`desktop/ui/src/shared/motion`), sem os plugins.
+- **Motivo.** A licença não é OSI nem SPDX, e o texto completo está só no site do titular; ele não foi lido nesta rodada.
+  O gerador a marca como PENDENTE.
+- **Impacto comercial.** Vai no pacote da interface, então é distribuída. Se o texto tiver restrição de uso ou de
+  concorrência, ela vale para o Spock.
+- **Ação.** Ler o texto em gsap.com/standard-license, guardar uma cópia em `notices/` e decidir: manter (e incluir o aviso em
+  THIRD_PARTY_NOTICES) ou trocar por uma biblioteca MIT. O uso está isolado em `shared/motion`, então trocar mexe em um
+  lugar só.
+- **Prioridade.** P1, antes de um pacote distribuído com a nova Home.
 
 ## Componentes avaliados como BAIXO que merecem nota
 

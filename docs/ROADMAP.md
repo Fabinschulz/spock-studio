@@ -125,7 +125,15 @@ limite de gasto, ou uma pessoa na frente da tela:
   conexões, sem dar nem tirar permissão; troca em Configurações › Geral. Testada com o motor fora do ar, não vista no app.
   Estado fino de nuvem e modelos feito: a mesma `ConnectionHealth` explica nuvem (credencial vencida, configuração
   incompleta) e modelos (chave recusada, não testada, limite, fora do ar); a tela perdeu o dicionário próprio, e chave
-  recusada vira falta na pré-checagem. Sem nuvem ou provedor reais. Abertas: conferir o SSE com cada provedor real, o
+  recusada vira falta na pré-checagem. Sem nuvem ou provedor reais.
+  Experiência inteligente (2026-12-16, branch `feat/experiencia-inteligente`): perfil de uso obrigatório na primeira abertura
+  (Engenharia, Qualidade, Gestão, vários de uma vez; troca e redefinição em Configurações › Perfil de utilização), menu lateral
+  só de ícones montado de uma definição única e filtrado pela união dos perfis (filtro visual, não permissão), ícones Lucide num
+  mapa central, várias conversas por projeto no motor (emenda da ADR-0019: nova, retomar, renomear, buscar, arquivar, excluir
+  com confirmação) e Home em conversa de largura inteira: cabeçalho compacto com seletor de projeto (status, postura, Brain),
+  campo de pedido do kit (MUI `InputBase`) com Enviar/Parar, avisos junto do campo no lugar dos cartões de configuração, e
+  animações GSAP só de entrada, com movimento reduzido respeitado. Licença do GSAP (não SPDX) registrada como R-19 PENDENTE:
+  o aviso do instalador fica com lacuna até a dona decidir. Abertas: conferir o SSE com cada provedor real, o
   "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
   boas-vindas no app com conexões reais.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.

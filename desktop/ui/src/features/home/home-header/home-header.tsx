@@ -1,4 +1,3 @@
-import { FolderIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from './home-header.module.scss';
@@ -13,37 +12,49 @@ export interface HomeWorkspaceFacts {
 }
 
 interface HomeHeaderProps {
-  projectName?: string | null;
-  /** O que fica à direita da barra: o estado do projeto e o acesso ao histórico, sob demanda. */
+  /** De qual projeto é a conversa: o seletor de projeto. */
+  project: ReactNode;
+  /** À direita: nova conversa e a lista de conversas. */
   actions?: ReactNode;
+  /** Título da conversa aberta, quando ela já tem um. */
+  conversationTitle?: string | null;
 }
 
-/** O que a Home mostra de permanente: de qual projeto é a conversa e uma pergunta. O resto abre sob pedido. */
-export function HomeHeader({ projectName = null, actions }: HomeHeaderProps) {
+/** Uma barra só, compacta: o resto da Home é a conversa. */
+export function HomeHeader({ project, actions, conversationTitle = null }: HomeHeaderProps) {
   return (
-    <header className={styles.header}>
-      <div className={styles.bar}>
-        <p className={styles.workspace}>
-          <FolderIcon fontSize="small" aria-hidden="true" />
-          {projectName ? (
-            <>
-              <span className="visually-hidden">Projeto aberto: </span>
-              <span className={styles.name}>{projectName}</span>
-            </>
-          ) : (
-            <span className={styles.none}>Nenhum projeto aberto</span>
-          )}
-        </p>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
+    <header className={styles.bar}>
+      <div className={styles.start}>
+        {project}
+        {conversationTitle ? (
+          <p className={styles.conversation}>
+            <span className="visually-hidden">Conversa: </span>
+            {conversationTitle}
+          </p>
+        ) : null}
       </div>
-      <div className={styles.heading}>
-        <h1 className={styles.title}>O que vamos construir hoje?</h1>
-        <p className={styles.lead}>
-          {projectName
-            ? `Descreva o que precisa. O Spock usa o contexto de ${projectName} para ajudar.`
-            : 'Abra um projeto para pedir com contexto.'}
-        </p>
-      </div>
+      {actions ? <div className={styles.actions}>{actions}</div> : null}
     </header>
+  );
+}
+
+interface ConversationWelcomeProps {
+  projectName: string | null;
+  /** O que vem abaixo do convite (atalhos do perfil, projetos recentes). */
+  children?: ReactNode;
+}
+
+/** O convite da conversa vazia. Some na primeira mensagem: a conversa ocupa o espaço. */
+export function ConversationWelcome({ projectName, children }: ConversationWelcomeProps) {
+  return (
+    <div className={styles.welcome} data-reveal>
+      <h1 className={styles.title}>O que vamos construir hoje?</h1>
+      <p className={styles.lead}>
+        {projectName
+          ? `Descreva o que precisa. O Spock usa o contexto de ${projectName} para ajudar.`
+          : 'Abra um projeto para pedir com contexto.'}
+      </p>
+      {children}
+    </div>
   );
 }
