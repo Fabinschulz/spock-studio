@@ -112,7 +112,7 @@
   }
 
   tbody tr[data-selected='true'] {
-    background: var(--color-primary-subtle);
+    background: var(--veil-selected);
     box-shadow: inset 3px 0 0 var(--color-primary);
   }
 

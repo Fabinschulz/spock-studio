@@ -24,9 +24,9 @@
 
 // A seleção ganha contorno além do fundo: no teclado e para quem não distingue cores ela continua evidente.
 .selected {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-subtle);
-  outline: var(--border-width) solid var(--color-primary);
+  @include selected-surface;
+
+  outline: var(--border-width) solid var(--color-border-strong);
   outline-offset: -1px;
 }
 

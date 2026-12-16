@@ -317,7 +317,7 @@
     }
 
     &[data-selected='true'] {
-      background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+      background: var(--veil-selected);
       box-shadow: inset 3px 0 0 var(--color-primary);
     }
   }

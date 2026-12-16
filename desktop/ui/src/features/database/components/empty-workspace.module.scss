@@ -69,7 +69,7 @@
   color: var(--color-text-muted);
 
   &[data-state='current'] {
-    background: var(--color-primary-subtle);
+    background: var(--color-card-selected);
     color: var(--color-text);
   }
 

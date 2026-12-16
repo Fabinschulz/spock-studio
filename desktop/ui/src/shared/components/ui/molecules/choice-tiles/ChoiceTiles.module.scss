@@ -54,11 +54,10 @@
 }
 
 .checked {
-  background: var(--color-primary-subtle);
-  border-color: var(--color-primary);
+  @include selected-surface;
 
   @include hover {
-    border-color: var(--color-primary);
+    @include selected-border;
   }
 }
 
