@@ -35,6 +35,7 @@ import {
   useConversationTurn
 } from '@/features/conversation-turn';
 import { CycleFollow, followCycle, showCycleOf, type CycleTarget } from '@/features/engineering-cycle';
+import { TaskRequestCard, type StartedRequest } from '@/features/engineering-request';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import {
@@ -44,8 +45,8 @@ import {
   useWorkspaceSession
 } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { DEFAULT_SESSION_ID, type BootRecord } from '@/shared/schema';
-import { handoffState, pathTo, paths, returnState } from '@/shared/routing';
+import { DEFAULT_SESSION_ID, type BootRecord, type OpenWorkItem } from '@/shared/schema';
+import { executionPath, handoffState, pathTo, paths, returnState } from '@/shared/routing';
 import { AppIcon, Disclosure, IconAction, InlineNotice, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { MOTION, motionAllowed, staggerIn, useMotion } from '@/shared/motion';
@@ -136,6 +137,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   const followed = useValueStore(conversation.followedCycle);
   const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
+  const taskRequest = useValueStore(conversation.taskRequest);
+  // Escolher uma tarefa prepara o pedido dela aqui mesmo; iniciar leva ao ciclo da tarefa, sem sair da conversa.
+  const pickTask = (item: OpenWorkItem) => conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type });
+  const startedTask = ({ runId, cycleKey }: StartedRequest) => {
+    conversation.taskRequest.set(null);
+    if (cycleKey) conversation.followedCycle.set(followCycle([{ key: cycleKey, blockedBy: null }], runId));
+    else navigate(executionPath(runId));
+  };
 
   const [activityFeed, setActivityFeed] = useState<ActivityFeed | null>(null);
   const [activityCounts, setActivityCounts] = useState<ActivityCounts | null>(null);
@@ -403,9 +412,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               key={selected.projectId}
               api={bootApi}
               projectId={selected.projectId}
-              onPick={(item) =>
-                navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
-              }
+              onPick={pickTask}
               onRemoved={feedback.announce}
               onFollowCycle={followPlan}
               selectionMemory={conversation.selection}
@@ -458,9 +465,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             key={selected.projectId}
             api={bootApi}
             projectId={selected.projectId}
-            onPick={(item) =>
-              navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item), item.type) })
-            }
+            onPick={pickTask}
             onRemoved={feedback.announce}
             onFollowCycle={followPlan}
             selectionMemory={conversation.selection}
@@ -646,6 +651,19 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                 pendingRequest={pendingRequest}
                 trailing={trailing}
               />
+              {taskRequest && selected && engineReady ? (
+                <TaskRequestCard
+                  key={taskRequest.goal}
+                  client={client}
+                  projectId={selected.projectId}
+                  draft={taskRequest}
+                  onStarted={startedTask}
+                  onClose={() => conversation.taskRequest.set(null)}
+                  onOpenFullForm={(goal) =>
+                    navigate(pathTo('engineeringRequest'), { state: handoffState(goal, taskRequest.taskType) })
+                  }
+                />
+              ) : null}
               {followed && selected && engineReady ? (
                 <CycleFollow
                   key={selected.projectId}

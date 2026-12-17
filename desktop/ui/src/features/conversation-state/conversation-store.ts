@@ -1,5 +1,6 @@
 import { CLOSED_TASK_VIEW, createBootSession, type BootSession, type TaskViewMemory } from '@/features/boot';
 import type { FollowedCycle } from '@/features/engineering-cycle';
+import type { TaskRequestDraft } from '@/features/engineering-request';
 import { createValueStore, type ValueStore } from '@/shared/utils';
 
 import { loadAwaiting, saveAwaiting, type AwaitingRequest } from './awaiting';
@@ -16,6 +17,8 @@ export interface ProjectConversation {
   taskView: ValueStore<TaskViewMemory>;
   /** As tarefas do plano aprovado que a pessoa acompanha na conversa. */
   followedCycle: ValueStore<FollowedCycle | null>;
+  /** A tarefa escolhida na lista cujo pedido de engenharia está sendo preparado na conversa. */
+  taskRequest: ValueStore<TaskRequestDraft | null>;
   /** O que a pessoa já escreveu no campo e ainda não enviou. */
   draft: ValueStore<string>;
 }
@@ -41,6 +44,7 @@ function createProjectConversation(projectId: string): ProjectConversation {
     selection: createValueStore<ReadonlySet<string>>(new Set()),
     taskView: createValueStore<TaskViewMemory>(CLOSED_TASK_VIEW),
     followedCycle: createValueStore<FollowedCycle | null>(null),
+    taskRequest: createValueStore<TaskRequestDraft | null>(null),
     draft: createValueStore('')
   };
 }

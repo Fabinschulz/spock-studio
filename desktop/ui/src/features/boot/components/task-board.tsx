@@ -91,6 +91,12 @@ export function TaskBoard({
     selection.toggle(item);
   };
 
+  // Escolher a tarefa leva o pedido dela para onde a pessoa estiver; a prévia, que já cumpriu o papel, não fica por cima.
+  const pick = (item: OpenWorkItem) => {
+    setSelectedKey(null);
+    onPick(item);
+  };
+
   const closePreview = () => {
     // O foco volta para a linha que abriu a prévia, antes que ela saia da tela.
     listRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
@@ -135,7 +141,7 @@ export function TaskBoard({
           setPlanOpen(false);
         }}
         onPlan={() => setPlanOpen(true)}
-        onOpenOne={() => selection.items[0] && onPick(selection.items[0])}
+        onOpenOne={() => selection.items[0] && pick(selection.items[0])}
       />
       {planOpen && selection.items.length >= 1 ? (
         <PlanPanel
@@ -144,7 +150,7 @@ export function TaskBoard({
           selected={selection.items}
           onDeselect={selection.remove}
           onClose={() => setPlanOpen(false)}
-          onOpenFirstWork={onPick}
+          onOpenFirstWork={pick}
           onFollowCycle={onFollowCycle}
         />
       ) : null}
@@ -158,7 +164,7 @@ export function TaskBoard({
               item={selected}
               now={now}
               signals={signalsOf(selected, signals)}
-              onPick={() => onPick(selected)}
+              onPick={() => pick(selected)}
               extras={renderPreviewExtras?.(selected)}
             />
           ) : null

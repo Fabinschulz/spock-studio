@@ -88,7 +88,7 @@ function GoalExamples() {
 }
 
 /** O que a pessoa precisa saber antes de marcar: o que sai do computador, para onde, e o que o motor faz para limitar. */
-function ModelOption({ configured }: { configured: boolean | null }) {
+export function ModelOption({ configured }: { configured: boolean | null }) {
   return (
     <div className={styles.model}>
       <CheckboxFormField
@@ -109,7 +109,7 @@ function ModelOption({ configured }: { configured: boolean | null }) {
   );
 }
 
-function RequestOptions() {
+export function RequestOptions() {
   const { watch } = useFormContext();
   const summary = optionsSummary({
     impact: Boolean(watch('impact')),

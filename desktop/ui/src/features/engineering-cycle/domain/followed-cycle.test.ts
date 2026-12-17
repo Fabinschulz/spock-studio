@@ -22,6 +22,11 @@ describe('followed-cycle', () => {
     expect(showCycleOf(followed, 'B-9')).toBe(followed);
   });
 
+  it('guarda a execução do pedido que abriu o ciclo', () => {
+    expect(followCycle([free('A-1')], 'run-1')).toEqual({ targets: [free('A-1')], active: 'A-1', runId: 'run-1' });
+    expect(followCycle([free('A-1')])).not.toHaveProperty('runId');
+  });
+
   it('o bloqueio do plano acompanha a tarefa aberta', () => {
     const followed = followCycle([free('A-1'), { key: 'A-2', blockedBy: 'Sem critérios de aceite.' }])!;
     expect(activeBlocker(followed)).toBeNull();
