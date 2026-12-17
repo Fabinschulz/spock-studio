@@ -53,7 +53,28 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 
 ## Código morto removido nesta rodada
 
-ActionCard, SectionCard, CollapsibleSection, ProjectPicker, a vitrine antiga da Home (`explore`), `ASK_STARTERS` e um SCSS sem importador, todos sem referência fora de testes e barrels. Restam candidatos (exports sem uso, métodos de protocolo sem chamador na interface) que exigem conferir o uso por MCP e CLI antes de remover.
+ActionCard, SectionCard, CollapsibleSection, ProjectPicker, a vitrine antiga da Home (`explore`), `ASK_STARTERS` e um SCSS sem importador, todos sem referência fora de testes e barrels.
+
+### Fechamento das sobras (2026-12-17)
+
+Cada item foi conferido contra runtime, testes, contratos, MCP, CLI, host Rust, scripts e docs antes de decidir.
+
+**Removido**
+
+- 37 tipos inferidos e o esquema `handoffGetResultSchema` em `desktop/ui/src/shared/schema`, sem nenhuma referência (nem local, nem em teste, nem em barrel). Prova: busca por identificador em todo `desktop/ui/src` e `tsc`.
+
+**Mantido, com o motivo**
+
+- `IDeliveryJudge` e `DeliveryEvaluation.Opinions`: não são código morto. `Opinions` está no contrato golden `quality-delivery-evaluation.json` e `DeliveryEvaluator.Evaluate` aceita a lista de juízes; o ponto de extensão espera a decisão DD-EP-5 (ver `judge-evaluation-strategy.md`). Sem implementação no produto de propósito.
+- `SemanticSimilarity`: o avaliador o chama e o indicador `not_implemented` aparece na saída e nos golden. É um stub declarado (decisão PB-8), não sobra.
+- Os 19 métodos de protocolo que a interface não chama (a auditoria dizia 18): todos têm handler, papel em `MethodRoles.cs` e teste de contrato, e alguns têm outro consumidor. Nenhum foi removido porque nenhum está sem referência.
+  - Consumidor fora da interface: `engineering.harness_evals` e `engineering.knowledge.excerpts` (catálogo do Boot e leitura MCP), `agent.runtime.describe` (anunciado em `hello`).
+  - Superfície só da pessoa, que o agente não pode chamar e que os testes de ator impõem: `pipeline.task.create|advance|register|skip|reopen`, `learning.lesson.propose|get`. A interface ainda não tem botão para elas (o MCP usa `PipelineAgentPort`, não o protocolo). É lacuna de interface, não código morto.
+  - Só teste de contrato e documento: `knowledge.registry.get`, `knowledge.shared.get`, `repo.discard`, `context.promptBrief`, `context.deliveries.get`, `iac.operation`, `quality.assessment.cancel`, `quality.handoff.get`, `quality.handoff.environment`. Ficam por serem API do motor documentada ou testada; remover exige decidir antes se a interface os vai usar.
+- `WorkspaceSessionAttachment` (`shared/schema/workspace-session.ts`): sem referência, mas fica de fora por ser área do turno do Boot, tratada em outra sessão.
+- Cerca de 700 exports sem importador fora de barrels e do próprio arquivo (a busca por identificador conta; a maioria é tipo ou sub-esquema exportado por convenção): não removidos, o ganho é baixo e a leitura por nome não distingue uso por barrel. Sem knip no repositório; uma regra de lint dedicada seria o caminho para vigiar isso.
+
+**Contagem de fichas**: `CapabilityCatalog.All` tem 55 fichas (31 diretas, 22 de encaminhamento, 2 compostas; conferido na fixture `contracts/fixtures/boot/capabilities.json`). Corrigido em `docs/universal-boot/README.md` (45), `docs/universal-intelligence/README.md` e `current-state-capability-audit.md` (~54) e no ADR-0016 (53, agora sem número). Os documentos de auditoria datados (`engineering-pipeline-audit.md`, `integration-audit`) dizem 53 e ficam como retrato da época.
 
 ## Decisões que são do dono (não alteradas)
 
@@ -100,6 +121,6 @@ O trava é por instância de `BootService`; vale porque o motor tem uma só. Doi
 5. Juiz de dependências com critério real (Q5); revisão de modelo e de requisitos devolvem `approved` quando nada foi apontado.
 6. Lições: as quatro camadas além de `project_memory` só gravam `id@vN` sem leitor; `engineering_lesson` não tem eval; o versionamento é nominal.
 7. O nó de recuperação do LangGraph não recebe decisões nem conhecimento aprovado que o lado .NET mistura; `ProjectIndexSearch` é criado à mão em quatro lugares.
-8. Candidatos de código morto restantes: `IDeliveryJudge` e `DeliveryEvaluation.Opinions` (só um dublê de teste), `ReviewScoring` (só testes), `brain-test-data.ts` (fixture dentro da árvore de produção) e cerca de 40 tipos em `shared/schema`.
+8. Candidatos de código morto restantes: `ReviewScoring` (só testes) e `brain-test-data.ts` (fixture dentro da árvore de produção). `IDeliveryJudge` e `SemanticSimilarity` foram conferidos e ficam (seção acima); os tipos de `shared/schema` saíram.
 9. `microsoft-agent-framework-assessment.md` existe em dois diretórios com conteúdo divergente.
 

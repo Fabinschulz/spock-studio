@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 /** `text`: texto extraído pelo motor, sem modelo. `vision`: imagem lida por um modelo com visão, só com a confirmação da pessoa. */
 export const insightKindSchema = z.enum(['text', 'vision']);
-export type InsightKind = z.infer<typeof insightKindSchema>;
 
 export const insightBasisSchema = z.enum(['deterministic_extraction', 'model_interpretation']);
 
@@ -30,7 +29,6 @@ export const insightSummarySchema = z.object({
   pages: z.number().nullable(),
   truncated: z.boolean().nullable()
 });
-export type InsightSummary = z.infer<typeof insightSummarySchema>;
 
 export const visionReadingSchema = z.object({
   screenKind: z.string(),
@@ -42,7 +40,6 @@ export const visionReadingSchema = z.object({
   flow: z.array(z.string()),
   uncertainties: z.array(z.string())
 });
-export type VisionReading = z.infer<typeof visionReadingSchema>;
 
 export const insightSchema = insightSummarySchema.extend({
   projectId: z.string(),

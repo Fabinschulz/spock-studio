@@ -115,7 +115,6 @@ export const environmentReadinessSchema = z.object({
   ports: z.array(z.number()),
   limitations: z.array(z.string())
 });
-export type EnvironmentReadiness = z.infer<typeof environmentReadinessSchema>;
 
 /** O rascunho do plano de testes: o mesmo contrato do plano da avaliação, que a pessoa revisa e aprova pelo hash. O motor omite o que não existe. */
 export const handoffDraftPlanSchema = z.object({
@@ -159,8 +158,6 @@ export const qaHandoffSchema = z.object({
 });
 export type QaHandoff = z.infer<typeof qaHandoffSchema>;
 export type HandoffScenario = z.infer<typeof handoffScenarioSchema>;
-export type HandoffScreen = z.infer<typeof handoffScreenSchema>;
-export type HandoffVariable = z.infer<typeof handoffVariableSchema>;
 
 export const handoffRegistrationSchema = z.object({ taskId: z.string(), artifactId: z.string(), changed: z.boolean() });
 
@@ -173,7 +170,6 @@ export const handoffPrepareResultSchema = z.object({
 export type HandoffPrepareResult = z.infer<typeof handoffPrepareResultSchema>;
 
 /** `handoff` é nulo se ainda não foi preparado. */
-export const handoffGetResultSchema = z.object({ handoff: qaHandoffSchema.nullable() });
 
 export const handoffRemoteCheckSchema = z.object({
   kind: z.string(),
@@ -188,7 +184,6 @@ export const handoffRemoteCheckSchema = z.object({
 export const handoffEnvironmentResultSchema = z.object({
   environment: z.object({ local: environmentReadinessSchema, remote: handoffRemoteCheckSchema.nullable() })
 });
-export type HandoffEnvironmentResult = z.infer<typeof handoffEnvironmentResultSchema>;
 
 export const handoffReportLinkSchema = z.object({
   taskId: z.string(),

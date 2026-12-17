@@ -19,7 +19,7 @@ universal-boot) e confronta documentação antiga com o código.
 
 | Documento | Papel |
 | --- | --- |
-| [Boot/CapabilityCatalog.cs](../../runtime/Mariliz.Application/Boot/CapabilityCatalog.cs) | Fonte viva das ~54 fichas do Boot |
+| [Boot/CapabilityCatalog.cs](../../runtime/Mariliz.Application/Boot/CapabilityCatalog.cs) | Fonte viva das 55 fichas do Boot |
 | [SPOCK_AI_ENGINEERING_CAPABILITIES.md](../ai-engineering-platform/SPOCK_AI_ENGINEERING_CAPABILITIES.md) | Matriz de AI Engineering (2026-11-17) |
 | [SPOCK_CURRENT_STATE.md](../ai-engineering-platform/SPOCK_CURRENT_STATE.md) | Diagnóstico de código (2026-11-17) |
 | [MCP_CAPABILITY_CATALOG.md](../engineering-intelligence-hub/MCP_CAPABILITY_CATALOG.md) | Ferramentas MCP (parcialmente desatualizado; ver ADR-0016) |

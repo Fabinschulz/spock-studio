@@ -158,5 +158,4 @@ export type SearchExecutionResult = z.infer<typeof searchExecutionResultSchema>;
 export type SearchExecutionSummary = z.infer<typeof searchExecutionSummarySchema>;
 export type SearchExecution = z.infer<typeof searchExecutionSchema>;
 export type SearchSummary = z.infer<typeof searchSummarySchema>;
-export type SearchDurations = z.infer<typeof durationsSchema>;
 export type SearchPreferences = z.infer<typeof searchPreferencesSchema>;

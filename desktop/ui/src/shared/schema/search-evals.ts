@@ -107,7 +107,6 @@ export const searchEvalDatasetResultSchema = z.object({ dataset: searchEvalDatas
 export const searchEvalRunResultSchema = z.object({ run: searchEvalRunSchema });
 export const searchEvalRunListSchema = z.object({ runs: z.array(searchEvalRunSummarySchema), retention: count });
 
-export type SearchEvalCase = z.infer<typeof searchEvalCaseSchema>;
 export type SearchEvalDataset = z.infer<typeof searchEvalDatasetSchema>;
 export type SearchEvalQuestion = z.infer<typeof searchEvalQuestionSchema>;
 export type SearchEvalSummary = z.infer<typeof searchEvalSummarySchema>;

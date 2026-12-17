@@ -30,4 +30,3 @@ export const approvalAutoGrantedDataSchema = z.object({
 });
 
 export type PermissionRule = z.infer<typeof permissionRuleSchema>;
-export type ApprovalAutoGrantedData = z.infer<typeof approvalAutoGrantedDataSchema>;

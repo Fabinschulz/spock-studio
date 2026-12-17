@@ -77,7 +77,6 @@ export const updatePreferencesSchema = z.object({
 });
 
 export type Routine = z.infer<typeof routineSchema>;
-export type RoutineStep = z.infer<typeof routineStepSchema>;
 export type RoutineTemplate = z.infer<typeof routineTemplateSchema>;
 export type RoutineStepOption = z.infer<typeof routineStepOptionSchema>;
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
