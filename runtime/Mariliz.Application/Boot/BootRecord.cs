@@ -192,6 +192,10 @@ public sealed class BootRecord
     public IReadOnlyList<ContextSelectionEntry>? ContextPieceSelection { get; set; }
     public string? RecoversBootId { get; set; }
     public string? RecoveredByBootId { get; set; }
+    // As execuções (runId) que nasceram do handoff deste Boot, na ordem em que começaram; ausente quando nenhuma. Só referência, até o teto.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? RunIds { get; set; }
+    public const int MaxRunIds = 20;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }

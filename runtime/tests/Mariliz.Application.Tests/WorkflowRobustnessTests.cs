@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
@@ -39,6 +40,59 @@ public class WorkflowRobustnessTests
 
         Assert.Equal("boot-0123456789ab", new FileRunStore(project.DataDir).LoadJournal(projectId, run.RunId)!.BootId);
         Assert.False(WorkflowInput.Parse(new JsonObject { ["goal"] = "x", ["bootId"] = "boot-0123456789ab" }).ContainsKey("bootId"));
+        await workflows.ResumeAsync(projectId, run.RunId);
+        await run.Completion!;
+    }
+
+    private static (WorkflowService, string, FileBootStore) BuildWithBoots(TempProject project)
+    {
+        var authorizer = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem());
+        var projectId = authorizer.Authorize(project.Root).Project!.ProjectId;
+        var boots = new FileBootStore(project.DataDir);
+        var workflows = new WorkflowService(authorizer, new PausingRuntime(), new RunTracker(), new SystemClock(), new FileRunStore(project.DataDir),
+            WorkflowContextBuilder.WithoutProject, boots: boots) { Deadline = TimeSpan.FromSeconds(5) };
+        return (workflows, projectId, boots);
+    }
+
+    [Fact]
+    public async Task O_Boot_guarda_de_volta_a_execucao_que_nasceu_dele_sem_duplicar_nem_passar_do_teto()
+    {
+        using var project = TempProject.Dotnet();
+        var (workflows, projectId, boots) = BuildWithBoots(project);
+        boots.Save(new BootRecord { Id = "boot-0123456789ab", ProjectId = projectId, State = BootStates.Completed, Version = 3 });
+
+        var run = await workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["requiresApproval"] = true, ["bootId"] = "boot-0123456789ab" }, CancellationToken.None);
+        await WaitUntil(() => run.State == RunStates.AwaitingApproval);
+
+        var linked = boots.Find(projectId, "boot-0123456789ab")!;
+        Assert.Equal([run.RunId], linked.RunIds);
+        Assert.Equal(4, linked.Version);
+        await workflows.ResumeAsync(projectId, run.RunId);
+        await run.Completion!;
+
+        // A retomada da mesma execução não regrava o vínculo.
+        Assert.Equal([run.RunId], boots.Find(projectId, "boot-0123456789ab")!.RunIds);
+
+        linked.RunIds = [.. Enumerable.Range(0, BootRecord.MaxRunIds).Select(i => $"run-{i:000000000000}")];
+        boots.Save(linked);
+        var extra = await workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["requiresApproval"] = true, ["bootId"] = "boot-0123456789ab" }, CancellationToken.None);
+        await WaitUntil(() => extra.State == RunStates.AwaitingApproval);
+        Assert.DoesNotContain(extra.RunId, boots.Find(projectId, "boot-0123456789ab")!.RunIds!);
+        await workflows.ResumeAsync(projectId, extra.RunId);
+        await extra.Completion!;
+    }
+
+    [Fact]
+    public async Task Boot_que_nao_existe_mais_nao_impede_a_execucao_nem_e_recriado()
+    {
+        using var project = TempProject.Dotnet();
+        var (workflows, projectId, boots) = BuildWithBoots(project);
+
+        var run = await workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["requiresApproval"] = true, ["bootId"] = "boot-ffffffffffff" }, CancellationToken.None);
+        await WaitUntil(() => run.State == RunStates.AwaitingApproval);
+
+        Assert.Null(boots.Find(projectId, "boot-ffffffffffff"));
+        Assert.Equal("boot-ffffffffffff", new FileRunStore(project.DataDir).LoadJournal(projectId, run.RunId)!.BootId);
         await workflows.ResumeAsync(projectId, run.RunId);
         await run.Completion!;
     }

@@ -347,6 +347,24 @@ describe('deriveGuide · da análise ao PR', () => {
     expect(guide.chips).toContainEqual({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
   });
 
+  it('com a Implementação concluída no ciclo, a tela para de oferecer implementar e diz que o agente implementou', () => {
+    const guide = deriveGuide(finished({ implemented: true }));
+    expect(guide.headline).toBe('Implementada pelo agente: falta conferir a entrega');
+    expect(guide.detail).toMatch(/O Spock não escreve o código/);
+    expect(states(guide)).toMatchObject({ result: 'done', implement: 'done', deliver: 'current' });
+    expect(guide.actions.slice(0, 3)).toEqual(['find-pr', 'check-delivery', 'show-handoff']);
+    expect(guide.actions).not.toContain('implement');
+    expect(guide.next).not.toMatch(/Implementar com o agente/);
+    expect(guide.chips).toContainEqual({ id: 'handoff', label: 'Implementada pelo agente', tone: 'success' });
+    expect(guide.chips.map((chip) => chip.id)).not.toContain('changes');
+  });
+
+  it('a Implementação do ciclo só vale numa análise que terminou', () => {
+    const guide = deriveGuide(base({ state: 'failed', implemented: true }));
+    expect(guide.actions).toEqual(['retry', 'new-request']);
+    expect(guide.headline).not.toMatch(/Implementada/);
+  });
+
   it('procurou e não achou: o motivo vem da busca, sem inventar PR', () => {
     const guide = deriveGuide(
       finished({

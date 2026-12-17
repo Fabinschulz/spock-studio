@@ -247,7 +247,7 @@ que a recuperação precisa. Se um arquivo está travado, a poda fica para a pr�
 **Recuperação.** Ao subir, o motor marca como `interrupted` todo Boot que a queda deixou em andamento. `boot.resume`
 cria um Boot de modo `recovery` ligado ao original: o que já estava feito é mantido e **não é repetido**; o contexto é lido
 de novo e comparado com o do começo, e o resultado diz se "o contexto do projeto mudou desde a interrupção". O original
-guarda `recoveredByBootId`, e recuperar duas vezes é recusado. Um Boot interrompido antes de ter plano também é recusado
+guarda `recoveredByBootId`, e recuperar duas vezes é recusado. Quando o handoff de um Boot inicia uma execução (`workflow.start` com `input.bootId`), o registro do Boot guarda de volta o `runId` em `runIds` (até 20, sem duplicar; ausente quando nenhuma): é só referência, um Boot que não existe mais ou que não grava não impede a execução, e o diário da execução é a fonte do vínculo. Um Boot interrompido antes de ter plano também é recusado
 (`BOOT_NOT_RESUMABLE`): não há o que retomar, e a pessoa faz o pedido de novo.
 
 **Quatro estados, sem duplicar dados.** O estado do Boot (este registro) correlaciona com os outros por id e não os copia:

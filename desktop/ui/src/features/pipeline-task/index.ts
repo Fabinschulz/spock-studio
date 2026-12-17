@@ -4,6 +4,7 @@ export { cycleKeyOf, openCycleTask, recordCycleHandoff } from './service/pipelin
 export {
   NO_SPOCK_SOURCE,
   handoffRecordedIn,
+  implementationDoneIn,
   STATE_LABEL as STEP_STATE_LABEL,
   summarizeTask
 } from './domain/task-summary';

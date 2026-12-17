@@ -183,6 +183,8 @@ export const bootRecordSchema = z.object({
   contextVersion: z.string().nullable(),
   recoversBootId: z.string().nullable(),
   recoveredByBootId: z.string().nullable(),
+  /** As execuções que nasceram do handoff deste Boot; ausente quando nenhuma. */
+  runIds: z.array(z.string()).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
   finishedAt: z.string().nullable(),
