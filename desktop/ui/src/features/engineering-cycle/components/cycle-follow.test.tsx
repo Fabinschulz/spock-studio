@@ -41,6 +41,16 @@ describe('CycleFollow', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('na Home o painel de execução vem primeiro e o detalhe das etapas fica recolhido', async () => {
+    const { container } = show([baseTask.key]);
+
+    expect(await screen.findByRole('region', { name: 'Execução da tarefa' })).toBeInTheDocument();
+    const details = screen.getByText('Detalhes de cada etapa').closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    expect(screen.queryByRole('region', { name: 'Resumo do ciclo' })).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
   it('com várias tarefas, troca de uma para outra e pode ser fechado', async () => {
     const user = userEvent.setup();
     const { onShow, onClose } = show([baseTask.key, 'ABC-99']);
