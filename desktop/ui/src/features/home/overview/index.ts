@@ -1,1 +1,1 @@
-export { HomeOverview } from './home-overview';
+export { HomeHistoryPanel } from './home-history-panel';
