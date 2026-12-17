@@ -182,7 +182,9 @@
       "traceId": null,
       "handoffRecorded": null,
       "originBootId": null,
-      "originBootFound": null
+      "originBootFound": null,
+      "originBootRecoversId": null,
+      "originBootRecoveredById": null
     },
     {
       "connectionId": "cx-ba9876543210",
@@ -219,7 +221,9 @@
       "traceId": null,
       "handoffRecorded": null,
       "originBootId": null,
-      "originBootFound": null
+      "originBootFound": null,
+      "originBootRecoversId": null,
+      "originBootRecoveredById": null
     }
   ],
   "sources": [

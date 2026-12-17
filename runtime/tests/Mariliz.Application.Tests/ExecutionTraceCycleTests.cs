@@ -139,6 +139,43 @@ public sealed class ExecutionTraceCycleTests : IDisposable
     }
 
     [Fact]
+    public void Boot_de_origem_que_foi_retomado_liga_as_duas_pontas_da_recuperacao()
+    {
+        const string Recovery = "boot-ba9876543210";
+        var boots = new FileBootStore(_h.DataDir);
+        boots.Save(new BootRecord { Id = BootRef, ProjectId = _h.ProjectId, State = BootStates.Interrupted, RecoveredByBootId = Recovery, CreatedAt = Base, UpdatedAt = Base });
+        boots.Save(new BootRecord { Id = Recovery, ProjectId = _h.ProjectId, State = BootStates.Completed, RecoversBootId = BootRef, CreatedAt = Base, UpdatedAt = Base });
+        Opened(BootRef, _taskId);
+        Tool(1, Cx, _taskId);
+
+        var interrupted = Assert.Single(ReadWithBoots(5, boots).Traces);
+
+        Assert.Equal(BootRef, interrupted.OriginBootId);
+        Assert.Equal(Recovery, interrupted.OriginBootRecoveredById);
+        Assert.Null(interrupted.OriginBootRecoversId);
+
+        Opened(Recovery, _taskId);
+        // O primeiro registro de abertura vale: a origem segue sendo o Boot interrompido, e a retomada aparece como quem o recuperou.
+        Assert.Equal(BootRef, Assert.Single(ReadWithBoots(6, boots).Traces).OriginBootId);
+    }
+
+    [Fact]
+    public void Tarefa_aberta_pela_retomada_diz_qual_Boot_interrompido_ela_recuperou()
+    {
+        const string Recovery = "boot-ba9876543210";
+        var boots = new FileBootStore(_h.DataDir);
+        boots.Save(new BootRecord { Id = Recovery, ProjectId = _h.ProjectId, State = BootStates.Completed, RecoversBootId = BootRef, CreatedAt = Base, UpdatedAt = Base });
+        Opened(Recovery, _taskId);
+        Tool(1, Cx, _taskId);
+
+        var trace = Assert.Single(ReadWithBoots(5, boots).Traces);
+
+        Assert.Equal(Recovery, trace.OriginBootId);
+        Assert.Equal(BootRef, trace.OriginBootRecoversId);
+        Assert.Null(trace.OriginBootRecoveredById);
+    }
+
+    [Fact]
     public void Sem_Boot_de_origem_forjado_ou_de_outra_tarefa_o_trace_nao_afirma_origem()
     {
         var boots = new FileBootStore(_h.DataDir);

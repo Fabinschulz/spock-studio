@@ -101,13 +101,16 @@ public sealed record TraceLessons(int Limit, int Proposed, int Waiting, int Appr
 /// <param name="HandoffRecorded">A tarefa tem o artefato <c>agent_handoff</c> (a passagem ao agente); nulo quando não há <paramref name="TraceId"/> ou o registro não pôde ser lido.</param>
 /// <param name="OriginBootId">O Boot cujo handoff abriu a tarefa do ciclo (<paramref name="TraceId"/>), lido do registro de abertura da tarefa; nulo quando a tarefa não nasceu de um Boot ou não há <paramref name="TraceId"/>.</param>
 /// <param name="OriginBootFound">O registro desse Boot ainda existe; nulo quando não há <paramref name="OriginBootId"/> ou o registro de Boot não pôde ser lido. Falso soma <c>boot_record_not_found</c> às lacunas.</param>
+/// <param name="OriginBootRecoversId">Quando o Boot de origem foi uma retomada, o Boot interrompido que ele recuperou; nulo caso contrário.</param>
+/// <param name="OriginBootRecoveredById">Quando o Boot de origem foi interrompido e depois retomado, o Boot que o recuperou; nulo caso contrário.</param>
 /// <param name="Client">O nome que a IDE deu de si, sem conferência.</param>
 /// <param name="Gaps">O que faltou, calculado: <c>required_step_not_run:&lt;passo&gt;</c>, <c>review_not_run_after_changes</c>,
 /// <c>fix_requested_not_rechecked</c>, <c>last_review_rejected</c>, <c>boot_record_not_found</c>, <c>overlapping_connections</c>.</param>
 public sealed record ExecutionTrace(
     string ConnectionId, string? Client, string Origin, DateTimeOffset OpenedAt, DateTimeOffset LastActivityAt,
     TraceTask? Task, TracePlan? Plan, IReadOnlyList<TraceStep> Steps, string State, IReadOnlyList<string> Gaps, TraceLesson Lesson,
-    string? TraceId = null, bool? HandoffRecorded = null, string? OriginBootId = null, bool? OriginBootFound = null);
+    string? TraceId = null, bool? HandoffRecorded = null, string? OriginBootId = null, bool? OriginBootFound = null,
+    string? OriginBootRecoversId = null, string? OriginBootRecoveredById = null);
 
 // Available é falso quando a fonte falhou: as outras seguem.
 public sealed record TraceSource(string Kind, string Label, int Count, bool Available);
