@@ -10,7 +10,7 @@ interface ActivityBarProps {
   areas: readonly NavArea[];
   settings: NavArea;
   current: AreaId | null;
-  /** Aviso por área: Operações (execuções) e Inteligência (conexões). */
+  /** Aviso por área: o do item dela que tem um (execuções, o que espera revisão, conexões a corrigir). */
   notices?: Partial<Record<AreaId, NavItem['activity']>>;
 }
 

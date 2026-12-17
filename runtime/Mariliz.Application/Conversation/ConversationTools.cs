@@ -65,6 +65,9 @@ public static class ConversationTools
                 CapabilityParameters.Bound(capability.Id, spec.Name, number) is { } bounded)
                 parameters[spec.Name] = bounded;
         }
+        if (CapabilityParameters.TextOf(capability.Id) is { } text && proposed[text.Name] is JsonValue written &&
+            written.TryGetValue<string>(out var raw) && CapabilityParameters.BoundText(capability.Id, raw) is { } query)
+            parameters[text.Name] = query;
         foreach (var filter in Filters(capability.Id))
         {
             if (proposed[filter.Name] is not JsonArray array) continue;
@@ -85,9 +88,19 @@ public static class ConversationTools
         return filters.Count > 0 ? filters : null;
     }
 
+    // O texto com que a busca rodou, para a conversa guardar o que foi procurado.
+    public static string? QueryOf(Capability capability, JsonObject arguments) =>
+        CapabilityParameters.TextOf(capability.Id) is { } text && arguments[text.Name] is JsonValue value && value.TryGetValue<string>(out var query) ? query : null;
+
     private static ChatTool Tool(Capability capability)
     {
         var properties = new JsonObject();
+        var required = new JsonArray();
+        if (CapabilityParameters.TextOf(capability.Id) is { } text)
+        {
+            properties[text.Name] = new JsonObject { ["type"] = "string", ["maxLength"] = text.MaxLength, ["description"] = text.Label };
+            required.Add(text.Name);
+        }
         foreach (var spec in CapabilityParameters.For(capability.Id))
             properties[spec.Name] = new JsonObject { ["type"] = "integer", ["minimum"] = spec.Min, ["maximum"] = spec.Max, ["description"] = spec.Label };
         foreach (var filter in Filters(capability.Id))
@@ -105,8 +118,9 @@ public static class ConversationTools
         }
         var description = $"{capability.Name}. {capability.Description} Resultado: {capability.ExpectedResult}";
         if (description.Length > ChatTools.MaxDescription) description = description[..(ChatTools.MaxDescription - 1)] + "…";
-        return new ChatTool(ToolName(capability.Id), description,
-            new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false });
+        var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false };
+        if (required.Count > 0) schema["required"] = required;
+        return new ChatTool(ToolName(capability.Id), description, schema);
     }
 
     private static IReadOnlyList<CapabilityFilter> Filters(string capabilityId) =>

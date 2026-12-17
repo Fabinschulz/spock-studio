@@ -25,6 +25,11 @@ interface ConversationTimelineProps {
    * conexão que falta, plano). Fica num lugar só, antes e depois de a sessão guardar a mensagem, para não ser remontada.
    */
   trailing?: ReactNode;
+  /**
+   * O que acompanha uma resposta que a conversa guardou com as leituras feitas (de onde ela veio). Quem desenha é quem chama,
+   * para a vez atual e as antigas falarem do mesmo jeito.
+   */
+  renderReads?: (message: WorkspaceSessionMessage) => ReactNode;
 }
 
 /**
@@ -41,7 +46,8 @@ export function ConversationTimeline({
   busy,
   resultBootId,
   pendingRequest,
-  trailing
+  trailing,
+  renderReads
 }: ConversationTimelineProps) {
   const hasTail = Boolean(pendingRequest) || Boolean(trailing);
   if (loading && messages.length === 0 && crumbs.length === 0 && !hasTail) {
@@ -117,6 +123,7 @@ export function ConversationTimeline({
                     {message.text && !resultShown ? (
                       <p className={message.bootId ? styles.headline : styles.answer}>{message.text}</p>
                     ) : null}
+                    {renderReads && !message.bootId && message.tools.length > 0 ? renderReads(message) : null}
                     {message.bootId && onOpenBoot && !resultShown ? (
                       <Button
                         className={styles.open}

@@ -1,10 +1,9 @@
 const AREA_KEYS: Record<string, string> = {
   home: 'shell.home',
   intelligence: 'shell.intelligence',
-  engineering: 'shell.engineering',
+  projects: 'shell.projects',
   quality: 'shell.quality',
-  operations: 'shell.operations',
-  management: 'shell.management',
+  connections: 'shell.connections',
   settings: 'shell.settings'
 };
 

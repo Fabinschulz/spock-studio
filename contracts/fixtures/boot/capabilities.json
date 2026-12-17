@@ -197,6 +197,35 @@
       "requiredLevel": 0
     },
     {
+      "id": "engineering.knowledge_search",
+      "name": "Busca no projeto",
+      "description": "Procura no código, na documentação e nas decisões indexadas do projeto os trechos que falam de um assunto.",
+      "domain": "engineering",
+      "goals": [
+        "Achar onde um assunto está no projeto"
+      ],
+      "operation": "read",
+      "mode": "direct",
+      "route": "/projeto/conhecimento",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "Os trechos do projeto que casam com a busca, com arquivo e linha.",
+      "preconditions": [
+        "O projeto precisa ter o índice de busca montado."
+      ],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "available",
+      "reason": null,
+      "verdict": "allowed",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "engineering.knowledge_refresh",
       "name": "Atualizar o índice do projeto",
       "description": "Regrava no índice de busca só o que mudou no projeto. Confere arquivos, decisões e fontes autorizadas e grava só na pasta de dados do Spock.",

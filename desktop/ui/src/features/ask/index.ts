@@ -13,4 +13,3 @@ export {
   type AskOption,
   type AskReadiness
 } from './domain/intent';
-export { ASK_STARTERS, type AskStarter } from './domain/starters';

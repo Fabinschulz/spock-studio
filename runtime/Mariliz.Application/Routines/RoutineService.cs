@@ -326,7 +326,9 @@ public sealed class RoutineService(
     private static bool IsAllowedStep(Capability capability) =>
         capability.Mode == ExecutionMode.Direct
         && capability.Method is not null
-        && capability.Operation <= OperationClass.Preparation;
+        && capability.Operation <= OperationClass.Preparation
+        // Um passo de rotina não tem pedido de onde tirar o texto de uma busca.
+        && CapabilityParameters.TextOf(capability.Id) is null;
 
     private List<RoutineStep> NormalizeSteps(IReadOnlyList<RoutineStepDraft>? drafts)
     {

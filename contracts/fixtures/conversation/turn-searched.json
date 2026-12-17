@@ -1,0 +1,22 @@
+{
+  "turn": {
+    "state": "answered",
+    "answer": "O romaneio é consolidado em src/Loja/Pedidos/Fechamento.cs, linha 3.",
+    "tools": [
+      {
+        "capabilityId": "engineering.knowledge_search",
+        "name": "Busca no projeto",
+        "status": "completed",
+        "headline": "1 trecho do projeto casa com a busca.",
+        "errorCode": null,
+        "filters": null,
+        "query": "romaneio de despacho"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "inputTokens": 20,
+    "outputTokens": 10,
+    "errorCode": null,
+    "limited": false
+  }
+}

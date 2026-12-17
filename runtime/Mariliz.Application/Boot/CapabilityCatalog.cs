@@ -42,6 +42,14 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledge, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
             "O estado do índice de conhecimento.", ["Saber o que a IA enxerga do projeto"],
             [T("conhecimento", 4), T("indice", 3), T("rag", 4), T("ia ler", 5), T("ia le", 5), T("contexto do projeto", 3)]),
+        // A única leitura com texto livre (CapabilityParameters.TextByCapability): no turno de conversa o modelo escreve a consulta; no Boot
+        // a consulta é o próprio pedido. Os termos são frases inteiras para não disputar com "Pergunta sobre o código".
+        Direct("engineering.knowledge_search", "Busca no projeto", "Procura no código, na documentação e nas decisões indexadas do projeto os trechos que falam de um assunto.",
+            BootDomains.Engineering, ProtocolMethods.EngineeringKnowledgeExcerpts, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
+            "Os trechos do projeto que casam com a busca, com arquivo e linha.", ["Achar onde um assunto está no projeto"],
+            [T("buscar no projeto", 7), T("busque no projeto", 7), T("procurar no projeto", 7), T("procure no projeto", 7), T("pesquisar no projeto", 7),
+             T("buscar no codigo", 7), T("busque no codigo", 7), T("procurar no codigo", 7), T("procure no codigo", 7), T("pesquisar no codigo", 7)],
+            preconditions: ["O projeto precisa ter o índice de busca montado."]),
         // Preparação, como a análise: só grava na pasta de dados do Spock. Por MCP o Boot executa (exceção do Intelligence Gateway);
         // a busca da IDE também atualiza sozinha (IdeIndexRefresh).
         Direct("engineering.knowledge_refresh", "Atualizar o índice do projeto", "Regrava no índice de busca só o que mudou no projeto. Confere arquivos, decisões e fontes autorizadas e grava só na pasta de dados do Spock.",

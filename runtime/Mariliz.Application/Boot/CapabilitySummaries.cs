@@ -16,6 +16,7 @@ public static class CapabilitySummaries
         "engineering.harness_status" => Harness(result),
         "engineering.catalog" => EngineeringSummaries.Catalog(result),
         "engineering.knowledge" => EngineeringSummaries.Knowledge(result),
+        "engineering.knowledge_search" => EngineeringSummaries.KnowledgeSearch(result),
         "engineering.knowledge_refresh" => EngineeringSummaries.KnowledgeRefresh(result),
         "engineering.mcp_inventory" => EngineeringSummaries.Mcp(result),
         "engineering.harness_revisions" => EngineeringSummaries.Revisions(result),

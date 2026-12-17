@@ -105,6 +105,15 @@ public sealed class FileWorkspaceSessionStore(string dataRoot) : IWorkspaceSessi
                 Name = attachment.Name,
                 MediaType = attachment.MediaType,
                 ByteLength = attachment.ByteLength
+            }).ToList(),
+            Tools = (item.Tools ?? []).Select(tool => new WorkspaceSessionToolUse
+            {
+                CapabilityId = tool.CapabilityId,
+                Name = tool.Name,
+                Status = tool.Status,
+                Headline = tool.Headline,
+                ErrorCode = tool.ErrorCode,
+                Query = tool.Query
             }).ToList()
         }).ToList(),
         Crumbs = (source.Crumbs ?? []).Select(item => new WorkspaceSessionCrumb

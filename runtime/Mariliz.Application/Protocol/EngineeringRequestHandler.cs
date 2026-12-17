@@ -34,6 +34,7 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringKnowledgeSeries => IntegrationJson.Node(await Map().SeriesAsync(p.Str("projectId"), ct))!.AsObject(),
         // A busca por conteúdo para marcar no mapa: os melhores trechos do índice, sem o corpo, e também sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeSearch => IntegrationJson.Node(await ContentSearch().SearchAsync(p.Str("projectId"), p.Str("query"), ct))!.AsObject(),
+        ProtocolMethods.EngineeringKnowledgeExcerpts => IntegrationJson.Node(await ContentSearch().ExcerptsAsync(p.Str("projectId"), p.Str("query"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),

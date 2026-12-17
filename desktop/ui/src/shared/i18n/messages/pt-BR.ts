@@ -4,10 +4,9 @@ export const ptBR: MessageTree = {
   shell: {
     home: 'Home',
     intelligence: 'Inteligência',
-    engineering: 'Engenharia',
+    projects: 'Projetos',
     quality: 'Qualidade',
-    operations: 'Operações',
-    management: 'Gestão',
+    connections: 'Conexões',
     settings: 'Configurações',
     routines: 'Rotinas',
     runs: 'Execuções',

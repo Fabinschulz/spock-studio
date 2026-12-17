@@ -103,6 +103,7 @@ import modelConnectionError from '@contracts/fixtures/models/connection-error.js
 import modelConnectionMulti from '@contracts/fixtures/models/connection-multi.json';
 import modelConnectionPurposes from '@contracts/fixtures/models/connection-purposes.json';
 import conversationTurnAnswered from '@contracts/fixtures/conversation/turn-answered.json';
+import conversationTurnSearched from '@contracts/fixtures/conversation/turn-searched.json';
 import modelConnection from '@contracts/fixtures/models/connection.json';
 import assistantAnswer from '@contracts/fixtures/management/assistant-answer.json';
 import assistantEvidence from '@contracts/fixtures/management/assistant-evidence.json';
@@ -2118,5 +2119,15 @@ describe('contrato do turno de conversa (fixture do motor)', () => {
       ['engineering.project_overview', 'completed']
     ]);
     expect(turn.limited).toBe(false);
+  });
+
+  it('a busca no projeto chega com o texto procurado e a manchete que o motor escreveu', () => {
+    const { turn } = conversationTurnResponseSchema.parse(conversationTurnSearched);
+    expect(turn.tools).toHaveLength(1);
+    expect(turn.tools[0]).toMatchObject({
+      capabilityId: 'engineering.knowledge_search',
+      status: 'completed',
+      query: 'romaneio de despacho'
+    });
   });
 });

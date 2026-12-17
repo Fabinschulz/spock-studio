@@ -29,7 +29,14 @@ import { BOTTOM_PANEL_ID, BottomPanel } from './bottom-panel/BottomPanel';
 import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
-import { areaOf, describeConnectionAttention, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
+import {
+  areaNotices,
+  areaOf,
+  describeConnectionAttention,
+  describeReviewCount,
+  describeRunActivity,
+  layoutOf
+} from './navigation';
 import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
@@ -54,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const routeArea = useMemo(() => areaOf(pathname), [pathname]);
   // O painel mostra as telas que os perfis veem; a rota continua sendo da área inteira, aberta por onde a pessoa vier.
   const area = useMemo(() => (routeArea ? navigation.shown(routeArea) : null), [navigation, routeArea]);
-  const trail = useMemo(() => trailOf(pathname), [pathname]);
+  const trail = useMemo(() => trailOf(pathname, navigation.shown), [pathname, navigation]);
   const tabs = useMemo(() => tabSetOf(pathname), [pathname]);
   const layout = layoutOf(pathname);
   const palette = useCommandPalette();
@@ -160,6 +167,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   // A mesma leitura do indicador de execuções: a Central "Para revisar" e a faixa de andamento não ganham outro ciclo.
   const reviewCount = runActivity?.awaitingApproval ?? 0;
   const runningCount = runActivity?.running ?? 0;
+  const badges = {
+    runs: runNotice,
+    review: describeReviewCount(reviewCount),
+    'connections-hub': describeConnectionAttention(connectionsAttention)
+  };
 
   return (
     <div className={styles.shell}>
@@ -179,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           areas={navigation.work}
           settings={navigation.settings}
           current={area?.id ?? null}
-          notices={{ operations: runNotice, intelligence: describeConnectionAttention(connectionsAttention) }}
+          notices={areaNotices(navigation.work, badges)}
         />
         {hasPanel ? (
           <Tooltip title={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'} placement="right" enterDelay={250}>
@@ -201,16 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {hasPanel && area && !rail.collapsed ? (
-        <AreaPanel
-          area={area}
-          badges={{
-            runs: runNotice,
-            review: describeReviewCount(reviewCount),
-            'connections-hub': describeConnectionAttention(connectionsAttention)
-          }}
-          overlay={rail.overlay}
-          onDismiss={rail.dismiss}
-        />
+        <AreaPanel area={area} badges={badges} overlay={rail.overlay} onDismiss={rail.dismiss} />
       ) : null}
 
       <div className={styles.column}>

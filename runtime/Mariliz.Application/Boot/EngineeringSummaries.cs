@@ -68,6 +68,22 @@ internal static class EngineeringSummaries
         return new CapabilitySummary(allowed == 0 ? "Nenhum arquivo do projeto pode ser lido pela IA." : $"{Plural(allowed, "arquivo", "arquivos")} que a IA pode ler no projeto.", evidence);
     }
 
+    // Só caminho e linha: o corpo do trecho é texto do projeto, e o registro do Boot não guarda texto livre.
+    public static CapabilitySummary KnowledgeSearch(JsonObject result)
+    {
+        if (Text(result, "state") is not { } state) return NoData("da busca no projeto");
+        if (state != "read") return new CapabilitySummary("O projeto ainda não tem índice de busca: atualize o conhecimento do projeto para buscar.", []);
+        var excerpts = Array(result, "excerpts");
+        var withheld = Number(result, "withheld") ?? 0;
+        var evidence = excerpts.Select(excerpt => Number(excerpt, "startLine") is > 0 and var line ? $"{Text(excerpt, "path")}:{line}" : Text(excerpt, "path") ?? NoValue)
+            .Distinct(StringComparer.Ordinal).ToList();
+        if (excerpts.Any(excerpt => Flag(excerpt, "stale") == true)) evidence.Add("Há trecho de arquivo que mudou depois da indexação: confira no arquivo.");
+        if (withheld > 0) evidence.Add($"{Plural(withheld, "trecho ficou", "trechos ficaram")} de fora pelas regras de conhecimento de agora.");
+        if (Text(result, "languageNote") is { } note) evidence.Add(note);
+        return new CapabilitySummary(
+            excerpts.Count == 0 ? "Nada no índice do projeto casou com a busca." : $"{Plural(excerpts.Count, "trecho do projeto casa", "trechos do projeto casam")} com a busca.", evidence);
+    }
+
     public static CapabilitySummary KnowledgeRefresh(JsonObject result)
     {
         if (Text(result, "outcome") is not { } outcome || Number(result, "documents") is not { } documents) return NoData("da atualização do índice");

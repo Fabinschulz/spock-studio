@@ -198,6 +198,8 @@ public static class BootResults
         var tools = new List<string>();
         foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Completed))
         {
+            // Um passo que só abre a tela carrega o método da ficha, mas o motor não o chamou: não é ferramenta consultada.
+            if (step.Kind == StepKinds.Handoff) continue;
             if (!string.IsNullOrEmpty(step.Method)) tools.Add(step.Method);
             else if (step.Kind == StepKinds.Context) tools.Add("boot.context");
             else if (step.Kind == StepKinds.Index) tools.Add("boot.index");

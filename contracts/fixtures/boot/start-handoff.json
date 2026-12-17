@@ -224,8 +224,7 @@
         }
       ],
       "toolsConsulted": [
-        "boot.context",
-        "harness.plan"
+        "boot.context"
       ],
       "model": {
         "stage": "skipped",

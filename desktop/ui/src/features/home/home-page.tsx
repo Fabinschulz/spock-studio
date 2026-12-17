@@ -29,6 +29,7 @@ import {
   type AwaitingRequest
 } from '@/features/conversation-state';
 import {
+  ConversationReads,
   ConversationTurnDetails,
   ConversationTurnProgress,
   createConversationApi,
@@ -45,7 +46,7 @@ import {
   useWorkspaceSession
 } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { DEFAULT_SESSION_ID, type BootRecord, type OpenWorkItem } from '@/shared/schema';
+import { DEFAULT_SESSION_ID, type BootRecord, type OpenWorkItem, type WorkspaceSessionMessage } from '@/shared/schema';
 import { executionPath, handoffState, pathTo, paths, returnState } from '@/shared/routing';
 import { AppIcon, Disclosure, IconAction, InlineNotice, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
@@ -512,6 +513,21 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     ) : (
       turnOutcome
     );
+  // De onde veio cada resposta que a conversa guardou. A do turno que acabou de terminar já aparece no fim da conversa, com o
+  // modelo e o custo: repetir na mensagem seria mostrar a mesma lista duas vezes.
+  const explainedAnswerId =
+    turnOutcome !== null && trailing === turnOutcome
+      ? session.messages
+          .slice()
+          .reverse()
+          .find((message) => message.role === 'assistant' && !message.bootId)?.id
+      : undefined;
+  const renderReads = (message: WorkspaceSessionMessage) =>
+    message.id === explainedAnswerId ? null : (
+      <Disclosure summary="Ver como o Spock chegou nisso">
+        <ConversationReads tools={message.tools} />
+      </Disclosure>
+    );
 
   // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
   const noModel = setup.model === false && agentInstalled === false;
@@ -650,6 +666,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                 resultBootId={readyBootId}
                 pendingRequest={pendingRequest}
                 trailing={trailing}
+                renderReads={renderReads}
               />
               {taskRequest && selected && engineReady ? (
                 <TaskRequestCard
