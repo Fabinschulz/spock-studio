@@ -46,11 +46,24 @@ export interface ExecutionPanelModel {
   stepsTotal: number;
   currentStage: Pick<CycleStage, 'id' | 'title'> | null;
   /** `stageTitle`: a etapa a que o passo pertence, que pode vir depois da etapa atual (o motor exige a ordem estrita dos 16 passos). */
-  currentStep: { id: string; name: string; owner: ExecutionActorId; stageTitle: string | null } | null;
+  currentStep: {
+    id: string;
+    name: string;
+    owner: ExecutionActorId;
+    stageTitle: string | null;
+    /** O passo é do Spock, mas ele só observa: espera um registro que outro precisa criar. "Vez do Spock" não quer dizer que ele age. */
+    waitsForRecord: boolean;
+  } | null;
   /** Desde que a tarefa entrou no ciclo até agora (ou até o último registro, se já terminou). `null` sem data válida. */
   elapsedMs: number | null;
   finished: boolean;
+  /** O último registro na trilha da tarefa, de quem for: serve para fechar a duração de um ciclo terminado. */
   lastActivityAt: string | null;
+  /**
+   * O último sinal do agente ou da pessoa. As leituras do próprio Spock não contam: ele relê e registra sozinho ao abrir, e isso
+   * não diz que alguém trabalhou na tarefa.
+   */
+  lastWorkSignalAt: string | null;
   actors: ExecutionActor[];
   stages: ExecutionStageRow[];
   alerts: ExecutionAlert[];
@@ -68,6 +81,8 @@ export interface ExecutionPanelInput {
 const ACTORS: readonly ExecutionActorId[] = ['engine', 'agent', 'person'];
 
 const applicable = (step: PipelineStep) => step.applicability !== 'dismissed';
+/** O que o ciclo conta como progresso: só os passos obrigatórios. Os opcionais pendentes não seguram uma etapa nem entram na conta. */
+const required = (step: PipelineStep) => step.applicability === 'required';
 
 function time(value: string | null): number | null {
   if (!value) return null;
@@ -92,7 +107,9 @@ function pickCurrentStep(task: PipelineTask): PipelineStep | null {
 
 function stageDuration(task: PipelineTask, id: StageId): number | null {
   const steps = task.steps.filter((step) => STAGE_STEPS[id].includes(step.id) && applicable(step));
-  if (steps.length === 0 || steps.some((step) => step.state !== 'done' && step.state !== 'skipped')) return null;
+  const mandatory = steps.filter(required);
+  if (mandatory.length === 0 || mandatory.some((step) => step.state !== 'done' && step.state !== 'skipped'))
+    return null;
   const starts = steps.map((step) => time(step.startedAt)).filter((value): value is number => value !== null);
   const ends = steps.map((step) => time(step.finishedAt)).filter((value): value is number => value !== null);
   if (starts.length === 0 || ends.length === 0) return null;
@@ -100,7 +117,7 @@ function stageDuration(task: PipelineTask, id: StageId): number | null {
 }
 
 function stageRow(task: PipelineTask, stage: CycleStage): ExecutionStageRow {
-  const own = task.steps.filter((step) => STAGE_STEPS[stage.id].includes(step.id) && applicable(step));
+  const own = task.steps.filter((step) => STAGE_STEPS[stage.id].includes(step.id) && required(step));
   return {
     id: stage.id,
     title: stage.title,
@@ -112,7 +129,7 @@ function stageRow(task: PipelineTask, stage: CycleStage): ExecutionStageRow {
 }
 
 function actorRow(task: PipelineTask, id: ExecutionActorId, current: PipelineStep | null): ExecutionActor {
-  const own = task.steps.filter((step) => step.owner === id && applicable(step));
+  const own = task.steps.filter((step) => step.owner === id && required(step));
   const done = own.filter((step) => step.state === 'done' || step.state === 'skipped').length;
   const state: ExecutionActorState =
     own.length === 0 ? 'none' : done === own.length ? 'done' : current?.owner === id ? 'now' : 'waiting';
@@ -129,7 +146,24 @@ function actorRow(task: PipelineTask, id: ExecutionActorId, current: PipelineSte
   };
 }
 
-function alertsOf(task: PipelineTask, current: PipelineStep | null, syncItems: readonly PipelineSyncItem[]) {
+/**
+ * O passo pendente do Spock que a última leitura do motor deixou parado com um motivo (ou que não tem produtor): a vez é "do Spock",
+ * mas ele não age, só espera que outro crie o registro. Sem o motivo não há o que afirmar: quase todo passo do motor fica pendente por
+ * instantes até a próxima leitura, e isso não é um problema.
+ */
+function recordWait(current: PipelineStep, stages: readonly CycleStage[]): { reason: string } | null {
+  if (current.owner !== 'engine' || current.state !== 'pending') return null;
+  const row = stages.flatMap((stage) => stage.steps).find((item) => item.id === current.id);
+  if (!row || !row.note) return null;
+  return { reason: row.note };
+}
+
+function alertsOf(
+  task: PipelineTask,
+  current: PipelineStep | null,
+  syncItems: readonly PipelineSyncItem[],
+  stages: readonly CycleStage[]
+) {
   const alerts: ExecutionAlert[] = [];
   for (const step of task.steps.filter(applicable)) {
     if (step.state === 'failed') {
@@ -157,6 +191,15 @@ function alertsOf(task: PipelineTask, current: PipelineStep | null, syncItems: r
         detail: item.detail ?? item.code ?? 'Sem detalhe do motor.'
       });
     }
+  }
+  const waiting = current ? (recordWait(current, stages)?.reason ?? null) : null;
+  if (current && waiting) {
+    alerts.push({
+      id: `record-${current.id}`,
+      tone: 'warning',
+      title: `Esperando um registro: ${current.name}`,
+      detail: `${waiting} Atualizar só relê o que já existe: se o registro não aparecer, ele precisa ser criado por quem executa este passo (o agente, uma análise por modelo ou você).`
+    });
   }
   if (current?.owner === 'person' && task.status !== 'done') {
     alerts.push({
@@ -190,19 +233,20 @@ function statusOf(
   return 'waiting';
 }
 
-/** Quantos dos passos que se aplicam à tarefa o motor marcou como feitos: a única conta de "progresso" que o ciclo tem. */
+/** Quantos dos passos obrigatórios o motor marcou como feitos: a única conta de "progresso" que o ciclo tem, a mesma dos detalhes de cada etapa. */
 export function stepProgress(task: PipelineTask): { done: number; total: number } {
-  const counted = task.steps.filter(applicable);
+  const counted = task.steps.filter(required);
   return { done: counted.filter((step) => step.state === 'done').length, total: counted.length };
 }
 
 export function deriveExecutionPanel({ task, stages, syncItems = [], now }: ExecutionPanelInput): ExecutionPanelModel {
   const progress = stepProgress(task);
   const current = pickCurrentStep(task);
-  const alerts = alertsOf(task, current, syncItems);
+  const alerts = alertsOf(task, current, syncItems, stages);
   const status = statusOf(task, stages, alerts);
   const finished = status === 'done';
   const lastActivityAt = latest(task.history.map((entry) => entry.at));
+  const actors = ACTORS.map((id) => actorRow(task, id, finished ? null : current));
   const started = time(task.createdAt);
   const ended = finished ? (time(lastActivityAt) ?? time(task.updatedAt)) : now;
   const stage = currentStage(stages);
@@ -219,13 +263,15 @@ export function deriveExecutionPanel({ task, stages, syncItems = [], now }: Exec
             id: current.id,
             name: current.name,
             owner: current.owner,
-            stageTitle: stages.find((item) => STAGE_STEPS[item.id].includes(current.id))?.title ?? null
+            stageTitle: stages.find((item) => STAGE_STEPS[item.id].includes(current.id))?.title ?? null,
+            waitsForRecord: recordWait(current, stages) !== null
           }
         : null,
     elapsedMs: started === null || ended === null ? null : Math.max(0, ended - started),
     finished,
     lastActivityAt,
-    actors: ACTORS.map((id) => actorRow(task, id, finished ? null : current)),
+    lastWorkSignalAt: latest(actors.filter((actor) => actor.id !== 'engine').map((actor) => actor.lastSignalAt)),
+    actors,
     stages: stages.map((item) => stageRow(task, item)),
     alerts,
     evidence: {

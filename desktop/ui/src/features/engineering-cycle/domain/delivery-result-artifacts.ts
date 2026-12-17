@@ -59,6 +59,21 @@ function absent(
   });
 }
 
+/**
+ * A leitura das alterações é mais velha que o pull request: o PR nasceu de commits que ela não viu. Quem lê "0 arquivos em commits" ao
+ * lado de um PR aberto precisa saber que o número pode ser anterior a eles.
+ */
+export function changeReadingIsStale(task: PipelineTask): boolean {
+  const change = liveArtifact(task, (artifact) => artifact.kind === 'change_set');
+  const pullRequest = liveArtifact(task, (artifact) => artifact.kind === 'pull_request');
+  return (
+    change !== null && pullRequest !== null && Date.parse(pullRequest.registeredAt) > Date.parse(change.registeredAt)
+  );
+}
+
+export const STALE_CHANGE_NOTE =
+  'Esta leitura é anterior ao pull request: os commits podem ter mudado depois dela. Atualizar o ciclo não refaz a leitura das alterações.';
+
 // ----- Alterações ------------------------------------------------------------------------------------------------------------------
 
 export function changesSection(task: PipelineTask, evaluation: Evaluation): ResultSection {
@@ -78,8 +93,12 @@ export function changesSection(task: PipelineTask, evaluation: Evaluation): Resu
             ? 'Mudança registrada'
             : `${plural(committed ?? 0, 'arquivo', 'arquivos')} em commits · ${uncommitted ?? 0} ainda sem commit`,
         origin: originOf(change),
+        seenAt: change.registeredAt,
         help: changeHelp,
-        note: change.basis === 'declared' ? NOT_CONFIRMED : null
+        note:
+          [change.basis === 'declared' ? NOT_CONFIRMED : null, changeReadingIsStale(task) ? STALE_CHANGE_NOTE : null]
+            .filter((part): part is string => part !== null)
+            .join(' ') || null
       })
     : absent(task, 'implementation', {
         id: 'change-set',
@@ -104,6 +123,7 @@ export function changesSection(task: PipelineTask, evaluation: Evaluation): Resu
             ? 'Mapa de impacto registrado'
             : `${plural(targets, 'arquivo analisado', 'arquivos analisados')} · ${plural(factCount(impact.facts, 'dependents') ?? 0, 'dependente', 'dependentes')} · ${plural(factCount(impact.facts, 'tests') ?? 0, 'teste relacionado', 'testes relacionados')}`,
         origin: originOf(impact),
+        seenAt: impact.registeredAt,
         help: impactHelp,
         note: impact.basis === 'declared' ? NOT_CONFIRMED : null
       })
@@ -262,6 +282,7 @@ function reviewIndicator(task: PipelineTask, evaluation: Evaluation): Indicator 
     label: 'Revisão de código',
     value: parts.join(' · '),
     origin: originOf(review),
+    seenAt: review.registeredAt,
     polarity: code && code.open > 0 && verdict?.polarity === 'good' ? 'attention' : (verdict?.polarity ?? 'neutral'),
     help,
     note: review.basis === 'declared' ? NOT_CONFIRMED : null
@@ -343,6 +364,7 @@ function contextIndicator(task: PipelineTask): Indicator {
         ? 'Entrega de contexto registrada'
         : `${plural(sources, 'fonte entregue', 'fontes entregues')} · ${omitted ?? 0} de fora`,
     origin: originOf(context),
+    seenAt: context.registeredAt,
     polarity: omitted !== null && omitted > 0 ? 'attention' : 'neutral',
     help,
     note: context.basis === 'declared' ? NOT_CONFIRMED : null
@@ -373,6 +395,7 @@ function knowledgeIndicator(task: PipelineTask): Indicator {
         ? 'Conhecimento registrado'
         : `${plural(items ?? 0, 'item aprovado', 'itens aprovados')} · ${plural(decisions ?? 0, 'decisão', 'decisões')}`,
     origin: originOf(knowledge),
+    seenAt: knowledge.registeredAt,
     help,
     note: knowledge.basis === 'declared' ? NOT_CONFIRMED : null
   });
@@ -414,6 +437,7 @@ function judgesIndicator(task: PipelineTask, evaluation: Evaluation): Indicator 
     label: 'Juízes',
     value: base + count,
     origin: originOf(judges),
+    seenAt: judges.registeredAt,
     // Com juiz de modelo no meio, o parecer é opinião: nunca vira verde.
     polarity: model > 0 ? 'neutral' : (final?.polarity ?? 'neutral'),
     help,
@@ -453,6 +477,7 @@ function evalsIndicator(task: PipelineTask): Indicator {
     label: 'Evals do projeto',
     value: `${result ? `Evals ${result.text}` : 'Evals registrados'}${counts}`,
     origin: originOf(evals),
+    seenAt: evals.registeredAt,
     polarity: result?.polarity ?? 'neutral',
     help,
     note: evals.basis === 'declared' ? NOT_CONFIRMED : 'Escopo do projeto, não da mudança.'
@@ -555,6 +580,7 @@ export function pullRequestSection(task: PipelineTask): ResultSection {
           ? `${stateText[0]!.toUpperCase()}${stateText.slice(1)}${draft ? ' (rascunho)' : ''}`
           : 'Registrado',
         origin: originOf(artifact),
+        seenAt: artifact.registeredAt,
         help,
         note: artifact.basis === 'declared' ? NOT_CONFIRMED : null
       })

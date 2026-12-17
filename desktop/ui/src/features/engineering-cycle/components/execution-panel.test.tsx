@@ -34,14 +34,39 @@ describe('ExecutionPanel', () => {
 
     const panel = screen.getByRole('region', { name: 'Execução da tarefa' });
     expect(within(panel).getByText('Aguardando')).toBeInTheDocument();
-    expect(within(panel).getByRole('meter', { name: 'Passos concluídos do ciclo' })).toHaveAttribute(
+    expect(within(panel).getByRole('meter', { name: 'Passos obrigatórios concluídos do ciclo' })).toHaveAttribute(
       'aria-valuetext',
-      '1 de 13 passos concluídos'
+      '1 de 9 passos obrigatórios concluídos'
     );
     expect(within(panel).getByText('12 min')).toBeInTheDocument();
-    expect(within(panel).getByText('12 pendentes')).toBeInTheDocument();
+    expect(within(panel).getByText('8 pendentes')).toBeInTheDocument();
     expect(within(panel).getByRole('status')).toHaveTextContent(/vez do spock/i);
     await expectNoA11yViolations(container);
+  });
+
+  it('passo do Spock parado com o motivo da leitura vira aviso, e o cabeçalho não promete que o Spock age', async () => {
+    const reading: PipelineSyncItem = {
+      source: 'engine',
+      stepId: 'context',
+      result: 'pending',
+      advanced: false,
+      code: null,
+      detail: 'Precisa de um modelo de IA que esta máquina não tem.'
+    };
+    const { container } = show(baseTask, [reading]);
+
+    const panel = screen.getByRole('region', { name: 'Execução da tarefa' });
+    expect(within(panel).getByRole('status')).toHaveTextContent(/só observa este passo/i);
+    expect(within(panel).getByRole('status')).not.toHaveTextContent(/vez do spock/i);
+    expect(within(panel).getByText(/Esperando um registro:/)).toBeInTheDocument();
+    expect(within(panel).getByText(/modelo de IA que esta máquina não tem/)).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('o último sinal vem de quem trabalha, não da releitura do Spock', () => {
+    show();
+    expect(screen.getByText('Último sinal de quem trabalha')).toBeInTheDocument();
+    expect(screen.queryByText('Última atividade')).not.toBeInTheDocument();
   });
 
   it('nunca inventa uma previsão: a estimativa é dita indisponível, com o motivo', () => {
@@ -168,7 +193,7 @@ describe('ExecutionPanel · movimento', () => {
   it('a barra de passos acompanha o valor real: o preenchimento vem do dado, nunca de um relógio', () => {
     mockMotionPreference(true);
     const { rerender } = render(panelOf(baseTask));
-    const meter = screen.getByRole('meter', { name: 'Passos concluídos do ciclo' });
+    const meter = screen.getByRole('meter', { name: 'Passos obrigatórios concluídos do ciclo' });
     const before = Number(meter.getAttribute('aria-valuenow'));
     const fill = meter.firstElementChild as HTMLElement;
     expect(fill.style.inlineSize).toBe(`${before * 100}%`);

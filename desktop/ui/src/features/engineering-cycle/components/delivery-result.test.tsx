@@ -157,6 +157,25 @@ describe('DeliveryResult na Home', () => {
     expect(quality.getAllByText('Sem dado')).toHaveLength(3);
   });
 
+  it('mostra a hora do registro e avisa quando a leitura das alterações é anterior ao pull request', async () => {
+    const old = withArtifacts(baseTask, [
+      {
+        ...artifact('change_set', 'observed', { committed: '0', uncommitted: '0' }),
+        registeredAt: '2026-12-17T11:38:00+00:00'
+      },
+      {
+        ...artifact('pull_request', 'observed', { state: 'open', draft: 'true' }),
+        registeredAt: '2026-12-17T14:00:00+00:00'
+      }
+    ]);
+    show({ ...old, pullRequest: { number: 12, url: 'https://github.com/org/repo/pull/12' } });
+    const result = await panel();
+
+    const changes = within(within(result).getByRole('region', { name: 'Alterações' }));
+    expect(changes.getByText(/^Registrado /)).toBeInTheDocument();
+    expect(changes.getByText(/anterior ao pull request/)).toBeInTheDocument();
+  });
+
   it('o nome da leitura é alcançável por Tab e descreve o significado e o limite', async () => {
     const user = userEvent.setup();
     show(withPr, { handlers: withEvaluation });
