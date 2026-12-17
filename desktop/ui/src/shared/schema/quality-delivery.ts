@@ -7,7 +7,8 @@ import { z } from 'zod';
  * A tela única do ciclo (`features/engineering-cycle`) consome este contrato na etapa Qualidade.
  */
 
-export const deliverySourceSchema = z.object({ kind: z.string(), id: z.string(), hash: z.string() });
+// O motor declara `Hash` anulável: revisão de ramo ou de commit não tem árvore de trabalho para resumir, e a resposta não pode ser recusada por isso.
+export const deliverySourceSchema = z.object({ kind: z.string(), id: z.string(), hash: z.string().nullable() });
 
 export const deliveryEvidenceSchema = z.object({
   kind: z.string(),
