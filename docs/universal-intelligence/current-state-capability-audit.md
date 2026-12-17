@@ -33,7 +33,7 @@ acompanhada de ponta a ponta.
 | Universal Boot (orquestração) | **IN** | Sim — núcleo | `BootService`, checkpoints, `spock_boot` nível 0 |
 | Intent Recognition (léxico) | **IN** | Sim | `IntentRecognizer`; eval de intenção existe |
 | Intent Recognition (modelo) | **P** / **BX** | Parcial | `ModelIntentStage`; não mudou resultados em 14 frases; chave oficial pendente |
-| Capability Catalog / Registry | **IN** | Sim | ~54 fichas; teste de consistência (ADR-0016) |
+| Capability Catalog / Registry | **IN** | Sim | 55 fichas; teste de consistência (ADR-0016) |
 | PermissionEvaluator do Boot | **IN** | Sim | Teto nível 1 (Preparation); mutações viram handoff |
 | Home conversacional única | **P** | Parcial | `RequestComposer` + Boot; ainda há `AskKind` prévio e navega para a tela |
 | Sessão conversacional persistente | **A** | — | Boots, runs, pipeline e LangGraph são stores distintos; sem chat multi-turno |

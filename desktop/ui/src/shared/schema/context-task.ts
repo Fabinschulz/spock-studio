@@ -48,5 +48,3 @@ export const taskContextSchema = z.object({
 });
 
 export type TaskContext = z.infer<typeof taskContextSchema>;
-export type TaskEvidence = z.infer<typeof taskEvidenceSchema>;
-export type TaskDependent = z.infer<typeof taskDependentSchema>;

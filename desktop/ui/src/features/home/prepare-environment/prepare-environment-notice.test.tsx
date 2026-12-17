@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import applyResult from '@contracts/fixtures/golden/apply-result.json';
@@ -32,12 +33,14 @@ vi.mock('@/features/configure-project', async (original) => ({
 
 const client = {} as EngineClient;
 
-function setup(finish: RunResult = result) {
+function setup(finish: RunResult = result, extra: Partial<ComponentProps<typeof PrepareEnvironmentNotice>> = {}) {
   waited.result = finish;
   const onPrepared = vi.fn();
   const onClose = vi.fn();
-  render(<PrepareEnvironmentNotice client={client} projectId="p-1" onPrepared={onPrepared} onClose={onClose} />);
-  return { onPrepared, onClose };
+  const view = render(
+    <PrepareEnvironmentNotice client={client} projectId="p-1" onPrepared={onPrepared} onClose={onClose} {...extra} />
+  );
+  return { onPrepared, onClose, rerender: view.rerender };
 }
 
 beforeEach(() => {
@@ -141,5 +144,56 @@ describe('PrepareEnvironmentNotice', () => {
 
     expect(await screen.findByText(/não há arquivo novo para gravar/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Gravar/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('PrepareEnvironmentNotice · a pedido do cartão do Boot', () => {
+  it('um aumento do sinal começa a ler sozinho; o valor com que nasceu não conta', async () => {
+    const { rerender } = setup(result, { startSignal: 3 });
+    expect(api.discover).not.toHaveBeenCalled();
+
+    rerender(
+      <PrepareEnvironmentNotice
+        client={client}
+        projectId="p-1"
+        onPrepared={vi.fn()}
+        onClose={vi.fn()}
+        startSignal={4}
+      />
+    );
+
+    expect(await screen.findByRole('button', { name: 'Gravar 15 arquivos' })).toBeInTheDocument();
+    expect(api.discover).toHaveBeenCalledTimes(1);
+    expect(api.apply).not.toHaveBeenCalled();
+  });
+
+  it('diz antes de gravar que o pedido continua depois, e só quando há pedido esperando', async () => {
+    const user = userEvent.setup();
+    setup(result, { resumesRequest: true });
+
+    await user.click(screen.getByRole('button', { name: 'Preparar agora' }));
+
+    expect(await screen.findByText(/Depois de gravar, o seu pedido continua de onde parou/)).toBeInTheDocument();
+  });
+
+  it('sem pedido esperando, não promete continuar', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Preparar agora' }));
+
+    await screen.findByRole('button', { name: 'Gravar 15 arquivos' });
+    expect(screen.queryByText(/o seu pedido continua/)).not.toBeInTheDocument();
+  });
+
+  it('"Agora não" avisa quem esperava, para o pedido não ser retomado por engano', async () => {
+    const user = userEvent.setup();
+    const onDeclined = vi.fn();
+    setup(result, { onDeclined });
+
+    await user.click(screen.getByRole('button', { name: 'Preparar agora' }));
+    await user.click(await screen.findByRole('button', { name: 'Agora não' }));
+
+    expect(onDeclined).toHaveBeenCalledTimes(1);
   });
 });

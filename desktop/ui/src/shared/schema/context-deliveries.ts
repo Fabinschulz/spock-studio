@@ -64,4 +64,3 @@ export const contextDeliveryResultSchema = z.object({ delivery: contextDeliveryS
 
 export type ContextDelivery = z.infer<typeof contextDeliverySchema>;
 export type ContextDeliveryOmission = z.infer<typeof contextDeliveryOmissionSchema>;
-export type ContextDeliverySource = z.infer<typeof contextDeliverySourceSchema>;

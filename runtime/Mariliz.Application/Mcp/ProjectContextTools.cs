@@ -329,8 +329,10 @@ public sealed partial class ProjectContextTools(
             ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query, ["indexed"] = found.Indexed,
             ["results"] = new JsonArray(shown.ToArray()), ["withheld"] = hidden, ["truncated"] = cut, ["languageNote"] = languageNote
         };
+        // A busca que voltou vazia também fica na trilha: só a contagem (zero) e nenhum caminho; o texto procurado nunca entra.
         if (found.Found == 0)
         {
+            Audit(project.ProjectId, Search.Name, call.Client, 0, []);
             return new McpReply(found.Indexed
                 ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{Stale()}"
                 : NotIndexed(project.DisplayName, state) + freshness,
@@ -352,8 +354,11 @@ public sealed partial class ProjectContextTools(
         }
 
         if (blocks.Count == 0)
+        {
+            Audit(project.ProjectId, Search.Name, call.Client, 0, []);
             return new McpReply($"Os {found.Found} trechos que casam com '{query}' ficaram de fora: os arquivos saíram das regras de conhecimento, não existem mais ou vêm de uma fonte externa.{Note()}",
                 Structured([], found.Withheld, false));
+        }
 
         var header = $"{Count(blocks.Count, "trecho", "trechos")} do índice de {project.DisplayName} para '{query}', do mais ao menos relevante.";
         if (found.Withheld > 0)

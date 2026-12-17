@@ -127,6 +127,23 @@ public class ProjectMapUsageTests
         Assert.Contains(review.Limitations, item => item.Contains("mapa de dependências do índice não estava disponível", StringComparison.Ordinal));
     }
 
+    [ToolFact("git")]
+    public async Task O_juiz_de_dependencias_le_o_mapa_do_indice_real_e_sem_indice_diz_que_o_mapa_nao_respondeu()
+    {
+        using var s = new Setup();
+        s.Project.Write("src/frete.js", Frete.Replace("valor * 2", "valor * 3"));
+
+        var withoutIndex = await s.Review(withMap: true).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+        await s.RefreshAsync();
+        var withIndex = await s.Review(withMap: true).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+
+        Assert.Equal((ReviewVerdicts.NotRun, DependencyImpact.NotRunReasons.MapUnavailable),
+            (withoutIndex.Judges.Single(judge => judge.Id == JudgeIds.Dependency).Verdict, withoutIndex.Judges.Single(judge => judge.Id == JudgeIds.Dependency).Reason));
+        var judge = withIndex.Judges.Single(judge => judge.Id == JudgeIds.Dependency);
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, judge.Verdict);
+        Assert.Contains("src/pedido.js", judge.Reason, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Dependencia_que_mudou_depois_da_indexacao_marca_o_trecho_de_quem_depende_dela_sem_reindexar()
     {

@@ -237,6 +237,21 @@ public sealed class LessonServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_referencia_gravada_fora_de_project_memory_se_resolve_para_a_lição_e_a_versão_com_o_mesmo_conteudo()
+    {
+        var service = Service();
+        var id = await Versioned(service);
+        var promoted = service.Promote(_projectId, id, LessonActors.Person, "Conferi a evidência e aprovo a regra.");
+
+        var parts = promoted.Lesson.Promotion!.TargetRef!.Split("@v");
+        var resolved = service.Get(_projectId, parts[0]).Lesson;
+
+        Assert.Equal(id, resolved.Id);
+        var version = Assert.Single(resolved.Versions, item => item.Number == int.Parse(parts[1]));
+        Assert.Equal(resolved.ContentHash, version.ContentHash);
+    }
+
+    [Fact]
     public async Task Promover_de_novo_e_idempotente_e_nao_muda_quem_nem_quando()
     {
         var service = Service();

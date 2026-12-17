@@ -109,6 +109,5 @@ export const publicationListResultSchema = z.object({ publications: z.array(publ
 
 export type PublicationBlock = z.infer<typeof publicationBlockSchema>;
 export type PublicationTarget = z.infer<typeof publicationTargetSchema>;
-export type PublicationImage = z.infer<typeof publicationImageSchema>;
 export type PublicationItem = z.infer<typeof publicationItemSchema>;
 export type Publication = z.infer<typeof publicationSchema>;

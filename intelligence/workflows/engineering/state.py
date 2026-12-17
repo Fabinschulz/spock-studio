@@ -6,6 +6,7 @@ from typing import Callable, TypedDict
 from agents import planning as planning_model
 from agents import prompts
 from agents.runner import Model
+from contracts.engineering import CONTEXT_CITATION_DROPPED
 from contracts.messages import MAX_TOKENS, StartRequest
 from infrastructure.events import Emitter, now
 
@@ -38,6 +39,7 @@ MODEL_LIMITATIONS = {
     "MODEL_NOT_CONFIGURED": "Nenhum modelo está configurado.",
     "MODEL_FORBIDDEN": "O proxy de modelo recusou a chamada.",
     "MODEL_OUTPUT_INVALID": "O modelo respondeu fora do contrato, mesmo depois de uma nova tentativa.",
+    CONTEXT_CITATION_DROPPED: "O modelo citou fato do contexto do projeto; só trecho recuperado é citável, e essa citação foi tirada.",
 }
 EVALUATION = {"schema": "engineering.evaluation.v1", "verdict": "deterministic", "judge": "not_run", "tokens": 0}
 

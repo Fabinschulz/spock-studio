@@ -197,6 +197,4 @@ export type CauseKind = z.infer<typeof causeKindSchema>;
 export type CriticalAnalysis = z.infer<typeof criticalAnalysisSchema>;
 export type DecisionRecord = z.infer<typeof decisionRecordSchema>;
 export type IterationView = z.infer<typeof iterationViewSchema>;
-export type LessonView = z.infer<typeof lessonViewSchema>;
 export type LessonSummary = z.infer<typeof lessonSummarySchema>;
-export type LayerInfo = z.infer<typeof layerInfoSchema>;

@@ -40,4 +40,5 @@ def assess(model: Model, state: dict, can_spend) -> Outcome:
         response_schema=IMPACT_SCHEMA,
         parse=parse,
         can_spend=can_spend,
+        strip_context=True,
     )

@@ -130,5 +130,4 @@ export type InspectedCheck = z.infer<typeof inspectedCheckSchema>;
 export type InspectedComment = z.infer<typeof inspectedCommentSchema>;
 export type InspectionGap = z.infer<typeof inspectionGapSchema>;
 export type PullRequestInspection = z.infer<typeof pullRequestInspectionSchema>;
-export type PullRequestTicketLink = z.infer<typeof pullRequestTicketLinkSchema>;
 export type PullRequestView = z.infer<typeof pullRequestViewSchema>;

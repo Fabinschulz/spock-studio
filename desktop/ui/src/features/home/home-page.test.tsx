@@ -1,3 +1,4 @@
+import applyResult from '@contracts/fixtures/golden/apply-result.json';
 import bootAnswered from '@contracts/fixtures/boot/start-answered.json';
 import bootCapabilities from '@contracts/fixtures/boot/capabilities.json';
 import bootClarify from '@contracts/fixtures/boot/start-clarify.json';
@@ -17,7 +18,7 @@ import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } fr
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { handoffState, readHandoff, readHandoffBootId, readReturnTarget } from '@/shared/routing';
-import { bootListSchema } from '@/shared/schema';
+import { bootListSchema, runResultSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { HomePage } from './home-page';
@@ -25,6 +26,14 @@ import { HomePage } from './home-page';
 const invoke = vi.fn();
 vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => undefined) }));
+// Só o preparo do ambiente acompanha uma gravação na Home: o acompanhamento real depende de eventos e de releitura periódica.
+vi.mock('@/features/configure-project', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  waitForRun: vi.fn(async (_api: unknown, start: () => Promise<string>) => {
+    await start();
+    return runResultSchema.parse(applyResult);
+  })
+}));
 
 const project = { projectId: 'p-1', displayName: 'loja-api', displayPath: '~\\loja-api', recentId: 'r-1' };
 const recent = { id: 'r-1', displayName: 'loja-api', displayPath: '~\\loja-api', lastOpenedMs: 1, available: true };
@@ -54,7 +63,9 @@ const run = (runId: string, state: string) => ({
 interface Facts {
   model?: boolean;
   connections?: number;
-  applied?: boolean;
+  applied?: boolean | (() => boolean);
+  /** O motor gravou o ambiente: quem testa vira o `applied` daqui em diante. */
+  onApply?: () => void;
   runs?: unknown[];
   /** Há uma ferramenta de IA instalada no computador. */
   agent?: boolean;
@@ -111,7 +122,12 @@ function engine(facts: Facts): EngineClient {
             }
           ]
         });
-      if (method === 'engineering.harness') return { applied: facts.applied ?? false } as never;
+      if (method === 'engineering.harness')
+        return { applied: typeof facts.applied === 'function' ? facts.applied() : (facts.applied ?? false) } as never;
+      if (method === 'harness.apply') {
+        facts.onApply?.();
+        return schema.parse({ runId: 'run-1' });
+      }
       if (method === 'project.discover') return schema.parse(discoveryFixture);
       if (method === 'harness.plan') return schema.parse(planFixture);
       if (method === 'run.list')
@@ -2322,6 +2338,97 @@ describe('Início · avisos junto do campo', () => {
     expect(await within(composer).findByText(/vai gravar 15 arquivos para Claude Code/)).toBeInTheDocument();
     expect(client.request).toHaveBeenCalledWith('project.discover', { projectId: 'p-1' }, expect.anything());
     expect(client.request).not.toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything());
+  });
+
+  describe('pedido que parou no ambiente por preparar', () => {
+    const REQUEST = 'quais tecnologias o projeto usa?';
+    const asked = (client: EngineClient) =>
+      vi.mocked(client.request).mock.calls.filter(([method]) => method === 'boot.start');
+
+    /** O motor lê o ambiente do projeto: antes de gravar ele está por preparar; depois, pronto. */
+    function setupEnvironment() {
+      const environment = { ready: false };
+      const client = engine({
+        model: true,
+        applied: () => environment.ready,
+        onApply: () => {
+          environment.ready = true;
+        },
+        boot: () => bootAnswered
+      });
+      return { client, environment };
+    }
+
+    async function askAndWait(client: EngineClient) {
+      renderHome({ picker: withProject, client });
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+      await userEvent.type(
+        await screen.findByRole('textbox', { name: 'O que você deseja fazer?' }),
+        `${REQUEST}{Enter}`
+      );
+      return screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    }
+
+    it('"Preparar e continuar" lê o projeto, grava só ao confirmar e refaz o pedido sem a pessoa escrever de novo', async () => {
+      hosted();
+      const { client } = setupEnvironment();
+      const card = await askAndWait(client);
+      expect(asked(client)).toHaveLength(1);
+
+      await userEvent.click(within(card).getByRole('button', { name: 'Preparar e continuar' }));
+      const composer = screen.getByRole('form', { name: 'Pedido' });
+
+      // Lê e mostra, sem gravar e sem refazer o pedido ainda.
+      expect(await within(composer).findByText(/vai gravar 15 arquivos para Claude Code/)).toBeInTheDocument();
+      expect(within(composer).getByText(/o seu pedido continua de onde parou/)).toBeInTheDocument();
+      expect(client.request).not.toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything());
+      expect(asked(client)).toHaveLength(1);
+
+      await userEvent.click(within(composer).getByRole('button', { name: 'Gravar 15 arquivos' }));
+
+      await waitFor(() => expect(asked(client)).toHaveLength(2));
+      expect(client.request).toHaveBeenCalledWith(
+        'harness.apply',
+        expect.objectContaining({ projectId: 'p-1' }),
+        expect.anything()
+      );
+      expect(asked(client)[1]![1]).toMatchObject({ projectId: 'p-1', text: REQUEST });
+      // O pedido digitado ia livre; o refeito leva a atividade que o motor reconheceu na primeira vez.
+      expect(asked(client)[0]![1]).not.toHaveProperty('capabilityId');
+      expect(asked(client)[1]![1]).toMatchObject({ capabilityId: bootAnswered.boot.intent.capabilityId });
+    });
+
+    it('"Agora não" depois de ver os arquivos não grava nada e não refaz o pedido', async () => {
+      hosted();
+      const { client } = setupEnvironment();
+      const card = await askAndWait(client);
+
+      await userEvent.click(within(card).getByRole('button', { name: 'Preparar e continuar' }));
+      const composer = screen.getByRole('form', { name: 'Pedido' });
+      await userEvent.click(await within(composer).findByRole('button', { name: 'Agora não' }));
+
+      expect(client.request).not.toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything());
+      expect(asked(client)).toHaveLength(1);
+      expect(screen.getByRole('region', { name: 'Resultado do preparo do pedido' })).toBeVisible();
+    });
+
+    it('fechar o resultado enquanto o preparo espera a confirmação não deixa o pedido voltar sozinho', async () => {
+      hosted();
+      const { client } = setupEnvironment();
+      const card = await askAndWait(client);
+
+      await userEvent.click(within(card).getByRole('button', { name: 'Preparar e continuar' }));
+      const composer = screen.getByRole('form', { name: 'Pedido' });
+      await within(composer).findByRole('button', { name: 'Gravar 15 arquivos' });
+      await userEvent.click(within(card).getByRole('button', { name: /Fechar|Dispensar/ }));
+      await userEvent.click(within(composer).getByRole('button', { name: 'Gravar 15 arquivos' }));
+
+      await waitFor(() =>
+        expect(client.request).toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything())
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(asked(client)).toHaveLength(1);
+    });
   });
 
   it('com modelo e regras prontos, nenhum aviso disputa espaço com a conversa', async () => {
