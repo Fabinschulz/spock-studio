@@ -25,6 +25,8 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
     public const int MaxAttachmentName = 200;
     public const int MaxMediaType = 120;
     public const long MaxAttachmentBytes = 50L * 1024 * 1024;
+    public const int MaxToolsPerMessage = 16;
+    public const int MaxToolText = 300;
     public const int MaxTitle = 80;
     public const int MaxQuery = 200;
     public const int MaxSessions = 500;
@@ -140,6 +142,8 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
 
         if (draft.Role == WorkspaceSessionRoles.Assistant && attachments.Count > 0)
             throw new EngineException("SESSION_INVALID", "Mensagem do assistente não carrega anexos.");
+        if (draft.Tools is { Count: > 0 } && (draft.Role != WorkspaceSessionRoles.Assistant || bootId is not null))
+            throw new EngineException("SESSION_INVALID", "Só a resposta do turno de conversa carrega as leituras feitas.");
 
         return new WorkspaceSessionMessage
         {
@@ -148,8 +152,28 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
             Text = text,
             BootId = bootId,
             At = at,
-            Attachments = attachments
+            Attachments = attachments,
+            Tools = NormalizeTools(draft.Tools)
         };
+    }
+
+    // O que passar do teto fica de fora em silêncio: a lista é um registro do turno, e o turno já limita as leituras.
+    private static List<WorkspaceSessionToolUse> NormalizeTools(IReadOnlyList<WorkspaceSessionToolUse>? tools) =>
+        tools is null ? [] : [.. tools.Take(MaxToolsPerMessage).Select(tool => new WorkspaceSessionToolUse
+        {
+            CapabilityId = Cut(tool.CapabilityId, MaxLabel) ?? "",
+            Name = Cut(tool.Name, MaxLabel) ?? "",
+            Status = Cut(tool.Status, MaxLabel) ?? "",
+            Headline = Cut(tool.Headline, MaxToolText),
+            ErrorCode = Cut(tool.ErrorCode, MaxLabel),
+            Query = Cut(tool.Query, MaxToolText)
+        })];
+
+    private static string? Cut(string? text, int max)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var clean = SecretScanner.RedactLines(text.Trim());
+        return clean.Length > max ? clean[..(max - 1)] + "…" : clean;
     }
 
     private static List<WorkspaceSessionAttachmentRef> NormalizeAttachments(
@@ -351,7 +375,10 @@ public sealed class WorkspaceSessionService(WorkspaceAuthorizer workspace, IWork
         session.Messages ??= [];
         session.Crumbs = DistinctByScreen(session.Crumbs ?? []);
         foreach (var message in session.Messages)
+        {
             message.Attachments ??= [];
+            message.Tools ??= [];
+        }
         return session;
     }
 

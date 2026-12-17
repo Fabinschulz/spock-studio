@@ -9,7 +9,8 @@
         "status": "completed",
         "headline": "O projeto ainda não foi analisado.",
         "errorCode": null,
-        "filters": null
+        "filters": null,
+        "query": null
       }
     ],
     "model": "gpt-4o-mini",

@@ -397,6 +397,16 @@ public sealed class BootService(
             var bounded = CapabilityParameters.BoundFilter(capability.Id, name, values);
             if (bounded.Count > 0) parameters[name] = new JsonArray([.. bounded.Select(value => (JsonNode)JsonValue.Create(value)!)]);
         }
+        if (CapabilityParameters.TextOf(capability.Id) is { } text)
+        {
+            if (CapabilityParameters.BoundText(capability.Id, record.Request) is not { } query)
+            {
+                step.Status = StepStatuses.Skipped;
+                step.Summary = "Faltou dizer o que procurar: escreva o assunto no pedido.";
+                return;
+            }
+            parameters[text.Name] = query;
+        }
         var result = await _dispatch(capability.Method!, parameters, ct);
         var summary = CapabilitySummaries.Describe(capability.Id, result);
         step.Status = StepStatuses.Completed;

@@ -109,6 +109,7 @@ public static class ProtocolMethods
     public const string EngineeringKnowledgeGraph = "engineering.knowledge.graph";
     public const string EngineeringKnowledgeSeries = "engineering.knowledge.series";
     public const string EngineeringKnowledgeSearch = "engineering.knowledge.search";
+    public const string EngineeringKnowledgeExcerpts = "engineering.knowledge.excerpts";
     public const string EngineeringHarness = "engineering.harness";
     public const string EngineeringRevisions = "engineering.revisions";
     public const string EngineeringHarnessEvals = "engineering.harness_evals";
@@ -583,5 +584,5 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Learning =
         [LearningLessonPropose, LearningLessonEvaluate, LearningLessonVersion, LearningLessonPromote, LearningLessonReject, LearningLessonGet, LearningLessonList];
 
-    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
+    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

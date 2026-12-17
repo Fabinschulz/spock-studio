@@ -1,7 +1,9 @@
 using Mariliz.Application.Audit;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Management;
 using Mariliz.Application.Timeline;
+using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Boot;
 
@@ -23,6 +25,9 @@ public sealed record ExtractedParameter(CapabilityParameter Parameter, int Value
 public sealed record FilterChoice(string Value, string Label, IReadOnlyList<string> Phrases);
 
 public sealed record CapabilityFilter(string Name, string Label, IReadOnlyList<FilterChoice> Choices);
+
+/// <summary>O único texto livre que uma capacidade aceita: o assunto de uma busca. Obrigatório, cortado em <paramref name="MaxLength"/>.</summary>
+public sealed record CapabilityText(string Name, string Label, int MaxLength);
 
 public sealed record ExtractedFilter(CapabilityFilter Filter, IReadOnlyList<string> Values, IReadOnlyList<string> Labels)
 {
@@ -65,6 +70,25 @@ public static class CapabilityParameters
     // Um valor de um parâmetro que veio de um registro gravado: só o que a ficha declara, e sempre dentro da faixa.
     public static int? Bound(string capabilityId, string name, int value) =>
         For(capabilityId).FirstOrDefault(spec => spec.Name == name) is { } spec ? Math.Clamp(value, spec.Min, spec.Max) : null;
+
+    // Texto livre só onde a leitura é uma busca: o valor é dado, vai para o índice como consulta e nunca vira método, caminho ou filtro.
+    public static readonly IReadOnlyDictionary<string, CapabilityText> TextByCapability =
+        new Dictionary<string, CapabilityText>(StringComparer.Ordinal)
+        {
+            ["engineering.knowledge_search"] = new("query", "O que procurar no projeto: termos do assunto, nome de função, classe, arquivo ou regra",
+                ProjectContentSearchService.MaxQueryLength)
+        };
+
+    public static CapabilityText? TextOf(string capabilityId) => TextByCapability.GetValueOrDefault(capabilityId);
+
+    // O texto que chega ao motor: sem linha com cara de segredo, numa linha só e dentro do tamanho da ficha. Nulo quando não sobra nada.
+    public static string? BoundText(string capabilityId, string? value)
+    {
+        if (TextOf(capabilityId) is not { } spec || string.IsNullOrWhiteSpace(value)) return null;
+        var clean = string.Join(' ', SecretScanner.RedactLines(value).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (clean.Length > spec.MaxLength) clean = clean[..spec.MaxLength].TrimEnd();
+        return clean.Length == 0 || clean == SecretScanner.RedactedLine ? null : clean;
+    }
 
     // Filtros de lista fechada. O que não está na ficha, ou não é um valor do motor, não passa.
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<CapabilityFilter>> FiltersByCapability =

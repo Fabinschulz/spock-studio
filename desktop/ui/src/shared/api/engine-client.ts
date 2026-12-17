@@ -120,6 +120,7 @@ export const ENGINE_METHODS = [
   'engineering.knowledge.graph',
   'engineering.knowledge.series',
   'engineering.knowledge.search',
+  'engineering.knowledge.excerpts',
   'engineering.harness',
   'engineering.revisions',
   'engineering.harness_evals',

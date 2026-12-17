@@ -19,6 +19,9 @@ public static class SearchOrigins
     /// <summary>A busca por conteúdo da tela Conhecimento.</summary>
     public const string AppSearch = "app.search";
 
+    /// <summary>A leitura de trechos que o modelo pede num turno de conversa da Home.</summary>
+    public const string AppConversation = "app.conversation";
+
     /// <summary>A evidência por foco de um pacote do Context Engine.</summary>
     public const string ContextFocus = "context.focus";
 

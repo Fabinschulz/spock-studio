@@ -45,6 +45,24 @@ public sealed class WorkspaceSessionMessage
     public DateTimeOffset At { get; set; }
     /// <summary>Metadados de anexos; sem bytes. Ausente em mensagens antigas.</summary>
     public List<WorkspaceSessionAttachmentRef> Attachments { get; set; } = [];
+    /// <summary>O que o motor leu para a resposta do turno de conversa (ADR-0020). Vazio no turno do Boot (o registro dele já diz) e em mensagens antigas.</summary>
+    public List<WorkspaceSessionToolUse> Tools { get; set; } = [];
+}
+
+/// <summary>
+/// Uma leitura do turno, como ficou: a capacidade do catálogo, o estado e a manchete que o motor tirou do resultado. Sem o dado lido:
+/// quem reabre a conversa vê de onde a resposta veio, e o dado atual continua na tela da capacidade.
+/// </summary>
+public sealed class WorkspaceSessionToolUse
+{
+    public string CapabilityId { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>completed, failed ou denied.</summary>
+    public string Status { get; set; } = "";
+    public string? Headline { get; set; }
+    public string? ErrorCode { get; set; }
+    /// <summary>O texto procurado, quando a leitura foi uma busca.</summary>
+    public string? Query { get; set; }
 }
 
 /// <summary>Referência honesta a um arquivo escolhido na conversa (sem conteúdo).</summary>
@@ -70,7 +88,8 @@ public sealed record WorkspaceSessionAppendDraft(
     string Role,
     string? Text,
     string? BootId,
-    IReadOnlyList<WorkspaceSessionAttachmentDraft>? Attachments = null);
+    IReadOnlyList<WorkspaceSessionAttachmentDraft>? Attachments = null,
+    IReadOnlyList<WorkspaceSessionToolUse>? Tools = null);
 
 /// <summary>Metadados de anexo no append; o serviço gera o id.</summary>
 public sealed record WorkspaceSessionAttachmentDraft(string Name, string? MediaType, long? ByteLength);
