@@ -166,7 +166,8 @@ export function confidenceSection(evaluation: Evaluation): ResultSection {
     },
     (item) => ({
       value: `Confiança ${CONFIDENCE_TEXT[item.level] ?? item.level}`,
-      polarity: item.level === 'high' ? 'good' : 'attention'
+      // Confiança alta avalia a avaliação, não o código: verde aqui seria lido como "a entrega está boa".
+      polarity: item.level === 'high' ? 'neutral' : 'attention'
     })
   );
   const lists: DetailList[] = [];
@@ -233,7 +234,7 @@ export function confidenceSection(evaluation: Evaluation): ResultSection {
         label: 'Indicadores medidos',
         value: `${measuredCount} de ${TOTAL_INDICATORS}`,
         origin: 'observed',
-        polarity: measuredCount === TOTAL_INDICATORS ? 'good' : 'attention',
+        polarity: measuredCount === TOTAL_INDICATORS ? 'neutral' : 'attention',
         help: meaning(
           'Quantos dos seis indicadores da avaliação (critérios, plano, testes, revisão, riscos e confiança) o motor conseguiu medir.',
           'é uma contagem do que havia para medir, não uma nota; indicador sem medida fica sem dado, nunca entra como zero.'
