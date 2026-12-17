@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Callable
 
 from agents.runner import BUDGET, Outcome
+from contracts.engineering import CONTEXT_CITATION_DROPPED
 from workflows.engineering.state import (
     AGENT_VERSION,
     ARCHITECTURE,
@@ -70,6 +71,8 @@ def model_call(state: dict, segment: Segment, call: ModelCall, adopt: Callable[[
     state["tokens"] = spent + outcome.tokens
     if outcome.value is not None:
         adopt(outcome)
+        if outcome.context_dropped:
+            limit(state, CONTEXT_CITATION_DROPPED, MODEL_LIMITATIONS[CONTEXT_CITATION_DROPPED])
     else:
         message = MODEL_LIMITATIONS.get(outcome.code, "O modelo não pôde ser usado.")
         # O motivo da recusa (JSON cortado, texto antes do JSON, campo que falta) é texto do motor, nunca do modelo.

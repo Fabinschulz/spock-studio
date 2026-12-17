@@ -28,9 +28,16 @@ public sealed record McpToolOutcome(string Text, JsonNode? Structured, string? E
 /// cada tools/list, e a IDE é avisada (notifications/tools/list_changed) quando a lista muda no meio da sessão.</param>
 /// <param name="watchInterval">De quanto em quanto tempo o servidor confere se a lista viva ou os resources mudaram; só vale com liveTools ou resources.</param>
 /// <param name="resources">Pacotes de contexto anexáveis (spock://…/context); a IDE é avisada (notifications/resources/list_changed) quando o contextVersion muda.</param>
+/// <param name="limits">Limite de taxa por ferramenta e prazo global por chamada; sem valor, vale McpLimits.Default.</param>
+/// <param name="time">O relógio do limite e do prazo; os testes passam um falso.</param>
 public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
-    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null)
+    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null,
+    McpLimits? limits = null, TimeProvider? time = null)
 {
+    private readonly McpLimits callLimits = limits ?? McpLimits.Default;
+    private readonly McpRateLimiter rateLimiter = new(limits ?? McpLimits.Default, time ?? TimeProvider.System);
+    private readonly TimeProvider clockSource = time ?? TimeProvider.System;
+
     public const string ServerName = "spock-studio";
     public const string ErrorCodeMeta = "spock/errorCode";
     public const string WarningCodeMeta = "spock/warningCode";
@@ -224,16 +231,27 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         JsonObject? structured = null;
         string? errorCode = null;
         string? warningCode = null;
-        var call = new McpCall(arguments, client, ct);
+        // O prazo global vale para toda ferramenta, inclusive as que ignoram o token: passado o prazo o token é cancelado e a chamada
+        // volta como TIMEOUT sem esperar a ferramenta, que termina (ou não) por conta própria.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var call = new McpCall(arguments, client, deadline.Token);
         var clock = Stopwatch.StartNew();
+        var recorded = name ?? tool.Info.Name;
+        // Recusa por taxa antes de qualquer leitura: a ferramenta nem é chamada. A mensagem diz só a ferramenta, o limite e a espera.
+        if (rateLimiter.TryAcquire(tool.Info.Name) is var wait and > 0)
+        {
+            var refused = $"Muitas chamadas de {tool.Info.Name} em pouco tempo (limite de {callLimits.CallsPerWindow} por {(int)callLimits.Window.TotalSeconds} s). Espere {wait} s e chame de novo.";
+            RecordRateLimit(recorded, call, wait);
+            return new McpToolOutcome(SecretScanner.RedactLines($"[{McpErrorCodes.RateLimited}] {refused}"), null, McpErrorCodes.RateLimited, null);
+        }
         try
         {
             if (tool.Reply is { } reply)
             {
-                var answered = await reply(call);
+                var answered = await WithinDeadline(reply(call), deadline, ct);
                 (text, structured, warningCode) = (answered.Text, answered.Structured, answered.WarningCode);
             }
-            else text = await tool.Call(call);
+            else text = await WithinDeadline(tool.Call(call), deadline, ct);
         }
         catch (McpToolException ex)
         {
@@ -261,7 +279,6 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
 
         // Uma recusa do Spock vira ide.denied e só ele: o mesmo pedido em dois eventos seria contado duas vezes no diagnóstico.
         // O nome pedido (canônico ou alias) é o que entra na trilha, para a IDE antiga continuar reconhecível.
-        var recorded = name ?? tool.Info.Name;
         if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(recorded, call, errorCode, clock.ElapsedMilliseconds);
         else if (tool.Info.ServerAudits) RecordCall(recorded, call, errorCode, clock.ElapsedMilliseconds);
         return new McpToolOutcome(
@@ -269,6 +286,22 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
             structured is null || errorCode is not null ? null : Redact(structured),
             errorCode,
             errorCode is null ? warningCode : null);
+    }
+
+    private async Task<T> WithinDeadline<T>(Task<T> running, CancellationTokenSource deadline, CancellationToken ct)
+    {
+        using var stopTimer = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var timer = Task.Delay(callLimits.CallTimeout, clockSource, stopTimer.Token);
+        if (await Task.WhenAny(running, timer) == running)
+        {
+            await stopTimer.CancelAsync();
+            return await running;
+        }
+        // Se foi a IDE que cancelou, o timer lança aqui e o cancelamento segue como estava.
+        await timer;
+        await deadline.CancelAsync();
+        _ = running.ContinueWith(late => late.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        throw new OperationCanceledException(deadline.Token);
     }
 
     // Sem o conteúdo entregue: só quem perguntou, qual ferramenta, de qual projeto, se foi atendida e quanto durou.
@@ -300,6 +333,22 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         if ((call.ProjectId ?? CurrentProject()) is { } projectId) detail["projectId"] = projectId;
         if (call.Client is not null) detail["client"] = call.Client;
         audit.Record(AuditActions.IdeDenied, detail);
+    }
+
+    // Sem conteúdo: só a ferramenta, o cliente, o projeto quando se sabe e a espera pedida. Vai como recusa, para o diagnóstico contar o laço.
+    private void RecordRateLimit(string tool, McpCall call, int waitSeconds)
+    {
+        if (audit is null) return;
+        var detail = new JsonObject
+        {
+            ["tool"] = tool,
+            ["outcome"] = "refused",
+            ["errorCode"] = McpErrorCodes.RateLimited,
+            ["retryAfterSeconds"] = waitSeconds
+        };
+        if (CurrentProject() is { } projectId) detail["projectId"] = projectId;
+        if (call.Client is not null) detail["client"] = call.Client;
+        audit.Record(AuditActions.IdeContextRead, detail);
     }
 
     private string? CurrentProject()

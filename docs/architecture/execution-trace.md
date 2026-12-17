@@ -11,7 +11,7 @@ em [spock-target-architecture.md](../integration-audit/spock-target-architecture
 A unidade do trace continua sendo a conexão: o INT-01 carimba `connectionId` (um processo `spock mcp` por sessão), `origin` e `client` nas
 linhas que o servidor MCP grava. Desde o EP-15 há também um `traceId` **opcional**: o `taskId` da tarefa do ciclo, carimbado nas linhas de
 progresso (`pipeline.progress`) e nas leituras das ferramentas `spock_task_status`/`spock_task_register`. Quando a sessão tocou a tarefa,
-o trace devolve `traceId` e `handoffRecorded` (a tarefa tem o artefato `agent_handoff`) e, quando a tarefa nasceu do handoff de um Boot, `originBootId` (lido do registro `pipeline.progress` que a abriu, ao lado do `traceId`) e `originBootFound` (o registro desse Boot ainda existe; falso soma `boot_record_not_found` às lacunas, sem fazer a tarefa parecer abandonada); sem isso, um trace é "o que uma conexão fez neste
+o trace devolve `traceId` e `handoffRecorded` (a tarefa tem o artefato `agent_handoff`) e, quando a tarefa nasceu do handoff de um Boot, `originBootId` (lido do registro `pipeline.progress` que a abriu, ao lado do `traceId`) `originBootRecoversId` e `originBootRecoveredById` (a ligação de recuperação do Boot de origem: qual Boot interrompido ele retomou e qual Boot o retomou), e `originBootFound` (o registro desse Boot ainda existe; falso soma `boot_record_not_found` às lacunas, sem fazer a tarefa parecer abandonada); sem isso, um trace é "o que uma conexão fez neste
 projeto", como antes. Uma conexão que tocou dois projetos dá um trace em cada. Linhas sem `connectionId` (as do aplicativo e as anteriores ao INT-01) não formam
 trace; só entram como passo quando ligadas por um id de revisão da sessão ou pela janela de horário, descritas abaixo.
 

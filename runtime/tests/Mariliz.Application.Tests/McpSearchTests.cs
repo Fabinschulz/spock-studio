@@ -158,16 +158,24 @@ public sealed class McpSearchTests : IDisposable
     }
 
     [Fact]
-    public void Indice_vazio_ou_sem_resultado_explica_e_nao_entra_na_trilha()
+    public void Indice_vazio_ou_sem_resultado_explica_e_entra_na_trilha_so_com_a_contagem()
     {
         Authorize();
 
-        var empty = Search(Server(new FakeSearch { Indexed = false }), new JsonObject { ["query"] = "frete" }).Text;
-        var none = Search(Server(new FakeSearch()), new JsonObject { ["query"] = "frete" }).Text;
+        var empty = Search(Server(new FakeSearch { Indexed = false }), new JsonObject { ["query"] = "frete sigiloso" }).Text;
+        var none = Search(Server(new FakeSearch()), new JsonObject { ["query"] = "frete sigiloso" }).Text;
 
         Assert.Contains("ainda não foi montado", empty);
         Assert.Contains("Nada no índice", none);
-        Assert.Empty(_audit.Entries);
+        Assert.Equal(2, _audit.Entries.Count);
+        foreach (var (action, detail) in _audit.Entries)
+        {
+            Assert.Equal(ProjectContextTools.ReadAction, action);
+            var json = JsonNode.Parse(detail)!;
+            Assert.Equal(0, json["items"]!.GetValue<int>());
+            Assert.Empty(json["paths"]!.AsArray());
+            Assert.DoesNotContain("sigiloso", detail);
+        }
     }
 
     [Theory]

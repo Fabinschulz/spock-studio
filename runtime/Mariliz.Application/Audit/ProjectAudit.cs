@@ -299,6 +299,7 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
         {
             "search_project" or "spock_search_project" when paths.Count > 0 =>
                 $"{Count(Count(d, "items"), "trecho", "trechos")} de {Count(files, "arquivo ou decisão", "arquivos ou decisões")}: {string.Join(", ", paths.Take(ShownPaths))}{(files > ShownPaths ? $" e mais {files - ShownPaths}" : "")}.",
+            "search_project" or "spock_search_project" when Count(d, "items") == 0 => "Busca sem resultado: nenhum trecho entregue.",
             "decisions" or "spock_decisions" => $"{Count(Count(d, "items"), "decisão", "decisões")}.",
             "project_briefing" or "spock_project_briefing" => "Tecnologias, comandos, estado do Harness e decisões recentes.",
             _ => $"{Count(Count(d, "items"), "item", "itens")}."

@@ -56,7 +56,11 @@ export const executionTraceSchema = z.object({
   /** O Boot cujo handoff abriu a tarefa do ciclo; ausente quando a tarefa não nasceu de um Boot. */
   originBootId: z.string().nullable().optional(),
   /** O registro desse Boot ainda existe; ausente quando não há Boot de origem ou o registro não pôde ser lido. */
-  originBootFound: z.boolean().nullable().optional()
+  originBootFound: z.boolean().nullable().optional(),
+  /** Quando o Boot de origem foi uma retomada, o Boot interrompido que ele recuperou. */
+  originBootRecoversId: z.string().nullable().optional(),
+  /** Quando o Boot de origem foi interrompido e depois retomado, o Boot que o recuperou. */
+  originBootRecoveredById: z.string().nullable().optional()
 });
 
 /** Só id, tipo, estado, data e contagem: nunca título nem texto. `reappeared` é nulo quando as entregas não puderam ser lidas. */
