@@ -58,15 +58,18 @@ public sealed class PipelineCycle(
 {
     /// <summary>
     /// A ordem em que as fontes são lidas: a do ciclo, com a revisão antes dos testes e dos juízes, que leem o que ela gravou (o catálogo é a verdade; isto só diz
-    /// qual adaptador leva a qual passo). Viabilidade e plano técnico não têm fonte no Spock: só o agente os declara.
+    /// qual adaptador leva a qual passo). Viabilidade e plano técnico são derivados por regra escrita (<c>basis=observed</c>, com o nome da regra nos fatos); o agente
+    /// continua podendo declarar os dois quando a regra não tem de onde ler.
     /// </summary>
     public static readonly IReadOnlyList<(string Source, string StepId)> Feeds =
     [
         (ArtifactSources.TicketSnapshot, StepIds.Intake),
         (ArtifactSources.ContextDelivery, StepIds.Context),
+        (ArtifactSources.FeasibilityRules, StepIds.Feasibility),
         (ArtifactSources.ContextKnowledge, StepIds.Knowledge),
         (ArtifactSources.ContextImpact, StepIds.Impact),
         (ArtifactSources.RiskRules, StepIds.Risk),
+        (ArtifactSources.TechPlanRules, StepIds.TechPlan),
         (ArtifactSources.Plan, StepIds.PlanValidation),
         (ArtifactSources.TaskEnvironment, StepIds.Workspace),
         (ArtifactSources.BranchChanges, StepIds.Implementation),

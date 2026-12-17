@@ -3,14 +3,11 @@ import type { PipelineArtifact, PipelineStep, PipelineTask } from '@/shared/sche
 export type StepFeedKind = 'observed' | 'declared' | 'none';
 
 /**
- * Os passos que o Spock não lê de registro nenhum: só o agente os declara. O motivo diz o que não existe no Spock, para a tela não sugerir que ele os
- * observa; sincronizar não muda isso.
+ * Os passos que o Spock não lê de registro nenhum, com o motivo, para a tela não sugerir que ele os observa. Hoje não há nenhum: viabilidade e plano técnico
+ * ganharam regra escrita no motor (`feasibility-rules/1`, `tech-plan-rules/1`) e, quando a regra não tem de onde ler, o motivo vem da sincronização. Fica para o
+ * dia em que um passo nascer sem fonte.
  */
-export const NO_SPOCK_SOURCE: Readonly<Record<string, string>> = {
-  feasibility: 'a viabilidade é um parecer do agente e nenhum registro dela é gravado para o Spock ler',
-  tech_plan:
-    'o plano técnico da tarefa (arquivos e passos) não é gravado em lugar nenhum; o plano aprovado ordena tarefas, não detalha uma'
-};
+export const NO_SPOCK_SOURCE: Readonly<Record<string, string>> = {};
 
 export interface StepRow {
   id: string;

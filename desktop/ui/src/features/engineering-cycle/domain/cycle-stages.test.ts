@@ -182,8 +182,8 @@ describe('deriveCycle', () => {
     const planning = stageOf(stages, 'planning');
     const quality = stageOf(stages, 'quality');
 
-    expect(planning.steps.find((row) => row.id === 'feasibility')?.note).toMatch(/^Sem produtor no Spock: /);
-    expect(planning.steps.find((row) => row.id === 'tech_plan')?.note).toMatch(/plano técnico/);
+    expect(planning.steps.find((row) => row.id === 'feasibility')?.note).toBeNull();
+    expect(planning.steps.find((row) => row.id === 'tech_plan')?.note).toBeNull();
     expect(quality.steps.find((row) => row.id === 'evals')?.note).toBe(syncItems[0]!.detail);
     expect(quality.steps.find((row) => row.id === 'judges')?.note).toBeNull();
     expect(quality.gaps.join(' ')).toContain('eval não executado');

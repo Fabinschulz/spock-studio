@@ -58,6 +58,8 @@ public sealed partial class PipelineEvidenceReader(
         ArtifactSources.TicketSnapshot => Task.FromResult(ReadTicket(task)),
         ArtifactSources.PullRequest => Task.FromResult(ReadPullRequest(task, query)),
         ArtifactSources.RiskRules => Task.FromResult(ReadRisk(task)),
+        ArtifactSources.FeasibilityRules => Task.FromResult(ReadFeasibility(task, query)),
+        ArtifactSources.TechPlanRules => Task.FromResult(ReadTechPlan(task, query)),
         ArtifactSources.ContextKnowledge => Task.FromResult(ReadKnowledge(task, query)),
         ArtifactSources.ContextImpact => ReadImpactAsync(task, query, ct),
         ArtifactSources.BranchChanges => ReadChangesAsync(task, ct),
