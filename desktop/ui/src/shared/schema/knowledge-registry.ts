@@ -5,9 +5,6 @@ import { z } from 'zod';
  * Só estas telas chamam os métodos: a IDE propõe candidato por outro caminho e nunca aprova.
  */
 
-export const KNOWLEDGE_KINDS = ['pattern', 'known-problem', 'business-rule', 'convention'] as const;
-export const KNOWLEDGE_STATES = ['candidate', 'valid', 'superseded', 'invalidated'] as const;
-
 /** Tudo é string no motor: um tipo, estado ou atualidade que a tela ainda não conhece aparece como veio. */
 export const knowledgeAnchorSchema = z.object({ path: z.string(), hash: z.string().nullable() });
 
