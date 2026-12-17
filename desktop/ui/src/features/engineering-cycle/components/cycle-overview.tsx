@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import {
   Disclosure,
@@ -44,11 +45,7 @@ export function CycleOverview({
       width="wide"
       description="As tarefas do ciclo, da demanda à entrega."
       details={cycleOverviewDetails()}
-      actions={
-        <Button variant="outlined" size="small" disabled={overview.refreshing} onClick={() => overview.reload()}>
-          {overview.refreshing ? 'Atualizando…' : 'Atualizar'}
-        </Button>
-      }
+      actions={<RefreshButton busy={overview.refreshing} busyLabel="Atualizando…" onClick={() => overview.reload()} />}
     >
       <ResourceView
         resource={overview}

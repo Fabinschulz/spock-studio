@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { errorMessage, openExternalLink, type EngineClient } from '@/shared/api';
 import { PullRequestActions } from '@/features/pr-actions';
 import { Button } from '@mariliz/ui-kit';
@@ -60,9 +61,12 @@ export function PullRequestPanel({
         </h2>
         <span className={styles.chips}>
           {resource.status === 'ready' ? (
-            <Button variant="outlined" size="small" onClick={resource.reload} disabled={resource.refreshing}>
-              {resource.refreshing ? 'Lendo…' : 'Ler de novo'}
-            </Button>
+            <RefreshButton
+              label="Ler de novo"
+              busy={resource.refreshing}
+              busyLabel="Lendo…"
+              onClick={resource.reload}
+            />
           ) : null}
           {onClose ? (
             <Button variant="text" size="small" onClick={onClose}>

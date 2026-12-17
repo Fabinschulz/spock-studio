@@ -26,6 +26,14 @@
   @include action-row;
   // Se a linha do título quebrar, as ações continuam à direita em vez de voltarem para a esquerda.
   margin-left: auto;
+  align-items: center;
+
+  // Um campo nas ações (o período, por exemplo) fica na altura dos botões vizinhos: o rótulo continua para o leitor de
+  // tela, mas não aparece, porque uma linha a mais em cima desalinhava o campo, os botões e o título.
+  // A classe repetida vence o visual do campo (`_field-skin`), que deixa o rótulo estático e visível.
+  &.actions.actions :global(.MuiInputLabel-root) {
+    @include visually-hidden;
+  }
 }
 
 .title {
@@ -49,4 +57,85 @@
   max-width: 70ch;
   margin: 0;
   color: var(--color-text-muted);
+}
+
+// Variante de telas de trabalho: uma linha só (trilha, título, meta e ações) e, se houver, a descrição numa segunda linha
+// fina. A hierarquia continua a mesma; só deixa de competir com o conteúdo.
+.compact {
+  flex-flow: row wrap;
+  // Trilha, título e ações assentam na mesma linha de base: com um seletor de rótulo em cima (Período), é o rótulo que
+  // alinha com o título, e o campo desce.
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+
+  .row {
+    display: contents;
+  }
+
+  .heading {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--font-size-heading);
+    letter-spacing: normal;
+    line-height: var(--line-height-heading);
+  }
+
+  .meta,
+  .description {
+    font-size: var(--font-size-sm);
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+
+  // Descrição e "Como funciona" ocupam a própria linha, em vez de caberem ao lado das ações.
+  .description {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  > :last-child:not(.row) {
+    flex-basis: 100%;
+  }
+}
+
+.parents ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  list-style: none;
+
+  li + li::before {
+    margin-right: var(--space-2);
+    content: '/';
+    color: var(--color-text-subtle);
+  }
+
+  li:last-child::after {
+    margin-left: var(--space-2);
+    content: '/';
+    color: var(--color-text-subtle);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    @include hover {
+      color: var(--color-text);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring(2px);
+    }
+  }
 }

@@ -96,7 +96,7 @@ const HOME: NavArea = {
 const INTELLIGENCE: NavArea = {
   id: 'intelligence',
   label: 'Inteligência',
-  icon: <AppIcon name="intelligence" />,
+  icon: <AppIcon name="brain" />,
   to: pathTo('connectionsModels'),
   description: 'Modelos, agentes, regras e rotinas de IA, e quanto de modelo cada projeto consumiu.',
   keywords: 'preparar ia',

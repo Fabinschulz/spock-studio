@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, InlineNotice, InputField, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
@@ -37,11 +38,7 @@ export function SharedLibrarySection({ client, projectId }: { client: EngineClie
     <PageSection
       title="Biblioteca compartilhada"
       description="Conhecimento geral que você promoveu de um projeto e pode levar a outros da mesma stack."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={reload} />}
     >
       <ResourceView
         resource={consumption}

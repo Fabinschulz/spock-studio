@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import {
   AppIcon,
   CountBadge,
@@ -45,11 +46,7 @@ export function AnalysisSection({ architecture }: { architecture: ArchitectureRe
     <PageSection
       title="Análise do Spock"
       description="Sem modelo, direto do código: descreve o que existe, com evidência."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={architecture.reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={architecture.reload} />}
     >
       <ResourceView
         resource={architecture}

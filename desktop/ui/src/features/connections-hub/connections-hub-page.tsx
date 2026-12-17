@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import {
   Disclosure,
@@ -64,10 +65,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
           {unavailable.length > 0 ? (
             <InlineNotice tone="warning" title="Parte das conexões não pôde ser lida">
               Faltou ler: {unavailable.map((kind) => KIND_LABEL_PLURAL[kind]).join(', ')}. O que aparece abaixo está
-              completo, mas não inclui isso.{' '}
-              <Button type="button" variant="text" size="small" onClick={hub.reload}>
-                Ler de novo
-              </Button>
+              completo, mas não inclui isso. <RefreshButton label="Ler de novo" onClick={hub.reload} />
             </InlineNotice>
           ) : null}
           {message ? <InlineNotice tone="warning">{message}</InlineNotice> : null}

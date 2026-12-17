@@ -1,7 +1,7 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { FilterChip, FilterChipRow, InlineNotice } from '@/shared/components';
 import type { DatabaseSchemaResult } from '@/shared/schema';
 import { cn, plural } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { foreignKeysOf, neighborsOf } from '../domain/database-sql';
@@ -26,9 +26,7 @@ export function DiagramPanel({ schema, busy, error, onRefresh }: DiagramPanelPro
   return (
     <div className={styles.panel}>
       <div className={styles.toolbar}>
-        <Button type="button" variant="outlined" size="small" disabled={busy} onClick={onRefresh}>
-          {busy ? 'Lendo esquema…' : 'Atualizar diagrama'}
-        </Button>
+        <RefreshButton label="Atualizar diagrama" busy={busy} busyLabel="Lendo esquema…" onClick={onRefresh} />
         <FilterChipRow aria-label="Forma do diagrama">
           <FilterChip label="Mapa" selected={view === 'map'} onClick={() => setView('map')} />
           <FilterChip label="Cartões" selected={view === 'cards'} onClick={() => setView('cards')} />

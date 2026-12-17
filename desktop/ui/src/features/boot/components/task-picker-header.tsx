@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { StatusLabel } from '@/shared/components';
 import type { ProjectOpenItems } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -70,9 +71,7 @@ export function TaskPickerHeader({ titleId, feed, shown, refresh, onLoadMore }: 
             </Button>
           ) : null}
           {refresh.sourceLabel ? (
-            <Button variant="text" size="small" disabled={refresh.phase === 'syncing'} onClick={refresh.refresh}>
-              Atualizar
-            </Button>
+            <RefreshButton disabled={refresh.phase === 'syncing'} onClick={refresh.refresh} />
           ) : null}
         </div>
       ) : null}
