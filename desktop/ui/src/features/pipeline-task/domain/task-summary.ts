@@ -70,6 +70,14 @@ export function handoffRecordedIn(task: PipelineTask | null | undefined): boolea
   return task?.artifacts.some((artifact) => artifact.kind === 'agent_handoff' && !artifact.superseded) ?? false;
 }
 
+/**
+ * O ciclo já tem a Implementação concluída: o Spock leu o commit na branch da tarefa, ou o agente declarou a mudança. Quem escreveu o
+ * código é sempre o agente; isto só diz que a tela não deve mais oferecer "Implementar com o agente".
+ */
+export function implementationDoneIn(task: PipelineTask | null | undefined): boolean {
+  return task?.steps.some((step) => step.id === 'implementation' && step.state === 'done') ?? false;
+}
+
 export const FEED_LABEL: Record<StepFeedKind, string> = {
   observed: 'Visto pelo Spock',
   declared: 'Declarado pelo agente',
