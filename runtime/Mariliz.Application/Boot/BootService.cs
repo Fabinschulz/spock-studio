@@ -226,7 +226,7 @@ public sealed class BootService(
         var count = 0;
         foreach (var record in live)
         {
-            foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) step.Status = StepStatuses.Pending;
+            foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) SettleInterrupted(step);
             record.State = BootStates.Interrupted;
             record.UpdatedAt = clock.UtcNow;
             record.FinishedAt = clock.UtcNow;
@@ -273,9 +273,22 @@ public sealed class BootService(
         return Finish(record, result, state);
     }
 
+    // Passo que só lê ou prepara pode rodar de novo sem dano. O que muda algo (configuração, mudança interna ou externa, sensível, destrutivo)
+    // pode ter acontecido antes da queda: refazê-lo sozinho duplicaria o efeito. Fica bloqueado, dito no registro, e a retomada o mantém assim.
+    internal static void SettleInterrupted(BootStep step)
+    {
+        if (step.Operation <= OperationClass.Preparation)
+        {
+            step.Status = StepStatuses.Pending;
+            return;
+        }
+        step.Status = StepStatuses.Blocked;
+        step.Summary = "Interrompido durante a execução: este passo pode já ter alterado algo. Confira o resultado antes de pedir de novo; o Spock não o refaz sozinho.";
+    }
+
     private BootRecord Interrupt(BootRecord record)
     {
-        foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) step.Status = StepStatuses.Pending;
+        foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) SettleInterrupted(step);
         record.State = BootStates.Interrupted;
         record.FinishedAt = clock.UtcNow;
         Checkpoint(record, BootStates.Interrupted, null, "Interrompido antes de terminar.");

@@ -30,7 +30,7 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 6. Registro da IDE em escopo de usuário entrega o projeto em qualquer pasta, e um clone com o mesmo `project.id` é lido em silêncio. *Aberta (segurança).*
 7. Paleta de comandos e compositor roteiam texto livre por heurística da interface, sem Boot. *Corrigida na paleta:* uma frase vira, em primeiro lugar, "Perguntar ao Spock Studio", que leva o texto à Home pelo estado da navegação (sem URL nem histórico) e segue o mesmo caminho da entrada (turno de conversa com modelo, Boot sem). Os quatro caminhos diretos seguem na paleta, em grupo próprio. O compositor da Home já enviava pelo Boot. A heurística `suggestAskKind` ainda ordena os caminhos diretos e as telas sugeridas, mas deixou de decidir o destino. Provado em Vitest; não visto no app real.
 8. Nenhum `bootId` chega a Workflows/Pipeline/Execution; o handoff não tem rastro. *Aberta.*
-9. Retomada reexecuta o passo que estava `Running` na queda, sem chave de idempotência. *Aberta.*
+9. Retomada reexecuta o passo que estava `Running` na queda, sem chave de idempotência. *Corrigida no Boot:* o passo em andamento na queda ou no cancelamento só volta à fila se a operação for leitura, consulta, análise ou preparação; de configuração para cima fica `blocked`, com o motivo no registro, e a retomada o mantém assim em vez de refazê-lo. Provado em xUnit. A retomada de `workflow.resume` segue como estava.
 10. O turno do Boot é gravado na sessão pela interface. *Aberta.*
 11. Citação de `@context/` pode ser descartada depois de gastar tokens no fluxo de engenharia. *Aberta, não reproduzida.*
 12. Juiz de dependências sempre `not_run`, com motivo incorreto; lições só gravam referência fora de ProjectMemory. *Abertas.*

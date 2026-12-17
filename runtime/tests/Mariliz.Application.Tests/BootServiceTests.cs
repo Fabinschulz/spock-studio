@@ -528,6 +528,71 @@ public sealed class BootServiceTests : IDisposable
         Assert.Equal(BootStates.Completed, _store.Find(_projectId, done.Id)!.State);
     }
 
+    [Theory]
+    [InlineData(OperationClass.Read, StepStatuses.Pending)]
+    [InlineData(OperationClass.Query, StepStatuses.Pending)]
+    [InlineData(OperationClass.Analysis, StepStatuses.Pending)]
+    [InlineData(OperationClass.Preparation, StepStatuses.Pending)]
+    [InlineData(OperationClass.Configuration, StepStatuses.Blocked)]
+    [InlineData(OperationClass.InternalChange, StepStatuses.Blocked)]
+    [InlineData(OperationClass.ExternalChange, StepStatuses.Blocked)]
+    [InlineData(OperationClass.Sensitive, StepStatuses.Blocked)]
+    [InlineData(OperationClass.Destructive, StepStatuses.Blocked)]
+    public void Passo_em_andamento_na_queda_so_volta_a_fila_se_refazer_nao_duplica_efeito(OperationClass operation, string expected)
+    {
+        var live = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        live.Steps.Add(new BootStep { Id = "a", Operation = operation, Status = StepStatuses.Running });
+        _store.Save(live);
+
+        BootService.MarkInterrupted(_store, _clock);
+
+        var step = _store.Find(_projectId, live.Id)!.Steps[0];
+        Assert.Equal(expected, step.Status);
+        if (expected == StepStatuses.Blocked) Assert.Contains("pode já ter alterado algo", step.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Retomada_nao_refaz_o_passo_que_altera_algo_e_o_resultado_nao_o_conta_como_feito()
+    {
+        var live = new BootRecord
+        {
+            Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, Plan = new BootPlan { Objective = "x" }, CreatedAt = Now, UpdatedAt = Now
+        };
+        live.Steps.Add(new BootStep
+        {
+            Id = "capability:engineering.harness_status", Kind = StepKinds.Capability, CapabilityId = "engineering.harness_status",
+            Method = ProtocolMethods.EngineeringHarness, Operation = OperationClass.InternalChange, Status = StepStatuses.Running
+        });
+        _store.Save(live);
+        BootService.MarkInterrupted(_store, _clock);
+
+        _calls.Clear();
+        var recovered = await _boot.ResumeAsync(_projectId, live.Id, CancellationToken.None);
+
+        Assert.DoesNotContain(_calls, call => call.Method == ProtocolMethods.EngineeringHarness);
+        var step = recovered.Steps.Single(step => step.CapabilityId == "engineering.harness_status");
+        Assert.Equal(StepStatuses.Blocked, step.Status);
+        Assert.Contains("pode já ter alterado algo", step.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cancelar_durante_um_passo_que_altera_algo_tambem_o_deixa_bloqueado()
+    {
+        await SeedProfileAsync();
+        using var cancel = new CancellationTokenSource();
+        _reply = (method, _) =>
+        {
+            if (method == ProtocolMethods.EngineeringHarness) cancel.Cancel();
+            cancel.Token.ThrowIfCancellationRequested();
+            return Canned(method);
+        };
+
+        var interrupted = await _boot.StartProjectAsync(_projectId, AutonomyLevel.Preparation, "ui", "test", cancel.Token);
+
+        var harness = interrupted.Steps.Single(step => step.CapabilityId == "engineering.harness_status");
+        Assert.Equal(harness.Operation <= OperationClass.Preparation ? StepStatuses.Pending : StepStatuses.Blocked, harness.Status);
+    }
+
     private sealed class RefusesToSave(IBootStore inner, string bootId) : IBootStore
     {
         public void Save(BootRecord record)
