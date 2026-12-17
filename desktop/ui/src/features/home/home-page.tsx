@@ -34,6 +34,7 @@ import {
   ConversationTurnDetails,
   ConversationTurnProgress,
   createConversationApi,
+  unchangedReads,
   useConversationTurn
 } from '@/features/conversation-turn';
 import type { CycleTarget } from '@/features/engineering-cycle';
@@ -67,6 +68,7 @@ import { ProjectSelector } from './project-selector';
 import { QuickStarts, type QuickStart } from './quick-starts';
 import { PrepareEnvironmentNotice } from './prepare-environment';
 import { SETUP_STEPS, useSetupStatus } from './setup-checklist';
+import { earlierReads, environmentSignature, lastTurnAnswerId, useAlreadySaid } from './told-notices';
 
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
 const CAPABILITY_BY_KIND: Record<AskKind, string> = {
@@ -447,6 +449,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // O resultado do pedido que está à vista é a vez atual do Spock na conversa, no fim dela. Fica sempre no mesmo lugar, antes e
   // depois de a sessão guardar a mensagem, para a lista de tarefas dentro dele não ser remontada nem recarregada.
   const readyBootId = boot.state.status === 'ready' ? boot.state.record.id : null;
+  // O motor refaz os avisos de ambiente a cada pedido; o que a conversa já disse aparece recolhido, não de novo à vista.
+  const alreadySaid = useAlreadySaid(
+    conversation,
+    sessionId,
+    boot.state.status === 'ready' ? boot.state.record : null,
+    environmentSignature({
+      model: setup.model,
+      prepare: setup.prepare,
+      connections: setup.tools,
+      agent: agentInstalled
+    })
+  );
   const outcome =
     boot.state.status === 'ready' ? (
       <div className={styles.bootOutcome}>
@@ -470,6 +484,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           onPrepareEnvironment={setup.prepare === false ? prepareAndContinue : undefined}
           onChoose={chooseCapability}
           onDismiss={dismissResult}
+          alreadySaid={alreadySaid}
         >
           {bootApi && selected && offersOpenItems(boot.state.record) ? (
             <OpenItemsPicker
@@ -538,7 +553,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           />
         ) : null}
         <Disclosure summary="Ver como o Spock chegou nisso">
-          <ConversationTurnDetails turn={turn.state.turn} />
+          <ConversationTurnDetails
+            turn={turn.state.turn}
+            unchanged={unchangedReads(
+              earlierReads(session.messages, lastTurnAnswerId(session.messages)),
+              turn.state.turn.tools
+            )}
+          />
         </Disclosure>
       </div>
     ) : null;
@@ -588,12 +609,16 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const renderReads = (message: WorkspaceSessionMessage) =>
     message.id === explainedAnswerId ? null : (
       <Disclosure summary="Ver como o Spock chegou nisso">
-        <ConversationReads tools={message.tools} />
+        <ConversationReads
+          tools={message.tools}
+          unchanged={unchangedReads(earlierReads(session.messages, message.id), message.tools)}
+        />
       </Disclosure>
     );
 
   // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
-  const noModel = setup.model === false && agentInstalled === false;
+  // O aviso de "sem modelo" abre a conversa; depois dela o campo só mantém o chip, e cada resposta já diz o que fez sem o modelo.
+  const noModel = setup.model === false && agentInstalled === false && !conversationStarted;
   const composerNotices =
     engineReady && selected && (noModel || setup.prepare === false || preparedProjectId === selected.projectId) ? (
       <div className={styles.notices}>

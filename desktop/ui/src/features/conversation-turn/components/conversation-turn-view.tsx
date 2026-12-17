@@ -9,13 +9,17 @@ const STAGE_LABEL: Record<ConversationStage, string> = {
   answering: 'Escrevendo a resposta…'
 };
 
-function ToolLine({ tool }: { tool: ConversationToolUse }) {
+function ToolLine({ tool, unchanged = false }: { tool: ConversationToolUse; unchanged?: boolean }) {
   if (tool.status === 'completed')
     return (
       <li>
         Leu <strong>{tool.name}</strong>
         {tool.query ? ` por “${tool.query}”` : null}
-        {tool.headline ? `: ${tool.headline}` : null}
+        {unchanged
+          ? ': sem mudança desde a última leitura nesta conversa'
+          : tool.headline
+            ? `: ${tool.headline}`
+            : null}
       </li>
     );
   return (
@@ -62,22 +66,39 @@ export function ConversationTurnProgress({
 }
 
 /** As leituras de uma resposta, do turno que acabou de terminar ou de uma mensagem que a conversa guardou. */
-export function ConversationReads({ tools }: { tools: readonly ConversationToolUse[] }) {
+export function ConversationReads({
+  tools,
+  unchanged
+}: {
+  tools: readonly ConversationToolUse[];
+  /** Posições das leituras de estado que repetem a última desta conversa: dizem só que nada mudou. */
+  unchanged?: ReadonlySet<number>;
+}) {
   return (
     <ul className={styles.tools} aria-label="O que o Spock leu">
       {tools.map((tool, index) => (
-        <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
+        <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} unchanged={unchanged?.has(index)} />
       ))}
     </ul>
   );
 }
 
 /** O que o Spock leu para responder, com o modelo e o custo: a resposta é do modelo, os dados são do motor. */
-export function ConversationTurnDetails({ turn }: { turn: ConversationTurn }) {
+export function ConversationTurnDetails({
+  turn,
+  unchanged
+}: {
+  turn: ConversationTurn;
+  unchanged?: ReadonlySet<number>;
+}) {
   return (
     <div className={styles.details}>
       {turn.limited ? <p>O turno parou num limite de leituras; a resposta usa só o que foi lido até ali.</p> : null}
-      {turn.tools.length > 0 ? <ConversationReads tools={turn.tools} /> : <p>Respondeu sem ler dados do projeto.</p>}
+      {turn.tools.length > 0 ? (
+        <ConversationReads tools={turn.tools} unchanged={unchanged} />
+      ) : (
+        <p>Respondeu sem ler dados do projeto.</p>
+      )}
       <p className={styles.meta}>
         {turn.model ? `Modelo ${turn.model}` : 'Modelo não informado'} · {turn.inputTokens} tokens de entrada,{' '}
         {turn.outputTokens} de saída

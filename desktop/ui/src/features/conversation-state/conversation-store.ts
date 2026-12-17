@@ -13,6 +13,7 @@ import {
   type ClosedCycles
 } from './conversation-slots';
 import { loadSlot, saveSlot, type SlotSpec } from './stored-slot';
+import { createToldNotices, type ToldNotices } from './told-notices';
 
 /** Tudo o que a conversa de um projeto precisa lembrar quando a pessoa sai da Home e volta. */
 export interface ProjectConversation {
@@ -36,6 +37,8 @@ export interface ProjectConversation {
   cycleChecked: ValueStore<boolean>;
   /** O que a pessoa já escreveu no campo e ainda não enviou. Guardado, com validade curta. */
   draft: ValueStore<string>;
+  /** O que o Spock já disse em cada conversa deste projeto, para não repetir o mesmo aviso a cada pedido. */
+  told: ToldNotices;
 }
 
 export interface ConversationStore {
@@ -95,7 +98,8 @@ function createProjectConversation(projectId: string): ProjectConversation {
     cycleOwner: storedStore(projectId, cycleOwnerSlot),
     closedCycles: storedClosed(projectId),
     cycleChecked: createValueStore(false),
-    draft: storedDraft(projectId)
+    draft: storedDraft(projectId),
+    told: createToldNotices()
   };
 }
 

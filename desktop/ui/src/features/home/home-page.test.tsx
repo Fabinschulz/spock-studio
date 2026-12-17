@@ -2637,3 +2637,129 @@ describe('Início · o ciclo e o pedido da tarefa sobrevivem a fechar o aplicati
     expect(screen.queryByRole('heading', { name: /^Ciclo de/ })).not.toBeInTheDocument();
   });
 });
+
+/** O motor refaz os avisos de ambiente a cada pedido; a conversa não os repete enquanto nada mudou. */
+describe('Início · avisos que não se repetem', () => {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+  const restorable = { ...withProject, openRecent: vi.fn().mockResolvedValue(project) };
+  const field = () => screen.getByRole('textbox', { name: 'O que você deseja fazer?' });
+  const LIMIT = 'O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.';
+  let counter = 0;
+  const answeredWith = (problems: string[], outcome = 'answered') => {
+    counter += 1;
+    return {
+      ...bootAnswered,
+      boot: {
+        ...bootAnswered.boot,
+        id: `boot-novo-${counter}`,
+        result: { ...bootAnswered.boot.result, outcome, problems }
+      }
+    };
+  };
+
+  async function ask(text: string) {
+    await userEvent.clear(field());
+    await userEvent.type(field(), `${text}{Enter}`);
+  }
+
+  it('a limitação dita no primeiro pedido fica recolhida no seguinte, e uma nova aparece à vista', async () => {
+    hosted();
+    const replies = [answeredWith([LIMIT]), answeredWith([LIMIT, 'Nenhum GitHub ou Jira vinculado.'])];
+    renderHome({ picker: withProject, client: engine({ boot: () => replies.shift() ?? replies[0] }) });
+
+    await ask('Quais tecnologias o projeto usa?');
+    await screen.findByText('Problemas e limitações');
+    expect(screen.getByText(LIMIT)).toBeVisible();
+
+    await ask('E as tarefas abertas?');
+    await screen.findByText('Limitações que já avisei nesta conversa (1)');
+
+    expect(screen.getByText('Nenhum GitHub ou Jira vinculado.')).toBeVisible();
+    expect(screen.getByText(LIMIT)).not.toBeVisible();
+  });
+
+  it('um pedido que parou mostra a limitação inteira, mesmo repetida', async () => {
+    hosted();
+    const replies = [answeredWith([LIMIT]), answeredWith([LIMIT], 'failed')];
+    renderHome({ picker: withProject, client: engine({ boot: () => replies.shift() ?? replies[0] }) });
+
+    await ask('Quais tecnologias o projeto usa?');
+    await screen.findByText('Problemas e limitações');
+    await ask('Tente de novo');
+
+    await waitFor(() => expect(screen.getByText('Não deu certo')).toBeInTheDocument());
+    expect(screen.getByText(LIMIT)).toBeVisible();
+    expect(screen.queryByText(/Limitações que já avisei/)).not.toBeInTheDocument();
+  });
+
+  it('uma conversa nova ouve a limitação outra vez', async () => {
+    hosted();
+    const conversations = createConversationStore();
+    const client = engine({ boot: () => answeredWith([LIMIT]) });
+    const first = renderHome({ picker: withProject, client, conversations });
+    await ask('Quais tecnologias o projeto usa?');
+    await screen.findByText('Problemas e limitações');
+    first.unmount();
+
+    // Outra conversa do mesmo projeto: a memória é de cada conversa.
+    window.localStorage.setItem('spock.home.conversation.p-1', 'ses-000000000001');
+    renderHome({ picker: withProject, client: engine({ boot: () => answeredWith([LIMIT]) }), conversations });
+    await ask('Quais tecnologias o projeto usa?');
+
+    await screen.findByText('Problemas e limitações');
+    expect(screen.queryByText(/Limitações que já avisei/)).not.toBeInTheDocument();
+    expect(screen.getByText(LIMIT)).toBeVisible();
+  });
+
+  it('o aviso de "sem modelo" abre a conversa e, depois da primeira mensagem, fica só o chip', async () => {
+    hosted();
+    renderHome({
+      picker: restorable,
+      restoreLast: true,
+      client: engine({ model: false, agent: false, boot: () => answeredWith([]) })
+    });
+
+    expect(await screen.findByText(/Nenhum modelo conectado/)).toBeVisible();
+    expect(screen.getByText('Conectar um modelo')).toBeVisible();
+
+    await ask('Quais tecnologias o projeto usa?');
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    expect(screen.queryByText(/Nenhum modelo conectado/)).not.toBeInTheDocument();
+    expect(screen.getByText('Conectar um modelo')).toBeVisible();
+  });
+
+  it('a leitura de serviços que o modelo repete a cada resposta diz só "sem mudança" nas seguintes', async () => {
+    hosted();
+    const read = {
+      capabilityId: 'connections.list',
+      name: 'Serviços',
+      status: 'completed',
+      headline: '2 conexões: Jira conectado, GitHub conectado.',
+      errorCode: null
+    };
+    const message = (id: string, role: string, text: string, tools: unknown[] = []) => ({
+      id,
+      role,
+      text,
+      bootId: null,
+      at: '2026-12-17T12:00:00Z',
+      tools
+    });
+    const client = engine({
+      model: true,
+      sessionMessages: () => [
+        message('msg-000000000001', 'user', 'Como está o projeto?'),
+        message('msg-000000000002', 'assistant', 'Tudo conectado.', [read]),
+        message('msg-000000000003', 'user', 'E agora?'),
+        message('msg-000000000004', 'assistant', 'Continua tudo conectado.', [read])
+      ]
+    });
+    renderHome({ picker: restorable, restoreLast: true, client });
+
+    expect(await screen.findByText('Continua tudo conectado.')).toBeInTheDocument();
+
+    expect(screen.getAllByText(/2 conexões: Jira conectado/)).toHaveLength(1);
+    expect(screen.getAllByText(/sem mudança desde a última leitura nesta conversa/)).toHaveLength(1);
+  });
+});

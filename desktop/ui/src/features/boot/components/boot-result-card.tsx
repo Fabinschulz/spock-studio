@@ -11,6 +11,7 @@ import {
   OUTCOME_LABEL,
   withoutLimitationCode
 } from '../domain/boot-labels';
+import { environmentKey, stopsTheRequest } from '../domain/told-lines';
 import styles from './boot-result-card.module.scss';
 
 const STEP_LABEL: Record<BootStep['status'], string> = {
@@ -36,7 +37,14 @@ interface BootResultCardProps {
   onPrepareEnvironment?: () => void;
   onChoose: (capabilityId: string) => void;
   onDismiss: () => void;
+  /**
+   * Linhas que um pedido anterior desta conversa já mostrou. O motor refaz os avisos de ambiente a cada pedido; o que a conversa
+   * já disse fica recolhido, e só o que é novo aparece à vista. Um resultado que impede o pedido mostra tudo.
+   */
+  alreadySaid?: ReadonlySet<string>;
 }
+
+const NOTHING_SAID: ReadonlySet<string> = new Set();
 
 /** Começo da linha que o motor grava quando a revisão terminou sem todos os juízes. */
 const INCOMPLETE_REVIEW_PREFIX = 'Avaliação incompleta.';
@@ -61,6 +69,15 @@ function environmentNoticeOf(harness: BootResult['harness'], canPrepare: boolean
     return `${changed === 1 ? '1 arquivo preparado' : `${changed} arquivos preparados`} pelo Spock foi alterado ou está ausente. Atualize pelo Configurar.`;
   }
   return null;
+}
+
+/** O aviso do ambiente que a conversa já deu fica recolhido, com o mesmo conteúdo e a mesma ação. */
+function Environment({ said, children }: { said: boolean; children: ReactNode }) {
+  return said ? (
+    <Disclosure summary="Ambiente do projeto: o aviso anterior continua valendo">{children}</Disclosure>
+  ) : (
+    <>{children}</>
+  );
 }
 
 function List({ title, items, empty }: { title: string; items: readonly string[]; empty?: string }) {
@@ -93,7 +110,8 @@ export function BootResultCard({
   onOpen,
   onPrepareEnvironment,
   onChoose,
-  onDismiss
+  onDismiss,
+  alreadySaid = NOTHING_SAID
 }: BootResultCardProps) {
   const result = record.result;
   if (!result) {
@@ -105,18 +123,27 @@ export function BootResultCard({
   }
 
   const showChanges = result.outcome === 'answered' || result.outcome === 'prepared' || result.outcome === 'handoff';
+  const said = stopsTheRequest(result.outcome) ? NOTHING_SAID : alreadySaid;
+  const fresh = (lines: readonly string[]) => lines.filter((line) => !said.has(line));
+  const freshProblems = fresh(result.problems);
+  const saidProblems = result.problems.filter((line) => said.has(line));
+  const done = fresh(result.done);
+  const consulted = fresh(result.consulted);
+  const validations = fresh(result.validations);
   const detailCount =
-    result.done.length +
-    result.consulted.length +
+    done.length +
+    consulted.length +
     (showChanges ? Math.max(result.changes.length, 1) : 0) +
-    result.validations.length +
-    result.pending.length;
+    validations.length +
+    fresh(result.pending).length;
   const required = new Set(brief?.plan.required ?? []);
   // Revisão sem todos os juízes não é aprovação: o que faltou aparece à vista, não só no detalhe recolhido.
   const verdicts = result.judges?.verdicts ?? [];
   // Só há o que retomar quando o motor reconheceu a atividade: é com ela que o pedido volta a rodar.
   const canPrepare = Boolean(onPrepareEnvironment && record.intent?.capabilityId);
   const environmentNotice = environmentNoticeOf(result.harness, canPrepare);
+  const environment = environmentKey(result.harness);
+  const environmentSaid = environment !== null && said.has(environment);
   const incompleteReview = result.judges?.capabilityId
     ? result.pending.filter((line) => line.startsWith(INCOMPLETE_REVIEW_PREFIX))
     : [];
@@ -132,16 +159,18 @@ export function BootResultCard({
       </header>
 
       {environmentNotice ? (
-        <InlineNotice tone="warning" title="Ambiente do projeto">
-          {environmentNotice}
-          {canPrepare && result.harness?.state === 'absent' ? (
-            <div className={styles.actions}>
-              <Button variant="outlined" size="small" onClick={onPrepareEnvironment}>
-                Preparar e continuar
-              </Button>
-            </div>
-          ) : null}
-        </InlineNotice>
+        <Environment said={environmentSaid}>
+          <InlineNotice tone="warning" title="Ambiente do projeto">
+            {environmentNotice}
+            {canPrepare && result.harness?.state === 'absent' ? (
+              <div className={styles.actions}>
+                <Button variant="outlined" size="small" onClick={onPrepareEnvironment}>
+                  Preparar e continuar
+                </Button>
+              </div>
+            ) : null}
+          </InlineNotice>
+        </Environment>
       ) : null}
 
       {incompleteReview.length > 0 ? (
@@ -236,17 +265,26 @@ export function BootResultCard({
 
       {children}
 
-      {result.problems.length > 0 ? (
+      {freshProblems.length > 0 ? (
         <section className={styles.section}>
           <p className={styles.sectionTitle}>Problemas e limitações</p>
           <InlineNotice tone={result.outcome === 'failed' ? 'danger' : 'warning'}>
             <ul className={styles.list}>
-              {result.problems.map((problem, index) => (
+              {freshProblems.map((problem, index) => (
                 <li key={`${index}-${problem}`}>{problem}</li>
               ))}
             </ul>
           </InlineNotice>
         </section>
+      ) : null}
+      {saidProblems.length > 0 ? (
+        <Disclosure summary={`Limitações que já avisei nesta conversa (${saidProblems.length})`}>
+          <ul className={styles.list}>
+            {saidProblems.map((problem, index) => (
+              <li key={`${index}-${problem}`}>{problem}</li>
+            ))}
+          </ul>
+        </Disclosure>
       ) : null}
 
       <footer className={styles.footer}>
@@ -265,13 +303,13 @@ export function BootResultCard({
 
       {detailCount > 0 ? (
         <Disclosure summary="Ver o que foi conferido e alterado">
-          <List title="O que foi feito" items={result.done} />
-          <List title="O que foi consultado" items={result.consulted} />
+          <List title="O que foi feito" items={done} />
+          <List title="O que foi consultado" items={consulted} />
           {showChanges ? (
             <List title="Alterações" items={result.changes} empty="Nenhuma alteração foi feita no projeto." />
           ) : null}
-          <List title="O que foi conferido" items={result.validations} />
-          <List title="Pendente" items={result.pending.filter((line) => !incompleteReview.includes(line))} />
+          <List title="O que foi conferido" items={validations} />
+          <List title="Pendente" items={fresh(result.pending).filter((line) => !incompleteReview.includes(line))} />
         </Disclosure>
       ) : null}
 
