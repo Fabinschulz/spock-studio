@@ -10,7 +10,8 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.Pipeline;
 
 /// <summary>O que aconteceu ao abrir a tarefa do ciclo para um pedido. Nunca é um erro: sem <see cref="TaskId"/>, o pedido segue e <see cref="Warning"/> diz o motivo.</summary>
-public sealed record CycleOpening(string? TaskId, string? Key, bool Created, string? Status, string? Warning);
+/// <param name="Tracker">O que o Spock escreveu no card do provedor ao abrir a tarefa; nulo quando a atualização do card está desligada ou não se aplica.</param>
+public sealed record CycleOpening(string? TaskId, string? Key, bool Created, string? Status, string? Warning, TrackerUpdate? Tracker = null);
 
 /// <param name="Result"><c>registered</c> (artefato novo), <c>unchanged</c> (já estava registrado igual), <c>pending</c> (o Spock ainda não tem o que ler) ou <c>failed</c> (o registro recusou).</param>
 /// <param name="Advanced">O passo foi a <c>done</c> nesta rodada.</param>
@@ -23,7 +24,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
 {
     public const string TraceIdKey = "traceId";
 
-    public void Progress(string projectId, string taskId, string outcome, string? stepId, string? kind, string? basis, string actor, string? source = null, string? runId = null)
+    public void Progress(string projectId, string taskId, string outcome, string? stepId, string? kind, string? basis, string actor, string? source = null, string? runId = null, string? bootId = null)
     {
         if (audit is null) return;
         var detail = new JsonObject
@@ -35,6 +36,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
         if (basis is not null) detail["basis"] = basis;
         if (source is not null) detail["source"] = source;
         if (runId is not null) detail["runId"] = runId;
+        if (bootId is not null) detail["bootId"] = bootId;
         try
         {
             audit.Record(AuditActions.PipelineProgress, detail);
@@ -54,7 +56,8 @@ public sealed class PipelineTrail(IAuditLog? audit)
 /// pelo <see cref="PipelineAgentPort"/>. A leitura é por demanda (quem chama decide quando sincronizar); nada fica observando em segundo plano.
 /// </summary>
 public sealed class PipelineCycle(
-    PipelineService pipeline, IPipelineStore store, PipelineAttachments attachments, PipelineTrail trail, IClock clock, IPlanStore? plans = null)
+    PipelineService pipeline, IPipelineStore store, PipelineAttachments attachments, PipelineTrail trail, IClock clock, IPlanStore? plans = null,
+    TaskProgressTracker? tracker = null)
 {
     /// <summary>
     /// A ordem em que as fontes são lidas: a do ciclo, com a revisão antes dos testes e dos juízes, que leem o que ela gravou (o catálogo é a verdade; isto só diz
@@ -97,13 +100,13 @@ public sealed class PipelineCycle(
     // ------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>Cria (ou devolve) a tarefa do item. Qualquer falha vira aviso: o pedido do usuário nunca depende do ciclo.</summary>
-    public CycleOpening Open(string projectId, string key, string? request, string? runId, string actor = PipelineActors.Person)
+    public CycleOpening Open(string projectId, string key, string? request, string? runId, string actor = PipelineActors.Person, string? bootId = null)
     {
         try
         {
             var outcome = pipeline.Create(new PipelineCreateRequest(projectId, key, [], null, null, request, null, null, actor));
             var task = outcome.View.Task;
-            trail.Progress(projectId, task.TaskId, outcome.Created ? "opened" : "reopened_request", null, null, null, actor, runId: runId);
+            trail.Progress(projectId, task.TaskId, outcome.Created ? "opened" : "reopened_request", null, null, null, actor, runId: runId, bootId: bootId);
             return new CycleOpening(task.TaskId, task.Key, outcome.Created, outcome.View.Status, null);
         }
         // Projeto não autorizado é erro de quem chama, não falha do ciclo: o aviso só cobre o que dá errado ao criar.
@@ -111,6 +114,30 @@ public sealed class PipelineCycle(
         {
             return new CycleOpening(null, key, false, null, WarningOf(ex));
         }
+    }
+
+    /// <summary>
+    /// Abre a tarefa e, quando ela nasce agora e a pessoa ligou a atualização do card do provedor para este projeto, comenta e move o card. A tarefa que
+    /// já existia não escreve de novo. A falha do provedor vira registro na trilha e aviso no resultado, nunca erro do pedido.
+    /// </summary>
+    public async Task<CycleOpening> OpenAsync(string projectId, string key, string? request, string? runId, CancellationToken ct, string? bootId = null)
+    {
+        var opening = Open(projectId, key, request, runId, bootId: bootId);
+        if (!opening.Created || opening.TaskId is null || tracker is null) return opening;
+
+        TrackerUpdate? update;
+        try
+        {
+            update = await tracker.AnnounceStartAsync(projectId, key, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            update = new TrackerUpdate(TrackerUpdate.Failed, false, null, "Não foi possível atualizar o card do provedor agora.");
+        }
+
+        if (update is null) return opening;
+        trail.Progress(projectId, opening.TaskId, update.State == TrackerUpdate.Failed ? "tracker_failed" : "tracker_updated", null, null, null, PipelineActors.Person, runId: runId, bootId: bootId);
+        return opening with { Tracker = update };
     }
 
     /// <summary>Uma tarefa por item selecionado da versão aprovada do plano, cada uma ligada a ela. Só a versão mais recente e aprovada abre tarefa.</summary>

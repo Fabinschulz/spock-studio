@@ -7,7 +7,7 @@ namespace Mariliz.Application.Workflows;
 // Não conhece o runtime de IA nem o RunHandle; quem orquestra é o WorkflowService.
 internal sealed class WorkflowJournal(IRunStore store, IClock clock)
 {
-    public RunJournal Begin(string runId, string projectId, string executionId)
+    public RunJournal Begin(string runId, string projectId, string executionId, string? bootId = null)
     {
         var journal = new RunJournal
         {
@@ -15,6 +15,7 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
             ProjectId = projectId,
             Kind = WorkflowService.Kind,
             ExecutionId = executionId,
+            BootId = bootId,
             State = RunStates.Running,
             StartedAt = clock.UtcNow
         };

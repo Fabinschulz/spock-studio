@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Permissions;
@@ -70,7 +70,7 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
 
         var result = new List<AuditEntry>();
         // O estado de cada vínculo, na ordem do arquivo, para dizer "de fechada para aberta" e não só "aberta".
-        var state = new Dictionary<string, (bool Feeds, string Kinds)>(StringComparer.Ordinal);
+        var state = new Dictionary<string, (bool Feeds, string Kinds, bool Tracks)>(StringComparer.Ordinal);
         // O recurso de cada vínculo: pelo arquivo (vínculo, recorte, desvínculo) ou, para um vínculo de hoje, pelo que ele é agora.
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var integration in integrations?.Projects.List(projectId) ?? []) names[integration.Id] = Clean(integration.Scope.ResourceName);
@@ -88,7 +88,7 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
 
     private static string? ProjectOf(AuditRecord record) => record.Detail["projectId"] is JsonValue ? Text(record.Detail, "projectId") : null;
 
-    internal static IEnumerable<AuditEntry> Describe(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds)> state, Dictionary<string, string> names) =>
+    internal static IEnumerable<AuditEntry> Describe(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds, bool Tracks)> state, Dictionary<string, string> names) =>
         DomainOf(record.Action) switch
         {
             "integration" or "connection" or "channel" => DescribeIntegrations(record, state, names),
@@ -245,6 +245,8 @@ public sealed partial class ProjectAuditService(WorkspaceAuthorizer workspace, I
         "registered" => "Artefato registrado na tarefa do ciclo",
         "advanced" => "Passo do ciclo concluído",
         "handoff" => "Tarefa levada ao agente",
+        "tracker_updated" => "Card do provedor atualizado ao iniciar a análise",
+        "tracker_failed" => "Não foi possível atualizar o card do provedor ao iniciar a análise",
         _ => "Progresso da tarefa do ciclo"
     };
 

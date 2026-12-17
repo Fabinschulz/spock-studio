@@ -4,6 +4,8 @@ import bootClarify from '@contracts/fixtures/boot/start-clarify.json';
 import bootHandoff from '@contracts/fixtures/boot/start-handoff.json';
 import bootList from '@contracts/fixtures/boot/list.json';
 import bootProject from '@contracts/fixtures/boot/project.json';
+import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
+import planFixture from '@contracts/fixtures/golden/plan.json';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -14,7 +16,7 @@ import { ConversationProvider, createConversationStore, type ConversationStore }
 import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { handoffState, readHandoff, readReturnTarget } from '@/shared/routing';
+import { handoffState, readHandoff, readHandoffBootId, readReturnTarget } from '@/shared/routing';
 import { bootListSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -90,6 +92,8 @@ function engine(facts: Facts): EngineClient {
           ]
         });
       if (method === 'engineering.harness') return { applied: facts.applied ?? false } as never;
+      if (method === 'project.discover') return schema.parse(discoveryFixture);
+      if (method === 'harness.plan') return schema.parse(planFixture);
       if (method === 'run.list')
         return schema.parse({
           runs: params.states ? [] : (facts.runs ?? []),
@@ -166,6 +170,7 @@ function Where() {
     <>
       <p data-testid="where">{pathname}</p>
       <p data-testid="handoff">{readHandoff(state) ?? ''}</p>
+      <p data-testid="handoff-boot">{readHandoffBootId(state) ?? ''}</p>
       <p data-testid="return">{readReturnTarget(state)?.label ?? ''}</p>
     </>
   );
@@ -769,6 +774,7 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Configurar meu ambiente');
+    expect(screen.getByTestId('handoff-boot')).toHaveTextContent(bootHandoff.boot.id);
   });
 
   it('abrir a tela sugerida grava crumb na sessão e o chip reabre a rota', async () => {
@@ -965,6 +971,7 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
+    expect(screen.getByTestId('handoff-boot')).toHaveTextContent(bootHandoff.boot.id);
   });
 
   it('o pedido da tarefa: iniciar leva ao ciclo da tarefa dentro da conversa, sem trocar de tela', async () => {
@@ -977,6 +984,10 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.queryByRole('region', { name: 'Pedido de engenharia' })).not.toBeInTheDocument();
     expect(screen.getByTestId('where')).not.toHaveTextContent('/execucao');
     expect(startsOf(client)).toHaveLength(1);
+    // O Boot que mostrou a lista segue com o pedido: vai ao diário da execução e ao rastro da tarefa do ciclo.
+    expect(startsOf(client)[0]?.[1]).toMatchObject({ input: { bootId: bootHandoff.boot.id } });
+    const opened = vi.mocked(client.request).mock.calls.find(([method]) => method === 'pipeline.task.open');
+    expect(opened?.[1]).toMatchObject({ bootId: bootHandoff.boot.id });
   });
 
   it('tirar uma tarefa da lista só a esconde daqui: ela continua no Jira, e dá para desfazer ou mostrar de novo', async () => {
@@ -2257,7 +2268,21 @@ describe('Início · avisos junto do campo', () => {
       '/conexoes/modelos'
     );
     expect(within(composer).getByText(/regras da IA deste projeto ainda não foram preparadas/)).toBeInTheDocument();
-    expect(within(composer).getByRole('link', { name: 'Preparar' })).toHaveAttribute('href', '/configurar');
+    expect(within(composer).getByRole('button', { name: 'Preparar agora' })).toBeInTheDocument();
+    expect(within(composer).getByRole('link', { name: 'Escolher o que muda' })).toHaveAttribute('href', '/configurar');
+  });
+
+  it('"Preparar agora" lê o projeto pelo motor e mostra o que será gravado, sem gravar nada', async () => {
+    hosted();
+    const { client } = renderHome({ picker: withProject, client: engine({ model: true, applied: false }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+
+    const composer = screen.getByRole('form', { name: 'Pedido' });
+    await userEvent.click(await within(composer).findByRole('button', { name: 'Preparar agora' }));
+
+    expect(await within(composer).findByText(/vai gravar 15 arquivos para Claude Code/)).toBeInTheDocument();
+    expect(client.request).toHaveBeenCalledWith('project.discover', { projectId: 'p-1' }, expect.anything());
+    expect(client.request).not.toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything());
   });
 
   it('com modelo e regras prontos, nenhum aviso disputa espaço com a conversa', async () => {

@@ -3,5 +3,6 @@
   "key": "ABC-1",
   "created": true,
   "status": "open",
-  "warning": null
+  "warning": null,
+  "tracker": null
 }

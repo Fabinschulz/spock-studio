@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
@@ -17,6 +17,29 @@ function client(connections: unknown[]): EngineClient {
     )
   } as unknown as EngineClient;
 }
+
+describe('começo da Home · passo de preparar', () => {
+  it('refresh lê o estado do ambiente de novo: depois de gravar, o passo vira feito', async () => {
+    let applied = false;
+    const engine = {
+      request: vi.fn(
+        async (method: string, _params: Record<string, unknown>, schema: { parse: (value: unknown) => unknown }) => {
+          if (method === 'model.status') return schema.parse({ configured: true, provider: 'anthropic' });
+          if (method === 'connection.list') return schema.parse({ connections: [] });
+          if (method === 'engineering.harness') return { applied };
+          throw new Error(`inesperado: ${method}`);
+        }
+      )
+    } as unknown as EngineClient;
+    const { result } = renderHook(() => useSetupStatus(engine, 'p-1', true));
+
+    await waitFor(() => expect(result.current.prepare).toBe(false));
+    applied = true;
+    act(() => result.current.refresh());
+
+    await waitFor(() => expect(result.current.prepare).toBe(true));
+  });
+});
 
 // O passo "ferramentas" segue a mesma regra do Boot: só conta a conexão que responde.
 describe('começo da Home · passo de ferramentas', () => {

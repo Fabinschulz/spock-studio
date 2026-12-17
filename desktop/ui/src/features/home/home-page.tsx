@@ -64,6 +64,7 @@ import styles from './home-page.module.scss';
 import { HomeOverview } from './overview';
 import { ProjectSelector } from './project-selector';
 import { QuickStarts, type QuickStart } from './quick-starts';
+import { PrepareEnvironmentNotice } from './prepare-environment';
 import { SETUP_STEPS, useSetupStatus } from './setup-checklist';
 
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
@@ -109,6 +110,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
+  // O aviso de preparação fica depois de gravar, para mostrar o resultado; sai quando a pessoa o fecha ou troca de projeto.
+  const [preparedProjectId, setPreparedProjectId] = useState<string | null>(null);
   const aiTools = useAiToolList(client, engineReady);
   const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
@@ -141,7 +144,10 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
   const taskRequest = useValueStore(conversation.taskRequest);
   // Escolher uma tarefa prepara o pedido dela aqui mesmo; iniciar leva ao ciclo da tarefa, sem sair da conversa.
-  const pickTask = (item: OpenWorkItem) => conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type });
+  // O Boot que mostrou a lista de tarefas; o pedido aberto a partir dela o leva até a execução.
+  const bootRecordId = 'record' in boot.state ? boot.state.record.id : undefined;
+  const pickTask = (item: OpenWorkItem, bootId?: string) =>
+    conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
   const startedTask = ({ runId, cycleKey }: StartedRequest) => {
     conversation.taskRequest.set(null);
     if (cycleKey) conversation.followedCycle.set(followCycle([{ key: cycleKey, blockedBy: null }], runId));
@@ -427,7 +433,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             const waiting = ready ? awaitingFromRecord(ready.record, ready.text) !== null : false;
             navigate(route, {
               state: {
-                ...handoffState(ready?.text ?? ''),
+                ...handoffState(ready?.text ?? '', undefined, bootId),
                 ...(waiting ? returnState({ to: 'home', label: 'a conversa' }) : {})
               }
             });
@@ -440,7 +446,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               key={selected.projectId}
               api={bootApi}
               projectId={selected.projectId}
-              onPick={pickTask}
+              onPick={(item) => pickTask(item, bootRecordId)}
               onRemoved={feedback.announce}
               onFollowCycle={followPlan}
               selectionMemory={conversation.selection}
@@ -559,7 +565,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
   const noModel = setup.model === false && agentInstalled === false;
   const composerNotices =
-    engineReady && selected && (noModel || setup.prepare === false) ? (
+    engineReady && selected && (noModel || setup.prepare === false || preparedProjectId === selected.projectId) ? (
       <div className={styles.notices}>
         {noModel ? (
           <InlineNotice tone="warning">
@@ -569,13 +575,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             </Button>
           </InlineNotice>
         ) : null}
-        {setup.prepare === false ? (
-          <InlineNotice tone="info">
-            As regras da IA deste projeto ainda não foram preparadas.{' '}
-            <Button variant="text" size="small" href={paths.configure}>
-              Preparar
-            </Button>
-          </InlineNotice>
+        {setup.prepare === false || preparedProjectId === selected.projectId ? (
+          <PrepareEnvironmentNotice
+            key={selected.projectId}
+            client={client}
+            projectId={selected.projectId}
+            onPrepared={() => {
+              setPreparedProjectId(selected.projectId);
+              setup.refresh();
+            }}
+            onClose={() => setPreparedProjectId(null)}
+          />
         ) : null}
       </div>
     ) : null;
@@ -704,7 +714,9 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                   onStarted={startedTask}
                   onClose={() => conversation.taskRequest.set(null)}
                   onOpenFullForm={(goal) =>
-                    navigate(pathTo('engineeringRequest'), { state: handoffState(goal, taskRequest.taskType) })
+                    navigate(pathTo('engineeringRequest'), {
+                      state: handoffState(goal, taskRequest.taskType, taskRequest.bootId)
+                    })
                   }
                 />
               ) : null}

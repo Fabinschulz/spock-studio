@@ -61,7 +61,7 @@ public sealed class ProjectIntegrationService(
     }
 
     // O dado que ficou fora do novo recorte é apagado na hora.
-    public ProjectIntegration Configure(string projectId, string integrationId, IReadOnlyList<string>? dataKinds, bool? feedsKnowledge, IdeLevel? ide = null)
+    public ProjectIntegration Configure(string projectId, string integrationId, IReadOnlyList<string>? dataKinds, bool? feedsKnowledge, IdeLevel? ide = null, bool? trackProgress = null)
     {
         var integration = Require(projectId, integrationId);
         if (activity.IsRunning(integrationId)) throw IntegrationErrors.SyncRunning();
@@ -73,6 +73,12 @@ public sealed class ProjectIntegrationService(
             updated = updated with { Policy = updated.Policy with { FeedsKnowledge = feeds } };
         if (ide is { } level)
             updated = updated with { Policy = updated.Policy with { Ide = level } };
+        if (trackProgress is { } track)
+        {
+            if (track && connectors.Require(integration.Provider) is not IIssuePublisher)
+                throw IntegrationErrors.ScopeInvalid();
+            updated = updated with { Policy = updated.Policy with { TrackProgress = track } };
+        }
 
         store.SaveIntegration(updated);
         if (dataKinds is not null)
@@ -116,6 +122,7 @@ public sealed class ProjectIntegrationService(
             ["resource"] = integration.Scope.Resource,
             ["dataKinds"] = new JsonArray(integration.Scope.DataKinds.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()),
             ["feedsKnowledge"] = integration.Policy.FeedsKnowledge,
-            ["ide"] = IntegrationJson.Node(integration.Policy.Ide)
+            ["ide"] = IntegrationJson.Node(integration.Policy.Ide),
+            ["trackProgress"] = integration.Policy.TrackProgress
         });
 }

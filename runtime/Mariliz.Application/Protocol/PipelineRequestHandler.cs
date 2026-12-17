@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Boot;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Planning;
@@ -18,7 +19,7 @@ internal sealed class PipelineRequestHandler(PipelineService service, PipelineCy
         ProtocolMethods.PipelineTaskRegister => Outcome(await service.RegisterAsync(Register(p), ct)),
         ProtocolMethods.PipelineTaskSkip => View(service.Skip(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.Actor())),
         ProtocolMethods.PipelineTaskReopen => View(service.Reopen(p.Str("projectId"), p.Str("taskId"), p.Str("stepId"), p.OptionalStr("reason"), p.Actor())),
-        ProtocolMethods.PipelineTaskOpen => Opening(Cycle().Open(p.Str("projectId"), PlanInputParser.Key(p.Str("key"), "key"), p.OptionalStr("request"), p.OptionalStr("runId"))),
+        ProtocolMethods.PipelineTaskOpen => Opening(await Cycle().OpenAsync(p.Str("projectId"), PlanInputParser.Key(p.Str("key"), "key"), p.OptionalStr("request"), p.OptionalStr("runId"), ct, BootIds.Optional(p.OptionalStr("bootId")))),
         ProtocolMethods.PipelineTaskSync => await SyncAsync(p, ct),
         ProtocolMethods.PipelineTaskHandoff => Handoff(Cycle().RecordHandoff(p.Str("projectId"), p.OptionalStr("taskId"), p.OptionalStr("key"), p.OptionalStr("agent"))),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")

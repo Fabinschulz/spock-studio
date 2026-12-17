@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { handoffState, readHandoff, readHandoffTaskType } from './handoff';
+import { handoffState, readHandoff, readHandoffBootId, readHandoffTaskType } from './handoff';
 
 describe('repasse do pedido entre telas', () => {
   it('o texto vai aparado e volta como foi escrito', () => {
@@ -20,5 +20,13 @@ describe('repasse do pedido entre telas', () => {
     expect(readHandoffTaskType(handoffState('x', '   '))).toBeNull();
     expect(readHandoffTaskType({ taskType: 7 })).toBeNull();
     expect(readHandoffTaskType(null)).toBeNull();
+  });
+
+  it('o Boot de origem viaja com o pedido e some quando não veio de um', () => {
+    expect(readHandoffBootId(handoffState('configurar', undefined, ' boot-0123456789ab '))).toBe('boot-0123456789ab');
+    expect(readHandoffBootId(handoffState('configurar'))).toBeNull();
+    expect(readHandoffBootId(handoffState('configurar', undefined, '   '))).toBeNull();
+    expect(readHandoffBootId({ bootId: 7 })).toBeNull();
+    expect(readHandoffBootId(null)).toBeNull();
   });
 });

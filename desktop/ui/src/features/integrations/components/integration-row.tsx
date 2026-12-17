@@ -14,7 +14,7 @@ interface IntegrationRowProps {
   connector: Connector | undefined;
   busy: boolean;
   onSync: () => void;
-  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge' | 'ide'>) => void;
+  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge' | 'ide' | 'trackProgress'>) => void;
   onUnlink: () => void;
   loadHistory: () => Promise<SyncExecution[]>;
 }
@@ -58,6 +58,8 @@ export function IntegrationRow({
   const panelId = useId();
   const { scope, policy, lastSync, syncing, items } = integration;
   const usable = integration.connectionStatus === 'connected';
+  // Só o conector que sabe escrever no provedor oferece a chave; os que só leem nunca a mostram.
+  const canWrite = (connector?.scopedToken?.publishScopes.length ?? 0) > 0;
   const toggle = (target: Panel) => setPanel((current) => (current === target ? 'none' : target));
 
   return (
@@ -188,6 +190,23 @@ export function IntegrationRow({
                 </p>
               </div>
             </Disclosure>
+            {canWrite ? (
+              <Disclosure summary="Acompanhamento no provedor" defaultOpen>
+                <div className={styles.group}>
+                  <Checkbox
+                    label="Atualizar o card quando o Spock iniciar a análise de uma tarefa"
+                    checked={policy.trackProgress === true}
+                    onChange={(_, checked) => onConfigure({ trackProgress: checked })}
+                  />
+                  <p className={styles.hint}>
+                    Ligado, ao abrir uma tarefa deste projeto o Spock comenta no card que a análise começou e o move
+                    para o status de andamento, se ainda estiver em &quot;a fazer&quot;. Nunca desfaz progresso, não
+                    repete a escrita para uma tarefa que já existia e registra cada atualização na linha do tempo.
+                    Desligado por padrão: é uma escrita no provedor, feita com a credencial desta conexão.
+                  </p>
+                </div>
+              </Disclosure>
+            ) : null}
           </fieldset>
         ) : null}
 

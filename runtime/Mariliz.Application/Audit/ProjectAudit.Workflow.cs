@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Audit;
@@ -6,7 +6,7 @@ namespace Mariliz.Application.Audit;
 public sealed partial class ProjectAuditService
 {
     // As entradas de auditoria sobre o ciclo de trabalho: boot, repositório, execução e regras de permissão.
-    private static IEnumerable<AuditEntry> DescribeWorkflow(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds)> state, Dictionary<string, string> names)
+    private static IEnumerable<AuditEntry> DescribeWorkflow(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds, bool Tracks)> state, Dictionary<string, string> names)
     {
         var d = record.Detail;
         var integrationId = Text(d, "integrationId");

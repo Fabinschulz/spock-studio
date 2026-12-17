@@ -123,7 +123,12 @@ export const projectIntegrationSchema = z.object({
   connectionId: z.string(),
   provider: z.string(),
   scope: z.object({ resource: z.string(), resourceName: z.string(), dataKinds: z.array(z.string()) }),
-  policy: z.object({ feedsKnowledge: z.boolean(), ide: ideLevelSchema }),
+  policy: z.object({
+    feedsKnowledge: z.boolean(),
+    ide: ideLevelSchema,
+    /** Ao iniciar a análise de uma tarefa, o Spock comenta no card e o move para "em andamento". Ausente (motor antigo) vale desligado. */
+    trackProgress: z.boolean().optional()
+  }),
   linkedAt: z.string(),
   connectionName: z.string(),
   connectionStatus: connectionStatusSchema,
