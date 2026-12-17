@@ -264,7 +264,8 @@ var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsServic
         new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), providerWriteTransport)]),
     new Mariliz.Application.PullRequestOps.PrConfirmationStore(engine.Clock), Mariliz.Application.PullRequestOps.PrConfirmationPolicy.Parse(
         File.Exists(Path.Combine(engine.DataRoot, "pr-confirmation.json")) ? File.ReadAllText(Path.Combine(engine.DataRoot, "pr-confirmation.json")) : null),
-    integrations.Audit, engine.Clock, pipelineService, new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock));
+    integrations.Audit, engine.Clock, pipelineService, new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock),
+    (projectId, head) => taskEnvironments.RecordOf(projectId, head)?.Intelligence);
 // A leitura dos anexos do ticket: texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
 var insightStore = new Mariliz.Infrastructure.Integrations.FileAttachmentInsightStore(engine.DataRoot);
 var attachmentInsights = new Mariliz.Application.Integrations.AttachmentInsightService(engine.Workspace, integrations,

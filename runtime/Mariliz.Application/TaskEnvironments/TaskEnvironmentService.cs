@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
@@ -42,7 +43,7 @@ public static class WorkspaceKinds
 public sealed record TaskEnvironmentRecord(
     string Branch, string Base, DateTimeOffset PreparedAt,
     string? ProjectId = null, string? BaseBranch = null, string? BaseCommit = null, string? Kind = null, string? RepositoryUrl = null,
-    bool? BranchCreated = null);
+    bool? BranchCreated = null, IntelligenceCarry? Intelligence = null);
 
 /// <summary>
 /// Prepara, a pedido da pessoa, o ambiente isolado de uma tarefa: uma worktree do repositório do projeto, numa branch
@@ -89,7 +90,11 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
 
     /// <summary>O harness do projeto, com a conferência de que o que o Spock aplicou está na base padrão (a de <see cref="VersioningAsync"/>).</summary>
     public async Task<ProjectHarness> HarnessWithVersioningAsync(string projectId, CancellationToken ct) =>
-        HarnessOf(projectId) with { Versioning = await VersioningAsync(projectId, ct) };
+        HarnessOf(projectId) with
+        {
+            Versioning = await VersioningAsync(projectId, ct),
+            Intelligence = IntelligenceInspector.Inspect(files.Open(workspace.RequireRoot(projectId)))
+        };
 
     /// <summary>
     /// O Harness aplicado na pasta do projeto está no commit de onde a próxima tarefa partiria (develop, master ou main, sem rede)? Só
@@ -178,6 +183,14 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         {
             gate.Release();
         }
+    }
+
+    /// <summary>Guarda no registro da tarefa o que foi levado da pasta do projeto, para retomar o ambiente e montar o PR sem reler o git.</summary>
+    public void RecordIntelligence(string projectId, string branch, IntelligenceCarry carry)
+    {
+        var paths = PathsFor(projectId, Require(branch));
+        if (ReadRecord(fs, paths.Record) is not { } record) return;
+        fs.WriteTextAtomic(paths.Record, JsonSerializer.Serialize(record with { Intelligence = carry }, Json));
     }
 
     /// <summary>O registro da tarefa, ou nulo se nunca foi preparada (ou se o arquivo se perdeu).</summary>

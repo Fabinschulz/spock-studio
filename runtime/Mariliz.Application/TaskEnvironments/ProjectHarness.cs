@@ -1,4 +1,5 @@
 using Mariliz.Application.Harness;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.TaskEnvironments;
@@ -12,6 +13,7 @@ namespace Mariliz.Application.TaskEnvironments;
 /// <param name="Gates">Scripts que barram commit ou entrega (<c>check_commit.py</c>, <c>harness_lint</c>, hooks de git); só o caminho, nunca o conteúdo.</param>
 /// <param name="SpecCycle">O projeto tem a pasta <c>.specs/</c>, onde o ciclo de especificação guarda o que decidiu e provou.</param>
 /// <param name="ManagedBySpock">O Spock gravou parte dele (há o arquivo de controle do Harness do Spock).</param>
+/// <param name="Intelligence">O que o repositório traz da inteligência do Spock e o que falta configurar nesta máquina; só o <c>taskenv.harness</c> preenche.</param>
 /// <param name="Versioning">Se o Harness que o Spock aplicou está no commit de onde a tarefa parte; nulo quando a leitura não conferiu (só o preparo e o <c>taskenv.harness</c> conferem).</param>
 public sealed record ProjectHarness(
     string ProjectId,
@@ -24,7 +26,8 @@ public sealed record ProjectHarness(
     bool Hooks,
     bool SpecCycle,
     bool ManagedBySpock,
-    HarnessVersioning? Versioning = null);
+    HarnessVersioning? Versioning = null,
+    IntelligenceInspection? Intelligence = null);
 
 /// <summary>
 /// Só leitura e só pelo nome e pela presença dos arquivos: nada do projeto é executado e nenhum conteúdo, além de saber se o arquivo

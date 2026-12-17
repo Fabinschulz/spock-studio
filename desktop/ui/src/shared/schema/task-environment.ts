@@ -37,6 +37,28 @@ export const harnessVersioningSchema = z.object({
   message: z.string()
 });
 
+/**
+ * O que o repositório já traz da inteligência do Spock (Harness, regras, MCP) e o que falta configurar nesta máquina. `ready`:
+ * manifesto íntegro; `attention`: algum arquivo editado, ausente ou com segredo; `not_applied`: o projeto não tem Harness do Spock.
+ * `pending` é o que a pessoa faz neste computador (nunca vai ao repositório); `attention` lista o que revisar.
+ */
+export const intelligenceInspectionSchema = z.object({
+  state: z.enum(['not_applied', 'ready', 'attention']),
+  engine: z.string().nullable(),
+  specificationVersion: z.string().nullable(),
+  assets: z.array(
+    z.object({
+      category: z.string(),
+      label: z.string(),
+      total: z.number(),
+      intact: z.number(),
+      attention: z.number()
+    })
+  ),
+  pending: z.array(z.string()),
+  attention: z.array(z.string())
+});
+
 export const projectHarnessSchema = z.object({
   projectId: z.string(),
   state: z.enum(['configured', 'minimal', 'absent']),
@@ -49,9 +71,12 @@ export const projectHarnessSchema = z.object({
   specCycle: z.boolean(),
   managedBySpock: z.boolean(),
   /** Ausente num motor anterior a esta conferência, e nulo quando a leitura não a fez. */
-  versioning: harnessVersioningSchema.nullish()
+  versioning: harnessVersioningSchema.nullish(),
+  /** Ausente num motor anterior à persistência da inteligência, e nulo fora do `taskenv.harness`. */
+  intelligence: intelligenceInspectionSchema.nullish()
 });
 
 export const projectHarnessResultSchema = z.object({ harness: projectHarnessSchema });
 
 export type ProjectHarness = z.infer<typeof projectHarnessSchema>;
+export type IntelligenceInspection = z.infer<typeof intelligenceInspectionSchema>;

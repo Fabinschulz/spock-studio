@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Management;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
@@ -28,7 +29,8 @@ public sealed class PullRequestOpsService(
     IAuditLog audit,
     IClock clock,
     PipelineService? pipeline = null,
-    PipelineAttachments? attachments = null)
+    PipelineAttachments? attachments = null,
+    Func<string, string, IntelligenceCarry?>? intelligenceOf = null)
 {
     private sealed record Source(ProjectIntegration Integration, IPullRequestProvider Provider, ConnectorAccess Access, IntegrationConnection Connection);
 
@@ -371,7 +373,20 @@ public sealed class PullRequestOpsService(
                 // Sem a tarefa o rascunho sai só com a branch; a pré-condição da tarefa explica o que faltou.
             }
         }
-        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head);
+        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head));
+    }
+
+    // O que o Spock levou para esta branch no preparo; sem registro (ou branch que não é de tarefa) o PR sai sem a seção.
+    private IntelligenceCarry? CarriedIntelligence(string projectId, string head)
+    {
+        try
+        {
+            return intelligenceOf?.Invoke(projectId, head);
+        }
+        catch (Exception ex) when (ex is Mariliz.Application.Protocol.ParamException or EngineException)
+        {
+            return null;
+        }
     }
 
     private string? TicketTitle(string projectId, string key)

@@ -1,3 +1,4 @@
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.TaskEnvironments;
 
 namespace Mariliz.Application.Repositories;
@@ -43,7 +44,7 @@ public sealed record OriginalTreeState(string? Branch, bool Clean, int Changed, 
 public sealed record PreparedWorkspace(
     string WorkspaceId, string Kind, string ProjectId, string? RepositoryUrl, string BaseBranch, string BaseRef, string? BaseCommit,
     string WorkBranch, string WorkingDirectory, string BriefPath, bool Created, OriginalTreeState? OriginalTree, string BaseFreshness,
-    ProjectHarness Harness, IReadOnlyList<string> Warnings, IndexFreshness? Index = null);
+    ProjectHarness Harness, IReadOnlyList<string> Warnings, IndexFreshness? Index = null, IntelligenceCarry? Intelligence = null);
 
 public sealed record PreparationOutcome(
     string State, PreparedWorkspace? Workspace, RepositoryResolution? Resolution, PreparationDecision? Decision, string? Code, string? Message,
@@ -60,8 +61,10 @@ public static class BaseSourceChoices
 /// <param name="Fetch">Falso: não consulta o servidor (trabalha com o que já está no computador).</param>
 /// <param name="Submodules">Verdadeiro: baixa os submódulos (só de github.com) na pasta da tarefa, depois de criá-la. Padrão: não baixa.</param>
 /// <param name="Lfs">Verdadeiro: baixa os arquivos do Git LFS (até o limite de tamanho) na pasta da tarefa. Padrão: não baixa.</param>
+/// <param name="PersistIntelligence">Falso: não leva o Harness, as regras e o MCP da pasta do projeto para a branch da tarefa. Padrão: leva, num commit só deles.</param>
 public sealed record PrepareRequest(
-    RepositoryRequest Target, string WorkBranch, string Brief, string? BaseBranch, string? BaseSource, bool Fetch, bool Submodules = false, bool Lfs = false);
+    RepositoryRequest Target, string WorkBranch, string Brief, string? BaseBranch, string? BaseSource, bool Fetch, bool Submodules = false, bool Lfs = false,
+    bool PersistIntelligence = true);
 
 /// <summary>O texto que o Spock escreve no começo do pedido ao agente: o contrato em linguagem que o agente segue.</summary>
 public static class WorkspaceContract
@@ -85,7 +88,9 @@ public static class WorkspaceContract
         yield return "- Trabalhe somente na pasta de trabalho acima. Não abra nem altere a pasta original do projeto nem outro projeto.";
         yield return "- Faça commits só na branch de trabalho. Não altere a branch-base e não use push --force.";
         yield return "- Não apague este ambiente; quando a entrega estiver publicada, a pessoa pede ao Spock que o limpe.";
-        if (workspace.Harness.Versioning is { IsMissing: true } missing)
+        if (workspace.Intelligence is { State: not CarryStates.NotApplied })
+            foreach (var line in IntelligenceNarrative.ContractLines(workspace.Intelligence)) yield return line;
+        else if (workspace.Harness.Versioning is { IsMissing: true } missing)
             yield return $"- O Harness do Spock ({string.Join(", ", missing.MissingFiles.Take(6))}) não está versionado na base e não existe nesta pasta. Não o copie da pasta original nem o recrie: ele não deve entrar em commit. Se o seu trabalho depender dele, pare e avise a pessoa.";
         yield return "";
         yield return "---";
