@@ -54,3 +54,8 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 ## Código morto removido nesta rodada
 
 ActionCard, SectionCard, CollapsibleSection, ProjectPicker, a vitrine antiga da Home (`explore`), `ASK_STARTERS` e um SCSS sem importador, todos sem referência fora de testes e barrels. Restam candidatos (exports sem uso, métodos de protocolo sem chamador na interface) que exigem conferir o uso por MCP e CLI antes de remover.
+
+## Decisões que são do dono (não alteradas)
+
+- **Projeto padrão do MCP fora de qualquer pasta do Spock.** Com escopo de um só projeto, uma conexão sem pasta de projeto recebe esse projeto (`McpProjectResolver.Default`). É o que faz o Claude Desktop funcionar, mas o registro em escopo de usuário (`IdeSetupService`) o torna o padrão em qualquer pasta que não seja de outro projeto do Spock. Opções: registrar por projeto, ou só aplicar o padrão quando o cliente não informa pasta. Mudar quebra o uso sem pasta, por isso não foi alterado.
+- **Cópia não aberta com o mesmo `project.id`.** O resolvedor escolhe a única cópia autorizada e git, revisão e entrega leem essa pasta sem dizer qual (`WorkingCopyResolver`, fixado por `TaskWorktreeToolsTests`). Opções: devolver a raiz lida e um aviso, ou recusar.
