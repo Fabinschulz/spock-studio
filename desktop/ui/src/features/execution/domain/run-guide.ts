@@ -245,7 +245,8 @@ function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] 
   }
   const executed = (result.actions ?? []).filter((action) => action.status === 'executed').length;
   // "Nada alterado" fala desta execução, que só analisa; com a tarefa já implementada por um agente ele leria como "nada foi feito".
-  if (executed > 0) chips.push({ id: 'changes', label: plural(executed, 'ação executada', 'ações executadas'), tone: 'success' });
+  if (executed > 0)
+    chips.push({ id: 'changes', label: plural(executed, 'ação executada', 'ações executadas'), tone: 'success' });
   else if (!delivery.implemented) chips.push({ id: 'changes', label: 'Nada alterado', tone: 'neutral' });
   if (result.evidence.length > 0)
     chips.push({ id: 'evidence', label: plural(result.evidence.length, 'trecho', 'trechos'), tone: 'neutral' });
