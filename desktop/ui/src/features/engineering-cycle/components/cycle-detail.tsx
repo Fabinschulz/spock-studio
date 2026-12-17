@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import {
   Disclosure,
@@ -71,9 +72,7 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
       details={cycleTaskDetails()}
       actions={
         <>
-          <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
-            {cycle.refreshing ? 'Atualizando…' : 'Atualizar'}
-          </Button>
+          <RefreshButton busy={cycle.refreshing} busyLabel="Atualizando…" onClick={() => cycle.reload()} />
           <Button type="button" variant="text" size="small" href={pathTo('cycle')}>
             Todas as tarefas
           </Button>

@@ -1,6 +1,6 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { ErrorState, InlineNotice, LoadingState, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import type { Tone } from '@/shared/components';
-import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import { FEED_LABEL, STATE_LABEL, summarizeTask, type StepFeedKind } from '../domain/task-summary';
@@ -29,9 +29,7 @@ export function PipelineTaskSummary({ state, refreshing, onRefresh }: PipelineTa
         <h2 id={titleId} className={styles.title}>
           Ciclo da tarefa
         </h2>
-        <Button variant="outlined" size="small" disabled={refreshing} onClick={onRefresh}>
-          {refreshing ? 'Atualizando…' : 'Atualizar'}
-        </Button>
+        <RefreshButton busy={refreshing} busyLabel="Atualizando…" onClick={onRefresh} />
       </header>
       {state.status === 'loading' ? <LoadingState>Lendo o ciclo da tarefa…</LoadingState> : null}
       {state.status === 'error' ? <ErrorState onRetry={onRefresh}>{state.message}</ErrorState> : null}

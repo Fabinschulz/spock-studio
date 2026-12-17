@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { EmptyState, InputField, PageSection, ResourceView } from '@/shared/components';
 import type { Resource } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
@@ -95,13 +96,7 @@ export function DiagnosticLogSection({ log, hosted }: { log: Resource<LogLine[]>
     <PageSection
       title="Registro recente"
       description="As últimas linhas do motor e do aplicativo. Chaves e caminhos de pasta são trocados por marcadores antes de aparecer aqui."
-      action={
-        hosted ? (
-          <Button variant="outlined" onClick={log.reload}>
-            Atualizar
-          </Button>
-        ) : undefined
-      }
+      action={hosted ? <RefreshButton onClick={log.reload} /> : undefined}
     >
       {hosted ? (
         <ResourceView resource={log} loading="Lendo o registro…" fallbackError="Não foi possível ler o registro.">

@@ -1,10 +1,10 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { ContextSelectionSummary, summarizeOmissionCodes } from '@/features/context';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { ContextDelivery } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -48,11 +48,7 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
     <PageSection
       title="Contexto entregue"
       description="O contexto entregue a IDEs e ao fluxo de engenharia, com a origem de cada item."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={() => deliveries.reload?.()}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={() => deliveries.reload?.()} />}
     >
       <ResourceView
         resource={deliveries}

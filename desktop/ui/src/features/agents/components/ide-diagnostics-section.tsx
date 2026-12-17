@@ -1,9 +1,9 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { SelectedProject } from '@/features/project-selection';
 import { Disclosure, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { IdeDiagnostic, IdeDiagnostics } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import {
@@ -45,11 +45,7 @@ function ProjectDiagnostics({ api, projectId }: { api: AgentApi; projectId: stri
     <PageSection
       title={TITLE}
       description="O que cada ferramenta consultou no Spock, a versão do contexto e o que fugiu do esperado."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={() => diagnostics.reload()}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={() => diagnostics.reload()} />}
     >
       <ResourceView
         resource={diagnostics}

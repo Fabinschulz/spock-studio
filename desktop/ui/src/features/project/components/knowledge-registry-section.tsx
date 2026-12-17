@@ -1,8 +1,8 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { KnowledgeView, RepositoryFile } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -41,11 +41,7 @@ export function KnowledgeRegistrySection({ client, projectId }: { client: Engine
     <PageSection
       title="Conhecimento aprovado"
       description="O que você confirmou sobre o projeto. Só o aprovado chega ao contexto dos agentes."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={reload} />}
     >
       <KnowledgeProposeForm client={client} projectId={projectId} onProposed={reload} />
       <ResourceView

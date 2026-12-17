@@ -1,19 +1,17 @@
 import { AppIcon } from '../../atoms/app-icon';
 import { useMediaQuery, useResizablePanel } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { Button, Disclosure } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
-import { Link } from 'react-router';
-
-import { usePageTrail } from '../page-header';
+import { PageHeader, usePageTrail, type Crumb } from '../page-header';
 import { Splitter } from '../splitter';
 import styles from './Workspace.module.scss';
 
 export interface WorkspaceProps {
-  title: ReactNode;
-  /** A área escolhida na lista: aparece depois do título, como o último nível de onde a pessoa está. */
-  section?: ReactNode;
+  title: string;
+  /** A área escolhida na lista: entra na trilha depois do título, como o último nível de onde a pessoa está. */
+  section?: string;
   /** Contagem ou estado curto ao lado do título. */
   meta?: ReactNode;
   /** Uma frase sob o cabeçalho: o que esta área de trabalho é. */
@@ -36,8 +34,9 @@ const SIDEBAR_WIDTH = { min: 208, initial: 272, step: 24 } as const;
 const NARROW_WINDOW = '(max-width: 863.98px)';
 
 /**
- * Área de trabalho de uma ferramenta: cabeçalho compacto, uma lista redimensionável ao lado e a região central, que cada
- * tela divide como precisar. Ocupa a altura toda; só a lista e as regiões internas rolam, nunca a janela.
+ * Área de trabalho de uma ferramenta: o mesmo cabeçalho do `Page` (trilha, título, descrição, ações), uma lista
+ * redimensionável ao lado e a região central, que cada tela divide como precisar. Ocupa a altura toda; só a lista e as
+ * regiões internas rolam, nunca a janela.
  */
 export function Workspace({
   title,
@@ -51,10 +50,12 @@ export function Workspace({
   panelKey,
   children
 }: WorkspaceProps) {
-  // Um nível com o mesmo nome do título só repetiria o que está logo abaixo (a aba "Estado e revisões" de "Regras e assistentes").
-  const parents = usePageTrail()
-    .slice(0, -1)
-    .filter((crumb) => crumb.label !== title);
+  // A trilha leva só os níveis acima da tela: a tela é o título e a área escolhida na lista vem logo depois dele. O último
+  // nível que o shell manda (a aba "Estado e revisões" de "Regras e assistentes") sai: quem diz a área aqui é a lista.
+  const pageTrail = usePageTrail();
+  const parents = pageTrail.slice(0, -1).filter((crumb) => crumb.label !== title);
+  const trail: Crumb[] = parents;
+  const heading = [section, meta].filter(Boolean).join(' · ');
   const panel = useResizablePanel({ key: panelKey, min: SIDEBAR_WIDTH.min, initial: SIDEBAR_WIDTH.initial });
   const narrow = useMediaQuery(NARROW_WINDOW);
   const [peeking, setPeeking] = useState(false);
@@ -75,7 +76,7 @@ export function Workspace({
 
   return (
     <div className={styles.workspace}>
-      <header className={styles.bar}>
+      <div className={cn(styles.head, hasSidebar && styles.withToggle)}>
         {hasSidebar ? (
           <Button
             variant="text"
@@ -90,29 +91,18 @@ export function Workspace({
             <AppIcon name="navigationPanel" size="lg" />
           </Button>
         ) : null}
-        <div className={styles.heading}>
-          {parents.length > 0 ? (
-            // A tela é o último nível da trilha e já está no título: aqui ficam só os níveis acima, como links.
-            <nav aria-label="Trilha de navegação" className={styles.trail}>
-              <ol>
-                {parents.map((crumb) => (
-                  <li key={crumb.label}>{crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : crumb.label}</li>
-                ))}
-              </ol>
-            </nav>
-          ) : null}
-          <h1 className={styles.title}>{title}</h1>
-          {section ? <p className={styles.section}>{section}</p> : null}
-          {meta ? <p className={styles.meta}>{meta}</p> : null}
+        <div className={styles.header}>
+          <PageHeader
+            title={title}
+            meta={heading || undefined}
+            description={description}
+            details={details}
+            breadcrumb={trail}
+            actions={actions}
+            compact
+          />
         </div>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
-      </header>
-      {description || details ? (
-        <div className={styles.intro}>
-          {description ? <p className={styles.description}>{description}</p> : null}
-          {details ? <Disclosure summary="Como funciona">{details}</Disclosure> : null}
-        </div>
-      ) : null}
+      </div>
 
       <div className={styles.body}>
         {visible ? (

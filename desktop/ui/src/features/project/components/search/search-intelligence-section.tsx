@@ -1,7 +1,7 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { Disclosure, EmptyState, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
-import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { readSearchOverview } from '../../service/search-executions-api';
@@ -34,11 +34,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
     <PageSection
       title="Busca"
       description="Como o Spock procurou no conhecimento deste projeto e o quanto a busca acha o que deveria."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={reload} />}
     >
       <ResourceView
         resource={overview}

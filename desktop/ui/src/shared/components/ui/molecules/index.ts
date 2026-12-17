@@ -40,6 +40,7 @@ export * from './page-tabs';
 export * from './path-list';
 export * from './primary-action-footer';
 export * from './recent-list-item';
+export * from './refresh-button';
 export * from './resource-view';
 export * from './scroll-region';
 export * from './section-card';

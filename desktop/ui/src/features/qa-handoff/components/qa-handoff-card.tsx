@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { EngineError, errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, InlineNotice, SkeletonList, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { useAction } from '@/shared/hooks';
@@ -253,9 +254,7 @@ function HandoffBody({
         <Button variant="contained" size="small" onClick={() => onOpenQa(prefillFrom(handoff, branch))}>
           Abrir no QA
         </Button>
-        <Button variant="outlined" size="small" onClick={onRefresh} disabled={refreshing}>
-          {refreshing ? 'Lendo de novo…' : 'Ler de novo'}
-        </Button>
+        <RefreshButton label="Ler de novo" busy={refreshing} busyLabel="Lendo de novo…" onClick={onRefresh} />
       </div>
       <ReportLink client={client} handoff={handoff} branch={branch} />
     </>
