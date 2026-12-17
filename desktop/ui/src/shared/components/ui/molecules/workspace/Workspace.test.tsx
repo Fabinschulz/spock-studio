@@ -57,7 +57,7 @@ describe('Workspace · intro', () => {
 });
 
 describe('Workspace · trilha', () => {
-  it('não repete como crumb o nome que já é o título', () => {
+  it('termina a trilha na tela, sem repetir o nível que o shell já manda com o mesmo nome', () => {
     render(
       <AppProviders>
         <MemoryRouter>
@@ -81,7 +81,34 @@ describe('Workspace · trilha', () => {
       within(trail)
         .getAllByRole('listitem')
         .map((item) => item.textContent)
-    ).toEqual(['Projeto']);
+    ).toEqual(['Projeto', 'Regras e assistentes']);
+  });
+
+  it('põe a área escolhida na trilha, depois da tela, e a tela vira link', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PageTrailProvider
+            value={[
+              { label: 'Engenharia', to: '/projeto' },
+              { label: 'Arquitetura', to: '/projeto/arquitetura' }
+            ]}
+          >
+            <Workspace title="Arquitetura" section="Análise do Spock" sidebar={<p>Áreas</p>} panelKey="trilha-area">
+              <p>Área central</p>
+            </Workspace>
+          </PageTrailProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
+    expect(
+      within(trail)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Engenharia', 'Arquitetura', 'Análise do Spock']);
+    expect(within(trail).getByRole('link', { name: 'Arquitetura' })).toHaveAttribute('href', '/projeto/arquitetura');
   });
 });
 
