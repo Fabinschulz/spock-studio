@@ -29,6 +29,7 @@ import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
 import { useCycle, type CycleResource } from '../hooks/use-cycle';
 import type { CycleSnapshot } from '../service/cycle-api';
 import { CycleDetailGlance } from './cycle-detail-glance';
+import { ExecutionPanel } from './execution-panel';
 import styles from './engineering-cycle.module.scss';
 import { StageSection } from './stage-section';
 import { DemandContent } from './stages/demand-content';
@@ -84,15 +85,20 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
   );
 }
 
+/** `full`: a tela cheia, com resumo, faixa e cada etapa à vista. `panel`: a Home, com o painel de execução e o detalhe das etapas recolhido. */
+export type CycleLayout = 'full' | 'panel';
+
 /** O ciclo lido, do jeito que a tela cheia e a Home mostram: faixa de etapas, resumo e cada etapa por dentro. */
 export function CycleView({
   client,
   projectId,
-  cycle
+  cycle,
+  layout = 'full'
 }: {
   client: EngineClient;
   projectId: string;
   cycle: CycleResource;
+  layout?: CycleLayout;
 }) {
   return (
     <ResourceView
@@ -102,7 +108,13 @@ export function CycleView({
     >
       {(snapshot) =>
         snapshot ? (
-          <Ready client={client} projectId={projectId} snapshot={snapshot} onChanged={() => cycle.reload()} />
+          <Ready
+            client={client}
+            projectId={projectId}
+            snapshot={snapshot}
+            layout={layout}
+            onChanged={() => cycle.reload()}
+          />
         ) : (
           <Absent />
         )
@@ -144,11 +156,13 @@ function Ready({
   client,
   projectId,
   snapshot,
+  layout,
   onChanged
 }: {
   client: EngineClient;
   projectId: string;
   snapshot: CycleSnapshot;
+  layout: CycleLayout;
   onChanged: () => void;
 }) {
   const { task } = snapshot.result;
@@ -171,6 +185,32 @@ function Ready({
     });
   const current = currentStage(stages);
 
+  const stageList = (
+    <ol className={styles.stages} aria-label="Detalhe de cada etapa">
+      {STAGE_ORDER.map((id, index) => {
+        const stage = stages.find((candidate) => candidate.id === id)!;
+        return (
+          <StageSection key={id} stage={stage} index={index} expanded={open.has(id)} onToggle={() => toggle(id)}>
+            {CONTENT[id]({ client, projectId, snapshot, stage, onChanged })}
+          </StageSection>
+        );
+      })}
+    </ol>
+  );
+  const technical = <TechnicalDetails client={client} projectId={projectId} task={task} />;
+
+  if (layout === 'panel') {
+    return (
+      <>
+        <ExecutionPanel task={task} stages={stages} syncItems={snapshot.result.items} />
+        <Disclosure summary="Detalhes de cada etapa" className={styles.method}>
+          {stageList}
+          {technical}
+        </Disclosure>
+      </>
+    );
+  }
+
   return (
     <>
       <CycleDetailGlance stages={stages} task={task} />
@@ -190,17 +230,8 @@ function Ready({
           </p>
         </Disclosure>
       </SurfaceCard>
-      <ol className={styles.stages} aria-label="Detalhe de cada etapa">
-        {STAGE_ORDER.map((id, index) => {
-          const stage = stages.find((candidate) => candidate.id === id)!;
-          return (
-            <StageSection key={id} stage={stage} index={index} expanded={open.has(id)} onToggle={() => toggle(id)}>
-              {CONTENT[id]({ client, projectId, snapshot, stage, onChanged })}
-            </StageSection>
-          );
-        })}
-      </ol>
-      <TechnicalDetails client={client} projectId={projectId} task={task} />
+      {stageList}
+      {technical}
     </>
   );
 }

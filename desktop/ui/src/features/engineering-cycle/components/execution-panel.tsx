@@ -1,0 +1,180 @@
+import {
+  Disclosure,
+  InlineNotice,
+  MetricGrid,
+  MetricItem,
+  RatioMeter,
+  StageTimeline,
+  StatusChip,
+  StatusLabel,
+  SurfaceCard,
+  type TimelineStage
+} from '@/shared/components/ui';
+import type { PipelineSyncItem, PipelineTask } from '@/shared/schema/pipeline';
+import { useMemo } from 'react';
+
+import type { CycleStage } from '../domain/cycle-stages';
+import {
+  deriveExecutionPanel,
+  formatAgo,
+  formatSpan,
+  type ExecutionActor,
+  type ExecutionStageRow
+} from '../domain/execution-panel';
+import {
+  EXECUTION_ACTOR_STATE_LABEL,
+  EXECUTION_ACTOR_STATE_TONE,
+  EXECUTION_ACTOR_TITLE,
+  EXECUTION_STATUS_LABEL,
+  EXECUTION_STATUS_TONE,
+  EXECUTION_TURN_TEXT,
+  STAGE_STATE_LABEL,
+  STAGE_STATE_TONE
+} from '../domain/labels';
+import { useClock } from '../hooks/use-clock';
+import styles from './execution-panel.module.scss';
+
+interface ExecutionPanelProps {
+  task: PipelineTask;
+  stages: readonly CycleStage[];
+  syncItems?: readonly PipelineSyncItem[];
+}
+
+/**
+ * O que está acontecendo com a tarefa, de relance: estado, passos concluídos, tempo, quem tem a vez e o que pede atenção. Tudo vem
+ * dos registros do motor. Não há percentual de tempo nem previsão: o motor não tem histórico de duração para estimar.
+ */
+export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps) {
+  const now = useClock(task.status !== 'done');
+  const model = useMemo(() => deriveExecutionPanel({ task, stages, syncItems, now }), [task, stages, syncItems, now]);
+  const lastActivity = model.lastActivityAt ? formatAgo(model.lastActivityAt, now) : null;
+  const pending = model.stepsTotal - model.stepsDone;
+
+  return (
+    <SurfaceCard as="section" aria-label="Execução da tarefa" className={styles.panel}>
+      <div className={styles.head}>
+        <StatusChip tone={EXECUTION_STATUS_TONE[model.status]}>{EXECUTION_STATUS_LABEL[model.status]}</StatusChip>
+        <p className={styles.where} role="status">
+          {model.currentStep
+            ? `Passo atual: ${model.currentStep.name}${model.currentStep.stageTitle ? ` (${model.currentStep.stageTitle})` : ''}. ${EXECUTION_TURN_TEXT[model.currentStep.owner]}.`
+            : model.finished
+              ? 'Todas as etapas estão concluídas.'
+              : 'Nenhum passo pede nada agora.'}
+        </p>
+      </div>
+
+      <RatioMeter
+        label="Passos concluídos do ciclo"
+        value={model.stepsTotal > 0 ? model.stepsDone / model.stepsTotal : 0}
+        valueText={`${model.stepsDone} de ${model.stepsTotal} passos concluídos`}
+        startLabel="0"
+        endLabel={`${model.stepsTotal} passos`}
+      />
+
+      <MetricGrid aria-label="Números da execução" density="compact">
+        <MetricItem
+          label={model.finished ? 'Duração' : 'No ciclo há'}
+          value={model.elapsedMs === null ? 'Sem dado' : formatSpan(model.elapsedMs)}
+          hint={model.finished ? 'Da entrada ao último registro' : 'Desde que a tarefa entrou no ciclo'}
+        />
+        <MetricItem
+          label="Última atividade"
+          value={lastActivity ?? 'Sem registro'}
+          hint="O registro mais recente na trilha da tarefa"
+        />
+        <MetricItem
+          label="Passos concluídos"
+          value={`${model.stepsDone} de ${model.stepsTotal}`}
+          hint={pending > 0 ? `${pending} pendentes` : 'Nenhum pendente'}
+        />
+        <MetricItem
+          label="Estimativa"
+          value="Indisponível"
+          hint="O Spock ainda não tem histórico de duração para estimar"
+        />
+      </MetricGrid>
+
+      <StageTimeline
+        aria-label="Etapas do ciclo"
+        stages={model.stages.map(timelineStage)}
+        currentId={model.currentStage?.id}
+      />
+
+      <ul className={styles.actors} aria-label="Quem trabalha nesta tarefa">
+        {model.actors
+          .filter((actor) => actor.state !== 'none')
+          .map((actor) => (
+            <li key={actor.id} className={styles.actor}>
+              <span className={styles.actorName}>{EXECUTION_ACTOR_TITLE[actor.id]}</span>
+              <StatusLabel tone={EXECUTION_ACTOR_STATE_TONE[actor.state]}>
+                {EXECUTION_ACTOR_STATE_LABEL[actor.state]}
+              </StatusLabel>
+              <span className={styles.actorDetail}>{actorDetail(actor, now)}</span>
+            </li>
+          ))}
+      </ul>
+
+      {model.alerts.map((alert) => (
+        <InlineNotice key={alert.id} tone={alert.tone} title={alert.title}>
+          {alert.detail}
+        </InlineNotice>
+      ))}
+
+      <Disclosure summary="Como ler este painel" className={styles.method}>
+        <dl className={styles.readings}>
+          <div>
+            <dt>Passos concluídos</dt>
+            <dd>
+              Quantos passos do ciclo o motor marcou como feitos, entre os que se aplicam a esta tarefa. A barra mede
+              passos, não tempo: cada passo leva uma duração diferente.
+            </dd>
+          </div>
+          <div>
+            <dt>Quem trabalha</dt>
+            <dd>
+              O Spock sabe de quem é o passo atual e quando cada um registrou algo pela última vez. Ele não vê o agente
+              trabalhando: &quot;É a vez&quot; não prova que ele está ativo.
+            </dd>
+          </div>
+          <div>
+            <dt>Estimativa</dt>
+            <dd>Só aparece quando houver histórico de tarefas parecidas. Hoje não há, então o painel não chuta.</dd>
+          </div>
+          <div>
+            <dt>Evidências</dt>
+            <dd>
+              {model.evidence.observed} registradas e conferidas pelo Spock; {model.evidence.declared} declaradas por
+              quem executou, sem conferência.
+            </dd>
+          </div>
+        </dl>
+      </Disclosure>
+    </SurfaceCard>
+  );
+}
+
+function timelineStage(row: ExecutionStageRow): TimelineStage {
+  return {
+    id: row.id,
+    label: row.title,
+    tone: STAGE_STATE_TONE[row.state],
+    status: (
+      <>
+        <StatusChip tone={STAGE_STATE_TONE[row.state]}>{STAGE_STATE_LABEL[row.state]}</StatusChip>
+        {row.stepsTotal > 0 ? (
+          <span className={styles.stageCount}>
+            {row.stepsDone}/{row.stepsTotal} {row.stepsTotal === 1 ? 'passo' : 'passos'}
+            {row.durationMs !== null ? ` · ${formatSpan(row.durationMs)}` : ''}
+          </span>
+        ) : null}
+      </>
+    )
+  };
+}
+
+function actorDetail(actor: ExecutionActor, now: number): string {
+  const count = `${actor.stepsDone} de ${actor.stepsTotal} passos`;
+  const ago = actor.lastSignalAt ? formatAgo(actor.lastSignalAt, now) : null;
+  if (ago) return `${count} · último registro ${ago}`;
+  return actor.state === 'now' ? `${count} · ainda não registrou nada` : count;
+}

@@ -68,7 +68,7 @@ export function CycleFollow({ client, projectId, followed, onShow, onClose }: Cy
           {blocker} Ela só entra no cronograma quando isso for resolvido no Jira ou no GitHub e o plano for atualizado.
         </InlineNotice>
       ) : null}
-      <CycleView client={client} projectId={projectId} cycle={cycle} />
+      <CycleView client={client} projectId={projectId} cycle={cycle} layout="panel" />
     </SurfaceCard>
   );
 }

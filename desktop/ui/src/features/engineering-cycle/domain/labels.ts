@@ -1,6 +1,7 @@
 import type { Tone } from '@/shared/components';
 
 import type { StageId, StageState } from './cycle-stages';
+import type { ExecutionActorId, ExecutionActorState, ExecutionStatus } from './execution-panel';
 
 export const STAGE_TITLE: Record<StageId, string> = {
   demand: 'Demanda',
@@ -41,6 +42,52 @@ export const STAGE_STATE_TONE: Record<StageState, Tone> = {
   dismissed: 'neutral',
   failed: 'danger',
   no_data: 'warning'
+};
+
+export const EXECUTION_STATUS_LABEL: Record<ExecutionStatus, string> = {
+  waiting: 'Aguardando',
+  running: 'Em andamento',
+  attention: 'Atenção necessária',
+  blocked: 'Bloqueada',
+  failed: 'Falhou',
+  done: 'Concluída'
+};
+
+export const EXECUTION_STATUS_TONE: Record<ExecutionStatus, Tone> = {
+  waiting: 'neutral',
+  running: 'info',
+  attention: 'warning',
+  blocked: 'warning',
+  failed: 'danger',
+  done: 'success'
+};
+
+/** Quem trabalha no ciclo, como a pessoa os conhece. */
+export const EXECUTION_ACTOR_TITLE: Record<ExecutionActorId, string> = {
+  engine: 'Spock',
+  agent: 'Agente',
+  person: 'Você'
+};
+
+/** A vez de quem, em uma frase: "Vez do agente". */
+export const EXECUTION_TURN_TEXT: Record<ExecutionActorId, string> = {
+  engine: 'Vez do Spock',
+  agent: 'Vez do agente',
+  person: 'Vez sua'
+};
+
+export const EXECUTION_ACTOR_STATE_LABEL: Record<ExecutionActorState, string> = {
+  now: 'É a vez',
+  waiting: 'Aguardando',
+  done: 'Concluído',
+  none: 'Sem passos'
+};
+
+export const EXECUTION_ACTOR_STATE_TONE: Record<ExecutionActorState, Tone> = {
+  now: 'info',
+  waiting: 'neutral',
+  done: 'success',
+  none: 'neutral'
 };
 
 /** Quem alimenta o passo (`readiness.feed` do motor), em palavras. */
