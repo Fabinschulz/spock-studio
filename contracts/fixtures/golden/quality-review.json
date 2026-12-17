@@ -232,9 +232,9 @@
         "id": "dependency",
         "name": "Dependências entre componentes",
         "verdict": "not_run",
-        "reason": "O mapa de dependências entre módulos e repositórios ainda não existe (Q5).",
+        "reason": "Esta sessão do motor não tem o mapa estrutural do índice: não há como saber quem usa o que mudou.",
         "criteria": [
-          "Contratos, eventos e serviços que dependem do que mudou foram identificados."
+          "Os arquivos que importam ou usam o que mudou foram identificados no mapa do índice, e os que ficaram fora da alteração estão listados para conferência."
         ],
         "findingIds": [],
         "deterministic": true

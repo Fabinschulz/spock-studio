@@ -254,7 +254,7 @@
           {
             "kind": "judge_not_run",
             "ref": "dependency",
-            "description": "Dependências entre componentes: O mapa de dependências entre módulos e repositórios ainda não existe (Q5)."
+            "description": "Dependências entre componentes: Esta sessão do motor não tem o mapa estrutural do índice: não há como saber quem usa o que mudou."
           },
           {
             "kind": "judge_not_run",
