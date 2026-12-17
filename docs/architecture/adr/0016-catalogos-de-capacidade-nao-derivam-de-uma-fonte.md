@@ -20,7 +20,7 @@ se sim, migrar com teste de equivalência; se não, documentar por quê.
 
 | Reconhecedor | Arquivo | O que faz | Entrada e saída |
 | --- | --- | --- | --- |
-| Léxico do Boot | `Boot/IntentRecognizer.cs` | Pontua os termos ponderados das 53 fichas, com dica, contexto e regra de desempate que prefere perguntar a adivinhar; segundo estágio opcional por modelo | texto, dica, projeto aberto → capacidade, pergunta ou nada |
+| Léxico do Boot | `Boot/IntentRecognizer.cs` | Pontua os termos ponderados das fichas, com dica, contexto e regra de desempate que prefere perguntar a adivinhar; segundo estágio opcional por modelo | texto, dica, projeto aberto → capacidade, pergunta ou nada |
 | Sugestão da interface | `desktop/ui/src/features/ask/domain/intent.ts` | Escolhe entre quatro caminhos (`request`, `agent`, `assistant`, `idea`) por sinais simples, sem motor, a cada tecla na paleta de comandos | texto → um de quatro tipos |
 
 `ContextIntents` (`Context/ContextPackage.cs`) não é um reconhecedor: é a enumeração fechada das intenções do contexto

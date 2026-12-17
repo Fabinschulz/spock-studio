@@ -130,7 +130,6 @@ const databaseSchemaResultSchema = z.object({
 export const databaseQueryResponseSchema = z.object({ query: databaseQueryResultSchema });
 export const databaseSchemaResponseSchema = z.object({ schema: databaseSchemaResultSchema });
 
-export type NodeRuntime = z.infer<typeof nodeRuntimeSchema>;
 export type IdeLinkState = z.infer<typeof ideLinkStateSchema>;
 export type DatabaseIde = z.infer<typeof databaseIdeSchema>;
 export type DatabaseView = z.infer<typeof databaseViewSchema>;
@@ -139,5 +138,3 @@ export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;
 export type DatabaseCheck = z.infer<typeof databaseCheckSchema>['check'];
 export type DatabaseQueryResult = z.infer<typeof databaseQueryResultSchema>;
 export type DatabaseSchemaResult = z.infer<typeof databaseSchemaResultSchema>;
-export type DatabaseSchemaTable = DatabaseSchemaResult['tables'][number];
-export type DatabaseSchemaIndex = DatabaseSchemaResult['indexes'][number];

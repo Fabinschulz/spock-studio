@@ -293,7 +293,6 @@ export type BootRecord = z.infer<typeof bootRecordSchema>;
 export type BootStep = z.infer<typeof bootStepSchema>;
 export type BootJudgeVerdict = z.infer<typeof bootJudgeVerdictSchema>;
 export type BootResult = z.infer<typeof bootResultSchema>;
-export type BootCapability = z.infer<typeof bootCapabilitySchema>;
 export type TaskBrief = z.infer<typeof taskBriefSchema>;
 
 const bootStepStatusSchema = z.enum(['pending', 'running', 'completed', 'skipped', 'failed', 'blocked']);

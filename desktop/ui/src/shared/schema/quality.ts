@@ -330,12 +330,10 @@ export const reviewSummarySchema = z.object({
 export const reviewListSchema = z.object({ reviews: z.array(reviewSummarySchema) });
 
 export type ReviewFinding = z.infer<typeof reviewFindingSchema>;
-export type ReviewJudge = z.infer<typeof reviewJudgeSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
 export type ReviewVerdict = z.infer<typeof reviewVerdictSchema>;
 export type ReviewView = z.infer<typeof reviewResponseSchema>;
 export type FindingDecision = z.infer<typeof findingDecisionSchema>;
-export type GateCandidate = z.infer<typeof gateCandidateSchema>;
 export type GateResult = z.infer<typeof gateResultSchema>;
 export type CorrectionBrief = z.infer<typeof correctionBriefSchema>['brief'];

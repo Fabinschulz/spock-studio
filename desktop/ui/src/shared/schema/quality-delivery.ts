@@ -149,4 +149,3 @@ export const deliveryEvaluationSchema = z.object({
 export const deliveryEvaluationResultSchema = z.object({ evaluation: deliveryEvaluationSchema });
 
 export type DeliveryEvaluation = z.infer<typeof deliveryEvaluationSchema>;
-export type DeliveryGate = z.infer<typeof deliveryGateSchema>;

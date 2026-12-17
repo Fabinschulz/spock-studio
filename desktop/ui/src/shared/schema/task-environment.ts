@@ -54,5 +54,4 @@ export const projectHarnessSchema = z.object({
 
 export const projectHarnessResultSchema = z.object({ harness: projectHarnessSchema });
 
-export type HarnessVersioning = z.infer<typeof harnessVersioningSchema>;
 export type ProjectHarness = z.infer<typeof projectHarnessSchema>;
