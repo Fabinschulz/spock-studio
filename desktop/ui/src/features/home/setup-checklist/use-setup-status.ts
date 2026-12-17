@@ -17,7 +17,11 @@ const settled = <T>(result: PromiseSettledResult<T>): T | null => (result.status
  * Cada passo é perguntado ao motor, e uma pergunta que falha deixa só aquele passo sem resposta: o início não mostra
  * erro por causa de um resumo, e nada aparece como feito sem confirmação.
  */
-export function useSetupStatus(client: EngineClient, projectId: string | null, enabled: boolean): SetupStatus {
+export function useSetupStatus(
+  client: EngineClient,
+  projectId: string | null,
+  enabled: boolean
+): SetupStatus & { refresh: () => void } {
   const load = useCallback(async (): Promise<EngineFacts> => {
     if (!enabled) return UNKNOWN;
     const [model, connections, harness] = await Promise.allSettled([
@@ -35,5 +39,5 @@ export function useSetupStatus(client: EngineClient, projectId: string | null, e
   }, [client, projectId, enabled]);
   const facts = useAsyncResource(load);
 
-  return { project: projectId !== null, ...(facts.status === 'ready' ? facts.value : UNKNOWN) };
+  return { project: projectId !== null, ...(facts.status === 'ready' ? facts.value : UNKNOWN), refresh: facts.reload };
 }
