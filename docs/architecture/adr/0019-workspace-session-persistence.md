@@ -52,6 +52,13 @@ diferentes já ficam em pastas diferentes. Excluir apaga o arquivo e pede confir
 Limite de 500 conversas por projeto (`SESSION_LIMIT`). Conversa sem projeto aberto ainda não é
 guardada.
 
+**Turno do Boot gravado pelo motor (emenda de 2026-12-17):** `boot.start` e `boot.resume` aceitam
+`sessionId` opcional (e `boot.start`, `continuesTurn`). Com ele, o Boot guarda a conversa no
+registro e, ao terminar, o motor acrescenta a pergunta e a manchete da resposta (`bootId` na
+mensagem do assistente), uma vez por Boot; a retomada herda a conversa do Boot de origem ou usa
+a aberta, e só repete a pergunta se o Boot de origem não a deixou. Boot sem `sessionId` (IDE,
+rotina) não grava turno. A interface só informa a conversa e relê a sessão.
+
 ## Alternativas rejeitadas
 
 - Chat só em `localStorage` (perde evidência e correlação com auditoria).

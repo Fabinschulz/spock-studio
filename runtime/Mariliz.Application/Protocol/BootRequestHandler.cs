@@ -3,6 +3,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Workspace;
+using Mariliz.Application.WorkspaceSession;
 
 namespace Mariliz.Application.Protocol;
 
@@ -18,7 +19,7 @@ internal sealed class BootRequestHandler(
     {
         ProtocolMethods.BootStart => await StartAsync(p, ct),
         ProtocolMethods.BootProject => Wrap(await service.StartProjectAsync(p.Str("projectId"), Autonomy(p), "ui", Source(p), ct, Progress(p))),
-        ProtocolMethods.BootResume => await WithBriefAsync(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct, Progress(p)), ct),
+        ProtocolMethods.BootResume => await WithBriefAsync(await service.ResumeAsync(p.OptionalStr("projectId"), p.Str("bootId"), ct, Progress(p), SessionId(p)), ct),
         ProtocolMethods.BootDetail => await WithBriefAsync(service.Detail(p.OptionalStr("projectId"), p.Str("bootId")), ct),
         ProtocolMethods.BootList => new JsonObject { ["boots"] = new JsonArray([.. service.List(p.OptionalStr("projectId"), p.OptionalInt("limit") ?? 20).Select(Summary)]) },
         ProtocolMethods.BootCapabilities => Capabilities(p),
@@ -32,6 +33,12 @@ internal sealed class BootRequestHandler(
         >= 0 and <= 4 and var level => (AutonomyLevel)level,
         _ => throw new ParamException("'autonomy' precisa ficar entre 0 e 4.")
     };
+
+    // A conversa em que o motor grava o turno quando o Boot termina; um id que não é de conversa é recusado antes de rodar o pedido.
+    private static string? SessionId(RequestParams p) =>
+        p.OptionalStr("sessionId") is not { } id ? null
+        : WorkspaceSessionIds.IsValid(id) ? id
+        : throw new ParamException("'sessionId' não é o id de uma conversa.");
 
     private BootProgressSink? Progress(RequestParams p) => ProgressChannel.From(p, relay);
 
@@ -81,7 +88,9 @@ internal sealed class BootRequestHandler(
                 "ui",
                 Source(p),
                 AttachmentDrafts(p),
-                Progress(p)),
+                Progress(p),
+                SessionId(p),
+                p.Flag("continuesTurn")),
             ct);
         // No start, capabilityId explícito (escolha na tela) dispensa o brief: mesmo critério do spock_boot.
         return await WithBriefAsync(record, ct, capabilityId);

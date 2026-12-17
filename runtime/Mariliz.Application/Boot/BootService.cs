@@ -21,7 +21,15 @@ public sealed record BootStartRequest(
     string Origin,
     string? Source,
     IReadOnlyList<BootAttachmentDraft>? Attachments = null,
-    BootProgressSink? Progress = null);
+    BootProgressSink? Progress = null,
+    string? SessionId = null,
+    bool ContinuesTurn = false);
+
+/// <summary>Grava na conversa do projeto o turno de um Boot que terminou. Quem implementa não pode falhar o Boot: o registro dele já está gravado.</summary>
+public interface IBootTurnRecorder
+{
+    void Record(BootRecord record);
+}
 
 /// <summary>
 /// Orquestra um Boot do começo ao fim: interpreta, confere fatos e permissão, monta o plano e executa os passos que são leitura
@@ -40,7 +48,8 @@ public sealed class BootService(
     IAuditLog audit,
     ContextEngine? context = null,
     ModelIntentStage? modelStage = null,
-    ProjectIndexCheck? indexCheck = null)
+    ProjectIndexCheck? indexCheck = null,
+    IBootTurnRecorder? turns = null)
 {
     public const int MaxText = 2000;
     private static readonly string[] Hints = ["request", "agent", "assistant", "idea"];
@@ -73,6 +82,8 @@ public sealed class BootService(
         record.RequestRedacted = text is not null && text.Contains(SecretScanner.RedactedLine, StringComparison.Ordinal);
         record.Request = request.Text?.Trim();
         record.Hint = request.Hint;
+        record.SessionId = request.SessionId;
+        record.ContinuesTurn = request.ContinuesTurn;
         record.RequestAttachments = BootRequestAttachments.Normalize(request.Attachments);
         Begin(record, "Pedido recebido.");
 
@@ -131,10 +142,11 @@ public sealed class BootService(
     }
 
     /// <summary>Boot de recuperação: refaz só o que o Boot interrompido não terminou e diz o que mudou no projeto desde então.</summary>
-    public async Task<BootRecord> ResumeAsync(string? projectId, string bootId, CancellationToken ct, BootProgressSink? progress = null)
+    public async Task<BootRecord> ResumeAsync(string? projectId, string bootId, CancellationToken ct, BootProgressSink? progress = null,
+        string? sessionId = null)
     {
         if (projectId is not null && !workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
-        var (original, record) = ClaimResume(projectId, bootId, progress);
+        var (original, record) = ClaimResume(projectId, bootId, progress, sessionId);
 
         var facts = Facts(record);
         var capability = original.Intent?.CapabilityId is { } id ? registry.Find(id) : null;
@@ -145,7 +157,7 @@ public sealed class BootService(
     // Duas retomadas do mesmo pedido não podem passar juntas: ler "ainda não foi retomado" e gravar "retomado por" é um passo só.
     private readonly object _resumeGate = new();
 
-    private (BootRecord Original, BootRecord Recovery) ClaimResume(string? projectId, string bootId, BootProgressSink? progress)
+    private (BootRecord Original, BootRecord Recovery) ClaimResume(string? projectId, string bootId, BootProgressSink? progress, string? sessionId)
     {
         lock (_resumeGate)
         {
@@ -161,6 +173,9 @@ public sealed class BootService(
             record.Request = original.Request;
             record.RequestRedacted = original.RequestRedacted;
             record.Hint = original.Hint;
+            // A conversa aberta agora vence a do pedido original; sem ela, a retomada volta para onde o pedido nasceu.
+            record.SessionId = sessionId ?? original.SessionId;
+            record.ContinuesTurn = original.ContinuesTurn;
             record.Intent = original.Intent;
             record.Plan = original.Plan;
             record.RecoversBootId = original.Id;
@@ -305,7 +320,22 @@ public sealed class BootService(
         record.FinishedAt = clock.UtcNow;
         Checkpoint(record, BootStates.Interrupted, null, "Interrompido antes de terminar.");
         Audit(AuditActions.BootFinished, record);
+        RecordTurn(record);
         return record;
+    }
+
+    // O turno é da conversa, não do pedido: a conversa que não grava não pode falhar um Boot que já terminou e já está no registro.
+    private void RecordTurn(BootRecord record)
+    {
+        if (turns is null || record.SessionId is null || record.ProjectId is null || record.Mode == BootMode.Project) return;
+        try
+        {
+            turns.Record(record);
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException)
+        {
+            // A tela lê a conversa de novo depois do pedido e mostra o que houver; o resultado continua no registro do Boot.
+        }
     }
 
     // O modelo só entra onde o léxico não resolveu e a pessoa escreveu um texto: escolha direta e léxico resolvido nunca o chamam. Sem
@@ -451,6 +481,7 @@ public sealed class BootService(
         record.FinishedAt = clock.UtcNow;
         Checkpoint(record, state, null, result.Headline);
         Audit(AuditActions.BootFinished, record);
+        RecordTurn(record);
         BootRetention.PruneIfNeeded(store, record.ProjectId);
         return record;
     }

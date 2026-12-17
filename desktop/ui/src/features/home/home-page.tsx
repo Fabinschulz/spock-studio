@@ -196,13 +196,12 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     }
   };
 
-  const rememberTurn = async (
-    projectId: string | undefined,
-    text: string,
-    record: BootRecord,
-    attachments?: ComposerRequest['attachments'],
-    options: { resumed?: boolean } = {}
-  ) => {
+  // Quem grava o turno na conversa é o motor, quando o Boot termina (ADR-0019); o pedido só diz em qual conversa. Um projeto que
+  // acabou de abrir ainda não tem conversa escolhida: o turno vai para a padrão dele.
+  const conversationFor = (projectId: string | undefined) =>
+    projectId ? (sessionFor(projectId) ?? DEFAULT_SESSION_ID) : undefined;
+
+  const settleTurn = async (projectId: string | undefined, text: string, record: BootRecord) => {
     if (!projectId) return;
     // Um pedido que parou por falta de conexão fica esperando; qualquer outro resultado encerra a espera.
     // A espera pertence ao projeto do pedido, que pode ainda não ser o aberto quando o resultado chega.
@@ -211,19 +210,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       const recovered = record.recoversBootId;
       setRecoveries((prev) => (prev[record.id] === recovered ? prev : { ...prev, [record.id]: recovered }));
     }
-    // Ao retomar, a pergunta já está na conversa: só a resposta nova entra.
-    await session.append([
-      ...(options.resumed
-        ? []
-        : [
-            {
-              role: 'user' as const,
-              text,
-              ...(attachments && attachments.length > 0 ? { attachments } : {})
-            }
-          ]),
-      { role: 'assistant', text: record.result?.headline ?? null, bootId: record.id }
-    ]);
+    await session.refresh(projectId);
   };
 
   const prepareRequest = async (request: ComposerRequest) => {
@@ -250,10 +237,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     const record = await boot.request({
       projectId: request.projectId,
       text: request.text,
+      sessionId: conversationFor(request.projectId),
       ...(request.explicit ? { capabilityId: CAPABILITY_BY_KIND[request.kind] } : {}),
       ...(request.attachments && request.attachments.length > 0 ? { attachments: request.attachments } : {})
     });
-    if (record) await rememberTurn(request.projectId, request.text, record, request.attachments);
+    if (record) await settleTurn(request.projectId, request.text, record);
     return record !== null;
   };
 
@@ -288,8 +276,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     if (!selected || boot.isRunning() || turn.isRunning()) return null;
     turn.reset();
     lastProject.current = selected.projectId;
-    const record = await boot.resume(selected.projectId, bootId);
-    if (record) await rememberTurn(selected.projectId, record.request ?? '', record);
+    const record = await boot.resume(selected.projectId, bootId, conversationFor(selected.projectId));
+    if (record) await settleTurn(selected.projectId, record.request ?? '', record);
     return record;
   };
 
@@ -305,8 +293,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     const text = boot.state.text;
     const projectId = lastProject.current ?? selected?.projectId ?? undefined;
     void (async () => {
-      const record = await boot.request({ projectId, text, capabilityId });
-      if (record) await rememberTurn(projectId, text, record);
+      const record = await boot.request({ projectId, text, capabilityId, sessionId: conversationFor(projectId) });
+      if (record) await settleTurn(projectId, text, record);
     })();
   };
 
@@ -319,9 +307,10 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       const record = await boot.request({
         projectId: selected.projectId,
         text: shortcut.text,
+        sessionId: conversationFor(selected.projectId),
         ...(shortcut.capabilityId ? { capabilityId: shortcut.capabilityId } : {})
       });
-      if (record) await rememberTurn(selected.projectId, shortcut.text, record);
+      if (record) await settleTurn(selected.projectId, shortcut.text, record);
     })();
   };
 
@@ -335,9 +324,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
       const record = await boot.request({
         projectId: selected.projectId,
         text: request.text,
-        capabilityId: request.capabilityId
+        capabilityId: request.capabilityId,
+        sessionId: conversationFor(selected.projectId),
+        continuesTurn: true
       });
-      if (record) await rememberTurn(selected.projectId, request.text, record, undefined, { resumed: true });
+      if (record) await settleTurn(selected.projectId, request.text, record);
     })();
   };
   const awaitingResume = useAwaitingResume({
