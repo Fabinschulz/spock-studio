@@ -67,6 +67,11 @@
       "description": "Mostra com base em quê o Spock respondeu: as últimas entregas de contexto deste projeto (intenção, foco, canal, orçamento, versão e os itens que entraram, com origem, classificação e hash). Não traz o texto entregue. Só leitura."
     },
     {
+      "name": "spock_harness_rules",
+      "title": "Regras do Harness e política dos agentes",
+      "description": "Mostra as regras que valem neste projeto: se o Harness está aplicado e o estado de cada componente (agentes, skills, regras, hooks), e a política que o hook faz cumprir (o que é bloqueado, o que pede confirmação e o que é liberado). Só leitura: para mudar, a pessoa usa a tela Configurar."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."

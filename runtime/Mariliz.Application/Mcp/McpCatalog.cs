@@ -9,6 +9,7 @@ public static class McpCatalog
         .. ProjectContextTools.Catalog,
         KnowledgeProposeTool.Info,
         ContextDeliveriesTool.Info,
+        HarnessRulesTool.Info,
         ArchitectureAssessmentTools.Prepare, ArchitectureAssessmentTools.Check,
         AssessmentPlanTools.Prepare, AssessmentPlanTools.Check,
         ModernizationPlanTools.Prepare, ModernizationPlanTools.Check,

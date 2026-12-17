@@ -69,6 +69,11 @@
     "input": "eebdb62ee4ac4746",
     "output": "b0904a94249ec5f4"
   },
+  "spock_harness_rules": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "30406f79d84d3812"
+  },
   "spock_iac_architecture_prepare": {
     "version": 1,
     "input": "36ad7ea8bb9f0484",
