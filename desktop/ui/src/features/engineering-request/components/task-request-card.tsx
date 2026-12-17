@@ -83,7 +83,7 @@ export function TaskRequestCard({
   onOpenFullForm
 }: TaskRequestCardProps) {
   const titleId = useId();
-  const { submit, busy, error } = useStartEngineeringRequest(client, projectId, onStarted);
+  const { submit, busy, error } = useStartEngineeringRequest(client, projectId, onStarted, draft.bootId);
   const modelConfigured = useModelConfigured(client);
   const context = useContextReview(client, projectId);
   const defaults = useMemo(
