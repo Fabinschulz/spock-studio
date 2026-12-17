@@ -40,6 +40,7 @@ export function TechnicalDetails({ client, projectId, task }: TechnicalDetailsPr
         <Button
           variant="outlined"
           size="small"
+          aria-label={open ? 'Ocultar detalhes técnicos' : 'Mostrar detalhes técnicos'}
           aria-expanded={open}
           aria-controls={contentId}
           onClick={() => setOpen((v) => !v)}

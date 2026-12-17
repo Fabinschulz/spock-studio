@@ -277,7 +277,7 @@ describe('CycleDetail', () => {
   });
 
   describe('Detalhes técnicos', () => {
-    const toggle = () => screen.getByRole('button', { name: 'Mostrar' });
+    const toggle = () => screen.getByRole('button', { name: 'Mostrar detalhes técnicos' });
     const section = () => screen.getByRole('region', { name: 'Detalhes técnicos' });
 
     it('começa recolhido e não lê os rastros até ser aberto', async () => {
@@ -351,7 +351,7 @@ describe('CycleDetail', () => {
       await ready(fakeCycleEngine());
 
       await userEvent.click(toggle());
-      await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ocultar detalhes técnicos' }));
       expect(within(section()).queryByRole('heading', { name: 'Histórico da tarefa' })).not.toBeInTheDocument();
     });
   });

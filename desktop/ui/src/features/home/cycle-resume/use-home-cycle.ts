@@ -1,8 +1,9 @@
 import type { ProjectConversation } from '@/features/conversation-state';
 import { followCycle, showCycleOf, type CycleTarget } from '@/features/engineering-cycle';
+import { taskGoal } from '@/features/boot';
 import type { TaskRequestDraft } from '@/features/engineering-request';
 import type { EngineClient } from '@/shared/api';
-import { pipelineListResultSchema } from '@/shared/schema';
+import { pipelineListResultSchema, type OpenWorkItem } from '@/shared/schema';
 import { useValueStore } from '@/shared/utils';
 import { useEffect, useRef } from 'react';
 
@@ -80,6 +81,11 @@ export function useHomeCycle(options: HomeCycleOptions) {
 
   useReopenCycle(options);
 
+  const openRequest = (draft: TaskRequestDraft) => {
+    conversation.taskRequest.set(draft);
+    conversation.cycleOwner.set(sessionId);
+  };
+
   return {
     followed,
     taskRequest,
@@ -106,9 +112,9 @@ export function useHomeCycle(options: HomeCycleOptions) {
       conversation.followedCycle.set(null);
       releaseOwnerIfEmpty(conversation);
     },
-    openRequest: (draft: TaskRequestDraft) => {
-      conversation.taskRequest.set(draft);
-      conversation.cycleOwner.set(sessionId);
+    /** Escolher uma tarefa prepara o pedido dela aqui mesmo; `bootId` é o Boot que mostrou a lista e leva o pedido até a execução. */
+    pickTask: (item: OpenWorkItem, bootId?: string) => {
+      openRequest({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
     },
     closeRequest: () => {
       conversation.taskRequest.set(null);

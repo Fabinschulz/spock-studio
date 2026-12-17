@@ -1,7 +1,7 @@
 import { AppIcon, ProviderLogo, RemoveFromListAction, StatusLabel } from '@/shared/components';
 import type { OpenWorkItem } from '@/shared/schema';
 import { cn } from '@/shared/utils';
-import { Checkbox } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
@@ -56,8 +56,9 @@ export function TaskCard({ item, now, selected, onSelect, checked, onToggle, sig
           slotProps={{ input: { 'aria-label': `Marcar a tarefa ${label} para o plano` } }}
         />
       </span>
-      <button
-        type="button"
+      <Button
+        variant="text"
+        color="inherit"
         className={styles.main}
         aria-label={`Ver a tarefa ${label}`}
         aria-describedby={detailsId}
@@ -112,7 +113,7 @@ export function TaskCard({ item, now, selected, onSelect, checked, onToggle, sig
             </span>
           ) : null}
         </span>
-      </button>
+      </Button>
       <span className={styles.actions}>
         <RemoveFromListAction itemLabel={label} onRemove={() => onRemove(item)} />
       </span>

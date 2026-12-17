@@ -117,7 +117,7 @@ export function TaskToolbar({
           onChange={(event) => onFilter({ query: event.target.value })}
         />
       }
-      count={shown === total ? `${total} tarefas` : `${shown} de ${total} tarefas`}
+      count={shown === total ? (total === 1 ? '1 tarefa' : `${total} tarefas`) : `${shown} de ${total} tarefas`}
       footer={<ActiveFilters filters={activeFiltersOf(filters, onFilter)} onClear={onClear} />}
     >
       {statuses.length > 1 ? (

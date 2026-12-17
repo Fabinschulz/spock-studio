@@ -1,2 +1,1 @@
-export { AwaitingNotice } from './awaiting-notice';
-export { useAwaitingResume } from './use-awaiting-resume';
+export { ConversationAwaiting } from './conversation-awaiting';

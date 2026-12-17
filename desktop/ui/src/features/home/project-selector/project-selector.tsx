@@ -1,9 +1,8 @@
 import { readKnowledge } from '@/features/project';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { AppIcon } from '@/shared/components';
+import { AnchoredPopover, AppIcon } from '@/shared/components';
 import { paths } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
-import { Popover } from '@mui/material';
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -113,8 +112,9 @@ export function ProjectSelector({
     : { label: 'Conferindo', tone: 'muted' as const };
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="text"
+        color="inherit"
         className={styles.trigger}
         aria-haspopup="dialog"
         aria-expanded={anchor ? true : undefined}
@@ -127,15 +127,13 @@ export function ProjectSelector({
         <span className={styles.dot} data-tone={status.tone} aria-hidden="true" />
         <span className="visually-hidden">, {status.label}</span>
         <AppIcon name="expand" size="sm" />
-      </button>
-      <Popover
+      </Button>
+      <AnchoredPopover
         id={panelId}
-        open={anchor !== null}
-        anchorEl={anchor}
+        anchor={anchor}
+        label={`Projeto ${projectName}`}
+        className={styles.panel}
         onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{ paper: { className: styles.panel, role: 'dialog', 'aria-label': `Projeto ${projectName}` } }}
       >
         <div className={styles.head}>
           <p className={styles.title}>{projectName}</p>
@@ -160,7 +158,7 @@ export function ProjectSelector({
             Trocar de projeto
           </Button>
         </div>
-      </Popover>
+      </AnchoredPopover>
     </>
   );
 }

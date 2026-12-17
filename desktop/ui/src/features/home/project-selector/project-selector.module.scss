@@ -1,10 +1,11 @@
 @use '@/shared/styles/abstracts' as *;
 
-.trigger {
+button.trigger {
+  @include plain-button;
+
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
   max-width: 22rem;
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
@@ -12,8 +13,8 @@
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text);
-  font: inherit;
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease);
 

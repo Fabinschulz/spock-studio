@@ -1,8 +1,10 @@
 import { ActivityList, RunDetailPanel, type ActivityFeed } from '@/features/runs';
 import type { EngineClient } from '@/shared/api';
+import { Disclosure } from '@/shared/components';
 import { useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { isWaitingRun, type RunItem } from '@/shared/schema';
+import { CountBadge } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -54,15 +56,17 @@ export function RecentActivity({ client, feed, onRemoved }: RecentActivityProps)
         </Link>
       </div>
       {running.length > 0 ? (
-        <details className={styles.disclosure} open={running.length <= 2}>
-          <summary className={styles.summary}>
-            Em andamento
-            <span className={styles.badge} aria-hidden="true">
-              {running.length}
-            </span>
-          </summary>
+        <Disclosure
+          defaultOpen={running.length <= 2}
+          summary={
+            <>
+              Em andamento
+              <CountBadge count={running.length} aria-hidden="true" />
+            </>
+          }
+        >
           <ActivityList label="Em andamento" runs={running.slice(0, MAX_ROWS)} onOpen={setOpened} />
-        </details>
+        </Disclosure>
       ) : null}
       {recent.length > 0 ? (
         <ActivityList label="Últimas execuções" runs={recent.slice(0, MAX_ROWS)} onOpen={setOpened} onRemove={remove} />
