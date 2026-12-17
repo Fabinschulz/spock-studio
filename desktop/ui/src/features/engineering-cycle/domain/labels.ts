@@ -1,6 +1,7 @@
 import type { Tone } from '@/shared/components';
 
 import type { StageId, StageState } from './cycle-stages';
+import type { Origin } from './delivery-result-types';
 import type { ExecutionActorId, ExecutionActorState, ExecutionStatus } from './execution-panel';
 
 export const STAGE_TITLE: Record<StageId, string> = {
@@ -132,4 +133,30 @@ export const DECLARED_BY_TEXT: Record<string, string> = {
   engine: 'pelo Spock',
   agent: 'pelo agente',
   person: 'por você'
+};
+
+/** De onde veio cada dado do painel de resultado, na ordem de confiança: o que o Spock viu vale mais que o que o agente disse. */
+export const ORIGIN_LABEL: Record<Origin, string> = {
+  observed: 'Visto pelo Spock',
+  declared: 'Declarado pelo agente',
+  not_run: 'Não executado',
+  not_applicable: 'Não se aplica',
+  no_data: 'Sem dado'
+};
+
+export const ORIGIN_TONE: Record<Origin, Tone> = {
+  observed: 'info',
+  declared: 'warning',
+  not_run: 'warning',
+  not_applicable: 'neutral',
+  no_data: 'warning'
+};
+
+/** O que o selo quer dizer, para a dica: a origem sem o limite do indicador não basta. */
+export const ORIGIN_MEANING: Record<Origin, string> = {
+  observed: 'Visto pelo Spock: ele leu o registro (git, execução autorizada ou avaliação), não só ouviu dizer.',
+  declared: 'Declarado pelo agente: quem executou afirmou, e o Spock não conferiu.',
+  not_run: 'Não executado: o Spock não viu nenhuma execução.',
+  not_applicable: 'Não se aplica: o passo foi dispensado para esta tarefa.',
+  no_data: 'Sem dado: o motor não tem este dado (ainda).'
 };

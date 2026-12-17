@@ -1,6 +1,12 @@
 import { readIterations } from '@/features/delivery-decision';
 import { EngineError, type EngineClient } from '@/shared/api';
-import { deliveryEvaluationResultSchema, planningPlanResultSchema, type DeliveryEvaluation } from '@/shared/schema';
+import {
+  contextDeliveryResultSchema,
+  deliveryEvaluationResultSchema,
+  planningPlanResultSchema,
+  type ContextDelivery,
+  type DeliveryEvaluation
+} from '@/shared/schema';
 import type { IterationView } from '@/shared/schema/delivery-decision';
 import {
   pipelineListResultSchema,
@@ -67,4 +73,14 @@ export async function readDeliveryEvaluation(
 ): Promise<DeliveryEvaluation> {
   return (await client.request('quality.delivery.evaluate', { projectId, reviewId }, deliveryEvaluationResultSchema))
     .evaluation;
+}
+
+/** O registro de uma entrega de contexto: de onde veio cada fonte e por que cada item ficou de fora. O motor não guarda o texto entregue. */
+export async function readContextDelivery(
+  client: EngineClient,
+  projectId: string,
+  deliveryId: string
+): Promise<ContextDelivery> {
+  return (await client.request('context.deliveries.get', { projectId, deliveryId }, contextDeliveryResultSchema))
+    .delivery;
 }
