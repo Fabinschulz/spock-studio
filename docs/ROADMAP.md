@@ -139,6 +139,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   componentes (checkbox, radio, select). Abertas: conferir o SSE com cada provedor real, o
   "minhas" e o estado fino com Jira, nuvem e modelos reais, `spock_work_items` chamado de uma IDE real e ver as
   boas-vindas no app com conexões reais.
+  Movimento (2026-12-17): camada GSAP ampliada em `shared/motion` (ver `docs/redesign/movimento.md`) e aplicada ao painel de execução,
+  ao progresso do Boot, ao andamento do turno e ao convite da Home (rede neural discreta). Aberta: ligar `useResultReveal` ao painel
+  de resultado e aos Juízes, e ver o movimento no app real.
   Onboarding de perfis redesenhado (2026-12-16, branch `feat/onboarding-perfis-redesign`): a primeira abertura virou um
   fluxo de três etapas (boas-vindas, perfis, preparação do ambiente) sobre uma rede neural em canvas (relógio do GSAP,
   parada com movimento reduzido, some em alto contraste). Cartões de perfil com uma linha de descrição; a lista de recursos

@@ -1,3 +1,4 @@
+import { NeuralBackdrop } from '@/shared/motion';
 import type { ReactNode } from 'react';
 
 import styles from './home-header.module.scss';
@@ -44,17 +45,30 @@ interface ConversationWelcomeProps {
   children?: ReactNode;
 }
 
-/** O convite da conversa vazia. Some na primeira mensagem: a conversa ocupa o espaço. */
+/**
+ * O convite da conversa vazia, sobre uma rede neural bem discreta. Some na primeira mensagem: a conversa ocupa o espaço e a
+ * rede sai junto (o componente desmonta, e o relógio e os ouvintes dela com ele). Com movimento reduzido a rede nem existe.
+ */
 export function ConversationWelcome({ projectName, children }: ConversationWelcomeProps) {
   return (
-    <div className={styles.welcome} data-reveal>
-      <h1 className={styles.title}>O que vamos construir hoje?</h1>
-      <p className={styles.lead}>
-        {projectName
-          ? `Descreva o que precisa. O Spock usa o contexto de ${projectName} para ajudar.`
-          : 'Abra um projeto para pedir com contexto.'}
-      </p>
-      {children}
+    <div className={styles.stage}>
+      <NeuralBackdrop
+        className={styles.backdrop}
+        reducedMotion="off"
+        intensity={0.6}
+        maxNodes={26}
+        maxFps={24}
+        fadeIn
+      />
+      <div className={styles.welcome} data-reveal>
+        <h1 className={styles.title}>O que vamos construir hoje?</h1>
+        <p className={styles.lead}>
+          {projectName
+            ? `Descreva o que precisa. O Spock usa o contexto de ${projectName} para ajudar.`
+            : 'Abra um projeto para pedir com contexto.'}
+        </p>
+        {children}
+      </div>
     </div>
   );
 }

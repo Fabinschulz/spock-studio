@@ -119,7 +119,24 @@
   min-width: 0;
 }
 
-.loading,
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.skeletonMine {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.skeletonTheirs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .empty {
   margin: 0;
   color: var(--color-text-muted);

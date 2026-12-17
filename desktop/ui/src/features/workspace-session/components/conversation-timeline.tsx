@@ -1,4 +1,5 @@
 import { turnRelationLabel } from '@/features/boot';
+import { Skeleton } from '@/shared/components';
 import type { WorkspaceSessionCrumb, WorkspaceSessionMessage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
@@ -33,6 +34,26 @@ interface ConversationTimelineProps {
 }
 
 /**
+ * O formato da conversa enquanto ela abre: a fala da pessoa (curta, à direita) e a resposta do Spock (linhas), no lugar em que
+ * vão aparecer. Decorativo: o rótulo lido pelo leitor de tela é o texto.
+ */
+function ConversationSkeleton() {
+  return (
+    <div className={styles.skeleton} role="status">
+      <span className="visually-hidden">Abrindo a conversa…</span>
+      <div className={styles.skeletonMine}>
+        <Skeleton width="55%" height="2.25rem" />
+      </div>
+      <div className={styles.skeletonTheirs}>
+        <Skeleton width="85%" delay={1} />
+        <Skeleton width="70%" delay={2} />
+        <Skeleton width="40%" delay={3} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Linha do tempo da sessão: texto do usuário, refs de anexos, manchete do Boot e chips das telas
  * abertas, sem misturar com o lock do Harness. Continuação/Retomada marcam multi-turno.
  */
@@ -51,7 +72,7 @@ export function ConversationTimeline({
 }: ConversationTimelineProps) {
   const hasTail = Boolean(pendingRequest) || Boolean(trailing);
   if (loading && messages.length === 0 && crumbs.length === 0 && !hasTail) {
-    return <p className={styles.loading}>Abrindo a conversa…</p>;
+    return <ConversationSkeleton />;
   }
   if (messages.length === 0 && crumbs.length === 0 && !hasTail) return null;
 

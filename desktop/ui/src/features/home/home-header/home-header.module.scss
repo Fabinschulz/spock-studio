@@ -30,12 +30,27 @@
   gap: var(--space-1);
 }
 
+// O palco centra o convite na altura que sobra e dá à rede do fundo a mesma caixa.
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-block: auto;
+}
+
+// Some nas bordas da caixa, para a rede não ter corte seco, e fica atrás do texto sem tirar o foco dele.
+.stage .backdrop {
+  z-index: 0;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, rgb(0 0 0 / 0.5), transparent 100%);
+}
+
 .welcome {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  margin-block: auto;
   padding-block: var(--space-6);
   text-align: center;
 }
