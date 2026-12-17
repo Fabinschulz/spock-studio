@@ -96,7 +96,7 @@ const HOME: NavArea = {
 const INTELLIGENCE: NavArea = {
   id: 'intelligence',
   label: 'Inteligência',
-  icon: <AppIcon name="intelligence" />,
+  icon: <AppIcon name="brain" />,
   to: pathTo('connections'),
   description: 'Modelos, agentes, regras, conhecimento e as ferramentas que o Spock Studio usa.',
   keywords: 'conexões projeto preparar ia',
