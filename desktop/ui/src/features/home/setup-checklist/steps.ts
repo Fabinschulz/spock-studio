@@ -64,7 +64,3 @@ export function nextSetupStep(status: SetupStatus): SetupStep | null {
   }
   return null;
 }
-
-export function countDone(status: SetupStatus): number {
-  return SETUP_STEPS.filter((step) => status[step.id] === true).length;
-}

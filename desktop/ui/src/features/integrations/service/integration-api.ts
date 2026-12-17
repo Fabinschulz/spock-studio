@@ -43,6 +43,7 @@ export type ScopeChange = {
   dataKinds?: string[];
   feedsKnowledge?: boolean;
   ide?: IdeLevel;
+  trackProgress?: boolean;
 };
 
 /** A credencial vai para o motor e nunca volta. */

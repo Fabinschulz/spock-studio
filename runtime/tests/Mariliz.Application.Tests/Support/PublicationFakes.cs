@@ -40,6 +40,7 @@ internal sealed class FakeWriteTransport : IConnectorWriteTransport
         var path = request.Url.AbsolutePath;
         if (path.EndsWith("/comment", StringComparison.Ordinal)) return Status(201, new JsonObject { ["id"] = "10001" }.ToJsonString());
         if (path.EndsWith("/attachments", StringComparison.Ordinal)) return Status(200, "[]");
+        if (path.EndsWith("/transitions", StringComparison.Ordinal)) return Status(204, "");
         if (path == "/rest/api/3/issue") return Status(201, new JsonObject { ["id"] = "20001", ["key"] = "APP-" + ++_issues }.ToJsonString());
         return Status(404);
     }

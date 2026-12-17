@@ -138,7 +138,16 @@ export const pipelineOpeningSchema = z.object({
   key: z.string().nullable(),
   created: z.boolean(),
   status: taskStatusSchema.nullable(),
-  warning: z.string().nullable()
+  warning: z.string().nullable(),
+  /** O que o Spock escreveu no card do provedor ao abrir a tarefa; ausente quando a atualização do card está desligada. */
+  tracker: z
+    .object({
+      state: z.enum(['done', 'partial', 'failed']),
+      commented: z.boolean(),
+      status: z.string().nullable(),
+      reason: z.string().nullable()
+    })
+    .nullish()
 });
 
 export const pipelineHandoffResultSchema = z.object({

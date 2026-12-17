@@ -254,7 +254,8 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
 // O ciclo da tarefa: abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
-    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
+    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot),
+    new Mariliz.Application.Pipeline.TaskProgressTracker(integrations.Projects, integrations.Connections, integrations.Connectors));
 // As operações de PR no provedor: só a interface chama, cada ação com confirmação própria. A escrita tem transporte à parte do de leitura, que continua só GET.
 using var providerWriteTransport = new Mariliz.Infrastructure.Integrations.HttpsProviderWriteTransport();
 var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsService(integrations.Projects, integrations.Connections,
