@@ -15,7 +15,8 @@
       },
       "policy": {
         "feedsKnowledge": false,
-        "ide": "summary"
+        "ide": "summary",
+        "trackProgress": false
       },
       "linkedAt": "2026-11-10T12:00:00+00:00",
       "connectionName": "GitHub da equipe",

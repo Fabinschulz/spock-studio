@@ -282,7 +282,8 @@ export function fakeIntegrationEngine(
               policy: {
                 ...integration.policy,
                 feedsKnowledge: (params.feedsKnowledge as boolean) ?? integration.policy.feedsKnowledge,
-                ide: (params.ide as IdeLevel) ?? integration.policy.ide
+                ide: (params.ide as IdeLevel) ?? integration.policy.ide,
+                trackProgress: (params.trackProgress as boolean) ?? integration.policy.trackProgress
               }
             }
           : integration

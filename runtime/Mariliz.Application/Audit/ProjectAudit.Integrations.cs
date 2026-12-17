@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Audit;
@@ -6,7 +6,7 @@ namespace Mariliz.Application.Audit;
 public sealed partial class ProjectAuditService
 {
     // As entradas de auditoria sobre fontes, conexões e canais.
-    private static IEnumerable<AuditEntry> DescribeIntegrations(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds)> state, Dictionary<string, string> names)
+    private static IEnumerable<AuditEntry> DescribeIntegrations(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds, bool Tracks)> state, Dictionary<string, string> names)
     {
         var d = record.Detail;
         var integrationId = Text(d, "integrationId");
@@ -20,7 +20,7 @@ public sealed partial class ProjectAuditService
             {
                 var kinds = KindsText(d);
                 var feeds = Flag(d, "feedsKnowledge");
-                state[integrationId] = (feeds, kinds);
+                state[integrationId] = (feeds, kinds, Flag(d, "trackProgress"));
                 yield return Entry("", AuditCategories.Access, $"Fonte vinculada ao projeto: {resource}", $"Dados lidos: {kinds}. Política de contexto de IA: {Policy(feeds)}.");
                 break;
             }
@@ -28,10 +28,17 @@ public sealed partial class ProjectAuditService
             {
                 var kinds = KindsText(d);
                 var feeds = Flag(d, "feedsKnowledge");
+                var tracks = Flag(d, "trackProgress");
                 var known = state.TryGetValue(integrationId, out var previous);
-                state[integrationId] = (feeds, kinds);
+                state[integrationId] = (feeds, kinds, tracks);
                 var changedPolicy = !known || previous.Feeds != feeds;
                 var changedKinds = !known || previous.Kinds != kinds;
+                var changedTracking = known && previous.Tracks != tracks;
+                if (changedTracking)
+                    yield return Entry("t", AuditCategories.Access, $"Atualização do card em {resource}: {(tracks ? "ligada" : "desligada")}",
+                        tracks
+                            ? "Ao iniciar a análise de uma tarefa deste projeto, o Spock comenta no card e o move para andamento."
+                            : "O Spock não escreve mais no card ao iniciar a análise de uma tarefa deste projeto.");
                 if (known && changedPolicy)
                     yield return Entry("p", AuditCategories.Context, $"Política de contexto de IA de {resource}: de {Policy(previous.Feeds)} para {Policy(feeds)}",
                         feeds ? "Os itens sincronizados passam a poder virar contexto dos agentes." : "Os itens sincronizados deixam de poder virar contexto dos agentes.");
@@ -40,7 +47,7 @@ public sealed partial class ProjectAuditService
                         "O que saiu do recorte foi apagado do que já estava sincronizado.");
                 if (!known)
                     yield return Entry("", AuditCategories.Access, $"Recorte ou política de {resource} alterados", $"Dados lidos: {kinds}. Política de contexto de IA: {Policy(feeds)}.");
-                else if (!changedPolicy && !changedKinds)
+                else if (!changedPolicy && !changedKinds && !changedTracking)
                     yield return Entry("", AuditCategories.Access, $"Recorte e política de {resource} salvos sem mudança", $"Dados lidos: {kinds}. Política de contexto de IA: {Policy(feeds)}.");
                 break;
             }
