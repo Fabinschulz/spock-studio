@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Core.Policy;
@@ -25,7 +26,8 @@ public sealed class WorkflowService(
     IActionExecutor? actions = null,
     IPermissionRuleStore? rules = null,
     IAuditLog? audit = null,
-    ILocalePreferenceStore? locales = null)
+    ILocalePreferenceStore? locales = null,
+    IBootStore? boots = null)
 {
     public const string Kind = RunKinds.Workflow;
     public const string WorkflowId = WorkflowRequests.GraphId + ".v" + WorkflowRequests.GraphVersion;
@@ -52,8 +54,30 @@ public sealed class WorkflowService(
 
         Record(run);
         var executionId = Ids.New("ex-");
+        if (bootId is not null) LinkToBoot(projectId, bootId, run.RunId);
         run.Start(() => ExecuteAsync(run, executionId, request, useModel, ActionGovernance.AllowedKinds(request), bootId));
         return run;
+    }
+
+    // O Boot guarda de volta a execução que nasceu dele. Um Boot que não existe mais não impede o pedido, e um registro que não grava também não:
+    // o vínculo já está no diário da execução, que é a fonte.
+    private void LinkToBoot(string projectId, string bootId, string runId)
+    {
+        if (boots is null) return;
+        try
+        {
+            if (boots.Find(projectId, bootId) is not { } record) return;
+            var runs = record.RunIds ??= [];
+            if (runs.Contains(runId, StringComparer.Ordinal) || runs.Count >= BootRecord.MaxRunIds) return;
+            runs.Add(runId);
+            record.Version++;
+            record.UpdatedAt = clock.UtcNow;
+            boots.Save(record);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            // Perder o vínculo de volta não derruba a execução.
+        }
     }
 
     // A decisão é conferida contra a aprovação aberta antes de qualquer coisa mudar; sem decisão, nenhuma ação é aprovada.

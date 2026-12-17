@@ -129,7 +129,7 @@ var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
 var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker, engine.Clock, engine.Store, workflowContext, modelAccess,
-    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit, localePrefs);
+    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit, localePrefs, new FileBootStore(engine.DataRoot));
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
 if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
