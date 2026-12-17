@@ -22,12 +22,17 @@ export async function openCycleTask(
   client: EngineClient,
   projectId: string,
   goal: string,
-  runId: string
+  runId: string,
+  bootId?: string
 ): Promise<string | null> {
   const key = cycleKeyOf(goal);
   if (!key) return null;
   try {
-    const opening = await client.request('pipeline.task.open', { projectId, key, runId }, pipelineOpeningSchema);
+    const opening = await client.request(
+      'pipeline.task.open',
+      { projectId, key, runId, ...(bootId ? { bootId } : {}) },
+      pipelineOpeningSchema
+    );
     return opening.taskId;
   } catch {
     return null;

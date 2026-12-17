@@ -6,11 +6,21 @@ export interface RequestHandoff {
   requestText: string;
   /** O tipo do item de onde o pedido nasceu (Bug, Story...), quando veio da lista de tarefas; nomeia a branch de trabalho. */
   taskType?: string;
+  /** O Boot que preparou o pedido; segue até a execução e a tarefa do ciclo para o rastro ligar os dois. */
+  bootId?: string;
 }
 
-export function handoffState(text: string, taskType?: string): RequestHandoff {
+export function handoffState(text: string, taskType?: string, bootId?: string): RequestHandoff {
   const type = taskType?.trim();
-  return { requestText: text.trim(), ...(type ? { taskType: type } : {}) };
+  const boot = bootId?.trim();
+  return { requestText: text.trim(), ...(type ? { taskType: type } : {}), ...(boot ? { bootId: boot } : {}) };
+}
+
+/** O Boot de origem do pedido, ou `null` quando ele não nasceu de um Boot. */
+export function readHandoffBootId(state: unknown): string | null {
+  if (typeof state !== 'object' || state === null || !('bootId' in state)) return null;
+  const { bootId } = state;
+  return typeof bootId === 'string' && bootId.trim() !== '' ? bootId.trim() : null;
 }
 
 /** O tipo do item que acompanha o pedido, ou `null` quando o pedido não veio de uma tarefa. */

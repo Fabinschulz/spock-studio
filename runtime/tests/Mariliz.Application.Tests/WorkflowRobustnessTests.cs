@@ -29,6 +29,42 @@ public class WorkflowRobustnessTests
     }
 
     [Fact]
+    public async Task O_Boot_de_origem_fica_no_diario_da_execucao_e_nao_vai_ao_runtime_de_IA()
+    {
+        using var project = TempProject.Dotnet();
+        var (workflows, projectId, _) = Build(project, new PausingRuntime(), TimeSpan.FromSeconds(5));
+
+        var run = await workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["requiresApproval"] = true, ["bootId"] = "boot-0123456789ab" }, CancellationToken.None);
+        await WaitUntil(() => run.State == RunStates.AwaitingApproval);
+
+        Assert.Equal("boot-0123456789ab", new FileRunStore(project.DataDir).LoadJournal(projectId, run.RunId)!.BootId);
+        Assert.False(WorkflowInput.Parse(new JsonObject { ["goal"] = "x", ["bootId"] = "boot-0123456789ab" }).ContainsKey("bootId"));
+        await workflows.ResumeAsync(projectId, run.RunId);
+        await run.Completion!;
+    }
+
+    [Fact]
+    public async Task Execucao_sem_Boot_de_origem_fica_sem_o_campo_e_um_id_invalido_e_recusado_sem_gravar_nada()
+    {
+        using var project = TempProject.Dotnet();
+        var (workflows, projectId, _) = Build(project, new PausingRuntime(), TimeSpan.FromSeconds(5));
+
+        var run = await workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["requiresApproval"] = true }, CancellationToken.None);
+        await WaitUntil(() => run.State == RunStates.AwaitingApproval);
+        Assert.Null(new FileRunStore(project.DataDir).LoadJournal(projectId, run.RunId)!.BootId);
+        await workflows.ResumeAsync(projectId, run.RunId);
+        await run.Completion!;
+
+        foreach (var invalid in new JsonNode?[] { "boot-xyz", "../boot-0123456789ab", 7 })
+        {
+            var refused = await Assert.ThrowsAsync<EngineException>(() =>
+                workflows.StartAsync(projectId, new JsonObject { ["goal"] = "x", ["bootId"] = invalid }, CancellationToken.None));
+            Assert.Equal("INVALID_PARAMS", refused.Code);
+        }
+        Assert.Single(new FileRunStore(project.DataDir).ListJournals(projectId));
+    }
+
+    [Fact]
     public async Task Retomada_disparada_pelo_proprio_evento_de_aprovacao_encontra_a_aprovacao()
     {
         using var project = TempProject.Dotnet();

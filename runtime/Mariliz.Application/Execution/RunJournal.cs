@@ -24,6 +24,10 @@ public sealed class RunJournal
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RoutineName { get; set; }
 
+    // O Boot cujo handoff originou a execução; nulo quando o pedido não nasceu de um Boot. Só referência: o registro do Boot é a fonte.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BootId { get; set; }
+
     // Só o workflow preenche; o diário do harness não.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExecutionId { get; set; }

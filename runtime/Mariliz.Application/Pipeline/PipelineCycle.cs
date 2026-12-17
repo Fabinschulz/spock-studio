@@ -23,7 +23,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
 {
     public const string TraceIdKey = "traceId";
 
-    public void Progress(string projectId, string taskId, string outcome, string? stepId, string? kind, string? basis, string actor, string? source = null, string? runId = null)
+    public void Progress(string projectId, string taskId, string outcome, string? stepId, string? kind, string? basis, string actor, string? source = null, string? runId = null, string? bootId = null)
     {
         if (audit is null) return;
         var detail = new JsonObject
@@ -35,6 +35,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
         if (basis is not null) detail["basis"] = basis;
         if (source is not null) detail["source"] = source;
         if (runId is not null) detail["runId"] = runId;
+        if (bootId is not null) detail["bootId"] = bootId;
         try
         {
             audit.Record(AuditActions.PipelineProgress, detail);
@@ -97,13 +98,13 @@ public sealed class PipelineCycle(
     // ------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>Cria (ou devolve) a tarefa do item. Qualquer falha vira aviso: o pedido do usuário nunca depende do ciclo.</summary>
-    public CycleOpening Open(string projectId, string key, string? request, string? runId, string actor = PipelineActors.Person)
+    public CycleOpening Open(string projectId, string key, string? request, string? runId, string actor = PipelineActors.Person, string? bootId = null)
     {
         try
         {
             var outcome = pipeline.Create(new PipelineCreateRequest(projectId, key, [], null, null, request, null, null, actor));
             var task = outcome.View.Task;
-            trail.Progress(projectId, task.TaskId, outcome.Created ? "opened" : "reopened_request", null, null, null, actor, runId: runId);
+            trail.Progress(projectId, task.TaskId, outcome.Created ? "opened" : "reopened_request", null, null, null, actor, runId: runId, bootId: bootId);
             return new CycleOpening(task.TaskId, task.Key, outcome.Created, outcome.View.Status, null);
         }
         // Projeto não autorizado é erro de quem chama, não falha do ciclo: o aviso só cobre o que dá errado ao criar.
