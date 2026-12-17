@@ -43,6 +43,7 @@ public static class McpToolGuide
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
         new("spock_architecture_state", McpGuideTier.Situational, "a arquitetura como o Spock a vê agora: achados da análise e a avaliação gravada, com as divergências."),
         new("spock_harness_evals", McpGuideTier.Situational, "o resultado dos evals da última aplicação ou validação do Harness; não roda nenhum."),
+        new("spock_review_history", McpGuideTier.Situational, "as últimas revisões do projeto: veredito, achados e o resultado de cada juiz; não roda revisão."),
         new("spock_harness_rules", McpGuideTier.Situational, "as regras que valem no projeto: o estado do Harness por componente e a política que o hook faz cumprir."),
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
         new("spock_work_item_context", McpGuideTier.Situational,

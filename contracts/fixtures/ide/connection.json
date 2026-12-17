@@ -82,6 +82,11 @@
       "description": "Mostra o resultado dos evals da última aplicação ou validação do Harness neste projeto: qual execução foi, e cada eval com tipo, se é exigido e o estado (passou, falhou, não rodou). Só lê o que já foi gravado; não roda nenhum eval."
     },
     {
+      "name": "spock_review_history",
+      "title": "Histórico das revisões e dos juízes",
+      "description": "Lista as últimas revisões de código gravadas neste projeto: veredito, modo, contagem de achados e o resultado de cada juiz (determinístico ou por modelo). Sem trechos de código nem justificativas. Só leitura: não roda revisão (para isso, spock_review_changes) e não detalha uma revisão (para isso, spock_delivery_check)."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."

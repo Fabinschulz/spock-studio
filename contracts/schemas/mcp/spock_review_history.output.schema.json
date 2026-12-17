@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_review_history.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "total",
+    "reviews",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantas revisões o projeto tem gravadas."
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma revisão.",
+        "required": [
+          "id",
+          "createdAt",
+          "mode",
+          "branch",
+          "verdict",
+          "findings",
+          "blocking",
+          "needsCheck",
+          "judges"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da revisão (rev-...)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Quando começou (date-time)."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Como foi pedida (pasta de trabalho, ramo, commit...)."
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O ramo, quando há."
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "approved_with_warnings",
+              "rejected",
+              "inconclusive",
+              "not_run"
+            ],
+            "description": "O veredito."
+          },
+          "findings": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Achados ao todo."
+          },
+          "blocking": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Achados que bloqueiam a entrega."
+          },
+          "needsCheck": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Achados que pedem conferência."
+          },
+          "judges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "O resultado de um juiz.",
+              "required": [
+                "id",
+                "name",
+                "verdict",
+                "deterministic"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Id do juiz."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome em português."
+                },
+                "verdict": {
+                  "type": "string",
+                  "description": "O veredito do juiz."
+                },
+                "deterministic": {
+                  "type": "boolean",
+                  "description": "Decidido por regra, sem modelo."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Os juízes que a revisão consultou."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Da mais nova para a mais antiga."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}
