@@ -28,7 +28,7 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 4. **Menu com sete áreas e sobreposição entre Operações, Gestão e Engenharia.** *Tratada: seis áreas.*
 5. Regras do Harness, arquitetura, política e resultados de avaliação chegam à IDE só como contagem. *Aberta.*
 6. Registro da IDE em escopo de usuário entrega o projeto em qualquer pasta, e um clone com o mesmo `project.id` é lido em silêncio. *Aberta (segurança).*
-7. Paleta de comandos e compositor roteiam texto livre por heurística da interface, sem Boot. *Aberta.*
+7. Paleta de comandos e compositor roteiam texto livre por heurística da interface, sem Boot. *Corrigida na paleta:* uma frase vira, em primeiro lugar, "Perguntar ao Spock Studio", que leva o texto à Home pelo estado da navegação (sem URL nem histórico) e segue o mesmo caminho da entrada (turno de conversa com modelo, Boot sem). Os quatro caminhos diretos seguem na paleta, em grupo próprio. O compositor da Home já enviava pelo Boot. A heurística `suggestAskKind` ainda ordena os caminhos diretos e as telas sugeridas, mas deixou de decidir o destino. Provado em Vitest; não visto no app real.
 8. Nenhum `bootId` chega a Workflows/Pipeline/Execution; o handoff não tem rastro. *Aberta.*
 9. Retomada reexecuta o passo que estava `Running` na queda, sem chave de idempotência. *Aberta.*
 10. O turno do Boot é gravado na sessão pela interface. *Aberta.*

@@ -9,6 +9,7 @@ export {
   ASK_OPTIONS,
   looksLikeRequest,
   rankAskOptions,
+  suggestAskKind,
   type AskKind,
   type AskOption,
   type AskReadiness

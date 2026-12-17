@@ -4,7 +4,7 @@ import { looksLikeRequest, rankAskOptions } from '@/features/ask';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { useActivityFeed } from '@/features/runs';
 import type { EngineClient } from '@/shared/api';
-import { handoffState } from '@/shared/routing';
+import { handoffState, paths } from '@/shared/routing';
 import { cn } from '@/shared/utils';
 import { Modal } from '@mariliz/ui-kit';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -16,6 +16,7 @@ import styles from './CommandPalette.module.scss';
 import { searchCommands, suggestCommands } from './search-commands';
 
 const ASK_GROUP = 'Pedir ao Spock Studio';
+const DIRECT_GROUP = 'Abrir direto numa tela';
 
 /** Uma linha da lista: um comando conhecido ou um caminho para o texto que a pessoa escreveu. */
 interface Entry {
@@ -85,15 +86,27 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
       description: command.description,
       run: () => runCommand(command)
     });
+    // A frase segue para a Home, onde o Boot decide o que fazer com ela (e a conversa responde, havendo modelo): a interface não
+    // adivinha o destino. Os quatro caminhos abaixo continuam à mão para quem já sabe aonde quer ir.
     const asks: Entry[] = sentence
-      ? rankAskOptions(text).map((option) => ({
-          id: `ask:${option.kind}`,
-          group: ASK_GROUP,
-          label: option.label,
-          hint: 'com o texto acima',
-          description: option.description,
-          run: () => void ask(option.to)
-        }))
+      ? [
+          {
+            id: 'ask:boot',
+            group: ASK_GROUP,
+            label: 'Perguntar ao Spock Studio',
+            hint: 'com o texto acima',
+            description: 'O Spock entende o pedido, usa o que o projeto já sabe e mostra o que consultou.',
+            run: () => void ask(paths.home)
+          },
+          ...rankAskOptions(text).map((option) => ({
+            id: `ask:${option.kind}`,
+            group: DIRECT_GROUP,
+            label: option.label,
+            hint: 'com o texto acima',
+            description: option.description,
+            run: () => void ask(option.to)
+          }))
+        ]
       : [];
 
     // Quem escreveu o nome de algo quer esse algo; quem escreveu uma frase quer pedir, e as telas só complementam.
