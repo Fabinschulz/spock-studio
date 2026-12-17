@@ -112,6 +112,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
   // O aviso de preparação fica depois de gravar, para mostrar o resultado; sai quando a pessoa o fecha ou troca de projeto.
   const [preparedProjectId, setPreparedProjectId] = useState<string | null>(null);
+  const [environmentWait, setEnvironmentWait] = useState<{
+    projectId: string;
+    bootId: string;
+    text: string;
+    capabilityId: string;
+  } | null>(null);
+  const [prepareSignal, setPrepareSignal] = useState(0);
   const aiTools = useAiToolList(client, engineReady);
   const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
@@ -326,7 +333,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   };
 
   // A conexão que faltava existe: o pedido volta a rodar como a pessoa o escreveu, e a conversa continua de onde parou.
-  const resumeAwaiting = (request: AwaitingRequest) => {
+  const resumeAwaiting = (request: Pick<AwaitingRequest, 'text' | 'capabilityId'>) => {
     if (!selected || boot.isRunning() || turn.isRunning()) return;
     turn.reset();
     conversation.awaiting.set(null);
@@ -353,6 +360,31 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const dismissResult = () => {
     boot.dismiss();
     conversation.awaiting.set(null);
+    setEnvironmentWait(null);
+  };
+
+  // O pedido que parou no aviso do ambiente: o Spock prepara com a confirmação da pessoa e o refaz sozinho em seguida.
+  const prepareAndContinue = () => {
+    if (!selected || boot.state.status !== 'ready') return;
+    const { record, text } = boot.state;
+    const capabilityId = record.intent?.capabilityId;
+    if (!capabilityId || text.trim() === '') return;
+    setEnvironmentWait({ projectId: selected.projectId, bootId: record.id, text: text.trim(), capabilityId });
+    setPrepareSignal((signal) => signal + 1);
+  };
+  // O fim do preparo chega por um retorno guardado no clique: o que vale é o estado de agora.
+  const latestWait = useRef({ wait: environmentWait, bootState: boot.state });
+  useEffect(() => {
+    latestWait.current = { wait: environmentWait, bootState: boot.state };
+  });
+  const continueAfterPrepare = () => {
+    const { wait, bootState } = latestWait.current;
+    setEnvironmentWait(null);
+    if (!wait || wait.projectId !== selected?.projectId) return;
+    // Quem seguiu para outro pedido enquanto o ambiente era gravado não quer o antigo de volta.
+    if (bootState.status !== 'ready' || bootState.record.id !== wait.bootId) return;
+    feedback.announce({ message: 'Ambiente preparado. Retomando o seu pedido.' });
+    resumeAwaiting(wait);
   };
 
   const pickAndConfigure = async () => {
@@ -438,6 +470,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               }
             });
           }}
+          onPrepareEnvironment={setup.prepare === false ? prepareAndContinue : undefined}
           onChoose={chooseCapability}
           onDismiss={dismissResult}
         >
@@ -583,8 +616,15 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             onPrepared={() => {
               setPreparedProjectId(selected.projectId);
               setup.refresh();
+              continueAfterPrepare();
             }}
-            onClose={() => setPreparedProjectId(null)}
+            onClose={() => {
+              setPreparedProjectId(null);
+              setEnvironmentWait(null);
+            }}
+            onDeclined={() => setEnvironmentWait(null)}
+            startSignal={prepareSignal}
+            resumesRequest={environmentWait?.projectId === selected.projectId}
           />
         ) : null}
       </div>

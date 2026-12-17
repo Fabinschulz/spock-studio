@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import bootHandoff from '@contracts/fixtures/boot/start-handoff.json';
 import bootProject from '@contracts/fixtures/boot/project.json';
 import { bootResponseSchema } from '@/shared/schema';
 
@@ -294,5 +296,66 @@ describe('BootResultCard · vocabulário do plano e do ambiente', () => {
     render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
 
     expect(screen.queryByText('Ambiente do projeto')).not.toBeInTheDocument();
+  });
+});
+
+describe('BootResultCard · preparar e continuar', () => {
+  const handoff = () => bootResponseSchema.parse(bootHandoff).boot;
+
+  it('com o ambiente por preparar e quem saiba prepará-lo, oferece preparar e continuar o pedido', async () => {
+    const onPrepare = vi.fn();
+    render(
+      <BootResultCard
+        record={handoff()}
+        onOpen={vi.fn()}
+        onPrepareEnvironment={onPrepare}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Prepare agora e o pedido continua de onde parou/)).toBeInTheDocument();
+    expect(screen.queryByText(/Use Configurar para prepará-lo/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Preparar e continuar' }));
+    expect(onPrepare).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem quem saiba preparar, o aviso segue mandando para Configurar e não tem o botão', () => {
+    render(<BootResultCard record={handoff()} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText(/Use Configurar para prepará-lo/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preparar e continuar' })).not.toBeInTheDocument();
+  });
+
+  it('sem atividade reconhecida não há pedido para retomar, então não oferece o botão', () => {
+    const record = handoff();
+    record.intent = null;
+    render(
+      <BootResultCard
+        record={record}
+        onOpen={vi.fn()}
+        onPrepareEnvironment={vi.fn()}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Preparar e continuar' })).not.toBeInTheDocument();
+  });
+
+  it('com o ambiente pronto, não oferece preparar', () => {
+    const record = handoff();
+    record.result!.harness = { state: 'applied', modified: 0, missing: 0, summary: 'ok' };
+    render(
+      <BootResultCard
+        record={record}
+        onOpen={vi.fn()}
+        onPrepareEnvironment={vi.fn()}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Preparar e continuar' })).not.toBeInTheDocument();
   });
 });

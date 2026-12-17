@@ -3,6 +3,7 @@ import { Disclosure, InlineNotice } from '@/shared/components';
 import { paths } from '@/shared/routing';
 import type { RunResult } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
+import { useEffect, useRef } from 'react';
 
 import styles from './prepare-environment-notice.module.scss';
 import { fileCount, hasHeldItems, type PrepareSummary } from './prepare-summary';
@@ -46,14 +47,37 @@ interface PrepareEnvironmentNoticeProps {
   onPrepared: () => void;
   /** Fecha o aviso depois do resultado. */
   onClose: () => void;
+  /** A pessoa viu o que seria gravado e desistiu. */
+  onDeclined?: () => void;
+  /** O pedido que motivou o preparo continua sozinho depois de gravar: o aviso diz isso antes de a pessoa confirmar. */
+  resumesRequest?: boolean;
+  /** Cada vez que sobe, o aviso começa a ler o projeto sem esperar o clique: o pedido que o motivou já está na tela. */
+  startSignal?: number;
 }
 
 /**
  * O aviso "as regras da IA ainda não foram preparadas", agora com o caminho curto: o Spock lê o projeto, mostra quais
  * arquivos entram e grava com um clique. Quem quer escolher o que muda segue para Configurar, que continua inteira.
  */
-export function PrepareEnvironmentNotice({ client, projectId, onPrepared, onClose }: PrepareEnvironmentNoticeProps) {
+export function PrepareEnvironmentNotice({
+  client,
+  projectId,
+  onPrepared,
+  onClose,
+  onDeclined,
+  startSignal = 0,
+  resumesRequest = false
+}: PrepareEnvironmentNoticeProps) {
   const { state, start, confirm, cancel } = usePrepareEnvironment(client, projectId, onPrepared);
+  // Só um aumento do sinal começa o preparo: o valor com que o aviso nasceu já foi tratado.
+  const handledSignal = useRef(startSignal);
+  useEffect(() => {
+    if (startSignal === handledSignal.current) return;
+    handledSignal.current = startSignal;
+    if (state.status === 'idle') void start();
+    // `start` e `state` mudam a cada leitura; só o sinal decide quando começar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startSignal]);
   const choose = (
     <Button variant="text" size="small" href={paths.configure}>
       Escolher o que muda
@@ -124,6 +148,7 @@ export function PrepareEnvironmentNotice({ client, projectId, onPrepared, onClos
         <p>
           O Spock leu o projeto e vai gravar {plural(count, 'arquivo', 'arquivos')}
           {environmentsText(environments)}. Nada é gravado antes de você confirmar.
+          {resumesRequest ? ' Depois de gravar, o seu pedido continua de onde parou.' : ''}
         </p>
       ) : (
         <p>O Spock leu o projeto e não há arquivo novo para gravar por este caminho.</p>
@@ -149,7 +174,15 @@ export function PrepareEnvironmentNotice({ client, projectId, onPrepared, onClos
             {`Gravar ${plural(count, 'arquivo', 'arquivos')}`}
           </Button>
         ) : null}
-        <Button variant="text" color="inherit" size="small" onClick={cancel}>
+        <Button
+          variant="text"
+          color="inherit"
+          size="small"
+          onClick={() => {
+            cancel();
+            onDeclined?.();
+          }}
+        >
           Agora não
         </Button>
         {choose}
