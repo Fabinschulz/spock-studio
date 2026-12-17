@@ -9,7 +9,6 @@ import { hasProviderLogo, PROVIDER_LOGOS } from './atoms/provider-logo/provider-
 import { RatioMeter } from './atoms/ratio-meter';
 import { StatusLabel } from './atoms/status-label';
 import { CatalogCard } from './molecules/catalog-card';
-import { CollapsibleSection } from './molecules/collapsible-section';
 import { MetricGrid, MetricItem } from './molecules/metric-grid';
 import { MetricInsight } from './molecules/metric-insight';
 import { PathList } from './molecules/path-list';
@@ -139,23 +138,6 @@ describe('AgentPrompt', () => {
       'spock_x_check'
     ]);
     await expectNoA11yViolations(container);
-  });
-});
-
-describe('CollapsibleSection', () => {
-  it('começa fechada, diz quanto há e abre ao ativar o resumo', async () => {
-    render(
-      <CollapsibleSection title="Arquivos ignorados" count={3} countLabel="3 arquivos ignorados">
-        <p>conteúdo técnico</p>
-      </CollapsibleSection>
-    );
-
-    const details = screen.getByText('conteúdo técnico').closest('details')!;
-    expect(details).not.toHaveAttribute('open');
-    expect(screen.getByText('Arquivos ignorados')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText('Arquivos ignorados'));
-    expect(details).toHaveAttribute('open');
   });
 });
 

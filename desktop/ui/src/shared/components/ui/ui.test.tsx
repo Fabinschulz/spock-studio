@@ -5,12 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { expectNoA11yViolations } from '@/test/a11y';
 
-import { ActionCard } from './molecules/action-card';
 import { EvidenceDisclosure } from './molecules/evidence-disclosure';
 import { PageHeader } from './molecules/page-header';
 import { PrimaryActionFooter } from './molecules/primary-action-footer';
 import { ScrollRegion } from './molecules/scroll-region';
-import { SectionCard } from './molecules/section-card';
 import { WizardSteps } from './molecules/wizard-steps';
 import { InlineNotice } from './molecules';
 import { ThinkingIndicator } from './atoms/thinking-indicator';
@@ -87,64 +85,6 @@ describe('WizardSteps', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
-  });
-});
-
-describe('ActionCard', () => {
-  it('atividade disponível: botão ativo que chama a ação', async () => {
-    const onClick = vi.fn();
-    render(
-      <ActionCard
-        title="Configurar projeto"
-        description="Analisar."
-        icon={<span />}
-        variant="primary"
-        onClick={onClick}
-      />
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: /Configurar projeto/ }));
-
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
-  });
-
-  it('compacto: o nome continua sendo só o título, e a descrição segue como descrição acessível', async () => {
-    const onClick = vi.fn();
-    render(
-      <ActionCard
-        title="Analisar o projeto"
-        description="Veja o que foi encontrado."
-        icon={<span />}
-        compact
-        onClick={onClick}
-      />
-    );
-
-    const card = screen.getByRole('button', { name: 'Analisar o projeto' });
-    expect(card).toHaveAccessibleDescription('Veja o que foi encontrado.');
-    await userEvent.click(card);
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('atividade indisponível: aria-disabled, motivo dito em texto e nenhuma ação', async () => {
-    const onClick = vi.fn();
-    render(
-      <ActionCard
-        title="Importar requisitos"
-        description="Gerar."
-        icon={<span />}
-        unavailableReason="Em breve"
-        onClick={onClick}
-      />
-    );
-
-    const card = screen.getByRole('button', { name: /Importar requisitos/ });
-    expect(card).toHaveAttribute('aria-disabled', 'true');
-    expect(card).not.toBeDisabled();
-    expect(card).toHaveAccessibleDescription(/Em breve: esta atividade ainda não está disponível\./);
-    await userEvent.click(card);
-    expect(onClick).not.toHaveBeenCalled();
   });
 });
 
@@ -239,12 +179,8 @@ describe('acessibilidade estrutural (axe)', () => {
         <PageHeader title="Título" breadcrumb={[{ label: 'Início', to: '/' }, { label: 'Atual' }]} />
         <WizardSteps steps={steps} currentId="b" />
         <h2>Título da etapa</h2>
-        <SectionCard title="Cartão">
-          <InlineNotice tone="warning">Aviso</InlineNotice>
-          <EvidenceDisclosure summary="Evidências (1)" items={['x']} />
-        </SectionCard>
-        <ActionCard title="Ativa" description="Descrição." icon={<span />} onClick={() => undefined} />
-        <ActionCard title="Em breve" description="Descrição." icon={<span />} unavailableReason="Em breve" />
+        <InlineNotice tone="warning">Aviso</InlineNotice>
+        <EvidenceDisclosure summary="Evidências (1)" items={['x']} />
         <PrimaryActionFooter>
           <button type="button">Continuar</button>
         </PrimaryActionFooter>
