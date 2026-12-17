@@ -53,3 +53,19 @@
 .attention {
   color: var(--tone-warning-fg, var(--color-text));
 }
+
+.counts li {
+  margin: 0;
+}
+
+/* O indicador é um botão só para ser alcançável por Tab e abrir a dica; por fora, parece o texto da lista. */
+.term {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}

@@ -56,8 +56,55 @@ export const intelligenceInspectionSchema = z.object({
     })
   ),
   pending: z.array(z.string()),
-  attention: z.array(z.string())
+  attention: z.array(z.string()),
+  /** Arquivos que o repositório trouxe e que estão como o Spock os gravou. */
+  recovered: z.number().default(0),
+  /** O que o Spock conferiu sem executar código do projeto: `ok`, `pending` (falta algo nesta máquina) ou `attention` (revisar). */
+  checks: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        status: z.enum(['ok', 'pending', 'attention']),
+        detail: z.string(),
+        nextStep: z.string().nullable()
+      })
+    )
+    .default([]),
+  /** O que fazer agora, numa frase; nulo sem Harness. */
+  nextStep: z.string().nullable().default(null)
 });
+
+/**
+ * A inteligência que nasceu durante a tarefa e que o `spock.lock` não lista: conhecimento, decisões, arquitetura, skills, regras e agentes.
+ * `kind`: knowledge, decision, architecture, skill, rule ou agent. `change`: created, modified ou removed. `origin`: spock, agent ou
+ * person (pelo que o git prova). `committed` falso: só existe na pasta da tarefa e ainda não vai no PR. `reason` presente: o conteúdo não
+ * pode ser versionado (segredo ou caminho da máquina). Só informação: o Spock não commita nada por causa dela.
+ */
+export const executionIntelligenceSchema = z.object({
+  items: z.array(
+    z.object({
+      path: z.string(),
+      category: z.string(),
+      kind: z.string(),
+      change: z.enum(['created', 'modified', 'removed']),
+      origin: z.enum(['spock', 'agent', 'person']),
+      committed: z.boolean(),
+      reason: z.string().nullable()
+    })
+  ),
+  counts: z.object({
+    created: z.number(),
+    modified: z.number(),
+    removed: z.number(),
+    attention: z.number(),
+    inPullRequest: z.number(),
+    uncommitted: z.number()
+  }),
+  truncated: z.boolean()
+});
+
+export const executionIntelligenceResultSchema = z.object({ intelligence: executionIntelligenceSchema });
 
 export const projectHarnessSchema = z.object({
   projectId: z.string(),
@@ -80,3 +127,4 @@ export const projectHarnessResultSchema = z.object({ harness: projectHarnessSche
 
 export type ProjectHarness = z.infer<typeof projectHarnessSchema>;
 export type IntelligenceInspection = z.infer<typeof intelligenceInspectionSchema>;
+export type ExecutionIntelligence = z.infer<typeof executionIntelligenceSchema>;

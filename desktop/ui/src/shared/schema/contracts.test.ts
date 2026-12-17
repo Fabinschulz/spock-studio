@@ -117,6 +117,7 @@ import managementMilestones from '@contracts/fixtures/management/milestones.json
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
 import projectHarnessFixture from '@contracts/fixtures/taskenv/harness.json';
+import executionIntelligenceFixture from '@contracts/fixtures/taskenv/intelligence.json';
 import taskEnvironmentStatus from '@contracts/fixtures/taskenv/status.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
@@ -185,6 +186,7 @@ import {
   projectMilestonesSchema,
   projectOpenItemsSchema,
   projectTaskDeliverySchema,
+  executionIntelligenceResultSchema,
   projectHarnessResultSchema,
   taskEnvironmentResultSchema,
   projectReportSchema,
@@ -2071,6 +2073,57 @@ describe('registro de conhecimento e biblioteca compartilhada', () => {
       stacks: ['dotnet'],
       available: 1
     });
+  });
+});
+
+describe('contrato da inteligência criada na tarefa (fixture do motor)', () => {
+  it('traz cada arquivo com tipo, mudança, origem e se já foi commitado, e as contagens', () => {
+    const { intelligence } = executionIntelligenceResultSchema.parse(executionIntelligenceFixture);
+
+    expect(intelligence.items.map((item) => [item.kind, item.change, item.origin, item.committed])).toEqual([
+      ['agent', 'created', 'agent', true],
+      ['decision', 'created', 'agent', false],
+      ['knowledge', 'created', 'agent', false]
+    ]);
+    expect(intelligence.counts).toEqual({
+      created: 3,
+      modified: 0,
+      removed: 0,
+      attention: 1,
+      inPullRequest: 1,
+      uncommitted: 2
+    });
+  });
+
+  it('um arquivo com segredo vem com o motivo, e o conteúdo nunca vem', () => {
+    const { intelligence } = executionIntelligenceResultSchema.parse(executionIntelligenceFixture);
+    const blocked = intelligence.items.find((item) => item.reason !== null);
+
+    expect(blocked?.path).toBe('.spock/decisions/acesso.md');
+    expect(JSON.stringify(intelligence)).not.toContain('AKIA');
+  });
+
+  it('recusa uma origem ou uma mudança que o motor não conhece', () => {
+    const [first] = executionIntelligenceFixture.intelligence.items;
+    const withValue = (patch: Record<string, unknown>) => ({
+      intelligence: { ...executionIntelligenceFixture.intelligence, items: [{ ...first, ...patch }] }
+    });
+
+    expect(() => executionIntelligenceResultSchema.parse(withValue({ origin: 'robo' }))).toThrow();
+    expect(() => executionIntelligenceResultSchema.parse(withValue({ change: 'moved' }))).toThrow();
+  });
+
+  it('a inspeção de um motor anterior (sem validações) continua valendo, com valores neutros', () => {
+    const older: Record<string, unknown> = { ...projectHarnessFixture.harness.intelligence };
+    delete older.recovered;
+    delete older.checks;
+    delete older.nextStep;
+
+    const { harness } = projectHarnessResultSchema.parse({
+      harness: { ...projectHarnessFixture.harness, intelligence: older }
+    });
+
+    expect(harness.intelligence).toMatchObject({ recovered: 0, checks: [], nextStep: null });
   });
 });
 

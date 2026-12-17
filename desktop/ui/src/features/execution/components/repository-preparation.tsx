@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import type { PreparedWorkspace, ProjectHarness } from '@/shared/schema';
 
+import { useExecutionIntelligence } from '../hooks/use-execution-intelligence';
 import { useRepositoryPreparation } from '../hooks/use-repository-preparation';
 import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import { RepositoryPreparationCard } from './repository-preparation-card';
@@ -31,6 +32,8 @@ export function RepositoryPreparation({
   onReady
 }: RepositoryPreparationProps) {
   const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled: true, briefFor, onReady });
+  // Só há o que ler quando o ambiente existe; retomar a tarefa mostra o que o agente criou nela.
+  const execution = useExecutionIntelligence(client, projectId, branch, environment?.status === 'ready');
 
   return (
     <RepositoryPreparationCard
@@ -39,6 +42,7 @@ export function RepositoryPreparation({
       workBranch={branch}
       environment={environment}
       harness={harness}
+      execution={execution}
       onPrepare={(options) => void preparation.prepare({}, options)}
       onDecide={(decision, value, options) => void preparation.decide(decision, value, options)}
       onChooseRepository={preparation.chooseRepository}

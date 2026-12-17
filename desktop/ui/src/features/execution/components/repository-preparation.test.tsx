@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import type { ProjectHarness } from '@/shared/schema';
+import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { RepositoryPreparation } from './repository-preparation';
@@ -33,7 +34,12 @@ function fakeEngine(handlers: Record<string, Handler>) {
   return { client, calls, of: (method: string) => calls.filter((call) => call.method === method) };
 }
 
-function setup(handlers: Record<string, Handler>, onReady = vi.fn(), harness: ProjectHarness | null = null) {
+function setup(
+  handlers: Record<string, Handler>,
+  onReady = vi.fn(),
+  harness: ProjectHarness | null = null,
+  environment?: TaskEnvironmentState
+) {
   const engine = fakeEngine({ 'repo.resolve': () => resolveFixture, ...handlers });
   const briefFor = vi.fn((path: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
   const view = render(
@@ -45,6 +51,7 @@ function setup(handlers: Record<string, Handler>, onReady = vi.fn(), harness: Pr
         branch={BRANCH}
         briefFor={briefFor}
         harness={harness}
+        environment={environment}
         onReady={onReady}
       />
     </AppProviders>
@@ -538,6 +545,55 @@ describe('Preparação do projeto', () => {
       await section.findByTestId('harness-not-versioned');
 
       await expectNoA11yViolations(view.container);
+    });
+  });
+
+  describe('inteligência criada na tarefa', () => {
+    const ready: TaskEnvironmentState = {
+      status: 'ready',
+      environment: {
+        projectId: 'p-000000000000',
+        branch: BRANCH,
+        state: 'ready',
+        base: 'origin/develop',
+        worktreePath: '/tarefas/worktree',
+        briefPath: '/tarefas/pedido-ao-agente.md',
+        created: false,
+        preparedAt: '2026-12-17T10:00:00Z'
+      }
+    };
+    const created = {
+      intelligence: {
+        items: [
+          {
+            path: '.spock/knowledge/pagamentos.md',
+            category: 'knowledge',
+            kind: 'knowledge',
+            change: 'created',
+            origin: 'agent',
+            committed: false,
+            reason: null
+          }
+        ],
+        counts: { created: 1, modified: 0, removed: 0, attention: 0, inPullRequest: 0, uncommitted: 1 },
+        truncated: false
+      }
+    };
+
+    it('com o ambiente pronto lê o que o agente criou e mostra, sem pedir nada ao motor antes disso', async () => {
+      const { of } = setup({ 'taskenv.intelligence': () => created }, vi.fn(), null, ready);
+      const section = await card();
+
+      expect(await section.findByText('Criados na tarefa: 1')).toBeInTheDocument();
+      expect(of('taskenv.intelligence')[0]?.params).toEqual({ projectId: 'p-000000000000', branch: BRANCH });
+    });
+
+    it('sem ambiente não pergunta nada sobre a inteligência criada', async () => {
+      const { of } = setup({ 'taskenv.intelligence': () => created }, vi.fn(), null, { status: 'absent' });
+      const section = await card();
+      await section.findByText('Pronto para preparar');
+
+      expect(of('taskenv.intelligence')).toHaveLength(0);
     });
   });
 
