@@ -35,7 +35,8 @@ public sealed class PullRequestOpsService(
     Func<string, string, IntelligenceCarry?>? intelligenceOf = null,
     IReviewStore? reviews = null,
     IContextDeliveryStore? deliveries = null,
-    Func<string, string, CancellationToken, Task<DraftChanges?>>? changesOf = null)
+    Func<string, string, CancellationToken, Task<DraftChanges?>>? changesOf = null,
+    Func<string, string, CancellationToken, Task<ExecutionIntelligence?>>? createdIntelligenceOf = null)
 {
     private sealed record Source(ProjectIntegration Integration, IPullRequestProvider Provider, ConnectorAccess Access, IntegrationConnection Connection);
 
@@ -381,7 +382,8 @@ public sealed class PullRequestOpsService(
         var sources = new PullRequestDraftSources(
             changesOf is null ? null : await changesOf(projectId, head, ct),
             task is null ? null : ObservedReviews(projectId, task),
-            task is null ? null : ObservedDelivery(projectId, task));
+            task is null ? null : ObservedDelivery(projectId, task),
+            await CreatedIntelligenceAsync(projectId, head, ct));
         return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head), sources);
     }
 
@@ -412,6 +414,20 @@ public sealed class PullRequestOpsService(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EngineException or System.Text.Json.JsonException)
         {
             // Registro ilegível agora: o rascunho diz que não pôde lê-lo.
+            return null;
+        }
+    }
+
+    // A inteligência que nasceu na tarefa (fora do lock): só leitura do git; sem a leitura o rascunho sai sem a parte, como sem mudança.
+    private async Task<ExecutionIntelligence?> CreatedIntelligenceAsync(string projectId, string head, CancellationToken ct)
+    {
+        if (createdIntelligenceOf is null) return null;
+        try
+        {
+            return await createdIntelligenceOf(projectId, head, ct);
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException or Mariliz.Application.Protocol.ParamException)
+        {
             return null;
         }
     }

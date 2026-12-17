@@ -125,6 +125,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "agent.runtime.describe",
     "taskenv.status",
     "taskenv.harness",
+    "taskenv.intelligence",
     "repo.resolve",
     "repo.prepare",
     "repo.catalog",

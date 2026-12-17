@@ -1,5 +1,6 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
@@ -22,7 +23,8 @@ public sealed record DraftChanges(string Base, string? HeadCommit, IReadOnlyList
 /// Os registros que o motor já tem e que o rascunho do PR cita. Cada um pode faltar: o que falta vira "não informado" ou "não verificado" no texto,
 /// nunca um preenchimento.
 /// </summary>
-public sealed record PullRequestDraftSources(DraftChanges? Changes = null, IReadOnlyList<ReviewRecord>? Reviews = null, ContextDeliveryRecord? Delivery = null)
+public sealed record PullRequestDraftSources(DraftChanges? Changes = null, IReadOnlyList<ReviewRecord>? Reviews = null, ContextDeliveryRecord? Delivery = null,
+    ExecutionIntelligence? CreatedIntelligence = null)
 {
     /// <summary>A revisão que o artefato aponta, quando ela foi lida; o artefato declarado nunca aponta para um registro do motor.</summary>
     public ReviewRecord? ReviewOf(PipelineArtifact artifact) =>

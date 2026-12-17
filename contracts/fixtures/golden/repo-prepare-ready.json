@@ -54,7 +54,8 @@
           "created": 0,
           "updated": 0,
           "reused": 0,
-          "attention": 0
+          "attention": 0,
+          "inPullRequest": 0
         },
         "commit": null,
         "localSetup": [],

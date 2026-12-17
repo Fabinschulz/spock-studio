@@ -40,7 +40,8 @@ public static class CarryActions
 
 public sealed record CarryItem(string Path, string Category, string Component, string Action, string? Reason);
 
-public sealed record CarryCounts(int Created, int Updated, int Reused, int Attention)
+/// <param name="InPullRequest">Criados e atualizados que estão num commit da branch e, por isso, vão no PR; zero quando nada foi commitado.</param>
+public sealed record CarryCounts(int Created, int Updated, int Reused, int Attention, int InPullRequest = 0)
 {
     public static CarryCounts Of(IEnumerable<CarryItem> items)
     {
@@ -80,16 +81,43 @@ public static class IntelligenceNarrative
         (IntelligenceCategories.Local, "Arquivos locais fora do Git")
     ];
 
-    /// <returns>Nulo quando não há nada a dizer (sem Harness, ou tudo já estava na base).</returns>
-    public static string? PullRequestSection(IntelligenceCarry? carry)
+    private static readonly (string Kind, string Label)[] CreatedLabels =
+    [
+        (ExecutionKinds.Knowledge, "Conhecimento"),
+        (ExecutionKinds.Decision, "Decisões"),
+        (ExecutionKinds.Architecture, "Arquitetura"),
+        (ExecutionKinds.Skill, "Skills"),
+        (ExecutionKinds.Rule, "Regras"),
+        (ExecutionKinds.Agent, "Agentes")
+    ];
+
+    /// <returns>Nulo quando não há nada a dizer (sem Harness, tudo já estava na base e nada de inteligência nasceu na tarefa).</returns>
+    public static string? PullRequestSection(IntelligenceCarry? carry, ExecutionIntelligence? created = null)
     {
-        if (carry is null || (!carry.ChangedBranch && carry.Counts.Attention == 0)) return null;
+        var carried = carry is not null && (carry.ChangedBranch || carry.Counts.Attention > 0);
+        if (!carried && created is not { HasContent: true }) return null;
 
         var text = new StringBuilder("## Inteligência do projeto (Spock)\n\n");
-        text.Append(carry.Commit is null
-            ? "Estes arquivos foram gravados pelo Spock e **não** fazem parte da tarefa. Revise-os à parte.\n\n"
-            : $"Estes arquivos vêm do commit `{carry.Commit[..Math.Min(10, carry.Commit.Length)]}`, feito só com a inteligência do projeto, à parte do código da tarefa. Revise-o à parte.\n\n");
+        if (carried)
+        {
+            text.Append(carry!.Commit is null
+                ? "Estes arquivos foram gravados pelo Spock e **não** fazem parte da tarefa. Revise-os à parte.\n\n"
+                : $"Estes arquivos vêm do commit `{carry.Commit[..Math.Min(10, carry.Commit.Length)]}`, feito só com a inteligência do projeto, à parte do código da tarefa. Revise-o à parte.\n\n");
+            AppendCarried(text, carry);
+        }
+        if (created is { HasContent: true }) AppendCreated(text, created);
 
+        // O que a pessoa precisa ter fora do repositório para a inteligência funcionar; só quando o Spock sabe de algo concreto.
+        if (carry is { LocalSetup.Count: > 0 })
+        {
+            text.Append("\n**Dependências** (nada disso é gravado no repositório):\n");
+            foreach (var step in carry.LocalSetup) text.Append("- ").Append(step).Append('\n');
+        }
+        return text.ToString().TrimEnd() + "\n";
+    }
+
+    private static void AppendCarried(StringBuilder text, IntelligenceCarry carry)
+    {
         foreach (var (category, label) in Labels)
         {
             var entries = carry.Items.Where(item => item.Category == category && item.Action is CarryActions.Carry or CarryActions.Update).ToList();
@@ -101,19 +129,56 @@ public static class IntelligenceNarrative
         if (carry.Counts.Reused > 0) text.Append($"- Já estavam na base e foram reaproveitados: {carry.Counts.Reused}\n");
 
         var attention = carry.Items.Where(item => CarryActions.NeedsAttention(item.Action)).ToList();
-        if (attention.Count > 0)
-        {
-            text.Append("\n**Precisam de atenção** (não foram alterados):\n");
-            foreach (var item in attention.Take(10)) text.Append($"- `{item.Path}`: {item.Reason}\n");
-        }
-
-        if (carry.LocalSetup.Count > 0)
-        {
-            text.Append("\n**Para usar na sua máquina** (nada disso é gravado no repositório):\n");
-            foreach (var step in carry.LocalSetup) text.Append("- ").Append(step).Append('\n');
-        }
-        return text.ToString().TrimEnd() + "\n";
+        if (attention.Count == 0) return;
+        text.Append("\n**Precisam de atenção** (não foram alterados):\n");
+        foreach (var item in attention.Take(10)) text.Append($"- `{item.Path}`: {item.Reason}\n");
     }
+
+    // O que nasceu durante a tarefa, fora do lock: dividido entre o contexto que o próximo agente vai ler e o que orienta o agente.
+    private static void AppendCreated(StringBuilder text, ExecutionIntelligence created)
+    {
+        var usable = created.Items.Where(item => !item.NeedsAttention).ToList();
+        AppendKinds(text, "Contexto criado durante a tarefa", usable.Where(item => ExecutionKinds.IsContext(item.Kind)).ToList());
+        AppendKinds(text, "Regras, skills e agentes criados durante a tarefa", usable.Where(item => !ExecutionKinds.IsContext(item.Kind)).ToList());
+        if (created.Truncated) text.Append("\n_A lista passou do limite e foi cortada; o `git diff` mostra o resto._\n");
+
+        var uncommitted = usable.Count(item => !item.Committed);
+        if (uncommitted > 0)
+            text.Append($"\nAinda sem commit: {uncommitted} arquivo(s). Eles só entram no PR depois de commitados.\n");
+
+        var blocked = created.Items.Where(item => item.NeedsAttention).ToList();
+        if (blocked.Count == 0) return;
+        text.Append("\n**Não commite sem revisar** (o conteúdo não pode ser versionado):\n");
+        foreach (var item in blocked.Take(10)) text.Append($"- `{item.Path}`: {item.Reason}\n");
+    }
+
+    private static void AppendKinds(StringBuilder text, string heading, IReadOnlyList<ExecutedIntelligenceItem> items)
+    {
+        if (items.Count == 0) return;
+        text.Append("\n**").Append(heading).Append("**:\n");
+        foreach (var (kind, label) in CreatedLabels)
+        {
+            var entries = items.Where(item => item.Kind == kind).ToList();
+            if (entries.Count == 0) continue;
+            text.Append("- ").Append(label).Append(": ")
+                .Append(string.Join(", ", entries.Take(8).Select(item => $"`{item.Path}` ({ChangeLabel(item.Change)}, {OriginLabel(item.Origin)})")))
+                .Append(entries.Count > 8 ? $" e mais {entries.Count - 8}" : "").Append('\n');
+        }
+    }
+
+    public static string ChangeLabel(string change) => change switch
+    {
+        ExecutionChanges.Created => "criado",
+        ExecutionChanges.Removed => "removido",
+        _ => "alterado"
+    };
+
+    public static string OriginLabel(string origin) => origin switch
+    {
+        IntelligenceOrigins.Spock => "pelo Spock",
+        IntelligenceOrigins.Agent => "pelo agente",
+        _ => "por uma pessoa"
+    };
 
     /// <summary>O que o agente precisa saber: a inteligência já está na branch, e o que fazer com ela.</summary>
     public static IEnumerable<string> ContractLines(IntelligenceCarry? carry)
@@ -125,6 +190,7 @@ public static class IntelligenceNarrative
                 ? "- A inteligência do projeto (Harness, regras, MCP) foi gravada nesta pasta e não foi commitada. Não a apague e não a recrie: inclua-a num commit separado do código da tarefa."
                 : $"- A inteligência do projeto (Harness, regras, MCP) já está nesta branch, no commit {carry.Commit[..Math.Min(10, carry.Commit.Length)]}, à parte do código da tarefa. Não a apague, não a recrie e não a misture ao código da tarefa nos seus commits.";
             yield return "- No corpo do PR, mantenha a seção \"Inteligência do projeto (Spock)\" abaixo e separe, no resto do texto, o que é da tarefa.";
+            yield return "- Conhecimento, decisão, regra, skill ou agente que você criar: commite à parte do código; o Spock os lista no PR com a origem.";
             if (IntelligenceNarrative.PullRequestSection(carry) is { } section)
             {
                 yield return "";
