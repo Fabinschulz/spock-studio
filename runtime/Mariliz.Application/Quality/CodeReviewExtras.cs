@@ -124,8 +124,30 @@ public sealed partial class CodeReviewService
             if (scan.Truncated) limitations.Add($"Só os primeiros {DependencyScanner.MaxPackages} pacotes foram consultados.");
         }
 
+        // Leitura local do índice, sem enviar nada a ninguém: roda sempre que há o que julgar.
+        judges[JudgeIds.Dependency] = await DependencyImpactJudgeAsync(projectId, changes, limitations, ct);
+
         return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan);
     }
+
+    private async Task<JudgeResult> DependencyImpactJudgeAsync(string projectId, ChangeSet changes, List<string> limitations, CancellationToken ct)
+    {
+        if (changes.Mode == ReviewModes.Commit) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.CommitReview);
+        if (structure is null) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NoMapInSession);
+        // Arquivo apagado entra: quem o usava é o que mais quebra.
+        var changed = changes.Files.Where(file => file.SkippedReason != SkipReasons.Generated && file.SkippedReason != SkipReasons.ThirdParty)
+            .Select(file => file.Path).Distinct(StringComparer.Ordinal).Take(MaxDependencyFiles).ToList();
+        if (changed.Count == 0) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NothingToLook);
+        if (await structure.DependentsAsync(projectId, changed, ct) is not { } map)
+        {
+            limitations.Add("O mapa de dependências do índice não estava disponível: o juiz de dependências não rodou.");
+            return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.MapUnavailable);
+        }
+        limitations.Add("O juiz de dependências lê o mapa do que foi indexado (quem importa, usa ou testa cada arquivo): um dependente novo ainda não indexado não aparece, e contratos, eventos e serviços entre repositórios não estão no mapa.");
+        return DependencyImpact.Judge(changed, map, changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
+    }
+
+    public const int MaxDependencyFiles = 100;
 
     // O que a base diz vale como fato sobre a versão; a gravidade é a dela, limitada a "alta" para o risco ainda poder ser aceito por uma pessoa.
     // Só é confirmado e bloqueia quando a versão é a que o projeto instala (pin exato) e a base a classifica como alta ou crítica.
