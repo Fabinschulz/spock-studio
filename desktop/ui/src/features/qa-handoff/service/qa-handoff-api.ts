@@ -1,14 +1,20 @@
 import type { EngineClient } from '@/shared/api';
 import {
   assessmentViewSchema,
+  executionResultSchema,
   handoffPrepareResultSchema,
   handoffReportResultSchema,
   planSubmissionSchema,
+  publicationListResultSchema,
+  publicationTargetsResultSchema,
+  type AssessmentExecution,
   type AssessmentView,
   type HandoffDraftPlan,
   type HandoffPrepareResult,
   type HandoffReportLink,
-  type PlanSubmission
+  type PlanSubmission,
+  type Publication,
+  type PublicationTarget
 } from '@/shared/schema';
 /**
  * Lê a worktree da tarefa (git só leitura, arquivos de modelo, mapa de rotas e o texto do ticket já sincronizado) e devolve o que o QA precisa.
@@ -55,4 +61,44 @@ export async function linkQaReport(
     ...(ref.key ? { key: ref.key } : {})
   };
   return (await client.request('quality.handoff.report', params, handoffReportResultSchema)).link;
+}
+
+/** O que o fluxo dos testes de interface mostra, lido do que o motor já gravou. Cada parte falha sozinha: uma leitura que falha vira `null`, não esconde as outras. */
+export interface QaFlowReading {
+  assessment: AssessmentView['assessment'] | null;
+  execution: AssessmentExecution | null;
+  publications: Publication[];
+  /** `null`: não deu para consultar as conexões. */
+  targets: PublicationTarget[] | null;
+}
+
+const quietly = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
+
+/** Só leitura. Sem avaliação ligada à tarefa, só as conexões de publicação são consultadas. */
+export async function readQaFlow(
+  client: EngineClient,
+  ref: { projectId: string; assessmentId: string | null }
+): Promise<QaFlowReading> {
+  const { projectId, assessmentId } = ref;
+  const targets = quietly(
+    client.request('quality.publication.targets', { projectId }, publicationTargetsResultSchema).then((r) => r.targets)
+  );
+  if (!assessmentId) return { assessment: null, execution: null, publications: [], targets: await targets };
+
+  const [view, executionResult, publications, resolvedTargets] = await Promise.all([
+    quietly(client.request('quality.assessment.detail', { projectId, assessmentId }, assessmentViewSchema)),
+    quietly(client.request('quality.assessment.execution', { projectId, assessmentId }, executionResultSchema)),
+    quietly(
+      client
+        .request('quality.publication.list', { projectId, assessmentId }, publicationListResultSchema)
+        .then((r) => r.publications)
+    ),
+    targets
+  ]);
+  return {
+    assessment: view?.assessment ?? null,
+    execution: executionResult?.execution ?? null,
+    publications: publications ?? [],
+    targets: resolvedTargets
+  };
 }

@@ -7,6 +7,7 @@
 > A avaliação do sistema em execução, com testes de ponta a ponta (aprovada em 2026-12-08; fundação feita no motor, sem tela), está em [AVALIACAO_DO_SISTEMA.md](AVALIACAO_DO_SISTEMA.md).
 > O redesenho da avaliação do sistema (auditoria, experiência, plano, execução e evidências, roadmap) está em [qa-intelligence-audit.md](qa-intelligence-audit.md) e nos quatro documentos que ela lista.
 > O painel da tela de revisão (indicadores, fórmulas, o que não é calculado de propósito) está em [PAINEL_DA_REVISAO.md](PAINEL_DA_REVISAO.md).
+> A oferta de testes de interface depois que a entrega vira Pull Request (quando oferecer, quando sugerir o perfil de Qualidade, quando calar, e as etapas com estado real) está em [qa-depois-do-pr.md](qa-depois-do-pr.md).
 
 ## 1. O que é, e o que não é
 

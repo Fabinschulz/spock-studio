@@ -9,7 +9,7 @@ import {
   usePipelineTask
 } from '@/features/pipeline-task';
 import { PREFLIGHT_FIX_PATH, PreflightCard } from '@/features/preflight';
-import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
+import { QaHandoffCard, QaOfferCard, qaPrefillState, type QaPrefill } from '@/features/qa-handoff';
 import { CreatePullRequestAction } from '@/features/pr-actions';
 import { PullRequestPanel } from '@/features/pull-request';
 import { useModelConfigured } from '@/features/settings';
@@ -207,6 +207,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   });
 
   const pullRequest = delivery?.pullRequests[0] ?? null;
+  const openQa = (prefill: QaPrefill) =>
+    navigate(pathTo('qualityAssessments'), {
+      state: {
+        ...returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) }),
+        ...qaPrefillState(prefill)
+      }
+    });
   const handoffInput = {
     runId,
     goal,
@@ -378,19 +385,18 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         />
       ) : null}
       {handedOff && analysisFinished ? (
-        <QaHandoffCard
-          client={client}
-          projectId={snapshot.projectId}
-          branch={branch}
-          onOpenQa={(prefill) =>
-            navigate(pathTo('qualityAssessments'), {
-              state: {
-                ...returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) }),
-                ...qaPrefillState(prefill)
-              }
-            })
-          }
-        />
+        // Com o PR aberto, a passagem para o QA vira uma oferta que depende do perfil de uso; sem PR, segue o cartão do detalhe.
+        pullRequest ? (
+          <QaOfferCard
+            client={client}
+            projectId={snapshot.projectId}
+            branch={branch}
+            pullRequest={pullRequest}
+            onOpenQa={openQa}
+          />
+        ) : (
+          <QaHandoffCard client={client} projectId={snapshot.projectId} branch={branch} onOpenQa={openQa} />
+        )
       ) : null}
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
