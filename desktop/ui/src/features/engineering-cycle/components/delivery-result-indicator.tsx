@@ -18,7 +18,9 @@ export function DeliveryResultIndicator({ indicator }: { indicator: Indicator })
             {indicator.label}
           </button>
         </Tooltip>
-        <StatusChip tone={ORIGIN_TONE[indicator.origin]}>{ORIGIN_LABEL[indicator.origin]}</StatusChip>
+        <span className={styles.seal} data-verdict>
+          <StatusChip tone={ORIGIN_TONE[indicator.origin]}>{ORIGIN_LABEL[indicator.origin]}</StatusChip>
+        </span>
       </div>
       {/* "Sem dado", "Não executado" e "Não se aplica" já estão no selo: repetir o valor só poluiria a linha. */}
       {indicator.value === ORIGIN_LABEL[indicator.origin] ? null : (

@@ -3,11 +3,12 @@ import { InlineNotice, SurfaceCard } from '@/shared/components/ui';
 import { useAsyncResource, type Resource } from '@/shared/hooks';
 import type { ContextDelivery, DeliveryEvaluation } from '@/shared/schema';
 import type { PipelineTask } from '@/shared/schema/pipeline';
-import { useCallback, useId, useMemo } from 'react';
+import { useResultReveal } from '@/shared/motion';
+import { useCallback, useId, useMemo, useRef } from 'react';
 
 import type { CycleStage } from '../domain/cycle-stages';
 import { contextDeliveryIdOf, deriveDeliveryResult, reviewIdOf } from '../domain/delivery-result';
-import type { DeliveryResultModel, Reading } from '../domain/delivery-result-types';
+import type { DeliveryResultModel, Reading, SectionId } from '../domain/delivery-result-types';
 import { readContextDelivery, readDeliveryEvaluation } from '../service/cycle-api';
 import { DeliveryResultSection } from './delivery-result-section';
 import styles from './delivery-result.module.scss';
@@ -19,6 +20,16 @@ interface DeliveryResultProps {
   stages: readonly CycleStage[];
   title?: string | null;
 }
+
+/**
+ * As leituras que só existem depois que a avaliação chega do motor: cobertura, qualidade, confiança e riscos. Só elas entram
+ * quando a avaliação fica pronta; o que já estava no painel (alterações, progresso, PR) não se mexe.
+ */
+const EVALUATED_SECTIONS: readonly SectionId[] = ['coverage', 'quality', 'confidence', 'risks'];
+const reveal = {
+  cards: EVALUATED_SECTIONS.map((id) => `[data-section="${id}"]`).join(','),
+  conclusions: EVALUATED_SECTIONS.map((id) => `[data-section="${id}"] [data-verdict]`).join(',')
+};
 
 /** Sem identificador não há o que ler (`absent`); com ele, a leitura pode estar em andamento ou ter falhado. */
 function reading<T>(id: string | null, resource: Resource<T | null>): Reading<T> {
@@ -46,50 +57,60 @@ export function DeliveryResult({ client, projectId, task, stages, title }: Deliv
   const evaluation = useAsyncResource<DeliveryEvaluation | null>(loadEvaluation);
   const context = useAsyncResource<ContextDelivery | null>(loadContext);
 
+  const evaluationReading = useMemo(() => reading(reviewId, evaluation), [reviewId, evaluation]);
   const model = useMemo(
     () =>
       deriveDeliveryResult({
         task,
         stages,
         title,
-        evaluation: reading(reviewId, evaluation),
+        evaluation: evaluationReading,
         context: reading(contextId, context)
       }),
-    [task, stages, title, reviewId, contextId, evaluation, context]
+    [task, stages, title, contextId, evaluationReading, context]
   );
-  return model.visible ? <DeliveryResultView model={model} /> : null;
+  // O dado chegou quando a avaliação deixa de carregar e vem pronta; sem revisão não há o que esperar, então nada anima.
+  const evaluated = evaluationReading.state === 'ready';
+  return model.visible ? <DeliveryResultView model={model} evaluated={evaluated} /> : null;
 }
 
-/** O painel já com tudo derivado: só desenha. */
-export function DeliveryResultView({ model }: { model: DeliveryResultModel }) {
+/**
+ * O painel já com tudo derivado: só desenha. `evaluated` diz se a avaliação do motor já chegou: quando passa de falso a
+ * verdadeiro com o painel aberto, as leituras que dependem dela entram; painel que já nasce com ela não anima.
+ */
+export function DeliveryResultView({ model, evaluated = true }: { model: DeliveryResultModel; evaluated?: boolean }) {
   const titleId = useId();
+  const scope = useRef<HTMLDivElement>(null);
+  useResultReveal(scope, evaluated, reveal);
   return (
     <SurfaceCard as="section" aria-labelledby={titleId} className={styles.panel}>
-      <h3 id={titleId} className={styles.title}>
-        Resultado da tarefa
-      </h3>
-      <dl className={styles.summary}>
-        <div>
-          <dt>Pedido</dt>
-          <dd>{model.summary.request}</dd>
+      <div ref={scope} className={styles.reveal}>
+        <h3 id={titleId} className={styles.title}>
+          Resultado da tarefa
+        </h3>
+        <dl className={styles.summary}>
+          <div>
+            <dt>Pedido</dt>
+            <dd>{model.summary.request}</dd>
+          </div>
+          <div>
+            <dt>O que foi feito</dt>
+            <dd>{model.summary.done}</dd>
+          </div>
+          <div>
+            <dt>Resultado</dt>
+            <dd>{model.summary.outcome}</dd>
+          </div>
+        </dl>
+        <InlineNotice tone="info" title="Cada leitura é separada">
+          Não existe nota única de qualidade. Cada indicador diz de onde veio (visto pelo Spock, declarado pelo agente,
+          não executado ou não se aplica) e, na dica ao passar o mouse ou focar, o que ele não prova.
+        </InlineNotice>
+        <div className={styles.grid}>
+          {model.sections.map((section) => (
+            <DeliveryResultSection key={section.id} section={section} />
+          ))}
         </div>
-        <div>
-          <dt>O que foi feito</dt>
-          <dd>{model.summary.done}</dd>
-        </div>
-        <div>
-          <dt>Resultado</dt>
-          <dd>{model.summary.outcome}</dd>
-        </div>
-      </dl>
-      <InlineNotice tone="info" title="Cada leitura é separada">
-        Não existe nota única de qualidade. Cada indicador diz de onde veio (visto pelo Spock, declarado pelo agente,
-        não executado ou não se aplica) e, na dica ao passar o mouse ou focar, o que ele não prova.
-      </InlineNotice>
-      <div className={styles.grid}>
-        {model.sections.map((section) => (
-          <DeliveryResultSection key={section.id} section={section} />
-        ))}
       </div>
     </SurfaceCard>
   );

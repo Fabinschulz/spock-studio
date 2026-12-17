@@ -27,7 +27,7 @@ o CSS só cuida de estado visual (hover, foco) e da barra do `RatioMeter` (trans
 | `useMotionAllowed()` | Decidir o que renderizar (um fundo que não existe com movimento reduzido). |
 | `useChangeMotion(scope, key, setup)` | Anima quando `key` muda, nunca na montagem. Selo, fase, passo atual. |
 | `useArrivals(scope, selector, keys, animate)` | Anima só os itens de chave nova (`data-motion-key`). Passos, leituras, avisos. |
-| `useResultReveal(scope, ready, { cards, conclusions })` | Resultado que acabou de chegar. Ver "Resultado" abaixo. |
+| `useResultReveal(scope, ready, { cards, conclusions })` | Resultado que acabou de chegar. Ligado ao painel de resultado; ver "Resultado" abaixo. |
 | `changeIn`, `arriveIn`, `markIn`, `noticeIn`, `revealCards`, `concludeIn` | Os movimentos em si. Devolvem `null` se `motionAllowed()` for falso. |
 | `tickWhileVisible(tick)`, `createFrameGate(maxFps)` | Relógio de ambiente: só com a aba à vista e com teto de quadros. |
 | `NeuralBackdrop` | Fundo de rede em canvas (antes só da primeira abertura), com `intensity`, `maxNodes`, `maxFps`, `reducedMotion`. |
@@ -48,24 +48,20 @@ O fundo de rede é o único movimento que corre sem evento. Fica só no convite 
 máscara que o apaga nas bordas; some assim que existe uma mensagem, pausa com a aba escondida e não existe com movimento
 reduzido nem em alto contraste.
 
-## Resultado: o gancho pronto, ainda sem uso
+## Resultado: o gancho ligado ao painel de resultado
 
-`useResultReveal` está pronto e testado, mas **não está ligado a nenhuma tela**. Ele existe para o painel de resultado da tarefa
-e para os Juízes: quando `ready` passa de falso a verdadeiro (o dado acabou de existir), os cartões entram em sequência
-(`revealCards`) e os vereditos assentam logo depois (`concludeIn`). Painel que já nasce pronto (reaberto) não anima, e com `ready`
-falso nada se move.
+`useResultReveal` está ligado em `DeliveryResultView` (`features/engineering-cycle/components/delivery-result.tsx`). Quando a
+avaliação do motor deixa de carregar e chega pronta (`evaluated` passa de falso a verdadeiro com o painel aberto), entram em
+sequência os cartões das leituras que só existem depois dela (Cobertura, Qualidade, Confiança e Riscos, marcados com
+`data-section`) e, logo depois, os selos de origem deles (`data-verdict`) assentam. O que já estava no painel (Alterações,
+Progresso, Inteligência, Pull request) não se mexe.
 
-Para ligar, no componente que desenha o resultado (hoje `features/engineering-cycle/components/delivery-result.tsx` e a visão
-dos juízes dentro dele):
+- Painel reaberto, que já nasce com a avaliação, não anima. Sem revisão no ciclo (`absent`) também não: não há o que esperar.
+- Com movimento reduzido nenhum tween é criado e o painel aparece completo.
+- O escopo do movimento é um wrapper com `display: contents`, que não muda o layout nem a estrutura que o leitor de tela encontra.
 
-```tsx
-const ref = useRef<HTMLDivElement>(null);
-useResultReveal(ref, model.state === 'ready', { cards: '[data-card]', conclusions: '[data-verdict]' });
-// ...
-<div ref={ref}> ... cada cartão com data-card, cada selo de veredito com data-verdict ... </div>
-```
-
-`ready` deve ser verdadeiro só quando o motor entregou a avaliação (nunca durante `loading`).
+Limites: o veredito de cada juiz que chega como artefato da tarefa (e não pela avaliação) ainda não anima; hoje só a chegada da
+avaliação anima. Ligar isso pede uma chave por indicador, com `useArrivals` ou `useChangeMotion`, numa próxima entrega.
 
 ## Como testar
 
