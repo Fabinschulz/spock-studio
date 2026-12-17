@@ -141,7 +141,10 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
   const taskRequest = useValueStore(conversation.taskRequest);
   // Escolher uma tarefa prepara o pedido dela aqui mesmo; iniciar leva ao ciclo da tarefa, sem sair da conversa.
-  const pickTask = (item: OpenWorkItem) => conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type });
+  // O Boot que mostrou a lista de tarefas; o pedido aberto a partir dela o leva até a execução.
+  const bootRecordId = 'record' in boot.state ? boot.state.record.id : undefined;
+  const pickTask = (item: OpenWorkItem, bootId?: string) =>
+    conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
   const startedTask = ({ runId, cycleKey }: StartedRequest) => {
     conversation.taskRequest.set(null);
     if (cycleKey) conversation.followedCycle.set(followCycle([{ key: cycleKey, blockedBy: null }], runId));
@@ -440,7 +443,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               key={selected.projectId}
               api={bootApi}
               projectId={selected.projectId}
-              onPick={pickTask}
+              onPick={(item) => pickTask(item, bootRecordId)}
               onRemoved={feedback.announce}
               onFollowCycle={followPlan}
               selectionMemory={conversation.selection}
@@ -704,7 +707,9 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                   onStarted={startedTask}
                   onClose={() => conversation.taskRequest.set(null)}
                   onOpenFullForm={(goal) =>
-                    navigate(pathTo('engineeringRequest'), { state: handoffState(goal, taskRequest.taskType) })
+                    navigate(pathTo('engineeringRequest'), {
+                      state: handoffState(goal, taskRequest.taskType, taskRequest.bootId)
+                    })
                   }
                 />
               ) : null}

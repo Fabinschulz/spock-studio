@@ -967,6 +967,7 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
+    expect(screen.getByTestId('handoff-boot')).toHaveTextContent(bootHandoff.boot.id);
   });
 
   it('o pedido da tarefa: iniciar leva ao ciclo da tarefa dentro da conversa, sem trocar de tela', async () => {
@@ -979,6 +980,10 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.queryByRole('region', { name: 'Pedido de engenharia' })).not.toBeInTheDocument();
     expect(screen.getByTestId('where')).not.toHaveTextContent('/execucao');
     expect(startsOf(client)).toHaveLength(1);
+    // O Boot que mostrou a lista segue com o pedido: vai ao diário da execução e ao rastro da tarefa do ciclo.
+    expect(startsOf(client)[0]?.[1]).toMatchObject({ input: { bootId: bootHandoff.boot.id } });
+    const opened = vi.mocked(client.request).mock.calls.find(([method]) => method === 'pipeline.task.open');
+    expect(opened?.[1]).toMatchObject({ bootId: bootHandoff.boot.id });
   });
 
   it('tirar uma tarefa da lista só a esconde daqui: ela continua no Jira, e dá para desfazer ou mostrar de novo', async () => {
