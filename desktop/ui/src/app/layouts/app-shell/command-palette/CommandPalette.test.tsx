@@ -307,18 +307,17 @@ describe('CommandPalette', () => {
     expect(port.pick).toHaveBeenCalled();
   });
 
-  it('uma frase vira pedido: oferece os caminhos, o mais provável primeiro, e as telas relacionadas', async () => {
+  it('uma frase vira pedido: o Spock vem primeiro, os caminhos diretos ficam à mão e as telas relacionadas aparecem', async () => {
     renderPalette();
 
     await userEvent.type(screen.getByRole('combobox'), 'mostre os riscos dos meus projetos');
 
-    const ask = screen.getByRole('group', { name: 'Pedir ao Spock Studio' });
-    // A frase é um pedido: o caminho mais provável já vem marcado, e Enter o segue.
+    // Enter segue o caminho do Boot; a heurística de destino só ordena as alternativas.
     const first = screen.getAllByRole('option')[0]!;
     expect(first).toHaveAttribute('aria-selected', 'true');
-    expect(first).toHaveTextContent('Pergunta sobre o andamento');
+    expect(first).toHaveTextContent('Perguntar ao Spock Studio');
     expect(
-      within(ask)
+      within(screen.getByRole('group', { name: 'Abrir direto numa tela' }))
         .getAllByRole('option')
         .map((option) => option.textContent)
     ).toEqual([
@@ -330,6 +329,18 @@ describe('CommandPalette', () => {
     expect(
       within(screen.getByRole('group', { name: 'Telas' })).getByRole('option', { name: /^Portfólio/ })
     ).toBeInTheDocument();
+  });
+
+  it('perguntar ao Spock leva o texto à Home, depois de garantir um projeto', async () => {
+    const project = { projectId: 'p', displayName: 'loja-api', displayPath: '~' };
+    const { port } = renderPalette({ pick: vi.fn().mockResolvedValue(project) });
+
+    await userEvent.type(screen.getByRole('combobox'), 'trocar o contrato de autenticação');
+    await userEvent.click(screen.getByRole('option', { name: /^Perguntar ao Spock Studio/ }));
+
+    expect(port.pick).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('handoff')).toHaveTextContent('trocar o contrato de autenticação'));
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
   it('uma frase que é o nome de um comando continua sendo esse comando', async () => {

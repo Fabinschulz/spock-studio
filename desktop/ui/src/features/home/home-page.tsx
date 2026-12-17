@@ -7,7 +7,8 @@ import {
   type AskKind,
   type ComposerPrefill,
   type ComposerRequest,
-  type ComposerShortcut
+  type ComposerShortcut,
+  suggestAskKind
 } from '@/features/ask';
 import {
   BootContextPanel,
@@ -47,14 +48,14 @@ import {
 } from '@/features/workspace-session';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { DEFAULT_SESSION_ID, type BootRecord, type OpenWorkItem, type WorkspaceSessionMessage } from '@/shared/schema';
-import { executionPath, handoffState, pathTo, paths, returnState } from '@/shared/routing';
+import { executionPath, handoffState, pathTo, paths, readHandoff, returnState } from '@/shared/routing';
 import { AppIcon, Disclosure, IconAction, InlineNotice, UndoFeedback } from '@/shared/components';
 import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { MOTION, motionAllowed, staggerIn, useMotion } from '@/shared/motion';
 import { readPreference, savePreference, useValueStore } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { AwaitingNotice, useAwaitingResume } from './awaiting-request';
 import { ConversationWelcome, HomeHeader, type HomeWorkspaceFacts } from './home-header';
@@ -249,6 +250,32 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     if (record) await rememberTurn(request.projectId, request.text, record, request.attachments);
     return record !== null;
   };
+
+  // Um pedido escrito na paleta de comandos chega por aqui e segue o mesmo caminho da entrada: o Boot (ou o turno de conversa, com
+  // modelo) decide o que fazer, não uma heurística da interface. Espera o motor dizer se há modelo, mas não para sempre.
+  const location = useLocation();
+  // Só vale na própria Home: o estado de outra rota é de quem o recebe.
+  const incoming = location.pathname === paths.home ? readHandoff(location.state) : null;
+  const [setupWaited, setSetupWaited] = useState(false);
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!incoming) return;
+    const timer = window.setTimeout(() => setSetupWaited(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [incoming]);
+  const incomingReady = Boolean(incoming && selected && engineReady && (setup.model !== null || setupWaited));
+  useEffect(() => {
+    if (!incoming || !selected || !incomingReady || handled.current === location.key) return;
+    handled.current = location.key;
+    // O texto não fica no histórico de navegação: voltar a esta tela não reenvia o pedido.
+    navigate(location.pathname, { replace: true, state: null });
+    void prepareRequest({
+      projectId: selected.projectId,
+      text: incoming,
+      kind: suggestAskKind(incoming),
+      explicit: false
+    });
+  });
 
   // O Boot antigo volta ao mesmo cartão do pedido novo; `null` quando já há um em preparo ou o motor não respondeu.
   const resumeBoot = async (bootId: string) => {
