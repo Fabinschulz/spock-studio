@@ -92,6 +92,16 @@
   gap: var(--space-1) var(--space-2);
 }
 
+// O selo é o alvo do movimento de conclusão (escala e opacidade): precisa ser uma caixa própria, não só o texto do chip.
+.seal {
+  display: inline-flex;
+}
+
+// O escopo do movimento do resultado não pode mexer no layout do painel.
+.reveal {
+  display: contents;
+}
+
 // O nome da leitura é um botão só para ser alcançável por Tab: a dica explica o que ele significa e o limite.
 .term {
   display: inline;

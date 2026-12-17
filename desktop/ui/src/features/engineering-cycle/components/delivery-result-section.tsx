@@ -11,7 +11,7 @@ import styles from './delivery-result.module.scss';
 export function DeliveryResultSection({ section }: { section: ResultSection }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className={styles.section}>
+    <section aria-labelledby={titleId} className={styles.section} data-section={section.id}>
       <h4 id={titleId} className={styles.sectionTitle}>
         {section.title}
       </h4>
