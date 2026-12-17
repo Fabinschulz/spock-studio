@@ -40,6 +40,11 @@ public static class ManagedScope
     public static bool IsSecurityFixWritable(string normalizedPath) =>
         normalizedPath.Equals(GitIgnore, StringComparison.Ordinal) || IsWritable(normalizedPath);
 
+    // A inteligência levada para a branch da tarefa: o ambiente gerenciado e o .gitignore, onde o Spock mantém só o bloco dele (rascunhos e
+    // estado local fora do Git).
+    public static bool IsIntelligenceWritable(string normalizedPath) =>
+        normalizedPath.Equals(GitIgnore, StringComparison.Ordinal) || IsWritable(normalizedPath);
+
     // Infraestrutura como código aprovada (bootstrap do state e geração no modelo): arquivos .tf e .tofu, o exemplo de
     // valores (.tfvars.example, nunca o .tfvars) e o README de uma pasta, nunca dentro de .git/ nem do .terraform/ que a
     // ferramenta mantém, e o .gitignore da raiz para manter o state fora do git. O README da raiz do projeto fica de fora.

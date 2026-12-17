@@ -7,7 +7,7 @@ namespace Mariliz.Application.Tests;
 
 // O Configurar grava spock.yaml, spock.lock, .mcp.json e o resto na pasta do projeto, sem commit. A worktree da tarefa é cortada do
 // commit da base e nasce sem eles. O motor tem de saber dizer isso (repositórios git de verdade), avisar a pessoa e o agente, e
-// nunca copiar esses arquivos nem escrever na pasta do projeto ou no .git dele.
+// não copiar esses arquivos quando a persistência da inteligência está desligada, e nunca escrever na pasta do projeto ou no .git dele.
 public sealed class HarnessVersioningTests : IDisposable
 {
     private readonly RepositoryRig _rig = new();
@@ -72,7 +72,7 @@ public sealed class HarnessVersioningTests : IDisposable
         var before = _rig.Project.Fingerprint();
         var exclude = File.ReadAllText(Path.Combine(_rig.Project.Root, ".git", "info", "exclude"));
 
-        var outcome = await _rig.PrepareAsync();
+        var outcome = await _rig.PrepareAsync(persistIntelligence: false);
         var workspace = Ready(outcome);
 
         var step = Assert.Single(outcome.Steps, item => item.Id == "harness");

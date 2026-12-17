@@ -75,7 +75,7 @@ describe('trecho do harness no pedido ao agente', () => {
     expect(text).toContain('9 skills (skill-0, skill-1, skill-2, skill-3, skill-4, skill-5, …)');
   });
 
-  it('com o Harness do Spock fora da base, manda parar, avisar a pessoa e não copiar nem recriar o que falta', () => {
+  it('com o Harness do Spock fora da base, diz que o Spock o leva num commit à parte e manda não apagar nem recriar', () => {
     const text = harnessBrief({
       ...full,
       versioning: { state: 'missing', missingFiles: ['spock.yaml', '.mcp.json'], message: 'texto do motor' }
@@ -83,8 +83,9 @@ describe('trecho do harness no pedido ao agente', () => {
 
     expect(text).toContain('ATENÇÃO (H3)');
     expect(text).toContain('(spock.yaml, .mcp.json) não está versionado na base da tarefa');
-    expect(text).toContain('não o copie da pasta original nem o recrie');
-    expect(text).toContain('não deve entrar em commit');
+    expect(text).toContain('O Spock o leva para a branch da tarefa, num commit à parte');
+    expect(text).toContain('Não o apague, não o recrie e não o misture ao código da tarefa');
+    expect(text).toContain('pare e avise a pessoa');
   });
 
   it('com o Harness versionado, ou sem saber, o pedido não ganha o aviso', () => {

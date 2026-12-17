@@ -84,7 +84,7 @@ public sealed class HarnessVersioningChecker(GitExecutor git, IProjectFilesFacto
         var shown = string.Join(", ", missing.Take(NamesShown)) + (missing.Count > NamesShown ? $" e mais {missing.Count - NamesShown}" : "");
         return $"O Harness do Spock ainda não está versionado em {baseLabel}: {shown}. A tarefa parte de {baseLabel}, então o ambiente nasce sem " +
                "esses arquivos, e o servidor MCP e os hooks do agente não funcionam nele. Commite o Harness em " + baseLabel + " antes de preparar o ambiente; " +
-               "se o ambiente já foi criado, descarte-o e prepare de novo depois do commit. O Spock não copia esses arquivos para a tarefa, para não irem parar no PR.";
+               "se o ambiente já foi criado, descarte-o e prepare de novo depois do commit. Sem o commit na base, o Spock só os leva para a branch da tarefa quando a persistência da inteligência está ligada, e então num commit à parte.";
     }
 
     private static bool IsRelative(string path) =>

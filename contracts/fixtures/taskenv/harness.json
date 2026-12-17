@@ -24,6 +24,14 @@
       "state": "not_applied",
       "missingFiles": [],
       "message": "A pasta do projeto não tem o Harness do Spock aplicado."
+    },
+    "intelligence": {
+      "state": "not_applied",
+      "engine": null,
+      "specificationVersion": null,
+      "assets": [],
+      "pending": [],
+      "attention": []
     }
   }
 }
