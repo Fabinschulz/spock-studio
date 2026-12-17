@@ -82,8 +82,8 @@ function IdeStub() {
   );
 }
 
-function renderPage(client: EngineClient, handoff?: string) {
-  const entry = handoff ? { pathname: '/pedido', state: handoffState(handoff) } : '/pedido';
+function renderPage(client: EngineClient, handoff?: string, bootId?: string) {
+  const entry = handoff ? { pathname: '/pedido', state: handoffState(handoff, undefined, bootId) } : '/pedido';
   return render(
     <AppProviders>
       <ProjectSelectionProvider picker={{ pick: vi.fn().mockResolvedValue(project) }}>
@@ -132,6 +132,37 @@ describe('Pedido de engenharia', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Iniciar pedido$/ }));
 
     expect(await screen.findByTestId('exec')).toBeInTheDocument();
+  });
+
+  it('o Boot que preparou o pedido segue até a execução e a tarefa do ciclo', async () => {
+    const client = clientFor('run-eng-3');
+    renderPage(client, 'Atuar na tarefa APP-12: trocar o contrato', 'boot-0123456789ab');
+
+    await screen.findByRole('textbox', { name: /Objetivo/ });
+    await userEvent.click(screen.getByRole('button', { name: /^Iniciar pedido$/ }));
+    expect(await screen.findByTestId('exec')).toBeInTheDocument();
+
+    const start = client.calls.find((call) => call.method === 'workflow.start')!;
+    expect(start.params).toMatchObject({ input: { bootId: 'boot-0123456789ab' } });
+    const open = client.calls.find((call) => call.method === 'pipeline.task.open')!;
+    expect(open.params).toEqual({
+      projectId: 'p-aaaaaaaaaaaa',
+      key: 'APP-12',
+      runId: 'run-eng-3',
+      bootId: 'boot-0123456789ab'
+    });
+  });
+
+  it('sem Boot de origem o pedido segue sem o campo', async () => {
+    const client = clientFor('run-eng-4');
+    renderPage(client, 'Atuar na tarefa APP-12: trocar o contrato');
+
+    await screen.findByRole('textbox', { name: /Objetivo/ });
+    await userEvent.click(screen.getByRole('button', { name: /^Iniciar pedido$/ }));
+    await screen.findByTestId('exec');
+
+    expect(client.calls.find((call) => call.method === 'workflow.start')!.params).not.toHaveProperty('input.bootId');
+    expect(client.calls.find((call) => call.method === 'pipeline.task.open')!.params).not.toHaveProperty('bootId');
   });
 
   it('sem modelo configurado a opção fica desligada e leva a Conexões › Modelos', async () => {

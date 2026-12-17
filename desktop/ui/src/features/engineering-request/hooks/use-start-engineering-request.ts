@@ -20,7 +20,9 @@ export interface StartedRequest {
 export function useStartEngineeringRequest(
   client: EngineClient,
   projectId: string,
-  onStarted?: (started: StartedRequest) => void
+  onStarted?: (started: StartedRequest) => void,
+  /** O Boot que preparou o pedido, quando veio de um: vai ao diário da execução e ao rastro da tarefa. */
+  bootId?: string
 ) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -33,7 +35,7 @@ export function useStartEngineeringRequest(
       try {
         const { runId } = await startWorkflow(client, {
           projectId,
-          input: toWorkflowStartInput(values)
+          input: { ...toWorkflowStartInput(values), ...(bootId ? { bootId } : {}) }
         });
         rememberRunRequest(runId, {
           goal: values.goal.trim(),
@@ -43,7 +45,7 @@ export function useStartEngineeringRequest(
           ...(values.taskType ? { taskType: values.taskType } : {})
         });
         // A tarefa do ciclo nasce com o pedido; se falhar, o pedido segue sem ela.
-        await openCycleTask(client, projectId, values.goal, runId);
+        await openCycleTask(client, projectId, values.goal, runId, bootId);
         if (onStarted) onStarted({ runId, cycleKey: cycleKeyOf(values.goal) });
         else navigate(executionPath(runId));
       } catch (cause) {
@@ -51,7 +53,7 @@ export function useStartEngineeringRequest(
         setBusy(false);
       }
     },
-    [client, navigate, onStarted, projectId]
+    [bootId, client, navigate, onStarted, projectId]
   );
 
   return { submit, busy, error };

@@ -29,7 +29,7 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 5. Regras do Harness, arquitetura, política e resultados de avaliação chegam à IDE só como contagem. *Aberta.*
 6. Registro da IDE em escopo de usuário entrega o projeto em qualquer pasta, e um clone com o mesmo `project.id` é lido em silêncio. *Aberta (segurança).*
 7. Paleta de comandos e compositor roteiam texto livre por heurística da interface, sem Boot. *Aberta.*
-8. Nenhum `bootId` chega a Workflows/Pipeline/Execution; o handoff não tem rastro. *Aberta.*
+8. Nenhum `bootId` chega a Workflows/Pipeline/Execution; o handoff não tem rastro. *Parcial:* o cartão do Boot leva o `bootId` no estado da navegação até o pedido de engenharia; `workflow.start` aceita `input.bootId` (formato `boot-...`, recusado se inválido) e o grava no diário da execução (`RunJournal.BootId`), sem enviá-lo ao runtime de IA; `pipeline.task.open` aceita `bootId` e o grava no rastro de progresso (`pipeline.progress`), ao lado do `runId` e do `traceId`. É só referência: um Boot apagado depois aparece no Execution Trace como não encontrado. Ainda abertos: o `ExecutionTraceService` não lê o `bootId` do diário nem do rastro (o trace segue declarando `handoff_not_recorded`), o cartão de pedido de tarefa da Home e a retomada do Boot não passam o `bootId`, e o Boot não grava de volta o `runId` que originou. Provado em xUnit e Vitest; não visto no app real.
 9. Retomada reexecuta o passo que estava `Running` na queda, sem chave de idempotência. *Aberta.*
 10. O turno do Boot é gravado na sessão pela interface. *Aberta.*
 11. Citação de `@context/` pode ser descartada depois de gastar tokens no fluxo de engenharia. *Aberta, não reproduzida.*

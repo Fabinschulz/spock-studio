@@ -14,7 +14,7 @@ import { ConversationProvider, createConversationStore, type ConversationStore }
 import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { readHandoff, readReturnTarget } from '@/shared/routing';
+import { readHandoff, readHandoffBootId, readReturnTarget } from '@/shared/routing';
 import { bootListSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -166,6 +166,7 @@ function Where() {
     <>
       <p data-testid="where">{pathname}</p>
       <p data-testid="handoff">{readHandoff(state) ?? ''}</p>
+      <p data-testid="handoff-boot">{readHandoffBootId(state) ?? ''}</p>
       <p data-testid="return">{readReturnTarget(state)?.label ?? ''}</p>
     </>
   );
@@ -740,6 +741,7 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Configurar meu ambiente');
+    expect(screen.getByTestId('handoff-boot')).toHaveTextContent(bootHandoff.boot.id);
   });
 
   it('abrir a tela sugerida grava crumb na sessão e o chip reabre a rota', async () => {

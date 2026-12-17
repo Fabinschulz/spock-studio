@@ -400,7 +400,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             const waiting = ready ? awaitingFromRecord(ready.record, ready.text) !== null : false;
             navigate(route, {
               state: {
-                ...handoffState(ready?.text ?? ''),
+                ...handoffState(ready?.text ?? '', undefined, bootId),
                 ...(waiting ? returnState({ to: 'home', label: 'a conversa' }) : {})
               }
             });

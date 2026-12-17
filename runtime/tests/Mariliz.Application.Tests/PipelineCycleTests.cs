@@ -92,6 +92,18 @@ public sealed class PipelineCycleTests : IDisposable
     // ---------------------------------------------------------------------------------------------------------------------------------
 
     [Fact]
+    public void Abrir_o_pedido_a_partir_de_um_Boot_grava_o_bootId_no_rastro_ao_lado_da_execucao()
+    {
+        var opening = _cycle.Open(_projectId, "ABC-9", "Calcular o frete", "run-1", bootId: "boot-0123456789ab");
+
+        Assert.Null(opening.Warning);
+        var progress = Progress().Last();
+        Assert.Equal("boot-0123456789ab", progress["bootId"]!.GetValue<string>());
+        Assert.Equal("run-1", progress["runId"]!.GetValue<string>());
+        Assert.Equal(opening.TaskId, progress["traceId"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Abrir_o_pedido_cria_a_tarefa_uma_vez_e_devolve_a_mesma_depois()
     {
         var first = _cycle.Open(_projectId, "ABC-1", "Calcular o frete", "run-1");
