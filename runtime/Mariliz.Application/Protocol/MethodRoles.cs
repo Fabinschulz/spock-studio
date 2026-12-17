@@ -44,7 +44,7 @@ public static class MethodRoles
             ProtocolMethods.EngineeringKnowledgeRefreshStatus, ProtocolMethods.EngineeringKnowledgeMap, ProtocolMethods.EngineeringKnowledgeGraph,
             ProtocolMethods.EngineeringKnowledgeSeries, ProtocolMethods.EngineeringKnowledgeSearch, ProtocolMethods.EngineeringKnowledgeExcerpts, ProtocolMethods.EngineeringHarness,
             ProtocolMethods.EngineeringRevisions, ProtocolMethods.EngineeringHarnessEvals, ProtocolMethods.EngineeringMcp, ProtocolMethods.EngineeringPolicy,
-            ProtocolMethods.EngineeringCatalog,
+            ProtocolMethods.EngineeringCatalog, ProtocolMethods.EngineeringWorkContext, ProtocolMethods.EngineeringBlockers,
             ProtocolMethods.TimelineRead, ProtocolMethods.TimelineTraces, ProtocolMethods.AuditRead, ProtocolMethods.AiToolList,
             ProtocolMethods.AgentRuntimeDescribe,
             ProtocolMethods.IdeConnection, ProtocolMethods.IdeDiagnostics,

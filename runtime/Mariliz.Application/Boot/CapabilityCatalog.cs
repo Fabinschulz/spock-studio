@@ -33,6 +33,18 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringHarnessEvals, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "O resultado de cada eval da última execução do Harness.", ["Saber se o Harness do projeto passou nas verificações"],
             [T("evals do harness", 7), T("eval do harness", 7), T("evals", 5), T("validacao do harness", 6), T("validar o harness", 5), T("verificacoes do harness", 6), T("o harness passou", 6)]),
+        // O contexto do trabalho (branch, pull request, tarefa) e os bloqueantes lêem o git local e o que as fontes já sincronizaram; nenhuma
+        // das duas exige Jira nem GitHub, e a que falta aparece dita no resultado em vez de virar "capacidade não encontrada".
+        Direct("engineering.work_context", "Contexto do trabalho atual", "Qual é a branch, o pull request e a tarefa do trabalho em andamento no projeto e o que mudou na pasta de trabalho. Lê o git da pasta e o que o GitHub e o Jira já sincronizaram; cada fato traz a origem e a data.",
+            BootDomains.Engineering, ProtocolMethods.EngineeringWorkContext, "/projeto", OperationClass.Read, CapabilityNeeds.Project,
+            "Branch, pull request e tarefa atuais, com origem, data e o que não foi possível determinar.", ["Saber em que atividade estou", "Descobrir a branch e o pull request atuais"],
+            [T("branch atual", 7), T("minha branch", 5), T("em qual branch", 8), T("qual branch", 6), T("pull request atual", 8), T("pr atual", 7), T("tarefa atual", 6), T("atividade atual", 6),
+             T("contexto atual", 5), T("estou trabalhando", 5), T("o que mudou", 5)]),
+        Direct("engineering.blockers", "Bloqueantes e pendências", "Investiga o que está impedindo ou atrasando o trabalho: cruza a branch, o pull request, a tarefa, as especificações e documentos do projeto e as validações do Harness. Separa bloqueio confirmado, dependência pendente, risco e validação não executada, cada um com a evidência de onde veio.",
+            BootDomains.Engineering, ProtocolMethods.EngineeringBlockers, "/projeto", OperationClass.Analysis, CapabilityNeeds.Project,
+            "A matriz de bloqueantes: item, origem, estado, impacto, evidência e a próxima ação, com as fontes consultadas.", ["Descobrir o que impede a conclusão de uma PR ou tarefa", "Listar pendências e dependências do projeto"],
+            [T("bloquea*", 9), T("bloqueio*", 8), T("bloqueado*", 8), T("bloqueada*", 8), T("impedimento*", 7), T("impedindo", 8), T("impedir*", 5), T("pendencia*", 8), T("pendente*", 5), T("travando", 8), T("travad*", 5),
+             T("o que falta", 5), T("dependencia pendente", 8), T("dependencias pendentes", 8), T("aguardando resposta", 7), T("falta para concluir", 7)]),
         Direct("engineering.catalog", "Biblioteca de capacidades", "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
             BootDomains.Engineering, ProtocolMethods.EngineeringCatalog, "/projeto/catalogo", OperationClass.Read, CapabilityNeeds.None,
             "A lista de componentes do Harness.", ["Conhecer os componentes do Harness"],

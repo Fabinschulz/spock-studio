@@ -6,6 +6,7 @@ import type { EngineClient } from '@/shared/api';
 import { Disclosure } from '@/shared/components';
 import type { UndoNotice } from '@/shared/hooks';
 import type { OpenWorkItem, WorkspaceSessionMessage } from '@/shared/schema';
+import { BlockersOffer } from '@/features/work-blockers';
 
 import styles from '../home-page.module.scss';
 import { earlierReads, lastTurnAnswerId } from '../told-notices';
@@ -41,8 +42,13 @@ export function TurnOutcome({
   const readTasks = state.turn.tools.some(
     (tool) => tool.capabilityId === 'management.open_items' && tool.status === 'completed'
   );
+  // O modelo investigou os bloqueantes: a matriz com a evidência de cada item vem do motor, não do texto do modelo.
+  const readBlockers = state.turn.tools.some(
+    (tool) => tool.capabilityId === 'engineering.blockers' && tool.status === 'completed'
+  );
   return (
     <div className={styles.bootOutcome}>
+      {projectId && readBlockers ? <BlockersOffer key={projectId} client={client} projectId={projectId} /> : null}
       {bootApi && projectId && readTasks ? (
         <TaskListOffer
           client={client}

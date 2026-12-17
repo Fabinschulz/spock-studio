@@ -196,6 +196,9 @@ var routines = new RoutineService(
     engine.Store,
     engine.Clock);
 var conversation = new Mariliz.Application.Conversation.ConversationTurnService(engine.Workspace, bootRegistry, bootFacts, models, workspaceSessions, integrations.Audit);
+var workContext = new Mariliz.Application.WorkContext.WorkContextService(engine.Workspace, new GitRepositoryReader(engine.Runner), integrations, bootFacts, engine.Clock);
+var blockers = new Mariliz.Application.WorkContext.BlockerInvestigator(engine.Workspace, workContext,
+    new Mariliz.Application.WorkContext.BlockerDocumentScanner(engine.Files), integrations, harnessEvals);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
 var updateChecker = new Mariliz.Application.Settings.UpdateChecker(new Mariliz.Infrastructure.Settings.HttpReleaseFeed(), engine.Clock);
@@ -392,6 +395,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     routines: routines,
     workspaceSessions: workspaceSessions,
     conversation: conversation,
+    workContext: workContext,
+    blockers: blockers,
     notifications: notificationPrefs,
     locales: localePrefs,
     updatePrefs: updatePrefs,

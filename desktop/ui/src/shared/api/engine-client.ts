@@ -124,6 +124,8 @@ export const ENGINE_METHODS = [
   'engineering.harness',
   'engineering.revisions',
   'engineering.harness_evals',
+  'engineering.work_context',
+  'engineering.blockers',
   'engineering.catalog',
   'engineering.mcp',
   'engineering.policy',

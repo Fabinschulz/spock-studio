@@ -114,6 +114,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "engineering.harness",
     "engineering.revisions",
     "engineering.harness_evals",
+    "engineering.work_context",
+    "engineering.blockers",
     "engineering.catalog",
     "timeline.read",
     "timeline.traces",

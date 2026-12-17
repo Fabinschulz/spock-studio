@@ -21,7 +21,7 @@ public sealed class PullRequestInspector(ProjectIntegrationService projects, Con
 {
     public const int MaxTickets = 5;
 
-    private static readonly Regex KeyInText = new(@"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]*-\d+)(?![0-9])", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
+    internal static readonly Regex KeyInText = new(@"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]*-\d+)(?![0-9])", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
 
     public async Task<PullRequestView> InspectAsync(string projectId, string? integrationId, string number, string? key, string? branch, CancellationToken ct)
     {

@@ -13,6 +13,7 @@ import type { EngineClient } from '@/shared/api';
 import { Disclosure } from '@/shared/components';
 import type { UndoNotice } from '@/shared/hooks';
 import type { OpenWorkItem } from '@/shared/schema';
+import { BlockersOffer } from '@/features/work-blockers';
 
 import styles from '../home-page.module.scss';
 import { TaskListOffer } from './task-list-offer';
@@ -65,6 +66,11 @@ export function BootOutcome({
         onDismiss={onDismiss}
         alreadySaid={alreadySaid}
       >
+        {projectId &&
+        state.record.intent?.capabilityId === 'engineering.blockers' &&
+        state.record.result?.outcome === 'answered' ? (
+          <BlockersOffer key={projectId} client={client} projectId={projectId} />
+        ) : null}
         {bootApi && projectId && offersOpenItems(state.record) ? (
           <TaskListOffer
             client={client}
