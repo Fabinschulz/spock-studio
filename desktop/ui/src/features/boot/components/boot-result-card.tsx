@@ -149,8 +149,9 @@ export function BootResultCard({
     : [];
 
   return (
-    <SurfaceCard as="section" className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
-      <header className={styles.header}>
+    <SurfaceCard as="section" className={styles.card} aria-label="Resultado do preparo do pedido">
+      {/* Só o desfecho é região viva: o cartão inteiro repetiria cada contador e cada botão da lista de tarefas dentro dele. */}
+      <header className={styles.header} aria-live="polite">
         <span className={styles.badge} data-outcome={result.outcome}>
           {OUTCOME_LABEL[result.outcome]}
         </span>

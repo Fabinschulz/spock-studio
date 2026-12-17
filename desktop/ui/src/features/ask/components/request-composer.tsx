@@ -15,6 +15,7 @@ import {
 import { Link, useNavigate } from 'react-router';
 
 import { ASK_KINDS, ASK_OPTIONS, askNotice, suggestAskKind, type AskKind, type AskReadiness } from '../domain/intent';
+import { ComposerSubmit } from './composer-submit';
 import styles from './request-composer.module.scss';
 
 const MIN_TEXT = 3;
@@ -323,31 +324,13 @@ export function RequestComposer({
                 {modelChip.label}
               </Link>
             ) : null}
-            {stoppable ? (
-              <Button
-                type="button"
-                variant="contained"
-                size="medium"
-                className={styles.send}
-                aria-label={stopPhase === 'stopping' ? 'Parando' : 'Parar'}
-                disabled={stopPhase === 'stopping'}
-                onClick={() => void stop()}
-              >
-                <AppIcon name="stop" size="sm" />
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                variant="contained"
-                size="medium"
-                className={styles.send}
-                disabled={!ready}
-                aria-label="Enviar"
-                aria-busy={preparing || undefined}
-              >
-                <AppIcon name="send" />
-              </Button>
-            )}
+            <ComposerSubmit
+              stoppable={stoppable}
+              stopping={stopPhase === 'stopping'}
+              ready={ready}
+              preparing={preparing}
+              onStop={() => void stop()}
+            />
           </div>
         </div>
       </div>
@@ -385,12 +368,15 @@ export function RequestComposer({
         </div>
       ) : null}
 
-      <p id={hintId} className={styles.hint} aria-live="polite">
-        {unavailableReason ?? (selected ? null : 'Ao enviar, você escolhe a pasta do projeto. ')}
+      <p id={hintId} className={styles.hint}>
+        {/* A instrução fixa fica fora da região viva: só o que muda (indisponível, anexos) é anunciado. */}
+        <span aria-live="polite">
+          {unavailableReason ?? (selected ? null : 'Ao enviar, você escolhe a pasta do projeto. ')}
+          {attachments.length > 0
+            ? ' Anexos ficam como referência na conversa; o Spock ainda não lê o conteúdo dos arquivos.'
+            : null}
+        </span>
         <span className="visually-hidden">Enter envia; Shift+Enter quebra a linha.</span>
-        {attachments.length > 0
-          ? ' Anexos ficam como referência na conversa; o Spock ainda não lê o conteúdo dos arquivos.'
-          : null}
       </p>
 
       {shortcuts.length > 0 ? (
