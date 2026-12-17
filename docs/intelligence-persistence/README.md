@@ -93,24 +93,77 @@ com o mesmo hash. Quando o Harness já está na base, nada é regravado (`reused
 retomar a tarefa não leva nada de novo. O resultado vem em `workspace.intelligence` (estado, itens por ação, contagens, commit,
 configuração local) e fica gravado em `environment.json`. O parâmetro `persistIntelligence` (padrão ligado) permite desligar.
 
-A Home mostra, no cartão "Preparação do projeto": criados, atualizados, reaproveitados e os que pedem atenção, com o detalhe
-numa lista que se abre e a lista do que falta configurar. Antes de preparar, e num clone novo, mostra o que o repositório trouxe
-(`taskenv.harness` → `harness.intelligence`).
+A Home mostra, no cartão "Preparação do projeto", indicadores separados (cada um com um `Tooltip` do kit, que abre também pelo
+teclado, no lugar do atributo `title`):
+
+- **Recuperados do repositório**: só num clone novo (`harness.versioning.state = versioned`), o que o repositório já trazia.
+- **Criados / Atualizados / Reaproveitados / Precisam de atenção**: o que o levar fez na branch da tarefa.
+- **Validações feitas / pendentes**: as conferências do Spock (ver seção 9).
+- **Criados na tarefa**: o que o agente ou a pessoa produziu depois (ver seção 8).
+- **Incorporados ao PR**: o que já está num commit da branch e, portanto, no PR (`counts.inPullRequest` do levar mais os criados
+  já commitados).
+
+Antes de preparar, e num clone novo, mostra o que o repositório trouxe (`taskenv.harness` → `harness.intelligence`). Com o
+ambiente pronto, lê também `taskenv.intelligence` (silenciosa, sem derrubar o cartão se falhar).
+
+**Onde a inteligência é lida no ciclo.** O pré-flight (`harness.versioned`) já avisa se o Harness não está na base e agora diz que
+o Spock o leva à branch num commit à parte. O resumo antes do PR é o próprio rascunho do PR, que já carrega a seção; o pedido ao
+agente ganhou a linha que manda commitar à parte o que ele criar. Ficaram de fora, de propósito: o resumo de resultado da entrega
+(`delivery-result-artifacts`), que trata da inteligência *usada* (contexto, conhecimento, juízes), não da persistida, e a faixa de
+postura da Home, que é outro assunto. Retomar uma tarefa continua não levando nada de novo.
 
 ## 8. Git e PR
 
 - Um commit `chore(spock): leva a inteligência do projeto para esta tarefa`, separado do código da tarefa, e só quando há mudança real.
 - O pedido ao agente diz que a inteligência já está na branch, em qual commit, e manda não apagá-la, não recriá-la e não misturá-la
-  ao código da tarefa.
-- O rascunho do PR ganha a seção "Inteligência do projeto (Spock)" (arquivos por categoria, o que foi reaproveitado, o que pede
-  atenção e o que configurar na máquina). Sem mudança real, a seção não aparece.
-- Não há merge automático e nenhuma publicação sem a confirmação da pessoa.
+  ao código da tarefa. Também manda commitar à parte qualquer conhecimento, decisão, regra, skill ou agente que ele criar.
+- O rascunho do PR ganha a seção "Inteligência do projeto (Spock)". Sem mudança real, a seção não aparece. Ela traz, só quando há
+  conteúdo de verdade:
+  - o que o Spock levou, por categoria, e o que foi reaproveitado ou pede atenção;
+  - **Contexto criado durante a tarefa**: conhecimento, decisões e arquitetura novos ou alterados;
+  - **Regras, skills e agentes criados durante a tarefa**;
+  - **Dependências** (nada disso é gravado no repositório): o comando `spock` e as variáveis de ambiente dos bancos declarados,
+    que a pessoa configura na máquina. Antes era "Para usar na sua máquina"; o conteúdo é o mesmo, só aparece quando existe.
+- Não há merge automático, nenhum commit do que a tarefa criou e nenhuma publicação sem a confirmação da pessoa.
+
+### Inteligência criada durante a tarefa
+
+`ExecutionIntelligenceDetector` compara a worktree com o commit da base, só com git de leitura (`diff --name-status`,
+`ls-files --others`, `status`, `log -1 -- <caminho>`), e ignora tudo o que está no lock da tarefa (isso é do levar, não da
+execução). Cada arquivo passa por `IntelligencePolicy.ExecutionKind`, que só reconhece conhecimento, decisão, arquitetura, skill,
+regra e agente; código, estado local (`.spock/proposal.json` e afins, `settings.local.json`) e a pasta `.spock/` inteira ficam de fora.
+
+Cada item traz o tipo, a mudança (criado, alterado, removido), se já foi commitado e a **origem**:
+
+| Origem | Como o Spock reconhece |
+|---|---|
+| Spock | commit do levar, identidade neutra do Spock ou assunto `chore(spock):` |
+| Agente | trailer de coautoria ou "Generated with" de um agente de código no commit, ou arquivo ainda sem commit na worktree |
+| Pessoa | qualquer outro commit |
+
+Limites honestos: se o agente commitar em nome da pessoa e sem trailer, aparece como pessoa; e o Spock não separa o arquivo
+escrito por uma ferramenta MCP do escrito pelo agente, então o que está sem commit conta como do agente. Arquivo com segredo ou
+caminho da máquina aparece com o caminho e o motivo, nunca com o conteúdo. A lista tem teto (200 itens) e avisa quando corta.
+O resultado é informação para a tela e o PR: o Spock não commita nada disso. O método é `taskenv.intelligence` (papel de pessoa,
+leitura).
 
 ## 9. Recuperação em clone novo
 
 O clone traz `spock.yaml`, `spock.lock` e os arquivos versionados. O Spock lê o manifesto, confere os hashes, aponta o que foi
 editado, está ausente ou tem segredo, e lista o que falta na máquina. Autorizar a pasta continua sendo um gesto da pessoa na
-janela de pastas do aplicativo (decisão de segurança, ADR-0017). O índice é reconstruído na primeira busca.
+janela de pastas do aplicativo (decisão de segurança, ADR-0017); não existe um segundo caminho de aplicar. O índice é reconstruído
+na primeira busca.
+
+As conferências (`checks`, cada uma `ok`, `pending` ou `attention`, com detalhe e próximo passo) só olham o que dá para verificar
+sem rodar código do projeto, por meio de uma sonda (`MachineProbe`):
+
+- `integrity` e `safety`: hashes do manifesto e segredos ou caminhos da máquina.
+- `command`: o comando `spock` está no `PATH` (só quando há arquivos de integração).
+- `database:<id>`: banco de rede declarado, com as variáveis de ambiente que faltam **pelo nome** (o valor nunca é lido nem
+  mostrado); banco sqlite, se o arquivo existe.
+
+Sem sonda (a leitura estática), o Spock não afirma nada: as conferências ficam `pending`. `nextStep` diz, em linguagem comum, o
+próximo passo (por exemplo, configurar a variável tal ou autorizar a pasta). `recovered` conta o que o repositório já trazia.
 
 ## 10. Limites conhecidos
 
@@ -119,3 +172,7 @@ janela de pastas do aplicativo (decisão de segurança, ADR-0017). O índice é 
 - Provado com git real e um GitHub falso (testes), sem a rodada com agente e provedor reais.
 - Arquivos do Harness editados à mão no projeto não são levados; a pessoa os revisa e roda o Configurar de novo se quiser.
 - Atualização de uma tarefa já criada não é automática: descartar e preparar de novo.
+- Arquivo do lock alterado pelo agente na tarefa não entra em "criados na tarefa"; quem o reporta é o `harness.status`.
+- Arquivos de região (`CLAUDE.md`, `AGENTS.md`, `.mcp.json`, hooks) editados fora da região do Spock não são listados como criados.
+- A origem "agente" é uma heurística (seção 8), não uma prova.
+- As conferências da máquina não cobrem o que exige rodar código do projeto (versões de runtime, conexão com o banco).
