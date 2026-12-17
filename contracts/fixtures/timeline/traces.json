@@ -180,7 +180,9 @@
         "proposed": 1
       },
       "traceId": null,
-      "handoffRecorded": null
+      "handoffRecorded": null,
+      "originBootId": null,
+      "originBootFound": null
     },
     {
       "connectionId": "cx-ba9876543210",
@@ -215,7 +217,9 @@
         "proposed": 0
       },
       "traceId": null,
-      "handoffRecorded": null
+      "handoffRecorded": null,
+      "originBootId": null,
+      "originBootFound": null
     }
   ],
   "sources": [

@@ -52,7 +52,11 @@ export const executionTraceSchema = z.object({
   /** O id da tarefa do ciclo que a sessão tocou; ausente quando ela não chamou as ferramentas da tarefa. */
   traceId: z.string().nullable().optional(),
   /** A tarefa tem o registro da passagem ao agente; ausente quando não há `traceId`. */
-  handoffRecorded: z.boolean().nullable().optional()
+  handoffRecorded: z.boolean().nullable().optional(),
+  /** O Boot cujo handoff abriu a tarefa do ciclo; ausente quando a tarefa não nasceu de um Boot. */
+  originBootId: z.string().nullable().optional(),
+  /** O registro desse Boot ainda existe; ausente quando não há Boot de origem ou o registro não pôde ser lido. */
+  originBootFound: z.boolean().nullable().optional()
 });
 
 /** Só id, tipo, estado, data e contagem: nunca título nem texto. `reappeared` é nulo quando as entregas não puderam ser lidas. */
