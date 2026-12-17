@@ -164,8 +164,14 @@ Falta:
   Home é relido depois de gravar (`useSetupStatus().refresh`).
 - Sem mudança no motor: reaproveita o planejador e o aplicador de Configurar.
 
+- **O pedido volta sozinho.** Quando o resultado de um pedido avisa que o ambiente não foi preparado, o cartão oferece "Preparar e
+  continuar". Ele abre o mesmo aviso do campo (lê, mostra os arquivos, diz que o pedido continua depois de gravar) e, só depois do
+  clique em gravar, refaz o pedido com o texto da pessoa e a atividade que o motor reconheceu. "Agora não", fechar o resultado,
+  gravação desfeita ou outro pedido na tela encerram a espera: nada volta por engano. Sem atividade reconhecida não há o que
+  refazer, então o botão não aparece e o aviso segue mandando para Configurar.
+
 Falta: o turno de conversa com modelo ainda não menciona o Harness ausente (só a faixa acima do campo); o Project Boot não é usado
-por este caminho; o pedido que o aviso encontrou não é retomado sozinho depois de preparar.
+por este caminho.
 
 ## Limites conhecidos
 

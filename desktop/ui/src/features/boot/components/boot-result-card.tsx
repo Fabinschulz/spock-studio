@@ -29,6 +29,11 @@ interface BootResultCardProps {
   /** O que o resultado pede para a pessoa decidir ali mesmo, como a escolha de uma tarefa. */
   children?: ReactNode;
   onOpen: (route: string) => void;
+  /**
+   * Prepara o ambiente do projeto e volta a este pedido. Só quem sabe preparar ali mesmo (a Home) passa; sem ele o aviso
+   * continua mandando para Configurar.
+   */
+  onPrepareEnvironment?: () => void;
   onChoose: (capabilityId: string) => void;
   onDismiss: () => void;
 }
@@ -45,10 +50,12 @@ const JUDGE_VERDICT_LABEL: Record<BootJudgeVerdict['verdict'], string> = {
 };
 
 /** O estado do ambiente em palavras de quem usa, pelos números do motor; o texto do motor fala de Harness e fica para quem lê o detalhe. */
-function environmentNoticeOf(harness: BootResult['harness']): string | null {
+function environmentNoticeOf(harness: BootResult['harness'], canPrepare: boolean): string | null {
   if (!harness) return null;
   if (harness.state === 'absent')
-    return 'O Spock ainda não preparou o ambiente deste projeto. Use Configurar para prepará-lo.';
+    return canPrepare
+      ? 'O Spock ainda não preparou o ambiente deste projeto. Prepare agora e o pedido continua de onde parou.'
+      : 'O Spock ainda não preparou o ambiente deste projeto. Use Configurar para prepará-lo.';
   if (harness.state === 'drift') {
     const changed = harness.modified + harness.missing;
     return `${changed === 1 ? '1 arquivo preparado' : `${changed} arquivos preparados`} pelo Spock foi alterado ou está ausente. Atualize pelo Configurar.`;
@@ -79,7 +86,15 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
  * O que o Spock entendeu e o proximo passo ficam a vista; fontes/tools/juizes ficam no BootContextPanel ao lado.
  * O detalhe do que foi conferido fica recolhido: o cartao responde primeiro a "e agora?".
  */
-export function BootResultCard({ record, brief = null, children, onOpen, onChoose, onDismiss }: BootResultCardProps) {
+export function BootResultCard({
+  record,
+  brief = null,
+  children,
+  onOpen,
+  onPrepareEnvironment,
+  onChoose,
+  onDismiss
+}: BootResultCardProps) {
   const result = record.result;
   if (!result) {
     return (
@@ -99,7 +114,9 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
   const required = new Set(brief?.plan.required ?? []);
   // Revisão sem todos os juízes não é aprovação: o que faltou aparece à vista, não só no detalhe recolhido.
   const verdicts = result.judges?.verdicts ?? [];
-  const environmentNotice = environmentNoticeOf(result.harness);
+  // Só há o que retomar quando o motor reconheceu a atividade: é com ela que o pedido volta a rodar.
+  const canPrepare = Boolean(onPrepareEnvironment && record.intent?.capabilityId);
+  const environmentNotice = environmentNoticeOf(result.harness, canPrepare);
   const incompleteReview = result.judges?.capabilityId
     ? result.pending.filter((line) => line.startsWith(INCOMPLETE_REVIEW_PREFIX))
     : [];
@@ -117,6 +134,13 @@ export function BootResultCard({ record, brief = null, children, onOpen, onChoos
       {environmentNotice ? (
         <InlineNotice tone="warning" title="Ambiente do projeto">
           {environmentNotice}
+          {canPrepare && result.harness?.state === 'absent' ? (
+            <div className={styles.actions}>
+              <Button variant="outlined" size="small" onClick={onPrepareEnvironment}>
+                Preparar e continuar
+              </Button>
+            </div>
+          ) : null}
         </InlineNotice>
       ) : null}
 
