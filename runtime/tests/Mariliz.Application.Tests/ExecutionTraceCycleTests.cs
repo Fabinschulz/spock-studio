@@ -4,6 +4,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Trace;
+using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Pipeline;
 
 namespace Mariliz.Application.Tests;
@@ -100,6 +101,62 @@ public sealed class ExecutionTraceCycleTests : IDisposable
         // Uma segunda sessão sem tarefa reabre a pendência: a projeção não afirma o que não viu.
         Tool(7, OtherCx);
         Assert.Contains(TraceNotCovered.HandoffNotRecorded, Read(8).NotCovered);
+    }
+
+    private const string BootRef = "boot-0123456789ab";
+
+    private ExecutionTraces ReadWithBoots(double nowMinutes, FileBootStore boots)
+    {
+        _h.Clock.UtcNow = Base.AddMinutes(nowMinutes);
+        return new ExecutionTraceService(_h.Workspace, _h.Clock, _h.Audit, boots, pipeline: _store).Read(_h.ProjectId, null, null);
+    }
+
+    private void Opened(string? bootId, string taskId)
+    {
+        new PipelineTrail(_h.Audit).Progress(_h.ProjectId, taskId, "opened", null, null, null, PipelineActors.Person, runId: "run-1", bootId: bootId);
+    }
+
+    [Fact]
+    public void O_Boot_que_abriu_a_tarefa_aparece_no_trace_e_a_lacuna_so_surge_quando_o_registro_some()
+    {
+        var boots = new FileBootStore(_h.DataDir);
+        boots.Save(new BootRecord { Id = BootRef, ProjectId = _h.ProjectId, State = BootStates.Completed, CreatedAt = Base, UpdatedAt = Base });
+        Opened(BootRef, _taskId);
+        Tool(1, Cx, _taskId);
+
+        var trace = Assert.Single(ReadWithBoots(5, boots).Traces);
+
+        Assert.Equal(BootRef, trace.OriginBootId);
+        Assert.True(trace.OriginBootFound);
+        Assert.DoesNotContain("boot_record_not_found", trace.Gaps);
+
+        Assert.True(boots.Delete(_h.ProjectId, BootRef));
+        var gone = Assert.Single(ReadWithBoots(6, boots).Traces);
+
+        Assert.Equal(BootRef, gone.OriginBootId);
+        Assert.False(gone.OriginBootFound);
+        Assert.Contains("boot_record_not_found", gone.Gaps);
+    }
+
+    [Fact]
+    public void Sem_Boot_de_origem_forjado_ou_de_outra_tarefa_o_trace_nao_afirma_origem()
+    {
+        var boots = new FileBootStore(_h.DataDir);
+        Opened(null, _taskId);
+        Opened("boot-xyz; DROP", _taskId);
+        Opened(BootRef, "tsk-ffffffffffff");
+        Tool(1, Cx, _taskId);
+
+        var trace = Assert.Single(ReadWithBoots(5, boots).Traces);
+
+        Assert.Null(trace.OriginBootId);
+        Assert.Null(trace.OriginBootFound);
+        Assert.DoesNotContain("boot_record_not_found", trace.Gaps);
+        // Sem o registro de Boot disponível, a origem vem do rastro e o achado fica sem dizer se o registro existe.
+        Opened(BootRef, _taskId);
+        var unread = Assert.Single(Read(6).Traces);
+        Assert.Equal(BootRef, unread.OriginBootId);
+        Assert.Null(unread.OriginBootFound);
     }
 
     [Fact]
