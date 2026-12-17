@@ -75,7 +75,7 @@ internal sealed class PipelineWorld : IDisposable
         var git = new GitChangeReader(processes, files);
         _environments = new TaskEnvironmentService(_workspace, processes, files, new LocalFileSystem(), _project.DataDir, _clock);
         var gates = new QualityGateRunner(processes, new QualityGateCatalog(files));
-        _review = new CodeReviewService(_workspace, git, _reviews, _clock, files, new MemoryAudit(), gateRunner: gates);
+        _review = new CodeReviewService(_workspace, git, _reviews, _clock, files, new MemoryAudit(), gateRunner: gates, copies: new Mariliz.Application.Mcp.WorkingCopyResolver(processes));
         _gateId = new QualityGateCatalog(files).Discover(_project.Root).First(gate => gate.Kind == GateKinds.Test).Id;
         var delivery = new DeliveryEvaluationService(_workspace, git, _reviews, new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), files);
         var reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, _environments, null, null, _workspace, git, null, new HarnessEvalService(_workspace, _runs));
@@ -150,13 +150,26 @@ internal sealed class PipelineWorld : IDisposable
 
     // A tarefa implementada de verdade: a branch e a worktree que o Spock prepara, o commit nela e o mesmo ajuste na pasta do projeto, que é onde a revisão
     // com verificações autorizadas roda (a revisão de branch não roda comando nenhum do projeto).
-    public async Task<TaskEnvironment> Implement()
+    public async Task<TaskEnvironment> Implement(bool alsoInOriginalFolder = true)
     {
         var environment = await _environments.PrepareAsync(_projectId, Branch, "TAREFA: ABC-1\n", CancellationToken.None);
         File.WriteAllText(Path.Combine(environment.WorktreePath!, "src", "frete.py"), Fixed);
         GitIn(environment.WorktreePath!, "commit", "-q", "-am", "frete com ajuste");
-        _project.Write("src/frete.py", Fixed);
+        if (alsoInOriginalFolder) _project.Write("src/frete.py", Fixed);
         return environment;
+    }
+
+    // O que a tela faz ao pedir as verificações no ambiente da tarefa: a revisão da branch dela, lida e testada na worktree, sem tocar a pasta original.
+    public async Task<System.Text.Json.Nodes.JsonObject> ReviewTaskBranch(string taskId, bool authorizeTests)
+    {
+        var handler = new Mariliz.Application.Protocol.QualityRequestHandler(_review, new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), null, _service);
+        var request = new System.Text.Json.Nodes.JsonObject { ["projectId"] = _projectId, ["mode"] = "branch", ["base"] = "main", ["taskId"] = taskId };
+        if (authorizeTests)
+        {
+            request["gates"] = new System.Text.Json.Nodes.JsonArray(_gateId);
+            request["gatesApproved"] = true;
+        }
+        return await handler.HandleAsync(Mariliz.Application.Protocol.ProtocolMethods.QualityReviewStart, new Mariliz.Application.Protocol.RequestParams(request), CancellationToken.None);
     }
 
     public Task<ReviewRecord> ReviewIt(bool authorizeTests) =>
@@ -214,6 +227,40 @@ public sealed class PipelineDoneEndToEndTests
         var again = await w.Sync(taskId);
         Assert.Equal(count, again.View.Task.Artifacts.Count);
         Assert.DoesNotContain(again.Items, item => item.Result == "registered");
+    }
+
+    [Fact]
+    public async Task As_verificacoes_rodam_no_ambiente_da_tarefa_sem_tocar_a_pasta_original_e_o_ciclo_as_reconhece()
+    {
+        using var w = new PipelineWorld(false);
+        var view = w.Create("ABC-1", TaskKinds.Bugfix, TaskRisks.Low);
+        var taskId = view.Task.TaskId;
+        await w.Declare(taskId, StepIds.Intake);
+        await w.Declare(taskId, StepIds.PullRequest, prNumber: 7);
+        w.Deliver("ABC-1");
+        await w.Implement(alsoInOriginalFolder: false);
+        await w.Sync(taskId);
+
+        var started = await w.ReviewTaskBranch(taskId, authorizeTests: true);
+
+        var review = started["review"]!;
+        Assert.Equal("branch", review["mode"]!.GetValue<string>());
+        Assert.Equal("passed", review["gates"]![0]!["state"]!.GetValue<string>());
+        var synced = await w.Sync(taskId);
+        Assert.Equal(StepStates.Done, PipelineWorld.StateOf(synced.View.Task, StepIds.CodeReview));
+        Assert.Equal(StepStates.Done, PipelineWorld.StateOf(synced.View.Task, StepIds.Tests));
+        Assert.Equal("passed", PipelineGuard.LatestOf(synced.View.Task, ArtifactKinds.TestReport)!.Facts[FactKeys.Result]);
+    }
+
+    [Fact]
+    public async Task Tarefa_sem_ambiente_nao_roda_as_verificacoes_e_diz_o_motivo()
+    {
+        using var w = new PipelineWorld(false);
+        var view = w.Create("ABC-1", TaskKinds.Bugfix, TaskRisks.Low);
+
+        var error = await Assert.ThrowsAsync<Mariliz.Application.Protocol.ParamException>(() => w.ReviewTaskBranch(view.Task.TaskId, authorizeTests: true));
+
+        Assert.Contains("ambiente", error.Message);
     }
 
     [Fact]

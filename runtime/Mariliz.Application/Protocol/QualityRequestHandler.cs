@@ -5,7 +5,7 @@ using Mariliz.Application.Quality.Conformance;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions, ReviewItemService? items = null) : IRequestHandler
+internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions, ReviewItemService? items = null, Pipeline.PipelineService? pipeline = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Quality;
 
@@ -49,11 +49,26 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"), ReadOrigin(p, projectId), p.Flag("checkConformance"));
         var review = mode switch
         {
-            ReviewModes.Branch => await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct),
+            ReviewModes.Branch => await ReviewBranchAsync(p, projectId, options, ct),
             ReviewModes.Commit => await service.ReviewCommitAsync(projectId, p.Str("commit"), options, ct),
             _ => await service.ReviewWorkingTreeAsync(projectId, options, ct)
         };
         return Wrap(decisions.View(projectId, review));
+    }
+
+    // Com "taskId" a branch revisada é a do ambiente da tarefa (a ponta é a "head" informada, ou a branch da tarefa) e as verificações do projeto
+    // podem rodar nele; o motor confere pelo git que a pasta é worktree do projeto, está limpa e na ponta revisada.
+    private async Task<ReviewRecord> ReviewBranchAsync(RequestParams p, string projectId, ReviewOptions options, CancellationToken ct)
+    {
+        var head = p.OptionalStr("head");
+        string? worktree = null;
+        if (p.OptionalStr("taskId") is { } taskId)
+        {
+            var task = (pipeline ?? throw new InvalidOperationException("O ciclo da tarefa não está ligado neste motor.")).Get(projectId, taskId, null).Task;
+            worktree = task.WorktreePath ?? throw new ParamException("A tarefa ainda não tem ambiente (worktree): prepare o ambiente antes de rodar as verificações nele.");
+            head ??= task.Branch;
+        }
+        return await service.ReviewBranchAsync(projectId, p.Str("base"), head, worktree, options, ct);
     }
 
     // A revisão do motor, as decisões da pessoa que valem para ela e o que ainda bloqueia.

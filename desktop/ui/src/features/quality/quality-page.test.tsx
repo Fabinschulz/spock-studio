@@ -317,6 +317,65 @@ describe('Revisão de código', () => {
     });
   });
 
+  it('com o ambiente de uma tarefa a branch é a dela e as verificações autorizadas vão junto', async () => {
+    const task = {
+      taskId: 'tsk-1',
+      key: 'ABC-1',
+      kind: 'bugfix',
+      risk: 'low',
+      status: 'open',
+      currentStep: 'tests',
+      branch: 'spock/fix/abc-1-frete',
+      pullRequest: null,
+      requiredDone: 4,
+      requiredTotal: 9,
+      updatedAt: '2026-12-17T10:00:00Z'
+    };
+    const engine = fakeEngine({
+      replies: { 'pipeline.task.list': { tasks: [task, { ...task, taskId: 'tsk-2', key: 'ABC-2', branch: null }] } }
+    });
+    renderPage(engine.client);
+    const submit = await screen.findByRole('button', { name: 'Revisar a branch' });
+    const environment = await screen.findByLabelText('Ambiente da tarefa');
+    // Só a tarefa que já tem ambiente é oferecida.
+    expect(within(environment).queryByRole('option', { name: /ABC-2/ })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Comparar com a base'), 'main');
+    await userEvent.selectOptions(environment, 'tsk-1');
+    await userEvent.click(screen.getByRole('checkbox', { name: /npm run test/ }));
+    // Escolheu um comando do projeto e não autorizou: a branch da tarefa também não começa.
+    expect(submit).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Autorizo rodar os comandos marcados/ }));
+    await userEvent.click(submit);
+
+    expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'quality.review.start')?.params).toEqual({
+      projectId: loja.projectId,
+      mode: 'branch',
+      base: 'main',
+      taskId: 'tsk-1',
+      gates: ['test:.:npm'],
+      gatesApproved: true
+    });
+  });
+
+  it('sem o ambiente de uma tarefa a branch nunca leva verificações do projeto', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+    await userEvent.click(await screen.findByRole('checkbox', { name: /npm run test/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Autorizo rodar os comandos marcados/ }));
+
+    await userEvent.type(screen.getByLabelText('Comparar com a base'), 'main');
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar a branch' }));
+
+    expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'quality.review.start')?.params).toEqual({
+      projectId: loja.projectId,
+      mode: 'branch',
+      base: 'main'
+    });
+  });
+
   it('o commit só é revisado com o hash escrito, sem verificações do projeto', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);

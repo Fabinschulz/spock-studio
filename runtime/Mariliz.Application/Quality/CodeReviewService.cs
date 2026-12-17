@@ -32,7 +32,8 @@ public sealed partial class CodeReviewService(
     QualityGateRunner? gateRunner = null,
     DependencyScanner? dependencyScanner = null,
     Registry.ReviewRepeatProposer? repeats = null,
-    ProjectStructureMap? structure = null)
+    ProjectStructureMap? structure = null,
+    Mcp.WorkingCopyResolver? copies = null)
 {
     public const int MaxFindings = 200;
     public const int MaxStored = 100;
@@ -58,14 +59,36 @@ public sealed partial class CodeReviewService(
     public Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, CancellationToken ct) =>
         ReviewBranchAsync(projectId, baseRef, headRef, ReviewOptions.Default, ct);
 
-    public async Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, ReviewOptions options, CancellationToken ct)
+    public Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, ReviewOptions options, CancellationToken ct) =>
+        ReviewBranchAsync(projectId, baseRef, headRef, null, options, ct);
+
+    /// <summary>
+    /// A revisão de uma branch. As verificações do projeto só rodam se a branch for a do ambiente de uma tarefa: <paramref name="taskWorktree"/> é a
+    /// pasta desse ambiente, e ela só vale quando o git prova que é worktree do projeto, está limpa e na ponta da branch revisada. Sem isso, as
+    /// verificações testariam outro estado que o do diff, e o motor recusa.
+    /// </summary>
+    public async Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, string? taskWorktree, ReviewOptions options, CancellationToken ct)
     {
         var root = RequireRoot(projectId);
-        // As verificações do projeto rodam na pasta de trabalho: numa branch elas testariam outro estado que o do diff.
-        if (options.Gates.Count > 0)
-            throw new EngineException("REVIEW_GATES_NOT_FOR_BRANCH", "As verificações do projeto só rodam sobre as alterações locais: a branch não está na pasta de trabalho.");
+        if (options.Gates.Count > 0 && taskWorktree is null)
+            throw new EngineException("REVIEW_GATES_NOT_FOR_BRANCH", "As verificações do projeto só rodam sobre as alterações locais, ou sobre a branch de uma tarefa quando o ambiente dela é informado: a branch não está na pasta de trabalho.");
         var changes = await git.ReadBranchAsync(root, baseRef, headRef, ct);
-        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+        var gatesRoot = options.Gates.Count > 0 ? await RequireTaskWorktreeAtHeadAsync(root, taskWorktree!, changes, ct) : null;
+        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct, gatesRoot);
+    }
+
+    // O ambiente da tarefa só serve às verificações se for worktree do projeto (provado pelo git), sem alteração fora do commit e na ponta que a revisão leu.
+    private async Task<string> RequireTaskWorktreeAtHeadAsync(string authorizedRoot, string worktree, ChangeSet reviewed, CancellationToken ct)
+    {
+        var copy = await (copies ?? throw new EngineException("REVIEW_GATES_UNAVAILABLE", "Esta sessão do motor não confere o ambiente da tarefa.")).ResolveAsync(authorizedRoot, worktree, ct);
+        if (!copy.IsTaskWorktree)
+            throw new EngineException("REVIEW_TASK_WORKTREE_INVALID", "A pasta do ambiente da tarefa não é uma worktree deste projeto: as verificações não rodam nela.");
+        var current = await git.ReadWorkingTreeAsync(copy.Root, ct);
+        if (current.HeadCommit is null || current.HeadCommit != reviewed.HeadCommit)
+            throw new EngineException("REVIEW_TASK_WORKTREE_NOT_AT_HEAD", "O ambiente da tarefa não está na ponta da branch revisada: as verificações testariam outro código que o do diff.");
+        if (current.Files.Count > 0 || current.Conflicts.Count > 0)
+            throw new EngineException("REVIEW_TASK_WORKTREE_DIRTY", "O ambiente da tarefa tem alterações fora de um commit: as verificações testariam algo que a revisão da branch não leu. Faça o commit ou desfaça as alterações.");
+        return copy.Root;
     }
 
     public async Task<ReviewRecord> ReviewCommitAsync(string projectId, string commitRef, ReviewOptions options, CancellationToken ct)
@@ -98,7 +121,7 @@ public sealed partial class CodeReviewService(
 
     private string RequireRoot(string projectId) => workspace.TryGetRoot(projectId, out var root) ? root : throw EngineErrors.ProjectNotAuthorized();
 
-    private async Task<ReviewRecord> CompleteAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, DateTimeOffset startedAt, CancellationToken ct)
+    private async Task<ReviewRecord> CompleteAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, DateTimeOffset startedAt, CancellationToken ct, string? gatesRoot = null)
     {
         var reviewId = ReviewIds.New();
         var limitations = new List<string>(changes.Limitations);
@@ -114,7 +137,7 @@ public sealed partial class CodeReviewService(
             : ArchitectureDrafts(projectId, files, changes, drafts, limitations);
 
         // Só o que a pessoa pediu: modelo, critérios de aceite e verificações do projeto, cada um com o seu resultado no relatório.
-        var extras = await RunExtrasAsync(projectId, root, changes, options, drafts, limitations, ct);
+        var extras = await RunExtrasAsync(projectId, root, changes, options, drafts, limitations, gatesRoot, ct);
         var findings = Build(reviewId, projectId, changes, drafts, files, rules, limitations);
 
         var analyzed = changes.Files.Count(file => file.Analyzable);

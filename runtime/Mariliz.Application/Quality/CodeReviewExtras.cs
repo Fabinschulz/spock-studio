@@ -38,7 +38,7 @@ internal sealed record Extras(
 
 public sealed partial class CodeReviewService
 {
-    private async Task<Extras> RunExtrasAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, List<FindingDraft> drafts, List<string> limitations, CancellationToken ct)
+    private async Task<Extras> RunExtrasAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, List<FindingDraft> drafts, List<string> limitations, string? gatesRoot, CancellationToken ct)
     {
         if (options.RequirementsText is { Length: > ModelReviewer.MaxRequirementChars })
             throw new EngineException("REVIEW_REQUIREMENTS_TOO_LONG", $"Os critérios de aceite passam de {ModelReviewer.MaxRequirementChars} caracteres.");
@@ -100,11 +100,13 @@ public sealed partial class CodeReviewService
         if (options.Gates.Count > 0)
         {
             if (gateRunner is null) throw new EngineException("REVIEW_GATES_UNAVAILABLE", "Esta sessão do motor não executa verificações do projeto.");
-            gates = await gateRunner.RunAsync(root, options.Gates, options.GatesApproved, ct);
+            gates = await gateRunner.RunAsync(gatesRoot ?? root, options.Gates, options.GatesApproved, ct);
             foreach (var gate in gates.Where(gate => gate.State is GateStates.Failed or GateStates.TimedOut)) drafts.Add(GateDraft(gate));
             gatesNotRun = gates.Any(gate => gate.State is GateStates.Blocked or GateStates.NotRun or GateStates.TimedOut or GateStates.Cancelled);
             judges[JudgeIds.Execution] = ExecutionJudge(gates);
-            limitations.Add("As verificações rodaram como processos filhos do Spock, sem sandbox, na pasta do projeto, sem as variáveis de ambiente com cara de segredo. Rodam código do próprio projeto: só rodaram porque você autorizou.");
+            limitations.Add(gatesRoot is null
+                ? "As verificações rodaram como processos filhos do Spock, sem sandbox, na pasta do projeto, sem as variáveis de ambiente com cara de segredo. Rodam código do próprio projeto: só rodaram porque você autorizou."
+                : "As verificações rodaram como processos filhos do Spock, sem sandbox, no ambiente da tarefa (a worktree do projeto, limpa e na ponta da branch revisada), sem as variáveis de ambiente com cara de segredo. Rodam código do próprio projeto: só rodaram porque você autorizou.");
         }
 
         DependencyScan? scan = null;
