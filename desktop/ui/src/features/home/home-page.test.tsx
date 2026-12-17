@@ -83,7 +83,27 @@ interface Facts {
   sessionList?: () => unknown[];
 }
 
+/** O turno que o motor grava na conversa quando o Boot termina (ADR-0019): a interface só o lê de volta. */
+function turnOf(method: string, params: Record<string, unknown>, response: unknown) {
+  const boot = (response as { boot?: { id: string; request?: string | null; result?: { headline?: string } | null } })
+    .boot;
+  if (!boot || !params.sessionId || (method !== 'boot.start' && method !== 'boot.resume')) return [];
+  const text = method === 'boot.start' ? String(params.text ?? '') : (boot.request ?? '');
+  const message = (role: string, body: string | null, bootId: string | null) => ({
+    id: `msg-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`,
+    role,
+    text: body,
+    bootId,
+    at: '2026-12-13T12:00:00Z'
+  });
+  return [
+    ...(params.continuesTurn || !text ? [] : [message('user', text, null)]),
+    message('assistant', boot.result?.headline ?? null, boot.id)
+  ];
+}
+
 function engine(facts: Facts): EngineClient {
+  const written: unknown[] = [];
   return {
     request: vi.fn(async (method: string, params: Record<string, unknown>, schema) => {
       if (method === 'model.status') return schema.parse({ configured: facts.model ?? false, provider: 'anthropic' });
@@ -118,7 +138,11 @@ function engine(facts: Facts): EngineClient {
         });
       if (method === 'management.workitems' && facts.openItems) return schema.parse(facts.openItems);
       if (method === 'boot.list') return schema.parse(facts.bootList ? facts.bootList() : { boots: [] });
-      if (method.startsWith('boot.') && facts.boot) return schema.parse(facts.boot(method, params));
+      if (method.startsWith('boot.') && facts.boot) {
+        const response = facts.boot(method, params);
+        written.push(...turnOf(method, params, response));
+        return schema.parse(response);
+      }
       if (method === 'conversation.turn' && facts.conversation) return schema.parse(facts.conversation(params));
       if (method === 'workspace.session.read')
         return schema.parse({
@@ -128,8 +152,7 @@ function engine(facts: Facts): EngineClient {
             version: 0,
             updatedAt: '2026-12-13T12:00:00Z',
             sessionId: String(params.sessionId ?? 'workspace'),
-            messages:
-              facts.sessionMessages && (params.sessionId ?? 'workspace') === 'workspace' ? facts.sessionMessages() : [],
+            messages: (params.sessionId ?? 'workspace') === 'workspace' ? (facts.sessionMessages?.() ?? written) : [],
             crumbs: []
           }
         });
@@ -758,6 +781,27 @@ describe('Início · o pedido passa pelo Boot', () => {
     });
     expect(params).not.toHaveProperty('capabilityId');
     expect(params).not.toHaveProperty('hint');
+  });
+
+  it('o pedido diz em qual conversa o motor grava o turno, e a interface não grava mensagem nenhuma', async () => {
+    hosted();
+    const client = engine({ boot: () => bootAnswered });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
+
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(bootCalls(client)[0]![1]).toMatchObject({ projectId: 'p-1', sessionId: 'workspace' });
+    expect(bootCalls(client)[0]![1]).not.toHaveProperty('continuesTurn');
+    // O turno que o motor gravou volta pela leitura da conversa.
+    const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
+    expect(within(timeline).getByText('Quais tecnologias o projeto usa?')).toBeInTheDocument();
+    const writes = vi
+      .mocked(client.request)
+      .mock.calls.filter(
+        ([method, args]) => method === 'workspace.session.append' && 'messages' in (args as Record<string, unknown>)
+      );
+    expect(writes).toHaveLength(0);
   });
 
   it('um pedido vindo da paleta de comandos segue pelo Boot uma vez só e não fica no histórico', async () => {
@@ -1412,7 +1456,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     expect(await region()).toBeInTheDocument();
   });
 
-  it('Retomar grava o turno e mostra Retomada na timeline', async () => {
+  it('Retomar pede ao motor o turno na conversa aberta e mostra Retomada na timeline', async () => {
     hosted();
     let list = mixedList();
     const client = engine({
@@ -1434,21 +1478,16 @@ describe('Início · pedidos recentes e Retomar', () => {
 
     const timeline = await screen.findByRole('list', { name: 'Conversa deste projeto' });
     expect(within(timeline).getByTestId('turn-relation')).toHaveTextContent('Retomada');
-    await waitFor(() => {
-      const append = vi
-        .mocked(client.request)
-        .mock.calls.find(
-          ([method, params]) =>
-            method === 'workspace.session.append' && Array.isArray((params as { messages?: unknown }).messages)
-        );
-      expect(append?.[1]).toMatchObject({
-        projectId: 'p-1',
-        messages: [
-          { role: 'user', text: resumed.boot.request },
-          { role: 'assistant', bootId: resumed.boot.id }
-        ]
-      });
+    // Quem grava o turno é o motor: a interface só informa a conversa e não acrescenta mensagem nenhuma.
+    const calls = vi.mocked(client.request).mock.calls;
+    expect(calls.find(([method]) => method === 'boot.resume')?.[1]).toMatchObject({
+      projectId: 'p-1',
+      bootId: expect.any(String),
+      sessionId: 'workspace'
     });
+    expect(
+      calls.some(([method, params]) => method === 'workspace.session.append' && 'messages' in (params as object))
+    ).toBe(false);
   });
 
   it('uma linha concluída abre o detalhe no mesmo cartão', async () => {

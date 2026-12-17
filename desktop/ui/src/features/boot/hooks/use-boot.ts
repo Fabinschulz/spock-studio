@@ -102,7 +102,7 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
   );
 
   const resume = useCallback(
-    (projectId: string, bootId: string) =>
+    (projectId: string, bootId: string, sessionId?: string) =>
       run(
         {
           label: 'Retomando o pedido…',
@@ -111,7 +111,7 @@ export function useBoot(api: BootApi | null, shared?: BootSessions) {
           text: (record) => record.request ?? ''
         },
         async (boot, progressId) => {
-          const response = await boot.resume(projectId, bootId, progressId);
+          const response = await boot.resume(projectId, bootId, progressId, sessionId);
           return { record: response.boot, brief: response.brief ?? null };
         }
       ),

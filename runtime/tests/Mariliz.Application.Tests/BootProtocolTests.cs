@@ -294,6 +294,20 @@ public sealed class BootProtocolTests : IDisposable
     }
 
     [Fact]
+    public async Task Boot_start_e_resume_recusam_sessionId_que_nao_e_de_conversa()
+    {
+        var (handler, projectId, _) = HandlerWithRelay();
+
+        var start = await Assert.ThrowsAsync<ParamException>(() => handler.HandleAsync(ProtocolMethods.BootStart,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["text"] = "oi", ["sessionId"] = "../fora" }), CancellationToken.None));
+        var resume = await Assert.ThrowsAsync<ParamException>(() => handler.HandleAsync(ProtocolMethods.BootResume,
+            new RequestParams(new JsonObject { ["projectId"] = projectId, ["bootId"] = BootIds.New(), ["sessionId"] = "ses-xyz" }), CancellationToken.None));
+
+        Assert.Contains("sessionId", start.Message);
+        Assert.Contains("sessionId", resume.Message);
+    }
+
+    [Fact]
     public async Task Boot_start_de_mudanca_traz_brief_deterministico_e_leitura_nao()
     {
         // Sem workflows na sessão enxuta do protocolo, engineering.request fica Unavailable.
