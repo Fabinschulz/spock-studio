@@ -34,7 +34,7 @@ public static class AgentTaskPolicy
 
     public static string FeedOfStep(string stepId) => stepId switch
     {
-        StepIds.Intake or StepIds.Context or StepIds.Knowledge or StepIds.Impact or StepIds.Risk or StepIds.Workspace or StepIds.Implementation or StepIds.Tests
+        StepIds.Intake or StepIds.Context or StepIds.Feasibility or StepIds.TechPlan or StepIds.Knowledge or StepIds.Impact or StepIds.Risk or StepIds.Workspace or StepIds.Implementation or StepIds.Tests
             or StepIds.CodeReview or StepIds.Judges or StepIds.Evals or StepIds.Evidence => StepFeeds.SpockObserves,
         StepIds.PlanValidation => StepFeeds.PersonDecides,
         _ => StepFeeds.AgentDeclares

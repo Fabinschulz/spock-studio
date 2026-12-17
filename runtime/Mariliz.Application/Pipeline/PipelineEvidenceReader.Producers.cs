@@ -13,6 +13,12 @@ namespace Mariliz.Application.Pipeline;
 // fatos curtos; nenhum cria mecanismo novo, nenhum roda eval, juiz ou teste, e quando o registro não existe o motivo vai na recusa: o passo fica pendente.
 public sealed partial class PipelineEvidenceReader
 {
+    /// <summary>A regra que lê a viabilidade da evidência da entrega de contexto. É uma regra escrita e conferível, não um parecer de modelo nem do agente.</summary>
+    public const string FeasibilityMethod = "feasibility-rules/1";
+
+    /// <summary>A regra que monta o plano técnico mínimo (alvos, dependentes e testes) do que o Spock já leu.</summary>
+    public const string TechPlanMethod = "tech-plan-rules/1";
+
     /// <summary>O método que derivou tipo e risco do pedido: o leitor de sinais do Boot, sem o índice (o texto do pedido não é guardado, então a reavaliação com os módulos não se repete).</summary>
     public const string RiskMethod = "task-signals/1";
 
@@ -36,6 +42,41 @@ public sealed partial class PipelineEvidenceReader
         var hash = Hashing.Sha256($"{RiskMethod}\n{task.TaskId}\n{classification.Kind}\n{classification.Risk}\n{classification.Basis}");
         return new(StepIds.Risk, ArtifactKinds.RiskAssessment, hash, $"classification:{task.TaskId}",
             Facts(("kind", classification.Kind), ("risk", classification.Risk), ("basis", classification.Basis), ("rule", RiskMethod)));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------------------
+    // Viabilidade e plano técnico (regras escritas sobre a entrega de contexto)
+    // ------------------------------------------------------------------------------------------------------------------------------
+
+    // Só afirma "viável" quando o projeto tem evidência para a tarefa: a entrega trouxe arquivos do projeto que a tarefa toca. Sem evidência o Spock não sabe, e o
+    // motivo vai na recusa: nunca sai "inviável" por regra, porque a ausência de evidência não prova que a tarefa não cabe (uma funcionalidade nova também não tem).
+    private PipelineEvidence ReadFeasibility(PipelineTask task, EvidenceQuery query)
+    {
+        var delivery = DeliveryOf(task, query);
+        var evidence = delivery.Sources.Where(item => item.Section == "evidence").OrderBy(item => item.Ref, StringComparer.Ordinal).ToList();
+        if (evidence.Count == 0)
+            throw NotFound("A entrega de contexto desta tarefa não trouxe evidência do projeto (arquivos que a tarefa toca): a regra não tem de onde ler a viabilidade. O agente declara o parecer (spock_task_register).");
+
+        var approved = delivery.Sources.Count(item => item is { Section: "knowledge", Classification: ContextClassifications.Approved });
+        var hash = Hashing.Sha256($"{FeasibilityMethod}\n{task.TaskId}\n" + string.Join('\n', evidence.Select(item => $"{item.Ref}|{item.Hash}")));
+        return new(StepIds.Feasibility, ArtifactKinds.FeasibilityAssessment, hash, delivery.Id,
+            Facts(("feasible", "true"), ("evidence", evidence.Count), ("knowledge", approved), ("rule", FeasibilityMethod)));
+    }
+
+    // O plano mínimo que o Spock consegue afirmar sem inventar: mudar os arquivos que a evidência aponta, conferir quem os usa e rodar os testes do mapa. Não detalha
+    // linhas nem passos de código (isso é do agente); o que a pessoa aprova na validação do plano é este esqueleto, com o hash dele.
+    private PipelineEvidence ReadTechPlan(PipelineTask task, EvidenceQuery query)
+    {
+        var delivery = DeliveryOf(task, query);
+        var targets = EvidenceTargets(delivery);
+        if (targets.Count == 0)
+            throw NotFound("A entrega de contexto desta tarefa não apontou arquivo na evidência: sem alvo não há plano a derivar. O agente declara o plano técnico (spock_task_register).");
+
+        var map = PipelineGuard.LatestOf(task, ArtifactKinds.ImpactMap);
+        var tests = map is not null && map.Facts.TryGetValue("tests", out var found) && int.TryParse(found, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+        var hash = Hashing.Sha256($"{TechPlanMethod}\n{task.TaskId}\n{string.Join('\n', targets.Order(StringComparer.Ordinal))}\n{map?.Hash ?? "no-impact-map"}");
+        return new(StepIds.TechPlan, ArtifactKinds.TechnicalPlan, hash, delivery.Id,
+            Facts(("files", targets.Count), ("tests", tests), ("steps", 3), ("rule", TechPlanMethod)));
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------
@@ -68,8 +109,7 @@ public sealed partial class PipelineEvidenceReader
     {
         if (impact is null || workspace is null) throw Unavailable("o mapa de dependentes");
         var delivery = DeliveryOf(task, query);
-        var targets = delivery.Sources.Where(item => item.Section == "evidence").Select(item => PathOf(item.Ref)).OfType<string>()
-            .Where(path => ProjectImpact.Check(path) is null).Distinct(StringComparer.Ordinal).Take(MaxImpactTargets).ToList();
+        var targets = EvidenceTargets(delivery);
         if (targets.Count == 0)
             throw NotFound("A entrega de contexto desta tarefa não apontou arquivo na evidência: sem alvo o mapa não se calcula. Chame spock_impact para o arquivo que vai mudar e registre o passo (spock_task_register).");
 
@@ -104,6 +144,10 @@ public sealed partial class PipelineEvidenceReader
         return new(StepIds.Impact, ArtifactKinds.ImpactMap, Hashing.Sha256(canonical.ToString()), delivery.Id,
             Facts(("targets", answered), ("dependents", dependents), ("tests", tests)));
     }
+
+    private static List<string> EvidenceTargets(ContextDeliveryRecord delivery) =>
+        [.. delivery.Sources.Where(item => item.Section == "evidence").Select(item => PathOf(item.Ref)).OfType<string>()
+            .Where(path => ProjectImpact.Check(path) is null).Distinct(StringComparer.Ordinal).Take(MaxImpactTargets)];
 
     private static string? PathOf(string reference)
     {

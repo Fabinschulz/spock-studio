@@ -267,11 +267,11 @@ que o EP-15 entregou; a verificação foi feita no código, passo a passo, e cad
 | --- | --- | --- | --- | --- | --- |
 | 1 | `intake` | Spock observa | ticket preparado pelo EP-1, lido da sincronização do projeto (`ticket_snapshot`) | igual | `pending`: sem preparação não há retrato |
 | 2 | `context` | Spock observa | entrega de contexto da tarefa (EP-4), `context_delivery` | igual | `pending` |
-| 3 | `feasibility` | **agente declara; sem produtor no Spock** | nenhuma: a viabilidade é um parecer do agente e nada o grava para o Spock ler | igual | continua `agent_declares`; a tela diz "Sem produtor no Spock: motivo" |
+| 3 | `feasibility` | Spock deriva por regra (novo, 2026-12-17); o agente ainda pode declarar | `feasibility_rules` (`feasibility-rules/1`): só afirma `feasible=true` quando a entrega de contexto trouxe evidência do projeto (arquivos que a tarefa toca); nunca produz "inviável" | agente | `pending`: sem evidência o Spock não sabe, e o agente declara o parecer |
 | 4 | `knowledge` | Spock observa (novo); o agente ainda pode declarar | `context_knowledge`: fontes `knowledge` aprovadas e `decisions` da entrega de contexto da tarefa (ref = id da entrega) | agente | `pending`: a entrega não trouxe conhecimento aprovado nem decisão |
 | 5 | `impact` | Spock observa (novo); o agente ainda pode declarar | `context_impact`: o mapa estrutural do índice (o mesmo de `spock_impact`) para até 3 arquivos da evidência da entrega | agente | `pending`: sem índice, ou a entrega não apontou arquivo |
 | 6 | `risk` | Spock observa (novo), **só se a classificação foi derivada do pedido** | `risk_rules`: tipo e risco que o leitor de sinais do Boot derivou (`task-signals/1`, sem o índice, porque o texto do pedido não é guardado) | ninguém | `pending`: tipo e risco declarados na criação ou o padrão sem pedido não são avaliação |
-| 7 | `tech_plan` | **agente declara; sem produtor no Spock** | nenhuma: o plano do EP-3 ordena tarefas em fases, não detalha arquivos e passos de uma tarefa | igual | continua `agent_declares`; a tela diz "Sem produtor no Spock: motivo" |
+| 7 | `tech_plan` | Spock deriva por regra (novo, 2026-12-17); o agente ainda pode declarar | `tech_plan_rules` (`tech-plan-rules/1`): plano mínimo de 3 passos (mudar os arquivos-alvo da evidência, conferir os dependentes, rodar os testes do mapa de impacto), com `files`, `tests` e `steps`; não detalha linhas nem código | agente | `pending`: sem arquivo-alvo na evidência, e o agente declara o plano |
 | 8 | `plan_validation` | pessoa decide | o plano aprovado (EP-3) é lido do registro; o passo avança com ator `person` | igual | `pending` |
 | 9 | `workspace` | Spock observa | ambiente `ready` da tarefa (EP-9), `task_environment`; precisa da branch | igual | `pending` |
 | 10 | `implementation` | Spock observa (novo); o agente ainda pode declarar | `branch_changes`: commits da branch da tarefa a mais que a base **e** alterações não commitadas da worktree, lidos com os comandos de leitura do git; hash sobre HEAD e os dois conjuntos | agente | `pending`: sem branch, sem worktree ou sem nenhuma mudança que o git veja |
@@ -305,9 +305,11 @@ eval ou teste: só leem o que um serviço dono já gravou.
 
 ### Lacunas que continuam abertas (verificadas, não escondidas)
 
-1. **`feasibility` e `tech_plan` não têm produtor no Spock.** Seguem declarados pelo agente (e, para tipos/riscos em que são obrigatórios,
-   o ciclo não chega a `done` sem essa declaração). Não existe registro de viabilidade nem de plano técnico por tarefa; criá-lo é decisão
-   de produto, não de adaptador.
+1. **`feasibility` e `tech_plan` são derivados por regra, não julgados.** Decisão do dono em 2026-12-17: o Spock deriva os dois, sem modelo e sem fingir ser o agente.
+   `feasibility-rules/1` só afirma "viável" com evidência do projeto na entrega de contexto, e nunca "inviável"; `tech-plan-rules/1` monta o esqueleto de 3 passos a
+   partir dos arquivos-alvo e do mapa de impacto. Os dois saem com `basis=observed` e a regra nos fatos, então a tela os distingue do parecer do agente. Limite:
+   viabilidade por evidência diz "o projeto tem o que a tarefa toca", não "a tarefa cabe no prazo ou na arquitetura"; funcionalidade nova, sem arquivo existente,
+   continua dependendo do agente. Quando a regra tem de onde ler, o passo 8 (validação do plano) passa a ter o que a pessoa aprovar.
 2. **Testes na worktree da tarefa.** A revisão de branch ou de commit **não roda** verificações do projeto (`REVIEW_GATES_NOT_FOR_BRANCH/COMMIT`),
    e a avaliação da entrega nunca recebe resultados extras do motor (`ExtraGates` não é preenchido). Logo `DG-004` (testes observados e
    passando, piso obrigatório) só passa quando uma revisão **da pasta de trabalho do projeto** rodou testes autorizados. Uma tarefa que vive

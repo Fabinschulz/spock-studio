@@ -91,6 +91,12 @@ public static class ArtifactSources
     /// <summary>O tipo e o risco da tarefa, derivados do pedido pelas regras de sinais do Boot (<c>task-signals/1</c>).</summary>
     public const string RiskRules = "risk_rules";
 
+    /// <summary>A viabilidade lida por regra escrita (<c>feasibility-rules/1</c>) da evidência que a entrega de contexto da tarefa trouxe do projeto.</summary>
+    public const string FeasibilityRules = "feasibility_rules";
+
+    /// <summary>O plano técnico mínimo derivado por regra (<c>tech-plan-rules/1</c>): os arquivos-alvo da evidência, os dependentes e os testes do mapa de impacto.</summary>
+    public const string TechPlanRules = "tech_plan_rules";
+
     /// <summary>O conhecimento aprovado e as decisões que a entrega de contexto da tarefa trouxe.</summary>
     public const string ContextKnowledge = "context_knowledge";
 
@@ -113,7 +119,7 @@ public static class ArtifactSources
     public const string Spock = "spock";
 
     public static readonly IReadOnlyList<string> Adapters =
-        [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest, RiskRules, ContextKnowledge, ContextImpact, BranchChanges, ReviewTests, ReviewJudges, HarnessEvals];
+        [ContextDelivery, Review, DeliveryEvaluation, TaskEnvironment, Plan, TicketSnapshot, PullRequest, RiskRules, FeasibilityRules, TechPlanRules, ContextKnowledge, ContextImpact, BranchChanges, ReviewTests, ReviewJudges, HarnessEvals];
 }
 
 public static class StepIds

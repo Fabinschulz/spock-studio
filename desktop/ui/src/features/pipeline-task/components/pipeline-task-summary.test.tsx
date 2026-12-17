@@ -62,7 +62,7 @@ describe('PipelineTaskSummary', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('diz, sem layout novo, que viabilidade e plano técnico não têm produtor no Spock', () => {
+  it('não diz mais que viabilidade e plano técnico estão sem produtor no Spock', () => {
     render(
       <PipelineTaskSummary
         state={{ status: 'ready', result: { task, readiness, items: [] } }}
@@ -71,10 +71,7 @@ describe('PipelineTaskSummary', () => {
       />
     );
 
-    const notes = screen.getAllByText(/^Sem produtor no Spock:/);
-    expect(notes).toHaveLength(2);
-    expect(notes[0]).toHaveTextContent(/viabilidade/);
-    expect(notes[1]).toHaveTextContent(/plano técnico/);
+    expect(screen.queryByText(/^Sem produtor no Spock:/)).not.toBeInTheDocument();
   });
 
   it('enquanto atualiza, o botão fica desligado e o que estava na tela continua', () => {

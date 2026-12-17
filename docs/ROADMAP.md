@@ -397,7 +397,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   `pipeline.task.sync` agora registra como **observado** risco (derivado do pedido), conhecimento e impacto (entrega de contexto e índice), mudança (git da branch e da
   worktree), testes (só da revisão com testes autorizados), juízes (determinísticos da revisão) e evals (diário do Harness; sem validação depois da mudança o item volta
   `TASK_EVAL_NOT_RUN`, "eval não executado", e o método é o `harness.validate` existente). Nenhum eval, juiz ou método novo; nada é marcado `done` sem artefato verdadeiro.
-  **Falta:** produtor para viabilidade e plano técnico (só o agente declara); rodar as verificações autorizadas na worktree da tarefa (hoje `DG-004` só passa com revisão da pasta
+  **Feito em 2026-12-17:** viabilidade e plano técnico passam a ter produtor por regra escrita (`feasibility-rules/1`, `tech-plan-rules/1`, `basis=observed`; ver o mapa dos 16 passos). **Falta:** rodar as verificações autorizadas na worktree da tarefa (hoje `DG-004` só passa com revisão da pasta
   do projeto); critérios para `DG-001`/`DG-005`; o eval do Harness é do projeto, não da mudança; rodada com agente, Jira e GitHub reais.
 - **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
   (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar

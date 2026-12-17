@@ -140,6 +140,52 @@ public sealed class PipelineProducersTests : IDisposable
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------
+    // Viabilidade e plano técnico
+    // ------------------------------------------------------------------------------------------------------------------------------
+
+    private static ContextDeliverySource Evidence(string path) => new("evidence", "file", $"{path}#L1", "0123456789abcdef", ContextClassifications.Discovered, "current", null);
+
+    [Fact]
+    public async Task A_viabilidade_so_sai_com_evidencia_do_projeto_e_diz_a_regra_que_usou()
+    {
+        var view = Create("ABC-1");
+        Deliver("ABC-1", new ContextDeliverySource("knowledge", "doc", "docs/frete.md", "aaaaaaaaaaaaaaaa", ContextClassifications.Approved, "current", null));
+
+        var without = await Sync(view.Task.TaskId, ArtifactSources.FeasibilityRules);
+        Assert.Equal(("pending", PipelineErrors.SourceNotFound), (without.Result, without.Code));
+        Assert.Empty(Task(view.Task.TaskId).Artifacts);
+
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(1);
+        var delivery = Deliver("ABC-1", Evidence("src/app.txt"), Evidence("src/outro.txt"));
+        var found = await Sync(view.Task.TaskId, ArtifactSources.FeasibilityRules);
+        var again = await Sync(view.Task.TaskId, ArtifactSources.FeasibilityRules);
+
+        Assert.Equal(("registered", "unchanged"), (found.Result, again.Result));
+        var artifact = Only(Task(view.Task.TaskId), ArtifactKinds.FeasibilityAssessment);
+        Assert.Equal((ArtifactBasis.Observed, ArtifactSources.FeasibilityRules, delivery.Id), (artifact.Basis, artifact.Source, artifact.Ref));
+        Assert.Equal(("true", "2", PipelineEvidenceReader.FeasibilityMethod), (artifact.Facts["feasible"], artifact.Facts["evidence"], artifact.Facts["rule"]));
+        Assert.Equal(PipelineActors.Engine, artifact.RegisteredBy);
+    }
+
+    [Fact]
+    public async Task O_plano_tecnico_lista_os_arquivos_alvo_da_evidencia_e_muda_de_hash_quando_eles_mudam()
+    {
+        var view = Create("ABC-1");
+        var empty = await Sync(view.Task.TaskId, ArtifactSources.TechPlanRules);
+        Assert.Equal(("pending", PipelineErrors.SourceNotFound), (empty.Result, empty.Code));
+
+        Deliver("ABC-1", Evidence("src/app.txt"));
+        Assert.Equal("registered", (await Sync(view.Task.TaskId, ArtifactSources.TechPlanRules)).Result);
+        var first = Only(Task(view.Task.TaskId), ArtifactKinds.TechnicalPlan);
+        Assert.Equal((ArtifactBasis.Observed, "1", PipelineEvidenceReader.TechPlanMethod), (first.Basis, first.Facts["files"], first.Facts["rule"]));
+
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(1);
+        Deliver("ABC-1", Evidence("src/app.txt"), Evidence("src/outro.txt"));
+        Assert.Equal("registered", (await Sync(view.Task.TaskId, ArtifactSources.TechPlanRules)).Result);
+        Assert.NotEqual(first.Hash, PipelineGuard.LatestOf(Task(view.Task.TaskId), ArtifactKinds.TechnicalPlan)!.Hash);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------------------
     // Conhecimento
     // ------------------------------------------------------------------------------------------------------------------------------
 
@@ -367,13 +413,15 @@ public sealed class PipelineProducersTests : IDisposable
     // ------------------------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Viabilidade_e_plano_tecnico_seguem_sem_fonte_no_spock_e_o_resto_e_lido_por_ele()
+    public void Viabilidade_e_plano_tecnico_tem_fonte_no_spock_e_vem_antes_do_que_depende_deles()
     {
-        var withSource = PipelineCycle.Feeds.Select(feed => feed.StepId).ToHashSet();
+        var feeds = PipelineCycle.Feeds.Select(feed => feed.StepId).ToList();
 
-        Assert.DoesNotContain(StepIds.Feasibility, withSource);
-        Assert.DoesNotContain(StepIds.TechPlan, withSource);
-        Assert.All(new[] { StepIds.Knowledge, StepIds.Impact, StepIds.Risk, StepIds.Implementation, StepIds.Tests, StepIds.Judges, StepIds.Evals }, step => Assert.Contains(step, withSource));
+        Assert.True(feeds.IndexOf(StepIds.Feasibility) < feeds.IndexOf(StepIds.Knowledge));
+        Assert.True(feeds.IndexOf(StepIds.Risk) < feeds.IndexOf(StepIds.TechPlan));
+        Assert.True(feeds.IndexOf(StepIds.TechPlan) < feeds.IndexOf(StepIds.PlanValidation));
+        var withSource = feeds.ToHashSet();
+        Assert.All(new[] { StepIds.Feasibility, StepIds.TechPlan, StepIds.Knowledge, StepIds.Impact, StepIds.Risk, StepIds.Implementation, StepIds.Tests, StepIds.Judges, StepIds.Evals }, step => Assert.Contains(step, withSource));
         Assert.Equal(PipelineCycle.Feeds.Count, PipelineCycle.Feeds.Select(feed => feed.Source).Distinct().Count());
     }
 
