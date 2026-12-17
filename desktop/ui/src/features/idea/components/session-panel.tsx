@@ -1,7 +1,7 @@
-import { InlineNotice, PageSection } from '@/shared/components';
+import { InlineNotice, InputField, PageSection } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { ProjectDesign, ProjectScope } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 
 import styles from '../idea-page.module.scss';
 
@@ -47,7 +47,7 @@ export function SessionPanel({ idea, scope, design, busy, onRead }: SessionPanel
         arquitetura, com cada escolha de stack pelos critérios do catálogo da Organização, e o backlog. Depois, leia
         aqui o que ele gravou: o Spock confere cada etapa e você aprova antes de gravar.
       </p>
-      <TextField
+      <InputField
         label="Pedido para o agente"
         multiline
         minRows={4}

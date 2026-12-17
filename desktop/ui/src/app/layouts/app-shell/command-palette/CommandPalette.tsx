@@ -1,3 +1,4 @@
+import { InputField } from '@/shared/components';
 import { useInstalledTools } from '@/features/agents';
 import { looksLikeRequest, rankAskOptions } from '@/features/ask';
 import { useProjectSelectionContext } from '@/features/project-selection';
@@ -5,7 +6,7 @@ import { useActivityFeed } from '@/features/runs';
 import type { EngineClient } from '@/shared/api';
 import { handoffState } from '@/shared/routing';
 import { cn } from '@/shared/utils';
-import { Modal, TextField } from '@mariliz/ui-kit';
+import { Modal } from '@mariliz/ui-kit';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -137,7 +138,7 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
 
   return (
     <div className={styles.palette}>
-      <TextField
+      <InputField
         label="Tela, projeto, comando ou pedido"
         placeholder="Ex.: conexões, ou: verifique o impacto de trocar a autenticação"
         fullWidth

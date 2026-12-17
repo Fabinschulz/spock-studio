@@ -1,6 +1,6 @@
-import { EmptyState, PageSection, ResourceView } from '@/shared/components';
+import { EmptyState, InputField, PageSection, ResourceView } from '@/shared/components';
 import type { Resource } from '@/shared/hooks';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import type { LogLine } from '../domain/diagnostic-log';
@@ -52,7 +52,7 @@ function FilterableLog({ lines }: { lines: readonly LogLine[] }) {
   return (
     <>
       <div className={styles.filters}>
-        <TextField
+        <InputField
           label="Buscar no registro"
           type="search"
           size="small"

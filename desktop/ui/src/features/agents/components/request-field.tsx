@@ -1,4 +1,5 @@
-import { TextField } from '@mariliz/ui-kit';
+import { InputField } from '@/shared/components';
+
 import type { KeyboardEvent } from 'react';
 
 import styles from './request-field.module.scss';
@@ -30,7 +31,7 @@ export function RequestField({ value, disabled, onChange, onSubmit }: RequestFie
   };
 
   return (
-    <TextField
+    <InputField
       label="O que você quer saber"
       placeholder="Ex.: Como funciona a autenticação deste projeto? Quais módulos dependem do serviço de pagamentos?"
       multiline

@@ -1,0 +1,5 @@
+@use './field-skin' as *;
+
+.field.field.field {
+  @include field-skin;
+}

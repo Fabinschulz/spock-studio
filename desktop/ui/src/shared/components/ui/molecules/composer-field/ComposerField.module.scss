@@ -1,16 +1,31 @@
-.field {
-  min-height: 2.75rem;
-  padding: 0;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
+// O TextField do kit sem moldura: a superfície do compositor desenha a borda e o foco. A classe repetida vence os
+// seletores do kit (altura fixa de 56 px, padding e tipografia) sem `!important`.
+.field.field.field {
+  :global(.MuiOutlinedInput-root) {
+    min-height: 2.75rem;
+    padding: 0;
+    color: var(--color-text);
+    background: transparent;
 
-  textarea {
+    :global(.MuiOutlinedInput-notchedOutline) {
+      display: none;
+    }
+  }
+
+  :global(.MuiInputBase-input) {
+    box-sizing: border-box;
+    height: auto;
     padding: var(--space-1) 0;
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-normal);
+    letter-spacing: normal;
 
     &::placeholder {
       color: var(--color-text-subtle);
+      font: inherit;
       opacity: 1;
     }
   }

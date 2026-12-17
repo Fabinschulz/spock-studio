@@ -1,6 +1,14 @@
 import { openExternalLink, type EngineClient } from '@/shared/api';
-import { ErrorState, FilterChip, FilterChipRow, InlineNotice, LoadingState, PageSection } from '@/shared/components';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import {
+  ErrorState,
+  FilterChip,
+  FilterChipRow,
+  InlineNotice,
+  LoadingState,
+  PageSection,
+  SelectInput
+} from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import { LOCAL_CATEGORIES, formatBytes, visibleModels, type LocalCategory } from '../domain/local-model-labels';
@@ -76,7 +84,7 @@ export function LocalModelsSection({ client }: { client: EngineClient }) {
 
           {status.ai ? (
             <div className={styles.aiHub}>
-              <SelectField
+              <SelectInput
                 label="Perfil do motor local"
                 size="small"
                 value={status.ai.profile}

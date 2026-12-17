@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { ConfirmAction, InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { ConfirmAction, InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import { authenticationHint, kindLabel, sourceLabel, stageLabel, stageStateLabel, stageTone } from '../domain/labels';
@@ -274,7 +274,7 @@ function CredentialsCard({
         )}
       </p>
       <form className={styles.fields} onSubmit={(event) => void submit(event)} aria-label="Credenciais de teste">
-        <TextField
+        <InputField
           label="Usuário de teste"
           fullWidth
           value={username}
@@ -283,7 +283,7 @@ function CredentialsCard({
           onChange={(event) => setUsername(event.target.value)}
           slotProps={{ htmlInput: noSpell }}
         />
-        <TextField
+        <InputField
           label="Senha de teste"
           type="password"
           fullWidth

@@ -1,11 +1,12 @@
+import { InputField, type InputFieldProps } from '../input-field';
 import { AppIcon } from '../app-icon';
 import { cn } from '@/shared/utils';
 
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
 
 import styles from './SearchField.module.scss';
 
-export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type'> {
+export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type' | 'color'> {
   /** Rótulo acessível; se omitido, usa o placeholder. */
   label?: string;
   /** Atalho só visual (ex.: "/"); o binding fica na tela que usa o campo. */
@@ -13,7 +14,7 @@ export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
   density?: 'hero' | 'compact';
 }
 
-/** Campo de busca com ícone e atalho opcional, nos tokens do Workbench. */
+/** Campo de busca: o `InputField` do app com a lupa à esquerda, atalho opcional e rótulo só para leitores de tela. */
 export function SearchField({
   label,
   shortcut,
@@ -21,33 +22,48 @@ export function SearchField({
   className,
   id,
   placeholder = 'Buscar',
-  ...rest
+  value,
+  defaultValue,
+  onChange,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  disabled,
+  name,
+  ...htmlInput
 }: SearchFieldProps) {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-
   return (
-    <div className={cn(styles.wrap, density === 'compact' && styles.compact, className)}>
-      <span className={styles.icon} aria-hidden="true">
-        <AppIcon name="search" size="lg" />
-      </span>
-      <label className="visually-hidden" htmlFor={fieldId}>
-        {label ?? placeholder}
-      </label>
-      <input
-        {...rest}
-        id={fieldId}
-        type="search"
-        className={styles.input}
-        placeholder={placeholder}
-        autoComplete="off"
-        spellCheck={false}
-      />
-      {shortcut ? (
-        <kbd className={styles.shortcut} aria-hidden="true">
-          {shortcut}
-        </kbd>
-      ) : null}
-    </div>
+    <InputField
+      id={id}
+      name={name}
+      type="search"
+      size={density === 'compact' ? 'small' : 'medium'}
+      fullWidth
+      className={cn(styles.field, className)}
+      placeholder={placeholder}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange as InputFieldProps['onChange']}
+      onKeyDown={onKeyDown as InputFieldProps['onKeyDown']}
+      onFocus={onFocus as InputFieldProps['onFocus']}
+      onBlur={onBlur as InputFieldProps['onBlur']}
+      disabled={disabled}
+      autoComplete="off"
+      slotProps={{
+        htmlInput: { ...htmlInput, 'aria-label': label ?? placeholder, spellCheck: false },
+        input: {
+          startAdornment: (
+            <span className={styles.icon} aria-hidden="true">
+              <AppIcon name="search" size="lg" />
+            </span>
+          ),
+          endAdornment: shortcut ? (
+            <kbd className={styles.shortcut} aria-hidden="true">
+              {shortcut}
+            </kbd>
+          ) : undefined
+        }
+      }}
+    />
   );
 }

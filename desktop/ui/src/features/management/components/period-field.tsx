@@ -1,4 +1,4 @@
-import { SelectField } from '@mariliz/ui-kit';
+import { SelectInput } from '@/shared/components';
 
 import { PERIOD_WEEKS } from '../hooks/use-period';
 
@@ -6,7 +6,7 @@ const OPTIONS = PERIOD_WEEKS.map((value) => ({ label: `Últimas ${value} semanas
 
 export function PeriodField({ weeks, onChange }: { weeks: number; onChange: (weeks: number) => void }) {
   return (
-    <SelectField
+    <SelectInput
       label="Período"
       size="small"
       fullWidth={false}

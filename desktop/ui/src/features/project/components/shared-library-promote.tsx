@@ -1,8 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, InputField } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { KnowledgeView, SharedFinding } from '@/shared/schema';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -128,14 +128,14 @@ function PromoteForm({
       <p className={styles.meta}>
         Texto do projeto, para você generalizar: <em>{entry.text}</em>
       </p>
-      <TextField
+      <InputField
         label="Título geral"
         fullWidth
         value={draft.title}
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
       />
       {TEXT_FIELDS.map((field) => (
-        <TextField
+        <InputField
           key={field}
           label={FIELD_LABELS[field]}
           multiline

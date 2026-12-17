@@ -1,10 +1,10 @@
 import { errorMessage, openExternalLink, tauriEngineClient } from '@/shared/api';
-import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
+import { InlineNotice, Page, PageSection, ResourceView, SelectInput } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { useAsyncResource } from '@/shared/hooks';
 import { useLocale } from '@/shared/i18n';
 import type { UpdatePreferences } from '@/shared/schema';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { createUpdatesApi, type UpdateCheck } from './service/updates-api';
@@ -120,7 +120,7 @@ export function UpdatesPage() {
               >
                 {value.autoCheck ? t('notifications.on') : t('notifications.off')}
               </Button>
-              <SelectField
+              <SelectInput
                 label={t('updates.interval')}
                 value={String(value.intervalHours)}
                 disabled={busy || !value.autoCheck}

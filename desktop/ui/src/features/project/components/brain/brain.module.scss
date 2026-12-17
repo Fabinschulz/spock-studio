@@ -317,7 +317,7 @@
     }
 
     &[data-selected='true'] {
-      background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+      background: var(--veil-selected);
       box-shadow: inset 3px 0 0 var(--color-primary);
     }
   }
@@ -894,18 +894,9 @@
 .period {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-3);
   font-size: var(--font-size-sm);
-
-  select {
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: inherit;
-  }
 }
 
 .timeline {

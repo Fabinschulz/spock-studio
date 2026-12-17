@@ -1,4 +1,5 @@
 import { cn } from '@/shared/utils';
+import { Radio } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 
 import styles from './SegmentedControl.module.scss';
@@ -27,7 +28,7 @@ export interface SegmentedControlProps<T extends string> {
 
 /**
  * Escolha exclusiva entre modos de ver o mesmo conteúdo (mapa ou lista, compacta ou detalhada). Não é filtro: não esconde
- * nada, por isso não tem a aparência do `FilterChip`. São rádios nativos, então as setas do teclado já trocam a opção.
+ * nada, por isso não tem a aparência do `FilterChip`. São `Radio` do kit, então as setas do teclado já trocam a opção.
  */
 export function SegmentedControl<T extends string>({
   label,
@@ -46,26 +47,27 @@ export function SegmentedControl<T extends string>({
         {options.map((option) => {
           const checked = option.value === value;
           return (
-            <label
+            <Radio
               key={option.value}
-              className={cn(styles.option, checked && styles.selected)}
-              title={iconOnly ? (option.hint ? `${option.label}: ${option.hint}` : option.label) : option.hint}
-            >
-              <input
-                type="radio"
-                className="visually-hidden"
-                name={name}
-                value={option.value}
-                checked={checked}
-                onChange={() => onChange(option.value)}
-              />
-              {option.icon ? (
-                <span className={styles.icon} aria-hidden="true">
-                  {option.icon}
+              name={name}
+              value={option.value}
+              checked={checked}
+              onChange={() => onChange(option.value)}
+              labelProps={{
+                className: cn(styles.option, checked && styles.selected),
+                title: iconOnly ? (option.hint ? `${option.label}: ${option.hint}` : option.label) : option.hint
+              }}
+              label={
+                <span className={styles.content}>
+                  {option.icon ? (
+                    <span className={styles.icon} aria-hidden="true">
+                      {option.icon}
+                    </span>
+                  ) : null}
+                  <span className={iconOnly && option.icon ? 'visually-hidden' : undefined}>{option.label}</span>
                 </span>
-              ) : null}
-              <span className={iconOnly && option.icon ? 'visually-hidden' : undefined}>{option.label}</span>
-            </label>
+              }
+            />
           );
         })}
       </div>

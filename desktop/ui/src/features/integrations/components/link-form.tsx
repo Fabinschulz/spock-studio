@@ -1,5 +1,6 @@
+import { InputField } from '@/shared/components';
 import type { Connection, Connector } from '@/shared/schema';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import styles from '../integrations-page.module.scss';
@@ -24,7 +25,7 @@ export function LinkForm({ connection, connector, busy, onSubmit, onCancel }: Li
 
   return (
     <form className={styles.form} aria-label={`Vincular ${connection.name} a este projeto`} onSubmit={submit}>
-      <TextField
+      <InputField
         label={connector.resource.label}
         fullWidth
         value={resource}

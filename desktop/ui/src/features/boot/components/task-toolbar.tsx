@@ -1,13 +1,13 @@
 import {
+  type ActiveFilter,
   ActiveFilters,
   Disclosure,
   FilterChip,
   FilterChipRow,
   FilterToolbar,
   SearchField,
-  type ActiveFilter
+  SelectInput
 } from '@/shared/components';
-import { SelectField } from '@mariliz/ui-kit';
 
 import { TASK_GROUP_LABEL, type TaskGroupId } from '../domain/open-items';
 import { ALL, NO_ASSIGNEE, PRIORITY_BAND_LABEL, type TaskFacets, type TaskFilters } from '../domain/task-filters';
@@ -38,7 +38,7 @@ interface FilterSelectProps<T extends string> {
 
 function FilterSelect<T extends string>({ label, all, value, options, onChange }: FilterSelectProps<T>) {
   return (
-    <SelectField
+    <SelectInput
       label={label}
       size="small"
       fullWidth={false}

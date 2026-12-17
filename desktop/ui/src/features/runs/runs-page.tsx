@@ -10,13 +10,14 @@ import {
   Page,
   PageSection,
   SearchField,
+  SelectInput,
   SkeletonList,
   StatusChip
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -112,7 +113,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
           ) : null}
           {/* Onze tipos e nove estados em chips ocupavam quatro fileiras; uma lista por filtro cabe em uma. */}
           <div className={styles.filters}>
-            <SelectField
+            <SelectInput
               label="Tipo"
               size="small"
               fullWidth={false}
@@ -120,7 +121,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
               onChange={(event) => setKind(String(event.target.value))}
               options={KIND_CHOICES}
             />
-            <SelectField
+            <SelectInput
               label="Estado"
               size="small"
               fullWidth={false}

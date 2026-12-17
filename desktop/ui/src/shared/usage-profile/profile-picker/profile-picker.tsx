@@ -136,6 +136,7 @@ export function ProfilePicker({ value, onChange, variant = 'showcase', described
             <Button
               type="button"
               variant={detailsSelected ? 'outlined' : 'contained'}
+              size="small"
               onClick={() => toggle(details.id)}
             >
               {detailsSelected ? `Remover ${details.label}` : `Selecionar ${details.label}`}

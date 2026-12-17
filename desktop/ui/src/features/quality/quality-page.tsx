@@ -4,6 +4,7 @@ import { NoProjectState } from '@/features/project-selection';
 import {
   Disclosure,
   InlineNotice,
+  InputField,
   LoadingState,
   Page,
   PageSection,
@@ -12,7 +13,7 @@ import {
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewView } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
 import { ConformanceRow } from './components/conformance-row';
@@ -187,7 +188,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           advanced={
             <div className={styles.otherReviews}>
               <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
-                <TextField
+                <InputField
                   label="Comparar com a base"
                   size="small"
                   value={base}
@@ -201,7 +202,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
               </form>
 
               <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
-                <TextField
+                <InputField
                   label="Revisar o commit"
                   size="small"
                   value={commit}

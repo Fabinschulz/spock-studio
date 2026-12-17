@@ -1,6 +1,6 @@
-import { PageSection, Radio } from '@/shared/components';
+import { InputField, PageSection, Radio, SelectInput } from '@/shared/components';
 import type { ProjectScope } from '@/shared/schema';
-import { SelectField, TextField } from '@mariliz/ui-kit';
+
 import { useId } from 'react';
 
 import styles from '../idea-page.module.scss';
@@ -111,7 +111,7 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
 
         {location ? (
           <>
-            <TextField
+            <InputField
               label={location.label}
               fullWidth
               value={form.location}
@@ -121,7 +121,7 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
               helperText={errors.location ?? location.hint}
               slotProps={{ htmlInput: { maxLength: MAX_LOCATION, spellCheck: false } }}
             />
-            <TextField
+            <InputField
               label="O que esse sistema faz (opcional)"
               fullWidth
               value={form.summary}
@@ -148,7 +148,7 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
           ))}
         </fieldset>
         {form.where === 'existing-remote' ? (
-          <TextField
+          <InputField
             label="Endereço do repositório"
             fullWidth
             value={form.repositoryUrl}
@@ -162,7 +162,7 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
 
         {references.length > 0 ? (
           <>
-            <SelectField
+            <SelectInput
               label="4. Projeto de referência visual (opcional)"
               fullWidth
               value={form.reference}

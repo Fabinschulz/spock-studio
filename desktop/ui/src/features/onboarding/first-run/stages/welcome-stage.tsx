@@ -16,7 +16,7 @@ export function WelcomeStage({ onStart, busy }: { onStart: () => void; busy: boo
         lead="Em dois passos o Spock se ajusta ao seu trabalho: você conta como vai usá-lo e ele prepara o resto."
       />
       <div className={styles.welcomeActions} data-reveal>
-        <Button type="button" variant="contained" size="large" disabled={busy} onClick={onStart}>
+        <Button type="button" variant="contained" size="small" disabled={busy} onClick={onStart}>
           Começar
         </Button>
         <p className={styles.note}>Leva menos de um minuto. A escolha fica só neste computador.</p>

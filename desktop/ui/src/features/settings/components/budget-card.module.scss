@@ -81,10 +81,6 @@
     height: var(--control-height);
     padding: 0;
   }
-
-  :global(.MuiTextField-root.MuiTextField-root) {
-    margin-top: 0;
-  }
 }
 
 .field input {

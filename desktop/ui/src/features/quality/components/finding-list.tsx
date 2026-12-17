@@ -1,6 +1,6 @@
-import { StatusChip } from '@/shared/components';
+import { InputField, StatusChip } from '@/shared/components';
 import type { FindingDecision, ReviewFinding } from '@/shared/schema';
-import { Button, Disclosure, TextField, type Tone } from '@mariliz/ui-kit';
+import { Button, Disclosure, type Tone } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../quality-page.module.scss';
@@ -98,7 +98,7 @@ export function FindingList({
                 ) : null}
                 {asking?.id === finding.id ? (
                   <div className={styles.decideForm}>
-                    <TextField
+                    <InputField
                       label="Justificativa"
                       multiline
                       minRows={2}

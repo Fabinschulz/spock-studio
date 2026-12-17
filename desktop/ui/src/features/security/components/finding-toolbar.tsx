@@ -4,11 +4,12 @@ import {
   AppIcon,
   FilterToolbar,
   SearchField,
-  SegmentedControl
+  SegmentedControl,
+  SelectInput
 } from '@/shared/components';
 import { useSlashFocusSearch } from '@/shared/hooks';
 import type { SecurityFinding } from '@/shared/schema';
-import { SelectField } from '@mariliz/ui-kit';
+
 import type { Ref } from 'react';
 
 import {
@@ -132,7 +133,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
       }
       trailing={
         <>
-          <SelectField
+          <SelectInput
             label="Ordenar por"
             size="small"
             fullWidth={false}
@@ -140,7 +141,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
             onChange={(event) => onChange({ sort: String(event.target.value) as FindingSort })}
             options={SORT_OPTIONS}
           />
-          <SelectField
+          <SelectInput
             label="Agrupar por"
             size="small"
             fullWidth={false}
@@ -161,7 +162,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
       footer={<ActiveFilters filters={active} onClear={clear} />}
     >
       <div className={styles.filters}>
-        <SelectField
+        <SelectInput
           label="Gravidade"
           size="small"
           fullWidth={false}
@@ -169,7 +170,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
           onChange={(event) => onChange({ severity: String(event.target.value) as FindingView['severity'] })}
           options={choices('severity', 'Todas', ['high', 'medium'] as const, (value) => SEVERITY_LABEL[value])}
         />
-        <SelectField
+        <SelectInput
           label="Categoria"
           size="small"
           fullWidth={false}
@@ -182,7 +183,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
             (value) => KIND_LABEL[value]
           )}
         />
-        <SelectField
+        <SelectInput
           label="Quem resolve"
           size="small"
           fullWidth={false}
@@ -190,7 +191,7 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
           onChange={(event) => onChange({ owner: String(event.target.value) as FindingView['owner'] })}
           options={choices('owner', 'Qualquer um', ['spock', 'you'] as const, (value) => OWNER_LABEL[value])}
         />
-        <SelectField
+        <SelectInput
           label="Pasta"
           size="small"
           fullWidth={false}

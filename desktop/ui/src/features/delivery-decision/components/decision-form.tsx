@@ -1,4 +1,5 @@
-import { Button, TextField } from '@mariliz/ui-kit';
+import { InputField } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { InlineNotice } from '@/shared/components/ui';
 import type { CriticalAnalysis, DecisionKind } from '@/shared/schema/delivery-decision';
 import { useId, useState, type FormEvent } from 'react';
@@ -107,7 +108,7 @@ export function DecisionForm({
           {analysis ? <AnalysisView analysis={analysis} /> : null}
         </>
       )}
-      <TextField
+      <InputField
         label="Motivo"
         helperText={`${copy.reasonHelp} Ao menos ${MIN} caracteres.`}
         multiline
@@ -120,7 +121,7 @@ export function DecisionForm({
       />
       {closing ? (
         <>
-          <TextField
+          <InputField
             label="Problema"
             helperText="O que está errado, em uma frase."
             multiline
@@ -131,7 +132,7 @@ export function DecisionForm({
             disabled={busy}
             required
           />
-          <TextField
+          <InputField
             label="Resultado esperado"
             helperText="Como saberemos que ficou certo."
             multiline
@@ -142,7 +143,7 @@ export function DecisionForm({
             disabled={busy}
             required
           />
-          <TextField
+          <InputField
             label="Orientação para a correção (opcional)"
             multiline
             minRows={2}
@@ -151,7 +152,7 @@ export function DecisionForm({
             onChange={(event) => setGuidance(event.target.value)}
             disabled={busy}
           />
-          <TextField
+          <InputField
             label="Onde a entrega diverge (opcional)"
             helperText="Um por linha: caminho de arquivo ou critério do ticket. Nunca cole o conteúdo, só a referência."
             multiline
@@ -162,7 +163,7 @@ export function DecisionForm({
             disabled={busy}
           />
           {exhausted ? (
-            <TextField
+            <InputField
               label="Novo limite de iterações"
               helperText={`De ${maxIterations + 1} a 10.`}
               type="number"

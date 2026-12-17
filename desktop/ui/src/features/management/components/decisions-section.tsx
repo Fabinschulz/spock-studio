@@ -1,9 +1,9 @@
 import { errorMessage } from '@/shared/api';
-import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { EmptyState, InlineNotice, InputField, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { DECISION_LIMITS, type DecisionSummary, type ManagementDecision, type RunItem } from '@/shared/schema';
 import { formatEngineDate, plural, runKindLabel, runStateLabel } from '@/shared/utils';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useCallback, useId, useState, type FormEvent } from 'react';
 
 import form from './decisions-section.module.scss';
@@ -112,7 +112,7 @@ function DecisionForm({
         Os fatos que o motor tem hoje ficam guardados com a decisão. Depois de registrada, ela não pode ser editada nem
         apagada. Não escreva senhas nem chaves: o que parecer um segredo é substituído.
       </p>
-      <TextField
+      <InputField
         label="Título"
         fullWidth
         required
@@ -120,7 +120,7 @@ function DecisionForm({
         onChange={(event) => setTitle(event.target.value)}
         slotProps={{ htmlInput: { maxLength: DECISION_LIMITS.title } }}
       />
-      <TextField
+      <InputField
         label="O que foi decidido"
         fullWidth
         required
@@ -130,7 +130,7 @@ function DecisionForm({
         onChange={(event) => setDecision(event.target.value)}
         slotProps={{ htmlInput: { maxLength: DECISION_LIMITS.decision } }}
       />
-      <TextField
+      <InputField
         label="Por quê (opcional)"
         fullWidth
         multiline

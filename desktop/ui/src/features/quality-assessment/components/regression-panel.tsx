@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import type { ImpactItem, PlanScenario, RegressionSuggestion } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import {
@@ -53,7 +53,7 @@ export function RegressionPanel({
       title="Impacto da mudança e o que rodar de novo"
       description="Cruza o que mudou no projeto com o mapa de rotas e diz o que foi afetado, quais cenários do plano vale rodar de novo e quais telas mudaram sem cenário. Cada item diz se foi lido ou deduzido. É uma sugestão: nada é executado."
     >
-      <TextField
+      <InputField
         label="Comparar com (branch, tag ou commit)"
         fullWidth
         value={base}

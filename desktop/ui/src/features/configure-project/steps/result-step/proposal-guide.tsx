@@ -1,4 +1,5 @@
-import { Button, TextField } from '@mariliz/ui-kit';
+import { InputField } from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 
 import { Term } from '@/shared/components/ui';
 import { useCopyToClipboard } from '@/shared/hooks';
@@ -36,7 +37,7 @@ export function ProposalGuide({ onReplan, replan, busy, naming, primary = true }
         <span className={styles.mono}>{naming.proposal}</span>). O motor valida a proposta antes de usá-la e você revisa
         tudo de novo antes de aplicar.
       </span>
-      <TextField
+      <InputField
         label="Pedido para o Harness Engineer"
         multiline
         minRows={8}

@@ -1,6 +1,14 @@
-import { AppIcon, type AppIconName, Disclosure, RatioMeter, StatusChip, SurfaceCard } from '@/shared/components';
+import {
+  AppIcon,
+  type AppIconName,
+  Disclosure,
+  InputField,
+  RatioMeter,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import type { ModelBudget } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import {
@@ -98,7 +106,7 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
             >
               <AppIcon name="decrease" size="lg" />
             </Button>
-            <TextField
+            <InputField
               className={styles.field}
               label={`${budget.label} (tokens por execução)`}
               size="small"

@@ -1,5 +1,6 @@
+import { InputField } from '@/shared/components';
 import { StatusChip } from '@/shared/components/ui';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import type { CatalogState } from '../hooks/use-repository-preparation';
@@ -28,7 +29,7 @@ export function RepositoryPicker({ catalog, onChoose, onSearch }: RepositoryPick
           if (url.trim()) onChoose(url);
         }}
       >
-        <TextField
+        <InputField
           label="Endereço do repositório"
           placeholder="https://github.com/dono/repositorio"
           size="small"
@@ -47,7 +48,7 @@ export function RepositoryPicker({ catalog, onChoose, onSearch }: RepositoryPick
           onSearch(query);
         }}
       >
-        <TextField
+        <InputField
           label="Buscar na minha conta do GitHub"
           placeholder="Nome do repositório ou da organização"
           size="small"

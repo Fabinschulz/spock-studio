@@ -1,15 +1,16 @@
 import { errorMessage } from '@/shared/api';
 import {
   ActionMenu,
+  type ActionMenuItem,
   AppIcon,
   ConfirmAction,
   InlineNotice,
-  SearchField,
-  type ActionMenuItem
+  InputField,
+  SearchField
 } from '@/shared/components';
 import type { WorkspaceSessionSummary } from '@/shared/schema';
 import { cn, formatRecentDateTime } from '@/shared/utils';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { useSessionList } from '../hooks/use-session-list';
@@ -152,7 +153,7 @@ export function ConversationList({
             <li key={session.sessionId} className={cn(styles.item, current && styles.current)}>
               {editing?.kind === 'rename' ? (
                 <form className={styles.rename} onSubmit={rename} aria-label={`Renomear ${session.title}`}>
-                  <TextField
+                  <InputField
                     label="Nome da conversa"
                     size="small"
                     value={title}

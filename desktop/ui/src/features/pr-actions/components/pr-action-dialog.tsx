@@ -1,7 +1,8 @@
+import { InputField } from '@/shared/components';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice } from '@/shared/components/ui';
 import type { PrAction, PrMergeMethod, PrResult } from '@/shared/schema';
-import { Button, Checkbox, Modal, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox, Modal, Radio } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState } from 'react';
 
 import { ACTION_COPY, MERGE_METHOD_LABEL, cycleText, outcomeText } from '../domain/labels';
@@ -141,7 +142,7 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
             {editable ? (
               <div className={styles.form}>
                 {action === 'create' ? (
-                  <TextField
+                  <InputField
                     label="Branch de destino (base)"
                     fullWidth
                     value={baseEdit ?? target.base ?? ''}
@@ -154,7 +155,7 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
                   />
                 ) : null}
                 {action === 'create' || action === 'update' ? (
-                  <TextField
+                  <InputField
                     label="Título"
                     fullWidth
                     value={title}
@@ -166,7 +167,7 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
                     helperText={action === 'create' ? 'Em branco, o Spock propõe um título.' : undefined}
                   />
                 ) : null}
-                <TextField
+                <InputField
                   label={copy.textLabel}
                   helperText={copy.textHelp}
                   multiline
@@ -206,16 +207,14 @@ export function PrActionDialog({ client, projectId, action, target, onClose, onD
               <fieldset className={styles.methods} disabled={busy}>
                 <legend>Como mesclar</legend>
                 {proposal.mergeSummary.allowedMethods.map((option) => (
-                  <label key={option}>
-                    <input
-                      type="radio"
-                      name="merge-method"
-                      value={option}
-                      checked={(method ?? proposal.mergeSummary?.method) === option}
-                      onChange={() => changeMethod(option)}
-                    />{' '}
-                    {MERGE_METHOD_LABEL[option]}
-                  </label>
+                  <Radio
+                    key={option}
+                    name="merge-method"
+                    value={option}
+                    label={MERGE_METHOD_LABEL[option]}
+                    checked={(method ?? proposal.mergeSummary?.method) === option}
+                    onChange={() => changeMethod(option)}
+                  />
                 ))}
               </fieldset>
             ) : null}

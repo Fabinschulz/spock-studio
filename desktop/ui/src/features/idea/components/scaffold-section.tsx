@@ -1,7 +1,7 @@
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { ProjectScaffold } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import styles from '../idea-page.module.scss';
@@ -107,7 +107,7 @@ function ScaffoldView({ scaffold }: { scaffold: ProjectScaffold }) {
           </li>
         ))}
       </ol>
-      <TextField
+      <InputField
         label="Pedido de criação para o agente"
         multiline
         minRows={4}

@@ -2,9 +2,17 @@ import { formatEngineDate } from '@/shared/utils';
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { ErrorState, LoadingState, Radio, StatusChip, SuccessState, InlineNotice } from '@/shared/components';
+import {
+  ErrorState,
+  InlineNotice,
+  InputField,
+  LoadingState,
+  Radio,
+  StatusChip,
+  SuccessState
+} from '@/shared/components';
 import type { CloudConnection, IacOperation } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import styles from '../infrastructure-page.module.scss';
@@ -170,7 +178,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
               />
             ))}
           </fieldset>
-          <TextField
+          <InputField
             label="Ambiente (workspace)"
             fullWidth
             value={workspace}

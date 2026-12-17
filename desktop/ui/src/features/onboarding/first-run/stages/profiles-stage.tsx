@@ -34,14 +34,14 @@ export function ProfilesStage({ value, onChange, onBack, onContinue, busy }: Pro
       />
       <ProfilePicker value={value} onChange={onChange} describedBy="perfis-dica" />
       <footer className={styles.footer} data-reveal>
-        <Button type="button" variant="text" color="inherit" disabled={busy} onClick={onBack}>
+        <Button type="button" variant="text" color="inherit" size="small" disabled={busy} onClick={onBack}>
           Voltar
         </Button>
         <div className={styles.footerEnd}>
           <span className={styles.count} role="status">
             {selectionStatus(count)}
           </span>
-          <Button type="button" variant="contained" size="large" disabled={count === 0 || busy} onClick={onContinue}>
+          <Button type="button" variant="contained" size="small" disabled={count === 0 || busy} onClick={onContinue}>
             {continueLabel(count)}
           </Button>
         </div>

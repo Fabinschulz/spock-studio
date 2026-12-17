@@ -59,10 +59,6 @@
   flex-direction: column;
   gap: var(--space-stack-loose);
   min-width: 0;
-
-  :global(.MuiTextField-root.MuiTextField-root) {
-    margin-top: 0;
-  }
 }
 
 .block {

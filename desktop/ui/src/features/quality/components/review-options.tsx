@@ -1,5 +1,5 @@
-import { Disclosure } from '@/shared/components';
-import { Checkbox, TextField } from '@mariliz/ui-kit';
+import { Disclosure, InputField } from '@/shared/components';
+import { Checkbox } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from '../quality-page.module.scss';
@@ -84,7 +84,7 @@ export function ReviewOptionsForm({
             }
             onClear={() => onChange({ ...request, item: null })}
           />
-          <TextField
+          <InputField
             label="Critérios de aceite (um por linha)"
             multiline
             minRows={2}

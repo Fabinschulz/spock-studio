@@ -52,8 +52,16 @@
   background-color: transparent;
 }
 
+// Seleção discreta e neutra: borda mais firme e o fundo de cartão escolhido. A cor da marca fica para a marca de
+// seleção (checkbox, rádio) e para indicadores finos (sublinhado de aba, filete lateral).
 @mixin selected-border {
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
+}
+
+@mixin selected-surface {
+  @include selected-border;
+
+  background-color: var(--color-card-selected);
 }
 
 // Botão do Synthra usado como superfície própria (linha de lista, cartão, item de menu): tira o visual padrão do MUI

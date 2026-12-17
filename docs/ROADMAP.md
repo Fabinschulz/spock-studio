@@ -143,9 +143,16 @@ limite de gasto, ou uma pessoa na frente da tela:
   parada com movimento reduzido, some em alto contraste). Cartões de perfil com uma linha de descrição; a lista de recursos
   e as conexões úteis ficam num painel lateral sob demanda. A escolha só é guardada ao abrir o Spock. A preparação confere
   motor, IA e as conexões dos perfis escolhidos e nunca bloqueia (8 s de espera, depois "sem leitura"). O mesmo
-  `ProfilePicker` serve Configurações; `CheckTiles` e `ProfileSetup` saíram. Abertas: ver a preparação no app desktop com
-  motor real (só vista no navegador, onde tudo aparece como "sem leitura"); unificar os ícones: 86 arquivos ainda usam
-  ícones do `@mariliz/ui-kit` ao lado do catálogo Lucide do `AppIcon`.
+  `ProfilePicker` serve Configurações; `CheckTiles` e `ProfileSetup` saíram. Mergeado no #814; ícones unificados no
+  `AppIcon` (#815); preparação vista no app desktop com motor real em 2026-12-16.
+  Campos e seleção padronizados (2026-12-16, branch `fix/botoes-discretos-onboarding`): todo campo passa pelo kit e o Spock
+  só troca o CSS. `InputField` (sobre o `TextField`), `SelectInput` (sobre o `SelectField`) e `ComposerField` (o campo da
+  conversa, sobre o `TextField` em várias linhas) dividem o mesmo visual (`_field-skin.scss`: superfície do compositor,
+  borda sutil, anel suave no foco, rótulo acima, 34 px no tamanho pequeno). Rádios e checkboxes nativos (`ChoiceTiles`,
+  `OptionCard`, `SegmentedControl`, método de merge, filtro de modelos grátis) viraram `Radio`/`Checkbox` do kit. Não
+  sobra `<input>`, `<select>` nem `<textarea>` cru nas telas, fora o seletor de arquivo do compositor. Cartão selecionado
+  e item ativo ficam neutros (`selected-surface`, sem tom da marca), e os botões do onboarding ficam no tamanho pequeno.
+  Aberto: ver no app desktop.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

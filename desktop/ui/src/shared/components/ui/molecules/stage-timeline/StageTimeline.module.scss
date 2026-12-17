@@ -49,8 +49,8 @@
 }
 
 .current {
-  background: var(--color-primary-subtle, var(--color-surface-raised));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  background: var(--color-card-selected);
+  box-shadow: inset 0 0 0 1px var(--color-border);
   transition:
     background-color var(--duration-base) var(--ease),
     box-shadow var(--duration-base) var(--ease);
@@ -63,11 +63,11 @@
 @keyframes stage-current-glow {
   0%,
   100% {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-border);
   }
 
   50% {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 55%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
   }
 }
 

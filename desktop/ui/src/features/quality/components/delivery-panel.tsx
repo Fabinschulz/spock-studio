@@ -1,6 +1,6 @@
-import { InlineNotice, StatusChip } from '@/shared/components';
+import { InlineNotice, InputField, StatusChip } from '@/shared/components';
 import type { CorrectionBrief, ReviewView } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../quality-page.module.scss';
@@ -73,7 +73,7 @@ export function DeliveryPanel({
         </InlineNotice>
       ) : null}
 
-      <TextField
+      <InputField
         label="Justificativa da decisão sobre a entrega"
         multiline
         minRows={2}

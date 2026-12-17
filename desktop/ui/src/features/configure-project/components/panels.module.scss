@@ -141,9 +141,7 @@
   }
 
   &:has(input:checked) {
-    @include selected-border;
-
-    background-color: var(--color-primary-subtle);
+    @include selected-surface;
   }
 
   &:has(input:focus-visible) {
@@ -163,9 +161,7 @@
     background-color var(--duration-fast);
 
   &:has(input:checked) {
-    @include selected-border;
-
-    background-color: var(--color-primary-subtle);
+    @include selected-surface;
   }
 }
 

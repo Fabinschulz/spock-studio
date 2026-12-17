@@ -1,6 +1,6 @@
-import { ConfirmGate } from '@/shared/components';
+import { ConfirmGate, InputField } from '@/shared/components';
 import type { IacApplyRequirements, IacOperation, IacPlanSummary } from '@/shared/schema';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../infrastructure-page.module.scss';
@@ -73,7 +73,7 @@ export function PlanApproval({ plan, summary, requirements, busy, onApply }: Pla
       ) : null}
 
       {production !== null ? (
-        <TextField
+        <InputField
           label={`Digite ${production} para confirmar o ambiente de produção`}
           value={typed}
           disabled={busy}

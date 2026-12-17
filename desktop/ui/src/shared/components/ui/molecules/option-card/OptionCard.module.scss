@@ -52,8 +52,6 @@
 .card {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
   background: var(--color-surface);
@@ -69,14 +67,13 @@
   }
 
   // O foco do teclado vai ao cartão inteiro, que é o que a pessoa vê como "o item".
-  &:has(.input:focus-visible) {
+  &:has(input:focus-visible) {
     @include focus-ring(2px);
   }
 }
 
 .checked {
-  background: var(--color-card-selected);
-  @include selected-border;
+  @include selected-surface;
 
   @include hover {
     background: var(--color-card-selected);
@@ -97,34 +94,37 @@
   }
 }
 
-// O rádio real fica sobre o cartão, invisível: recebe foco, setas e o clique de qualquer ponto.
-.input {
-  @include visually-hidden;
-}
-
-.top {
+// O rótulo do Radio do kit é o cartão inteiro: o conteúdo à esquerda e a marca do radio no canto de cima, à direita.
+// `label.hit` ganha do estilo do kit sem `!important`.
+label.hit {
   display: flex;
-  align-items: center;
+  flex: 1;
+  flex-direction: row-reverse;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  cursor: inherit;
+
+  > :last-child {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  height: 100%;
 }
 
 .icon {
   display: inline-flex;
   flex: none;
-}
-
-.mark {
-  display: inline-flex;
-  flex: none;
-  color: var(--color-primary);
-}
-
-.ring {
-  width: 1.125rem;
-  height: 1.125rem;
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: 50%;
 }
 
 .text {

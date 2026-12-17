@@ -1,6 +1,6 @@
-import { Radio } from '@/shared/components';
+import { InputField, Radio } from '@/shared/components';
 import type { IacProviderOptions } from '@/shared/schema';
-import { Checkbox, TextField } from '@mariliz/ui-kit';
+import { Checkbox } from '@mariliz/ui-kit';
 
 import styles from '../infrastructure-page.module.scss';
 import type { BlueprintForm } from '../domain/blueprint';
@@ -10,7 +10,7 @@ import type { GenerateFlow } from '../hooks/use-generate-flow';
 /** Um campo de texto do desenho: lê e escreve a chave dele no formulário. */
 export function FormText({ flow, field, className }: { flow: GenerateFlow; field: TextFieldSpec; className?: string }) {
   return (
-    <TextField
+    <InputField
       className={className}
       label={field.label}
       fullWidth

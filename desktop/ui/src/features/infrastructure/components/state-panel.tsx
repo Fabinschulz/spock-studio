@@ -1,9 +1,9 @@
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { DiffView, ErrorState, LoadingState, Radio, StatusChip, InlineNotice } from '@/shared/components';
+import { DiffView, ErrorState, InlineNotice, InputField, LoadingState, Radio, StatusChip } from '@/shared/components';
 import type { CloudConnection, IacBootstrapPlan, IacStateRead, IacStateRoot } from '@/shared/schema';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import styles from '../infrastructure-page.module.scss';
@@ -214,7 +214,7 @@ export function StatePanel({ api, project, linked, ready }: StatePanelProps) {
           ) : null}
           {provider
             ? FIELDS[provider].map((field) => (
-                <TextField
+                <InputField
                   key={`${provider}-${field.name}`}
                   label={field.label}
                   value={values[field.name] ?? ''}

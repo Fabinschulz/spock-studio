@@ -1,8 +1,9 @@
+import { InputField, type InputFieldProps } from '../../atoms/input-field';
 import { AppIcon } from '../../atoms/app-icon';
-import { Button, TextField, type TextFieldProps } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
-type SecretFieldProps = Omit<TextFieldProps, 'type' | 'label'> & {
+type SecretFieldProps = Omit<InputFieldProps, 'type' | 'label'> & {
   /** Também compõe o nome do botão de mostrar/ocultar ("Mostrar Chave de API"). */
   label: string;
 };
@@ -15,7 +16,7 @@ export function SecretField({ label, slotProps, ...rest }: SecretFieldProps) {
   const [shown, setShown] = useState(false);
 
   return (
-    <TextField
+    <InputField
       {...rest}
       label={label}
       type={shown ? 'text' : 'password'}

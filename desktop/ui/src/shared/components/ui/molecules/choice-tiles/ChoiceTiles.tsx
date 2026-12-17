@@ -1,4 +1,5 @@
 import { cn } from '@/shared/utils';
+import { Radio } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 
 import styles from './ChoiceTiles.module.scss';
@@ -26,7 +27,7 @@ export interface ChoiceTilesProps<Value extends string> {
 }
 
 /**
- * Uma escolha entre poucas opções que pedem explicação, em cartões lado a lado. Por baixo é um grupo de radios nativos:
+ * Uma escolha entre poucas opções que pedem explicação, em cartões lado a lado. Por baixo é um grupo de `Radio` do kit:
  * setas trocam a opção, Tab entra e sai do grupo e o estado se vê pelo ponto do radio e pela borda, não só pela cor.
  */
 export function ChoiceTiles<Value extends string>({
@@ -54,24 +55,24 @@ export function ChoiceTiles<Value extends string>({
               key={option.value}
               className={cn(styles.tile, checked && styles.checked, (disabled || option.disabled) && styles.disabled)}
             >
-              <label htmlFor={id} className={styles.label}>
-                {option.icon ? (
-                  <span className={styles.icon} aria-hidden="true">
-                    {option.icon}
-                  </span>
-                ) : null}
-                <span className={styles.name}>{option.label}</span>
-              </label>
-              <input
-                id={id}
-                type="radio"
-                className={styles.input}
+              <Radio
                 name={name}
                 value={option.value}
                 checked={checked}
                 disabled={option.disabled}
-                aria-describedby={option.description ? descriptionId : undefined}
                 onChange={() => onChange(option.value)}
+                labelProps={{ className: styles.hit }}
+                slotProps={{ input: { 'aria-describedby': option.description ? descriptionId : undefined } }}
+                label={
+                  <span className={styles.label}>
+                    {option.icon ? (
+                      <span className={styles.icon} aria-hidden="true">
+                        {option.icon}
+                      </span>
+                    ) : null}
+                    <span className={styles.name}>{option.label}</span>
+                  </span>
+                }
               />
               {option.description ? (
                 <div id={descriptionId} className={styles.description}>

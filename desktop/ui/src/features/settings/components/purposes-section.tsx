@@ -1,6 +1,7 @@
-import { EmptyState, PageSection } from '@/shared/components';
+import { EmptyState, PageSection, SelectInput } from '@/shared/components';
 import type { ModelConnection, ModelPurpose } from '@/shared/schema';
-import { SelectField } from '@mariliz/ui-kit';
+
+import { Checkbox } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { defaultModelOf, hasFreeModels, purposeModelOptions, type PurposeOption } from '../domain/provider-labels';
@@ -29,15 +30,14 @@ export function PurposesSection({ connection, busy, feedback, onChoose }: Purpos
       {connection.configured ? (
         <>
           {showFreeFilter ? (
-            <label className={styles.freeFilter}>
-              <input
-                type="checkbox"
+            <div className={styles.freeFilter}>
+              <Checkbox
+                label="Somente modelos grátis do OpenRouter"
                 checked={freeOnly}
                 disabled={busy}
-                onChange={(event) => setFreeOnly(event.target.checked)}
-              />{' '}
-              Somente modelos grátis do OpenRouter
-            </label>
+                onChange={(_, checked) => setFreeOnly(checked)}
+              />
+            </div>
           ) : null}
           <ul className={styles.purposes}>
             {connection.purposes.map((purpose) => (
@@ -72,7 +72,7 @@ function PurposeRow({ purpose, options, busy, feedback, onChoose }: PurposeRowPr
 
   return (
     <li className={styles.purpose}>
-      <SelectField
+      <SelectInput
         label={purpose.label}
         size="small"
         fullWidth

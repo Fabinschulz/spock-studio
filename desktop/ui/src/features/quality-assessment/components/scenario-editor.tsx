@@ -1,6 +1,6 @@
-import { StatusChip } from '@/shared/components';
+import { InputField, SelectInput, StatusChip } from '@/shared/components';
 import type { PlanScenario, PlanStep } from '@/shared/schema';
-import { Button, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { CRITICALITIES, criticalityLabel, criticalityTone } from '../domain/labels';
@@ -49,7 +49,7 @@ export function ScenarioEditor({
   return (
     <section className={styles.scenario} aria-label={`Cenário ${scenario.title}`}>
       <div className={styles.row}>
-        <TextField
+        <InputField
           label="Título do cenário"
           size="small"
           value={scenario.title}
@@ -79,7 +79,7 @@ export function ScenarioEditor({
             : `Dizer por que ${scenario.title} existe (objetivo, risco, critérios)`}
         </summary>
         <div className={styles.stack}>
-          <SelectField
+          <SelectInput
             label={`Criticidade de ${scenario.title}`}
             size="small"
             value={scenario.criticality ?? ''}
@@ -87,7 +87,7 @@ export function ScenarioEditor({
             onChange={(event) => onMeta({ criticality: String(event.target.value) })}
             options={[{ label: 'Sem criticidade dita', value: '' }, ...CRITICALITIES]}
           />
-          <TextField
+          <InputField
             label="Objetivo"
             size="small"
             value={scenario.objective ?? ''}
@@ -96,7 +96,7 @@ export function ScenarioEditor({
             helperText="O que este cenário quer provar, em uma frase."
             slotProps={{ htmlInput: { 'aria-label': `Objetivo de ${scenario.title}`, maxLength: 300 } }}
           />
-          <TextField
+          <InputField
             label="Risco"
             size="small"
             value={scenario.risk ?? ''}
@@ -105,7 +105,7 @@ export function ScenarioEditor({
             helperText="O que acontece se isto quebrar sem ninguém ver."
             slotProps={{ htmlInput: { 'aria-label': `Risco de ${scenario.title}`, maxLength: 300 } }}
           />
-          <TextField
+          <InputField
             label="Critérios de aceite"
             size="small"
             multiline

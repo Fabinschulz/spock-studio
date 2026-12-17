@@ -1,6 +1,6 @@
-import { Radio } from '@/shared/components';
+import { InputField, Radio } from '@/shared/components';
 import type { CloudProvider } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import styles from '../cloud-page.module.scss';
@@ -41,7 +41,7 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
 
   return (
     <form className={styles.form} aria-label={`Nova conexão com ${provider.name}`} onSubmit={submit}>
-      <TextField
+      <InputField
         label="Nome da conexão"
         inputRef={firstField}
         fullWidth
@@ -66,7 +66,7 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
       </fieldset>
       {mechanism ? <p className={styles.hint}>{mechanism.description}</p> : null}
       {fields.map((field) => (
-        <TextField
+        <InputField
           key={`${mechanismId}-${field.name}`}
           label={field.required ? field.label : `${field.label} (opcional)`}
           fullWidth

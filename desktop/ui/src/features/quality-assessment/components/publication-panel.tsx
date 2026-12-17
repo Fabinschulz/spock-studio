@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { EmptyState, InlineNotice, InputField, PageSection, ResourceView, SelectInput } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { AssessmentExecution, Publication, PublicationTarget } from '@/shared/schema';
-import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { scenarioStateLabel } from '../domain/labels';
@@ -51,7 +51,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
   return (
     <div className={styles.fields}>
       {targets.length > 1 ? (
-        <SelectField
+        <SelectInput
           label="Jira onde publicar"
           fullWidth
           value={draft.integrationId}
@@ -86,7 +86,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
         onChange={(_, checked) => onChange({ ...draft, summary: checked })}
       />
       {draft.summary ? (
-        <TextField
+        <InputField
           label="Tarefa que recebe o comentário"
           value={draft.taskKey}
           disabled={!writable}
@@ -115,7 +115,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
         )}
       </fieldset>
       {draft.defects.length > 0 ? (
-        <TextField
+        <InputField
           label="Tipo do item novo"
           value={draft.issueType}
           disabled={!writable}
