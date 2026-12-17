@@ -33,6 +33,48 @@ das rotas está em [routes.mjs](../../scripts/a11y-cdp/routes.mjs).
 | Zoom 200% (janela de 1280 px, 640 px de largura útil) | Sem estouro horizontal em nenhuma das 26 telas (1.4.4, 1.4.10) |
 | Alto contraste (`forced-colors`) | Telas legíveis e navegáveis; ver A11Y-05 |
 
+## Cobertura por teste da Home (2026-12-17)
+
+As telas que dependem de dados, que a medição no aplicativo não alcançou, ganharam teste automático em
+`desktop/ui/src/features/home/home-page.a11y.test.tsx` (axe-core e teclado, em jsdom, com os dados fingidos de
+`test-support/home-harness.tsx`). Rodam a cada `vitest`, então uma regressão aparece antes do PR.
+
+| Situação | O que o teste prova |
+| --- | --- |
+| Home vazia (o convite) | Sem violação do axe; a ordem de Tab começa em `Abrir projeto` e segue para o campo do pedido |
+| Home com projeto aberto | Ordem de Tab inteira e fixa: projeto, `Nova conversa`, `Conversas`, atalhos, campo, `Anexar arquivos`, `Tipo de atividade`, `Modelo conectado` |
+| Menu de ações do campo | Sem violação; o foco entra no menu, as setas navegam, Esc fecha e devolve o foco ao gatilho |
+| Gaveta de conversas | `role=dialog` com nome, o foco entra, sem violação, Esc fecha e devolve o foco a `Conversas` |
+| Popover do estado do projeto | `role=dialog` com nome, `aria-expanded` no gatilho, sem violação, Esc devolve o foco |
+| Ciclo acompanhado na Home | Região com nome `Ciclo de {tarefa}`, sem violação, todos os botões com nome, `Fechar` fecha |
+| Resultado do preparo (Boot) | Sem violação; cada região viva é anunciada uma só vez; todo controle tem nome |
+| Estado sem depender de cor (1.4.1) | O botão do projeto traz o estado em texto no nome; as células da faixa de postura têm `rótulo: valor` |
+
+Achados que esses testes encontraram e que foram corrigidos junto:
+
+| ID | Onde | Problema | Correção |
+| --- | --- | --- | --- |
+| A11Y-14 | Cartão de resultado do preparo | O cartão inteiro era `aria-live`: qualquer mudança relia o cartão todo, e o cabeçalho era dito duas vezes | `aria-live` só no cabeçalho |
+| A11Y-15 | Dica do campo do pedido | O texto fixo ("Enter envia; Shift+Enter quebra a linha.") ficava dentro da região viva e era repetido a cada mudança do motivo | Só o motivo e os anexos ficam na região viva; o texto fixo fica fora |
+| A11Y-16 | Detalhes técnicos do ciclo | O botão dizia só `Mostrar`/`Ocultar`, sem dizer o quê | `aria-label` `Mostrar detalhes técnicos` / `Ocultar detalhes técnicos` |
+| A11Y-17 | Lista de tarefas do preparo | `1 tarefas` | Singular quando há uma |
+
+Na mesma entrega, `<button>` e `<details>` nativos da Home passaram a usar `Button` e `Disclosure` do kit (o foco visível
+e o tamanho de alvo vêm do tema, não de CSS repetido), e os dois popovers do MUI passaram por um só
+`AnchoredPopover` em `shared/components/ui`.
+
+O que esses testes **não** medem, por limite do jsdom:
+
+- **Contraste.** O jsdom não calcula estilos de verdade, então a regra `color-contrast` do axe fica desligada (assim como
+  `region`). O contraste continua sendo o dos tokens, que têm teste próprio, e o da medição no aplicativo acima.
+- **Foco visível desenhado.** O jsdom não resolve `:focus-visible`; por isso a dica de `Enviar` só tem o `title` provado
+  em teste. A dica de `Enviar` abrindo pelo teclado não foi conferida em navegador; o anel, sim (próximo item).
+- **O que o leitor de tela fala**, e a ordem em que fala, continua sendo do [roteiro](ROTEIRO-LEITOR-DE-TELA.md).
+
+Conferido também num navegador real (Chromium, página temporária com dados fingidos, já apagada): o anel de foco no botão do
+projeto, o popover do projeto abrindo com o foco dentro e devolvendo o foco com Esc, e a gaveta de conversas abrindo com o
+foco dentro e devolvendo o foco a `Conversas` com Esc (com clique real). Não foi conferido no aplicativo instalado.
+
 ## Achados
 
 Gravidade: **alta** impede ou degrada o uso para quem depende do recurso; **média** atrapalha; **baixa** é polimento.
