@@ -21,7 +21,19 @@ public sealed class QualityGateTests : IDisposable
         _engine = LocalEngine.Create(_project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
     }
 
-    public void Dispose() => _project.Dispose();
+    public void Dispose()
+    {
+        _project.Dispose();
+        foreach (var folder in _folders)
+        {
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { }
+        }
+    }
 
     // Dobra de processos: só o que não é git passa por aqui, e git segue de verdade.
     private sealed class FakeProcesses : IProcessRunner
@@ -206,6 +218,120 @@ public sealed class QualityGateTests : IDisposable
         Assert.Equal("REVIEW_GATE_UNKNOWN", unknown.Code);
         Assert.Equal("REVIEW_GATES_NOT_FOR_BRANCH", branch.Code);
         Assert.Empty(_fake.Gates);
+    }
+
+    // ---- O ambiente da tarefa: a branch revisada roda as verificações na worktree dela, e só nela quando está limpa e na ponta ----
+
+    private readonly List<string> _folders = [];
+
+    private static void GitIn(string directory, params string[] args)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var arg in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com", "-c", "commit.gpgsign=false" }.Concat(args)) info.ArgumentList.Add(arg);
+        using var process = System.Diagnostics.Process.Start(info)!;
+        var drained = Task.WhenAll(process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync());
+        process.WaitForExit();
+        drained.GetAwaiter().GetResult();
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    // A worktree de uma tarefa: branch "tarefa" com um commit a mais que a main, fora da pasta autorizada, como o Spock a prepara.
+    private string TaskWorktree()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "spk-gates-" + Guid.NewGuid().ToString("N")[..8]);
+        _folders.Add(folder);
+        GitIn(_project.Root, "worktree", "add", "-q", "-b", "tarefa", folder, "main");
+        File.WriteAllText(Path.Combine(folder, "src", "a.ts"), "export const a = 3;\n");
+        GitIn(folder, "commit", "-q", "-am", "ajuste da tarefa");
+        return folder;
+    }
+
+    private (CodeReviewService Service, QualityGateRunner Runner) BuildWithCopies()
+    {
+        var files = new TestFilesFactory();
+        var gates = new QualityGateRunner(_fake, new QualityGateCatalog(files));
+        return (new CodeReviewService(_engine.Workspace, new GitChangeReader(_fake, files), new FileReviewStore(_project.DataDir), new FakeClock(), files, new MemoryAudit(),
+            gateRunner: gates, copies: new Mariliz.Application.Mcp.WorkingCopyResolver(_fake)), gates);
+    }
+
+    [Fact]
+    public async Task A_branch_da_tarefa_roda_as_verificacoes_na_worktree_dela_quando_esta_limpa_e_na_ponta()
+    {
+        Repo();
+        var worktree = TaskWorktree();
+        var (service, runner) = BuildWithCopies();
+        var id = runner.Candidates(_project.Root).Single(gate => gate.Kind == "test").Id;
+
+        var review = await service.ReviewBranchAsync(_projectId, "main", "tarefa", worktree, new ReviewOptions(GateIds: [id], GatesApproved: true), CancellationToken.None);
+
+        var spec = Assert.Single(_fake.Gates);
+        Assert.Equal(Path.GetFullPath(worktree).TrimEnd('\\', '/'), Path.GetFullPath(spec.WorkingDirectory!).TrimEnd('\\', '/'), ignoreCase: true);
+        Assert.Equal(GateStates.Passed, Assert.Single(review.Gates!).State);
+        Assert.Equal(ReviewModes.Branch, review.Mode);
+        Assert.Contains(review.Limitations, text => text.Contains("ambiente da tarefa", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Worktree_com_alteracao_fora_de_commit_recusa_as_verificacoes_e_nada_roda()
+    {
+        Repo();
+        var worktree = TaskWorktree();
+        File.WriteAllText(Path.Combine(worktree, "src", "a.ts"), "export const a = 99;\n");
+        var (service, runner) = BuildWithCopies();
+        var id = runner.Candidates(_project.Root).Single(gate => gate.Kind == "test").Id;
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => service.ReviewBranchAsync(_projectId, "main", "tarefa", worktree, new ReviewOptions(GateIds: [id], GatesApproved: true), CancellationToken.None));
+
+        Assert.Equal("REVIEW_TASK_WORKTREE_DIRTY", error.Code);
+        Assert.Empty(_fake.Gates);
+    }
+
+    [Fact]
+    public async Task Worktree_noutra_ponta_que_a_branch_revisada_recusa_as_verificacoes()
+    {
+        Repo();
+        var worktree = TaskWorktree();
+        GitIn(_project.Root, "branch", "outra", "main");
+        var (service, runner) = BuildWithCopies();
+        var id = runner.Candidates(_project.Root).Single(gate => gate.Kind == "test").Id;
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => service.ReviewBranchAsync(_projectId, "main", "outra", worktree, new ReviewOptions(GateIds: [id], GatesApproved: true), CancellationToken.None));
+
+        Assert.Equal("REVIEW_TASK_WORKTREE_NOT_AT_HEAD", error.Code);
+        Assert.Empty(_fake.Gates);
+    }
+
+    [Fact]
+    public async Task Pasta_que_nao_e_worktree_do_projeto_nunca_recebe_as_verificacoes()
+    {
+        Repo();
+        TaskWorktree();
+        var stranger = Path.Combine(Path.GetTempPath(), "spk-gates-" + Guid.NewGuid().ToString("N")[..8]);
+        _folders.Add(stranger);
+        Directory.CreateDirectory(stranger);
+        GitIn(stranger, "init", "-q", "-b", "main");
+        var (service, runner) = BuildWithCopies();
+        var id = runner.Candidates(_project.Root).Single(gate => gate.Kind == "test").Id;
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => service.ReviewBranchAsync(_projectId, "main", "tarefa", stranger, new ReviewOptions(GateIds: [id], GatesApproved: true), CancellationToken.None));
+
+        Assert.Equal("REVIEW_TASK_WORKTREE_INVALID", error.Code);
+        Assert.Empty(_fake.Gates);
+    }
+
+    [Fact]
+    public async Task Sem_autorizacao_a_branch_da_tarefa_nao_roda_nada_mesmo_com_o_ambiente()
+    {
+        Repo();
+        var worktree = TaskWorktree();
+        var (service, runner) = BuildWithCopies();
+        var id = runner.Candidates(_project.Root).Single(gate => gate.Kind == "test").Id;
+
+        var review = await service.ReviewBranchAsync(_projectId, "main", "tarefa", worktree, new ReviewOptions(GateIds: [id], GatesApproved: false), CancellationToken.None);
+
+        Assert.Empty(_fake.Gates);
+        Assert.Equal(GateStates.NotRun, Assert.Single(review.Gates!).State);
+        Assert.Equal(ReviewVerdicts.Inconclusive, review.Verdict);
     }
 
     [Fact]

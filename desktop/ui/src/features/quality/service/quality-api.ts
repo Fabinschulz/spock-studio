@@ -12,6 +12,7 @@ import {
   type ReviewSummary,
   type ReviewView
 } from '@/shared/schema';
+import { pipelineListResultSchema, type PipelineTaskSummary } from '@/shared/schema/pipeline';
 import type { z } from 'zod';
 
 export type GatesInfo = z.infer<typeof gatesListSchema>;
@@ -49,7 +50,10 @@ export const SIMPLE_REVIEW: ReviewRequest = {
 
 export interface QualityApi {
   reviewWorkingTree(projectId: string, request: ReviewRequest): Promise<ReviewView>;
-  reviewBranch(projectId: string, base: string, request: ReviewRequest): Promise<ReviewView>;
+  /** Com `taskId`, a branch revisada é a do ambiente da tarefa e as verificações escolhidas rodam nele (limpo e na ponta da branch). */
+  reviewBranch(projectId: string, base: string, request: ReviewRequest, taskId?: string): Promise<ReviewView>;
+  /** As tarefas do projeto, para escolher o ambiente em que as verificações rodam. */
+  tasks(projectId: string): Promise<PipelineTaskSummary[]>;
   reviewCommit(projectId: string, commit: string, request: ReviewRequest): Promise<ReviewView>;
   gates(projectId: string): Promise<GatesInfo>;
   items(projectId: string, query: string): Promise<ReviewItems>;
@@ -88,12 +92,14 @@ export function createQualityApi(client: EngineClient): QualityApi {
         { projectId, mode: 'working_tree', ...options(request) },
         reviewResponseSchema
       ),
-    reviewBranch: (projectId, base, request) =>
+    reviewBranch: (projectId, base, request, taskId) =>
       client.request(
         'quality.review.start',
-        { projectId, mode: 'branch', base, ...options(request) },
+        { projectId, mode: 'branch', base, ...(taskId ? { taskId } : {}), ...options(request) },
         reviewResponseSchema
       ),
+    tasks: async (projectId) =>
+      (await client.request('pipeline.task.list', { projectId }, pipelineListResultSchema)).tasks,
     reviewCommit: (projectId, commit, request) =>
       client.request(
         'quality.review.start',

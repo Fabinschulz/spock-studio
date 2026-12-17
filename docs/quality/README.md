@@ -21,6 +21,13 @@ provedor configurado; o que ele aponta é hipótese e nunca bloqueia), a confer�
 as verificações do projeto (build, testes e lint que o próprio projeto define, rodados como processo filho, sem sandbox e só
 com a autorização dela). Nada é publicado em GitHub ou Jira (Q6).
 
+As verificações rodam sobre as alterações locais. A exceção é a branch de uma tarefa do ciclo: `quality.review.start` com `mode: branch`
+e `taskId` revisa a branch do ambiente da tarefa e roda as verificações autorizadas na worktree dele, sem tocar a pasta original do
+projeto. O motor só aceita a pasta se o git provar que é worktree do projeto (`WorkingCopyResolver`), se estiver sem alteração fora de
+commit e na ponta da branch revisada (`REVIEW_TASK_WORKTREE_INVALID`, `REVIEW_TASK_WORKTREE_DIRTY`, `REVIEW_TASK_WORKTREE_NOT_AT_HEAD`);
+o relatório diz na limitação que rodaram no ambiente da tarefa. Sem `taskId`, verificações numa branch continuam recusadas
+(`REVIEW_GATES_NOT_FOR_BRANCH`).
+
 ## 2. O que existe, por camada
 
 | Camada | Onde | O que faz |

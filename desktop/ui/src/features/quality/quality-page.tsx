@@ -30,6 +30,7 @@ import { ReviewOptionsForm } from './components/review-options';
 import { ReviewResult } from './components/review-result';
 import { ReviewSkeleton } from './components/review-skeleton';
 import { NO_FILTER, type FindingFilter } from './domain/finding-filter';
+import { useTaskEnvironments } from './hooks/use-task-environments';
 import {
   categoryCounts,
   checkTotals,
@@ -84,6 +85,8 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   );
   const options = useAsyncResource(useCallback(() => api.gates(project.projectId), [api, project.projectId]));
   const lessons = useAsyncResource(useCallback(() => api.lessons(project.projectId), [api, project.projectId]));
+  const environments = useTaskEnvironments(api, project.projectId);
+  const [taskId, setTaskId] = useState('');
   const [run, setRun] = useState<Run>({ status: 'idle' });
   const [view, setView] = useState<ReviewView | null>(null);
   const [brief, setBrief] = useState<CorrectionBrief | null>(null);
@@ -138,12 +141,19 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
     }
   }, []);
 
+  const inTask = environments.some((task) => task.taskId === taskId);
+
   const submitBranch = (event: FormEvent) => {
     event.preventDefault();
-    if (base.trim())
-      void execute(REVIEWING.branch, () =>
-        api.reviewBranch(project.projectId, base.trim(), { ...request, gates: [], gatesApproved: false })
-      );
+    if (!base.trim() || (inTask && gatesNeedApproval)) return;
+    void execute(REVIEWING.branch, () =>
+      api.reviewBranch(
+        project.projectId,
+        base.trim(),
+        inTask ? request : { ...request, gates: [], gatesApproved: false },
+        inTask ? taskId : undefined
+      )
+    );
   };
 
   const submitCommit = (event: FormEvent) => {
@@ -194,9 +204,37 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
                   value={base}
                   disabled={busy}
                   onChange={(event) => setBase(event.target.value)}
-                  helperText="Branch, tag ou commit. A base não é adivinhada. Verificações do projeto não rodam numa branch."
+                  helperText={
+                    inTask
+                      ? 'Branch, tag ou commit. A base não é adivinhada.'
+                      : 'Branch, tag ou commit. A base não é adivinhada. Verificações do projeto não rodam numa branch sem o ambiente de uma tarefa.'
+                  }
                 />
-                <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
+                {environments.length > 0 ? (
+                  <InputField
+                    select
+                    label="Ambiente da tarefa"
+                    size="small"
+                    value={inTask ? taskId : ''}
+                    disabled={busy}
+                    onChange={(event) => setTaskId(event.target.value)}
+                    slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+                    helperText="Revisa a branch da tarefa e roda as verificações escolhidas no ambiente dela, que precisa estar limpo e na ponta da branch. A pasta original do projeto não é tocada."
+                  >
+                    <option value="">Nenhuma (só a leitura da branch)</option>
+                    {environments.map((task) => (
+                      <option key={task.taskId} value={task.taskId}>
+                        {task.key} ({task.branch})
+                      </option>
+                    ))}
+                  </InputField>
+                ) : null}
+                <Button
+                  type="submit"
+                  variant="outlined"
+                  color="inherit"
+                  disabled={busy || !base.trim() || (inTask && gatesNeedApproval)}
+                >
                   {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
                 </Button>
               </form>
