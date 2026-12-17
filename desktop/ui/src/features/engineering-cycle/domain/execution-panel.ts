@@ -190,8 +190,14 @@ function statusOf(
   return 'waiting';
 }
 
-export function deriveExecutionPanel({ task, stages, syncItems = [], now }: ExecutionPanelInput): ExecutionPanelModel {
+/** Quantos dos passos que se aplicam à tarefa o motor marcou como feitos: a única conta de "progresso" que o ciclo tem. */
+export function stepProgress(task: PipelineTask): { done: number; total: number } {
   const counted = task.steps.filter(applicable);
+  return { done: counted.filter((step) => step.state === 'done').length, total: counted.length };
+}
+
+export function deriveExecutionPanel({ task, stages, syncItems = [], now }: ExecutionPanelInput): ExecutionPanelModel {
+  const progress = stepProgress(task);
   const current = pickCurrentStep(task);
   const alerts = alertsOf(task, current, syncItems);
   const status = statusOf(task, stages, alerts);
@@ -204,8 +210,8 @@ export function deriveExecutionPanel({ task, stages, syncItems = [], now }: Exec
 
   return {
     status,
-    stepsDone: counted.filter((step) => step.state === 'done').length,
-    stepsTotal: counted.length,
+    stepsDone: progress.done,
+    stepsTotal: progress.total,
     currentStage: stage ? { id: stage.id, title: stage.title } : null,
     currentStep:
       current && !finished

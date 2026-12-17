@@ -29,6 +29,7 @@ import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
 import { useCycle, type CycleResource } from '../hooks/use-cycle';
 import type { CycleSnapshot } from '../service/cycle-api';
 import { CycleDetailGlance } from './cycle-detail-glance';
+import { DeliveryResult } from './delivery-result';
 import { ExecutionPanel } from './execution-panel';
 import styles from './engineering-cycle.module.scss';
 import { StageSection } from './stage-section';
@@ -202,6 +203,7 @@ function Ready({
   if (layout === 'panel') {
     return (
       <>
+        <DeliveryResult client={client} projectId={projectId} task={task} stages={stages} />
         <ExecutionPanel task={task} stages={stages} syncItems={snapshot.result.items} />
         <Disclosure summary="Detalhes de cada etapa" className={styles.method}>
           {stageList}

@@ -1,0 +1,167 @@
+@use '@/shared/styles/abstracts' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  dt {
+    flex: 0 0 8rem;
+    margin: 0;
+    color: var(--color-text-muted, inherit);
+    font-weight: 600;
+  }
+
+  dd {
+    flex: 1 1 16rem;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// O que não cabe desce para a linha de baixo em vez de cortar na borda (WCAG 1.4.10).
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-md);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-base, 1rem);
+  font-weight: 600;
+}
+
+.question {
+  margin: 0;
+  color: var(--color-text-muted, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.indicators {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indicator {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.indicatorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+// O nome da leitura é um botão só para ser alcançável por Tab: a dica explica o que ele significa e o limite.
+.term {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--color-text-muted, inherit);
+  text-align: start;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--color-text-subtle);
+  text-underline-offset: 0.2em;
+  cursor: help;
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+.value {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.success {
+  color: var(--tone-success-fg);
+}
+
+.warning {
+  color: var(--tone-warning-fg);
+}
+
+.danger {
+  color: var(--tone-danger-fg);
+}
+
+.info {
+  color: var(--tone-info-fg);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  overflow-wrap: anywhere;
+}
+
+.details {
+  color: var(--color-text-muted, inherit);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+
+.listTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  overflow-wrap: anywhere;
+}
