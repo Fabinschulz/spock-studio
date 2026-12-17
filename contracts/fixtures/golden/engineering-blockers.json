@@ -1,0 +1,298 @@
+{
+  "projectId": "p-000000000000",
+  "scope": "pull_request",
+  "readAt": "2026-12-17T12:00:00+00:00",
+  "context": {
+    "projectId": "p-000000000000",
+    "projectName": "projeto",
+    "scope": "pull_request",
+    "readAt": "2026-12-17T12:00:00+00:00",
+    "git": {
+      "origin": {
+        "source": "git",
+        "label": "Repositório local",
+        "asOf": "2026-12-17T12:00:00+00:00",
+        "confidence": "confirmed"
+      },
+      "state": "repository",
+      "branch": "feature/APP-12-frete-gratis",
+      "base": "main",
+      "staged": 0,
+      "modified": 0,
+      "untracked": 0,
+      "conflicted": 0,
+      "ahead": 1,
+      "behind": 0,
+      "commits": [
+        {
+          "hash": "0000000000",
+          "date": "2026-12-17T12:00:00+00:00",
+          "author": "teste",
+          "subject": "APP-12 frete gratis"
+        }
+      ],
+      "commitsTotal": 1,
+      "changedFiles": [
+        "docs/specs/frete-gratis.md"
+      ],
+      "changedFilesTotal": 1
+    },
+    "pullRequest": {
+      "origin": {
+        "source": "github",
+        "label": "Pull request #77",
+        "asOf": "2026-12-17T12:00:00+00:00",
+        "confidence": "confirmed"
+      },
+      "integrationId": "pint-000000000001",
+      "provider": "github",
+      "number": "77",
+      "title": "APP-12 Frete grátis",
+      "state": "open",
+      "url": "https://github.test/pull/77",
+      "headBranch": "feature/APP-12-frete-gratis",
+      "baseBranch": "main",
+      "draft": false,
+      "mergeableState": "blocked",
+      "reviews": [
+        {
+          "reviewer": "bruno",
+          "state": "CHANGES_REQUESTED",
+          "submittedAt": "2026-12-17T07:00:00+00:00"
+        }
+      ],
+      "requestedReviewers": [
+        "carla"
+      ],
+      "checks": [
+        {
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "completedAt": "2026-12-17T09:00:00+00:00"
+        },
+        {
+          "name": "testes",
+          "status": "completed",
+          "conclusion": "failure",
+          "completedAt": "2026-12-17T09:00:00+00:00"
+        }
+      ],
+      "combinedStatus": "failure",
+      "matchedBy": "branch"
+    },
+    "task": {
+      "origin": {
+        "source": "github",
+        "label": "APP-12",
+        "asOf": "2026-12-17T12:00:00+00:00",
+        "confidence": "inferred"
+      },
+      "integrationId": "pint-000000000001",
+      "provider": "github",
+      "key": "APP-12",
+      "title": "Tarefa APP-12",
+      "status": "In Progress",
+      "statusCategory": "inProgress",
+      "url": "https://jira.test/browse/APP-12",
+      "labels": [],
+      "blockedBy": [
+        "APP-3"
+      ],
+      "matchedBy": "branch"
+    },
+    "integrations": [
+      {
+        "provider": "github",
+        "state": "linked",
+        "syncedAt": "2026-12-17T12:00:00+00:00",
+        "detail": null
+      },
+      {
+        "provider": "jira",
+        "state": "not_linked",
+        "syncedAt": null,
+        "detail": null
+      }
+    ],
+    "gaps": []
+  },
+  "items": [
+    {
+      "id": "document:docs/specs/frete-gratis.md:1",
+      "title": "Bloqueado: aguardando resposta do cliente sobre o valor mínimo do frete grátis.",
+      "category": "confirmed_block",
+      "status": "blocked",
+      "impact": "high",
+      "relation": "current_work",
+      "evidence": {
+        "source": "document",
+        "label": "docs/specs/frete-gratis.md",
+        "path": "docs/specs/frete-gratis.md",
+        "line": 1,
+        "url": null,
+        "excerpt": "Bloqueado: aguardando resposta do cliente sobre o valor mínimo do frete grátis.",
+        "asOf": null
+      },
+      "nextAction": "Resolver o que docs/specs/frete-gratis.md:1 aponta e registrar lá que foi resolvido."
+    },
+    {
+      "id": "pr:77:blocked",
+      "title": "O GitHub bloqueia o merge",
+      "category": "confirmed_block",
+      "status": "blocked",
+      "impact": "high",
+      "relation": "current_work",
+      "evidence": {
+        "source": "pull_request",
+        "label": "Pull request #77",
+        "path": null,
+        "line": null,
+        "url": "https://github.test/pull/77",
+        "excerpt": "Estado do merge: bloqueado (regra de proteção da branch, revisão ou check obrigatório). O GitHub não diz qual.",
+        "asOf": "2026-12-17T12:00:00+00:00"
+      },
+      "nextAction": "Abrir o pull request no GitHub e ver qual exigência da branch falta."
+    },
+    {
+      "id": "pr:77:changes:bruno",
+      "title": "bruno pediu mudanças",
+      "category": "confirmed_block",
+      "status": "blocked",
+      "impact": "high",
+      "relation": "current_work",
+      "evidence": {
+        "source": "pull_request",
+        "label": "Pull request #77",
+        "path": null,
+        "line": null,
+        "url": "https://github.test/pull/77",
+        "excerpt": "Revisão de bruno: mudanças pedidas.",
+        "asOf": "2026-12-17T12:00:00+00:00"
+      },
+      "nextAction": "Atender o pedido de bruno e pedir nova revisão."
+    },
+    {
+      "id": "pr:77:check:testes",
+      "title": "Check \"testes\" falhou",
+      "category": "confirmed_block",
+      "status": "blocked",
+      "impact": "high",
+      "relation": "current_work",
+      "evidence": {
+        "source": "pull_request",
+        "label": "Pull request #77",
+        "path": null,
+        "line": null,
+        "url": "https://github.test/pull/77",
+        "excerpt": "Check testes: failure.",
+        "asOf": "2026-12-17T12:00:00+00:00"
+      },
+      "nextAction": "Corrigir o que o check \"testes\" aponta e reenviar."
+    },
+    {
+      "id": "pr:77:reviewers",
+      "title": "Revisão pendente de carla",
+      "category": "pending_dependency",
+      "status": "pending",
+      "impact": "medium",
+      "relation": "current_work",
+      "evidence": {
+        "source": "pull_request",
+        "label": "Pull request #77",
+        "path": null,
+        "line": null,
+        "url": "https://github.test/pull/77",
+        "excerpt": "Revisão pedida e ainda não feita: carla.",
+        "asOf": "2026-12-17T12:00:00+00:00"
+      },
+      "nextAction": "Aguardar ou cobrar a revisão de carla."
+    },
+    {
+      "id": "task:APP-12:blockedby:APP-3",
+      "title": "APP-12 depende de APP-3",
+      "category": "pending_dependency",
+      "status": "pending",
+      "impact": "high",
+      "relation": "current_work",
+      "evidence": {
+        "source": "task",
+        "label": "APP-12",
+        "path": null,
+        "line": null,
+        "url": "https://jira.test/browse/APP-12",
+        "excerpt": "APP-12 é bloqueada por APP-3 (In Progress).",
+        "asOf": "2026-12-17T12:00:00+00:00"
+      },
+      "nextAction": "Resolver APP-3 ou combinar com quem responde por ela, e liberar APP-12."
+    },
+    {
+      "id": "document:docs/decisoes/outro-assunto.md:1",
+      "title": "Aguardando aprovação do jurídico para o contrato de transporte.",
+      "category": "pending_dependency",
+      "status": "pending",
+      "impact": "medium",
+      "relation": "project",
+      "evidence": {
+        "source": "document",
+        "label": "docs/decisoes/outro-assunto.md",
+        "path": "docs/decisoes/outro-assunto.md",
+        "line": 1,
+        "url": null,
+        "excerpt": "Aguardando aprovação do jurídico para o contrato de transporte.",
+        "asOf": null
+      },
+      "nextAction": "Obter a informação ou decisão pendente e registrá-la em docs/decisoes/outro-assunto.md."
+    }
+  ],
+  "counts": {
+    "confirmedBlocks": 4,
+    "pendingDependencies": 3,
+    "risks": 0,
+    "validationsNotRun": 0,
+    "insufficientInfo": 0,
+    "total": 7
+  },
+  "otherInProject": 0,
+  "sources": [
+    {
+      "id": "context",
+      "label": "Contexto do git",
+      "state": "consulted",
+      "detail": "Branch feature/APP-12-frete-gratis",
+      "found": 0
+    },
+    {
+      "id": "document",
+      "label": "Documentos do projeto",
+      "state": "consulted",
+      "detail": "3 documentos lidos",
+      "found": 2
+    },
+    {
+      "id": "pull_request",
+      "label": "Pull request #77",
+      "state": "consulted",
+      "detail": "2 checks, 1 revisões",
+      "found": 4
+    },
+    {
+      "id": "task",
+      "label": "Tarefas (Jira ou GitHub)",
+      "state": "consulted",
+      "detail": "Tarefa APP-12 (ligada pela branch)",
+      "found": 1
+    },
+    {
+      "id": "harness",
+      "label": "Evals do Harness",
+      "state": "unavailable",
+      "detail": "Os evals do Harness não estão disponíveis nesta sessão do motor.",
+      "found": 0
+    }
+  ],
+  "limitations": [
+    "O pull request e a tarefa vêm da última sincronização, não de uma leitura ao vivo; a data de cada um está na evidência.",
+    "Os documentos são lidos por palavras-chave (bloqueado, aguardando, pendente de, depende de); uma pendência escrita de outro jeito não aparece."
+  ]
+}

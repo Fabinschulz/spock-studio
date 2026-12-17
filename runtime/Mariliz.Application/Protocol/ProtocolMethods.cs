@@ -113,6 +113,8 @@ public static class ProtocolMethods
     public const string EngineeringHarness = "engineering.harness";
     public const string EngineeringRevisions = "engineering.revisions";
     public const string EngineeringHarnessEvals = "engineering.harness_evals";
+    public const string EngineeringWorkContext = "engineering.work_context";
+    public const string EngineeringBlockers = "engineering.blockers";
     public const string EngineeringMcp = "engineering.mcp";
     public const string EngineeringPolicy = "engineering.policy";
     public const string EngineeringCatalog = "engineering.catalog";
@@ -584,6 +586,8 @@ public static class ProtocolMethods
     // Só a interface chama, e de propósito: promover uma lição muda o que os agentes seguem, então não há ferramenta do MCP que a promova.
     public static readonly IReadOnlyList<string> Learning =
         [LearningLessonPropose, LearningLessonEvaluate, LearningLessonVersion, LearningLessonPromote, LearningLessonReject, LearningLessonGet, LearningLessonList];
+
+    public static readonly IReadOnlyList<string> WorkContext = [EngineeringWorkContext, EngineeringBlockers];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

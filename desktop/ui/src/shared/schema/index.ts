@@ -53,5 +53,6 @@ export * from './repository-workspace';
 export * from './timeline';
 export * from './trace';
 export * from './usage';
+export * from './work-blockers';
 export * from './workflow';
 export * from './workspace-session';

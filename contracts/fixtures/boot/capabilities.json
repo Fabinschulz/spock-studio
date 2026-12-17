@@ -139,6 +139,62 @@
       "requiredLevel": 0
     },
     {
+      "id": "engineering.work_context",
+      "name": "Contexto do trabalho atual",
+      "description": "Qual é a branch, o pull request e a tarefa do trabalho em andamento no projeto e o que mudou na pasta de trabalho. Lê o git da pasta e o que o GitHub e o Jira já sincronizaram; cada fato traz a origem e a data.",
+      "domain": "engineering",
+      "goals": [
+        "Saber em que atividade estou",
+        "Descobrir a branch e o pull request atuais"
+      ],
+      "operation": "read",
+      "mode": "direct",
+      "route": "/projeto",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "Branch, pull request e tarefa atuais, com origem, data e o que não foi possível determinar.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
+      "id": "engineering.blockers",
+      "name": "Bloqueantes e pendências",
+      "description": "Investiga o que está impedindo ou atrasando o trabalho: cruza a branch, o pull request, a tarefa, as especificações e documentos do projeto e as validações do Harness. Separa bloqueio confirmado, dependência pendente, risco e validação não executada, cada um com a evidência de onde veio.",
+      "domain": "engineering",
+      "goals": [
+        "Descobrir o que impede a conclusão de uma PR ou tarefa",
+        "Listar pendências e dependências do projeto"
+      ],
+      "operation": "analysis",
+      "mode": "direct",
+      "route": "/projeto",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "A matriz de bloqueantes: item, origem, estado, impacto, evidência e a próxima ação, com as fontes consultadas.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "engineering.catalog",
       "name": "Biblioteca de capacidades",
       "description": "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",

@@ -10,7 +10,7 @@ namespace Mariliz.Application.Models;
 /// </summary>
 public static partial class ChatTools
 {
-    public const int MaxTools = 32;
+    public const int MaxTools = 48;
     public const int MaxCallsPerReply = 16;
     public const int MaxDescription = 1024;
 
