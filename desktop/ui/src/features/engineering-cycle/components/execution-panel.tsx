@@ -48,7 +48,7 @@ interface ExecutionPanelProps {
 export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps) {
   const now = useClock(task.status !== 'done');
   const model = useMemo(() => deriveExecutionPanel({ task, stages, syncItems, now }), [task, stages, syncItems, now]);
-  const lastActivity = model.lastActivityAt ? formatAgo(model.lastActivityAt, now) : null;
+  const lastSignal = model.lastWorkSignalAt ? formatAgo(model.lastWorkSignalAt, now) : null;
   const pending = model.stepsTotal - model.stepsDone;
 
   // Movimento só onde diz algo (ver docs/redesign/movimento.md): o estado e o passo que mudaram, a etapa que passou a ser
@@ -81,7 +81,7 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
         <StatusChip tone={EXECUTION_STATUS_TONE[model.status]}>{EXECUTION_STATUS_LABEL[model.status]}</StatusChip>
         <p className={styles.where} role="status" data-where>
           {model.currentStep
-            ? `Passo atual: ${model.currentStep.name}${model.currentStep.stageTitle ? ` (${model.currentStep.stageTitle})` : ''}. ${EXECUTION_TURN_TEXT[model.currentStep.owner]}.`
+            ? `Passo atual: ${model.currentStep.name}${model.currentStep.stageTitle ? ` (${model.currentStep.stageTitle})` : ''}. ${model.currentStep.waitsForRecord ? 'O Spock só observa este passo: espera o registro' : EXECUTION_TURN_TEXT[model.currentStep.owner]}.`
             : model.finished
               ? 'Todas as etapas estão concluídas.'
               : 'Nenhum passo pede nada agora.'}
@@ -89,9 +89,9 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
       </div>
 
       <RatioMeter
-        label="Passos concluídos do ciclo"
+        label="Passos obrigatórios concluídos do ciclo"
         value={model.stepsTotal > 0 ? model.stepsDone / model.stepsTotal : 0}
-        valueText={`${model.stepsDone} de ${model.stepsTotal} passos concluídos`}
+        valueText={`${model.stepsDone} de ${model.stepsTotal} passos obrigatórios concluídos`}
         startLabel="0"
         endLabel={`${model.stepsTotal} passos`}
       />
@@ -103,12 +103,12 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
           hint={model.finished ? 'Da entrada ao último registro' : 'Desde que a tarefa entrou no ciclo'}
         />
         <MetricItem
-          label="Última atividade"
-          value={lastActivity ?? 'Sem registro'}
-          hint="O registro mais recente na trilha da tarefa"
+          label="Último sinal de quem trabalha"
+          value={lastSignal ?? 'Nenhum ainda'}
+          hint="Do agente ou seu. As leituras do próprio Spock não contam: ele relê e registra sozinho ao abrir"
         />
         <MetricItem
-          label="Passos concluídos"
+          label="Passos obrigatórios"
           value={`${model.stepsDone} de ${model.stepsTotal}`}
           hint={pending > 0 ? `${pending} pendentes` : 'Nenhum pendente'}
         />
@@ -156,17 +156,19 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
       <Disclosure summary="Como ler este painel" className={styles.method}>
         <dl className={styles.readings}>
           <div>
-            <dt>Passos concluídos</dt>
+            <dt>Passos obrigatórios</dt>
             <dd>
-              Quantos passos do ciclo o motor marcou como feitos, entre os que se aplicam a esta tarefa. A barra mede
-              passos, não tempo: cada passo leva uma duração diferente.
+              Quantos passos obrigatórios do ciclo o motor marcou como feitos; os opcionais e os dispensados não entram
+              na conta, a mesma dos detalhes de cada etapa. A barra mede passos, não tempo: cada passo leva uma duração
+              diferente.
             </dd>
           </div>
           <div>
             <dt>Quem trabalha</dt>
             <dd>
-              O Spock sabe de quem é o passo atual e quando cada um registrou algo pela última vez. Ele não vê o agente
-              trabalhando: &quot;É a vez&quot; não prova que ele está ativo.
+              O Spock sabe de quem é o passo atual e quando cada um registrou algo pela última vez. O último sinal de
+              quem trabalha ignora os registros do próprio Spock. Ele não vê o agente trabalhando: &quot;É a vez&quot;
+              não prova que ele está ativo.
             </dd>
           </div>
           <div>

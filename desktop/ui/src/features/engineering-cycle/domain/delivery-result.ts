@@ -3,7 +3,13 @@ import type { ContextDelivery, DeliveryEvaluation } from '@/shared/schema';
 import type { PipelineTask } from '@/shared/schema/pipeline';
 
 import { currentStage, type CycleStage } from './cycle-stages';
-import { changesSection, intelligenceSection, pullRequestSection, qualitySection } from './delivery-result-artifacts';
+import {
+  changeReadingIsStale,
+  changesSection,
+  intelligenceSection,
+  pullRequestSection,
+  qualitySection
+} from './delivery-result-artifacts';
 import { confidenceSection, coverageSection, planIndicator, riskLists } from './delivery-result-evaluation';
 import {
   factCount,
@@ -69,8 +75,10 @@ function summaryOf(task: PipelineTask, stages: readonly CycleStage[], title: str
   const change = task.artifacts.findLast((artifact) => artifact.kind === 'change_set' && !artifact.superseded);
   const files = change ? factCount(change.facts, 'committed') : null;
   const done = [
-    `${progress.done} de ${progress.total} passos do ciclo concluídos`,
-    files === null ? null : `${plural(files, 'arquivo alterado', 'arquivos alterados')} em commits`,
+    `${progress.done} de ${progress.total} passos obrigatórios do ciclo concluídos`,
+    files === null
+      ? null
+      : `${plural(files, 'arquivo alterado', 'arquivos alterados')} em commits${changeReadingIsStale(task) ? ' (leitura anterior ao pull request)' : ''}`,
     task.pullRequest ? `pull request #${task.pullRequest.number} ligado` : null
   ].filter((part): part is string => part !== null);
   const current = currentStage(stages);
@@ -90,7 +98,7 @@ function progressSection(task: PipelineTask, evaluation: Reading<DeliveryEvaluat
     progress.total === 0
       ? indicator({
           id: 'steps',
-          label: 'Passos do ciclo concluídos',
+          label: 'Passos obrigatórios concluídos',
           value: 'Sem dado',
           origin: 'no_data',
           help: meaning(
@@ -100,11 +108,11 @@ function progressSection(task: PipelineTask, evaluation: Reading<DeliveryEvaluat
         })
       : indicator({
           id: 'steps',
-          label: 'Passos do ciclo concluídos',
+          label: 'Passos obrigatórios concluídos',
           value: `${progress.done} de ${progress.total} passos`,
           origin: 'observed',
           help: meaning(
-            'Quantos passos do ciclo o motor marcou como feitos, entre os que se aplicam a esta tarefa.',
+            'Quantos passos obrigatórios do ciclo o motor marcou como feitos; opcionais e dispensados não entram.',
             'mede passos, não esforço nem o quanto do pedido foi resolvido: cada passo pesa diferente.'
           )
         });

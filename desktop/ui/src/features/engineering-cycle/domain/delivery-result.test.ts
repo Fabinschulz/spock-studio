@@ -515,13 +515,53 @@ describe('deriveDeliveryResult · resumo', () => {
     const model = derive(withPullRequest, { title: 'Calcular o frete', evaluation: ready(observedTests) });
     expect(model.summary.request).toContain('ABC-1: Calcular o frete');
     expect(model.summary.done).toMatch(
-      /passos do ciclo concluídos; 3 arquivos alterados em commits; pull request #12 ligado\./
+      /passos obrigatórios do ciclo concluídos; 3 arquivos alterados em commits; pull request #12 ligado\./
     );
     expect(model.summary.outcome).toMatch(/^Em andamento: /);
   });
 
   it('sem título conhecido, só a chave', () => {
     expect(derive(withPullRequest).summary.request).toMatch(/^ABC-1 \(/);
+  });
+});
+
+describe('deriveDeliveryResult · idade das leituras', () => {
+  const stale = withArtifacts(baseTask, [
+    {
+      ...artifact('change_set', 'observed', { committed: '0', uncommitted: '0' }),
+      registeredAt: '2026-11-10T11:38:00+00:00'
+    },
+    {
+      ...artifact('pull_request', 'observed', { state: 'open', draft: 'true' }),
+      registeredAt: '2026-11-10T14:00:00+00:00'
+    }
+  ]);
+
+  it('cada leitura vista traz a hora em que o registro foi feito', () => {
+    const change = indicatorOf(derive(stale), 'changes', 'change-set');
+    expect(change.seenAt).toBe('2026-11-10T11:38:00+00:00');
+  });
+
+  it('a leitura das alterações anterior ao pull request avisa que pode estar velha', () => {
+    const model = derive(stale);
+    expect(indicatorOf(model, 'changes', 'change-set').note).toMatch(/anterior ao pull request/);
+    expect(model.summary.done).toMatch(/leitura anterior ao pull request/);
+  });
+
+  it('com a leitura das alterações posterior ao pull request, nada é sinalizado', () => {
+    const fresh = withArtifacts(baseTask, [
+      { ...artifact('pull_request', 'observed', { state: 'open' }), registeredAt: '2026-11-10T14:00:00+00:00' },
+      {
+        ...artifact('change_set', 'observed', { committed: '3', uncommitted: '0' }),
+        registeredAt: '2026-11-10T15:00:00+00:00'
+      }
+    ]);
+    expect(indicatorOf(derive(fresh), 'changes', 'change-set').note).toBeNull();
+    expect(derive(fresh).summary.done).not.toMatch(/anterior/);
+  });
+
+  it('sem registro não há idade: a leitura ausente não inventa hora', () => {
+    expect(indicatorOf(derive(baseTask), 'changes', 'change-set').seenAt).toBeNull();
   });
 });
 

@@ -31,6 +31,8 @@ export interface Indicator {
   help: string;
   /** Uma frase de contexto sob o valor (por que não há dado, o que o rótulo não prova). */
   note: string | null;
+  /** Quando o registro que sustenta a leitura foi feito: uma leitura "vista" sem idade pode estar velha sem ninguém saber. */
+  seenAt: string | null;
 }
 
 export interface DetailList {
@@ -97,10 +99,11 @@ interface IndicatorInput {
   polarity?: Polarity;
   help: string;
   note?: string | null;
+  seenAt?: string | null;
 }
 
-export function indicator({ polarity = 'neutral', note = null, ...rest }: IndicatorInput): Indicator {
-  return { ...rest, note, tone: toneOf(rest.origin, polarity) };
+export function indicator({ polarity = 'neutral', note = null, seenAt = null, ...rest }: IndicatorInput): Indicator {
+  return { ...rest, note, seenAt, tone: toneOf(rest.origin, polarity) };
 }
 
 /** Um indicador sem dado: o valor é "Sem dado" e o motivo vai na nota. */

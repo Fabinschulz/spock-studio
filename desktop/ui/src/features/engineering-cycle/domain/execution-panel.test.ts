@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { baseIterations, baseReadiness, baseTask, done, noDecisions, withSteps } from '@/test/cycle-engine';
 import type { PipelineSyncItem, PipelineTask } from '@/shared/schema/pipeline';
 
-import { deriveCycle } from './cycle-stages';
+import { deriveCycle, STAGE_STEPS } from './cycle-stages';
 import { deriveExecutionPanel, formatAgo, formatSpan } from './execution-panel';
 
 const START = Date.parse(baseTask.createdAt);
@@ -17,17 +17,18 @@ function panel(task: PipelineTask, now: number, syncItems: PipelineSyncItem[] = 
 }
 
 describe('deriveExecutionPanel', () => {
-  it('conta só passos aplicáveis e feitos, sem percentual', () => {
+  it('conta só passos obrigatórios e feitos, sem percentual', () => {
     const model = panel(baseTask, minutes(12));
 
-    expect(model.stepsTotal).toBe(13);
+    expect(model.stepsTotal).toBe(9);
     expect(model.stepsDone).toBe(1);
     // `context` é passo da Engenharia, mas a etapa atual ainda é o Planejamento: o painel diz a etapa do passo, não a da faixa.
     expect(model.currentStep).toEqual({
       id: 'context',
       name: expect.any(String),
       owner: 'engine',
-      stageTitle: 'Engenharia'
+      stageTitle: 'Engenharia',
+      waitsForRecord: false
     });
     expect(model.currentStage?.id).toBe('planning');
   });
@@ -103,6 +104,68 @@ describe('deriveExecutionPanel', () => {
   it('a criação da tarefa não conta como sinal de quem a criou', () => {
     const person = panel(baseTask, minutes(1)).actors.find((actor) => actor.id === 'person')!;
     expect(person.lastSignalAt).toBeNull();
+  });
+
+  it('o último sinal de quem trabalha ignora o que o próprio Spock registra ao reler', () => {
+    const task = {
+      ...baseTask,
+      history: [
+        ...baseTask.history,
+        { ...baseTask.history[0]!, actor: 'agent' as const, at: '2026-11-10T12:10:00+00:00', kind: 'step' as const },
+        {
+          ...baseTask.history[0]!,
+          actor: 'engine' as const,
+          at: '2026-11-10T18:00:00+00:00',
+          kind: 'artifact' as const
+        }
+      ]
+    };
+    const model = panel(task, minutes(600));
+    expect(model.lastActivityAt).toBe('2026-11-10T18:00:00+00:00');
+    expect(model.lastWorkSignalAt).toBe('2026-11-10T12:10:00+00:00');
+  });
+
+  it('sem sinal do agente nem da pessoa, não há último sinal de quem trabalha', () => {
+    const task = {
+      ...baseTask,
+      history: baseTask.history.filter((entry) => entry.actor === 'engine')
+    };
+    expect(panel(task, minutes(30)).lastWorkSignalAt).toBeNull();
+  });
+
+  it('conta só passos obrigatórios, na barra e em cada etapa, para as duas contas baterem', () => {
+    const model = panel(baseTask, minutes(1));
+    const required = baseTask.steps.filter((step) => step.applicability === 'required');
+    expect(model.stepsTotal).toBe(required.length);
+    for (const row of model.stages.filter((stage) => stage.stepsTotal > 0)) {
+      expect(row.stepsTotal).toBe(required.filter((step) => STAGE_STEPS[row.id].includes(step.id)).length);
+    }
+    // Um passo opcional pendente não deixa a etapa "incompleta" na contagem.
+    const planning = model.stages.find((stage) => stage.id === 'planning')!;
+    expect(planning.stepsDone).toBeLessThanOrEqual(planning.stepsTotal);
+  });
+
+  it('passo do Spock parado com motivo da leitura vira aviso e não "vez do Spock"', () => {
+    const reading: PipelineSyncItem = {
+      source: 'engine',
+      stepId: 'context',
+      result: 'pending',
+      advanced: false,
+      code: null,
+      detail: 'Precisa de um modelo de IA que esta máquina não tem.'
+    };
+    const model = panel(baseTask, minutes(5), [reading]);
+    expect(model.currentStep?.waitsForRecord).toBe(true);
+    const alert = model.alerts.find((item) => item.id === 'record-context')!;
+    expect(alert.tone).toBe('warning');
+    expect(alert.detail).toContain('Precisa de um modelo de IA que esta máquina não tem.');
+    expect(alert.detail).toContain('Atualizar só relê');
+  });
+
+  it('passo do Spock pendente sem motivo da leitura não ganha aviso: é só a espera normal', () => {
+    const model = panel(baseTask, minutes(5));
+    expect(model.currentStep?.waitsForRecord).toBe(false);
+    expect(model.alerts.some((item) => item.id.startsWith('record-'))).toBe(false);
   });
 
   it('passo falho derruba o estado geral e vira alerta com o motivo do motor', () => {
@@ -182,7 +245,7 @@ describe('deriveExecutionPanel', () => {
 
   it('não depende das decisões da pessoa para contar passos', () => {
     const stages = deriveCycle({ task: baseTask, readiness: baseReadiness, iterations: baseIterations });
-    expect(deriveExecutionPanel({ task: baseTask, stages, now: minutes(1) }).stepsTotal).toBe(13);
+    expect(deriveExecutionPanel({ task: baseTask, stages, now: minutes(1) }).stepsTotal).toBe(9);
   });
 });
 

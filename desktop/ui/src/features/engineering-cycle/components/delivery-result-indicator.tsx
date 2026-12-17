@@ -1,4 +1,5 @@
 import { StatusChip } from '@/shared/components/ui';
+import { formatEngineDate } from '@/shared/utils';
 import { Tooltip } from '@mariliz/ui-kit';
 
 import type { Indicator } from '../domain/delivery-result-types';
@@ -26,6 +27,7 @@ export function DeliveryResultIndicator({ indicator }: { indicator: Indicator })
       {indicator.value === ORIGIN_LABEL[indicator.origin] ? null : (
         <p className={`${styles.value} ${styles[indicator.tone]}`}>{indicator.value}</p>
       )}
+      {indicator.seenAt ? <p className={styles.seenAt}>Registrado {formatEngineDate(indicator.seenAt)}</p> : null}
       {indicator.note ? <p className={styles.note}>{indicator.note}</p> : null}
     </li>
   );
