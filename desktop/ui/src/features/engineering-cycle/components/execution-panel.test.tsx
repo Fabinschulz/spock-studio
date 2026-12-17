@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectNoA11yViolations } from '@/test/a11y';
+import { mockMotionPreference, resetMotionAfterEach } from '@/test/motion';
 import { baseIterations, baseReadiness, baseTask, done, withSteps } from '@/test/cycle-engine';
 import type { PipelineSyncItem, PipelineTask } from '@/shared/schema/pipeline';
 
@@ -9,6 +10,8 @@ import { deriveCycle } from '../domain/cycle-stages';
 import { ExecutionPanel } from './execution-panel';
 
 const START = Date.parse(baseTask.createdAt);
+
+resetMotionAfterEach();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -98,5 +101,89 @@ describe('ExecutionPanel', () => {
     expect(screen.getByText('Como ler este painel')).toBeInTheDocument();
     expect(screen.getByText(/Ele não vê o agente trabalhando/)).toBeInTheDocument();
     expect(screen.getByText(/declaradas por quem executou, sem conferência/)).toBeInTheDocument();
+  });
+});
+
+describe('ExecutionPanel · movimento', () => {
+  function panelOf(task: PipelineTask, syncItems: PipelineSyncItem[] = []) {
+    const stages = deriveCycle({ task, readiness: baseReadiness, iterations: baseIterations, syncItems });
+    return <ExecutionPanel task={task} stages={stages} syncItems={syncItems} />;
+  }
+
+  const failed = withSteps(baseTask, { context: { state: 'failed', stateReason: 'Sem índice do projeto.' } });
+  const advanced: PipelineTask = {
+    ...done(baseTask, 'context', 'feasibility', 'knowledge', 'impact', 'risk', 'tech_plan', 'workspace'),
+    currentStep: 'implementation'
+  };
+
+  it('a primeira leitura não anima nada: o painel já nasce no estado final', () => {
+    mockMotionPreference(true);
+    const { container } = render(panelOf(failed));
+
+    expect(container.querySelectorAll('[style*="opacity"]')).toHaveLength(0);
+  });
+
+  it('o aviso que acabou de chegar entra uma vez, e o que já estava lá não se mexe', () => {
+    mockMotionPreference(true);
+    const { container, rerender } = render(panelOf(baseTask));
+    expect(container.querySelector('[data-alert]')).toBeNull();
+
+    rerender(panelOf(failed));
+    const alert = container.querySelector<HTMLElement>('[data-alert]')!;
+    expect(alert.style.opacity).toBe('0');
+
+    // Reler o mesmo aviso (o relógio, outra leitura) não o anima de novo.
+    alert.style.opacity = '';
+    rerender(panelOf({ ...failed }));
+    expect(alert.style.opacity).toBe('');
+  });
+
+  it('o estado e o passo que mudaram reacendem uma vez, sem sumir', () => {
+    mockMotionPreference(true);
+    const { container, rerender } = render(panelOf(baseTask));
+    const chip = container.querySelector('[class*="head"]')!.firstElementChild as HTMLElement;
+    const where = container.querySelector<HTMLElement>('[data-where]')!;
+    expect(chip.style.opacity).toBe('');
+
+    rerender(panelOf(failed));
+    expect(Number(chip.style.opacity)).toBeGreaterThan(0);
+    expect(Number(chip.style.opacity)).toBeLessThan(1);
+
+    where.style.opacity = '';
+    rerender(panelOf(advanced));
+    expect(Number(where.style.opacity)).toBeGreaterThan(0);
+    expect(Number(where.style.opacity)).toBeLessThan(1);
+  });
+
+  it('com movimento reduzido nada anima e o conteúdo novo já está final', () => {
+    mockMotionPreference(false);
+    const { container, rerender } = render(panelOf(baseTask));
+    rerender(panelOf(failed));
+
+    expect(container.querySelectorAll('[style*="opacity"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[style*="transform"]')).toHaveLength(0);
+    expect(screen.getByText(/Sem índice do projeto\./)).toBeInTheDocument();
+  });
+
+  it('a barra de passos acompanha o valor real: o preenchimento vem do dado, nunca de um relógio', () => {
+    mockMotionPreference(true);
+    const { rerender } = render(panelOf(baseTask));
+    const meter = screen.getByRole('meter', { name: 'Passos concluídos do ciclo' });
+    const before = Number(meter.getAttribute('aria-valuenow'));
+    const fill = meter.firstElementChild as HTMLElement;
+    expect(fill.style.inlineSize).toBe(`${before * 100}%`);
+
+    rerender(panelOf(advanced));
+    const after = Number(meter.getAttribute('aria-valuenow'));
+    expect(after).toBeGreaterThan(before);
+    expect(fill.style.inlineSize).toBe(`${after * 100}%`);
+  });
+
+  it('sem violações de acessibilidade com o aviso em cena', async () => {
+    mockMotionPreference(true);
+    const { container, rerender } = render(panelOf(baseTask));
+    rerender(panelOf(failed));
+
+    await expectNoA11yViolations(container);
   });
 });

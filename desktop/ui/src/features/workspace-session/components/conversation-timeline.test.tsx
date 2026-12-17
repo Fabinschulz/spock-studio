@@ -50,3 +50,18 @@ describe('ConversationTimeline · de onde veio a resposta', () => {
     expect(screen.queryByTestId('reads')).not.toBeInTheDocument();
   });
 });
+
+describe('ConversationTimeline · abrindo a conversa', () => {
+  it('enquanto abre, mostra o formato da conversa e diz em texto o que está carregando', () => {
+    const { container } = render(<ConversationTimeline messages={[]} loading />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Abrindo a conversa…');
+    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('com a conversa vazia e sem carregar, não ocupa lugar', () => {
+    const { container } = render(<ConversationTimeline messages={[]} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
