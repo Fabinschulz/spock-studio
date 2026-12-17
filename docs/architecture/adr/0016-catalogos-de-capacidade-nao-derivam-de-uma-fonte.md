@@ -59,7 +59,7 @@ se sim, migrar com teste de equivalência; se não, documentar por quê.
   completo reprova, só o prefixo genérico passa);
 - todo agente e skill citado por uma ficha existe no catálogo do Harness, com o tipo certo, e o agente tem arquivo de definição;
 - as quatro dicas do Boot (`request`, `agent`, `assistant`, `idea`) são as mesmas em `BootService`, nas fichas, em `BootHint` e
-  em `AskKind`; cada uma leva a uma única ficha; o mapa `CAPABILITY_BY_KIND` da tela Início e a rota de cada caminho da
+  em `AskKind`; cada uma leva a uma única ficha; o mapa `CAPABILITY_BY_KIND` (`home/request-flow/use-request-flow.ts`) e a rota de cada caminho da
   interface (`ASK_OPTIONS`) são os da ficha que leva a dica;
 - as 19 frases da fixture: o que a interface sugere (vitest) e o que o Boot resolve (C#) estão fixados, e toda divergência
   entre os dois tem `reason` escrito; concordância não pode ter `reason`;
