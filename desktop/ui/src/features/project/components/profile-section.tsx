@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { formatEngineDate } from '@/shared/utils';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
@@ -47,9 +48,7 @@ export function ProfileSection({ client, projectId }: { client: EngineClient; pr
       description="Linguagens, frameworks e bibliotecas do projeto. Só leitura."
       action={
         profile.status === 'ready' ? (
-          <Button type="button" variant="outlined" size="small" disabled={busy} onClick={() => void refresh()}>
-            {busy ? 'Atualizando…' : 'Atualizar perfil'}
-          </Button>
+          <RefreshButton label="Atualizar perfil" busy={busy} busyLabel="Atualizando…" onClick={() => void refresh()} />
         ) : null
       }
     >

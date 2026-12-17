@@ -153,6 +153,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   sobra `<input>`, `<select>` nem `<textarea>` cru nas telas, fora o seletor de arquivo do compositor. Cartão selecionado
   e item ativo ficam neutros (`selected-surface`, sem tom da marca), e os botões do onboarding ficam no tamanho pequeno.
   Aberto: ver no app desktop.
+  Topo das áreas de trabalho (2026-12-17, branch `fix/tetos-e-icone-inteligencia`): o `Workspace` (Arquitetura, Banco de
+  dados, Conhecimento, Regras e assistentes, Avaliações do sistema, Andamento) deixa a barra própria e passa a usar o
+  `PageHeader` das páginas em versão `compact`: uma linha só (níveis acima como links, título, área escolhida, ações) e a
+  descrição e o "Como funciona" numa segunda linha fina. Campo rotulado nas ações do cabeçalho (o período) mostra só o
+  campo, com o rótulo para leitor de tela, para ficar na altura dos botões. Menu de Inteligência com ícone de cérebro;
+  botões − e + de Tetos alinhados ao campo. Ações de atualizar e de ler de novo (27 telas e painéis) passam pelo `RefreshButton`, sempre com ícone e rótulo; antes havia telas só com o ícone e outras só com o texto. Visto no app real com um projeto de teste; 38 rotas conferidas por script
+  (título, ações, botão da lista, estouro horizontal). Aberto: o texto do topo das áreas de trabalho começa na borda do
+  botão da lista, e o conteúdo começa depois da lista lateral; alinhar os dois pede pôr o topo só sobre a coluna central.
 - **Fase 1 (parcial):** Home sem AskKind obrigatório; indicadores Harness/Modelo/Conexões no cabeçalho; Boot com Harness awareness; Cursor grava `AGENTS.md` sem Codex.
 - **Fase 2 (parcial):** `spock_boot` executa `engineering.knowledge_refresh` na IDE (DD-PB-8); frescor git na busca;
   fachada v0 `IntelligenceGatewayComposition` (refresh/index check compartilhados). Telemetria piece-level used/skipped no

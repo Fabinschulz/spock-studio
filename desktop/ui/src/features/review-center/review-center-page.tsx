@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { AppIcon, Disclosure, EmptyState, Page, StatusChip } from '@/shared/components';
+import { Disclosure, EmptyState, Page, StatusChip } from '@/shared/components';
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useNavigate } from 'react-router';
@@ -56,19 +57,7 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
       }
       description="O que espera uma decisão sua. Cada item abre a tela onde você decide."
       details={reviewDetails()}
-      actions={
-        <Button
-          type="button"
-          variant="outlined"
-          color="inherit"
-          size="small"
-          aria-label="Ler de novo"
-          disabled={summary.loading}
-          onClick={reloadAll}
-        >
-          <AppIcon name="refresh" size="lg" />
-        </Button>
-      }
+      actions={<RefreshButton label="Ler de novo" busy={summary.loading} onClick={reloadAll} />}
     >
       {summary.total > 0 && !summary.loading ? (
         <ReviewGlance counts={counts} total={summary.total} hasProject={hasProject} />

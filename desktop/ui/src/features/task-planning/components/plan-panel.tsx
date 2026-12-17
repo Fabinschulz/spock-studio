@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { InlineNotice, SkeletonList, StatusLabel } from '@/shared/components';
 import { cyclePath, pathTo } from '@/shared/routing';
 import type { OpenWorkItem, PlanVersion } from '@/shared/schema';
@@ -164,9 +165,7 @@ export function PlanPanel({
                   : ''}
                 .
               </p>
-              <Button variant="text" size="small" disabled={busy} onClick={update}>
-                Atualizar o plano
-              </Button>
+              <RefreshButton label="Atualizar o plano" disabled={busy} onClick={update} />
             </InlineNotice>
           ) : null}
 

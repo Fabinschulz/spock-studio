@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, SurfaceCard } from '@/shared/components/ui';
 import { cyclePath, executionPath } from '@/shared/routing';
@@ -32,9 +33,7 @@ export function CycleFollow({ client, projectId, followed, onShow, onClose }: Cy
           Ciclo de {followed.active}
         </h2>
         <div className={styles.followActions}>
-          <Button variant="outlined" size="small" disabled={cycle.refreshing} onClick={() => cycle.reload()}>
-            {cycle.refreshing ? 'Atualizando…' : 'Atualizar'}
-          </Button>
+          <RefreshButton busy={cycle.refreshing} busyLabel="Atualizando…" onClick={() => cycle.reload()} />
           {followed.runId ? (
             <Button variant="text" size="small" href={executionPath(followed.runId)}>
               Execução

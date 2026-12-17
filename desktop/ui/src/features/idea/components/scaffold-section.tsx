@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { InlineNotice, InputField, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { ProjectScaffold } from '@/shared/schema';
@@ -29,11 +30,7 @@ export function ScaffoldSection({ api, projectId }: { api: IdeaApi; projectId: s
   return (
     <PageSection
       title="Criar o projeto"
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={() => scaffold.reload?.()}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={() => scaffold.reload?.()} />}
     >
       <ResourceView
         resource={scaffold}

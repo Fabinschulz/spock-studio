@@ -50,16 +50,12 @@ export function Workspace({
   panelKey,
   children
 }: WorkspaceProps) {
-  // A trilha termina na tela e, se houver, na área escolhida na lista. O último nível que o shell manda (a aba "Estado e
-  // revisões" de "Regras e assistentes") sai: quem diz a área aqui é a lista.
+  // A trilha leva só os níveis acima da tela: a tela é o título e a área escolhida na lista vem logo depois dele. O último
+  // nível que o shell manda (a aba "Estado e revisões" de "Regras e assistentes") sai: quem diz a área aqui é a lista.
   const pageTrail = usePageTrail();
   const parents = pageTrail.slice(0, -1).filter((crumb) => crumb.label !== title);
-  const screen = pageTrail.find((crumb) => crumb.label === title) ?? pageTrail.at(-1);
-  const trail: Crumb[] = [
-    ...parents,
-    { label: title, to: section ? screen?.to : undefined },
-    ...(section ? [{ label: section }] : [])
-  ];
+  const trail: Crumb[] = parents;
+  const heading = [section, meta].filter(Boolean).join(' · ');
   const panel = useResizablePanel({ key: panelKey, min: SIDEBAR_WIDTH.min, initial: SIDEBAR_WIDTH.initial });
   const narrow = useMediaQuery(NARROW_WINDOW);
   const [peeking, setPeeking] = useState(false);
@@ -80,7 +76,7 @@ export function Workspace({
 
   return (
     <div className={styles.workspace}>
-      <div className={styles.head}>
+      <div className={cn(styles.head, hasSidebar && styles.withToggle)}>
         {hasSidebar ? (
           <Button
             variant="text"
@@ -98,11 +94,12 @@ export function Workspace({
         <div className={styles.header}>
           <PageHeader
             title={title}
-            meta={meta}
+            meta={heading || undefined}
             description={description}
             details={details}
             breadcrumb={trail}
             actions={actions}
+            compact
           />
         </div>
       </div>

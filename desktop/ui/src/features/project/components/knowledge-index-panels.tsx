@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   DetailsDrawer,
   EmptyState,
   InlineNotice,
@@ -7,6 +8,7 @@ import {
   MetricItem,
   PageSection,
   ProviderLogo,
+  RefreshButton,
   ResourceView,
   StatusChip
 } from '@/shared/components';
@@ -45,17 +47,15 @@ function IndexPanel({ index, title, description, children }: IndexPanelProps) {
       action={
         knowledge.status !== 'loading' ? (
           <span className={styles.rowActions}>
+            <RefreshButton label="Ler de novo" disabled={action.busy} onClick={reload} />
             <Button
               type="button"
-              variant="outlined"
-              color="inherit"
+              variant="contained"
               size="small"
-              disabled={action.busy}
-              onClick={reload}
+              startIcon={<AppIcon name="refresh" size="sm" />}
+              disabled={refreshing}
+              onClick={refresh}
             >
-              Ler de novo
-            </Button>
-            <Button type="button" variant="contained" size="small" disabled={refreshing} onClick={refresh}>
               {refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
             </Button>
           </span>

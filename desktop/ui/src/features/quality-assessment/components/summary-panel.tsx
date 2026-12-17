@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { ConfirmAction, InlineNotice, InputField, PageSection, StatusChip } from '@/shared/components';
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { useAction } from '@/shared/hooks';
 import type { AssessmentView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -53,10 +54,8 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
       <PageSection
         title="Ambiente"
         action={
-          <Button
-            type="button"
-            variant="outlined"
-            size="small"
+          <RefreshButton
+            label="Conferir de novo"
             disabled={action.busy || closed}
             onClick={() =>
               void action.run(
@@ -67,9 +66,7 @@ export function SummaryPanel({ client, projectId, view, onChanged, onRemoved }: 
                 }
               )
             }
-          >
-            Conferir de novo
-          </Button>
+          />
         }
       >
         <dl className={styles.facts}>

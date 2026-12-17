@@ -1,7 +1,7 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { Disclosure, PageSection, ResourceView, StatusBadge } from '@/shared/components';
 import type { ProjectModernization } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
 
 import type { ModernizationResource } from './hooks/use-architecture';
 import { PLAN_LIFECYCLE, planLifecycle } from './domain/modernization-plan';
@@ -27,11 +27,7 @@ export function ModernizationSection({
     <PageSection
       title="Plano de modernização"
       description="Versões atrás da recomendada e passos pequenos. Você aprova; o agente só executa o aprovado."
-      action={
-        <Button type="button" variant="outlined" color="inherit" size="small" onClick={modernization.reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={modernization.reload} />}
     >
       <ResourceView
         resource={modernization}

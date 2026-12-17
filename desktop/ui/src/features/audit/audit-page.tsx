@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { formatEngineDate } from '@/shared/utils';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
@@ -72,9 +73,7 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
                 {state.entries.length === 1 ? 'Copiar a entrada' : `Copiar as ${state.entries.length} entradas`}
               </Button>
             ) : null}
-            <Button type="button" variant="outlined" size="small" onClick={reload}>
-              Ler de novo
-            </Button>
+            <RefreshButton label="Ler de novo" onClick={reload} />
           </div>
         ) : null
       }

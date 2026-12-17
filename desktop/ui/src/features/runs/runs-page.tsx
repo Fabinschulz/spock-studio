@@ -1,7 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import {
-  AppIcon,
   EmptyState,
   ErrorState,
   FilterChip,
@@ -14,6 +13,7 @@ import {
   SkeletonList,
   StatusChip
 } from '@/shared/components';
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
@@ -69,19 +69,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
       meta={list.status === 'ready' ? `Operações · ${formatListSummaryMeta(list.summary)}` : 'Operações'}
       description={scoped ? `Histórico de ${project.displayName}.` : 'Histórico nos projetos autorizados.'}
       details="Abrir uma execução nunca dispara, reverte nem valida nada: aqui é só leitura."
-      actions={
-        <Button
-          type="button"
-          variant="outlined"
-          color="inherit"
-          size="small"
-          aria-label="Atualizar"
-          onClick={() => void reload()}
-          disabled={list.status === 'loading'}
-        >
-          <AppIcon name="refresh" size="lg" />
-        </Button>
-      }
+      actions={<RefreshButton onClick={() => void reload()} busy={list.status === 'loading'} />}
     >
       {list.status === 'ready' ? <RunStatsRow summary={list.summary} /> : null}
       <PageSection title="Histórico">

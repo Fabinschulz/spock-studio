@@ -57,7 +57,7 @@ describe('Workspace · intro', () => {
 });
 
 describe('Workspace · trilha', () => {
-  it('termina a trilha na tela, sem repetir o nível que o shell já manda com o mesmo nome', () => {
+  it('leva na trilha só os níveis acima da tela, sem repetir o nível que o shell manda com o nome dela', () => {
     render(
       <AppProviders>
         <MemoryRouter>
@@ -81,10 +81,10 @@ describe('Workspace · trilha', () => {
       within(trail)
         .getAllByRole('listitem')
         .map((item) => item.textContent)
-    ).toEqual(['Projeto', 'Regras e assistentes']);
+    ).toEqual(['Projeto']);
   });
 
-  it('põe a área escolhida na trilha, depois da tela, e a tela vira link', () => {
+  it('diz a área escolhida logo depois do título e mantém os níveis acima como link', () => {
     render(
       <AppProviders>
         <MemoryRouter>
@@ -103,12 +103,9 @@ describe('Workspace · trilha', () => {
     );
 
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    expect(
-      within(trail)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual(['Engenharia', 'Arquitetura', 'Análise do Spock']);
-    expect(within(trail).getByRole('link', { name: 'Arquitetura' })).toHaveAttribute('href', '/projeto/arquitetura');
+    expect(within(trail).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
+    expect(screen.getByRole('heading', { level: 1, name: 'Arquitetura' })).toBeVisible();
+    expect(screen.getByText('Análise do Spock')).toBeVisible();
   });
 });
 

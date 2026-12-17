@@ -1,5 +1,6 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
 import { Disclosure, EmptyState, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -21,13 +22,7 @@ export function HarnessSection({ harness }: { harness: HarnessStatusResource }) 
   return (
     <PageSection
       title="Harness aplicado"
-      action={
-        harness.status !== 'loading' ? (
-          <Button type="button" variant="outlined" size="small" onClick={harness.reload}>
-            Conferir de novo
-          </Button>
-        ) : null
-      }
+      action={harness.status !== 'loading' ? <RefreshButton label="Conferir de novo" onClick={harness.reload} /> : null}
     >
       <ResourceView
         resource={harness}

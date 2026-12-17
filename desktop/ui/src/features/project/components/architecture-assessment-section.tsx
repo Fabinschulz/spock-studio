@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import {
   AgentPrompt,
   Disclosure,
@@ -13,7 +14,6 @@ import {
 import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
 import { cn, plural } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
 
 import { ruleLabel } from '../domain/architecture-findings';
 import type { ArchitectureResource } from '../hooks/use-architecture';
@@ -44,11 +44,7 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
     <PageSection
       title="Avaliação do seu agente"
       description="O agente avalia o código contra a pasta Organização; o Spock confere as citações. Nada aqui muda o código."
-      action={
-        <Button type="button" variant="outlined" size="small" onClick={architecture.reload}>
-          Ler de novo
-        </Button>
-      }
+      action={<RefreshButton label="Ler de novo" onClick={architecture.reload} />}
     >
       <ResourceView
         resource={architecture}

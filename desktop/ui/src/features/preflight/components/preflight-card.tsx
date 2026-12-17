@@ -1,5 +1,6 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, InlineNotice, LinkButton, SkeletonList, StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { PreflightCapability, PreflightPurpose, PreflightReport, PreflightTarget } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useId, useState } from 'react';
@@ -125,9 +126,7 @@ function PreflightBody({
       ))}
 
       <div className={styles.actions}>
-        <Button variant="outlined" size="small" onClick={onRecheck}>
-          Conferir de novo
-        </Button>
+        <RefreshButton label="Conferir de novo" onClick={onRecheck} />
         {blocked && !override ? (
           <Button variant="text" size="small" onClick={onOverride}>
             Continuar mesmo assim

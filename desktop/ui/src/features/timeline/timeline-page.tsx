@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
@@ -56,13 +57,7 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
   return (
     <PageSection
       title="Acontecimentos"
-      action={
-        state.status !== 'loading' ? (
-          <Button type="button" variant="outlined" size="small" onClick={reload}>
-            Ler de novo
-          </Button>
-        ) : null
-      }
+      action={state.status !== 'loading' ? <RefreshButton label="Ler de novo" onClick={reload} /> : null}
     >
       {state.status === 'loading' ? <SkeletonList label="Lendo a linha do tempo…" rows={8} /> : null}
       {state.status === 'error' ? <ErrorState onRetry={reload}>{state.message}</ErrorState> : null}

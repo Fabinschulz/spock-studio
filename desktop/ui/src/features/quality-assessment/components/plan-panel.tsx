@@ -1,3 +1,4 @@
+import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, PageSection, ResourceView, SelectInput, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
@@ -163,11 +164,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged, appro
 
       <PageSection
         title="Plano que o agente gravou"
-        action={
-          <Button type="button" variant="outlined" size="small" onClick={() => proposal.reload()}>
-            Ler de novo
-          </Button>
-        }
+        action={<RefreshButton label="Ler de novo" onClick={() => proposal.reload()} />}
       >
         <ResourceView
           resource={proposal}

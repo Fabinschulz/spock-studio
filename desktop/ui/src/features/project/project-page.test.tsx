@@ -724,7 +724,7 @@ describe('Projeto · Harness', () => {
     const client = clientWith([]);
     renderPage(client, project, HarnessPage);
 
-    expect(screen.getByText('Inteligência (Loja)')).toBeVisible();
+    expect(screen.getByText(/Inteligência \(Loja\)/)).toBeVisible();
     const nav = await screen.findByRole('navigation', { name: 'Áreas de regras e assistentes' });
     const components = within(nav).getByRole('button', { name: /Componentes aplicados/ });
     expect(await within(nav).findByText('12 componentes · 1 pede atenção')).toBeTruthy();
