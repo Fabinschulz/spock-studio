@@ -140,8 +140,11 @@ function activeStep(facts: Facts, steps: readonly StepId[]): AnalysisStep {
   return 'context';
 }
 
-/** O que se sabe da entrega: se a pessoa levou a análise ao agente e o PR que o Spock achou para a tarefa. */
-type Delivery = { handedOff: boolean; pr: TaskPullRequest | null };
+/**
+ * O que se sabe da entrega: se a pessoa levou a análise ao agente, se o ciclo da tarefa já tem a Implementação concluída e o PR
+ * que o Spock achou. Implementada implica levada ao agente.
+ */
+type Delivery = { handedOff: boolean; implemented: boolean; pr: TaskPullRequest | null };
 
 const PR_STATE_LABEL: Record<string, string> = {
   draft: 'em rascunho',
@@ -151,9 +154,9 @@ const PR_STATE_LABEL: Record<string, string> = {
 };
 
 function afterAnalysisState(id: StepId, delivery: Delivery): JourneyState {
-  const { pr, handedOff } = delivery;
-  if (id === 'implement') return pr ? 'done' : handedOff ? 'current' : 'upcoming';
-  if (!pr) return 'upcoming';
+  const { pr, handedOff, implemented } = delivery;
+  if (id === 'implement') return pr || implemented ? 'done' : handedOff ? 'current' : 'upcoming';
+  if (!pr) return implemented ? 'current' : 'upcoming';
   return pr.state === 'merged' ? 'done' : pr.state === 'closed' ? 'attention' : 'current';
 }
 
@@ -237,14 +240,14 @@ function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] 
   ];
   if (isSucceededRun(facts.state)) {
     if (delivery.pr) chips.push(...pullRequestChips(delivery.pr));
+    else if (delivery.implemented) chips.push({ id: 'handoff', label: 'Implementada pelo agente', tone: 'success' });
     else if (delivery.handedOff) chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
   }
   const executed = (result.actions ?? []).filter((action) => action.status === 'executed').length;
-  chips.push(
-    executed > 0
-      ? { id: 'changes', label: plural(executed, 'ação executada', 'ações executadas'), tone: 'success' }
-      : { id: 'changes', label: 'Nada alterado', tone: 'neutral' }
-  );
+  // "Nada alterado" fala desta execução, que só analisa; com a tarefa já implementada por um agente ele leria como "nada foi feito".
+  if (executed > 0)
+    chips.push({ id: 'changes', label: plural(executed, 'ação executada', 'ações executadas'), tone: 'success' });
+  else if (!delivery.implemented) chips.push({ id: 'changes', label: 'Nada alterado', tone: 'neutral' });
   if (result.evidence.length > 0)
     chips.push({ id: 'evidence', label: plural(result.evidence.length, 'trecho', 'trechos'), tone: 'neutral' });
   return chips;
@@ -432,11 +435,27 @@ export type GuideInput = {
   modelConfigured?: boolean | null;
   /** A pessoa já levou esta análise a um agente para implementar (lembrado só neste computador). */
   handedOff?: boolean;
+  /** O ciclo da tarefa já tem a Implementação concluída (o Spock leu o commit, ou o agente declarou a mudança). */
+  implemented?: boolean;
   /** O que o Spock achou do PR da tarefa no que já sincronizou; `null` enquanto não procurou. */
   delivery?: ProjectTaskDelivery | null;
 };
 
 type DeliveryNarrative = Pick<Narrative, 'tone' | 'headline' | 'detail' | 'next'>;
+
+/** Com a Implementação já concluída no ciclo, a tela diz o que foi lido e deixa de mandar levar a tarefa ao agente. */
+function implementedNarrative(delivery: ProjectTaskDelivery | null): DeliveryNarrative {
+  const missed =
+    delivery && delivery.pullRequests.length === 0
+      ? ` O Spock ainda não achou o PR da tarefa. ${delivery.limitations.join(' ')}`.trimEnd()
+      : '';
+  return {
+    tone: 'info',
+    headline: 'Implementada pelo agente: falta conferir a entrega',
+    detail: `O ciclo da tarefa já tem a Implementação concluída. O Spock não escreve o código: o agente implementou na branch da tarefa e o Spock leu o que ficou registrado.${missed}`,
+    next: 'Veja no ciclo abaixo o que o Spock leu e o que o agente declarou. Quando houver PR, clique em “Procurar o PR” e confira a entrega: o Spock revisa as alterações da branch antes de você aprovar. O merge é sempre seu.'
+  };
+}
 
 /** Depois da entrega ao agente, a frase do momento deixa de ser "análise concluída" e passa a ser "falta conferir". */
 function handedOffNarrative(delivery: ProjectTaskDelivery | null): DeliveryNarrative {
@@ -494,6 +513,7 @@ export function deriveGuide({
   pendingActions,
   modelConfigured = null,
   handedOff = false,
+  implemented = false,
   delivery = null
 }: GuideInput): RunGuide {
   const facts = factsOf(events, state, result);
@@ -503,11 +523,21 @@ export function deriveGuide({
   const finished = isSucceededRun(facts.state);
   // Um PR achado vale como entrega mesmo que a pessoa não tenha copiado o pedido por aqui (o agente pode ter sido aberto antes).
   const pr = finished ? (delivery?.pullRequests[0] ?? null) : null;
-  const known: Delivery = { handedOff: finished && (handedOff || pr !== null), pr };
+  const known: Delivery = {
+    handedOff: finished && (handedOff || implemented || pr !== null),
+    implemented: finished && implemented,
+    pr
+  };
 
   return {
     ...narrativeOf(facts, result, step, pendingActions, weakMessages),
-    ...(pr ? pullRequestNarrative(pr) : known.handedOff ? handedOffNarrative(delivery) : {}),
+    ...(pr
+      ? pullRequestNarrative(pr)
+      : known.implemented
+        ? implementedNarrative(delivery)
+        : known.handedOff
+          ? handedOffNarrative(delivery)
+          : {}),
     actions: actionsOf(facts, result, modelConfigured, known),
     chips: chipsOf(facts, result, known),
     nature: NATURE,
