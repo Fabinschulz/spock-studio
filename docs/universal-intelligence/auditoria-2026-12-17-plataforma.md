@@ -1,0 +1,56 @@
+# Auditoria da plataforma de inteligência (2026-12-17)
+
+Base: `master` 9db4fba3. Método: leitura de código e busca de referências por quatro auditorias independentes, mais conferência direta dos achados que viraram mudança. Os documentos anteriores (`current-state-capability-audit.md`, `auditoria-2026-12-15-lacunas.md`) foram tratados como hipótese. Nada aqui foi provado no app real; o que foi executado está dito na seção "O que foi provado".
+
+## Matriz de capacidades
+
+| Capacidade | Implementada | Integrada à Home | Usada na execução | Evidência |
+|---|---|---|---|---|
+| Universal Boot | Sim (léxico, modelo opcional, fatos, registry, permissão, plano, passos com checkpoint) | Sim, como segundo caminho: a Home tenta `conversation.turn` primeiro com projeto e modelo | Parcial: só o passo `capability` despacha; `handoff` abre a tela | `Boot/BootService.cs`, `home-page.tsx` |
+| Capability Registry | Sim (55 fichas) | Indireta | Sim, por quatro despachantes com regras de elegibilidade próprias | `CapabilityCatalog.cs` |
+| Conversa da Home | Sim (modelo + leituras do catálogo) | Sim | Sim | `ConversationTurnService.cs` |
+| Busca lexical (FTS5/BM25) | Sim | **Antes: não.** Agora a conversa e o Boot buscam | Sim (tela do projeto, fluxo, MCP) | `engineering.knowledge_search` |
+| Busca semântica | Não (decisão PB-8) | Não | Não | `SemanticSimilarity` é stub |
+| Project Brain / grafo | Sim (SQLite por projeto) | Não | Sim (mapa, impacto, MCP) | `Py/knowledge` |
+| Neo4j | Não existe | Não | Não | sem ocorrência no código |
+| LangGraph | Sim (2 grafos) | Só por handoff para o pedido | Sim | `Py/workflows` |
+| Judges | Sim (4 determinísticos + modelo opcional) | Não | Sim (`quality.review.start`, MCP) | `ReviewJudges.cs` |
+| Evals | Sim (busca, Harness, entrega) | Não | Sim | `SearchEvalRun.cs` |
+| MCP | Sim (40 ferramentas fixas, esquemas versionados) | Não (tela Agentes) | Quando a IDE chama | `McpCatalog.cs` |
+| Harness | Sim | Aviso e link | Regras como arquivo; o MCP só entrega estado e contagens | `ContextEngine.cs` |
+| Agentes | Python sem ferramentas; Agent Runtime roda a CLI instalada, fora do gateway | Handoff | Sim | `AgentRunService.cs` |
+
+## Lacunas confirmadas
+
+1. **A Home tinha menos inteligência que a IDE.** As ferramentas da conversa só aceitavam inteiros e listas fechadas; nenhuma levava texto, então o modelo não alcançava o índice. *Tratada nesta rodada.*
+2. **O que cada resposta usou não ficava na conversa.** Só a auditoria guardava id e estado. *Tratada: as leituras ficam gravadas com a resposta.*
+3. **"Ferramentas consultadas" do Boot incluía passos `handoff` que nunca rodaram.** *Tratada.*
+4. **Menu com sete áreas e sobreposição entre Operações, Gestão e Engenharia.** *Tratada: seis áreas.*
+5. Regras do Harness, arquitetura, política e resultados de avaliação chegam à IDE só como contagem. *Aberta.*
+6. Registro da IDE em escopo de usuário entrega o projeto em qualquer pasta, e um clone com o mesmo `project.id` é lido em silêncio. *Aberta (segurança).*
+7. Paleta de comandos e compositor roteiam texto livre por heurística da interface, sem Boot. *Aberta.*
+8. Nenhum `bootId` chega a Workflows/Pipeline/Execution; o handoff não tem rastro. *Aberta.*
+9. Retomada reexecuta o passo que estava `Running` na queda, sem chave de idempotência. *Aberta.*
+10. O turno do Boot é gravado na sessão pela interface. *Aberta.*
+11. Citação de `@context/` pode ser descartada depois de gastar tokens no fluxo de engenharia. *Aberta, não reproduzida.*
+12. Juiz de dependências sempre `not_run`, com motivo incorreto; lições só gravam referência fora de ProjectMemory. *Abertas.*
+13. MCP sem limite de taxa nem prazo global; auditoria não cobre busca sem resultado. *Abertas.*
+
+## Arquitetura-alvo e decisões
+
+- **Um só orquestrador.** O Boot e o turno de conversa continuam compartilhando o catálogo, a permissão e o despacho. A busca entrou como uma ficha do catálogo com um único parâmetro de texto (`CapabilityParameters.TextByCapability`), em vez de um mecanismo paralelo.
+- **Texto livre contido.** O valor é limitado, numa linha, sem linha com cara de segredo, e vai ao índice só como consulta. O projeto nunca vem do modelo. Rotinas não oferecem a capacidade (não têm pedido de onde tirar o texto).
+- **Rastro do turno.** As leituras (capacidade, estado, manchete, texto procurado) ficam na mensagem do assistente; a auditoria aponta o `messageId` e continua sem guardar texto.
+- **Microsoft Agent Framework.** Mantida a decisão do ADR-0018 (não adotar). Nada nesta rodada mudou a comparação.
+- **Autonomia e aprovação.** Nenhuma mudança: a conversa continua só lendo, e escrita externa segue exigindo a pessoa.
+- **Menu.** Home, Inteligência, Projetos, Qualidade, Conexões, Configurações. Nenhuma rota perdeu dono; o item "Pedidos" saiu do menu porque o pedido nasce na conversa, e a rota segue acessível.
+
+## O que foi provado
+
+- Motor compila com 0 erros. 48 testes do motor passaram, incluindo a busca ponta a ponta com o índice Python real e modelo roteirizado.
+- Interface: tipos limpos, lint e formatação limpos, testes de `src/app` (278), da Home, conversa, sessão e esquemas passaram.
+- **Não executado:** suíte completa do motor e da interface, Python, e qualquer uso no app real com modelo real.
+
+## Código morto removido nesta rodada
+
+ActionCard, SectionCard, CollapsibleSection, ProjectPicker, a vitrine antiga da Home (`explore`), `ASK_STARTERS` e um SCSS sem importador, todos sem referência fora de testes e barrels. Restam candidatos (exports sem uso, métodos de protocolo sem chamador na interface) que exigem conferir o uso por MCP e CLI antes de remover.
