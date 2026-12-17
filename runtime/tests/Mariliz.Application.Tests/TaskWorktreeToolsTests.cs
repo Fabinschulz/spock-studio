@@ -112,6 +112,7 @@ public sealed class TaskWorktreeToolsTests : IDisposable
         Assert.Equal(0, structured["totals"]!["commits"]!.GetValue<int>());
         Assert.Contains("so-na-original.txt", Paths(structured["workingFiles"]!));
         Assert.DoesNotContain(WorkingCopyResolver.TaskWorktreeNotice, Limitations(structured));
+        Assert.DoesNotContain(Limitations(structured), text => text.Contains("não faz parte dela", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -224,6 +225,10 @@ public sealed class TaskWorktreeToolsTests : IDisposable
         var structured = GitChanges(directory);
         Assert.Equal("main", structured["repository"]!["branch"]!.GetValue<string>());
         Assert.DoesNotContain(WorkingCopyResolver.TaskWorktreeNotice, Limitations(structured));
+        // Uma pasta que existe e não é do projeto: a resposta diz qual pasta foi lida, em vez de calar.
+        Assert.Contains(_h.Project.Root, copy.OutsideNotice);
+        Assert.Contains(Path.GetFullPath(directory), copy.OutsideNotice);
+        Assert.Contains(copy.OutsideNotice, Limitations(structured));
     }
 
     private static void CopyDirectory(string from, string to)

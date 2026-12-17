@@ -64,7 +64,7 @@ public sealed class GitChangesTool(Func<WorkspaceAuthorizer> workspaces, IProces
             // Dentro do ambiente de uma tarefa a IDE quer o git da worktree (a branch e os commits da tarefa), não o da pasta original.
             var copy = await new WorkingCopyResolver(runner).ResolveAsync(root, workingDirectory, call.Ct);
             snapshot = await new GitRepositoryReader(runner).ReadAsync(copy.Root, baseRef, call.Ct);
-            if (copy.Notice is not null) snapshot = snapshot with { Limitations = [copy.Notice, .. snapshot.Limitations] };
+            if (copy.Disclosure is { } disclosure) snapshot = snapshot with { Limitations = [disclosure, .. snapshot.Limitations] };
         }
         catch (EngineException ex)
         {

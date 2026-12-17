@@ -5,9 +5,13 @@ namespace Mariliz.Application.Mcp;
 
 /// <param name="Root">A pasta que as ferramentas de git, revisão e entrega leem: a do projeto autorizado, ou a worktree de um ambiente de tarefa dele.</param>
 /// <param name="Notice">Quando a leitura foi desviada para a worktree, a frase que diz isso na resposta; nulo quando vale a pasta autorizada.</param>
-public sealed record WorkingCopy(string Root, string? Notice = null)
+/// <param name="OutsideNotice">Quando a pasta da IDE não é do projeto nem uma worktree dele e a leitura ficou na pasta autorizada, a frase que diz qual pasta foi lida.</param>
+public sealed record WorkingCopy(string Root, string? Notice = null, string? OutsideNotice = null)
 {
     public bool IsTaskWorktree => Notice is not null;
+
+    /// <summary>O que a resposta precisa dizer sobre a pasta lida, quando ela não é a que a IDE tem aberta.</summary>
+    public string? Disclosure => Notice ?? OutsideNotice;
 }
 
 /// <summary>
@@ -40,6 +44,8 @@ public sealed class WorkingCopyResolver(IProcessRunner runner)
         }
         if (!Directory.Exists(folder) || IsInside(authorizedRoot, folder)) return original;
 
+        // A pasta da IDE não é do projeto. Se abaixo não se provar uma worktree dele, a leitura fica na pasta autorizada, e a resposta diz qual foi lida.
+        original = original with { OutsideNotice = $"Lida a pasta do projeto no Spock ({authorizedRoot}); a pasta em que a IDE está ({folder}) não faz parte dela, e o que ela tem de diferente não aparece aqui." };
         var theirs = await LocateAsync(folder, ct);
         if (theirs is null) return original;
         var ours = await LocateAsync(authorizedRoot, ct);
