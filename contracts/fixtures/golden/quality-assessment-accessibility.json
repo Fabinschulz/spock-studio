@@ -310,7 +310,8 @@
     },
     "limitations": [
       "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
-      "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo.",
+      "As evidências são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador, e imagens da tela (PNG). Não há vídeo.",
+      "As imagens mostram o que a página mostrou, com os valores digitados no plano. Só a senha e o campo em que a credencial de teste foi digitada saem cobertos, e a imagem não é guardada se o valor da credencial aparece no texto da página.",
       "Acessibilidade: só as regras do plano, sobre o retrato da página. Contraste, teclado, foco e idioma não foram avaliados.",
       "Nenhuma violação achada não quer dizer que a página é acessível."
     ],

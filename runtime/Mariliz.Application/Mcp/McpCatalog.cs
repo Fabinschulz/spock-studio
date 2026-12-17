@@ -12,6 +12,7 @@ public static class McpCatalog
         HarnessRulesTool.Info,
         QualityStateTools.Architecture, QualityStateTools.Evals,
         ReviewHistoryTool.Info,
+        SystemQualityTools.Assessments, SystemQualityTools.Security,
         ArchitectureAssessmentTools.Prepare, ArchitectureAssessmentTools.Check,
         AssessmentPlanTools.Prepare, AssessmentPlanTools.Check,
         ModernizationPlanTools.Prepare, ModernizationPlanTools.Check,

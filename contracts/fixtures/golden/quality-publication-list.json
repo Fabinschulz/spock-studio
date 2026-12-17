@@ -3,12 +3,12 @@
     {
       "contract": "quality.publication.v1",
       "id": "pub-000000000000",
-      "projectId": "p-e1e0d62adbd0",
+      "projectId": "p-c79af6ccd291",
       "assessmentId": "asm-000000000000",
       "runId": "run-000000000000",
       "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
       "destination": {
-        "integrationId": "pint-659ed3577784",
+        "integrationId": "pint-cb9e99b90f8d",
         "provider": "jira",
         "site": "acme.atlassian.net",
         "projectKey": "APP",
@@ -16,7 +16,7 @@
         "taskKey": "APP-12"
       },
       "options": {
-        "integrationId": "pint-659ed3577784",
+        "integrationId": "pint-cb9e99b90f8d",
         "taskKey": "APP-12",
         "summary": true,
         "defectScenarioIds": [

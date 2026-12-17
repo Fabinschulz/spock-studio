@@ -87,6 +87,16 @@
       "description": "Lista as últimas revisões de código gravadas neste projeto: veredito, modo, contagem de achados e o resultado de cada juiz (determinístico ou por modelo). Sem trechos de código nem justificativas. Só leitura: não roda revisão (para isso, spock_review_changes) e não detalha uma revisão (para isso, spock_delivery_check)."
     },
     {
+      "name": "spock_assessment_history",
+      "title": "Histórico das avaliações do sistema",
+      "description": "Mostra as avaliações do sistema em execução (testes E2E) deste projeto: estado, veredito, taxa de aprovação e os totais de cenários da última execução de cada uma, mais as contagens e a tendência. Só lê o que já foi gravado; não executa nada e não traz o endereço do ambiente testado nem credenciais."
+    },
+    {
+      "name": "spock_security_scan",
+      "title": "Varredura de segurança do projeto",
+      "description": "Varre os arquivos do projeto com as regras de segurança do Spock e lista os achados (tipo, gravidade, arquivo, linha, regra, orientação, se tem correção automática). Só leitura e determinística: nunca devolve o valor de uma credencial, só onde ela está. Corrigir é pela tela Qualidade, com plano e aprovação."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."
