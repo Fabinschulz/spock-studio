@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityFeed } from '@/features/runs';
 
+import { navigationFor } from '../navigation';
 import { buildCommands, taskCommands } from './commands';
 
 const recent = (id: string, available = true) => ({
@@ -27,6 +28,9 @@ describe('buildCommands', () => {
     });
     expect(commands.find((command) => command.id === 'screen:settings-diagnostics')?.hint).toBe('Configurações');
     expect(commands.find((command) => command.id === 'screen:models')?.hint).toBe('Inteligência');
+    expect(commands.find((command) => command.id === 'screen:runs')?.hint).toBe('Projetos');
+    expect(commands.find((command) => command.id === 'screen:review')?.hint).toBe('Qualidade');
+    expect(commands.find((command) => command.id === 'screen:database')?.hint).toBe('Conexões');
     expect(commands.find((command) => command.id === 'screen:home')?.hint).toBe('Aplicativo');
   });
 
@@ -41,7 +45,41 @@ describe('buildCommands', () => {
 
     expect(byId.get('screen:catalog')?.hint).toBe('Inteligência, Regras e assistentes');
     expect(byId.get('screen:architecture')?.action).toEqual({ kind: 'go', to: '/projeto/arquitetura' });
-    expect(byId.get('screen:idea')?.action).toEqual({ kind: 'go', to: '/ideia' });
+    expect(byId.get('screen:idea')).toMatchObject({ hint: 'Projetos', action: { kind: 'go', to: '/ideia' } });
+  });
+
+  it('o pedido de engenharia saiu do menu, mas a busca ainda o acha, para quem já o via', () => {
+    const requests = (areas?: Parameters<typeof taskCommands>[0]) =>
+      buildCommands([], { areas }).find((command) => command.id === 'screen:requests');
+    const menu = (...profiles: Parameters<typeof navigationFor>[0]) => navigationFor(profiles).work;
+
+    expect(requests()).toEqual({
+      id: 'screen:requests',
+      group: 'Telas',
+      label: 'Pedidos',
+      hint: 'Projetos',
+      description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
+      keywords: 'pedido de engenharia workflow trabalho',
+      action: { kind: 'go', to: '/pedido' }
+    });
+    expect(requests(menu('engineering'))).toBeDefined();
+    expect(requests(menu('quality'))).toBeUndefined();
+    expect(requests(menu('management'))).toBeUndefined();
+    expect(taskCommands(menu('management')).map((task) => task.label)).not.toContain('Pedir uma mudança no projeto');
+  });
+
+  it('as áreas antigas ainda acham as telas que eram delas', () => {
+    const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
+    const cases: [string, string[]][] = [
+      ['operações', ['review', 'runs', 'routines']],
+      ['gestão', ['portfolio', 'management', 'assistant', 'report', 'usage']],
+      ['engenharia', ['project', 'architecture', 'database', 'security', 'infrastructure', 'history']],
+      ['inteligência', ['knowledge', 'connections-hub', 'integrations', 'cloud']]
+    ];
+
+    for (const [old, screens] of cases) {
+      for (const id of screens) expect(byId.get(`screen:${id}`)?.keywords, `${old}: ${id}`).toContain(old);
+    }
   });
 
   it('as ações do aplicativo vêm antes das telas', () => {

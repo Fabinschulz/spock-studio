@@ -75,20 +75,41 @@ const ACTIONS: readonly Command[] = [
   }
 ];
 
-// Telas que abrem a partir de outra e não estão no menu, mas que a busca precisa achar.
-const OFF_MENU: readonly Command[] = [
+// Telas que não estão no menu, mas que a busca precisa achar. `beside` é a tela do menu que a acompanha: a busca só
+// oferece a de fora a quem vê essa, para o perfil achar pela busca o mesmo que acharia pelo menu.
+const OFF_MENU: readonly { command: Command; beside?: string }[] = [
   {
-    id: 'screen:idea',
-    group: 'Telas',
-    label: 'Da ideia ao projeto',
-    hint: 'Engenharia',
-    description: 'Descreva uma ideia e receba especificação, arquitetura e backlog.',
-    keywords: 'especificação documentos arquitetura backlog novo projeto engenharia',
-    action: { kind: 'go', to: paths.idea }
+    command: {
+      id: 'screen:idea',
+      group: 'Telas',
+      label: 'Da ideia ao projeto',
+      hint: 'Projetos',
+      description: 'Descreva uma ideia e receba especificação, arquitetura e backlog.',
+      keywords: 'especificação documentos arquitetura backlog novo projeto engenharia',
+      action: { kind: 'go', to: paths.idea }
+    }
+  },
+  // A Home prepara e inicia o mesmo pedido na conversa; a tela própria dele continua aberta à busca.
+  {
+    beside: 'cycle',
+    command: {
+      id: 'screen:requests',
+      group: 'Telas',
+      label: 'Pedidos',
+      hint: 'Projetos',
+      description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
+      keywords: 'pedido de engenharia workflow trabalho',
+      action: { kind: 'go', to: paths.engineeringRequest }
+    }
   }
 ];
 
-// As tarefas do dia a dia, em linguagem de quem as quer fazer. Cada uma leva a uma tela do menu e herda a descrição dela.
+function offMenuCommands(areas: readonly NavArea[]): Command[] {
+  const shown = new Set(areas.flatMap((area) => area.items.map((item) => item.id)));
+  return OFF_MENU.filter(({ beside }) => !beside || shown.has(beside)).map(({ command }) => command);
+}
+
+// As tarefas do dia a dia, em linguagem de quem as quer fazer. Cada uma leva a uma tela e herda a descrição dela.
 const COMMON_TASKS: readonly { label: string; itemId: string }[] = [
   { label: 'Pedir uma mudança no projeto', itemId: 'requests' },
   { label: 'Revisar o que mudou no código', itemId: 'quality' },
@@ -100,23 +121,21 @@ const COMMON_TASKS: readonly { label: string; itemId: string }[] = [
 
 /** O que a busca oferece antes de a pessoa escrever qualquer coisa. */
 export function taskCommands(areas: readonly NavArea[] = AREAS): Command[] {
+  const screens = [...areas.flatMap(areaCommands), ...offMenuCommands(areas)];
   return COMMON_TASKS.flatMap(({ label, itemId }): Command[] => {
-    for (const area of areas) {
-      const item = area.items.find((entry) => entry.id === itemId);
-      if (item?.to)
-        return [
-          {
-            id: `task:${itemId}`,
-            group: 'O que você pode fazer',
-            label,
-            hint: area.label,
-            description: item.description,
-            keywords: '',
-            action: { kind: 'go', to: item.to }
-          }
-        ];
-    }
-    return [];
+    const screen = screens.find((command) => command.id === `screen:${itemId}`);
+    if (!screen) return [];
+    return [
+      {
+        id: `task:${itemId}`,
+        group: 'O que você pode fazer',
+        label,
+        hint: screen.hint,
+        description: screen.description,
+        keywords: '',
+        action: screen.action
+      }
+    ];
   });
 }
 
@@ -223,7 +242,7 @@ export function buildCommands(
     ...ACTIONS,
     ...runCommands(feed),
     ...areas.flatMap(areaCommands),
-    ...OFF_MENU,
+    ...offMenuCommands(areas),
     ...agentCommands(tools),
     ...projectCommands(recents)
   ];

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { executionPath, paths } from '@/shared/routing';
+import { cyclePath, executionPath, paths } from '@/shared/routing';
 
 import {
+  areaNotices,
   areaOf,
   AREAS,
   describeReviewCount,
@@ -26,34 +27,37 @@ describe('resumo dos itens do menu', () => {
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
-    [paths.project, 'engineering'],
+    [paths.project, 'projects'],
     [paths.projectHarness, 'intelligence'],
-    [paths.projectArchitecture, 'engineering'],
-    [paths.projectDatabase, 'engineering'],
+    [paths.projectCatalog, 'intelligence'],
+    [paths.projectArchitecture, 'projects'],
+    [paths.projectDatabase, 'connections'],
     [paths.configure, 'intelligence'],
-    [paths.projectKnowledge, 'intelligence'],
-    [paths.security, 'engineering'],
+    [paths.projectKnowledge, 'projects'],
+    [paths.security, 'quality'],
     [paths.quality, 'quality'],
     [paths.qualityAssessments, 'quality'],
-    [paths.infrastructure, 'engineering'],
+    [paths.infrastructure, 'projects'],
     [paths.agents, 'intelligence'],
     [paths.agentsIde, 'intelligence'],
-    [paths.idea, 'engineering'],
-    [paths.audit, 'engineering'],
-    [paths.timeline, 'engineering'],
-    [paths.engineeringRequest, 'engineering'],
-    [paths.runs, 'operations'],
-    [paths.routines, 'operations'],
-    [paths.review, 'operations'],
-    [executionPath('run-000000000000'), 'operations'],
-    [paths.portfolio, 'management'],
-    [paths.management, 'management'],
-    [paths.assistant, 'management'],
-    [paths.report, 'management'],
-    [paths.usage, 'management'],
-    [paths.connections, 'intelligence'],
-    [paths.integrations, 'intelligence'],
-    [paths.cloud, 'intelligence'],
+    [paths.idea, 'projects'],
+    [paths.audit, 'projects'],
+    [paths.timeline, 'projects'],
+    [paths.engineeringRequest, 'projects'],
+    [paths.cycle, 'projects'],
+    [cyclePath('ABC-123'), 'projects'],
+    [paths.runs, 'projects'],
+    [paths.routines, 'intelligence'],
+    [paths.review, 'quality'],
+    [executionPath('run-000000000000'), 'projects'],
+    [paths.portfolio, 'projects'],
+    [paths.management, 'projects'],
+    [paths.assistant, 'projects'],
+    [paths.report, 'projects'],
+    [paths.usage, 'intelligence'],
+    [paths.connections, 'connections'],
+    [paths.integrations, 'connections'],
+    [paths.cloud, 'connections'],
     [paths.connectionsModels, 'intelligence'],
     [paths.settings, 'settings'],
     [paths.settingsAi, 'settings'],
@@ -71,35 +75,83 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('a sidebar tem Home, Inteligência, Engenharia, Qualidade, Operações e Gestão, com Configurações no pé', () => {
+  it('a sidebar tem Home, Inteligência, Projetos, Qualidade e Conexões, com Configurações no pé', () => {
     expect(AREAS.map((area) => area.id)).toEqual([
       'home',
       'intelligence',
-      'engineering',
+      'projects',
       'quality',
-      'operations',
-      'management',
+      'connections',
       'settings'
     ]);
     expect(AREAS.map((area) => area.label)).toEqual([
       'Home',
       'Inteligência',
-      'Engenharia',
+      'Projetos',
       'Qualidade',
-      'Operações',
-      'Gestão',
+      'Conexões',
       'Configurações'
     ]);
   });
 
-  it('só Engenharia e Qualidade são do projeto aberto: as demais áreas valem para o computador inteiro', () => {
-    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['engineering', 'quality']);
+  it('são seis áreas, e cada uma lista as suas telas nesta ordem', () => {
+    expect(Object.fromEntries(AREAS.map((area) => [area.id, area.items.map((item) => item.id)]))).toEqual({
+      home: [],
+      intelligence: ['models', 'agents', 'harness', 'routines', 'usage'],
+      projects: [
+        'project',
+        'architecture',
+        'knowledge',
+        'cycle',
+        'runs',
+        'infrastructure',
+        'history',
+        'portfolio',
+        'management',
+        'assistant',
+        'report'
+      ],
+      quality: ['review', 'quality', 'assessments', 'security'],
+      connections: ['connections-hub', 'integrations', 'cloud', 'database'],
+      settings: [
+        'settings-general',
+        'settings-language',
+        'settings-notifications',
+        'settings-updates',
+        'settings-diagnostics',
+        'settings-about'
+      ]
+    });
   });
 
-  it('a Gestão abre no Portfólio, que funciona sem projeto aberto', () => {
-    const management = AREAS.find((area) => area.id === 'management')!;
+  it('toda rota que tinha área antes da reorganização continua com uma', () => {
+    const owned = [
+      ...Object.values(paths).filter((pathname) => pathname !== paths.onboarding),
+      executionPath('run-000000000000'),
+      cyclePath('ABC-123')
+    ];
 
-    expect(management.to).toBe(paths.portfolio);
+    for (const pathname of owned) expect(areaOf(pathname), pathname).not.toBeNull();
+    // A configuração guiada nunca foi de área nenhuma: ocupa a janela inteira, fora do menu.
+    expect(areaOf(paths.onboarding)).toBeNull();
+  });
+
+  it('o pedido de engenharia saiu da lista do menu, mas a rota dele segue em Projetos', () => {
+    const destinations = AREAS.flatMap((area) => area.items.map((item) => item.to));
+
+    expect(AREAS.flatMap((area) => area.items.map((item) => item.id))).not.toContain('requests');
+    expect(destinations).not.toContain(paths.engineeringRequest);
+    expect(areaOf(paths.engineeringRequest)?.id).toBe('projects');
+  });
+
+  it('só Projetos e Qualidade são do projeto aberto: as demais áreas valem para o computador inteiro', () => {
+    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['projects', 'quality']);
+  });
+
+  it('para quem é de Gestão, Projetos abre no Portfólio, que funciona sem projeto aberto', () => {
+    const projects = navigationFor(['management']).work.find((area) => area.id === 'projects')!;
+
+    expect(projects.to).toBe(paths.portfolio);
   });
 
   it('nenhuma tela repete o id de outra: a busca usa o id como chave', () => {
@@ -128,11 +180,11 @@ describe('áreas · a que área uma tela pertence', () => {
     expect(groups).toEqual(['Aplicativo', 'Aplicativo', 'Aplicativo', 'Aplicativo', 'Suporte', 'Suporte']);
   });
 
-  it('Banco de dados é uma tela da Engenharia, e não mais uma aba de Regras e assistentes', () => {
-    const project = AREAS.find((area) => area.id === 'engineering')!;
+  it('Banco de dados é uma tela das Conexões, e não mais uma aba de Regras e assistentes', () => {
+    const connections = AREAS.find((area) => area.id === 'connections')!;
     const harness = AREAS.find((area) => area.id === 'intelligence')!.items.find((item) => item.id === 'harness')!;
 
-    expect(project.items.find((item) => item.id === 'database')).toMatchObject({
+    expect(connections.items.find((item) => item.id === 'database')).toMatchObject({
       to: paths.projectDatabase,
       needsProject: true
     });
@@ -147,34 +199,58 @@ describe('aviso do que espera revisão', () => {
     expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
   });
 
-  it('a decisão humana abre Operações, e a Central fica antes das Execuções', () => {
-    const operations = AREAS.find((area) => area.id === 'operations')!;
+  it('a decisão humana abre a lista da Qualidade, e as Execuções ficam em Projetos, junto do ciclo', () => {
+    const quality = AREAS.find((area) => area.id === 'quality')!;
+    const projects = AREAS.find((area) => area.id === 'projects')!.items.map((item) => item.id);
 
-    expect(operations.items.map((item) => item.id)).toEqual(['review', 'runs', 'routines']);
-    expect(operations.to).toBe(paths.review);
+    expect(quality.items[0]).toMatchObject({ id: 'review', to: paths.review });
+    expect(projects.indexOf('runs')).toBe(projects.indexOf('cycle') + 1);
+    // Quem é de Engenharia não vê as Avaliações, em que a Qualidade abre: para esse perfil ela abre na decisão humana.
+    expect(navigationFor(['engineering']).work.find((area) => area.id === 'quality')!.to).toBe(paths.review);
   });
 
-  it('o pedido e o ciclo ficam na Engenharia, junto do código', () => {
-    const engineering = AREAS.find((area) => area.id === 'engineering')!;
+  it('o ciclo fica em Projetos, junto do código', () => {
+    const projects = AREAS.find((area) => area.id === 'projects')!;
 
-    expect(engineering.items.map((item) => item.id)).toEqual([
+    expect(projects.items.slice(0, 4).map((item) => item.id)).toEqual([
       'project',
       'architecture',
-      'database',
-      'requests',
-      'cycle',
-      'security',
-      'infrastructure',
-      'history'
+      'knowledge',
+      'cycle'
     ]);
-    expect(engineering.to).toBe(paths.project);
+    expect(projects.to).toBe(paths.project);
   });
 
-  it('o uso de modelos fica em Gestão, sem contador', () => {
-    const items = AREAS.find((area) => area.id === 'management')!.items;
+  it('o uso de modelos fica em Inteligência, à vista de todo perfil e sem contador', () => {
+    const items = AREAS.find((area) => area.id === 'intelligence')!.items;
     const usage = items.find((item) => item.id === 'usage')!;
     expect(usage).toMatchObject({ label: 'Uso de modelos', to: paths.usage });
     expect(usage).not.toHaveProperty('activity');
+    expect(usage).not.toHaveProperty('profiles');
+  });
+});
+
+describe('aviso da área', () => {
+  const runs = { text: '2', label: '2 em andamento', tone: 'info' } as const;
+  const review = { text: '1', label: '1 execução espera você', tone: 'warning' } as const;
+  const hub = { text: '3', label: '3 conexões precisam de atenção', tone: 'warning' } as const;
+  const badges = { runs, review, 'connections-hub': hub };
+
+  it('cada aviso fica na área que tem o item dele: execuções em Projetos, revisão em Qualidade, conexões em Conexões', () => {
+    expect(areaNotices(WORK_AREAS, badges)).toEqual({ projects: runs, quality: review, connections: hub });
+  });
+
+  it('sem nada a avisar, nenhuma área leva aviso', () => {
+    expect(areaNotices(WORK_AREAS, { runs: undefined, review: undefined, 'connections-hub': undefined })).toEqual({});
+  });
+
+  it('a área não avisa o que o perfil não acha dentro dela', () => {
+    expect(areaNotices(navigationFor(['management']).work, badges)).toEqual({ connections: hub });
+    expect(areaNotices(navigationFor(['quality']).work, badges)).toEqual({
+      projects: runs,
+      quality: review,
+      connections: hub
+    });
   });
 });
 
@@ -257,16 +333,61 @@ describe('menu por perfil', () => {
     }
   });
 
-  it('modelos e conexões ficam à mão de qualquer perfil; Harness e agentes, da Engenharia', () => {
-    expect(itemIds(['management'], 'intelligence')).toEqual(['models', 'connections-hub', 'integrations', 'cloud']);
-    expect(itemIds(['engineering'], 'intelligence')).toEqual(
-      expect.arrayContaining(['agents', 'harness', 'knowledge'])
-    );
+  it('modelos e conexões ficam à mão de qualquer perfil; Harness, agentes e Conhecimento, da Engenharia', () => {
+    expect(itemIds(['management'], 'intelligence')).toEqual(['models', 'usage']);
+    expect(itemIds(['management'], 'connections')).toEqual(['connections-hub', 'integrations', 'cloud']);
+    expect(itemIds(['engineering'], 'intelligence')).toEqual(expect.arrayContaining(['agents', 'harness']));
+    expect(itemIds(['engineering'], 'projects')).toContain('knowledge');
+  });
+
+  it('cada perfil vê as telas que já via antes da reorganização, e o uso de modelos passa a ser de todos', () => {
+    const shown = (profile: Parameters<typeof navigationFor>[0][number]) =>
+      Object.fromEntries(
+        navigationFor([profile])
+          .work.filter((area) => area.id !== 'home')
+          .map((area) => [area.id, area.items.map((item) => item.id)])
+      );
+
+    expect(shown('engineering')).toEqual({
+      intelligence: ['models', 'agents', 'harness', 'routines', 'usage'],
+      projects: ['project', 'architecture', 'knowledge', 'cycle', 'runs', 'infrastructure', 'history'],
+      quality: ['review', 'quality', 'security'],
+      connections: ['connections-hub', 'integrations', 'cloud', 'database']
+    });
+    expect(shown('quality')).toEqual({
+      intelligence: ['models', 'routines', 'usage'],
+      projects: ['runs'],
+      quality: ['review', 'quality', 'assessments'],
+      connections: ['connections-hub', 'integrations', 'cloud']
+    });
+    expect(shown('management')).toEqual({
+      intelligence: ['models', 'usage'],
+      projects: ['portfolio', 'management', 'assistant', 'report'],
+      connections: ['connections-hub', 'integrations', 'cloud']
+    });
+  });
+
+  it('a área abre numa tela que o perfil vê: a de partida, ou a primeira que ficou no menu dele', () => {
+    const to = (profiles: Parameters<typeof navigationFor>[0], area: string) =>
+      navigationFor(profiles).work.find((entry) => entry.id === area)?.to;
+
+    expect(to(['engineering', 'quality', 'management'], 'projects')).toBe(paths.project);
+    expect(to(['engineering', 'management'], 'projects')).toBe(paths.project);
+    expect(to(['quality'], 'projects')).toBe(paths.runs);
+    expect(to(['quality'], 'quality')).toBe(paths.qualityAssessments);
+    for (const profile of ['engineering', 'quality', 'management'] as const) {
+      for (const area of navigationFor([profile]).work.filter((entry) => entry.id !== 'home')) {
+        expect(
+          area.items.map((item) => item.to),
+          `${profile}: ${area.id}`
+        ).toContain(area.to);
+      }
+    }
   });
 
   it('uma área fora dos perfis, aberta por um link, aparece inteira no painel', () => {
     const management = navigationFor(['management']);
-    const engineering = WORK_AREAS.find((area) => area.id === 'engineering')!;
-    expect(management.shown(engineering)).toBe(engineering);
+    const quality = WORK_AREAS.find((area) => area.id === 'quality')!;
+    expect(management.shown(quality)).toBe(quality);
   });
 });

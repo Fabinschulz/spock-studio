@@ -14,7 +14,7 @@ export const AREA_PANEL_ID = 'painel-da-area';
 
 interface AreaPanelProps {
   area: NavArea;
-  /** O aviso de cada item que tem um, pelo id: o Execuções e o Para revisar. */
+  /** O aviso de cada item que tem um, pelo id: Execuções, Para revisar e a Visão geral das conexões. */
   badges?: Readonly<Record<string, NavItem['activity']>>;
   /** Janela estreita: o painel abre por cima do conteúdo e Esc o fecha. */
   overlay: boolean;
@@ -61,8 +61,9 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
           </p>
         ) : null}
       </div>
-      {/* Enquanto o último projeto é reaberto, o aviso espera: senão aparece e some para quem já tem projeto. */}
-      {area.needsProjectNotice && !selected && !restoring ? (
+      {/* Enquanto o último projeto é reaberto, o aviso espera: senão aparece e some para quem já tem projeto. Só avisa
+          quem tem tela esperando: o perfil que não vê nenhuma delas não tem o que liberar. */}
+      {area.needsProjectNotice && waiting.length > 0 && !restoring ? (
         <div className={styles.panelNotice}>
           <p>{area.needsProjectNotice}</p>
           <Button variant="outlined" color="inherit" size="small" onClick={() => setSwitcherOpen(true)}>

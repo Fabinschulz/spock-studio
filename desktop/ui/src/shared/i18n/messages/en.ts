@@ -4,10 +4,9 @@ export const en: MessageTree = {
   shell: {
     home: 'Center',
     intelligence: 'Intelligence',
-    engineering: 'Engineering',
+    projects: 'Projects',
     quality: 'Quality',
-    operations: 'Operations',
-    management: 'Management',
+    connections: 'Connections',
     settings: 'Settings',
     routines: 'Routines',
     runs: 'Runs',
