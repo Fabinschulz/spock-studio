@@ -49,6 +49,27 @@ public sealed partial class JiraConnector
         return new PublishedIssue(key, $"{SiteOf(access)}/browse/{key}");
     }
 
+    public async Task<string?> StartWorkAsync(ConnectorAccess access, string issueKey, CancellationToken ct)
+    {
+        if (!IssueKeyPattern().IsMatch(issueKey)) throw IntegrationErrors.ResourceInvalid("Informe a chave da tarefa do Jira, por exemplo APP-12.");
+
+        // A categoria do status (new, indeterminate, done) é a mesma em qualquer fluxo; o nome do status muda de projeto para projeto.
+        var issue = await GetJsonAsync(access, $"/rest/api/3/issue/{issueKey}?fields=status", ct);
+        if (ConnectorJson.Text(issue["fields"]?["status"]?["statusCategory"]?["key"]) != "new") return null;
+
+        var listed = await GetJsonAsync(access, $"/rest/api/3/issue/{issueKey}/transitions", ct);
+        var target = (listed["transitions"] as JsonArray ?? [])
+            .OfType<JsonObject>()
+            .Where(transition => ConnectorJson.Text(transition["to"]?["statusCategory"]?["key"]) == "indeterminate")
+            .Select(transition => (Id: ConnectorJson.Text(transition["id"]), Name: ConnectorJson.Text(transition["to"]?["name"])))
+            .FirstOrDefault(candidate => candidate.Id is not null && NumericId().IsMatch(candidate.Id));
+        if (target.Id is null) return null;
+
+        var payload = new JsonObject { ["transition"] = new JsonObject { ["id"] = target.Id } };
+        await SendWriteAsync(access, $"/rest/api/3/issue/{issueKey}/transitions", payload.ToJsonString(), null, ct);
+        return target.Name is { Length: > 0 } name ? (name.Length > 60 ? name[..60] : name) : "Em andamento";
+    }
+
     public async Task AttachFileAsync(ConnectorAccess access, string issueKey, string fileName, byte[] content, CancellationToken ct)
     {
         if (!IssueKeyPattern().IsMatch(issueKey)) throw IntegrationErrors.ResourceInvalid("Informe a chave da tarefa do Jira, por exemplo APP-12.");

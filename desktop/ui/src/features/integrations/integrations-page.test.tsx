@@ -16,7 +16,8 @@ import {
   CREDENTIAL_REJECTED,
   fakeIntegrationEngine,
   githubConnection,
-  NO_CREDENTIAL
+  NO_CREDENTIAL,
+  syncedIntegration
 } from '@/test/fake-integration-engine';
 
 import { IntegrationsPage } from './integrations-page';
@@ -721,6 +722,50 @@ describe('Integrações · vínculo com o projeto', () => {
     expect(change).not.toHaveProperty('feedsKnowledge');
     expect(change).not.toHaveProperty('dataKinds');
     expect(within(row).getByText(/Nela costumam estar os critérios de aceite/)).toBeInTheDocument();
+  });
+
+  it('a chave de atualizar o card nasce desligada, só aparece onde o conector escreve e muda só ela', async () => {
+    const jiraLink = { ...syncedIntegration, id: 'pint-jira', provider: 'jira', connectionId: 'conn-jira' };
+    const engine = fakeIntegrationEngine({
+      connections: [
+        githubConnection,
+        { ...githubConnection, id: 'conn-jira', name: 'Jira da equipe', provider: 'jira' }
+      ]
+    });
+    engine.seed(loja.projectId, jiraLink);
+    render(page(engine.client, loja));
+    const row = await linkedRow();
+    await userEvent.click(within(row).getByRole('button', { name: 'Ajustar recorte' }));
+    const track = within(row).getByRole('checkbox', {
+      name: 'Atualizar o card quando o Spock iniciar a análise de uma tarefa'
+    });
+    expect(track).not.toBeChecked();
+
+    await userEvent.click(track);
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'integration.configure')?.params).toMatchObject({
+        trackProgress: true
+      })
+    );
+    const change = engine.calls.find((call) => call.method === 'integration.configure')?.params;
+    expect(change).not.toHaveProperty('feedsKnowledge');
+    expect(change).not.toHaveProperty('ide');
+    expect(change).not.toHaveProperty('dataKinds');
+    await waitFor(() => expect(track).toBeChecked());
+  });
+
+  it('um conector que só lê não oferece a chave de atualizar o card', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    engine.seed(loja.projectId);
+    render(page(engine.client, loja));
+    const row = await linkedRow();
+    await userEvent.click(within(row).getByRole('button', { name: 'Ajustar recorte' }));
+
+    expect(
+      within(row).getByRole('checkbox', { name: /Permitir que estes dados sirvam de contexto/ })
+    ).toBeInTheDocument();
+    expect(within(row).queryByRole('checkbox', { name: /Atualizar o card/ })).not.toBeInTheDocument();
   });
 
   it('o vínculo de um projeto não aparece quando outro projeto está aberto', async () => {

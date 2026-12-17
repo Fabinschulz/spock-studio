@@ -51,4 +51,10 @@ public interface IIssuePublisher
         ConnectorAccess access, string projectKey, string issueType, string summary, IReadOnlyList<RichBlock> body, IReadOnlyList<string> labels, CancellationToken ct);
 
     Task AttachFileAsync(ConnectorAccess access, string issueKey, string fileName, byte[] content, CancellationToken ct);
+
+    /// <summary>
+    /// Move a tarefa de "a fazer" para um status "em andamento" do fluxo do projeto. Devolve o nome do novo status, ou nulo quando nada foi
+    /// movido: a tarefa já andou (em andamento ou concluída) ou o fluxo não tem transição direta para andamento. Nunca desfaz progresso.
+    /// </summary>
+    Task<string?> StartWorkAsync(ConnectorAccess access, string issueKey, CancellationToken ct);
 }
