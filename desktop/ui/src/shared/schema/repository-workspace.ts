@@ -22,7 +22,14 @@ export const intelligenceCarrySchema = z.object({
       reason: z.string().nullable()
     })
   ),
-  counts: z.object({ created: z.number(), updated: z.number(), reused: z.number(), attention: z.number() }),
+  counts: z.object({
+    created: z.number(),
+    updated: z.number(),
+    reused: z.number(),
+    attention: z.number(),
+    /** Criados e atualizados que estão num commit da branch e, por isso, vão no PR. */
+    inPullRequest: z.number().default(0)
+  }),
   commit: z.string().nullable(),
   localSetup: z.array(z.string()),
   message: z.string()

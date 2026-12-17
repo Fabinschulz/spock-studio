@@ -15,7 +15,7 @@ public sealed class HarnessCarryService(GitExecutor git, IProjectFilesFactory fi
 {
     private const int PathBatch = 60;
     private const string FallbackName = "Spock Studio";
-    private const string FallbackEmail = "spock-studio@users.noreply.invalid";
+    internal const string FallbackEmail = "spock-studio@users.noreply.invalid";
     private static readonly TimeSpan CommitTimeout = TimeSpan.FromMinutes(1);
 
     public async Task<IntelligenceCarry> CarryAsync(string sourceRoot, string worktree, CancellationToken ct)
@@ -67,7 +67,7 @@ public sealed class HarnessCarryService(GitExecutor git, IProjectFilesFactory fi
 
         var commit = await CommitAsync(worktree, [.. writes.Select(write => write.Path)], counts, ct);
         return commit.Sha is not null
-            ? new IntelligenceCarry(CarryStates.Carried, items, counts, commit.Sha, setup,
+            ? new IntelligenceCarry(CarryStates.Carried, items, counts with { InPullRequest = counts.Created + counts.Updated }, commit.Sha, setup,
                 $"{writes.Count} arquivo(s) de inteligência levados para a branch da tarefa, num commit só deles.")
             : new IntelligenceCarry(CarryStates.Uncommitted, items, counts, null, setup,
                 $"{writes.Count} arquivo(s) de inteligência gravados na pasta da tarefa, mas o git não commitou ({commit.Error}). Eles entram no próximo commit de quem trabalhar nela.");

@@ -21,6 +21,20 @@ public static class IntelligenceCategories
     public static readonly IReadOnlyList<string> Shareable = [Declaration, Harness, Integration, Knowledge];
 }
 
+/// <summary>Os tipos de inteligência que a equipe cria durante uma tarefa (<see cref="IntelligencePolicy.ExecutionKind"/>).</summary>
+public static class ExecutionKinds
+{
+    public const string Knowledge = "knowledge";
+    public const string Decision = "decision";
+    public const string Architecture = "architecture";
+    public const string Skill = "skill";
+    public const string Rule = "rule";
+    public const string Agent = "agent";
+
+    /// <summary>O contexto que o próximo agente lê: conhecimento, decisões e arquitetura.</summary>
+    public static bool IsContext(string kind) => kind is Knowledge or Decision or Architecture;
+}
+
 /// <summary>
 /// A política de o que da inteligência do Spock vai para o repositório. Uma tabela só, que o levar para a tarefa, o resumo do PR e o
 /// bloco do <c>.gitignore</c> leem: um caminho nunca é compartilhável para um e local para outro.
@@ -73,6 +87,28 @@ public static partial class IntelligencePolicy
     }
 
     public static bool IsShareable(string category) => IntelligenceCategories.Shareable.Contains(category, StringComparer.Ordinal);
+
+    /// <summary>
+    /// O que um arquivo é, quando é inteligência que a equipe cria durante o trabalho: conhecimento, decisão, arquitetura, skill, regra
+    /// ou agente. Só as três pastas de conhecimento do <c>.spock/</c> contam (nunca a pasta inteira) e nada que a política classifica como
+    /// estado local. Nulo para qualquer outro arquivo: código do produto, ou um arquivo do Spock que não é desta lista.
+    /// </summary>
+    public static string? ExecutionKind(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        if (Classify(normalized) is IntelligenceCategories.Local or IntelligenceCategories.Product) return null;
+
+        foreach (var naming in HarnessNaming.All)
+        {
+            if (normalized.StartsWith(naming.KnowledgeFolder + "/", StringComparison.Ordinal)) return ExecutionKinds.Knowledge;
+            if (normalized.StartsWith(naming.DecisionsFolder + "/", StringComparison.Ordinal)) return ExecutionKinds.Decision;
+            if (normalized.StartsWith(naming.ArchitectureFolder + "/", StringComparison.Ordinal)) return ExecutionKinds.Architecture;
+        }
+        if (normalized.StartsWith(".claude/skills/", StringComparison.Ordinal) || normalized.StartsWith(".agents/skills/", StringComparison.Ordinal)) return ExecutionKinds.Skill;
+        if (normalized.StartsWith(".claude/rules/", StringComparison.Ordinal) || normalized.StartsWith(".cursor/rules/", StringComparison.Ordinal)) return ExecutionKinds.Rule;
+        if (normalized.StartsWith(".claude/agents/", StringComparison.Ordinal)) return ExecutionKinds.Agent;
+        return null;
+    }
 
     private static bool IsLocal(string path, string name)
     {

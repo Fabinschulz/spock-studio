@@ -124,6 +124,7 @@ public static class ProtocolMethods
     public const string AgentRuntimeDescribe = "agent.runtime.describe";
     public const string TaskEnvironmentStatus = "taskenv.status";
     public const string TaskEnvironmentHarness = "taskenv.harness";
+    public const string TaskEnvironmentIntelligence = "taskenv.intelligence";
     public const string RepositoryResolve = "repo.resolve";
     public const string RepositoryPrepare = "repo.prepare";
     public const string RepositoryCatalog = "repo.catalog";
@@ -471,7 +472,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: criar a worktree de uma tarefa é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP,
     // para que agente nenhum crie branch e pasta por conta própria.
-    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentHarness];
+    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentHarness, TaskEnvironmentIntelligence];
 
     // Só a interface chama: escolher o repositório, clonar e criar o ambiente de uma tarefa é decisão da pessoa na tela, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum clone repositório ou apague ambiente por conta própria.

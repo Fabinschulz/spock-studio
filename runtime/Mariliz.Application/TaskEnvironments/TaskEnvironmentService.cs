@@ -53,7 +53,8 @@ public sealed record TaskEnvironmentRecord(
 /// worktree, nunca dentro dela, para não virar arquivo solto no que o agente pode commitar. Repetir o preparo não cria outra
 /// worktree nem recria a branch.
 /// </summary>
-public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, IFileSystem fs, string dataRoot, IClock clock)
+public sealed partial class TaskEnvironmentService(
+    WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, IFileSystem fs, string dataRoot, IClock clock, MachineProbe? machine = null)
 {
     private readonly GitExecutor _executor = new(runner, Path.Combine(dataRoot, "sem-hooks"));
     private readonly HarnessVersioningChecker _versioning = new(new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks")), files);
@@ -93,7 +94,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         HarnessOf(projectId) with
         {
             Versioning = await VersioningAsync(projectId, ct),
-            Intelligence = IntelligenceInspector.Inspect(files.Open(workspace.RequireRoot(projectId)))
+            Intelligence = IntelligenceInspector.Inspect(files.Open(workspace.RequireRoot(projectId)), machine)
         };
 
     /// <summary>
@@ -183,6 +184,18 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         {
             gate.Release();
         }
+    }
+
+    /// <summary>
+    /// A inteligência que nasceu na tarefa (conhecimento, decisões, arquitetura, skills, regras e agentes fora do lock), lida do git da worktree. Só
+    /// leitura, nada é commitado por causa dela. Nulo quando a tarefa não tem ambiente pronto.
+    /// </summary>
+    public async Task<ExecutionIntelligence?> ExecutionIntelligenceAsync(string projectId, string branch, CancellationToken ct)
+    {
+        var status = await StatusAsync(projectId, branch, ct);
+        if (status is not { State: "ready", WorktreePath: { } worktree }) return null;
+        var record = RecordOf(projectId, branch);
+        return await new ExecutionIntelligenceDetector(_executor, files).DetectAsync(worktree, record?.BaseCommit ?? status.Base, record?.Intelligence, ct);
     }
 
     /// <summary>Guarda no registro da tarefa o que foi levado da pasta do projeto, para retomar o ambiente e montar o PR sem reler o git.</summary>

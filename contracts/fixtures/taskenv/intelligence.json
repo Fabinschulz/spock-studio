@@ -1,0 +1,42 @@
+{
+  "intelligence": {
+    "items": [
+      {
+        "path": ".claude/agents/revisor.md",
+        "category": "harness",
+        "kind": "agent",
+        "change": "created",
+        "origin": "agent",
+        "committed": true,
+        "reason": null
+      },
+      {
+        "path": ".spock/decisions/acesso.md",
+        "category": "knowledge",
+        "kind": "decision",
+        "change": "created",
+        "origin": "agent",
+        "committed": false,
+        "reason": "parece conter um segredo (aws-access-key, linha 1); credenciais não são versionadas"
+      },
+      {
+        "path": ".spock/knowledge/pagamentos.md",
+        "category": "knowledge",
+        "kind": "knowledge",
+        "change": "created",
+        "origin": "agent",
+        "committed": false,
+        "reason": null
+      }
+    ],
+    "counts": {
+      "created": 3,
+      "modified": 0,
+      "removed": 0,
+      "attention": 1,
+      "inPullRequest": 1,
+      "uncommitted": 2
+    },
+    "truncated": false
+  }
+}

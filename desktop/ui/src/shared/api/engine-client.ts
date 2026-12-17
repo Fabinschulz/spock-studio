@@ -135,6 +135,7 @@ export const ENGINE_METHODS = [
   'agent.runtime.describe',
   'taskenv.status',
   'taskenv.harness',
+  'taskenv.intelligence',
   'repo.resolve',
   'repo.prepare',
   'repo.catalog',

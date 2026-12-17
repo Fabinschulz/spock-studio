@@ -1,13 +1,18 @@
 import { StatusChip } from '@/shared/components/ui';
-import type { IntelligenceCarry, IntelligenceInspection } from '@/shared/schema';
+import type { ExecutionIntelligence, IntelligenceCarry, IntelligenceInspection } from '@/shared/schema';
+import { Tooltip } from '@mariliz/ui-kit';
 
 import styles from './intelligence-summary.module.scss';
 
 interface IntelligenceSummaryProps {
   /** O que o preparo levou para a branch da tarefa; vale depois de preparar. */
   carry?: IntelligenceCarry | null;
-  /** O que o repositório já traz; vale antes de preparar e num clone novo. */
+  /** O que o repositório já traz e o que foi conferido nesta máquina; vale antes de preparar, num clone novo e depois. */
   inspection?: IntelligenceInspection | null;
+  /** O que nasceu de inteligência durante a tarefa, fora do lock do Spock. */
+  execution?: ExecutionIntelligence | null;
+  /** O Harness está no commit-base: o que a inspeção encontrou veio do repositório (um clone novo), e não da pasta de quem o aplicou. */
+  fromRepository?: boolean;
 }
 
 const ACTION_LABEL: Record<string, string> = {
@@ -23,35 +28,67 @@ const ACTION_LABEL: Record<string, string> = {
 
 const ATTENTION_ACTIONS = new Set(['conflict', 'modified', 'blocked']);
 
-/**
- * A inteligência do projeto (Harness, regras, MCP) em estados e números, com o detalhe numa lista que se abre. Não decide nada: o
- * motor já classificou cada arquivo; aqui só se mostra o que foi criado, atualizado, reaproveitado ou pede atenção.
- */
-export function IntelligenceSummary({ carry, inspection }: IntelligenceSummaryProps) {
-  if (carry && carry.state !== 'not_applied') return <CarrySummary carry={carry} />;
-  if (inspection && inspection.state !== 'not_applied') return <InspectionSummary inspection={inspection} />;
-  return null;
+const KIND_LABEL: Record<string, string> = {
+  knowledge: 'conhecimento',
+  decision: 'decisão',
+  architecture: 'arquitetura',
+  skill: 'skill',
+  rule: 'regra',
+  agent: 'agente'
+};
+const CHANGE_LABEL = { created: 'criado', modified: 'alterado', removed: 'removido' } as const;
+const ORIGIN_LABEL = { spock: 'pelo Spock', agent: 'pelo agente', person: 'por uma pessoa' } as const;
+const CHECK_LABEL = { ok: 'em ordem', pending: 'pendente', attention: 'revisar' } as const;
+
+interface IndicatorData {
+  id: string;
+  /** O texto inteiro do indicador, com o número. */
+  text: string;
+  /** O que o número quer dizer, em linguagem simples. */
+  help: string;
+  attention?: boolean;
 }
 
-function CarrySummary({ carry }: { carry: IntelligenceCarry }) {
-  const failed = carry.state === 'failed' || carry.state === 'uncommitted';
-  const attention = carry.counts.attention;
-  const shown = carry.items.filter((item) => item.action !== 'excluded');
+/**
+ * A inteligência do projeto (Harness, regras, MCP, conhecimento) em estados separados e números, com o detalhe em listas que se abrem.
+ * Não decide nada: o motor já classificou cada arquivo e fez cada conferência; aqui só se mostra o que foi recuperado do repositório,
+ * criado, atualizado, reaproveitado, validado, o que está pendente e o que vai no PR.
+ */
+export function IntelligenceSummary({
+  carry,
+  inspection,
+  execution,
+  fromRepository = false
+}: IntelligenceSummaryProps) {
+  const carried = carry && carry.state !== 'not_applied' ? carry : null;
+  const inspected = inspection && inspection.state !== 'not_applied' ? inspection : null;
+  const born = execution && execution.items.length > 0 ? execution : null;
+  if (!carried && !inspected && !born) return null;
+
+  const indicators = indicatorsOf(carried, inspected, born, fromRepository);
+  const attentionLines = inspected?.attention ?? [];
+  const shown = carried?.items.filter((item) => item.action !== 'excluded') ?? [];
+  const setup = inspected ? inspected.pending : (carried?.localSetup ?? []);
+
   return (
     <section className={styles.root} aria-label="Inteligência do projeto" data-testid="intelligence-summary">
       <div className={styles.header}>
         <h3 className={styles.title}>Inteligência do projeto</h3>
-        <StatusChip tone={failed || attention > 0 ? 'warning' : 'success'}>
-          {failed ? 'Atenção' : carry.state === 'carried' ? 'Levada para a branch' : 'Já estava na base'}
-        </StatusChip>
+        {headline(carried, inspected, fromRepository)}
       </div>
-      <p className={styles.hint}>{carry.message}</p>
+      {carried ? <p className={styles.hint}>{carried.message}</p> : null}
       <ul className={styles.counts} aria-label="Resumo">
-        <li title="Arquivos que não existiam na tarefa e foram criados">Criados: {carry.counts.created}</li>
-        <li title="Arquivos de uma versão anterior do Spock, atualizados">Atualizados: {carry.counts.updated}</li>
-        <li title="Já estavam iguais na base: nada foi regravado">Reaproveitados: {carry.counts.reused}</li>
-        <li title="Editados à mão ou bloqueados: o Spock não os alterou">Precisam de atenção: {attention}</li>
+        {indicators.map((indicator) => (
+          <li key={indicator.id} className={indicator.attention ? styles.attention : undefined}>
+            <Tooltip title={indicator.help}>
+              <button type="button" className={styles.term}>
+                {indicator.text}
+              </button>
+            </Tooltip>
+          </li>
+        ))}
       </ul>
+
       {shown.length > 0 ? (
         <details className={styles.details}>
           <summary>Ver os arquivos</summary>
@@ -68,38 +105,20 @@ function CarrySummary({ carry }: { carry: IntelligenceCarry }) {
           </ul>
         </details>
       ) : null}
-      {carry.commit ? (
+
+      {born ? <BornList execution={born} /> : null}
+
+      {carried?.commit ? (
         <p className={styles.hint}>
-          Vai no PR como um commit à parte ({carry.commit.slice(0, 10)}), separado do código da tarefa.
+          Vai no PR como um commit à parte ({carried.commit.slice(0, 10)}), separado do código da tarefa.
         </p>
       ) : null}
-      <LocalSetup steps={carry.localSetup} />
-    </section>
-  );
-}
 
-function InspectionSummary({ inspection }: { inspection: IntelligenceInspection }) {
-  const attention = inspection.state === 'attention';
-  return (
-    <section className={styles.root} aria-label="Inteligência do projeto" data-testid="intelligence-summary">
-      <div className={styles.header}>
-        <h3 className={styles.title}>Inteligência do projeto</h3>
-        <StatusChip tone={attention ? 'warning' : 'success'}>
-          {attention ? 'Precisa de atenção' : 'Recuperada do repositório'}
-        </StatusChip>
-      </div>
-      <ul className={styles.counts} aria-label="Resumo">
-        {inspection.assets.map((asset) => (
-          <li key={asset.category} title={`${asset.intact} de ${asset.total} arquivos estão como o Spock os gravou`}>
-            {asset.label}: {asset.intact}/{asset.total}
-          </li>
-        ))}
-      </ul>
-      {inspection.attention.length > 0 ? (
+      {attentionLines.length > 0 ? (
         <details className={styles.details} open>
           <summary>O que revisar</summary>
           <ul>
-            {inspection.attention.map((line) => (
+            {attentionLines.map((line) => (
               <li key={line} className={styles.attention}>
                 {line}
               </li>
@@ -107,21 +126,166 @@ function InspectionSummary({ inspection }: { inspection: IntelligenceInspection 
           </ul>
         </details>
       ) : null}
-      <LocalSetup steps={inspection.pending} />
+
+      {inspected && inspected.checks.length > 0 ? (
+        <details className={styles.details}>
+          <summary>O que o Spock conferiu</summary>
+          <ul>
+            {inspected.checks.map((check) => (
+              <li key={check.id} className={check.status === 'ok' ? undefined : styles.attention}>
+                {check.label} ({CHECK_LABEL[check.status]}): {check.detail}
+                {check.nextStep ? ` ${check.nextStep}` : ''}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {setup.length > 0 ? (
+        <details className={styles.details}>
+          <summary>Falta configurar nesta máquina</summary>
+          <ul>
+            {setup.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {inspected?.nextStep ? (
+        <p className={styles.hint}>
+          <strong>Próximo passo:</strong> {inspected.nextStep}
+        </p>
+      ) : null}
     </section>
   );
 }
 
-function LocalSetup({ steps }: { steps: string[] }) {
-  if (steps.length === 0) return null;
+function headline(carry: IntelligenceCarry | null, inspection: IntelligenceInspection | null, fromRepository: boolean) {
+  if (carry) {
+    const failed = carry.state === 'failed' || carry.state === 'uncommitted';
+    return (
+      <StatusChip tone={failed || carry.counts.attention > 0 ? 'warning' : 'success'}>
+        {failed ? 'Atenção' : carry.state === 'carried' ? 'Levada para a branch' : 'Já estava na base'}
+      </StatusChip>
+    );
+  }
+  if (!inspection) return null;
+  const attention = inspection.state === 'attention';
+  return (
+    <StatusChip tone={attention ? 'warning' : 'success'}>
+      {attention ? 'Precisa de atenção' : fromRepository ? 'Recuperada do repositório' : 'Aplicada no projeto'}
+    </StatusChip>
+  );
+}
+
+function indicatorsOf(
+  carry: IntelligenceCarry | null,
+  inspection: IntelligenceInspection | null,
+  execution: ExecutionIntelligence | null,
+  fromRepository: boolean
+): IndicatorData[] {
+  const list: IndicatorData[] = [];
+
+  if (inspection && fromRepository)
+    list.push({
+      id: 'recovered',
+      text: `Recuperados do repositório: ${inspection.recovered}`,
+      help: 'Arquivos que o repositório já trouxe e que estão como o Spock os gravou. Um clone novo não precisa refazer nada deles.'
+    });
+
+  if (carry) {
+    list.push(
+      {
+        id: 'created',
+        text: `Criados: ${carry.counts.created}`,
+        help: 'Arquivos que não existiam na tarefa e foram criados.'
+      },
+      {
+        id: 'updated',
+        text: `Atualizados: ${carry.counts.updated}`,
+        help: 'Arquivos de uma versão anterior do Spock, atualizados.'
+      },
+      {
+        id: 'reused',
+        text: `Reaproveitados: ${carry.counts.reused}`,
+        help: 'Já estavam iguais na base: nada foi regravado.'
+      },
+      {
+        id: 'attention',
+        text: `Precisam de atenção: ${carry.counts.attention}`,
+        help: 'Editados à mão ou bloqueados: o Spock não os alterou.',
+        attention: carry.counts.attention > 0
+      }
+    );
+  } else if (inspection) {
+    for (const asset of inspection.assets)
+      list.push({
+        id: `asset-${asset.category}`,
+        text: `${asset.label}: ${asset.intact}/${asset.total}`,
+        help: `${asset.intact} de ${asset.total} arquivos estão como o Spock os gravou.`
+      });
+  }
+
+  if (inspection && inspection.checks.length > 0) {
+    const done = inspection.checks.filter((check) => check.status === 'ok').length;
+    const open = inspection.checks.length - done;
+    list.push(
+      {
+        id: 'validated',
+        text: `Validações feitas: ${done}`,
+        help: 'Conferências que o Spock fez sem executar código do projeto: arquivos como o Spock os gravou, segredo, comando spock e variáveis dos bancos.'
+      },
+      {
+        id: 'pending',
+        text: `Validações pendentes: ${open}`,
+        help: 'O que ainda falta nesta máquina ou pede revisão. O detalhe e o próximo passo estão abaixo.',
+        attention: open > 0
+      }
+    );
+  }
+
+  if (execution)
+    list.push({
+      id: 'born',
+      text: `Criados na tarefa: ${execution.counts.created + execution.counts.modified + execution.counts.removed}`,
+      help: 'Conhecimento, decisões, arquitetura, skills, regras e agentes que nasceram ou mudaram durante a tarefa, fora do que o Spock levou.',
+      attention: execution.counts.attention > 0
+    });
+
+  if (carry || execution) {
+    const inPullRequest = (carry?.counts.inPullRequest ?? 0) + (execution?.counts.inPullRequest ?? 0);
+    list.push({
+      id: 'in-pr',
+      text: `Incorporados ao PR: ${inPullRequest}`,
+      help: 'Arquivos de inteligência que já estão num commit da branch da tarefa e, por isso, vão no PR. O que ainda não foi commitado não conta.'
+    });
+  }
+  return list;
+}
+
+function BornList({ execution }: { execution: ExecutionIntelligence }) {
+  const { counts } = execution;
   return (
     <details className={styles.details}>
-      <summary>Falta configurar nesta máquina</summary>
+      <summary>O que nasceu durante a tarefa</summary>
       <ul>
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
+        {execution.items.map((item) => (
+          <li key={item.path} className={item.reason ? styles.attention : undefined}>
+            <code>{item.path}</code>: {KIND_LABEL[item.kind] ?? item.kind} {CHANGE_LABEL[item.change]}{' '}
+            {ORIGIN_LABEL[item.origin]}
+            {item.committed ? '' : ', ainda sem commit'}
+            {item.reason ? ` (não commite sem revisar: ${item.reason})` : ''}
+          </li>
         ))}
       </ul>
+      {counts.uncommitted > 0 ? (
+        <p className={styles.hint}>
+          {counts.uncommitted} arquivo(s) só existem na pasta da tarefa. O Spock não commita nada por causa deles: eles
+          entram no PR depois de commitados.
+        </p>
+      ) : null}
+      {execution.truncated ? <p className={styles.hint}>A lista passou do limite e foi cortada.</p> : null}
     </details>
   );
 }

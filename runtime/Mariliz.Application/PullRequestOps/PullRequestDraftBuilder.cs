@@ -47,7 +47,7 @@ public static class PullRequestDraftBuilder
         var body = new StringBuilder();
         if (key is not null) body.Append("## Tarefa\n\n").Append(key).Append(ticketTitle is null ? "" : " - " + Clean(ticketTitle)).Append("\n\n");
         AppendChanges(body, sources.Changes);
-        if (IntelligenceNarrative.PullRequestSection(intelligence) is { } section) body.Append(section).Append('\n');
+        if (IntelligenceNarrative.PullRequestSection(intelligence, sources.CreatedIntelligence) is { } section) body.Append(section).Append('\n');
 
         if (task is not null)
         {
@@ -289,6 +289,12 @@ public static class PullRequestDraftBuilder
             lines.Add(perCategory.Count == 0
                 ? "Gravados na branch pelo Spock: nenhum arquivo novo" + (carry.Counts.Reused > 0 ? $"; {carry.Counts.Reused} já estavam na base." : ".")
                 : $"Gravados na branch pelo Spock (registro do preparo): {string.Join(", ", perCategory)}.");
+        }
+
+        if (sources.CreatedIntelligence is { HasContent: true } created)
+        {
+            var counts = created.Counts;
+            lines.Add($"Criados ou alterados durante a tarefa, fora do lock do Spock: {counts.Created} criado(s), {counts.Modified} alterado(s), {counts.Removed} removido(s); {counts.InPullRequest} já commitado(s) neste PR.");
         }
 
         if (task is not null && sources.Delivery is { } delivery)

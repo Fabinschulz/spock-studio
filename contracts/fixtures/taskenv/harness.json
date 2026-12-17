@@ -31,7 +31,10 @@
       "specificationVersion": null,
       "assets": [],
       "pending": [],
-      "attention": []
+      "attention": [],
+      "recovered": 0,
+      "checks": [],
+      "nextStep": null
     }
   }
 }

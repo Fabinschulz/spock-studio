@@ -1,6 +1,7 @@
 import { createIntegrationApi } from '@/features/integrations';
 import { runUntilDone, type EngineClient } from '@/shared/api';
 import {
+  executionIntelligenceResultSchema,
   permissionRuleAddResultSchema,
   projectHarnessResultSchema,
   projectTaskDeliverySchema,
@@ -8,6 +9,7 @@ import {
   runStartedSchema,
   taskContextSchema,
   taskEnvironmentResultSchema,
+  type ExecutionIntelligence,
   type ProjectHarness,
   type ProjectTaskDelivery,
   type TaskContext,
@@ -26,6 +28,19 @@ export async function readTaskEnvironment(
 /** O harness que o projeto já tem (instruções, skills, agentes, gates). Só lê a pasta do projeto. */
 export async function readProjectHarness(client: EngineClient, projectId: string): Promise<ProjectHarness> {
   return (await client.request('taskenv.harness', { projectId }, projectHarnessResultSchema)).harness;
+}
+
+/**
+ * A inteligência que nasceu na tarefa (conhecimento, decisões, arquitetura, skills, regras e agentes fora do lock do Spock), lida do git da
+ * worktree. Só lê: o Spock não commita nada por causa dela.
+ */
+export async function readExecutionIntelligence(
+  client: EngineClient,
+  projectId: string,
+  branch: string
+): Promise<ExecutionIntelligence> {
+  return (await client.request('taskenv.intelligence', { projectId, branch }, executionIntelligenceResultSchema))
+    .intelligence;
 }
 
 /**

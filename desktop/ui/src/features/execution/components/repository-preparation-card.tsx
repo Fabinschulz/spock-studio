@@ -1,5 +1,5 @@
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
-import type { PreparationDecision, ProjectHarness } from '@/shared/schema';
+import type { ExecutionIntelligence, PreparationDecision, ProjectHarness } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
@@ -27,6 +27,8 @@ interface RepositoryPreparationCardProps {
    * commitado, o cartão diz antes de criar o ambiente: ele nasce sem esses arquivos e o agente para.
    */
   harness?: ProjectHarness | null;
+  /** O que nasceu de inteligência na tarefa (conhecimento, decisões, regras, skills, agentes); só vale com o ambiente pronto. */
+  execution?: ExecutionIntelligence | null;
   /** `options` só tem as chaves que a pessoa marcou. */
   onPrepare: (options: PrepareOptions) => void;
   onDecide: (decision: PreparationDecision, value: string, options: PrepareOptions) => void;
@@ -62,6 +64,7 @@ export function RepositoryPreparationCard({
   workBranch,
   environment = { status: 'unknown' },
   harness = null,
+  execution = null,
   onPrepare,
   onDecide,
   onChooseRepository,
@@ -236,7 +239,9 @@ export function RepositoryPreparationCard({
           ) : null}
           <IntelligenceSummary
             carry={state.status === 'done' ? state.outcome.workspace?.intelligence : null}
-            inspection={state.status === 'done' ? null : harness?.intelligence}
+            inspection={harness?.intelligence}
+            execution={execution}
+            fromRepository={harness?.versioning?.state === 'versioned'}
           />
           {ready ? (
             <p className={styles.hint}>
