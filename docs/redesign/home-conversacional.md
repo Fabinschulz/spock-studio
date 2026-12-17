@@ -152,6 +152,21 @@ Falta:
 - Testes compatíveis com cada projeto e navegador ao vivo quando o projeto tiver testes de interface: o motor já tem a avaliação
   do sistema (cenários, navegador ao vivo, veredito), mas a Home ainda não propõe nem acompanha isso.
 
+**Preparar o ambiente (Harness) pela Home** (ramo `feat/preparar-harness-pela-conversa`)
+
+- O aviso "as regras da IA deste projeto ainda não foram preparadas" deixou de ser só um link: "Preparar agora" lê o projeto
+  (`project.discover`), planeja (`harness.plan`) e mostra, no próprio campo, quantos arquivos entram, para quais IDEs e a lista deles.
+  Nada é gravado antes do clique em "Gravar N arquivos"; só então `harness.apply` roda e a Home acompanha até o fim.
+- O que entra é o mesmo ponto de partida que Configurar já deixa marcado: criar e atualizar. Remoção, conflito com arquivo da pessoa
+  e comandos (a estrutura de especificação mexe fora da pasta do projeto) **nunca** são aprovados por este caminho; o aviso diz
+  quantos ficaram de fora e "Escolher o que muda" leva a Configurar, que continua inteira.
+- Gravação desfeita (`rolledBack`) ou que não terminou não conta como preparada; resultado com ressalvas diz isso. O status da
+  Home é relido depois de gravar (`useSetupStatus().refresh`).
+- Sem mudança no motor: reaproveita o planejador e o aplicador de Configurar.
+
+Falta: o turno de conversa com modelo ainda não menciona o Harness ausente (só a faixa acima do campo); o Project Boot não é usado
+por este caminho; o pedido que o aviso encontrou não é retomado sozinho depois de preparar.
+
 ## Limites conhecidos
 
 - O Boot não tem cancelamento: não há botão de parar no campo até o motor oferecer a operação.

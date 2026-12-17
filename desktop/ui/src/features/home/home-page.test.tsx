@@ -4,6 +4,8 @@ import bootClarify from '@contracts/fixtures/boot/start-clarify.json';
 import bootHandoff from '@contracts/fixtures/boot/start-handoff.json';
 import bootList from '@contracts/fixtures/boot/list.json';
 import bootProject from '@contracts/fixtures/boot/project.json';
+import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
+import planFixture from '@contracts/fixtures/golden/plan.json';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -90,6 +92,8 @@ function engine(facts: Facts): EngineClient {
           ]
         });
       if (method === 'engineering.harness') return { applied: facts.applied ?? false } as never;
+      if (method === 'project.discover') return schema.parse(discoveryFixture);
+      if (method === 'harness.plan') return schema.parse(planFixture);
       if (method === 'run.list')
         return schema.parse({
           runs: params.states ? [] : (facts.runs ?? []),
@@ -2259,7 +2263,21 @@ describe('Início · avisos junto do campo', () => {
       '/conexoes/modelos'
     );
     expect(within(composer).getByText(/regras da IA deste projeto ainda não foram preparadas/)).toBeInTheDocument();
-    expect(within(composer).getByRole('link', { name: 'Preparar' })).toHaveAttribute('href', '/configurar');
+    expect(within(composer).getByRole('button', { name: 'Preparar agora' })).toBeInTheDocument();
+    expect(within(composer).getByRole('link', { name: 'Escolher o que muda' })).toHaveAttribute('href', '/configurar');
+  });
+
+  it('"Preparar agora" lê o projeto pelo motor e mostra o que será gravado, sem gravar nada', async () => {
+    hosted();
+    const { client } = renderHome({ picker: withProject, client: engine({ model: true, applied: false }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir projeto' }));
+
+    const composer = screen.getByRole('form', { name: 'Pedido' });
+    await userEvent.click(await within(composer).findByRole('button', { name: 'Preparar agora' }));
+
+    expect(await within(composer).findByText(/vai gravar 15 arquivos para Claude Code/)).toBeInTheDocument();
+    expect(client.request).toHaveBeenCalledWith('project.discover', { projectId: 'p-1' }, expect.anything());
+    expect(client.request).not.toHaveBeenCalledWith('harness.apply', expect.anything(), expect.anything());
   });
 
   it('com modelo e regras prontos, nenhum aviso disputa espaço com a conversa', async () => {

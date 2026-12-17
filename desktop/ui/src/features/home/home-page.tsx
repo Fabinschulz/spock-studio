@@ -64,6 +64,7 @@ import styles from './home-page.module.scss';
 import { HomeOverview } from './overview';
 import { ProjectSelector } from './project-selector';
 import { QuickStarts, type QuickStart } from './quick-starts';
+import { PrepareEnvironmentNotice } from './prepare-environment';
 import { SETUP_STEPS, useSetupStatus } from './setup-checklist';
 
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
@@ -109,6 +110,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
+  // O aviso de preparação fica depois de gravar, para mostrar o resultado; sai quando a pessoa o fecha ou troca de projeto.
+  const [preparedProjectId, setPreparedProjectId] = useState<string | null>(null);
   const aiTools = useAiToolList(client, engineReady);
   const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
@@ -559,7 +562,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
   const noModel = setup.model === false && agentInstalled === false;
   const composerNotices =
-    engineReady && selected && (noModel || setup.prepare === false) ? (
+    engineReady && selected && (noModel || setup.prepare === false || preparedProjectId === selected.projectId) ? (
       <div className={styles.notices}>
         {noModel ? (
           <InlineNotice tone="warning">
@@ -569,13 +572,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
             </Button>
           </InlineNotice>
         ) : null}
-        {setup.prepare === false ? (
-          <InlineNotice tone="info">
-            As regras da IA deste projeto ainda não foram preparadas.{' '}
-            <Button variant="text" size="small" href={paths.configure}>
-              Preparar
-            </Button>
-          </InlineNotice>
+        {setup.prepare === false || preparedProjectId === selected.projectId ? (
+          <PrepareEnvironmentNotice
+            key={selected.projectId}
+            client={client}
+            projectId={selected.projectId}
+            onPrepared={() => {
+              setPreparedProjectId(selected.projectId);
+              setup.refresh();
+            }}
+            onClose={() => setPreparedProjectId(null)}
+          />
         ) : null}
       </div>
     ) : null;
