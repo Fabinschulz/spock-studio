@@ -1,7 +1,7 @@
 {
   "targets": [
     {
-      "integrationId": "pint-cb9e99b90f8d",
+      "integrationId": "pint-659ed3577784",
       "connectionName": "Jira da equipe",
       "provider": "jira",
       "site": "acme.atlassian.net",
