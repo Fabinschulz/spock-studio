@@ -20,6 +20,7 @@ const ORIGIN_LABEL: Record<string, string> = {
   'ide.promptBrief': 'IDE · resumo do pedido',
   'app.promptBrief': 'Aplicativo · resumo do pedido',
   'app.search': 'Aplicativo · busca por conteúdo',
+  'app.conversation': 'Aplicativo · conversa da Home',
   'context.focus': 'Context Engine · evidência por foco',
   unspecified: 'Origem não informada'
 };

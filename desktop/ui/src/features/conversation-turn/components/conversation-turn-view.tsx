@@ -14,12 +14,14 @@ function ToolLine({ tool }: { tool: ConversationToolUse }) {
     return (
       <li>
         Leu <strong>{tool.name}</strong>
+        {tool.query ? ` por “${tool.query}”` : null}
         {tool.headline ? `: ${tool.headline}` : null}
       </li>
     );
   return (
     <li className={styles.missed}>
       {tool.status === 'denied' ? 'Não pôde ler' : 'Falhou ao ler'} <strong>{tool.name}</strong>
+      {tool.query ? ` por “${tool.query}”` : null}
       {tool.errorCode ? ` (${tool.errorCode})` : null}
     </li>
   );
@@ -59,20 +61,23 @@ export function ConversationTurnProgress({
   );
 }
 
+/** As leituras de uma resposta, do turno que acabou de terminar ou de uma mensagem que a conversa guardou. */
+export function ConversationReads({ tools }: { tools: readonly ConversationToolUse[] }) {
+  return (
+    <ul className={styles.tools} aria-label="O que o Spock leu">
+      {tools.map((tool, index) => (
+        <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
+      ))}
+    </ul>
+  );
+}
+
 /** O que o Spock leu para responder, com o modelo e o custo: a resposta é do modelo, os dados são do motor. */
 export function ConversationTurnDetails({ turn }: { turn: ConversationTurn }) {
   return (
     <div className={styles.details}>
       {turn.limited ? <p>O turno parou num limite de leituras; a resposta usa só o que foi lido até ali.</p> : null}
-      {turn.tools.length > 0 ? (
-        <ul className={styles.tools} aria-label="O que o Spock leu">
-          {turn.tools.map((tool, index) => (
-            <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
-          ))}
-        </ul>
-      ) : (
-        <p>Respondeu sem ler dados do projeto.</p>
-      )}
+      {turn.tools.length > 0 ? <ConversationReads tools={turn.tools} /> : <p>Respondeu sem ler dados do projeto.</p>}
       <p className={styles.meta}>
         {turn.model ? `Modelo ${turn.model}` : 'Modelo não informado'} · {turn.inputTokens} tokens de entrada,{' '}
         {turn.outputTokens} de saída

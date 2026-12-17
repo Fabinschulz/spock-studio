@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { conversationToolUseSchema } from './conversation';
+
 /** Metadados de anexo na conversa (sem bytes). */
 export const workspaceSessionAttachmentSchema = z.object({
   id: z.string(),
@@ -15,7 +17,9 @@ export const workspaceSessionMessageSchema = z.object({
   text: z.string().nullable(),
   bootId: z.string().nullable(),
   at: z.string(),
-  attachments: z.array(workspaceSessionAttachmentSchema).default([])
+  attachments: z.array(workspaceSessionAttachmentSchema).default([]),
+  /** O que o motor leu para a resposta do turno de conversa; vazio no turno do Boot e em mensagens antigas. */
+  tools: z.array(conversationToolUseSchema).default([])
 });
 
 /** Trilha de navegação a partir do Boot (rota + rótulo); opcional em sessões antigas. */

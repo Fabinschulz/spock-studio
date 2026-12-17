@@ -8,7 +8,9 @@ export const conversationToolUseSchema = z.object({
   headline: z.string().nullish(),
   errorCode: z.string().nullish(),
   /** Os filtros com que a leitura rodou (`assignee: ['me']`), para a tela abrir a lista do mesmo jeito. */
-  filters: z.record(z.string(), z.array(z.string())).nullish()
+  filters: z.record(z.string(), z.array(z.string())).nullish(),
+  /** O texto que o modelo procurou, quando a leitura é uma busca no projeto. */
+  query: z.string().nullish()
 });
 
 /**
