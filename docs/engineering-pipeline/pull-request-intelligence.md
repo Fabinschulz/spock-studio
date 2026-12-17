@@ -136,7 +136,7 @@ interface (`management.pullrequest.prepare`, `.confirm`, `.cancel`; o ator é o 
 
 | Operação | Texto | Pré-condições além das comuns |
 | --- | --- | --- |
-| `create` | rascunho do Spock (tarefa e evidências do ciclo), editável | branches de origem e destino existem, há commits entre elas, não há PR aberto para a mesma branch (idempotência), branch bate com a tarefa |
+| `create` | rascunho do Spock (tarefa, arquivos da branch e evidências do ciclo, ver 5.7), editável | branches de origem e destino existem, há commits entre elas, não há PR aberto para a mesma branch (idempotência), branch bate com a tarefa |
 | `update` | título e descrição | PR aberto |
 | `comment` | comentário escrito pela pessoa | PR aberto |
 | `approve` | comentário opcional | PR aberto, não é rascunho, não é PR da própria conta |
@@ -207,6 +207,39 @@ trocar. A base vai em `management.pullrequest.prepare` (parâmetro `base`, que o
 
 A base só vale ao criar: nas demais ações ela é recusada (`PR_INVALID_INPUT`), como `head` e `draft`.
 
+### 5.7 O rascunho que o motor gera (título e corpo)
+
+Ao criar sem título nem texto, o motor (`PullRequestDraftBuilder`) monta o rascunho **por regra, sem modelo**, só do que ele já sabe. A pessoa não precisa escrever
+nada para ter um PR com conteúdo, e continua podendo editar tudo: o texto editado vira outra revisão, com outro hash, e o token do rascunho anterior deixa de valer
+(5.2). Nada disto relaxa o EP-12: criar e atualizar seguem só pela pessoa, com confirmação de uso único por ação.
+
+| Seção | De onde vem | Quando falta |
+| --- | --- | --- |
+| Título | chave da tarefa + título do item sincronizado; sem tarefa, o nome da branch | usa a branch |
+| O que muda | diff **real** da branch da tarefa contra a base do ambiente (`TaskBranchChanges`, só leitura do git): contagem de criados, modificados, removidos e renomeados, linhas `+`/`-`, áreas (primeira pasta) e os nomes. **Nunca o conteúdo** | "Não informado: o Spock não conseguiu ler os arquivos…" (sem ambiente pronto ou sem git) |
+| Testes | artefato de testes da tarefa; observado: execuções, aprovadas e falhas e, da revisão, ferramenta e resultado de cada verificação de teste | "Não verificado pelo Spock" (nada registrado) ou "declarado pelo agente; o Spock não observou" |
+| Revisão e juízes | registro da revisão da Qualidade: veredito, achados, e por juiz o nome, regra ou modelo, veredito, razão e **critérios** | "Não verificado pelo Spock" ou "declarado… o Spock não conferiu" |
+| Contexto usado | registro da entrega de contexto: fontes por seção, orçamento, e cada item **omitido com o motivo** | "Não informado" ou "declarado…" |
+| Ativos de inteligência usados | o que o preparo gravou na branch (por categoria) e o conhecimento e as decisões entregues ao agente | ver abaixo |
+| Riscos e pendências | tudo o que não está observado e aprovado: artefato ausente ou só declarado, testes com falha, revisão reprovada ou com achados a conferir, juiz de regra que não rodou, evals do Harness incompletos ou falhos, **avaliação da entrega incompleta, bloqueada ou não fresca**, revisão de outro commit, leitura parcial do diff | "Nenhum risco ou pendência nas evidências que o Spock leu" (não substitui a revisão de uma pessoa) |
+| Evidências do ciclo | referências (tipo, fatos, origem, 12 caracteres do hash) | "Nenhuma evidência registrada" |
+
+Regras que o texto cumpre:
+
+- **Observado × declarado.** `basis=observed` (o motor leu e calculou) aparece como "observado pelo Spock"; `basis=declared` aparece como "declarado pelo agente" (ou
+  "pela pessoa") e **nunca** vira resultado: um artefato declarado não aponta para o registro do motor, então o rascunho não lê revisão, entrega nem testes por ele.
+- **Nunca conteúdo nem segredo.** Só nomes de arquivo e contagens. Não entram: diff, trecho de achado, comando das verificações, saída de log, texto do contexto. O
+  corpo ainda passa pela varredura de segredos de sempre (`PR_CONTENT_SECRET`) antes de haver token. Nomes de arquivo, de juiz e razões saem em uma linha, sem
+  caractere de controle e sem o acento grave que fecharia o código do Markdown.
+- **Nunca inventar.** Sem o dado, o texto diz "não informado" ou "não verificado pelo Spock". Não há resumo escrito por modelo: o resumo é a contagem e as áreas.
+- **Só o commitado.** O PR leva o que está na branch: alteração na worktree sem commit não entra na lista.
+- **Tamanho.** Cada lista tem teto ("e mais N"), e o corpo todo é cortado no limite do provedor (20 000 caracteres), com um aviso.
+- **Ativos de inteligência: só o que o motor prova.** O Spock prova o que **gravou** na branch (registro do preparo) e o que **entregou** ao agente (registro da
+  entrega de contexto). O uso efetivo de regras, skills do Harness e ferramentas MCP pelo agente durante a tarefa **não é rastreado hoje**, e o texto diz isso em vez
+  de listar. A seção "Inteligência do projeto (Spock)" (arquivos do commit exclusivo) continua como antes.
+
+Não mudou nenhum contrato do protocolo: `management.pullrequest.prepare` devolve o mesmo `PrProposal`; só o `content.text` gerado ficou mais rico.
+
 ## 6. O que foi provado de verdade e o que não foi
 
 **Executado de verdade:**
@@ -217,6 +250,9 @@ A base só vale ao criar: nas demais ações ela é recusada (`PR_INVALID_INPUT`
   PR, `git push origin feature/x`);
 - o parsing e o contrato: fixtures `pullrequest-detail*.json` e `pr-ops-*.json` geradas pelo motor e conferidas pelo Zod da
   interface; a tela é testada com essas fixtures, com texto hostil, com erro e com tentativa de novo;
+- o rascunho gerado (5.7): o texto por regra com tarefa toda observada, só declarada, sem testes, sem juízes, com avaliação incompleta e sem leitura do diff; a
+  prova de que nenhum conteúdo de arquivo, comando, log nem segredo entra no corpo; e a leitura do diff **com git e worktree reais** (criado, modificado e
+  removido, só nomes e contagens). Os registros de revisão e de entrega de contexto desses testes são montados em memória, não saíram de uma rodada real;
 - a escrita (EP-12), **contra um GitHub falso com estado** (`FakeProviderRepo`, em processo): cada operação e cada falha (401, 403,
   SSO, 404, 409, 422, 429, 5xx, rede, tempo esgotado, branch protegido, checks pendentes, PR fechado ou rascunho), a idempotência,
   o token (uso único, validade, hash, outra ação, outro PR, outro projeto, outro ator), o merge não encadeado, a independência

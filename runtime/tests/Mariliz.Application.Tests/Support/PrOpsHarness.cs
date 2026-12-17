@@ -28,7 +28,7 @@ internal sealed class PrOpsHarness : IDisposable
         Repo.Add(7);
     }
 
-    public static async Task<PrOpsHarness> CreateAsync(PrConfirmationPolicy? policy = null)
+    public static async Task<PrOpsHarness> CreateAsync(PrConfirmationPolicy? policy = null, Func<string, string, CancellationToken, Task<DraftChanges?>>? changesOf = null)
     {
         var harness = new PrOpsHarness();
         harness.Integration = await harness.H.LinkGitHubAsync();
@@ -36,7 +36,7 @@ internal sealed class PrOpsHarness : IDisposable
         harness.Service = new PullRequestOpsService(
             harness.H.Hub.Projects, harness.H.Hub.Connections, new PullRequestProviders([new GitHubPullRequestProvider(client, harness.Repo)]),
             harness.Confirmations, policy ?? PrConfirmationPolicy.Default, harness.H.Audit, harness.H.Clock, harness.Pipeline,
-            new PipelineAttachments(harness.PipelineStore, harness.H.Clock));
+            new PipelineAttachments(harness.PipelineStore, harness.H.Clock), changesOf: changesOf);
         return harness;
     }
 
