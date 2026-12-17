@@ -19,6 +19,16 @@ describe('rede neural do fundo', () => {
     expect(nodeCount(800, 600)).toBe(30);
   });
 
+  it('o teto de pontos da cena vale na criação e ao redimensionar', () => {
+    expect(nodeCount(1280, 800, 26)).toBe(26);
+    expect(nodeCount(200, 200, 8)).toBe(8);
+    const field = createField(1280, 800, seeded(), 26);
+    expect(field.nodes).toHaveLength(26);
+
+    resizeField(field, 2000, 1400, seeded());
+    expect(field.nodes).toHaveLength(26);
+  });
+
   it('os pontos nascem dentro da tela e continuam dentro depois de andar', () => {
     const random = seeded();
     const field = createField(800, 600, random);

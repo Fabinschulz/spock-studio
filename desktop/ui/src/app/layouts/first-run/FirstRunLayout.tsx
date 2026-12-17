@@ -1,7 +1,8 @@
-import { FirstRunFlow, NeuralBackdrop } from '@/features/onboarding';
+import { FirstRunFlow } from '@/features/onboarding';
 import { isTauriRuntime, tauriEngineClient } from '@/shared/api';
 import { Logo } from '@/shared/components';
 import { app } from '@/shared/config/app';
+import { NeuralBackdrop } from '@/shared/motion';
 
 import { WindowControls } from '../app-shell';
 import styles from './FirstRunLayout.module.scss';

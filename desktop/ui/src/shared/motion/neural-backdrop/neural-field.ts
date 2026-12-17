@@ -32,6 +32,8 @@ export interface NeuralField {
   pulses: NeuralPulse[];
   /** Tempo até o próximo sinal, em segundos. */
   nextPulseIn: number;
+  /** Teto de pontos desta cena: um fundo mais discreto pede menos pontos, e menos pontos é menos trabalho por quadro. */
+  maxNodes: number;
 }
 
 type Random = () => number;
@@ -46,9 +48,10 @@ const PULSE_SPEED = 0.9; // ligações por segundo
 const MAX_PULSES = 4;
 const PULSE_INTERVAL = 1.1; // s
 
-export function nodeCount(width: number, height: number): number {
+export function nodeCount(width: number, height: number, maxNodes: number = MAX_NODES): number {
   const count = Math.round((width * height) / AREA_PER_NODE);
-  return Math.min(MAX_NODES, Math.max(MIN_NODES, count));
+  const ceiling = Math.min(MAX_NODES, Math.max(1, Math.floor(maxNodes)));
+  return Math.min(ceiling, Math.max(Math.min(MIN_NODES, ceiling), count));
 }
 
 function createNode(width: number, height: number, random: Random): NeuralNode {
@@ -63,9 +66,14 @@ function createNode(width: number, height: number, random: Random): NeuralNode {
   };
 }
 
-export function createField(width: number, height: number, random: Random = Math.random): NeuralField {
-  const nodes = Array.from({ length: nodeCount(width, height) }, () => createNode(width, height, random));
-  return { width, height, nodes, pulses: [], nextPulseIn: PULSE_INTERVAL };
+export function createField(
+  width: number,
+  height: number,
+  random: Random = Math.random,
+  maxNodes: number = MAX_NODES
+): NeuralField {
+  const nodes = Array.from({ length: nodeCount(width, height, maxNodes) }, () => createNode(width, height, random));
+  return { width, height, nodes, pulses: [], nextPulseIn: PULSE_INTERVAL, maxNodes };
 }
 
 /** A janela mudou de tamanho: os pontos acompanham na proporção e a quantidade segue a nova área, sem recomeçar a cena. */
@@ -80,7 +88,7 @@ export function resizeField(field: NeuralField, width: number, height: number, r
   }
   field.width = width;
   field.height = height;
-  const target = nodeCount(width, height);
+  const target = nodeCount(width, height, field.maxNodes);
   while (field.nodes.length < target) field.nodes.push(createNode(width, height, random));
   if (field.nodes.length > target) {
     field.nodes.length = target;
