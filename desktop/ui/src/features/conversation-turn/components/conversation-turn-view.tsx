@@ -1,4 +1,6 @@
+import { arriveIn, changeIn, useArrivals, useChangeMotion } from '@/shared/motion';
 import type { ConversationToolUse, ConversationTurn } from '@/shared/schema';
+import { useRef } from 'react';
 
 import type { ConversationStage } from '../hooks/use-conversation-turn';
 import styles from './conversation-turn-view.module.scss';
@@ -9,10 +11,20 @@ const STAGE_LABEL: Record<ConversationStage, string> = {
   answering: 'Escrevendo a resposta…'
 };
 
-function ToolLine({ tool, unchanged = false }: { tool: ConversationToolUse; unchanged?: boolean }) {
+function ToolLine({
+  tool,
+  unchanged = false,
+  motionKey
+}: {
+  tool: ConversationToolUse;
+  unchanged?: boolean;
+  /** Só no andamento do turno: a leitura que acabou de terminar entra com movimento. */
+  motionKey?: string;
+}) {
+  const arrival = motionKey ? { 'data-read': '', 'data-motion-key': motionKey } : {};
   if (tool.status === 'completed')
     return (
-      <li>
+      <li {...arrival}>
         Leu <strong>{tool.name}</strong>
         {tool.query ? ` por “${tool.query}”` : null}
         {unchanged
@@ -23,7 +35,7 @@ function ToolLine({ tool, unchanged = false }: { tool: ConversationToolUse; unch
       </li>
     );
   return (
-    <li className={styles.missed}>
+    <li className={styles.missed} {...arrival}>
       {tool.status === 'denied' ? 'Não pôde ler' : 'Falhou ao ler'} <strong>{tool.name}</strong>
       {tool.query ? ` por “${tool.query}”` : null}
       {tool.errorCode ? ` (${tool.errorCode})` : null}
@@ -44,14 +56,32 @@ export function ConversationTurnProgress({
   tools: readonly ConversationToolUse[];
   preview?: string;
 }) {
+  // Movimento com motivo (ver docs/redesign/movimento.md): a etapa que mudou reacende uma vez e cada leitura que o motor
+  // concluiu entra uma vez. Nada gira nem pulsa enquanto espera: o texto da etapa já diz o que está acontecendo.
+  const stageRef = useRef<HTMLParagraphElement>(null);
+  const toolsRef = useRef<HTMLUListElement>(null);
+  useChangeMotion(stageRef, stage, () => {
+    changeIn(stageRef.current);
+  });
+  useArrivals(
+    toolsRef,
+    '[data-read]',
+    tools.map((tool, index) => `${tool.capabilityId}-${index}`),
+    (arrived) => {
+      arriveIn(arrived);
+    }
+  );
+
   return (
     <div className={styles.progress}>
       <div className={styles.progress} role="status" aria-live="polite">
-        <p className={styles.stage}>{STAGE_LABEL[stage]}</p>
+        <p className={styles.stage} ref={stageRef}>
+          {STAGE_LABEL[stage]}
+        </p>
         {tools.length > 0 ? (
-          <ul className={styles.tools} aria-label="Leituras deste turno">
+          <ul className={styles.tools} aria-label="Leituras deste turno" ref={toolsRef}>
             {tools.map((tool, index) => (
-              <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} />
+              <ToolLine key={`${tool.capabilityId}-${index}`} tool={tool} motionKey={`${tool.capabilityId}-${index}`} />
             ))}
           </ul>
         ) : null}

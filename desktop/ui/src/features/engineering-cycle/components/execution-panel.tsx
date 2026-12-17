@@ -10,8 +10,9 @@ import {
   SurfaceCard,
   type TimelineStage
 } from '@/shared/components/ui';
+import { changeIn, noticeIn, useArrivals, useChangeMotion } from '@/shared/motion';
 import type { PipelineSyncItem, PipelineTask } from '@/shared/schema/pipeline';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import type { CycleStage } from '../domain/cycle-stages';
 import {
@@ -50,11 +51,35 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
   const lastActivity = model.lastActivityAt ? formatAgo(model.lastActivityAt, now) : null;
   const pending = model.stepsTotal - model.stepsDone;
 
+  // Movimento só onde diz algo (ver docs/redesign/movimento.md): o estado e o passo que mudaram, a etapa que passou a ser
+  // a atual e o aviso que acabou de chegar. A barra de passos anda pela transição do próprio RatioMeter, só quando o valor
+  // muda, e nada aqui se mexe na primeira leitura.
+  const headRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const alertsRef = useRef<HTMLDivElement>(null);
+  useChangeMotion(headRef, model.status, () => {
+    changeIn(headRef.current?.firstElementChild ?? null);
+  });
+  useChangeMotion(headRef, `${model.currentStep?.id ?? ''}|${model.finished}`, () => {
+    changeIn(headRef.current?.querySelector('[data-where]') ?? null);
+  });
+  useChangeMotion(timelineRef, model.currentStage?.id ?? null, () => {
+    changeIn(timelineRef.current?.querySelector('[aria-current="step"]') ?? null);
+  });
+  useArrivals(
+    alertsRef,
+    '[data-alert]',
+    model.alerts.map((alert) => alert.id),
+    (arrived) => {
+      noticeIn(arrived);
+    }
+  );
+
   return (
     <SurfaceCard as="section" aria-label="Execução da tarefa" className={styles.panel}>
-      <div className={styles.head}>
+      <div className={styles.head} ref={headRef}>
         <StatusChip tone={EXECUTION_STATUS_TONE[model.status]}>{EXECUTION_STATUS_LABEL[model.status]}</StatusChip>
-        <p className={styles.where} role="status">
+        <p className={styles.where} role="status" data-where>
           {model.currentStep
             ? `Passo atual: ${model.currentStep.name}${model.currentStep.stageTitle ? ` (${model.currentStep.stageTitle})` : ''}. ${EXECUTION_TURN_TEXT[model.currentStep.owner]}.`
             : model.finished
@@ -94,11 +119,13 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
         />
       </MetricGrid>
 
-      <StageTimeline
-        aria-label="Etapas do ciclo"
-        stages={model.stages.map(timelineStage)}
-        currentId={model.currentStage?.id}
-      />
+      <div ref={timelineRef}>
+        <StageTimeline
+          aria-label="Etapas do ciclo"
+          stages={model.stages.map(timelineStage)}
+          currentId={model.currentStage?.id}
+        />
+      </div>
 
       <ul className={styles.actors} aria-label="Quem trabalha nesta tarefa">
         {model.actors
@@ -114,11 +141,17 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
           ))}
       </ul>
 
-      {model.alerts.map((alert) => (
-        <InlineNotice key={alert.id} tone={alert.tone} title={alert.title}>
-          {alert.detail}
-        </InlineNotice>
-      ))}
+      {model.alerts.length > 0 ? (
+        <div className={styles.alerts} ref={alertsRef}>
+          {model.alerts.map((alert) => (
+            <div key={alert.id} data-alert data-motion-key={alert.id}>
+              <InlineNotice tone={alert.tone} title={alert.title}>
+                {alert.detail}
+              </InlineNotice>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       <Disclosure summary="Como ler este painel" className={styles.method}>
         <dl className={styles.readings}>

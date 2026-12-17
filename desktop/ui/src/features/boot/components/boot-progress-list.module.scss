@@ -53,16 +53,10 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .step[data-status='running'] .mark {
-    animation: pulse 1.2s ease-in-out infinite;
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
+// O passo em andamento se distingue por um anel parado, não por um pulso eterno: atenção contínua atrapalha a leitura, e o
+// texto "em andamento" já diz o estado. A entrada da marca é do GSAP (shared/motion), uma vez, quando o motor muda o passo.
+.step[data-status='running'] .mark {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 .title {

@@ -19,6 +19,12 @@
   overflow-wrap: anywhere;
 }
 
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .stageCount {
   color: var(--color-text-muted, inherit);
   font-size: var(--font-size-sm, 0.875rem);
