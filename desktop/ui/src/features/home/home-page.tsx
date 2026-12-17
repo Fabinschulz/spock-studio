@@ -36,8 +36,8 @@ import {
   createConversationApi,
   useConversationTurn
 } from '@/features/conversation-turn';
-import { CycleFollow, followCycle, showCycleOf, type CycleTarget } from '@/features/engineering-cycle';
-import { TaskRequestCard, type StartedRequest } from '@/features/engineering-request';
+import type { CycleTarget } from '@/features/engineering-cycle';
+import type { StartedRequest } from '@/features/engineering-request';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import {
@@ -58,6 +58,7 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import { useLocation, useNavigate } from 'react-router';
 
 import { AwaitingNotice, useAwaitingResume } from './awaiting-request';
+import { ConversationCycle, useHomeCycle } from './cycle-resume';
 import { ConversationWelcome, HomeHeader, type HomeWorkspaceFacts } from './home-header';
 import { HomeHistory } from './home-history';
 import styles from './home-page.module.scss';
@@ -147,17 +148,22 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text, kind }));
   };
 
-  const followed = useValueStore(conversation.followedCycle);
-  const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
-  const taskRequest = useValueStore(conversation.taskRequest);
+  const cycle = useHomeCycle({
+    client,
+    projectId: selected?.projectId ?? null,
+    engineReady,
+    sessionId,
+    conversation
+  });
+  const followPlan = (targets: readonly CycleTarget[]) => cycle.follow(targets);
   // Escolher uma tarefa prepara o pedido dela aqui mesmo; iniciar leva ao ciclo da tarefa, sem sair da conversa.
   // O Boot que mostrou a lista de tarefas; o pedido aberto a partir dela o leva até a execução.
   const bootRecordId = 'record' in boot.state ? boot.state.record.id : undefined;
   const pickTask = (item: OpenWorkItem, bootId?: string) =>
-    conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
+    cycle.openRequest({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
   const startedTask = ({ runId, cycleKey }: StartedRequest) => {
-    conversation.taskRequest.set(null);
-    if (cycleKey) conversation.followedCycle.set(followCycle([{ key: cycleKey, blockedBy: null }], runId));
+    cycle.closeRequest();
+    if (cycleKey) cycle.follow([{ key: cycleKey, blockedBy: null }], runId);
     else navigate(executionPath(runId));
   };
 
@@ -736,31 +742,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                 trailing={trailing}
                 renderReads={renderReads}
               />
-              {taskRequest && selected && engineReady ? (
-                <TaskRequestCard
-                  key={taskRequest.goal}
-                  client={client}
-                  projectId={selected.projectId}
-                  draft={taskRequest}
-                  onStarted={startedTask}
-                  onClose={() => conversation.taskRequest.set(null)}
-                  onOpenFullForm={(goal) =>
-                    navigate(pathTo('engineeringRequest'), {
-                      state: handoffState(goal, taskRequest.taskType, taskRequest.bootId)
-                    })
-                  }
-                />
-              ) : null}
-              {followed && selected && engineReady ? (
-                <CycleFollow
-                  key={selected.projectId}
-                  client={client}
-                  projectId={selected.projectId}
-                  followed={followed}
-                  onShow={(key) => conversation.followedCycle.set(showCycleOf(followed, key))}
-                  onClose={() => conversation.followedCycle.set(null)}
-                />
-              ) : null}
             </>
           ) : (
             <ConversationWelcome projectName={selected?.displayName ?? null}>
@@ -771,6 +752,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               )}
             </ConversationWelcome>
           )}
+          {selected && engineReady ? (
+            <ConversationCycle
+              client={client}
+              projectId={selected.projectId}
+              cycle={cycle}
+              onStarted={startedTask}
+              onOpenFullForm={(goal, taskType, bootId) =>
+                navigate(pathTo('engineeringRequest'), { state: handoffState(goal, taskType, bootId) })
+              }
+            />
+          ) : null}
         </div>
       </div>
 

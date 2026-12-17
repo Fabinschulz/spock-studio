@@ -81,6 +81,8 @@ interface Facts {
   sessionMessages?: () => unknown[];
   /** As conversas do projeto, no formato da lista do motor. */
   sessionList?: () => unknown[];
+  /** As tarefas do ciclo que o motor conhece (`pipeline.task.list`); sem isso a leitura falha, como num motor que não responde. */
+  pipelineTasks?: unknown[];
 }
 
 /** O turno que o motor grava na conversa quando o Boot termina (ADR-0019): a interface só o lê de volta. */
@@ -196,6 +198,7 @@ function engine(facts: Facts): EngineClient {
           }
         });
       if (method === 'workflow.start') return schema.parse({ runId: 'run-pedido-1' });
+      if (method === 'pipeline.task.list' && facts.pipelineTasks) return schema.parse({ tasks: facts.pipelineTasks });
       if (method === 'pipeline.task.open') throw new Error('sem ciclo neste teste');
       throw new Error(`método inesperado: ${method}`);
     }) as EngineClient['request'],
@@ -2439,5 +2442,198 @@ describe('Início · avisos junto do campo', () => {
 
     expect(screen.queryByText(/Nenhum modelo conectado/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ainda não foram preparadas/)).not.toBeInTheDocument();
+  });
+});
+
+/** O ciclo e o pedido da tarefa não se perdem ao fechar o aplicativo: voltam, se o motor ainda os conhece, sem nova ação da pessoa. */
+describe('Início · o ciclo e o pedido da tarefa sobrevivem a fechar o aplicativo', () => {
+  const NOW = Date.now();
+  const restorable = {
+    pick: vi.fn().mockResolvedValue(project),
+    recents: vi.fn().mockResolvedValue([recent]),
+    openRecent: vi.fn().mockResolvedValue(project)
+  };
+  const summary = (key: string, overrides: Record<string, unknown> = {}) => ({
+    taskId: `tsk-${key}`,
+    key,
+    kind: 'feature',
+    risk: 'low',
+    status: 'open',
+    currentStep: 'implementation',
+    branch: null,
+    pullRequest: null,
+    requiredDone: 1,
+    requiredTotal: 9,
+    updatedAt: new Date(NOW - 60 * 60 * 1000).toISOString(),
+    ...overrides
+  });
+  const plant = (namespace: string, value: unknown, savedAt = NOW) =>
+    window.localStorage.setItem(`spock.home.${namespace}`, JSON.stringify({ 'p-1': { savedAt, value } }));
+  const followedApp2 = { targets: [{ key: 'APP-2', blockedBy: null }], active: 'APP-2', runId: 'run-9' };
+  const reopen = (client: EngineClient, conversations = createConversationStore()) =>
+    renderHome({ picker: restorable, client, conversations, restoreLast: true });
+  const listRead = (client: EngineClient) =>
+    waitFor(() =>
+      expect(client.request).toHaveBeenCalledWith('pipeline.task.list', { projectId: 'p-1' }, expect.anything())
+    );
+  /** O que a Home nunca pode fazer sozinha ao reabrir: criar ou iniciar nada no motor. */
+  const writes = (client: EngineClient) =>
+    vi
+      .mocked(client.request)
+      .mock.calls.map(([method]) => String(method))
+      .filter((method) =>
+        ['workflow.start', 'pipeline.task.open', 'boot.start', 'conversation.turn', 'harness.apply'].includes(method)
+      );
+
+  it('o ciclo que a pessoa acompanhava volta ao reabrir a Home, com a execução, sem iniciar nada', async () => {
+    hosted();
+    plant('cycle', followedApp2);
+    const client = engine({ pipelineTasks: [summary('APP-2')] });
+
+    reopen(client);
+
+    expect(await screen.findByRole('heading', { name: 'Ciclo de APP-2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Execução' })).toHaveAttribute('href', '/execucao/run-9');
+    await listRead(client);
+    expect(writes(client)).toEqual([]);
+  });
+
+  it('o ciclo guardado que o motor já não conhece é descartado, e não volta no uso seguinte', async () => {
+    hosted();
+    plant('cycle', followedApp2);
+    const client = engine({ pipelineTasks: [summary('OUTRA-1', { status: 'done' })] });
+
+    reopen(client);
+
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Ciclo de APP-2' })).not.toBeInTheDocument());
+    expect(window.localStorage.getItem('spock.home.cycle')).toBeNull();
+  });
+
+  it('se o motor não responde, o ciclo guardado fica como estava: sem leitura não há como saber que acabou', async () => {
+    hosted();
+    plant('cycle', followedApp2);
+
+    reopen(engine({}));
+
+    expect(await screen.findByRole('heading', { name: 'Ciclo de APP-2' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getByRole('heading', { name: 'Ciclo de APP-2' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('spock.home.cycle')).not.toBeNull();
+  });
+
+  it('sem acompanhamento guardado, a tarefa em andamento no ciclo reabre sozinha na conversa, só com leitura', async () => {
+    hosted();
+    const client = engine({ pipelineTasks: [summary('APP-1', { status: 'done' }), summary('APP-3')] });
+
+    reopen(client);
+
+    expect(await screen.findByRole('heading', { name: 'Ciclo de APP-3' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ciclo de APP-1' })).not.toBeInTheDocument();
+    expect(writes(client)).toEqual([]);
+  });
+
+  it('nada em andamento (concluída ou parada há semanas), nada reabre', async () => {
+    hosted();
+    const stale = new Date(NOW - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const client = engine({
+      pipelineTasks: [summary('APP-1', { status: 'done' }), summary('APP-4', { updatedAt: stale })]
+    });
+
+    reopen(client);
+    await listRead(client);
+
+    expect(screen.queryByRole('heading', { name: /^Ciclo de/ })).not.toBeInTheDocument();
+  });
+
+  it('o que a pessoa fechou de propósito não reabre sozinho, nem depois de fechar o aplicativo', async () => {
+    hosted();
+    const client = engine({ pipelineTasks: [summary('APP-3')] });
+    const first = reopen(client);
+    const card = await screen.findByRole('region', { name: 'Ciclo de APP-3' });
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('heading', { name: 'Ciclo de APP-3' })).not.toBeInTheDocument();
+    first.unmount();
+
+    const again = engine({ pipelineTasks: [summary('APP-3')] });
+    reopen(again);
+    await listRead(again);
+
+    expect(screen.queryByRole('heading', { name: 'Ciclo de APP-3' })).not.toBeInTheDocument();
+  });
+
+  it('o ciclo de uma conversa não aparece em outra do mesmo projeto', async () => {
+    hosted();
+    plant('cycle', followedApp2);
+    plant('cycle-owner', 'ses-de-outra-conversa');
+    const client = engine({ pipelineTasks: [summary('APP-2')] });
+
+    reopen(client);
+    await listRead(client);
+
+    expect(screen.queryByRole('heading', { name: 'Ciclo de APP-2' })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('spock.home.cycle')).not.toBeNull();
+  });
+
+  it('o ciclo iniciado aqui fica ligado à conversa aberta e guardado para a próxima abertura', async () => {
+    hosted();
+    const client = await pickedTaskRequest();
+    expect(JSON.parse(window.localStorage.getItem('spock.home.task-request')!)['p-1'].value).toMatchObject({
+      goal: expect.stringContaining('APP-2')
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar pedido' }));
+    await screen.findByRole('heading', { name: 'Ciclo de APP-2' });
+
+    const stored = JSON.parse(window.localStorage.getItem('spock.home.cycle')!)['p-1'].value;
+    expect(stored).toMatchObject({ active: 'APP-2' });
+    expect(JSON.parse(window.localStorage.getItem('spock.home.cycle-owner')!)['p-1'].value).toBe('workspace');
+    expect(window.localStorage.getItem('spock.home.task-request')).toBeNull();
+    expect(startsOf(client)).toHaveLength(1);
+  });
+
+  it('o pedido da tarefa em preparo volta ao reabrir, e o vencido não', async () => {
+    hosted();
+    plant('task-request', { goal: 'Atuar na tarefa APP-2: Cobrar frete por região', taskType: 'Story' });
+
+    const first = reopen(engine({}));
+    expect(await screen.findByRole('region', { name: 'Pedido de engenharia' })).toBeInTheDocument();
+    first.unmount();
+
+    plant('task-request', { goal: 'Atuar na tarefa APP-2' }, NOW - 25 * 60 * 60 * 1000);
+    const client = engine({});
+    reopen(client);
+    await listRead(client).catch(() => undefined);
+
+    expect(screen.queryByRole('region', { name: 'Pedido de engenharia' })).not.toBeInTheDocument();
+  });
+
+  it('o que estava escrito no campo e não foi enviado volta, e enviar limpa', async () => {
+    hosted();
+    plant('draft', 'Liste as tarefas do sprint');
+
+    reopen(engine({ boot: () => bootAnswered }));
+
+    const field = await screen.findByRole('textbox', { name: 'O que você deseja fazer?' });
+    expect(field).toHaveValue('Liste as tarefas do sprint');
+    await userEvent.type(field, ' agora');
+    expect(JSON.parse(window.localStorage.getItem('spock.home.draft')!)['p-1'].value).toBe(
+      'Liste as tarefas do sprint agora'
+    );
+    await userEvent.type(field, '{Enter}');
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(window.localStorage.getItem('spock.home.draft')).toBeNull();
+  });
+
+  it('guardado estragado não derruba a Home: ela abre limpa', async () => {
+    hosted();
+    window.localStorage.setItem('spock.home.cycle', '{{{');
+    window.localStorage.setItem('spock.home.task-request', JSON.stringify({ 'p-1': { savedAt: NOW, value: [] } }));
+    window.localStorage.setItem('spock.home.draft', JSON.stringify({ 'p-1': 7 }));
+
+    reopen(engine({}));
+
+    expect(await screen.findByRole('textbox', { name: 'O que você deseja fazer?' })).toHaveValue('');
+    expect(screen.queryByRole('heading', { name: /^Ciclo de/ })).not.toBeInTheDocument();
   });
 });
