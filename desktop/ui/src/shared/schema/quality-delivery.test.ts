@@ -50,3 +50,20 @@ describe('contrato do motor · avaliação final da entrega (fixture golden)', (
     ]);
   });
 });
+
+// Achado na prova real: revisão de ramo ou de commit (a que o ambiente da tarefa roda) não tem árvore de trabalho, o motor manda
+// `hash: null` na fonte da revisão e a UI recusava a avaliação inteira, deixando Cobertura e Confiança "Sem dado".
+describe('contrato do motor · fonte sem hash (revisão de ramo ou de commit)', () => {
+  const withoutHash = structuredClone(deliveryFixture) as typeof deliveryFixture;
+  const sources = Object.values(withoutHash.evaluation.indicators).flatMap((indicator) =>
+    'sources' in indicator ? (indicator.sources as { hash: string | null }[]) : []
+  );
+  for (const source of sources.slice(0, 2)) source.hash = null;
+
+  it('aceita a avaliação e mantém o hash nulo como veio', () => {
+    const { evaluation } = deliveryEvaluationResultSchema.parse(withoutHash);
+    const parsed = Object.values(evaluation.indicators).flatMap((indicator) => indicator.sources);
+
+    expect(parsed.filter((source) => source.hash === null).length).toBe(Math.min(2, sources.length));
+  });
+});
