@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_security_scan.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "scannedAt",
+    "filesScanned",
+    "truncated",
+    "findingsTotal",
+    "findings",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "scannedAt": {
+      "type": "string",
+      "description": "Quando a varredura foi feita (date-time)."
+    },
+    "filesScanned": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantos arquivos foram lidos."
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "A varredura parou no limite de arquivos: pode haver achados fora dela."
+    },
+    "findingsTotal": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantos achados a varredura tem ao todo."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um achado.",
+        "required": [
+          "id",
+          "kind",
+          "severity",
+          "path",
+          "line",
+          "rule",
+          "title",
+          "advice",
+          "fixable"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do achado."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Tipo."
+          },
+          "severity": {
+            "type": "string",
+            "description": "Gravidade."
+          },
+          "path": {
+            "type": "string",
+            "description": "Arquivo."
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Linha, quando há."
+          },
+          "rule": {
+            "type": "string",
+            "description": "Regra."
+          },
+          "title": {
+            "type": "string",
+            "description": "O que foi achado, sem o valor."
+          },
+          "advice": {
+            "type": "string",
+            "description": "Orientação."
+          },
+          "fixable": {
+            "type": "boolean",
+            "description": "Tem correção automática pela tela Qualidade."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Até 50 achados, na ordem da varredura."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}

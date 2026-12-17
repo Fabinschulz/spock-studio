@@ -67,6 +67,36 @@
       "description": "Mostra com base em quê o Spock respondeu: as últimas entregas de contexto deste projeto (intenção, foco, canal, orçamento, versão e os itens que entraram, com origem, classificação e hash). Não traz o texto entregue. Só leitura."
     },
     {
+      "name": "spock_harness_rules",
+      "title": "Regras do Harness e política dos agentes",
+      "description": "Mostra as regras que valem neste projeto: se o Harness está aplicado e o estado de cada componente (agentes, skills, regras, hooks), e a política que o hook faz cumprir (o que é bloqueado, o que pede confirmação e o que é liberado). Só leitura: para mudar, a pessoa usa a tela Configurar."
+    },
+    {
+      "name": "spock_architecture_state",
+      "title": "Estado da arquitetura do projeto",
+      "description": "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título e até 5 arquivos de evidência) e, se a pessoa ou um agente já gravou, a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura."
+    },
+    {
+      "name": "spock_harness_evals",
+      "title": "Resultado dos evals do Harness",
+      "description": "Mostra o resultado dos evals da última aplicação ou validação do Harness neste projeto: qual execução foi, e cada eval com tipo, se é exigido e o estado (passou, falhou, não rodou). Só lê o que já foi gravado; não roda nenhum eval."
+    },
+    {
+      "name": "spock_review_history",
+      "title": "Histórico das revisões e dos juízes",
+      "description": "Lista as últimas revisões de código gravadas neste projeto: veredito, modo, contagem de achados e o resultado de cada juiz (determinístico ou por modelo). Sem trechos de código nem justificativas. Só leitura: não roda revisão (para isso, spock_review_changes) e não detalha uma revisão (para isso, spock_delivery_check)."
+    },
+    {
+      "name": "spock_assessment_history",
+      "title": "Histórico das avaliações do sistema",
+      "description": "Mostra as avaliações do sistema em execução (testes E2E) deste projeto: estado, veredito, taxa de aprovação e os totais de cenários da última execução de cada uma, mais as contagens e a tendência. Só lê o que já foi gravado; não executa nada e não traz o endereço do ambiente testado nem credenciais."
+    },
+    {
+      "name": "spock_security_scan",
+      "title": "Varredura de segurança do projeto",
+      "description": "Varre os arquivos do projeto com as regras de segurança do Spock e lista os achados (tipo, gravidade, arquivo, linha, regra, orientação, se tem correção automática). Só leitura e determinística: nunca devolve o valor de uma credencial, só onde ela está. Corrigir é pela tela Qualidade, com plano e aprovação."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."
