@@ -20,9 +20,14 @@ export interface QaOfferDecision {
 export type QaChangeReading =
   { status: 'loading' } | { status: 'unreadable' } | { status: 'ready'; involvesFrontend: boolean };
 
+/** O Pull Request da entrega: o número chega como texto do motor de gestão ("11") ou como número; a tela só o mostra. */
+export interface QaPullRequestRef {
+  number: number | string;
+}
+
 export interface QaOfferInput {
   /** A entrega que virou Pull Request; `null` enquanto ela não existe. */
-  pullRequest: { number: number } | null;
+  pullRequest: QaPullRequestRef | null;
   change: QaChangeReading;
   /** Os perfis de uso escolhidos nesta máquina. */
   profiles: readonly UsageProfileId[];

@@ -1,4 +1,5 @@
 import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
+import handoffFixture from '@contracts/fixtures/golden/quality-handoff.json';
 import prepareCommentFixture from '@contracts/fixtures/golden/pr-ops-prepare-comment.json';
 import syncFixture from '@contracts/fixtures/golden/pipeline-task-sync.json';
 import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
@@ -14,6 +15,7 @@ import { AgentLauncherProvider, type AgentLauncher } from '@/features/terminal';
 import type { EngineClient } from '@/shared/api';
 import type { RunEvent } from '@/shared/schema';
 import { AppProviders } from '@/shared/components';
+import { saveUsageProfiles, type UsageProfileId } from '@/shared/usage-profile';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { ExecutionPage, workflowSnapshotSchema, type WorkflowSnapshot } from './execution-page';
@@ -979,6 +981,48 @@ describe('Execução', () => {
       await userEvent.click(panel.getByRole('button', { name: 'Fechar' }));
       expect(screen.queryByRole('region', { name: /Pull request #11 no Spock/ })).not.toBeInTheDocument();
       window.localStorage.clear();
+    });
+
+    describe('oferta de testes de interface depois do PR', () => {
+      const OFFER = /O Pull Request #11 muda a interface\. Dá para validar com testes de interface \(Playwright\)/;
+      const SUGGESTION = /O Pull Request #11 muda a interface\. O perfil Qualidade ajuda a testá-la/;
+      const DETAIL = 'Implementação concluída. A alteração envolve fluxos de interface que precisam de validação';
+
+      // O perfil é preferência da tela: grava-se depois de `open`, que limpa o armazenamento, e a tela relê pela escuta do armazenamento.
+      function openWithProfiles(profiles: UsageProfileId[], pullRequests: unknown[]) {
+        open(
+          [claude],
+          { 'management.taskdelivery': delivery(pullRequests), 'quality.handoff.prepare': handoffFixture },
+          true
+        );
+        act(() => void saveUsageProfiles(profiles));
+      }
+
+      it('com o PR aberto e a Qualidade escolhida, oferece iniciar no lugar do cartão da passagem', async () => {
+        openWithProfiles(['engineering', 'quality'], [pullRequest]);
+
+        expect(await screen.findByRole('heading', { name: OFFER })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Iniciar testes de interface' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: DETAIL })).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it('com o PR aberto e sem a Qualidade, sugere o perfil em vez de oferecer iniciar', async () => {
+        openWithProfiles(['engineering'], [pullRequest]);
+
+        expect(await screen.findByRole('heading', { name: SUGGESTION })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Iniciar testes de interface' })).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it('sem PR, segue o cartão da passagem para o QA e não oferece nada', async () => {
+        openWithProfiles(['engineering', 'quality'], []);
+
+        expect(await screen.findByRole('heading', { name: DETAIL })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: OFFER })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: SUGGESTION })).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
     });
 
     it('Procurar o PR sincroniza o GitHub do projeto e lê de novo', async () => {

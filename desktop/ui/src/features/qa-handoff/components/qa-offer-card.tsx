@@ -5,7 +5,7 @@ import { describeProfiles, useUsageProfiles } from '@/shared/usage-profile';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useId, useState } from 'react';
 
-import { decideQaOffer, type QaChangeReading } from '../domain/offer';
+import { decideQaOffer, type QaChangeReading, type QaPullRequestRef } from '../domain/offer';
 import { dismissProfileSuggestion, isProfileSuggestionDismissed } from '../domain/offer-dismissal';
 import { prefillFrom, type QaPrefill } from '../domain/prefill';
 import { useQaHandoff } from '../hooks/use-qa-handoff';
@@ -19,7 +19,7 @@ interface QaOfferCardProps {
   /** A branch da tarefa: é por ela que o motor acha a worktree. */
   branch: string;
   /** A entrega que virou Pull Request. Sem ela o cartão não lê nada e não aparece. */
-  pullRequest: { number: number } | null;
+  pullRequest: QaPullRequestRef | null;
   /** Leva a pessoa à tela de Avaliações com o ambiente e o rascunho do plano já preenchidos (a mesma saída do cartão da passagem). */
   onOpenQa: (prefill: QaPrefill) => void;
   /** Chamado a cada leitura concluída: ler a passagem a registra na tarefa, e quem mostra o estado da tarefa precisa reler. */
@@ -45,7 +45,7 @@ function OfferWithReading({
   pullRequest,
   onOpenQa,
   onRead
-}: QaOfferCardProps & { pullRequest: { number: number } }) {
+}: QaOfferCardProps & { pullRequest: QaPullRequestRef }) {
   const resource = useQaHandoff(client, projectId, branch);
   const { profiles } = useUsageProfiles();
   const [panel, setPanel] = useState<Panel>(null);
@@ -115,7 +115,7 @@ function OfferCard({
 }: {
   handoff: QaHandoff;
   branch: string;
-  pullRequest: { number: number };
+  pullRequest: QaPullRequestRef;
   onStart: () => void;
   onSteps: () => void;
 }) {
@@ -159,7 +159,7 @@ function ProfileSuggestionCard({
   onOpen,
   onDismiss
 }: {
-  pullRequest: { number: number };
+  pullRequest: QaPullRequestRef;
   profiles: Parameters<typeof describeProfiles>[0];
   onOpen: () => void;
   onDismiss: () => void;
