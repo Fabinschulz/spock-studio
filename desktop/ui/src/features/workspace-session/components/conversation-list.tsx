@@ -185,8 +185,9 @@ export function ConversationList({
                 </ConfirmAction>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="text"
+                    color="inherit"
                     className={styles.open}
                     aria-current={current ? 'true' : undefined}
                     onClick={() => onSelect(session.sessionId)}
@@ -199,7 +200,7 @@ export function ConversationList({
                       {formatRecentDateTime(Date.parse(session.updatedAt))}
                       {session.archivedAt ? ' · arquivada' : null}
                     </span>
-                  </button>
+                  </Button>
                   <ActionMenu label={`Ações de ${session.title}`} items={actionsOf(session)} disabled={busy} />
                 </>
               )}

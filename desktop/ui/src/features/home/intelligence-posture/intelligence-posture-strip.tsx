@@ -1,5 +1,6 @@
 import type { HomeWorkspaceFacts } from '../home-header';
 import { pathTo, paths } from '@/shared/routing';
+import { Button } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import styles from './intelligence-posture-strip.module.scss';
@@ -82,8 +83,9 @@ export function IntelligencePostureStrip({
           <Indicator to={setupProgress.to} label="Primeiros passos" value={setupValue} ready={setupDone} />
         ) : (
           <li>
-            <button
-              type="button"
+            <Button
+              variant="text"
+              color="inherit"
               className={styles.cell}
               data-tone={tone(setupDone)}
               aria-label={`Primeiros passos: ${setupValue}`}
@@ -91,7 +93,7 @@ export function IntelligencePostureStrip({
             >
               <span className={styles.label}>Primeiros passos</span>
               <span className={styles.value}>{setupValue}</span>
-            </button>
+            </Button>
           </li>
         )
       ) : null}
