@@ -33,6 +33,10 @@ export interface BootRequestInput {
   attachments?: readonly BootAttachmentInput[];
   /** O canal em que o motor publica o andamento enquanto o pedido roda; veja `onProgress`. */
   progressId?: string;
+  /** A conversa em que o motor grava o turno quando o pedido termina (ADR-0019); sem ela, nada é gravado. */
+  sessionId?: string;
+  /** O pedido retoma um que já está na conversa: só a resposta nova entra. */
+  continuesTurn?: boolean;
 }
 
 const SOURCE = 'home';
@@ -71,6 +75,8 @@ export function createBootApi(client: EngineClient) {
           ...(input.hint ? { hint: input.hint } : {}),
           ...(input.capabilityId ? { capabilityId: input.capabilityId } : {}),
           ...(input.progressId ? { progressId: input.progressId } : {}),
+          ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+          ...(input.continuesTurn ? { continuesTurn: true } : {}),
           ...(input.attachments && input.attachments.length > 0
             ? {
                 attachments: input.attachments.map((attachment) => ({
@@ -92,8 +98,12 @@ export function createBootApi(client: EngineClient) {
         )
       ).boot,
     /** Retomada: registro + brief recomposto (mesmo critério do boot.start). */
-    resume: async (projectId: string, bootId: string, progressId?: string) =>
-      client.request('boot.resume', { projectId, bootId, ...(progressId ? { progressId } : {}) }, bootResponseSchema),
+    resume: async (projectId: string, bootId: string, progressId?: string, sessionId?: string) =>
+      client.request(
+        'boot.resume',
+        { projectId, bootId, ...(progressId ? { progressId } : {}), ...(sessionId ? { sessionId } : {}) },
+        bootResponseSchema
+      ),
     /**
      * O andamento do pedido que usa este `progressId`, em ordem e sem repetição. Devolve como parar de escutar. Quem chama
      * escuta antes de pedir: o primeiro evento sai antes de o pedido responder.

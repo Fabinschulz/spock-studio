@@ -176,12 +176,17 @@ if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine
 BootRetention.Apply(bootStore);
 var bootRegistry = new CapabilityRegistry();
 var bootFacts = new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore, executables: ExecutableLocator.FromEnvironment());
+var workspaceSessions = new Mariliz.Application.WorkspaceSession.WorkspaceSessionService(
+    engine.Workspace,
+    new Mariliz.Infrastructure.WorkspaceSession.FileWorkspaceSessionStore(engine.DataRoot),
+    engine.Clock);
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
     bootFacts,
     new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry),
-    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.FileSystem, engine.DataRoot, knowledgeRefreshStore));
+    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.FileSystem, engine.DataRoot, knowledgeRefreshStore),
+    turns: new Mariliz.Application.WorkspaceSession.BootTurnRecorder(workspaceSessions));
 var routineStore = new FileRoutineStore(engine.DataRoot);
 var routines = new RoutineService(
     engine.Workspace,
@@ -189,10 +194,6 @@ var routines = new RoutineService(
     routineStore,
     engine.Tracker,
     engine.Store,
-    engine.Clock);
-var workspaceSessions = new Mariliz.Application.WorkspaceSession.WorkspaceSessionService(
-    engine.Workspace,
-    new Mariliz.Infrastructure.WorkspaceSession.FileWorkspaceSessionStore(engine.DataRoot),
     engine.Clock);
 var conversation = new Mariliz.Application.Conversation.ConversationTurnService(engine.Workspace, bootRegistry, bootFacts, models, workspaceSessions, integrations.Audit);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);

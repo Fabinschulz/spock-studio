@@ -192,6 +192,12 @@ public sealed class BootRecord
     public IReadOnlyList<ContextSelectionEntry>? ContextPieceSelection { get; set; }
     public string? RecoversBootId { get; set; }
     public string? RecoveredByBootId { get; set; }
+    /// <summary>A conversa (ADR-0019) em que o motor grava o turno quando este Boot termina; ausente nos Boots que não vieram de uma conversa (IDE, rotina) e nos antigos.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SessionId { get; set; }
+    /// <summary>O pedido retoma um que já está na conversa (a conexão que faltava voltou): só a resposta nova entra.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ContinuesTurn { get; set; }
     // As execuções (runId) que nasceram do handoff deste Boot, na ordem em que começaram; ausente quando nenhuma. Só referência, até o teto.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? RunIds { get; set; }
