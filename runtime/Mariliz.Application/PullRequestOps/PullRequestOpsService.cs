@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
+using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Intelligence;
 using Mariliz.Application.Management;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality;
 using Mariliz.Core.Policy;
 using Mariliz.Core.Text;
 using static Mariliz.Application.PullRequestOps.PrInput;
@@ -30,7 +32,10 @@ public sealed class PullRequestOpsService(
     IClock clock,
     PipelineService? pipeline = null,
     PipelineAttachments? attachments = null,
-    Func<string, string, IntelligenceCarry?>? intelligenceOf = null)
+    Func<string, string, IntelligenceCarry?>? intelligenceOf = null,
+    IReviewStore? reviews = null,
+    IContextDeliveryStore? deliveries = null,
+    Func<string, string, CancellationToken, Task<DraftChanges?>>? changesOf = null)
 {
     private sealed record Source(ProjectIntegration Integration, IPullRequestProvider Provider, ConnectorAccess Access, IntegrationConnection Connection);
 
@@ -330,7 +335,7 @@ public sealed class PullRequestOpsService(
                 var body = Text(request.Body, "body", PrLimits.MaxBodyChars);
                 if (generated || title is null)
                 {
-                    var draft = Draft(request.ProjectId, taskId, head);
+                    var draft = await DraftAsync(request.ProjectId, taskId, head, ct);
                     title ??= draft.Title;
                     body ??= draft.Body;
                 }
@@ -357,7 +362,7 @@ public sealed class PullRequestOpsService(
         }
     }
 
-    private (string Title, string Body) Draft(string projectId, string? taskId, string head)
+    private async Task<(string Title, string Body)> DraftAsync(string projectId, string? taskId, string head, CancellationToken ct)
     {
         PipelineTask? task = null;
         if (pipeline is not null)
@@ -373,7 +378,42 @@ public sealed class PullRequestOpsService(
                 // Sem a tarefa o rascunho sai só com a branch; a pré-condição da tarefa explica o que faltou.
             }
         }
-        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head));
+        var sources = new PullRequestDraftSources(
+            changesOf is null ? null : await changesOf(projectId, head, ct),
+            task is null ? null : ObservedReviews(projectId, task),
+            task is null ? null : ObservedDelivery(projectId, task));
+        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head), sources);
+    }
+
+    // A revisão e a entrega de contexto só são lidas quando o ciclo as registrou como observadas: o que foi apenas declarado não aponta para um registro do motor.
+    private IReadOnlyList<ReviewRecord> ObservedReviews(string projectId, PipelineTask task)
+    {
+        if (reviews is null) return [];
+        var ids = new[] { ArtifactKinds.ReviewReport, ArtifactKinds.JudgeVerdict, ArtifactKinds.TestReport }
+            .Select(kind => PipelineGuard.LatestOf(task, kind))
+            .Where(artifact => artifact is { Basis: ArtifactBasis.Observed } && ReviewIds.IsValid(artifact.Ref))
+            .Select(artifact => artifact!.Ref).Distinct(StringComparer.Ordinal).ToList();
+        return [.. ids.Select(id => Reading(() => reviews.Find(projectId, id))).OfType<ReviewRecord>()];
+    }
+
+    private ContextDeliveryRecord? ObservedDelivery(string projectId, PipelineTask task)
+    {
+        var artifact = PipelineGuard.LatestOf(task, ArtifactKinds.ContextPackage);
+        if (deliveries is null || artifact is not { Basis: ArtifactBasis.Observed } || !ContextDeliveryIds.IsValid(artifact.Ref)) return null;
+        return Reading(() => deliveries.Find(projectId, artifact.Ref));
+    }
+
+    private static T? Reading<T>(Func<T?> read) where T : class
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EngineException or System.Text.Json.JsonException)
+        {
+            // Registro ilegível agora: o rascunho diz que não pôde lê-lo.
+            return null;
+        }
     }
 
     // O que o Spock levou para esta branch no preparo; sem registro (ou branch que não é de tarefa) o PR sai sem a seção.

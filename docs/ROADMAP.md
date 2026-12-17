@@ -416,6 +416,12 @@ limite de gasto, ou uma pessoa na frente da tela:
   aprovar a avaliação do Spock (EP-11) não aprova nem mescla o PR. Nenhum método está no MCP nem no Boot; o hook não mudou; o nível de confirmação é configurável por ação, mas só
   existe `always`. Criar e atualizar registram o PR na tarefa do ciclo. **Provado só contra um GitHub falso com estado; nada foi provado no GitHub real e a tela só foi vista em
   Vitest.** Isto substitui o "escrita no provedor é a EP-12" da linha da EP-5 acima. **Decisões pendentes:** outro nível de confirmação, revisão em linha, outros provedores.
+  **Rascunho com conteúdo (2026-12-17, branch `claude/pr-corpo-com-conteudo-874192`, sem PR):** ao criar sem texto, o corpo sai por regra, sem modelo, com o que a branch muda
+  (nomes e contagens do diff real, nunca conteúdo), testes, revisão e juízes com critérios, contexto usado e omitido, ativos de inteligência provados pelo motor (o uso
+  pelo agente de regras, skills e MCP **não é rastreado**) e riscos e pendências (inclui avaliação da entrega incompleta); cada fato diz se foi observado pelo Spock ou
+  declarado, e o que falta diz "não informado". Mesmo contrato e mesma confirmação de uso único (o texto novo tem outro hash). **Provado só com registros montados em
+  memória e, para o diff, git e worktree reais; não visto numa tarefa real com agente, Jira e GitHub reais, nem na tela.** Detalhe em
+  [pull-request-intelligence.md §5.7](engineering-pipeline/pull-request-intelligence.md#57-o-rascunho-que-o-motor-gera-título-e-corpo).
   Detalhe e limites em [pull-request-intelligence.md](engineering-pipeline/pull-request-intelligence.md#5-operações-de-escrita-no-provedor-ep-12).
 - **EP-7 (estado da tarefa e contrato dos 16 passos), feito no motor, PR aberto, sem tela (2026-12-12):** métodos `pipeline.task.*` (create, get, list, advance, register, skip, reopen).
   A tarefa tem `taskId` estável, é idempotente por (projeto, chave) e recusa branch, worktree ou PR já
