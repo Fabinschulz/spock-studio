@@ -153,7 +153,8 @@ internal static class McpEntry
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,
                 resources: contextResources,
-                connection: connection)
+                connection: connection,
+                limits: McpLimits.FromEnvironment(Environment.GetEnvironmentVariable))
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)
