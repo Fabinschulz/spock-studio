@@ -110,12 +110,12 @@ export function coverageSection(evaluation: Evaluation): ResultSection {
       {
         id: 'criteria-pending',
         title: 'Critérios pendentes',
-        items: items.filter((item) => !item.covered).map((item) => `${item.text} — ${item.reason}`)
+        items: items.filter((item) => !item.covered).map((item) => `${item.text}: ${item.reason}`)
       },
       {
         id: 'criteria-met',
         title: 'Critérios atendidos',
-        items: items.filter((item) => item.covered).map((item) => `${item.text} — ${item.reason}`)
+        items: items.filter((item) => item.covered).map((item) => `${item.text}: ${item.reason}`)
       }
     );
   }

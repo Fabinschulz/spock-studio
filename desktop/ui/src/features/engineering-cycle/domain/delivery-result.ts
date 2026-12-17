@@ -75,10 +75,10 @@ function summaryOf(task: PipelineTask, stages: readonly CycleStage[], title: str
   ].filter((part): part is string => part !== null);
   const current = currentStage(stages);
   return {
-    request: `${task.key}${title ? ` — ${title}` : ''} (${taskKindLabel(task.classification.kind)})`,
+    request: `${task.key}${title ? `: ${title}` : ''} (${taskKindLabel(task.classification.kind)})`,
     done: `${done.join('; ')}.`,
     outcome: current
-      ? `Em andamento: ${current.title} — ${current.headline}`
+      ? `Em andamento: ${current.title}. ${current.headline}`
       : (stages.find((stage) => stage.id === 'delivery')?.headline ??
         'Todas as etapas estão concluídas ou dispensadas.')
   };

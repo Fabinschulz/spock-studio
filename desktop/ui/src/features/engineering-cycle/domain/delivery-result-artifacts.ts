@@ -471,7 +471,7 @@ function contextLists(context: Reading<ContextDelivery>): DetailList[] {
     {
       id: 'context-omitted',
       title: 'Itens que ficaram de fora e por quê',
-      items: omittedItems.map((item) => `${item.section}: ${item.ref} — ${item.reason}`)
+      items: omittedItems.map((item) => `${item.section}: ${item.ref}: ${item.reason}`)
     }
   ];
 }

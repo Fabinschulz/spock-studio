@@ -467,7 +467,7 @@ describe('deriveDeliveryResult · inteligência', () => {
     };
     const lists = sectionOf(derive(task, { context }), 'intelligence').lists;
     expect(lists.find((list) => list.id === 'context-omitted')!.items).toEqual([
-      'evidence: src/Grande.cs#L1 — Estourou o orçamento de contexto.'
+      'evidence: src/Grande.cs#L1: Estourou o orçamento de contexto.'
     ]);
     expect(lists.find((list) => list.id === 'context-sources')!.items[0]).toMatch(/src\/Frete\.cs/);
   });
@@ -513,7 +513,7 @@ describe('deriveDeliveryResult · inteligência', () => {
 describe('deriveDeliveryResult · resumo', () => {
   it('diz o pedido, o que foi feito e o resultado a partir dos registros', () => {
     const model = derive(withPullRequest, { title: 'Calcular o frete', evaluation: ready(observedTests) });
-    expect(model.summary.request).toContain('ABC-1 — Calcular o frete');
+    expect(model.summary.request).toContain('ABC-1: Calcular o frete');
     expect(model.summary.done).toMatch(
       /passos do ciclo concluídos; 3 arquivos alterados em commits; pull request #12 ligado\./
     );
