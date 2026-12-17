@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Context;
+using Mariliz.Application.Execution;
+using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Boot;
@@ -230,6 +232,15 @@ public static partial class BootIds
 
     // O id vira nome de arquivo: só o formato exato passa.
     public static bool IsValid(string? value) => value is not null && IdPattern().IsMatch(value);
+
+    // O Boot que originou uma execução ou tarefa: o id é só referência. Um Boot que não existe mais aparece no rastro como não encontrado,
+    // em vez de impedir o pedido, que já está em curso.
+    public static string? Optional(string? value)
+    {
+        if (value is null) return null;
+        if (!IsValid(value)) throw new EngineException(ProtocolErrorCodes.InvalidParams, "'bootId' precisa ser o id de um Boot (boot-...).");
+        return value;
+    }
 
     [GeneratedRegex("^boot-[0-9a-f]{12}$")]
     private static partial Regex IdPattern();

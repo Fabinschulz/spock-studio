@@ -8,7 +8,9 @@ export const workflowStartInputSchema = z.object({
   impact: z.boolean().optional(),
   requiresApproval: z.boolean().optional(),
   /** O motor recusa se não houver modelo configurado. */
-  useModel: z.boolean().optional()
+  useModel: z.boolean().optional(),
+  /** O Boot de origem; só guardado no diário da execução, o runtime de IA não o recebe. */
+  bootId: z.string().optional()
 });
 
 /** Parâmetros de workflow.start; espelha contracts/schemas/ai/workflow.start.params.schema.json */

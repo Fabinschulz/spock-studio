@@ -2,6 +2,8 @@ import { useMcpStatus } from '@/features/agents';
 import { NoProjectState, useProjectSelectionContext, type SelectedProject } from '@/features/project-selection';
 import { useModelConfigured } from '@/features/settings';
 import type { EngineClient } from '@/shared/api';
+import { readHandoffBootId } from '@/shared/routing';
+import { useLocation } from 'react-router';
 
 import { ContextReviewPanel } from './components/context-review-panel';
 import { EngineeringRequestForm } from './components/engineering-request-form';
@@ -47,7 +49,13 @@ function EngineeringRequestPageWithProject({
   projectId: string;
   project: SelectedProject;
 }) {
-  const { submit, busy, error } = useStartEngineeringRequest(client, projectId);
+  const { state } = useLocation();
+  const { submit, busy, error } = useStartEngineeringRequest(
+    client,
+    projectId,
+    undefined,
+    readHandoffBootId(state) ?? undefined
+  );
   const modelConfigured = useModelConfigured(client);
   const mcp = useMcpStatus(client, projectId);
   const context = useContextReview(client, projectId);
