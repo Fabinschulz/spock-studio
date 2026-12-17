@@ -40,14 +40,43 @@ def forbidden(value: object) -> bool:
     return False
 
 
+# Os fatos do pacote do motor entram no prompt com este prefixo, mas o motor só confere citação contra o que a recuperação devolveu.
+CONTEXT_PREFIX = "@context/"
+CONTEXT_CITATION_DROPPED = "CONTEXT_CITATION_NOT_EVIDENCE"
+
+
 def known_chunks(evidence: object) -> set[str]:
-    """Os ``chunkId`` que a recuperação realmente devolveu: a única fonte válida de citação."""
+    """Os ``chunkId`` que a recuperação realmente devolveu: a única fonte válida de citação. Fato do pacote do motor não é."""
     known: set[str] = set()
     if isinstance(evidence, list):
         for item in evidence:
-            if isinstance(item, dict) and isinstance(item.get("chunkId"), str):
+            if isinstance(item, dict) and isinstance(item.get("chunkId"), str) and not item["chunkId"].startswith(CONTEXT_PREFIX):
                 known.add(item["chunkId"])
     return known
+
+
+def _is_context_ref(ref: object) -> bool:
+    return isinstance(ref, str) and ref.strip().removeprefix("[").lstrip().startswith(CONTEXT_PREFIX)
+
+
+def strip_context_citations(document: dict) -> int:
+    """
+    O modelo vê os fatos do pacote e pode citá-los. Citação só vale para trecho recuperado, e recusar a resposta inteira por isso
+    descartava uma saída já paga: tira só a citação do fato (no plano, no impacto e no juízo) e devolve quantas tirou.
+    """
+    holders = [document]
+    steps = document.get("steps")
+    if isinstance(steps, list):
+        holders.extend(step for step in steps if isinstance(step, dict))
+    dropped = 0
+    for holder in holders:
+        refs = holder.get("evidence")
+        if not isinstance(refs, list):
+            continue
+        kept = [ref for ref in refs if not _is_context_ref(ref)]
+        dropped += len(refs) - len(kept)
+        holder["evidence"] = kept
+    return dropped
 
 
 def impact_ok(impact: object, evidence: object) -> bool:

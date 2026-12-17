@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Callable, Protocol
 
 from agents.model_client import ModelError, ModelReply
-from contracts.engineering import Rejected
+from contracts.engineering import Rejected, strip_context_citations
 
 ATTEMPTS = 2
 INVALID = "MODEL_OUTPUT_INVALID"
@@ -36,6 +36,8 @@ class Outcome:
     # Por que a última saída foi recusada, em texto do próprio motor (nunca texto do modelo): é o que diferencia um JSON cortado, um texto
     # antes do JSON e um campo que falta, e o que deixa a pessoa agir.
     reason: str = ""
+    # Citações de fato do pacote do motor que a resposta aceita trazia e foram tiradas (só trecho recuperado é citável).
+    context_dropped: int = 0
 
     @property
     def tokens(self) -> int:
@@ -52,6 +54,7 @@ def ask(
     response_schema: str,
     parse: Callable[[dict], dict],
     can_spend: Callable[[int], bool],
+    strip_context: bool = False,
 ) -> Outcome:
     outcome = Outcome()
     conversation = list(messages)
@@ -74,7 +77,9 @@ def ask(
             document = json.loads(reply.text)
             if not isinstance(document, dict):
                 raise Rejected("A resposta precisa ser um objeto JSON.")  # vira outcome.reason no except abaixo
+            dropped = strip_context_citations(document) if strip_context else 0
             outcome.value = parse(document)
+            outcome.context_dropped = dropped
             outcome.code = ""
             return outcome
         except json.JSONDecodeError as ex:
