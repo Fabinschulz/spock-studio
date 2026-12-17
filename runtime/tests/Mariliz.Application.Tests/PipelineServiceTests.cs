@@ -675,11 +675,11 @@ public sealed class PipelineServiceTests : IDisposable
         Assert.Equal(PipelineErrors.BranchDuplicate, (await Refused(() => From(other.Task.TaskId, StepIds.Workspace, ArtifactSources.TaskEnvironment, branch: branch))).Code);
     }
 
-    private ReviewRecord SaveReview(string id, string? key, string? branch = null)
+    private ReviewRecord SaveReview(string id, string? key, string? branch = null, string? head = null)
     {
         var at = _clock.UtcNow;
         var origin = key is null ? null : new ReviewOrigin("jira", "int-1", key, "Titulo", "Task", $"https://tracker.example/{key}", null);
-        var record = new ReviewRecord(ReviewContract.Version, id, _projectId, ReviewModes.Branch, branch, "main", branch, "0123456789abcdef0123456789abcdef01234567", at, at.AddSeconds(5),
+        var record = new ReviewRecord(ReviewContract.Version, id, _projectId, ReviewModes.Branch, branch, "main", head ?? branch, "0123456789abcdef0123456789abcdef01234567", at, at.AddSeconds(5),
             ReviewVerdicts.Approved, "Resumo.", new ReviewCounts(1, 1, 0, 0, 0, 0, new Dictionary<string, int>()), [], [], [], [], [], [], [], Origin: origin);
         _reviews.Save(record);
         return record;
@@ -718,6 +718,22 @@ public sealed class PipelineServiceTests : IDisposable
         var outcome = await From(view.Task.TaskId, StepIds.CodeReview, ArtifactSources.Review);
 
         Assert.Equal("rev-000000000003", Assert.Single(outcome.View.Task.Artifacts, item => item.Kind == ArtifactKinds.ReviewReport).Ref);
+    }
+
+    [Fact]
+    public async Task Uma_revisao_por_branch_vale_quando_o_head_lido_e_a_branch_da_tarefa_mesmo_com_a_pasta_noutra_branch()
+    {
+        var view = Create("ABC-1", TaskKinds.Bugfix, TaskRisks.Low);
+        await RunUntilWorkspace(view.Task.TaskId);
+        await Register(view.Task.TaskId, StepIds.Workspace, branch: "fix/abc-1");
+        // A pasta original estava noutra branch quando a revisão leu a da tarefa: `Branch` é a da pasta e `Head` é a lida.
+        SaveReview("rev-000000000004", null, "docs/outra", head: "fix/abc-2");
+        Assert.Equal(PipelineErrors.SourceNotFound, (await Refused(() => From(view.Task.TaskId, StepIds.CodeReview, ArtifactSources.Review))).Code);
+
+        SaveReview("rev-000000000005", null, "docs/outra", head: "fix/abc-1");
+        var outcome = await From(view.Task.TaskId, StepIds.CodeReview, ArtifactSources.Review);
+
+        Assert.Equal("rev-000000000005", Assert.Single(outcome.View.Task.Artifacts, item => item.Kind == ArtifactKinds.ReviewReport).Ref);
     }
 
     [Fact]

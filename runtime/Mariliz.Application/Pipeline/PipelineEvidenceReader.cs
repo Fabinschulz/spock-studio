@@ -119,10 +119,12 @@ public sealed partial class PipelineEvidenceReader(
         return Belongs(task, review) ? review : throw new EngineException(PipelineErrors.SourceMismatch, "A revisão não partiu do item desta tarefa nem da branch dela.");
     }
 
-    // A revisão é da tarefa quando partiu do item dela ou quando leu a branch que o ciclo ligou à tarefa.
+    // A revisão é da tarefa quando partiu do item dela ou quando leu a branch que o ciclo ligou à tarefa. Numa revisão por branch, `Branch` é a
+    // da pasta no momento (a tarefa fica noutra pasta de trabalho), e a que foi lida é o `Head`: uma ou outra ligada à tarefa basta.
     private static bool Belongs(PipelineTask task, ReviewRecord review) =>
         (review.Origin is { } origin && HasKey(task, origin.Key.TrimStart('#')))
-        || (task.Branch is not null && string.Equals(review.Branch, task.Branch, StringComparison.Ordinal));
+        || (task.Branch is not null && (string.Equals(review.Branch, task.Branch, StringComparison.Ordinal)
+            || (review.Mode == ReviewModes.Branch && string.Equals(review.Head, task.Branch, StringComparison.Ordinal))));
 
     private async Task<PipelineEvidence> ReadDeliveryAsync(PipelineTask task, EvidenceQuery query, CancellationToken ct)
     {
