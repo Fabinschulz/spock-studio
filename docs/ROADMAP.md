@@ -872,3 +872,17 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
 | Coletar valores de variáveis de ambiente | **Não existe de propósito.** O mecanismo de credenciais é um par usuário/senha por avaliação, em memória | |
 | Telas de frameworks por arquivo (Next.js, Remix) | Fora do mapa de rotas: o cartão diz "sem tela" | `intelligence/knowledge/surface.py` |
 | Publicar o relatório no PR ou comentar no ticket | **EP-12** | |
+
+### EP-9b — Testes de interface depois do Pull Request
+
+> Feito em 2026-12-17, só na tela (o motor já devolvia `involvesFrontend`; nenhum contrato mudou). Desenho, tabela de decisão e o que **não** está provado em
+> [qa-depois-do-pr.md](quality/qa-depois-do-pr.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| Decisão pura `oferecer` / `sugerir-perfil` / `nao-aplica` a partir de PR, `involvesFrontend` e perfil de uso | **Feito.** Provado só com tabela de 12 casos em teste de unidade | `desktop/ui/src/features/qa-handoff/domain/offer.ts` |
+| Cartão de oferta (Qualidade escolhida) e cartão de sugestão do perfil, com painel lateral que habilita o perfil sem navegar e "Agora não" por tarefa | **Feito** em teste de componente (estados, teclado, acessibilidade com axe). **Não visto no app real**; contraste e foco ao fechar não conferidos | `desktop/ui/src/features/qa-handoff/components/qa-offer-card.tsx` |
+| Painel das etapas (preparação, fluxo alterado, cenários, execução, evidências, consolidação, Jira) só com estado gravado pelo motor, e "O que o Spock não faz" como limite | **Feito** em teste, com as fixtures douradas do motor. Só encontra a avaliação aberta pelo "Abrir no QA" neste computador | `desktop/ui/src/features/qa-handoff/domain/flow.ts` |
+| Montar `QaOfferCard` na Execução (e no ciclo) com o PR de `delivery.pullRequests[0]` | **Falta ligar**: o arquivo é de outra sessão. O cartão está exportado por `@/features/qa-handoff` | `desktop/ui/src/features/execution/execution-page.tsx` |
+| Subir a aplicação, instalar dependência, publicar no Jira sem confirmação | **Não existe, de propósito ou por limite do motor**: aparece como limite, nunca como etapa | |
+| Rodada real: PR de verdade, perfil trocado no app instalado, testes de interface num projeto real | **Nunca feito** | |
