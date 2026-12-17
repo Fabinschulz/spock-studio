@@ -10,6 +10,7 @@ public static class McpCatalog
         KnowledgeProposeTool.Info,
         ContextDeliveriesTool.Info,
         HarnessRulesTool.Info,
+        QualityStateTools.Architecture, QualityStateTools.Evals,
         ArchitectureAssessmentTools.Prepare, ArchitectureAssessmentTools.Check,
         AssessmentPlanTools.Prepare, AssessmentPlanTools.Check,
         ModernizationPlanTools.Prepare, ModernizationPlanTools.Check,

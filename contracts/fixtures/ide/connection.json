@@ -72,6 +72,16 @@
       "description": "Mostra as regras que valem neste projeto: se o Harness está aplicado e o estado de cada componente (agentes, skills, regras, hooks), e a política que o hook faz cumprir (o que é bloqueado, o que pede confirmação e o que é liberado). Só leitura: para mudar, a pessoa usa a tela Configurar."
     },
     {
+      "name": "spock_architecture_state",
+      "title": "Estado da arquitetura do projeto",
+      "description": "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título e até 5 arquivos de evidência) e, se a pessoa ou um agente já gravou, a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura."
+    },
+    {
+      "name": "spock_harness_evals",
+      "title": "Resultado dos evals do Harness",
+      "description": "Mostra o resultado dos evals da última aplicação ou validação do Harness neste projeto: qual execução foi, e cada eval com tipo, se é exigido e o estado (passou, falhou, não rodou). Só lê o que já foi gravado; não roda nenhum eval."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."

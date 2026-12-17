@@ -19,6 +19,11 @@
     "input": "d523631e9e1f9c52",
     "output": "875ee8796d8f7a7c"
   },
+  "spock_architecture_state": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "ac6a096348052134"
+  },
   "spock_assessment_plan_check": {
     "version": 1,
     "input": "a05e57c2c3ff397d",
@@ -68,6 +73,11 @@
     "version": 1,
     "input": "eebdb62ee4ac4746",
     "output": "b0904a94249ec5f4"
+  },
+  "spock_harness_evals": {
+    "version": 1,
+    "input": "a05e57c2c3ff397d",
+    "output": "018fed8df8c2c168"
   },
   "spock_harness_rules": {
     "version": 1,

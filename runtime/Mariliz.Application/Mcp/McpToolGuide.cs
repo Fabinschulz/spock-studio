@@ -41,6 +41,8 @@ public static class McpToolGuide
         new("spock_list_projects", McpGuideTier.Situational, "quais projetos o Spock tem abertos e o id de cada um, para usar em `project`."),
         new("spock_prompt_brief", McpGuideTier.Situational, "pedido vago: organiza evidências do índice sem alterar o texto original."),
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
+        new("spock_architecture_state", McpGuideTier.Situational, "a arquitetura como o Spock a vê agora: achados da análise e a avaliação gravada, com as divergências."),
+        new("spock_harness_evals", McpGuideTier.Situational, "o resultado dos evals da última aplicação ou validação do Harness; não roda nenhum."),
         new("spock_harness_rules", McpGuideTier.Situational, "as regras que valem no projeto: o estado do Harness por componente e a política que o hook faz cumprir."),
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
         new("spock_work_item_context", McpGuideTier.Situational,

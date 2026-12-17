@@ -112,6 +112,7 @@ internal static class McpEntry
             var contextDeliveries = new ContextDeliveriesTool(workspaces, workspace => new ContextDeliveryReader(workspace, new FileContextDeliveryStore(dataRoot)),
                 workingDirectory, options.Scope);
             var harnessRules = new HarnessRulesTool(workspaces, workspace => new HarnessStatusService(workspace, new LocalProjectFilesFactory(), clock), workingDirectory, options.Scope);
+            var qualityState = new QualityStateTools(workspaces, new LocalProjectFilesFactory(), workspace => new HarnessEvalService(workspace, new FileRunStore(dataRoot)), clock, workingDirectory, options.Scope);
             var assessment =new ArchitectureAssessmentTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var assessmentPlan = new AssessmentPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var modernization = new ModernizationPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope,
@@ -144,7 +145,7 @@ internal static class McpEntry
             var cycle = new TaskCycleTools(workspaces,
                 workspace => new Mariliz.Application.Pipeline.PipelineAgentPort(new Mariliz.Application.Pipeline.PipelineService(workspace, cycleStore, clock), new Mariliz.Application.Pipeline.PipelineTrail(audit)),
                 workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,
