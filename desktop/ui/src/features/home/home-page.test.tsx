@@ -14,7 +14,7 @@ import { ConversationProvider, createConversationStore, type ConversationStore }
 import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { readHandoff, readHandoffBootId, readReturnTarget } from '@/shared/routing';
+import { handoffState, readHandoff, readHandoffBootId, readReturnTarget } from '@/shared/routing';
 import { bootListSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -177,18 +177,27 @@ interface Options {
   conversations?: ConversationStore;
   /** O projeto da última vez já aberto ao montar: a Home de quem volta de outra tela, com o projeto ainda escolhido. */
   restoreLast?: boolean;
+  /** Onde a Home abre: o pedido vindo da paleta de comandos chega no estado da navegação. */
+  entries?: Parameters<typeof MemoryRouter>[0]['initialEntries'];
   picker?: Partial<ProjectPickerPort>;
   client?: EngineClient;
   findShortcuts?: Parameters<typeof HomePage>[0]['findShortcuts'];
 }
 
-function renderHome({ picker = {}, client = engine({}), findShortcuts, conversations, restoreLast }: Options = {}) {
+function renderHome({
+  picker = {},
+  client = engine({}),
+  findShortcuts,
+  conversations,
+  restoreLast,
+  entries
+}: Options = {}) {
   const port: ProjectPickerPort = { pick: vi.fn().mockResolvedValue(null), ...picker };
   const view = render(
     <AppProviders>
       <ProjectSelectionProvider picker={port} restoreLast={restoreLast}>
         <ConversationProvider store={conversations}>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={entries}>
             <HomePage client={client} findShortcuts={findShortcuts} />
             <Where />
           </MemoryRouter>
@@ -729,6 +738,26 @@ describe('Início · o pedido passa pelo Boot', () => {
     });
     expect(params).not.toHaveProperty('capabilityId');
     expect(params).not.toHaveProperty('hint');
+  });
+
+  it('um pedido vindo da paleta de comandos segue pelo Boot uma vez só e não fica no histórico', async () => {
+    hosted();
+    const client = engine({ boot: () => bootAnswered });
+    const restorable = { ...withProject, openRecent: vi.fn().mockResolvedValue(project) };
+    renderHome({
+      picker: restorable,
+      client,
+      restoreLast: true,
+      entries: [{ pathname: '/', state: handoffState('Quais tecnologias o projeto usa?') }]
+    });
+
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    const starts = bootCalls(client).filter(([method]) => method === 'boot.start');
+    expect(starts).toHaveLength(1);
+    expect(starts[0]![1]).toMatchObject({ projectId: 'p-1', text: 'Quais tecnologias o projeto usa?', source: 'home' });
+    expect(starts[0]![1]).not.toHaveProperty('capabilityId');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
   it('abrir a tela sugerida leva o texto junto, como antes', async () => {

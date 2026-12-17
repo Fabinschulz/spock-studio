@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_harness_rules.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "applied",
+    "specificationVersion",
+    "components",
+    "policyRules",
+    "policyLimits",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "applied": {
+      "type": "boolean",
+      "description": "O Harness está aplicado neste projeto."
+    },
+    "specificationVersion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Versão da especificação do Harness aplicada; nula quando não está aplicado."
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um componente do Harness.",
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do componente."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome em português."
+          },
+          "kind": {
+            "type": "string",
+            "description": "agent, skill, rule, hook, tool, specification ou config."
+          },
+          "state": {
+            "type": "string",
+            "description": "Como está no projeto agora (intacto, mantido, modificado ou ausente)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Componentes do catálogo do Harness e o estado de cada um neste projeto."
+    },
+    "policyRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma regra do hook.",
+        "required": [
+          "decision",
+          "scope",
+          "text"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "ask",
+              "allow"
+            ],
+            "description": "O que o hook faz."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "command",
+              "write"
+            ],
+            "description": "O que a regra olha."
+          },
+          "text": {
+            "type": "string",
+            "description": "A regra em português."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "A política dos agentes, lida do próprio script do hook."
+    },
+    "policyLimits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que a política não cobre."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}

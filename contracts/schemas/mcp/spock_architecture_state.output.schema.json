@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_architecture_state.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "analyzedAt",
+    "findings",
+    "findingsTotal",
+    "assessment",
+    "assessmentPath",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "analyzedAt": {
+      "type": "string",
+      "description": "Quando a análise foi feita (date-time)."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um achado da análise determinística.",
+        "required": [
+          "code",
+          "severity",
+          "title",
+          "evidence"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código estável do achado."
+          },
+          "severity": {
+            "type": "string",
+            "description": "Gravidade."
+          },
+          "title": {
+            "type": "string",
+            "description": "O achado em uma linha."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Até 5 caminhos que o sustentam."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Até 30 achados, na ordem da análise."
+    },
+    "findingsTotal": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantos achados a análise tem ao todo."
+    },
+    "assessment": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A avaliação gravada no projeto; nula quando ainda não existe.",
+      "required": [
+        "path",
+        "valid",
+        "summary",
+        "conventions",
+        "divergences"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Onde está, relativo ao projeto."
+        },
+        "valid": {
+          "type": "boolean",
+          "description": "Passou nas checagens do motor."
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "O resumo da avaliação."
+        },
+        "conventions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "O que o projeto faz de propósito."
+        },
+        "divergences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma divergência.",
+            "required": [
+              "id",
+              "title",
+              "classification",
+              "recommendation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "D1, D2..."
+              },
+              "title": {
+                "type": "string",
+                "description": "A divergência em uma linha."
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "risk",
+                  "cost",
+                  "style"
+                ],
+                "description": "Tipo."
+              },
+              "recommendation": {
+                "type": "string",
+                "description": "O que fazer."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Até 30 divergências."
+        }
+      },
+      "additionalProperties": false
+    },
+    "assessmentPath": {
+      "type": "string",
+      "description": "Onde a avaliação deve ser gravada, mesmo antes de existir."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}

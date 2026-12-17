@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_assessment_history.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "counts",
+    "items",
+    "passRateFormula",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "counts": {
+      "type": "object",
+      "description": "Contagens das avaliações do projeto.",
+      "required": [
+        "assessments",
+        "open",
+        "cancelled",
+        "executed",
+        "scenarios"
+      ],
+      "properties": {
+        "assessments": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantas existem."
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Abertas."
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Canceladas."
+        },
+        "executed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Com uma execução que chegou ao fim."
+        },
+        "scenarios": {
+          "type": "object",
+          "description": "Soma dos cenários da última execução de cada avaliação.",
+          "required": [
+            "passed",
+            "failed",
+            "blocked",
+            "inconclusive",
+            "notRun"
+          ],
+          "properties": {
+            "passed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Passaram."
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Falharam."
+            },
+            "blocked": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Bloqueados."
+            },
+            "inconclusive": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sem conclusão."
+            },
+            "notRun": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Não rodaram."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma avaliação.",
+        "required": [
+          "id",
+          "createdAt",
+          "state",
+          "environmentKind",
+          "executionState",
+          "finishedAt",
+          "totals",
+          "verdict",
+          "passRate",
+          "hasReport"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da avaliação."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Quando foi criada (date-time)."
+          },
+          "state": {
+            "type": "string",
+            "description": "Estado da avaliação."
+          },
+          "environmentKind": {
+            "type": "string",
+            "description": "Tipo do ambiente testado."
+          },
+          "executionState": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Estado da última execução; nulo quando nunca rodou."
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a execução terminou (date-time)."
+          },
+          "totals": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Cenários da última execução; nulo quando nunca rodou.",
+            "required": [
+              "passed",
+              "failed",
+              "blocked",
+              "inconclusive",
+              "notRun"
+            ],
+            "properties": {
+              "passed": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Passaram."
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Falharam."
+              },
+              "blocked": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Bloqueados."
+              },
+              "inconclusive": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Sem conclusão."
+              },
+              "notRun": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Não rodaram."
+              }
+            },
+            "additionalProperties": false
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O veredito; nulo sem execução."
+          },
+          "passRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Taxa de aprovação; nula quando nenhum cenário passou, falhou ou ficou sem conclusão."
+          },
+          "hasReport": {
+            "type": "boolean",
+            "description": "Há relatório gravado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Da mais nova para a mais antiga."
+    },
+    "passRateFormula": {
+      "type": "string",
+      "description": "Como a taxa de aprovação é calculada."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}

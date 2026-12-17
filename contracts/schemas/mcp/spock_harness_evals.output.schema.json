@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_harness_evals.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "run",
+    "evals",
+    "notice"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "run": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A execução que gerou o resultado; nula quando o Harness nunca foi aplicado nem validado.",
+      "required": [
+        "runId",
+        "kind",
+        "state",
+        "at"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "Id da execução."
+        },
+        "kind": {
+          "type": "string",
+          "description": "apply ou validate."
+        },
+        "state": {
+          "type": "string",
+          "description": "Estado final da execução."
+        },
+        "at": {
+          "type": "string",
+          "description": "Quando terminou (date-time)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "evals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um eval.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "required",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do eval."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome em português."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "model"
+            ],
+            "description": "Como é decidido."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Reprova a execução quando falha."
+          },
+          "status": {
+            "type": "string",
+            "description": "Estado gravado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando não há execução."
+    },
+    "notice": {
+      "type": "string",
+      "description": "Como ler este resultado."
+    }
+  },
+  "additionalProperties": false
+}
