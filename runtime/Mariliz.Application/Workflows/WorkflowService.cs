@@ -43,6 +43,7 @@ public sealed class WorkflowService(
         await runtime.EnsureReadyAsync(ct);
         var request = WorkflowInput.Parse(input);
         var useModel = WorkflowInput.WantsModel(input);
+        var bootId = WorkflowInput.BootOf(input);
         if (useModel && models is not { Configured: true })
             throw new EngineException("MODEL_NOT_CONFIGURED", "Configure um modelo antes de pedir uma execução com modelo.");
 
@@ -51,7 +52,7 @@ public sealed class WorkflowService(
 
         Record(run);
         var executionId = Ids.New("ex-");
-        run.Start(() => ExecuteAsync(run, executionId, request, useModel, ActionGovernance.AllowedKinds(request)));
+        run.Start(() => ExecuteAsync(run, executionId, request, useModel, ActionGovernance.AllowedKinds(request), bootId));
         return run;
     }
 
@@ -107,9 +108,9 @@ public sealed class WorkflowService(
         return Task.FromResult(run);
     }
 
-    private Task ExecuteAsync(RunHandle run, string executionId, JsonObject input, bool useModel, IReadOnlyList<string> allowedActions)
+    private Task ExecuteAsync(RunHandle run, string executionId, JsonObject input, bool useModel, IReadOnlyList<string> allowedActions, string? bootId)
     {
-        var journal = _journal.Begin(run.RunId, run.ProjectId, executionId);
+        var journal = _journal.Begin(run.RunId, run.ProjectId, executionId, bootId);
         var filter = new AiEventFilter(executionId);
         return GuardedAsync(run, journal, async () =>
         {
