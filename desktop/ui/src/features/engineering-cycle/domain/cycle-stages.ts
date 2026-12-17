@@ -131,7 +131,10 @@ export function emptyCycle(reason: string): CycleStage[] {
   }));
 }
 
-function liveArtifact(task: PipelineTask, predicate: (artifact: PipelineArtifact) => boolean): PipelineArtifact | null {
+export function liveArtifact(
+  task: PipelineTask,
+  predicate: (artifact: PipelineArtifact) => boolean
+): PipelineArtifact | null {
   return task.artifacts.findLast((artifact) => !artifact.superseded && predicate(artifact)) ?? null;
 }
 
