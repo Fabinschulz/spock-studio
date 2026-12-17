@@ -34,10 +34,11 @@ import {
   ConversationTurnDetails,
   ConversationTurnProgress,
   createConversationApi,
+  unchangedReads,
   useConversationTurn
 } from '@/features/conversation-turn';
-import { CycleFollow, followCycle, showCycleOf, type CycleTarget } from '@/features/engineering-cycle';
-import { TaskRequestCard, type StartedRequest } from '@/features/engineering-request';
+import type { CycleTarget } from '@/features/engineering-cycle';
+import type { StartedRequest } from '@/features/engineering-request';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import {
@@ -58,6 +59,7 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import { useLocation, useNavigate } from 'react-router';
 
 import { AwaitingNotice, useAwaitingResume } from './awaiting-request';
+import { ConversationCycle, useHomeCycle } from './cycle-resume';
 import { ConversationWelcome, HomeHeader, type HomeWorkspaceFacts } from './home-header';
 import { HomeHistory } from './home-history';
 import styles from './home-page.module.scss';
@@ -66,6 +68,7 @@ import { ProjectSelector } from './project-selector';
 import { QuickStarts, type QuickStart } from './quick-starts';
 import { PrepareEnvironmentNotice } from './prepare-environment';
 import { SETUP_STEPS, useSetupStatus } from './setup-checklist';
+import { earlierReads, environmentSignature, lastTurnAnswerId, useAlreadySaid } from './told-notices';
 
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
 const CAPABILITY_BY_KIND: Record<AskKind, string> = {
@@ -147,17 +150,22 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text, kind }));
   };
 
-  const followed = useValueStore(conversation.followedCycle);
-  const followPlan = (targets: readonly CycleTarget[]) => conversation.followedCycle.set(followCycle(targets));
-  const taskRequest = useValueStore(conversation.taskRequest);
+  const cycle = useHomeCycle({
+    client,
+    projectId: selected?.projectId ?? null,
+    engineReady,
+    sessionId,
+    conversation
+  });
+  const followPlan = (targets: readonly CycleTarget[]) => cycle.follow(targets);
   // Escolher uma tarefa prepara o pedido dela aqui mesmo; iniciar leva ao ciclo da tarefa, sem sair da conversa.
   // O Boot que mostrou a lista de tarefas; o pedido aberto a partir dela o leva até a execução.
   const bootRecordId = 'record' in boot.state ? boot.state.record.id : undefined;
   const pickTask = (item: OpenWorkItem, bootId?: string) =>
-    conversation.taskRequest.set({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
+    cycle.openRequest({ goal: taskGoal(item), taskType: item.type, ...(bootId ? { bootId } : {}) });
   const startedTask = ({ runId, cycleKey }: StartedRequest) => {
-    conversation.taskRequest.set(null);
-    if (cycleKey) conversation.followedCycle.set(followCycle([{ key: cycleKey, blockedBy: null }], runId));
+    cycle.closeRequest();
+    if (cycleKey) cycle.follow([{ key: cycleKey, blockedBy: null }], runId);
     else navigate(executionPath(runId));
   };
 
@@ -441,6 +449,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // O resultado do pedido que está à vista é a vez atual do Spock na conversa, no fim dela. Fica sempre no mesmo lugar, antes e
   // depois de a sessão guardar a mensagem, para a lista de tarefas dentro dele não ser remontada nem recarregada.
   const readyBootId = boot.state.status === 'ready' ? boot.state.record.id : null;
+  // O motor refaz os avisos de ambiente a cada pedido; o que a conversa já disse aparece recolhido, não de novo à vista.
+  const alreadySaid = useAlreadySaid(
+    conversation,
+    sessionId,
+    boot.state.status === 'ready' ? boot.state.record : null,
+    environmentSignature({
+      model: setup.model,
+      prepare: setup.prepare,
+      connections: setup.tools,
+      agent: agentInstalled
+    })
+  );
   const outcome =
     boot.state.status === 'ready' ? (
       <div className={styles.bootOutcome}>
@@ -464,6 +484,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           onPrepareEnvironment={setup.prepare === false ? prepareAndContinue : undefined}
           onChoose={chooseCapability}
           onDismiss={dismissResult}
+          alreadySaid={alreadySaid}
         >
           {bootApi && selected && offersOpenItems(boot.state.record) ? (
             <OpenItemsPicker
@@ -532,7 +553,13 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           />
         ) : null}
         <Disclosure summary="Ver como o Spock chegou nisso">
-          <ConversationTurnDetails turn={turn.state.turn} />
+          <ConversationTurnDetails
+            turn={turn.state.turn}
+            unchanged={unchangedReads(
+              earlierReads(session.messages, lastTurnAnswerId(session.messages)),
+              turn.state.turn.tools
+            )}
+          />
         </Disclosure>
       </div>
     ) : null;
@@ -582,12 +609,16 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const renderReads = (message: WorkspaceSessionMessage) =>
     message.id === explainedAnswerId ? null : (
       <Disclosure summary="Ver como o Spock chegou nisso">
-        <ConversationReads tools={message.tools} />
+        <ConversationReads
+          tools={message.tools}
+          unchanged={unchangedReads(earlierReads(session.messages, message.id), message.tools)}
+        />
       </Disclosure>
     );
 
   // Os avisos ficam junto do campo, onde a pessoa está olhando, e só quando mudam o que acontece com o pedido.
-  const noModel = setup.model === false && agentInstalled === false;
+  // O aviso de "sem modelo" abre a conversa; depois dela o campo só mantém o chip, e cada resposta já diz o que fez sem o modelo.
+  const noModel = setup.model === false && agentInstalled === false && !conversationStarted;
   const composerNotices =
     engineReady && selected && (noModel || setup.prepare === false || preparedProjectId === selected.projectId) ? (
       <div className={styles.notices}>
@@ -736,31 +767,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
                 trailing={trailing}
                 renderReads={renderReads}
               />
-              {taskRequest && selected && engineReady ? (
-                <TaskRequestCard
-                  key={taskRequest.goal}
-                  client={client}
-                  projectId={selected.projectId}
-                  draft={taskRequest}
-                  onStarted={startedTask}
-                  onClose={() => conversation.taskRequest.set(null)}
-                  onOpenFullForm={(goal) =>
-                    navigate(pathTo('engineeringRequest'), {
-                      state: handoffState(goal, taskRequest.taskType, taskRequest.bootId)
-                    })
-                  }
-                />
-              ) : null}
-              {followed && selected && engineReady ? (
-                <CycleFollow
-                  key={selected.projectId}
-                  client={client}
-                  projectId={selected.projectId}
-                  followed={followed}
-                  onShow={(key) => conversation.followedCycle.set(showCycleOf(followed, key))}
-                  onClose={() => conversation.followedCycle.set(null)}
-                />
-              ) : null}
             </>
           ) : (
             <ConversationWelcome projectName={selected?.displayName ?? null}>
@@ -771,6 +777,17 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               )}
             </ConversationWelcome>
           )}
+          {selected && engineReady ? (
+            <ConversationCycle
+              client={client}
+              projectId={selected.projectId}
+              cycle={cycle}
+              onStarted={startedTask}
+              onOpenFullForm={(goal, taskType, bootId) =>
+                navigate(pathTo('engineeringRequest'), { state: handoffState(goal, taskType, bootId) })
+              }
+            />
+          ) : null}
         </div>
       </div>
 

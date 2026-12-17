@@ -359,3 +359,96 @@ describe('BootResultCard · preparar e continuar', () => {
     expect(screen.queryByRole('button', { name: 'Preparar e continuar' })).not.toBeInTheDocument();
   });
 });
+
+describe('BootResultCard · o que a conversa já disse', () => {
+  const NOTICE = 'Nenhum provedor de IA configurado: o pedido segue pelas regras do motor.';
+  const NEW_NOTICE = 'Não consegui conferir as contas de nuvem agora.';
+
+  function record(outcome: 'prepared' | 'failed' | 'needsInput' = 'prepared') {
+    const boot = bootResponseSchema.parse(bootProject).boot;
+    boot.result!.outcome = outcome;
+    boot.result!.problems = [NOTICE, NEW_NOTICE];
+    boot.result!.done = ['Conferi o projeto, a disponibilidade e a permissão.'];
+    return boot;
+  }
+
+  const show = (boot: ReturnType<typeof record>, alreadySaid?: ReadonlySet<string>) =>
+    render(
+      <BootResultCard record={boot} alreadySaid={alreadySaid} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />
+    );
+
+  it('sem nada dito antes, os avisos aparecem como sempre', () => {
+    show(record());
+
+    expect(screen.getByText('Problemas e limitações')).toBeInTheDocument();
+    expect(screen.getByText(NOTICE)).toBeVisible();
+    expect(screen.getByText(NEW_NOTICE)).toBeVisible();
+  });
+
+  it('o aviso que a conversa já deu sai da vista e fica recolhido; o novo continua à vista', () => {
+    show(record(), new Set([NOTICE]));
+
+    expect(screen.getByText(NEW_NOTICE)).toBeVisible();
+    const summary = screen.getByText('Limitações que já avisei nesta conversa (1)');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText(NOTICE)).not.toBeVisible();
+  });
+
+  it('se tudo já foi dito, não sobra o título de problemas à vista', () => {
+    show(record(), new Set([NOTICE, NEW_NOTICE]));
+
+    expect(screen.queryByText('Problemas e limitações')).not.toBeInTheDocument();
+    expect(screen.getByText('Limitações que já avisei nesta conversa (2)')).toBeInTheDocument();
+  });
+
+  it('as linhas já ditas também saem do detalhe recolhido', async () => {
+    show(record(), new Set(['Conferi o projeto, a disponibilidade e a permissão.']));
+
+    await userEvent.click(screen.getByText('Ver o que foi conferido e alterado'));
+
+    expect(screen.queryByText('Conferi o projeto, a disponibilidade e a permissão.')).not.toBeInTheDocument();
+  });
+
+  it.each(['failed', 'needsInput'] as const)(
+    'um resultado "%s" mostra tudo à vista: o aviso repetido pode ser o motivo de o pedido estar parado',
+    (outcome) => {
+      show(record(outcome), new Set([NOTICE, NEW_NOTICE]));
+
+      expect(screen.getByText('Problemas e limitações')).toBeInTheDocument();
+      expect(screen.getByText(NOTICE)).toBeVisible();
+      expect(screen.queryByText(/Limitações que já avisei/)).not.toBeInTheDocument();
+    }
+  );
+
+  it('o aviso do ambiente que já foi dado fica recolhido, com a mesma ação dentro', async () => {
+    const boot = record();
+    boot.result!.harness = { state: 'absent', modified: 0, missing: 0, summary: 'sem Harness' };
+    boot.intent = { ...boot.intent!, capabilityId: 'engineering.request' };
+
+    render(
+      <BootResultCard
+        record={boot}
+        alreadySaid={new Set(['ambiente:ausente'])}
+        onPrepareEnvironment={vi.fn()}
+        onOpen={vi.fn()}
+        onChoose={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+
+    const summary = screen.getByText('Ambiente do projeto: o aviso anterior continua valendo');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    await userEvent.click(summary);
+    expect(screen.getByRole('button', { name: 'Preparar e continuar' })).toBeVisible();
+  });
+
+  it('quando o ambiente piora (mais arquivos alterados) o aviso é outro e volta à vista', () => {
+    const boot = record();
+    boot.result!.harness = { state: 'drift', modified: 2, missing: 1, summary: 'alterado' };
+
+    show(boot, new Set(['ambiente:alterado:1']));
+
+    expect(screen.getByText('Ambiente do projeto')).toBeInTheDocument();
+    expect(screen.getByText(/3 arquivos preparados/)).toBeVisible();
+  });
+});

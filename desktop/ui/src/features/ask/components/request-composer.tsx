@@ -118,6 +118,13 @@ export function RequestComposer({
   const navigate = useNavigate();
   const { selected, pick, busy, unavailableReason } = useProjectSelectionContext();
   const [text, setTextState] = useState(initialText);
+  // O rascunho guardado do projeto pode chegar depois de a tela abrir (o projeto é reaberto em seguida); campo em branco o adota,
+  // campo com texto da pessoa não é sobrescrito.
+  const [seenInitialText, setSeenInitialText] = useState(initialText);
+  if (initialText !== seenInitialText) {
+    setSeenInitialText(initialText);
+    if (text === '') setTextState(initialText);
+  }
   const setText = (next: string) => {
     setTextState(next);
     onTextChange?.(next);

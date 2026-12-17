@@ -10,6 +10,7 @@ export {
   type ProgressStep
 } from './domain/boot-progress';
 export { turnRelationLabel } from './domain/boot-labels';
+export { toldLinesOf } from './domain/told-lines';
 export { asksForMine, offersOpenItems, taskGoal, toolsAskForMine } from './domain/open-items';
 export { RecentBoots } from './components/recent-boots';
 export { createBootSession, type BootSession, type BootSessions } from './hooks/boot-session';
