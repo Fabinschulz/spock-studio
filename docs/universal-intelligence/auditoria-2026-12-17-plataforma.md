@@ -34,7 +34,7 @@ Base: `master` 9db4fba3. Método: leitura de código e busca de referências por
 10. O turno do Boot é gravado na sessão pela interface. *Aberta.*
 11. Citação de `@context/` pode ser descartada depois de gastar tokens no fluxo de engenharia. *Aberta, não reproduzida.*
 12. Juiz de dependências sempre `not_run`, com motivo incorreto; lições só gravam referência fora de ProjectMemory. *Abertas.*
-13. MCP sem limite de taxa nem prazo global; auditoria não cobre busca sem resultado. *Abertas.*
+13. MCP sem limite de taxa nem prazo global; auditoria não cobre busca sem resultado. *Corrigida:* o `McpDispatcher` recusa com `RATE_LIMITED` (sem chamar a ferramenta) a chamada que passa de 60 por janela de 60 s para a mesma ferramenta na conexão, e devolve `TIMEOUT` quando a chamada passa de 180 s, mesmo que a ferramenta ignore o cancelamento. Os valores se ajustam por `SPOCK_MCP_RATE_CALLS`, `SPOCK_MCP_RATE_WINDOW_SECONDS` e `SPOCK_MCP_CALL_TIMEOUT_SECONDS` (valor inválido cai no padrão). A recusa por taxa fica na trilha (`ide.context_read`, `errorCode`, `retryAfterSeconds`), sem argumentos. A busca que volta vazia agora entra na trilha só com `items: 0` e nenhum caminho; o texto procurado nunca é gravado. Nenhum schema de contrato mudou. Provado em xUnit com o fio MCP; o limite é por processo (uma conexão de IDE) e não vale entre conexões; não visto com uma IDE real.
 
 ## Arquitetura-alvo e decisões
 
