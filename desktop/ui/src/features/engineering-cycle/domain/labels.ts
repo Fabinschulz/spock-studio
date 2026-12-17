@@ -69,6 +69,13 @@ export const EXECUTION_ACTOR_TITLE: Record<ExecutionActorId, string> = {
   person: 'Você'
 };
 
+/** A vez de quem, em uma frase: "Vez do agente". */
+export const EXECUTION_TURN_TEXT: Record<ExecutionActorId, string> = {
+  engine: 'Vez do Spock',
+  agent: 'Vez do agente',
+  person: 'Vez sua'
+};
+
 export const EXECUTION_ACTOR_STATE_LABEL: Record<ExecutionActorState, string> = {
   now: 'É a vez',
   waiting: 'Aguardando',

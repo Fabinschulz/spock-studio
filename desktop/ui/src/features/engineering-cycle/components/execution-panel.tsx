@@ -27,6 +27,7 @@ import {
   EXECUTION_ACTOR_TITLE,
   EXECUTION_STATUS_LABEL,
   EXECUTION_STATUS_TONE,
+  EXECUTION_TURN_TEXT,
   STAGE_STATE_LABEL,
   STAGE_STATE_TONE
 } from '../domain/labels';
@@ -54,8 +55,8 @@ export function ExecutionPanel({ task, stages, syncItems }: ExecutionPanelProps)
       <div className={styles.head}>
         <StatusChip tone={EXECUTION_STATUS_TONE[model.status]}>{EXECUTION_STATUS_LABEL[model.status]}</StatusChip>
         <p className={styles.where} role="status">
-          {model.currentStage && model.currentStep
-            ? `${model.currentStage.title}: ${model.currentStep.name}, a cargo de ${EXECUTION_ACTOR_TITLE[model.currentStep.owner].toLowerCase()}.`
+          {model.currentStep
+            ? `Passo atual: ${model.currentStep.name}${model.currentStep.stageTitle ? ` (${model.currentStep.stageTitle})` : ''}. ${EXECUTION_TURN_TEXT[model.currentStep.owner]}.`
             : model.finished
               ? 'Todas as etapas estão concluídas.'
               : 'Nenhum passo pede nada agora.'}
@@ -162,7 +163,7 @@ function timelineStage(row: ExecutionStageRow): TimelineStage {
         <StatusChip tone={STAGE_STATE_TONE[row.state]}>{STAGE_STATE_LABEL[row.state]}</StatusChip>
         {row.stepsTotal > 0 ? (
           <span className={styles.stageCount}>
-            {row.stepsDone}/{row.stepsTotal} passos
+            {row.stepsDone}/{row.stepsTotal} {row.stepsTotal === 1 ? 'passo' : 'passos'}
             {row.durationMs !== null ? ` · ${formatSpan(row.durationMs)}` : ''}
           </span>
         ) : null}

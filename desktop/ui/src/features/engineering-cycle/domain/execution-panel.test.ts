@@ -22,7 +22,13 @@ describe('deriveExecutionPanel', () => {
 
     expect(model.stepsTotal).toBe(13);
     expect(model.stepsDone).toBe(1);
-    expect(model.currentStep).toEqual({ id: 'context', name: expect.any(String), owner: 'engine' });
+    // `context` é passo da Engenharia, mas a etapa atual ainda é o Planejamento: o painel diz a etapa do passo, não a da faixa.
+    expect(model.currentStep).toEqual({
+      id: 'context',
+      name: expect.any(String),
+      owner: 'engine',
+      stageTitle: 'Engenharia'
+    });
     expect(model.currentStage?.id).toBe('planning');
   });
 

@@ -45,7 +45,8 @@ export interface ExecutionPanelModel {
   stepsDone: number;
   stepsTotal: number;
   currentStage: Pick<CycleStage, 'id' | 'title'> | null;
-  currentStep: { id: string; name: string; owner: ExecutionActorId } | null;
+  /** `stageTitle`: a etapa a que o passo pertence, que pode vir depois da etapa atual (o motor exige a ordem estrita dos 16 passos). */
+  currentStep: { id: string; name: string; owner: ExecutionActorId; stageTitle: string | null } | null;
   /** Desde que a tarefa entrou no ciclo até agora (ou até o último registro, se já terminou). `null` sem data válida. */
   elapsedMs: number | null;
   finished: boolean;
@@ -206,7 +207,15 @@ export function deriveExecutionPanel({ task, stages, syncItems = [], now }: Exec
     stepsDone: counted.filter((step) => step.state === 'done').length,
     stepsTotal: counted.length,
     currentStage: stage ? { id: stage.id, title: stage.title } : null,
-    currentStep: current && !finished ? { id: current.id, name: current.name, owner: current.owner } : null,
+    currentStep:
+      current && !finished
+        ? {
+            id: current.id,
+            name: current.name,
+            owner: current.owner,
+            stageTitle: stages.find((item) => STAGE_STEPS[item.id].includes(current.id))?.title ?? null
+          }
+        : null,
     elapsedMs: started === null || ended === null ? null : Math.max(0, ended - started),
     finished,
     lastActivityAt,

@@ -37,7 +37,7 @@ describe('ExecutionPanel', () => {
     );
     expect(within(panel).getByText('12 min')).toBeInTheDocument();
     expect(within(panel).getByText('12 pendentes')).toBeInTheDocument();
-    expect(within(panel).getByRole('status')).toHaveTextContent(/a cargo de spock/i);
+    expect(within(panel).getByRole('status')).toHaveTextContent(/vez do spock/i);
     await expectNoA11yViolations(container);
   });
 
@@ -73,7 +73,7 @@ describe('ExecutionPanel', () => {
     const agent = within(actors).getByText('Agente').closest('li')!;
     expect(within(agent).getByText('É a vez')).toBeInTheDocument();
     expect(within(agent).getByText(/ainda não registrou nada/)).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/a cargo de agente/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/vez do agente/i);
   });
 
   it('passo que falhou vira alerta à vista, com o motivo do motor', () => {
