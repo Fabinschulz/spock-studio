@@ -488,6 +488,32 @@ public sealed class BootServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Duas_retomadas_ao_mesmo_tempo_geram_um_unico_Boot_de_recuperacao()
+    {
+        await SeedProfileAsync();
+        using var cancel = new CancellationTokenSource();
+        _reply = (method, _) =>
+        {
+            if (method == ProtocolMethods.EngineeringHarness) cancel.Cancel();
+            cancel.Token.ThrowIfCancellationRequested();
+            return Canned(method);
+        };
+        var interrupted = await _boot.StartProjectAsync(_projectId, AutonomyLevel.Preparation, "ui", "test", cancel.Token);
+        Assert.Equal(BootStates.Interrupted, interrupted.State);
+        _reply = null;
+
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            try { return (Record: await _boot.ResumeAsync(_projectId, interrupted.Id, CancellationToken.None), Error: (EngineException?)null); }
+            catch (EngineException ex) { return (Record: (BootRecord?)null, Error: ex); }
+        })));
+
+        Assert.Single(attempts, attempt => attempt.Record is not null);
+        Assert.All(attempts.Where(attempt => attempt.Error is not null), attempt => Assert.Equal("BOOT_NOT_RESUMABLE", attempt.Error!.Code));
+        Assert.Equal(1, _store.List(_projectId).Count(record => record.RecoversBootId == interrupted.Id));
+    }
+
+    [Fact]
     public async Task Recuperacao_diz_que_o_contexto_mudou_quando_o_Harness_mudou_no_intervalo()
     {
         using var cancel = new CancellationTokenSource();
