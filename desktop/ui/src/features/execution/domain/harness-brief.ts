@@ -57,7 +57,7 @@ export function harnessBrief(harness: ProjectHarness | null): string[] {
     'H3. Se algum desses arquivos não existir na pasta em que você trabalha (porque não está versionado), pare e avise a pessoa; não siga sem o harness.',
     ...(notVersioned
       ? [
-          `ATENÇÃO (H3): o Spock conferiu e o harness do Spock (${missingFilesText(notVersioned.files)}) não está versionado na base da tarefa, então não existe na pasta do ambiente. Pare e avise a pessoa para commitá-lo na base; não o copie da pasta original nem o recrie, porque ele não deve entrar em commit.`
+          `ATENÇÃO (H3): o harness do Spock (${missingFilesText(notVersioned.files)}) não está versionado na base da tarefa. O Spock o leva para a branch da tarefa, num commit à parte (o contrato do ambiente, acima, diz o que foi levado). Não o apague, não o recrie e não o misture ao código da tarefa nos seus commits. Se ele não estiver na pasta do ambiente quando você começar, pare e avise a pessoa.`
         ]
       : []),
     'H4. No PR, liste os gates e as verificações que rodou e o resultado de cada uma; o que não rodou, diga que não rodou.',

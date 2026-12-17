@@ -1,5 +1,6 @@
 using System.Text;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Pipeline;
 
 namespace Mariliz.Application.PullRequestOps;
@@ -22,7 +23,7 @@ public static class PullRequestDraftBuilder
         (ArtifactKinds.DeliveryEvaluation, "Avaliação da entrega pelo Spock")
     ];
 
-    public static (string Title, string Body) Build(PipelineTask? task, string? ticketTitle, string head)
+    public static (string Title, string Body) Build(PipelineTask? task, string? ticketTitle, string head, IntelligenceCarry? intelligence = null)
     {
         var key = task?.Key;
         var summary = Clean(ticketTitle) ?? HumanBranch(head);
@@ -31,6 +32,7 @@ public static class PullRequestDraftBuilder
         var body = new StringBuilder();
         if (key is not null) body.Append("## Tarefa\n\n").Append(key).Append(ticketTitle is null ? "" : " - " + Clean(ticketTitle)).Append("\n\n");
         body.Append("## O que muda\n\n_Descreva aqui a mudança com as suas palavras._\n\n");
+        if (IntelligenceNarrative.PullRequestSection(intelligence) is { } section) body.Append(section).Append('\n');
 
         if (task is not null)
         {

@@ -8,6 +8,7 @@ import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain
 import type { PrepareOptions } from '../service/repository-api';
 import type { CatalogState, RepositoryPreparationState } from '../hooks/use-repository-preparation';
 import type { TaskEnvironmentState } from '../hooks/use-task-environment';
+import { IntelligenceSummary } from './intelligence-summary';
 import styles from './repository-preparation-card.module.scss';
 import { RepositoryPicker } from './repository-picker';
 
@@ -233,6 +234,10 @@ export function RepositoryPreparationCard({
               </div>
             )
           ) : null}
+          <IntelligenceSummary
+            carry={state.status === 'done' ? state.outcome.workspace?.intelligence : null}
+            inspection={state.status === 'done' ? null : harness?.intelligence}
+          />
           {ready ? (
             <p className={styles.hint}>
               O agente trabalha só na pasta do ambiente. Abra o agente nela, não na pasta principal do projeto.

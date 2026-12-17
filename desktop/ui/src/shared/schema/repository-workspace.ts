@@ -6,6 +6,28 @@ import { projectHarnessSchema } from './task-environment';
  * isolado em que o agente trabalha. O motor nunca altera a pasta original; o que precisa da pessoa vem como `decision`.
  */
 
+/**
+ * O que o Spock levou da pasta do projeto para a branch da tarefa, num commit só da inteligência. `carried`: levado e commitado;
+ * `reused`: já estava na base; `uncommitted`: gravado sem commit; `failed`: nada foi gravado; `not_applied`: sem Harness.
+ * Ação de cada item: `carry`, `update`, `reused`, `kept`, `conflict`, `modified`, `blocked` ou `excluded`.
+ */
+export const intelligenceCarrySchema = z.object({
+  state: z.enum(['not_applied', 'carried', 'reused', 'uncommitted', 'failed']),
+  items: z.array(
+    z.object({
+      path: z.string(),
+      category: z.string(),
+      component: z.string(),
+      action: z.string(),
+      reason: z.string().nullable()
+    })
+  ),
+  counts: z.object({ created: z.number(), updated: z.number(), reused: z.number(), attention: z.number() }),
+  commit: z.string().nullable(),
+  localSetup: z.array(z.string()),
+  message: z.string()
+});
+
 const gitTreeSchema = z.object({
   staged: z.number(),
   modified: z.number(),
@@ -94,7 +116,9 @@ export const preparedWorkspaceSchema = z.object({
   baseFreshness: z.enum(['fetched', 'offline', 'skipped', 'resumed']),
   harness: projectHarnessSchema,
   warnings: z.array(z.string()),
-  index: indexFreshnessSchema.nullable()
+  index: indexFreshnessSchema.nullable(),
+  /** Ausente num motor anterior à persistência da inteligência. */
+  intelligence: intelligenceCarrySchema.nullish()
 });
 
 export const preparationOutcomeSchema = z.object({
@@ -233,6 +257,7 @@ export const autoCleanupResultSchema = z.object({
 export type AutoCleanupState = z.infer<typeof autoCleanupResultSchema>['autoCleanup'];
 export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
+export type IntelligenceCarry = z.infer<typeof intelligenceCarrySchema>;
 export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
 export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;
 export type PreparationDecision = z.infer<typeof preparationDecisionSchema>;

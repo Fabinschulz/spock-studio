@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
@@ -24,7 +25,7 @@ public sealed class RepositoryPreparationService(
     WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
     BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
     string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null, WorktreeExtras? extras = null,
-    HarnessVersioningChecker? harnessVersioning = null)
+    HarnessVersioningChecker? harnessVersioning = null, HarnessCarryService? intelligence = null)
 {
     // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
     public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
@@ -110,7 +111,8 @@ public sealed class RepositoryPreparationService(
             if (request.Lfs)
                 steps.Add(new("lfs", "Baixar os arquivos grandes (LFS)", StepStatuses.Skipped, "O ambiente já existia: os arquivos grandes não são baixados numa retomada. Rode git lfs pull na pasta da tarefa se precisar."));
             var resumed = Describe(projectId, kind, record, existing.WorktreePath!,
-                existing.BriefPath ?? Path.Combine(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch), "pedido-ao-agente.md"), request.WorkBranch, created: false, null, BaseFreshnessKinds.Resumed, warnings);
+                existing.BriefPath ?? Path.Combine(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch), "pedido-ao-agente.md"), request.WorkBranch, created: false, null, BaseFreshnessKinds.Resumed, warnings,
+                intelligence: record.Intelligence);
             var env = await tasks.PrepareAsync(projectId, request.WorkBranch, WorkspaceContract.Render(resumed, workspace.DisplayNameOf(projectId)) + brief, null, ct);
             return Ready(resumed with { Created = false, BriefPath = env.BriefPath ?? resumed.BriefPath }, resolution, steps);
         }
@@ -217,7 +219,8 @@ public sealed class RepositoryPreparationService(
         }
 
         var index = await CheckIndexAsync(projectId, root, baseCommit, steps, warnings, ct);
-        var versioning = await CheckHarnessAsync(root, baseRef, baseBranch, steps, warnings, ct);
+        var persist = request.PersistIntelligence && intelligence is not null;
+        var versioning = await CheckHarnessAsync(root, baseRef, baseBranch, persist, steps, warnings, ct);
 
         // A worktree, com o contrato no começo do pedido.
         var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch);
@@ -243,6 +246,20 @@ public sealed class RepositoryPreparationService(
             if (request.Lfs) steps.Add(await extras.LfsAsync(created.WorktreePath!, ct));
         }
 
+        // A inteligência do projeto vai para a branch da tarefa, num commit só dela: é o que faz o PR entregar o Harness e o MCP ao time.
+        // Só na criação: uma retomada já tem o que o agente fez em cima, e o que foi levado fica no registro do ambiente.
+        IntelligenceCarry? carried = null;
+        if (created.Created && persist)
+        {
+            carried = await intelligence!.CarryAsync(root, created.WorktreePath!, ct);
+            if (carried.State != CarryStates.NotApplied)
+            {
+                steps.Add(CarryStep(carried));
+                if (carried.State is CarryStates.Failed or CarryStates.Uncommitted) warnings.Add(carried.Message);
+                tasks.RecordIntelligence(projectId, request.WorkBranch, carried);
+            }
+        }
+
         // A prova de que o original não mudou.
         if (protection is not null)
         {
@@ -255,7 +272,10 @@ public sealed class RepositoryPreparationService(
 
         var finalRecord = tasks.RecordOf(projectId, request.WorkBranch)
             ?? new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl);
-        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings, versioning: versioning) with { Index = index };
+        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings, versioning: versioning, intelligence: carried) with { Index = index };
+        // O contrato foi escrito antes da criação; com o que foi levado, o pedido ao agente passa a dizer onde está a inteligência e como ela entra no PR.
+        if (carried is { State: not CarryStates.NotApplied })
+            await tasks.PrepareAsync(projectId, request.WorkBranch, WorkspaceContract.Render(workspaceInfo, workspace.DisplayNameOf(projectId)) + brief, null, ct);
         Record(AuditActions.RepositoryPrepared, new JsonObject
         {
             ["projectId"] = projectId, ["kind"] = kind, ["repository"] = resolution.RemoteUrl, ["baseBranch"] = baseBranch, ["baseCommit"] = workspaceInfo.BaseCommit,
@@ -284,7 +304,7 @@ public sealed class RepositoryPreparationService(
     // Só lê: o que o Configurar aplicou na pasta do projeto e ninguém commitou não existe na worktree (cortada do commit da base).
     // É aviso, não bloqueio: o ambiente é criado, mas a pessoa fica sabendo que o agente vai parar e o que fazer. Nada é copiado.
     private async Task<HarnessVersioning?> CheckHarnessAsync(
-        string root, string baseRef, string baseBranch, List<PreparationStep> steps, List<string> warnings, CancellationToken ct)
+        string root, string baseRef, string baseBranch, bool willCarry, List<PreparationStep> steps, List<string> warnings, CancellationToken ct)
     {
         if (harnessVersioning is null) return null;
         var result = await harnessVersioning.CheckAsync(root, baseRef, baseBranch, ct);
@@ -292,6 +312,10 @@ public sealed class RepositoryPreparationService(
         {
             case HarnessVersioningStates.Versioned:
                 steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Done, result.Message));
+                break;
+            case HarnessVersioningStates.Missing when willCarry:
+                steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Done,
+                    $"O Harness do Spock ainda não está em {baseBranch}: o Spock o leva para a branch da tarefa, num commit à parte."));
                 break;
             case HarnessVersioningStates.Missing:
                 steps.Add(new("harness", "Conferir o Harness na base", StepStatuses.Warning, result.Message));
@@ -306,7 +330,8 @@ public sealed class RepositoryPreparationService(
 
     private PreparedWorkspace Describe(
         string projectId, string kind, TaskEnvironmentRecord record, string worktree, string brief, string workBranch, bool created,
-        OriginalTreeState? tree, string freshnessKind, IReadOnlyList<string> warnings, bool detectHarness = true, HarnessVersioning? versioning = null)
+        OriginalTreeState? tree, string freshnessKind, IReadOnlyList<string> warnings, bool detectHarness = true, HarnessVersioning? versioning = null,
+        IntelligenceCarry? intelligence = null)
     {
         var baseRef = record.Base;
         var shortRef = baseRef.StartsWith("refs/remotes/", StringComparison.Ordinal) ? baseRef["refs/remotes/".Length..] : baseRef.StartsWith("refs/heads/", StringComparison.Ordinal) ? baseRef["refs/heads/".Length..] : baseRef;
@@ -316,7 +341,7 @@ public sealed class RepositoryPreparationService(
             // A pasta prevista ainda não existe (o contrato é escrito antes da criação): o Harness só é lido da pasta real.
             (detectHarness ? ProjectHarnessDetector.Detect(projectId, files.Open(worktree)) : new ProjectHarness(projectId, "absent", [], [], [], [], [], false, false, false))
                 with { Versioning = versioning },
-            [.. warnings]);
+            [.. warnings], Intelligence: intelligence);
     }
 
     private static string? SourceOf(BaseState state, string? requested) => state.Relation switch
@@ -341,6 +366,13 @@ public sealed class RepositoryPreparationService(
 
     private static PreparationOutcome Stopped(string state, RepositoryResolution resolution, string? code, string? message, List<PreparationStep> steps) =>
         new(state, null, resolution, null, code, message, steps);
+
+    private static PreparationStep CarryStep(IntelligenceCarry carry)
+    {
+        var status = carry.State is CarryStates.Failed or CarryStates.Uncommitted || carry.Counts.Attention > 0 ? StepStatuses.Warning : StepStatuses.Done;
+        var detail = $"{carry.Message} Criados: {carry.Counts.Created}; atualizados: {carry.Counts.Updated}; reaproveitados: {carry.Counts.Reused}; com atenção: {carry.Counts.Attention}.";
+        return new("intelligence", "Levar a inteligência do projeto", status, detail);
+    }
 
     private void Record(string action, JsonObject detail)
     {

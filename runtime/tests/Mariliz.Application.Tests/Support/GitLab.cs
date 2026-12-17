@@ -113,7 +113,7 @@ internal sealed class FakeAccessSource(params (string Token, string Source)[] so
 // O motor completo de preparação sobre uma pasta de dados e um projeto temporários.
 internal sealed class RepositoryRig : IDisposable
 {
-    public TempProject Project { get; } = new();
+    public TempProject Project { get; }
     public GitLab Lab { get; } = new();
     public WorkspaceAuthorizer Workspace { get; }
     public ScriptedRunner Runner { get; }
@@ -125,8 +125,9 @@ internal sealed class RepositoryRig : IDisposable
     public FakeClock Clock { get; } = new();
     public string ProjectId { get; private set; } = "";
 
-    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true, IGitHubAccessSource? access = null, IConcludedTasks? concluded = null)
+    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true, IGitHubAccessSource? access = null, IConcludedTasks? concluded = null, TempProject? project = null)
     {
+        Project = project ?? new TempProject();
         Workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(Project.DataDir));
         Runner = new ScriptedRunner(new SystemProcessRunner());
         var files = new LocalProjectFilesFactory();
@@ -144,8 +145,8 @@ internal sealed class RepositoryRig : IDisposable
     }
 
     public Task<PreparationOutcome> PrepareAsync(string branch = "spock/app-1-tarefa", string? baseBranch = null, string? baseSource = null, bool fetch = true, RepositoryRequest? target = null,
-        bool submodules = false, bool lfs = false) =>
-        Services.Preparation.PrepareAsync(new PrepareRequest(target ?? new RepositoryRequest(ProjectId, null, null), branch, "TAREFA: APP-1\n", baseBranch, baseSource, fetch, submodules, lfs), CancellationToken.None);
+        bool submodules = false, bool lfs = false, bool persistIntelligence = true) =>
+        Services.Preparation.PrepareAsync(new PrepareRequest(target ?? new RepositoryRequest(ProjectId, null, null), branch, "TAREFA: APP-1\n", baseBranch, baseSource, fetch, submodules, lfs, persistIntelligence), CancellationToken.None);
 
     public void Dispose()
     {

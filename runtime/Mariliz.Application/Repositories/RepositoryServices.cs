@@ -1,5 +1,6 @@
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.TaskEnvironments;
@@ -34,7 +35,7 @@ public sealed record RepositoryServices(
         var preparation = new RepositoryPreparationService(
             workspace, discovery, inspector, new ManagedCloneService(git, gitAuth, fs, dataRoot, allowLocalSources), new BaseBranchLister(git),
             new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness, new WorktreeExtras(git, gitAuth, fs, allowLocalSources),
-            new HarnessVersioningChecker(git, files));
+            new HarnessVersioningChecker(git, files), new HarnessCarryService(git, files));
         var lifecycle = new WorkspaceLifecycleService(workspace, git, fs, dataRoot, clock, audit);
         var retention = new WorkspaceRetention(lifecycle, new ManagedCloneRetention(workspace, git, lifecycle, fs, dataRoot, clock, audit), workspace, clock, concluded);
         return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient), lifecycle, indexFreshness, retention,
