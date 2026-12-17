@@ -73,5 +73,4 @@ export function useRoutinesHub(client: EngineClient, projectId: string) {
   };
 }
 
-export type RoutinesHubController = ReturnType<typeof useRoutinesHub>;
 export type { RoutineApi, RoutineDraftInput, RoutineRunResult };

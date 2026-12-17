@@ -55,7 +55,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
       id: 'claude-code',
       name: IDE_NAMES['claude-code']!,
       blurb: 'CLI, registro no usuário',
-      how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
+      how: 'Rode no terminal. Fica registrado no seu usuário, então vale em qualquer pasta: o servidor lê só este projeto, mas fora de outro projeto do Spock uma chamada sem projeto recebe este.',
       auto: 'O Spock roda claude mcp add no seu usuário e troca o registro deste projeto, se já existir. Nenhum outro servidor seu é alterado.',
       snippet: `claude mcp add --scope user ${serverName} -- ${launch}`,
       verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'
@@ -64,7 +64,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
       id: 'codex',
       name: IDE_NAMES['codex']!,
       blurb: 'CLI, registro no usuário',
-      how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
+      how: 'Rode no terminal. Fica registrado no seu usuário, então vale em qualquer pasta: o servidor lê só este projeto, mas fora de outro projeto do Spock uma chamada sem projeto recebe este.',
       auto: 'O Spock roda codex mcp add no seu usuário e troca o registro deste projeto, se já existir. Nenhum outro servidor seu é alterado.',
       snippet: `codex mcp add ${serverName} -- ${launch}`,
       verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'
@@ -82,7 +82,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
       id: 'gemini',
       name: IDE_NAMES['gemini']!,
       blurb: 'CLI, registro no usuário',
-      how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
+      how: 'Rode no terminal. Fica registrado no seu usuário, então vale em qualquer pasta: o servidor lê só este projeto, mas fora de outro projeto do Spock uma chamada sem projeto recebe este.',
       auto: 'O Spock junta este servidor ao arquivo ~/.gemini/settings.json, guardando uma cópia do original, e não mexe no resto dele.',
       snippet: `gemini mcp add --scope user ${serverName} ${launch}`,
       verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'

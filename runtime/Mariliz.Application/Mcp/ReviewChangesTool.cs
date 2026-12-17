@@ -98,6 +98,8 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
 
         if (copy.IsTaskWorktree)
             limitations = [copy.Notice!, "Revisão das alterações ainda não commitadas dessa pasta: o que já foi commitado na branch da tarefa não entra aqui (veja os commits em spock_git_changes).", .. limitations];
+        else if (copy.OutsideNotice is { } outside)
+            limitations = [outside, .. limitations];
 
         var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance);
         return new McpReply(Text(review, shown, conformance), structured);

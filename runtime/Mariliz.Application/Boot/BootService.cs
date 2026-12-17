@@ -134,39 +134,51 @@ public sealed class BootService(
     public async Task<BootRecord> ResumeAsync(string? projectId, string bootId, CancellationToken ct, BootProgressSink? progress = null)
     {
         if (projectId is not null && !workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
-        var original = Find(projectId, bootId);
-        if (original.State != BootStates.Interrupted || original.RecoveredByBootId is not null)
-            throw new EngineException("BOOT_NOT_RESUMABLE", "Este pedido não foi interrompido, ou já foi retomado.");
-        // Sem plano não há o que retomar, e o formato do resultado (pedido ou Project Boot) sairia errado: a pessoa pede de novo.
-        if (original.Plan is null)
-            throw new EngineException("BOOT_NOT_RESUMABLE", "Este pedido foi interrompido antes de ter um plano. Faça o pedido de novo.");
-
-        var record = New(BootMode.Recovery, original.ProjectId, original.Autonomy, original.Origin, original.Source);
-        record.Progress = progress;
-        record.Request = original.Request;
-        record.RequestRedacted = original.RequestRedacted;
-        record.Hint = original.Hint;
-        record.Intent = original.Intent;
-        record.Plan = original.Plan;
-        record.RecoversBootId = original.Id;
-        record.Steps = [.. original.Steps.Select(Clone)];
-        foreach (var step in record.Steps.Where(step => step.Status != StepStatuses.Completed || step.Id == BootPlanner.ContextStepId))
-        {
-            // O contexto sempre é lido de novo: é com ele que se vê o que mudou. O que falhou ou não rodou também volta à fila.
-            if (step.Status is StepStatuses.Blocked or StepStatuses.Skipped) continue;
-            step.Status = StepStatuses.Pending;
-            step.Summary = "";
-            step.Evidence = [];
-            step.ErrorCode = null;
-        }
-        Begin(record, $"Retomando o pedido {original.Id}.");
-        original.RecoveredByBootId = record.Id;
-        store.Save(original);
+        var (original, record) = ClaimResume(projectId, bootId, progress);
 
         var facts = Facts(record);
         var capability = original.Intent?.CapabilityId is { } id ? registry.Find(id) : null;
         var decision = capability is null ? null : PermissionEvaluator.Evaluate(capability, registry.Resolve(capability, facts), record.Autonomy);
         return await ExecuteAsync(record, facts, capability, decision, ct, original.ContextVersion);
+    }
+
+    // Duas retomadas do mesmo pedido não podem passar juntas: ler "ainda não foi retomado" e gravar "retomado por" é um passo só.
+    private readonly object _resumeGate = new();
+
+    private (BootRecord Original, BootRecord Recovery) ClaimResume(string? projectId, string bootId, BootProgressSink? progress)
+    {
+        lock (_resumeGate)
+        {
+            var original = Find(projectId, bootId);
+            if (original.State != BootStates.Interrupted || original.RecoveredByBootId is not null)
+                throw new EngineException("BOOT_NOT_RESUMABLE", "Este pedido não foi interrompido, ou já foi retomado.");
+            // Sem plano não há o que retomar, e o formato do resultado (pedido ou Project Boot) sairia errado: a pessoa pede de novo.
+            if (original.Plan is null)
+                throw new EngineException("BOOT_NOT_RESUMABLE", "Este pedido foi interrompido antes de ter um plano. Faça o pedido de novo.");
+
+            var record = New(BootMode.Recovery, original.ProjectId, original.Autonomy, original.Origin, original.Source);
+            record.Progress = progress;
+            record.Request = original.Request;
+            record.RequestRedacted = original.RequestRedacted;
+            record.Hint = original.Hint;
+            record.Intent = original.Intent;
+            record.Plan = original.Plan;
+            record.RecoversBootId = original.Id;
+            record.Steps = [.. original.Steps.Select(Clone)];
+            foreach (var step in record.Steps.Where(step => step.Status != StepStatuses.Completed || step.Id == BootPlanner.ContextStepId))
+            {
+                // O contexto sempre é lido de novo: é com ele que se vê o que mudou. O que falhou ou não rodou também volta à fila.
+                if (step.Status is StepStatuses.Blocked or StepStatuses.Skipped) continue;
+                step.Status = StepStatuses.Pending;
+                step.Summary = "";
+                step.Evidence = [];
+                step.ErrorCode = null;
+            }
+            Begin(record, $"Retomando o pedido {original.Id}.");
+            original.RecoveredByBootId = record.Id;
+            store.Save(original);
+            return (original, record);
+        }
     }
 
     public BootRecord Detail(string? projectId, string bootId)

@@ -1,4 +1,4 @@
-import type { MetricChange, MetricReference } from '@/shared/components';
+import type { MetricReference } from '@/shared/components';
 import type { AssessmentHistory } from '@/shared/schema';
 import { plural } from '@/shared/utils';
 
@@ -114,23 +114,4 @@ export function trendReading(history: AssessmentHistory): HistoryReadingText {
     references: [],
     limits: 'Compara execuções ao longo do tempo; não inventa meta nem faixa de bom ou ruim.'
   };
-}
-
-/** Variação da taxa agregada entre o primeiro e o último ponto da tendência, quando há pontos suficientes. */
-export function trendPassRateChange(history: AssessmentHistory): MetricChange | undefined {
-  const { trend, trendMinimum } = history;
-  if (trend.length < 2 || trend.length < trendMinimum) return undefined;
-  const first = trend[0]!.rate;
-  const last = trend[trend.length - 1]!.rate;
-  if (first === null || last === null) return undefined;
-  const difference = last - first;
-  if (Math.abs(difference) < 0.005) {
-    return {
-      tone: 'neutral',
-      text: `Sem mudança relevante desde a primeira execução da tendência (${rateLabel(first)}).`
-    };
-  }
-  return difference > 0
-    ? { tone: 'success', text: `Subiu de ${rateLabel(first)} para ${rateLabel(last)} ao longo da tendência.` }
-    : { tone: 'danger', text: `Caiu de ${rateLabel(first)} para ${rateLabel(last)} ao longo da tendência.` };
 }

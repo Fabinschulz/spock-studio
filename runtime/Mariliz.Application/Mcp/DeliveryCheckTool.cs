@@ -80,7 +80,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
         var evaluation = Evaluate(view, reading, root.Length > 0 ? root : null);
         var limitations = Limitations(review, release, lists, freshness);
-        if (copy is { IsTaskWorktree: true }) limitations.Insert(0, copy.Notice!);
+        if (copy?.Disclosure is { } disclosure) limitations.Insert(0, disclosure);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
             limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
         var structured = Structure(project.ProjectId, view, selection, release, lists, limitations, freshness, evaluation);
