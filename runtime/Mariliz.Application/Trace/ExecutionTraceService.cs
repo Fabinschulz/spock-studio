@@ -237,19 +237,24 @@ public sealed partial class ExecutionTraceService(
         var (plan, missing) = TraceJudgement.Plan(brief, steps);
         var traceId = TraceIdOf(own);
         var originBootId = traceId is null ? null : OriginBootOf(project, traceId);
-        bool? originBootFound = originBootId is null || !bootsAvailable ? null : FindBoot(projectId, originBootId) is not null;
+        var originBoot = originBootId is null || !bootsAvailable ? null : FindBoot(projectId, originBootId);
+        bool? originBootFound = originBootId is null || !bootsAvailable ? null : originBoot is not null;
         if (originBootFound == false) bootRecordGone = true;
         var (state, gaps) = TraceJudgement.Judge(steps, decisions, missing, bootRecordGone, overlapping, now);
         var lastActivity = steps.Count == 0 ? last : steps.Max(step => step.At);
         if (last > lastActivity) lastActivity = last;
         return new ExecutionTrace(connectionId, client, origin.Length == 0 ? "mcp" : origin, first, lastActivity,
             brief is null ? null : new TraceTask(brief.Kind, brief.Risk), plan, steps, state, gaps, new TraceLesson(LessonSignal(brief, steps), proposed.Count),
-            traceId, traceId is null ? null : HandoffRecorded(projectId, traceId), originBootId, originBootFound);
+            traceId, traceId is null ? null : HandoffRecorded(projectId, traceId), originBootId, originBootFound,
+            RecoveryLink(originBoot?.RecoversBootId), RecoveryLink(originBoot?.RecoveredByBootId));
     }
 
     // O traceId é o taskId que a ferramenta carimbou; o último da sessão vale, e só o que tem o formato de id sai.
     private static string? TraceIdOf(IReadOnlyList<AuditRecord> own) =>
         own.Select(record => Text(record.Detail, PipelineTrail.TraceIdKey)).LastOrDefault(id => PipelineIds.IsValid(id));
+
+    // Os ids da recuperação vêm do registro do Boot; só o que tem o formato de id sai.
+    private static string? RecoveryLink(string? id) => id is not null && BootIds.IsValid(id) ? id : null;
 
     // O bootId vem do registro de progresso que abriu a tarefa (a tela o grava ao lado do traceId); o primeiro vale, e só o que tem o formato de id sai.
     private static string? OriginBootOf(IReadOnlyList<AuditRecord> project, string traceId) =>
