@@ -107,7 +107,7 @@ public sealed class ConversationTurnService(
 
         var facts = probe.Read(request.ProjectId, _routed);
         var offer = ConversationTools.Offer(registry, facts);
-        var messages = new List<ChatMessage> { new(ChatRoles.System, SystemPrompt(workspace.DisplayNameOf(request.ProjectId), offer)) };
+        var messages = new List<ChatMessage> { new(ChatRoles.System, SystemPrompt(workspace.DisplayNameOf(request.ProjectId), offer, facts.HarnessApplied)) };
         messages.AddRange(History(request.ProjectId, request.SessionId));
         messages.Add(new ChatMessage(ChatRoles.User, text));
 
@@ -296,11 +296,16 @@ public sealed class ConversationTurnService(
         }
     }
 
-    internal static string SystemPrompt(string projectName, ConversationOffer offer)
+    internal static string SystemPrompt(string projectName, ConversationOffer offer, bool environmentPrepared = true)
     {
         var builder = new StringBuilder();
         builder.AppendLine($"Você é o Spock, assistente de engenharia do projeto \"{projectName}\". Responda em português do Brasil, direto e curto.");
         builder.AppendLine("Use as ferramentas para ler os dados do projeto antes de afirmar algo sobre ele. Nunca invente tarefas, números, nomes, datas ou estados.");
+        // A Home mostra o aviso de preparação acima do campo (plano, arquivos, confirmação e retomada do pedido): a conversa só precisa dizer a verdade sobre ele.
+        if (!environmentPrepared)
+            builder.AppendLine("O ambiente de IA (Harness) deste projeto ainda não foi preparado. Se o pedido depende dele (tarefa, revisão, regras de IA), diga em uma frase " +
+                               "que o Spock oferece preparar o ambiente no aviso acima do campo de texto, com a confirmação da pessoa, e que o pedido continua depois. " +
+                               "Não afirme que o ambiente está pronto e não tente prepará-lo por aqui.");
         if (offer.Offered.Any(entry => entry.Capability.Id == KnowledgeSearchId))
             builder.AppendLine("Para perguntas sobre o código, a arquitetura, a documentação ou as decisões do projeto, busque no projeto antes de responder " +
                                "(mais de uma busca, com termos diferentes, se a primeira não bastar) e diga o arquivo e a linha de onde cada afirmação veio. " +
