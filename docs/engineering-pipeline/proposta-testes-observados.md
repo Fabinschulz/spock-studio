@@ -1,6 +1,6 @@
 # Proposta: como o Spock passa a observar a execução dos testes da tarefa
 
-> **Estado: proposta para o dono decidir (2026-12-17). Nada disto está implementado.** O que já foi entregue na mesma rodada é só o ponto dos critérios
+> **Estado: decisões DD-TO-1 a DD-TO-6 tomadas pelo dono em 2026-12-17 (seção abaixo). Nada disto está implementado.** O que já foi entregue na mesma rodada é só o ponto dos critérios
 > (história do backlog → juiz de cobertura), descrito em [engineering-quality-gates.md](engineering-quality-gates.md).
 
 ## O problema, numa rodada real
@@ -44,17 +44,14 @@ o trabalho de contrato e de tela para isso; fica como alternativa C abaixo.
 5. **Sem autorização ou com a verificação não detectada**, o resultado é `needs_input` com o passo exato para a pessoa (autorizar em Qualidade ou rodar a
    revisão da branch). Nunca "passou".
 
-## O que o dono precisa decidir
+## Decisões do dono (2026-12-17)
 
-- **DD-TO-1: granularidade da autorização.** Por projeto e verificação (recomendado), por sessão do agente, ou só por pedido da pessoa (hoje, alternativa B).
-- **DD-TO-2: o agente pode disparar a execução?** A recomendação é que sim, só do que a pessoa autorizou. Isso faz de `spock_run_checks` a primeira ferramenta do MCP
-  que roda código do projeto, o que muda o que o MCP "só lê" diz hoje em vários textos e testes.
-- **DD-TO-3: sem sandbox.** O `GateRunner` roda processo filho, sem sandbox, com os privilégios do usuário. O código a rodar inclui o que o agente acabou de escrever.
-  Aceitar isso (como hoje, com a pessoa autorizando) ou exigir algo a mais (por exemplo, só com a árvore sem arquivo de manifesto alterado).
-- **DD-TO-4: limites.** Tempo máximo por verificação e quantas execuções por tarefa.
-- **DD-TO-5: o que conta para o `DG-004`.** Só `test` (como hoje). `lint`, `build` e `typecheck` entrariam como evidência informativa, sem gate novo.
-- **DD-TO-6: onde mostrar.** Cartão "Verificações" no ciclo, com o que foi autorizado e a última execução.
-
+- **DD-TO-1: autorização por projeto e verificação.** Uma vez, por exemplo `test` no npm. Mudou o script no manifesto, a impressão do comando muda e a autorização cai até a pessoa confirmar de novo.
+- **DD-TO-2: o agente pode disparar** `spock_run_checks`, só do que a pessoa autorizou. É a primeira ferramenta do MCP que roda código do projeto: os textos e testes que dizem "o MCP só lê" precisam ser revistos junto.
+- **DD-TO-3: sem sandbox, como hoje** (processo filho, com a pessoa autorizando, como o `GateRunner` já faz). Sem exigência extra sobre manifestos.
+- **DD-TO-4: limites**: 5 minutos por verificação e 3 execuções por tarefa.
+- **DD-TO-5: só `test` fecha o `DG-004`.** `lint`, `build` e `typecheck` entram como evidência informativa, sem gate novo.
+- **DD-TO-6: cartão "Verificações" no ciclo**, com o que foi autorizado e a última execução.
 ## O que não muda
 
 - `DG-004` continua obrigatório e sem afrouxar. Ausência de execução continua pedindo entrada.
