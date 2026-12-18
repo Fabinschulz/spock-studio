@@ -1,12 +1,13 @@
 import {
   isSucceededRun,
   isTerminalState,
+  type AgentActivity,
   type ProjectTaskDelivery,
   type TaskPullRequest,
   type TimelineEvent,
   type WorkflowSnapshot
 } from '@/shared/schema';
-import { plural, type RememberedRequest } from '@/shared/utils';
+import { formatEngineDate, plural, type RememberedRequest } from '@/shared/utils';
 
 /**
  * A orientação da tela de Execução: em que ponto o pedido está, o que isso quer dizer e o que a pessoa faz agora. Tudo sai
@@ -144,20 +145,59 @@ function activeStep(facts: Facts, steps: readonly StepId[]): AnalysisStep {
  * O que se sabe da entrega: se a pessoa levou a análise ao agente, se o ciclo da tarefa já tem a Implementação concluída e o PR
  * que o Spock achou. Implementada implica levada ao agente.
  */
-type Delivery = { handedOff: boolean; implemented: boolean; pr: TaskPullRequest | null };
+type AgentPullRequest = NonNullable<AgentActivity['pullRequest']>;
+
+type Delivery = {
+  handedOff: boolean;
+  implemented: boolean;
+  pr: TaskPullRequest | null;
+  /** O que o motor soube do agente (git, PR da branch, avisos); `null` quando ninguém trabalhou ou o motor ainda não respondeu. */
+  agent: AgentActivity | null;
+  /** O PR que o motor achou pela branch quando o Spock ainda não o sincronizou: só vale sem `pr`. */
+  agentPr: AgentPullRequest | null;
+};
+
+const AGENT_NEEDS_ATTENTION = new Set<string>(['stalled', 'failed', 'blocked']);
 
 const PR_STATE_LABEL: Record<string, string> = {
   draft: 'em rascunho',
   open: 'aberto',
   merged: 'mesclado',
-  closed: 'fechado sem merge'
+  closed: 'fechado sem merge',
+  declared: 'informado pelo agente'
 };
 
+/** O estado do PR, venha do que o Spock sincronizou ou do que o motor achou pela branch. */
+function prStateOf({ pr, agentPr }: Delivery): string | null {
+  return pr?.state ?? agentPr?.state ?? null;
+}
+
 function afterAnalysisState(id: StepId, delivery: Delivery): JourneyState {
-  const { pr, handedOff, implemented } = delivery;
-  if (id === 'implement') return pr || implemented ? 'done' : handedOff ? 'current' : 'upcoming';
-  if (!pr) return implemented ? 'current' : 'upcoming';
-  return pr.state === 'merged' ? 'done' : pr.state === 'closed' ? 'attention' : 'current';
+  const { handedOff, implemented, agent } = delivery;
+  const prState = prStateOf(delivery);
+  if (id === 'implement') {
+    if (prState !== null || implemented) return 'done';
+    if (agent?.status === 'failed') return 'failed';
+    if (agent && AGENT_NEEDS_ATTENTION.has(agent.status)) return 'attention';
+    return handedOff ? 'current' : 'upcoming';
+  }
+  if (prState === null) return implemented ? 'current' : 'upcoming';
+  return prState === 'merged' ? 'done' : prState === 'closed' ? 'attention' : 'current';
+}
+
+/** Com o motor tendo visto o agente, a etapa diz em que ponto ele está; sem ele, o rótulo de sempre. */
+function afterAnalysisLabel(id: StepId, delivery: Delivery): string {
+  const { agent, agentPr } = delivery;
+  if (agent === null && agentPr === null) return STEP_LABEL[id];
+  const prState = prStateOf(delivery);
+  if (id === 'implement') {
+    if (prState !== null || agent?.status === 'completed') return 'Implementação concluída';
+    if (agent?.status === 'working') return 'Implementação em andamento';
+    return 'Implementação precisa de atenção';
+  }
+  if (prState === 'merged') return 'Entrega: PR mesclado';
+  if (prState === 'closed') return 'Entrega: PR fechado sem merge';
+  return prState === null ? STEP_LABEL[id] : 'Entrega: PR aberto';
 }
 
 function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, delivery: Delivery): JourneyStep[] {
@@ -170,7 +210,9 @@ function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, delive
     if (!facts.terminal) {
       return { id, label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' };
     }
-    if (finished && AFTER_ANALYSIS.includes(id)) return { id, label, state: afterAnalysisState(id, delivery) };
+    if (finished && AFTER_ANALYSIS.includes(id)) {
+      return { id, label: afterAnalysisLabel(id, delivery), state: afterAnalysisState(id, delivery) };
+    }
     if (finished) return { id, label, state: id === 'result' && weak ? 'attention' : 'done' };
     if (index < at) return { id, label, state: 'done' };
     const stopped: JourneyState =
@@ -182,11 +224,17 @@ function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, delive
 
 type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'>;
 
-function deliveryActions({ handedOff, pr }: Delivery): GuideActionId[] {
+function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] {
+  // O PR que o motor achou pela branch ainda não foi sincronizado: "Procurar o PR" o traz para o Spock (checks e revisões) e libera "Ver o PR".
+  if (!pr && agentPr) {
+    const open: GuideActionId[] = agentPr.url ? ['open-pr'] : [];
+    return agentPr.state === 'merged' ? [...open, 'find-pr'] : ['find-pr', 'check-delivery', ...open];
+  }
   if (pr) {
     if (pr.state === 'merged') return ['open-pr', 'see-pr'];
     return pr.state === 'closed' ? ['open-pr', 'show-handoff', 'see-pr'] : ['check-delivery', 'open-pr', 'see-pr'];
   }
+  // Com o agente já trabalhando (ou o PR achado pela branch), oferecer "Implementar com o agente" seria mandar fazer de novo o que está feito.
   return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];
 }
 
@@ -231,6 +279,32 @@ function pullRequestChips(pr: TaskPullRequest): GuideChip[] {
   return chips;
 }
 
+const AGENT_CHIP: Record<string, { label: string; tone: GuideChip['tone'] }> = {
+  working: { label: 'Agente trabalhando', tone: 'neutral' },
+  stalled: { label: 'Agente sem sinal', tone: 'warning' },
+  completed: { label: 'Agente concluiu', tone: 'success' },
+  failed: { label: 'Agente falhou', tone: 'warning' },
+  blocked: { label: 'Agente esperando você', tone: 'warning' }
+};
+
+function agentChips({ agent, agentPr }: Delivery): GuideChip[] {
+  const chips: GuideChip[] = [];
+  const chip = agent ? AGENT_CHIP[agent.status] : undefined;
+  if (chip) chips.push({ id: 'agent', ...chip });
+  if (agent && agent.work.commitsAhead > 0)
+    chips.push({ id: 'commits', label: plural(agent.work.commitsAhead, 'commit', 'commits'), tone: 'neutral' });
+  if (agentPr) {
+    chips.push({
+      id: 'pr',
+      label: `PR #${agentPr.number} ${PR_STATE_LABEL[agentPr.state] ?? agentPr.state}`,
+      tone: agentPr.state === 'merged' ? 'success' : agentPr.state === 'closed' ? 'warning' : 'neutral'
+    });
+    if (agent?.stacked && agent.baseBranch)
+      chips.push({ id: 'stacked', label: `Empilhado sobre ${agent.baseBranch}`, tone: 'warning' });
+  }
+  return chips;
+}
+
 function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] {
   if (!facts.terminal || !result) return [];
   const chips: GuideChip[] = [
@@ -239,7 +313,8 @@ function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] 
       : { id: 'model', label: 'Sem modelo', tone: 'neutral' }
   ];
   if (isSucceededRun(facts.state)) {
-    if (delivery.pr) chips.push(...pullRequestChips(delivery.pr));
+    if (delivery.pr) chips.push(...pullRequestChips(delivery.pr), ...agentChips({ ...delivery, agentPr: null }));
+    else if (delivery.agent || delivery.agentPr) chips.push(...agentChips(delivery));
     else if (delivery.implemented) chips.push({ id: 'handoff', label: 'Implementada pelo agente', tone: 'success' });
     else if (delivery.handedOff) chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
   }
@@ -439,6 +514,8 @@ export type GuideInput = {
   implemented?: boolean;
   /** O que o Spock achou do PR da tarefa no que já sincronizou; `null` enquanto não procurou. */
   delivery?: ProjectTaskDelivery | null;
+  /** O que o motor soube do agente da tarefa, mesmo rodando fora do aplicativo; `null` enquanto não respondeu. */
+  agent?: AgentActivity | null;
 };
 
 type DeliveryNarrative = Pick<Narrative, 'tone' | 'headline' | 'detail' | 'next'>;
@@ -471,7 +548,84 @@ function handedOffNarrative(delivery: ProjectTaskDelivery | null): DeliveryNarra
   };
 }
 
-function pullRequestNarrative(pr: TaskPullRequest): DeliveryNarrative {
+function commitsText(agent: AgentActivity): string {
+  const { commitsAhead, uncommittedFiles } = agent.work;
+  const parts = [
+    commitsAhead > 0 ? plural(commitsAhead, 'commit na branch', 'commits na branch') : 'nenhum commit ainda',
+    uncommittedFiles > 0
+      ? plural(uncommittedFiles, 'arquivo alterado sem commit', 'arquivos alterados sem commit')
+      : null
+  ];
+  return parts.filter(Boolean).join(' e ');
+}
+
+function lastSignalText(agent: AgentActivity): string {
+  return agent.lastSignalAt ? `Último sinal ${formatEngineDate(agent.lastSignalAt)}.` : 'Ainda sem nenhum sinal.';
+}
+
+const AGENT_BLIND =
+  'O Spock não vê dentro do agente: ele mostra o que o git, o GitHub e os avisos do próprio agente registraram.';
+
+/** O agente que o motor viu, antes de existir PR: em andamento, parado, falhou, bloqueado ou concluído sem PR. */
+function agentNarrative(agent: AgentActivity): DeliveryNarrative | null {
+  const who = agent.agent ?? 'O agente';
+  const said = agent.summary ? ` Última frase dele: “${agent.summary}”.` : '';
+  switch (agent.status) {
+    case 'working':
+      return {
+        tone: 'info',
+        headline: 'Implementação em andamento',
+        detail: `${who} está trabalhando na branch da tarefa: ${commitsText(agent)}. ${lastSignalText(agent)}${said} ${AGENT_BLIND}`,
+        next: 'Nada a fazer por enquanto. Esta tela se atualiza sozinha; quando houver PR, o Spock o mostra aqui e você confere a entrega.'
+      };
+    case 'stalled':
+      return {
+        tone: 'warning',
+        headline: 'O agente parou de dar sinal: precisa de atenção',
+        detail: `Faz mais de ${plural(agent.stallAfterMinutes, 'minuto', 'minutos')} que não há sinal do agente na branch (${commitsText(agent)}). ${lastSignalText(agent)}${said} Ele pode ter terminado sem avisar, travado ou estar esperando você no terminal. ${AGENT_BLIND}`,
+        next: 'Abra o agente e veja o que houve. Se ele já terminou, clique em “Procurar o PR”.'
+      };
+    case 'failed':
+      return {
+        tone: 'danger',
+        headline: 'O agente não conseguiu terminar',
+        detail: `${who} avisou que falhou na tarefa (${commitsText(agent)}).${said} ${AGENT_BLIND}`,
+        next: 'Veja o pedido ao agente e o que ele deixou na branch; você pode pedir de novo ao mesmo agente ou a outro.'
+      };
+    case 'blocked':
+      return {
+        tone: 'warning',
+        headline: 'O agente parou esperando você',
+        detail: `${who} avisou que não segue sem uma resposta sua (${commitsText(agent)}).${said} ${AGENT_BLIND}`,
+        next: 'Responda ao agente no editor ou no terminal onde ele está rodando.'
+      };
+    case 'completed':
+      return {
+        tone: 'info',
+        headline: 'Implementação concluída: falta o PR',
+        detail: `${who} terminou a implementação (${commitsText(agent)}), mas o Spock ainda não achou o PR da branch.${said} ${AGENT_BLIND}`,
+        next: 'Se o agente ainda não abriu o PR, peça a ele ou abra pelo Spock. Depois clique em “Procurar o PR” e confira a entrega. O merge é sempre seu.'
+      };
+    default:
+      return null;
+  }
+}
+
+/** O PR que o motor achou pela branch (ou que o agente declarou) antes de o Spock o sincronizar; numa tarefa empilhada a base não é a principal. */
+function agentPullRequestNarrative(agentPr: AgentPullRequest, agent: AgentActivity | null): DeliveryNarrative {
+  const base = pullRequestNarrative({ number: agentPr.number, state: agentPr.state });
+  const stacked =
+    agent?.stacked && (agentPr.base ?? agent.baseBranch)
+      ? ` Este PR é empilhado: a base dele é a branch ${agentPr.base ?? agent.baseBranch}, não a principal. Ele só entra depois do PR de baixo, e o merge é sempre seu.`
+      : '';
+  const declared =
+    agentPr.state === 'declared'
+      ? ' O agente informou este PR, mas o provedor ainda não o confirmou: confira o endereço antes de confiar.'
+      : '';
+  return { ...base, detail: `${base.detail}${declared}${stacked}` };
+}
+
+function pullRequestNarrative(pr: { number: number | string; state: string }): DeliveryNarrative {
   const next = 'Confira a entrega antes de aprovar o PR no GitHub. O merge é sempre seu.';
   switch (pr.state) {
     case 'merged':
@@ -514,7 +668,8 @@ export function deriveGuide({
   modelConfigured = null,
   handedOff = false,
   implemented = false,
-  delivery = null
+  delivery = null,
+  agent = null
 }: GuideInput): RunGuide {
   const facts = factsOf(events, state, result);
   const steps = stepsOf(facts, result, request);
@@ -523,21 +678,31 @@ export function deriveGuide({
   const finished = isSucceededRun(facts.state);
   // Um PR achado vale como entrega mesmo que a pessoa não tenha copiado o pedido por aqui (o agente pode ter sido aberto antes).
   const pr = finished ? (delivery?.pullRequests[0] ?? null) : null;
+  // O agente só conta depois da análise e se o motor o viu; sem PR sincronizado, o PR que o motor achou pela branch faz o papel dele.
+  const seen = finished && agent !== null && (agent.status !== 'none' || agent.pullRequest !== null) ? agent : null;
+  const agentPr = pr === null ? (seen?.pullRequest ?? null) : null;
   const known: Delivery = {
-    handedOff: finished && (handedOff || implemented || pr !== null),
-    implemented: finished && implemented,
-    pr
+    handedOff: finished && (handedOff || implemented || pr !== null || seen !== null),
+    implemented: finished && (implemented || seen?.status === 'completed' || agentPr !== null),
+    pr,
+    agent: seen,
+    agentPr
   };
+  const agentStory = seen ? agentNarrative(seen) : null;
 
   return {
     ...narrativeOf(facts, result, step, pendingActions, weakMessages),
     ...(pr
       ? pullRequestNarrative(pr)
-      : known.implemented
-        ? implementedNarrative(delivery)
-        : known.handedOff
-          ? handedOffNarrative(delivery)
-          : {}),
+      : agentPr
+        ? agentPullRequestNarrative(agentPr, seen)
+        : agentStory
+          ? agentStory
+          : known.implemented
+            ? implementedNarrative(delivery)
+            : known.handedOff
+              ? handedOffNarrative(delivery)
+              : {}),
     actions: actionsOf(facts, result, modelConfigured, known),
     chips: chipsOf(facts, result, known),
     nature: NATURE,

@@ -215,6 +215,11 @@ function resourceSummary(resource: InterfaceAnalysis['resources'][number]): stri
     parts.push(`editar em ${PATTERN[resource.edit] ?? resource.edit}`);
   if (resource.detail) parts.push(`detalhe em ${PATTERN[resource.detail] ?? resource.detail}`);
   if (resource.confirmDelete) parts.push('apagar com confirmação em janela');
+  if (resource.actions > 0)
+    parts.push(
+      `${resource.actions} ação(ões) em botão${resource.confirmActions > 0 ? `, ${resource.confirmActions} com confirmação em janela antes de rodar` : ''}`
+    );
+  if (resource.workspace) parts.push('sem lista: página do item com seções e as ações');
   const text = parts.join('; ');
   return text.charAt(0).toUpperCase() + text.slice(1) + '.';
 }

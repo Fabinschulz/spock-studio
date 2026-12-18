@@ -260,7 +260,10 @@
                 "confirmDelete": false,
                 "route": "/pedido",
                 "assumed": true,
-                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível."
+                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível.",
+                "actions": 0,
+                "confirmActions": 0,
+                "workspace": false
               }
             ],
             "signals": {
@@ -481,7 +484,10 @@
                 "confirmDelete": false,
                 "route": "/pedido",
                 "assumed": true,
-                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível."
+                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível.",
+                "actions": 0,
+                "confirmActions": 0,
+                "workspace": false
               }
             ],
             "signals": {

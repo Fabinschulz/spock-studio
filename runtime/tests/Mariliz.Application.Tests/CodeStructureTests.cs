@@ -19,7 +19,7 @@ public sealed class CodeStructureTests
     private static InterfaceLayout Analyze(ResourceSignal[] resources, bool ssr = false, string? framework = null, DeclaredLayout? declared = null)
     {
         var areas = resources.Select(resource => resource.Area).OfType<string>().Distinct().ToList();
-        return InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(resources, areas, 1, true, false, false, true, true, ssr, resources.Length * 3, null, framework), declared);
+        return InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(resources, areas, 1, true, false, false, true, true, ssr, resources.Length * 3, null, UiFramework: framework), declared);
     }
 
     [Fact]

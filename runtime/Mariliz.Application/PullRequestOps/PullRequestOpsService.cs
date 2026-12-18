@@ -49,6 +49,16 @@ public sealed class PullRequestOpsService(
     // Revisar
     // ------------------------------------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// Só leitura, sem confirmação e sem gravar nada: o pull request aberto cuja cabeça é a branch, perguntado ao provedor que o projeto já tem ligado. Nulo quando não
+    /// há. Falha como as outras leituras (<see cref="PrErrors"/>) quando não há fonte ligada ou o provedor recusa; quem chama decide se isso importa.
+    /// </summary>
+    public async Task<PullFacts?> FindOpenByHeadAsync(string projectId, string head, CancellationToken ct)
+    {
+        var source = await ResolveAsync(projectId, null, ct);
+        return await source.Provider.FindOpenPullAsync(source.Access, source.Integration.Scope.Resource, head, ct);
+    }
+
     public async Task<PrProposal> PrepareAsync(PrPrepareRequest request, CancellationToken ct)
     {
         RequirePerson(request.Actor);

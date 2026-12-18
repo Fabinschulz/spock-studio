@@ -26,12 +26,24 @@ public sealed record ResourceSignal(
     int ChildCollections = 0,
     bool Singleton = false,
     string? Area = null,
-    string Source = SignalSources.Text)
+    string Source = SignalSources.Text,
+    int ReadViews = 0,
+    int Actions = 0,
+    int ImpactActions = 0,
+    int ActionFields = 0,
+    bool Workspace = false,
+    IReadOnlyList<string>? Aliases = null)
 {
     /// <summary>Criar, editar e apagar: o que a análise chama de CRUD completo.</summary>
     public bool FullCrud => Create && Update && Delete;
 
     public bool HasForm => Create || Update;
+
+    /// <summary>Lista que só lê: o contrato não cria, edita nem apaga registro desse recurso (ações à parte não mudam isso).</summary>
+    public bool ReadOnly => List && !Create && !Update && !Delete;
+
+    /// <summary>Vira destino do menu: tem lista, é tela única da pessoa ou é uma área de trabalho sem lista (itens escolhidos por identificador, com ações).</summary>
+    public bool Navigable => List || Singleton || Workspace;
 
     public string Slug => Slugs.Of(Name);
 }
@@ -55,10 +67,11 @@ public sealed record InterfaceSignals(
     bool SsrStack,
     int PlannedScreens,
     ExistingInterface? Existing = null,
+    IReadOnlyList<string>? IntegrationRoutes = null,
     string? UiFramework = null)
 {
-    /// <summary>Recursos que têm lista: cada um é um destino de navegação. Singletons (conta, configurações) também.</summary>
-    public int Destinations => Resources.Count(resource => resource.List || resource.Singleton);
+    /// <summary>Recursos que têm lista: cada um é um destino de navegação. Singletons (conta, configurações) e áreas de trabalho sem lista também.</summary>
+    public int Destinations => Resources.Count(resource => resource.Navigable);
 
     public int Areas => Math.Max(AreaNames.Count, Resources.Select(resource => resource.Area ?? "").Where(area => area.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 

@@ -18,14 +18,30 @@ internal static partial class InterfaceSignalReader
 {
     private const int MaxContractCharacters = 2_000_000;
 
+    // O Spock grava a própria análise na arquitetura ("Formato da interface"); relê-la daria o que ele mesmo escreveu ("área pública", "SEO") como se fosse o escopo.
+    private const string OwnSection = "Formato da interface";
+
     [GeneratedRegex(@"\b(login|autentic\w*|senha|permiss\w*|pap[eé]is|perfis? de acesso|acesso restrito|restrito|usu[aá]rio logado|administrador\w*|sess[aã]o)\b", RegexOptions.IgnoreCase)]
     private static partial Regex AuthWords();
 
-    [GeneratedRegex(@"\b(p[uú]blic[oa]s?|visitantes?|sem login|sem cadastro|cat[aá]logo|site institucional|landing|blog|seo|buscadores?|vitrine)\b", RegexOptions.IgnoreCase)]
+    // Palavras que só existem num conteúdo aberto ao público. "Catálogo" não está aqui: num painel de loja ou de integração é o cadastro de produtos.
+    [GeneratedRegex(@"\b(p[uú]blic[oa]s?|visitantes?|sem login|sem cadastro|site institucional|landing|blog|seo|buscadores?|vitrine)\b", RegexOptions.IgnoreCase)]
     private static partial Regex PublicWords();
 
     [GeneratedRegex(@"\b(vue|nuxt)(\.?js)?\b", RegexOptions.IgnoreCase)]
     private static partial Regex VueWords();
+
+    // "Catálogo" sozinho é ambíguo: só conta como sinal público quando nada diz que o painel é interno e o contrato não exige chave em tudo.
+    [GeneratedRegex(@"\bcat[aá]logos?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex CatalogWords();
+
+    // O que diz que a interface é de uso interno.
+    [GeneratedRegex(@"\b(uso interno|backoffice|back-office|painel (administrativo|interno|de administra\w*)|chave de administra\w*|restrit[oa]s? (a|aos|à|às)\b|equipe interna|somente (a )?equipe|apenas (a )?equipe|administra[cç][aã]o da (plataforma|equipe))", RegexOptions.IgnoreCase)]
+    private static partial Regex InternalWords();
+
+    // Mencionar o público para negá-lo ("não há SSR nem SEO", "sem área pública") ou falar da API pública de outro sistema não é conteúdo público desta interface.
+    [GeneratedRegex(@"\b(n[aã]o|nem|sem|nenhum\w*|nunca|jamais)\b[^.\n;:]{0,40}?\b(p[uú]blic[oa]s?|visitantes?|seo|buscadores?|landing|blog|vitrine|site institucional)\b|\b(api|apis|endpoints?|rotas?|webhooks?|documenta[cç][aã]o|dados|reposit[oó]rios?)\s+p[uú]blic\w*", RegexOptions.IgnoreCase)]
+    private static partial Regex PublicNegation();
 
     [GeneratedRegex(@"p[uú]blico[- ]alvo", RegexOptions.IgnoreCase)]
     private static partial Regex TargetAudience();
@@ -47,6 +63,10 @@ internal static partial class InterfaceSignalReader
 
     [GeneratedRegex(@"\b(list\w*|consult\w*|pesquis\w*|busc\w*|filtr\w*|acompanh\w*|exib\w*|mostr\w*|visualiz\w*)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ListWords();
+
+    // O texto diz que a tela só lê: sem criar, editar nem apagar, mesmo que a frase cite "cancelar" ou "novo" (o recusado, o novo pedido) sem ser uma operação da tela.
+    [GeneratedRegex(@"somente leitura|s[oó] leitura|apenas (consult\w*|leitura|visualiz\w*|list\w*)|\bsem (criar|editar|apagar|excluir|cadastr\w*)|n[aã]o (cria|edita|apaga|exclui|cadastra)\w*", RegexOptions.IgnoreCase)]
+    private static partial Regex ReadOnlyWords();
 
     [GeneratedRegex(@"\b(detalh\w*)\b", RegexOptions.IgnoreCase)]
     private static partial Regex DetailWords();
@@ -113,6 +133,7 @@ internal static partial class InterfaceSignalReader
             var text = files.ReadText(path);
             if (text is null) continue;
             var heading = "";
+            var skipping = false;
             (string Title, List<string> Sentences)? epic = null;
             foreach (var raw in text.Split('\n'))
             {
@@ -123,9 +144,11 @@ internal static partial class InterfaceSignalReader
                     if (epic is { } closed) epics.Add((closed.Title, closed.Sentences));
                     epic = null;
                     heading = line[3..].Trim();
+                    skipping = heading == OwnSection;
                     if (path.EndsWith(IdeaDocuments.BacklogName, StringComparison.Ordinal)) epic = (heading, [heading]);
                     continue;
                 }
+                if (skipping) continue;
                 var bullet = line.TrimStart('-', '*', ' ', '\t').Replace("**", "");
                 sentences.Add(bullet);
                 epic?.Sentences.Add(bullet);
@@ -151,17 +174,25 @@ internal static partial class InterfaceSignalReader
     private static InterfaceSignals Build(DesignText text, ProjectScope? scope, string? contract, ExistingInterface? existing)
     {
         var corpus = string.Join('\n', text.Sentences);
-        var publicContent = PublicWords().IsMatch(TargetAudience().Replace(corpus, ""));
-        var authenticated = AuthWords().IsMatch(corpus) || scope?.ExistingApi?.Auth is { Kind: not "none" };
         var surface = OpenApiSurface.Read(contract);
+        var authenticated = AuthWords().IsMatch(corpus) || scope?.ExistingApi?.Auth is { Kind: not "none" };
         var contractExpected = scope?.ExistingApi is { } api && (api.Kind == "openapi" || Regex.IsMatch(api.Location, @"openapi|swagger", RegexOptions.IgnoreCase));
         if (surface is { Authenticated: true }) authenticated = true;
+        var publicContent = PublicContent(corpus, authenticated);
 
         var resources = surface is { Resources.Count: > 0 } ? surface.Resources.ToList() : FromText(text);
         resources = [.. resources.Select(resource => resource with { Area = resource.Area ?? AreaOf(resource, text.Epics) })];
         var areaNames = text.Epics.Where(epic => epic.Sentences.Skip(1).Any(sentence => ScreenWords().IsMatch(sentence))).Select(epic => epic.Title).Where(title => title.Length > 0).ToList();
         return new InterfaceSignals(resources, areaNames, text.Roles, authenticated, publicContent, RealtimeWords().IsMatch(corpus), surface is not null, contractExpected, text.Ssr,
-            text.PlannedScreens, existing, text.Framework);
+            text.PlannedScreens, existing, surface?.Integrations, text.Framework);
+    }
+
+    // Duas palavras mudam de lado conforme o resto do escopo: "público" negado não conta, e "catálogo" só conta quando nada diz que o acesso é restrito (login, chave, uso interno).
+    private static bool PublicContent(string corpus, bool authenticated)
+    {
+        var text = PublicNegation().Replace(TargetAudience().Replace(corpus, ""), " ");
+        if (PublicWords().IsMatch(text)) return true;
+        return CatalogWords().IsMatch(text) && !authenticated && !InternalWords().IsMatch(text);
     }
 
     private static List<ResourceSignal> FromText(DesignText text)
@@ -172,9 +203,10 @@ internal static partial class InterfaceSignalReader
             var stem = Stem(name);
             if (stem.Length < 3 || resources.Any(resource => Stem(resource.Name) == stem)) continue;
             var mentions = text.Sentences.Where(sentence => Slugs.Of(sentence).Contains(stem, StringComparison.Ordinal)).ToList();
-            var create = mentions.Any(sentence => CreateWords().IsMatch(sentence));
-            var update = mentions.Any(sentence => UpdateWords().IsMatch(sentence));
-            var delete = mentions.Any(sentence => DeleteWords().IsMatch(sentence));
+            var readOnly = mentions.Any(sentence => ReadOnlyWords().IsMatch(sentence));
+            var create = !readOnly && mentions.Any(sentence => CreateWords().IsMatch(sentence));
+            var update = !readOnly && mentions.Any(sentence => UpdateWords().IsMatch(sentence));
+            var delete = !readOnly && mentions.Any(sentence => DeleteWords().IsMatch(sentence));
             var list = mentions.Any(sentence => ListWords().IsMatch(sentence));
             var detail = mentions.Any(sentence => DetailWords().IsMatch(sentence));
             // Uma entidade que nenhum requisito ou história usa com um verbo de tela é armazenamento, não tela.
