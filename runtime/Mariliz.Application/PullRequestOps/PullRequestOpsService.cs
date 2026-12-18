@@ -36,7 +36,8 @@ public sealed class PullRequestOpsService(
     IReviewStore? reviews = null,
     IContextDeliveryStore? deliveries = null,
     Func<string, string, CancellationToken, Task<DraftChanges?>>? changesOf = null,
-    Func<string, string, CancellationToken, Task<ExecutionIntelligence?>>? createdIntelligenceOf = null)
+    Func<string, string, CancellationToken, Task<ExecutionIntelligence?>>? createdIntelligenceOf = null,
+    Func<string, string, string?>? baseOf = null)
 {
     private sealed record Source(ProjectIntegration Integration, IPullRequestProvider Provider, ConnectorAccess Access, IntegrationConnection Connection);
 
@@ -330,13 +331,14 @@ public sealed class PullRequestOpsService(
             case PrActions.Create:
             {
                 var head = Branch(request.Head, "head") ?? throw PrErrors.Invalid("'head' é obrigatório: a branch que será proposta.");
-                var baseBranch = Branch(request.Base, "base");
+                // Sem destino informado, vale a base do ambiente da tarefa (que pode ser a branch de outra tarefa); só sem ela entra a branch padrão do repositório.
+                var baseBranch = Branch(request.Base ?? baseOf?.Invoke(request.ProjectId, head), "base");
                 var generated = string.IsNullOrWhiteSpace(request.Title) && string.IsNullOrWhiteSpace(request.Body);
                 var title = Text(request.Title, "title", PrLimits.MaxTitleChars, singleLine: true);
                 var body = Text(request.Body, "body", PrLimits.MaxBodyChars);
                 if (generated || title is null)
                 {
-                    var draft = await DraftAsync(request.ProjectId, taskId, head, ct);
+                    var draft = await DraftAsync(request.ProjectId, taskId, head, baseBranch, ct);
                     title ??= draft.Title;
                     body ??= draft.Body;
                 }
@@ -363,7 +365,7 @@ public sealed class PullRequestOpsService(
         }
     }
 
-    private async Task<(string Title, string Body)> DraftAsync(string projectId, string? taskId, string head, CancellationToken ct)
+    private async Task<(string Title, string Body)> DraftAsync(string projectId, string? taskId, string head, string? baseBranch, CancellationToken ct)
     {
         PipelineTask? task = null;
         if (pipeline is not null)
@@ -384,7 +386,7 @@ public sealed class PullRequestOpsService(
             task is null ? null : ObservedReviews(projectId, task),
             task is null ? null : ObservedDelivery(projectId, task),
             await CreatedIntelligenceAsync(projectId, head, ct));
-        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head), sources);
+        return PullRequestDraftBuilder.Build(task, task is null ? null : TicketTitle(projectId, task.Key), head, CarriedIntelligence(projectId, head), sources, baseBranch);
     }
 
     // A revisão e a entrega de contexto só são lidas quando o ciclo as registrou como observadas: o que foi apenas declarado não aponta para um registro do motor.

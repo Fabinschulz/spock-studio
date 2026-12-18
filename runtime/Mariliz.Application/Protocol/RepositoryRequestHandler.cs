@@ -10,7 +10,7 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
 
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
-        ProtocolMethods.RepositoryResolve => new JsonObject { ["resolution"] = IntegrationJson.Node(await services.Discovery.ResolveAsync(Target(p), ct)) },
+        ProtocolMethods.RepositoryResolve => await ResolveAsync(p, ct),
         ProtocolMethods.RepositoryPrepare => new JsonObject { ["outcome"] = IntegrationJson.Node(await services.Preparation.PrepareAsync(
             new PrepareRequest(Target(p), p.Str("branch"), p.Str("brief"), p.OptionalStr("baseBranch"), BaseSource(p), p.Has("fetch") ? p.Flag("fetch") : true,
                 p.Has("submodules") && p.Flag("submodules"), p.Has("lfs") && p.Flag("lfs"), !p.Has("persistIntelligence") || p.Flag("persistIntelligence")), ct)) },
@@ -21,6 +21,16 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
         ProtocolMethods.RepositoryAutoCleanup => await AutoCleanupAsync(p, ct),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    // As bases só vêm quando o projeto local está pronto: sem a pasta não há branches para listar. Ler não usa a rede nem escreve.
+    private async Task<JsonObject> ResolveAsync(RequestParams p, CancellationToken ct)
+    {
+        var resolution = await services.Discovery.ResolveAsync(Target(p), ct);
+        var result = new JsonObject { ["resolution"] = IntegrationJson.Node(resolution) };
+        if (resolution is { State: ResolutionStates.Ready, ProjectId: { } projectId })
+            result["bases"] = IntegrationJson.Node(await services.Preparation.BasesAsync(projectId, ct));
+        return result;
+    }
 
     // Sem `apply` é só o plano (nada muda). Com `apply`, só o que a pessoa listou e que ainda é abandonado e seguro.
     private async Task<JsonObject> CleanupAsync(RequestParams p, CancellationToken ct)

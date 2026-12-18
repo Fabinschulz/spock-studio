@@ -1,5 +1,6 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
 import type {
+  BaseBranchOptions,
   GitHubCatalog,
   PreparationDecision,
   PreparationOutcome,
@@ -8,7 +9,7 @@ import type {
 } from '@/shared/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { applyDecision, keepOptionalSteps } from '../domain/repository-preparation';
+import { applyDecision, keepFirstResult } from '../domain/repository-preparation';
 import {
   listGitHubRepositories,
   prepareRepository,
@@ -19,7 +20,7 @@ import {
 
 export type RepositoryPreparationState =
   | { status: 'resolving' }
-  | { status: 'resolved'; resolution: RepositoryResolution }
+  | { status: 'resolved'; resolution: RepositoryResolution; bases: BaseBranchOptions | null }
   | { status: 'preparing' }
   | { status: 'done'; outcome: PreparationOutcome }
   | { status: 'failed'; message: string };
@@ -38,8 +39,11 @@ interface Options {
   branch: string;
   /** Só pergunta ao motor quando a pessoa abre a entrega. */
   enabled: boolean;
-  /** O pedido ao agente. Com o caminho do ambiente, passa a mandar trabalhar nele. */
-  briefFor: (workspacePath: string | null) => string;
+  /**
+   * O pedido ao agente. Com o caminho do ambiente, passa a mandar trabalhar nele; com a base escolhida, a abrir o PR contra
+   * ela (nulo quando vale a regra padrão e o ambiente ainda não existe).
+   */
+  briefFor: (workspacePath: string | null, baseBranch: string | null) => string;
   /** O ambiente ficou pronto (criado ou retomado). */
   onReady?: (workspace: PreparedWorkspace) => void;
 }
@@ -79,8 +83,8 @@ export function useRepositoryPreparation(client: EngineClient, options: Options)
     let active = true;
     setState({ status: 'resolving' });
     resolveRepository(client, { projectId: id, url, hint: text }).then(
-      (resolution) => {
-        if (active) setState({ status: 'resolved', resolution });
+      ({ resolution, bases }) => {
+        if (active) setState({ status: 'resolved', resolution, bases });
       },
       (cause) => {
         if (active) setState({ status: 'failed', message: errorMessage(cause, 'Não consegui ler o projeto agora.') });
@@ -98,16 +102,22 @@ export function useRepositoryPreparation(client: EngineClient, options: Options)
       setChoices((previous) => ({ ...previous, ...extra }));
       setState({ status: 'preparing' });
       try {
-        let outcome = await prepareRepository(client, branch, latest.current.briefFor(null), next, options);
+        let outcome = await prepareRepository(
+          client,
+          branch,
+          latest.current.briefFor(null, next.baseBranch ?? null),
+          next,
+          options
+        );
         if (outcome.state === 'ready' && outcome.workspace) {
           // O caminho só existe depois de criar: o pedido guardado passa a mandar trabalhar nele. Repetir o preparo
           // retoma o mesmo ambiente; se esta segunda chamada falhar, o ambiente continua pronto.
-          const path = outcome.workspace.workingDirectory;
-          // Sem `options`: retomar não baixa nada novo, e o resultado do que foi pedido vem da primeira chamada.
-          const created = outcome;
-          outcome = await prepareRepository(client, branch, latest.current.briefFor(path), next).then(
-            (resumed) => keepOptionalSteps(created, resumed),
-            () => created
+          const { workingDirectory: path, baseBranch } = outcome.workspace;
+          // Sem `options`: retomar não baixa nada novo. O resultado que a pessoa vê é o da primeira chamada (criado agora).
+          const first = outcome;
+          outcome = await prepareRepository(client, branch, latest.current.briefFor(path, baseBranch), next).then(
+            (second) => keepFirstResult(first, second),
+            () => first
           );
           if (outcome.workspace) latest.current.onReady?.(outcome.workspace);
         }

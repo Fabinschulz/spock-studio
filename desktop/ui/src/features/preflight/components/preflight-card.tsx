@@ -20,6 +20,8 @@ interface PreflightCardProps {
    * (o cartão nunca prende a pessoa por um defeito dele). `false` enquanto confere e quando falta algo essencial.
    */
   onProceedChange: (canProceed: boolean) => void;
+  /** Avisa que a pessoa pediu para conferir de novo: quem mostra outra leitura do projeto (o harness) a refaz junto. */
+  onRechecked?: () => void;
   /** Leva a pessoa à tela onde se resolve a falta. */
   onFix: (target: PreflightTarget) => void;
 }
@@ -29,7 +31,15 @@ interface PreflightCardProps {
  * por leitura. Só uma falta essencial (`missing`) impede o pedido, e mesmo assim a pessoa pode continuar por conta própria; o que o
  * Spock não conseguiu provar sem escrever aparece como aviso e não impede nada.
  */
-export function PreflightCard({ client, projectId, purposes, taskKey, onProceedChange, onFix }: PreflightCardProps) {
+export function PreflightCard({
+  client,
+  projectId,
+  purposes,
+  taskKey,
+  onProceedChange,
+  onRechecked,
+  onFix
+}: PreflightCardProps) {
   const titleId = useId();
   const resource = usePreflight(client, projectId, purposes, taskKey);
   const [override, setOverride] = useState(false);
@@ -57,7 +67,10 @@ export function PreflightCard({ client, projectId, purposes, taskKey, onProceedC
           report={report}
           override={override}
           onOverride={() => setOverride(true)}
-          onRecheck={resource.reload}
+          onRecheck={() => {
+            resource.reload();
+            onRechecked?.();
+          }}
           onFix={onFix}
         />
       ) : null}

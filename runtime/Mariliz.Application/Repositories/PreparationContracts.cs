@@ -81,6 +81,7 @@ public static class WorkspaceContract
         yield return $"- Pasta de trabalho: {workspace.WorkingDirectory}";
         yield return $"- Branch de trabalho: {workspace.WorkBranch}";
         yield return $"- Branch-base: {workspace.BaseBranch} ({workspace.BaseRef}, commit {Short(workspace.BaseCommit)})";
+        yield return $"- Destino do PR: abra o PR contra a branch {workspace.BaseBranch}, a base desta tarefa (não contra a branch principal do repositório).";
         yield return $"- Identificador do ambiente: {workspace.WorkspaceId}";
         foreach (var line in IndexLine(workspace.Index)) yield return line;
         yield return "";

@@ -99,7 +99,7 @@ describe('Inteligência do projeto', () => {
 
     expect(section.getByText('Levada para a branch')).toBeInTheDocument();
     expect(section.getByText('Criados: 2')).toBeInTheDocument();
-    expect(section.getByText('Reaproveitados: 1')).toBeInTheDocument();
+    expect(section.getByText('Já estavam na base: 1')).toBeInTheDocument();
     expect(section.getByText('Precisam de atenção: 1')).toBeInTheDocument();
     expect(section.getByText('Incorporados ao PR: 2')).toBeInTheDocument();
     expect(section.getByText(/commit à parte \(abcdef0123\)/)).toBeInTheDocument();

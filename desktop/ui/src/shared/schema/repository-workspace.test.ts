@@ -60,6 +60,12 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
 
   it('a resolução do projeto selecionado, o catálogo, a lista e o descarte seguem o formato', () => {
     expect(repositoryResolveResultSchema.parse(resolveFixture).resolution.state).toBe('ready');
+    // As branches que servem de base vêm junto, com a escolha da regra padrão; um motor antigo não as manda.
+    expect(repositoryResolveResultSchema.parse(resolveFixture).bases).toEqual({
+      default: 'develop',
+      branches: [{ name: 'develop', local: true, remote: true, task: false }]
+    });
+    expect(repositoryResolveResultSchema.parse({ resolution: resolveFixture.resolution }).bases).toBeUndefined();
     expect(repositoryCatalogResultSchema.parse(catalogFixture).catalog.repositories[0]).toMatchObject({
       fullName: 'acme/loja',
       private: true

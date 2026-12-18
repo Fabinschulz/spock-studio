@@ -28,6 +28,14 @@ describe('defaultPullRequestBase', () => {
     expect(defaultPullRequestBase(ready('origin/main'))).toBe('main');
   });
 
+  it('tira a referência completa que o motor guarda, inclusive de uma tarefa empilhada', () => {
+    expect(defaultPullRequestBase(ready('refs/remotes/origin/develop'))).toBe('develop');
+    expect(defaultPullRequestBase(ready('refs/remotes/origin/spock/feat/APP-1-anterior'))).toBe(
+      'spock/feat/APP-1-anterior'
+    );
+    expect(defaultPullRequestBase(ready('refs/heads/develop'))).toBe('develop');
+  });
+
   it('sem ambiente ou sem base conhecida, não inventa: o motor usa a branch padrão do repositório', () => {
     expect(defaultPullRequestBase({ status: 'unknown' })).toBeUndefined();
     expect(defaultPullRequestBase({ status: 'absent' })).toBeUndefined();

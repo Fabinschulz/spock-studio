@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 import { repositoryPrepareResultSchema, repositoryResolveResultSchema } from '@/shared/schema';
 
-import { applyDecision, keepOptionalSteps, viewOfOutcome, viewOfResolution } from './repository-preparation';
+import {
+  applyDecision,
+  keepFirstResult,
+  keepOptionalSteps,
+  viewOfOutcome,
+  viewOfResolution
+} from './repository-preparation';
 
 const BRANCH = 'spock/app-1-tarefa';
 const resolution = repositoryResolveResultSchema.parse(resolveFixture).resolution;
@@ -115,6 +121,35 @@ describe('o que o cartão de preparação diz', () => {
     expect(rowOf(viewOfOutcome(offline, BRANCH), 'Branch-base')).toContain('o servidor não respondeu');
   });
 
+  it('criado agora diz "Criado em" e a base buscada, sem a frase quebrada "a partir da a mesma de antes"', () => {
+    const view = viewOfOutcome(ready, BRANCH);
+
+    expect(rowOf(view, 'Ambiente')).toMatch(/^Criado em /);
+    expect(rowOf(view, 'Branch-base')).toBe('develop, a partir da versão do servidor, buscada agora');
+  });
+
+  it('um ambiente retomado diz que a base é a de quando foi criado, em frase completa', () => {
+    const resumed = {
+      ...ready,
+      workspace: { ...ready.workspace!, created: false, baseFreshness: 'resumed' as const }
+    };
+
+    const view = viewOfOutcome(resumed, BRANCH);
+
+    expect(rowOf(view, 'Ambiente')).toMatch(/^Retomado em /);
+    expect(rowOf(view, 'Branch-base')).toBe('develop, a mesma de quando o ambiente foi criado');
+    expect(rowOf(view, 'Branch-base')).not.toContain('a partir da a mesma');
+  });
+
+  it('antes de criar, a base escolhida aparece no lugar da regra padrão', () => {
+    expect(rowOf(viewOfResolution(resolution, BRANCH), 'Branch-base')).toBe(
+      'Definida ao preparar: develop, depois master, depois main'
+    );
+    expect(
+      rowOf(viewOfResolution(resolution, BRANCH, { status: 'unknown' }, 'spock/feat/APP-1-anterior'), 'Branch-base')
+    ).toBe('spock/feat/APP-1-anterior (escolhida por você)');
+  });
+
   it('sem base conhecida o motor pergunta; nada foi criado', () => {
     const view = viewOfOutcome(decision, BRANCH);
 
@@ -152,6 +187,40 @@ describe('o que o cartão de preparação diz', () => {
       url: 'https://github.com/acme/loja',
       baseBranch: 'main'
     });
+  });
+});
+
+describe('o resultado depois de criar e repetir o preparo para pôr o caminho no pedido', () => {
+  const resumedAnswer = {
+    ...ready,
+    workspace: {
+      ...ready.workspace!,
+      created: false,
+      baseFreshness: 'resumed' as const,
+      briefPath: '/dados/pedido-novo.md',
+      warnings: []
+    },
+    steps: [{ id: 'resume', label: 'Retomar o ambiente', status: 'done' as const, detail: 'já existia' }]
+  };
+
+  it('a primeira criação continua sendo "criado agora", com a base buscada e os passos da criação', () => {
+    const merged = keepFirstResult(ready, resumedAnswer);
+
+    expect(merged.workspace).toMatchObject({
+      created: true,
+      baseFreshness: ready.workspace!.baseFreshness,
+      briefPath: '/dados/pedido-novo.md'
+    });
+    expect(merged.steps).toEqual(ready.steps);
+    expect(merged.steps.map((step) => step.id)).not.toContain('resume');
+    expect(rowOf(viewOfOutcome(merged, BRANCH), 'Ambiente')).toMatch(/^Criado em /);
+    expect(rowOf(viewOfOutcome(merged, BRANCH), 'Branch-base')).not.toContain('retomado');
+  });
+
+  it('se o ambiente já existia, as duas respostas dizem retomado e vale a segunda', () => {
+    const first = { ...resumedAnswer, steps: [] };
+
+    expect(keepFirstResult(first, resumedAnswer)).toBe(resumedAnswer);
   });
 });
 
