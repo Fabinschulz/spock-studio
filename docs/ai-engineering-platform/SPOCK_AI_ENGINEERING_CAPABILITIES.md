@@ -57,7 +57,7 @@ O que um Harness específico precisaria, usando o [catálogo](../organizacao/ARC
 
 | Projeto | Regras | Skill | Agentes | Hooks / checks |
 | --- | --- | --- | --- | --- |
-| React | Camadas `app → features → shared`, contrato Zod na fronteira, TanStack Query, `@mariliz/ui-kit` quando compatível (REF-R1..R12, §4) | Skill de frontend React com anti-padrões da §3.3 | Verificador comum + checklist React | Lint de camadas; axe |
+| React | Camadas `app → features → shared`, contrato Zod na fronteira, TanStack Query, `@mariliz/ui-kit` por padrão em projeto React novo (decisão de design system bloqueante, critérios objetivos na §10.2 do catálogo; REF-R1..R12, §4) | Skill de frontend React com anti-padrões da §3.3 | Verificador comum + checklist React | Lint de camadas; axe |
 | Angular | Standalone, `inject()`, `CanActivateFn`, signals, interceptors funcionais (REF-A1..A11) | Skill Angular com a lista "não copiar" da §5.3 | idem | `strictTemplates`; teardown de assinaturas |
 | .NET | Camadas verificadas por teste, modelo de erro único, migração fora da réplica, resiliência por verbo (§6) | Skill de backend .NET | idem + especialista de integração quando houver integração | Teste de fronteira de projeto |
 | Fullstack | As duas pontas + contrato gerado (§8) | As duas skills + skill de contrato | idem | Diff do contrato gerado no CI |
