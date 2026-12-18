@@ -1,4 +1,5 @@
 using System.Text;
+using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Intelligence;
 
@@ -191,6 +192,7 @@ public static class IntelligenceNarrative
                 : $"- A inteligência do projeto (Harness, regras, MCP) já está nesta branch, no commit {carry.Commit[..Math.Min(10, carry.Commit.Length)]}, à parte do código da tarefa. Não a apague, não a recrie e não a misture ao código da tarefa nos seus commits.";
             yield return "- No corpo do PR, mantenha a seção \"Inteligência do projeto (Spock)\" abaixo e separe, no resto do texto, o que é da tarefa.";
             yield return "- Conhecimento, decisão, regra, skill ou agente que você criar: commite à parte do código; o Spock os lista no PR com a origem.";
+            yield return "- " + DecisionRecords.Guidance;
             if (IntelligenceNarrative.PullRequestSection(carry) is { } section)
             {
                 yield return "";

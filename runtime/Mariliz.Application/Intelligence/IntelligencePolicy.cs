@@ -83,6 +83,8 @@ public static partial class IntelligencePolicy
             return IntelligenceCategories.Harness;
         if (normalized is "CLAUDE.md" or "AGENTS.md" or ".mcp.json" || normalized.StartsWith(".cursor/", StringComparison.Ordinal) || normalized.StartsWith(".codex/", StringComparison.Ordinal))
             return IntelligenceCategories.Integration;
+        // Uma decisão registrada na pasta de ADRs do projeto é a mesma inteligência que a de .spock/decisions, em outro lugar.
+        if (DecisionRecords.IsRecord(normalized)) return IntelligenceCategories.Knowledge;
         return IntelligenceCategories.Product;
     }
 
@@ -90,8 +92,9 @@ public static partial class IntelligencePolicy
 
     /// <summary>
     /// O que um arquivo é, quando é inteligência que a equipe cria durante o trabalho: conhecimento, decisão, arquitetura, skill, regra
-    /// ou agente. Só as três pastas de conhecimento do <c>.spock/</c> contam (nunca a pasta inteira) e nada que a política classifica como
-    /// estado local. Nulo para qualquer outro arquivo: código do produto, ou um arquivo do Spock que não é desta lista.
+    /// ou agente. Só as três pastas de conhecimento do <c>.spock/</c> e as pastas de ADR do projeto (<see cref="DecisionRecords"/>) contam
+    /// (nunca a pasta inteira) e nada que a política classifica como estado local. Nulo para qualquer outro arquivo: código do produto,
+    /// ou um arquivo do Spock que não é desta lista.
     /// </summary>
     public static string? ExecutionKind(string path)
     {
@@ -104,6 +107,7 @@ public static partial class IntelligencePolicy
             if (normalized.StartsWith(naming.DecisionsFolder + "/", StringComparison.Ordinal)) return ExecutionKinds.Decision;
             if (normalized.StartsWith(naming.ArchitectureFolder + "/", StringComparison.Ordinal)) return ExecutionKinds.Architecture;
         }
+        if (DecisionRecords.IsRecord(normalized)) return ExecutionKinds.Decision;
         if (normalized.StartsWith(".claude/skills/", StringComparison.Ordinal) || normalized.StartsWith(".agents/skills/", StringComparison.Ordinal)) return ExecutionKinds.Skill;
         if (normalized.StartsWith(".claude/rules/", StringComparison.Ordinal) || normalized.StartsWith(".cursor/rules/", StringComparison.Ordinal)) return ExecutionKinds.Rule;
         if (normalized.StartsWith(".claude/agents/", StringComparison.Ordinal)) return ExecutionKinds.Agent;

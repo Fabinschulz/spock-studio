@@ -58,8 +58,10 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.Contains("spock_review_changes", rule);
         Assert.Contains("AGENTS.md", rule);
         Assert.Contains("spock_impact", rule);
+        Assert.Contains(Mariliz.Core.Policy.DecisionRecords.Guidance, rule);
         Assert.True(_project.Exists(Catalog.PathAgentsMd));
         Assert.Contains("spock_context_bootstrap", _project.Read(Catalog.PathAgentsMd)!);
+        Assert.Contains(Mariliz.Core.Policy.DecisionRecords.Guidance, _project.Read(Catalog.PathAgentsMd)!);
         var servers = JsonNode.Parse(_project.Read(Catalog.PathCursorMcp)!)!["mcpServers"]!;
         Assert.Equal("outro", servers["outro"]!["command"]!.GetValue<string>());
         Assert.Equal(["mcp", "--project-dir", "${workspaceFolder}"], servers["spock"]!["args"]!.AsArray().Select(a => a!.GetValue<string>()));
