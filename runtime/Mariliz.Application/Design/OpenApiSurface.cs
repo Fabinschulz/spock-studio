@@ -20,10 +20,18 @@ internal static partial class OpenApiSurface
     [GeneratedRegex(@"^v\d+(\.\d+)?$", RegexOptions.IgnoreCase)]
     private static partial Regex VersionSegment();
 
+    // O que muda o estado de algo ou dispara trabalho pesado: o nome da rota de ação diz (ativar, reprocessar, sincronizar, vincular em lote...).
+    [GeneratedRegex(@"(^|[-_])(enable|disable|activate|deactivate|cancel|block|unblock|reprocess|redrive|retry|reset|sync|link|unlink|revoke|remove|delete|archive|close|approve|reject|resend|ativar|desativar|cancelar|bloquear|reprocessar|sincronizar|vincular|apagar|remover|excluir)", RegexOptions.IgnoreCase)]
+    private static partial Regex ImpactWord();
+
     [GeneratedRegex(@"perfil|profile|conta|account|configura|settings|prefer", RegexOptions.IgnoreCase)]
     private static partial Regex SingletonName();
 
-    public sealed record Surface(IReadOnlyList<ResourceSignal> Resources, bool Authenticated, int Operations);
+    /// <param name="IntegrationAreas">Áreas só de integração entre sistemas (sem chave de acesso, sem leitura): não são telas.</param>
+    public sealed record Surface(IReadOnlyList<ResourceSignal> Resources, bool Authenticated, int Operations, IReadOnlyList<string>? IntegrationAreas = null)
+    {
+        public IReadOnlyList<string> Integrations => IntegrationAreas ?? [];
+    }
 
     /// <summary>Nulo quando o texto não é um OpenAPI com caminhos (nada a contar).</summary>
     public static Surface? Read(string? text)
@@ -34,6 +42,7 @@ internal static partial class OpenApiSurface
 
         var byResource = new Dictionary<string, Builder>(StringComparer.OrdinalIgnoreCase);
         var operations = 0;
+        var anySecured = false;
         foreach (var (path, item) in paths)
         {
             if (item is not JsonObject pathItem) continue;
@@ -50,67 +59,148 @@ internal static partial class OpenApiSurface
                 var verb = method.ToLowerInvariant();
                 if (verb is not ("get" or "post" or "put" or "patch" or "delete")) continue;
                 operations++;
-                builder.Add(root, verb, rest, op, pathItem);
+                var secured = IsSecured(root, op);
+                anySecured |= secured;
+                builder.Add(root, verb, rest, op, pathItem, secured);
             }
         }
 
-        var resources = byResource.Values.Where(builder => builder.Any).Select(builder => builder.Build()).ToList();
+        // Uma área sem nenhuma leitura e sem chave de acesso, num contrato em que as outras exigem chave, é entrada de outro sistema (evento, webhook, etiqueta): não tem tela.
+        var integrations = new List<string>();
+        var kept = new List<Builder>();
+        foreach (var builder in byResource.Values.Where(builder => builder.Any))
+        {
+            if (anySecured && builder.AllOpen && !builder.HasRead) integrations.Add(builder.Title);
+            else kept.Add(builder);
+        }
         var authenticated = (root["components"]?["securitySchemes"] as JsonObject)?.Count > 0 || (root["security"] as JsonArray)?.Count > 0;
-        return new Surface(resources, authenticated, operations);
+        return new Surface([.. kept.Select(builder => builder.Build())], authenticated, operations, integrations);
+    }
+
+    // A operação exige chave quando declara segurança com algum esquema, ou quando herda a do contrato; "security: []" a abre.
+    private static bool IsSecured(JsonObject root, JsonObject operation)
+    {
+        var own = operation["security"] as JsonArray;
+        var declared = own ?? root["security"] as JsonArray;
+        return declared is not null && declared.OfType<JsonObject>().Any(requirement => requirement.Count > 0);
     }
 
     private sealed class Builder(string name)
     {
-        private bool _list, _detail, _create, _update, _delete;
-        private int _fields, _relations, _filters;
+        private bool _list, _detail, _update, _delete, _itemScoped, _collectionPost, _postBody;
+        private int _fields, _relations, _filters, _postFields, _postRelations, _taskLists, _actions, _impact, _actionFields;
         private bool _paginated;
         private readonly HashSet<string> _children = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _words = new(StringComparer.OrdinalIgnoreCase);
+        private int _total;
 
-        public bool Any => _list || _detail || _create || _update || _delete;
+        private int _open;
 
-        public void Add(JsonObject root, string verb, List<string> rest, JsonObject operation, JsonObject pathItem)
+        public bool AllOpen => _open == _total;
+
+        public bool HasRead => _list || _taskLists > 0;
+
+        public bool Any => _list || _detail || _update || _delete || _collectionPost || _taskLists > 0 || _actions > 0 || _children.Count > 0;
+
+        public string Title => char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ').Replace('_', ' ');
+
+        public void Add(JsonObject root, string verb, List<string> rest, JsonObject operation, JsonObject pathItem, bool secured)
         {
+            _total++;
+            if (!secured) _open++;
+            foreach (var segment in rest.Where(segment => !segment.StartsWith('{'))) _words.Add(segment);
+
             if (rest.Count == 0)
             {
-                if (verb == "get")
+                if (verb == "get") ReadList(root, operation, pathItem, collection: true);
+                else if (verb == "post")
                 {
-                    _list = true;
-                    var parameters = Parameters(root, operation, pathItem);
-                    _paginated |= parameters.Any(parameter => PagingNames.Contains(parameter));
-                    _filters = Math.Max(_filters, parameters.Count(parameter => !PagingNames.Contains(parameter) && !SortNames.Contains(parameter)));
+                    // Só vira cadastro se a área também lê ou tem item (POST sozinho na raiz é uma ação com formulário); a decisão fica para Build.
+                    _collectionPost = true;
+                    (_postFields, _postRelations, _postBody) = Body(root, operation, _postFields, _postRelations);
                 }
-                else if (verb == "post") Form(root, operation, create: true);
                 return;
             }
             if (rest.Count == 1 && rest[0].StartsWith('{'))
             {
                 if (verb == "get") _detail = true;
-                else if (verb is "put" or "patch") Form(root, operation, create: false);
+                else if (verb is "put" or "patch") Form(root, operation);
                 else if (verb == "delete") _delete = true;
                 return;
             }
-            // /recurso/{id}/filho: uma lista filha do item (abas na página de detalhe). Ações (POST /recurso/{id}/encerrar) não contam.
-            if (rest.Count >= 2 && rest[0].StartsWith('{') && !rest[1].StartsWith('{') && verb == "get") _children.Add(rest[1]);
+            // /recurso/{id}/filho: uma lista filha do item (abas na página de detalhe).
+            if (rest.Count >= 2 && rest[0].StartsWith('{') && !rest[1].StartsWith('{') && verb == "get")
+            {
+                _children.Add(rest[1]);
+                _itemScoped = true;
+                return;
+            }
+            // Rota de tarefa: /recurso/consulta (leitura própria, como pedidos não importados) e o que muda algo (ativar, reprocessar, sincronizar).
+            var scoped = rest.Any(segment => segment.StartsWith('{'));
+            _itemScoped |= scoped;
+            if (verb == "get")
+            {
+                if (scoped) _children.Add(rest.Last(segment => !segment.StartsWith('{')));
+                else
+                {
+                    _taskLists++;
+                    ReadList(root, operation, pathItem, collection: false);
+                }
+                return;
+            }
+            _actions++;
+            var tail = rest.LastOrDefault(segment => !segment.StartsWith('{')) ?? "";
+            var (fields, _, hasBody) = Body(root, operation, 0, 0);
+            if (hasBody) _actionFields = Math.Max(_actionFields, fields);
+            if (IsImpact(verb, tail, hasBody)) _impact++;
         }
 
-        private void Form(JsonObject root, JsonObject operation, bool create)
+        private void ReadList(JsonObject root, JsonObject operation, JsonObject pathItem, bool collection)
         {
-            if (create) _create = true; else _update = true;
+            if (collection) _list = true;
+            var parameters = Parameters(root, operation, pathItem);
+            _paginated |= parameters.Any(parameter => PagingNames.Contains(parameter));
+            _filters = Math.Max(_filters, parameters.Count(parameter => !PagingNames.Contains(parameter) && !SortNames.Contains(parameter)));
+        }
+
+        // Apagar, mudar o estado de algo (ativar, desativar, reprocessar, sincronizar, vincular em lote) e qualquer ação sem corpo, que não tem o que preencher: pedem confirmação.
+        private static bool IsImpact(string verb, string tail, bool hasBody) =>
+            verb == "delete" || ImpactWord().IsMatch(tail) || (verb == "post" && !hasBody);
+
+        private void Form(JsonObject root, JsonObject operation)
+        {
+            _update = true;
+            var (fields, relations, _) = Body(root, operation, _fields, _relations);
+            _fields = fields;
+            _relations = relations;
+        }
+
+        private static (int Fields, int Relations, bool HasBody) Body(JsonObject root, JsonObject operation, int fields, int relations)
+        {
             var schema = operation["requestBody"]?["content"]?["application/json"]?["schema"] as JsonObject
                          ?? (operation["requestBody"]?["content"] as JsonObject)?.Select(pair => pair.Value?["schema"]).OfType<JsonObject>().FirstOrDefault();
-            if (schema is null) return;
-            var (fields, relations) = Count(root, schema, 0);
-            _fields = Math.Max(_fields, fields);
-            _relations = Math.Max(_relations, relations);
+            if (schema is null) return (fields, relations, operation["requestBody"] is not null);
+            var (count, related) = Count(root, schema, 0);
+            return (Math.Max(fields, count), Math.Max(relations, related), true);
         }
 
         public ResourceSignal Build()
         {
+            // POST na raiz é cadastro quando há lista ou item do mesmo recurso; sem eles é uma ação que abre um formulário.
+            var create = _collectionPost && (_list || _detail || _update || _delete);
+            var actions = _actions + (_collectionPost && !create ? 1 : 0);
+            var impact = _impact + (_collectionPost && !create && !_postBody ? 1 : 0);
+            var actionFields = _collectionPost && !create && _postBody ? Math.Max(_actionFields, _postFields) : _actionFields;
+            var fields = create ? Math.Max(_fields, _postFields) : _fields;
+            var relations = create ? Math.Max(_relations, _postRelations) : _relations;
+
+            var list = _list || _taskLists > 0;
             var singleton = SingletonName().IsMatch(name) && !_detail;
-            var title = char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ').Replace('_', ' ');
-            return new ResourceSignal(title, List: _list && !singleton, Detail: _detail, Create: _create, Update: _update || (singleton && _create), Delete: _delete,
-                Fields: _fields > 0 ? _fields : null, Filters: _filters, Paginated: _paginated, Relations: _relations, ChildCollections: _children.Count, Singleton: singleton,
-                Source: SignalSources.Contract);
+            var workspace = !list && (actions > 0 || _children.Count > 0 || _itemScoped);
+            var aliases = _words.Concat(_children).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return new ResourceSignal(Title, List: list && !singleton, Detail: _detail || (_taskLists > 0 && !_list) || workspace, Create: create, Update: _update || (singleton && create),
+                Delete: _delete, Fields: fields > 0 ? fields : null, Filters: _filters, Paginated: _paginated, Relations: relations, ChildCollections: _children.Count, Singleton: singleton,
+                Source: SignalSources.Contract, ReadViews: (_list ? 1 : 0) + _taskLists, Actions: actions, ImpactActions: impact, ActionFields: actionFields, Workspace: workspace, Aliases: aliases);
         }
     }
 

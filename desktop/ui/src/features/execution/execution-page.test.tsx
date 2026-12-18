@@ -13,7 +13,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AgentLauncherProvider, type AgentLauncher } from '@/features/terminal';
-import type { EngineClient } from '@/shared/api';
+import { EngineError, type EngineClient } from '@/shared/api';
 import type { RunEvent } from '@/shared/schema';
 import { AppProviders } from '@/shared/components';
 import { saveUsageProfiles, type UsageProfileId } from '@/shared/usage-profile';
@@ -118,6 +118,90 @@ describe('Execução · leitura que falha', () => {
 
     expect(await screen.findByText('Aguardando aprovação')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('Execução · leitura que falha, o motivo', () => {
+  function renderFailing(error: unknown) {
+    const client: EngineClient = {
+      async request() {
+        throw error;
+      },
+      async onEvent() {
+        return () => undefined;
+      }
+    };
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+  }
+
+  it('diz que a execução não foi encontrada em vez do aviso genérico', async () => {
+    renderFailing(new EngineError('RUN_NOT_FOUND', 'Execução não encontrada.'));
+
+    expect(await screen.findByText(/não foi encontrada nos projetos autorizados/)).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível ler esta execução.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Voltar para Execuções' })).toBeInTheDocument();
+  });
+
+  it('acrescenta o texto do motor quando o erro é outro', async () => {
+    renderFailing(new EngineError('ENGINE_BUSY', 'O motor está ocupado.'));
+
+    expect(await screen.findByText('Não foi possível ler esta execução. O motor está ocupado.')).toBeInTheDocument();
+  });
+
+  it('um retrato fora do formato vira uma mensagem que pede atualizar o app', async () => {
+    renderFailing(new EngineError('INVALID_RESPONSE', 'O motor respondeu num formato inesperado.'));
+
+    expect(await screen.findByText(/formato que esta tela não entende/)).toBeInTheDocument();
+  });
+});
+
+describe('Execução · lida do histórico depois de reiniciar o app', () => {
+  // Como o motor devolve uma execução que só existe em disco: sem resumo, trechos sem texto e o motivo do diário.
+  const restored: WorkflowSnapshot = workflowSnapshotSchema.parse({
+    runId: 'run-1',
+    projectId: 'p-aaaaaaaaaaaa',
+    kind: 'workflow',
+    state: 'failed',
+    lastSeq: 3,
+    events: [
+      { seq: 0, type: 'workflow.started', data: {} },
+      {
+        seq: 1,
+        type: 'context.retrieved',
+        data: { chunkId: 'docs/nota.md#1', filePath: 'docs/nota.md', hash: 'a'.repeat(64), score: 0.03 }
+      },
+      { seq: 2, type: 'run.completed', data: { state: 'failed', kind: 'workflow' } }
+    ],
+    result: {
+      kind: 'workflow',
+      summary: '',
+      evidence: [
+        { filePath: 'docs/nota.md', excerpt: '', chunkId: 'docs/nota.md#1', hash: 'a'.repeat(64), score: 0.03 }
+      ],
+      limitations: [],
+      error: { code: 'ENGINE_RESTARTED', message: 'O motor foi reiniciado enquanto a execução estava em andamento.' }
+    }
+  });
+
+  it('abre com o motivo da falha e os trechos, sem o texto que não ficou guardado', async () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={clientFor(restored)} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(await screen.findByText('A execução falhou')).toBeInTheDocument();
+    expect(screen.getByText(/O motor foi reiniciado/)).toBeInTheDocument();
+    expect(screen.getByText('docs/nota.md')).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível ler esta execução.')).not.toBeInTheDocument();
   });
 });
 

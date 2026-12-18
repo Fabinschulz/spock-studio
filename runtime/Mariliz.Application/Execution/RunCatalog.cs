@@ -62,6 +62,26 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
         };
     }
 
+    // O diário de uma execução que só existe em disco, procurado nos projetos autorizados: o id da execução é único, e quem
+    // chama (a tela de Execução) nem sempre sabe o projeto. Fora dos autorizados é "não existe".
+    public RunJournal? FindStored(string runId, string? projectId)
+    {
+        foreach (var project in workspace.Projects().Where(item => projectId is null || item.ProjectId == projectId))
+        {
+            try
+            {
+                if (store.LoadJournal(project.ProjectId, runId) is { } journal) return journal;
+            }
+            catch (ArgumentException)
+            {
+                // O id vem do cliente e vira nome de pasta: um formato inválido é "não existe".
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     // Sem o conteúdo que seria gravado (esse fica no diário e na aprovação).
     public JsonObject Detail(string projectId, string runId)
     {
