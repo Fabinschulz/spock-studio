@@ -564,6 +564,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   (4) a partida do motor com um `journal.json` somente leitura ou travado foi vista no Windows com o binário de Debug
   (o motor sobe, avisa em stderr e marca os outros); falta no pacote instalado. Nada disso rodou no macOS.
 
+- **Execução aberta depois de reiniciar o app** (2026-12-18): a tela dizia só "Não foi possível ler esta execução" para uma execução que existia em disco, porque `run.snapshot` só consultava a memória do motor, que recomeça vazia. Agora o motor monta o retrato do diário e do histórico de eventos (sem precisar do projeto, só nos autorizados): estado, eventos, trechos recuperados, uso do modelo, ações e o motivo da falha; uma execução que ficou "em andamento" quando o motor caiu aparece como "precisa de intervenção". O que nunca foi gravado em disco (resumo, texto dos trechos, impacto) não volta: a tela mostra os trechos sem o texto. A tela passou a dizer o motivo da falha de leitura (não encontrada, projeto não autorizado, formato inesperado). Coberto por testes do motor (`RunSnapshotFromDiskTests`) e da tela; conferido com os arquivos de uma execução real da rodada em cópia temporária; **não visto no app aberto**, e os resultados completos de outros tipos de execução (agente, avaliação) continuam sem retrato completo depois do reinício.
+
 ## 6. Documentos com trecho desatualizado
 
 Nenhum no momento. Corrigir aqui quando um documento for conferido contra o código e divergir.
