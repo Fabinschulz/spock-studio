@@ -420,6 +420,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   `TASK_EVAL_NOT_RUN`, "eval não executado", e o método é o `harness.validate` existente). Nenhum eval, juiz ou método novo; nada é marcado `done` sem artefato verdadeiro.
   **Feito em 2026-12-17:** viabilidade e plano técnico passam a ter produtor por regra escrita (`feasibility-rules/1`, `tech-plan-rules/1`, `basis=observed`; ver o mapa dos 16 passos). **Falta:** rodar as verificações autorizadas na worktree da tarefa (hoje `DG-004` só passa com revisão da pasta
   do projeto); critérios para `DG-001`/`DG-005`; o eval do Harness é do projeto, não da mudança; rodada com agente, Jira e GitHub reais.
+- **Juízes da entrega na rodada real do projeto novo (2026-12-17):** dois achados. **(1) Critérios do backlog: feito** (branch `claude/juizes-testes-e-criterios-5d037f`, sem PR).
+  O pedido que cita uma história (`US-16`) leva os critérios `- [ ] Dado ... então ...` de `.spock/arquitetura/backlog.md` ao juiz de cobertura: `spock_delivery_check`
+  ganhou `story` (contrato v2), `quality.delivery.evaluate` ganhou `story`, o brief do `spock_boot` e o pedido ao agente passam o id, e a origem é `backlog`. O backlog é lido
+  da pasta autorizada, nunca da cópia da tarefa; história fora do backlog não vira critério e a resposta diz isso. **Falta:** o ciclo (`pipeline.task.sync`) ainda não
+  sabe a história da tarefa, porque o pedido não é guardado no registro da tarefa; hoje só o agente (ou quem chama `quality.delivery.evaluate`) a informa.
+  **(2) `DG-004` com testes rodados à mão: proposta com decisões tomadas (DD-TO-1 a DD-TO-6, 2026-12-17), não implementado.** O agente registrar o resultado não é observar; o caminho honesto é o Spock rodar o script
+  detectado na worktree com autorização permanente da pessoa. Desenho e decisões em
+  [proposta-testes-observados.md](engineering-pipeline/proposta-testes-observados.md).
 - **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
   (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar
   (rascunho do Spock a partir da tarefa), atualizar, comentar, aprovar, pedir alterações e mesclar. O merge é sempre uma confirmação separada, nunca encadeada a uma aprovação, e

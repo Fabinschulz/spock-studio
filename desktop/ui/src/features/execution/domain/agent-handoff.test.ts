@@ -137,6 +137,32 @@ describe('pedido ao agente', () => {
     expect(text).toContain('Não faça merge');
   });
 
+  it('manda o agente informar a história do backlog que o pedido cita ao chamar o juiz de entrega', () => {
+    const goal = 'Implementar a US-016: filtro de pedidos por status';
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal,
+      task: taskOf(goal),
+      branch: 'spock/us-16',
+      summary: null,
+      impact: null
+    });
+    expect(text).toContain('spock_review_changes e depois spock_delivery_check (informe story: "US-16"');
+  });
+
+  it('não inventa história quando o pedido não cita nenhuma', () => {
+    const goal = 'Atuar na tarefa APP-123: Corrigir o timeout';
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal,
+      task: taskOf(goal),
+      branch: 'spock/app-123',
+      summary: null,
+      impact: null
+    });
+    expect(text).not.toContain('informe story');
+  });
+
   it('exige ler o ticket inteiro antes de editar e parar quando algo não puder ser lido', () => {
     const text = buildAgentPrompt({
       runId: 'run-9',

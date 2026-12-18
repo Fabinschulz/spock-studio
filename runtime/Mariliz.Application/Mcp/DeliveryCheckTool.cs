@@ -43,11 +43,16 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
                     ["type"] = "string", ["maxLength"] = DeliveryCheckSchema.MaxKey,
                     ["description"] = "O id do item (APP-123, 45 ou #45): a revisão mais recente que partiu dele; se nenhuma partiu, vale a mais recente sem item de origem, e a resposta diz isso. Sem 'review' nem 'item', vale a mais recente do projeto."
                 },
+                ["story"] = new JsonObject
+                {
+                    ["type"] = "string", ["maxLength"] = DeliveryCheckSchema.MaxStory,
+                    ["description"] = "A história do backlog do projeto (US-16) que o pedido da tarefa cita: o Spock lê os critérios de aceite dela do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só quando o pedido nomeia a história; o Spock não escolhe uma por conta própria."
+                },
                 ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema());
+        OutputSchema: OutputSchema(), ContractVersion: 2);
 
     public IReadOnlyList<McpTool> Tools() => [McpTool.Structured(Info, RenderAsync)];
 
@@ -58,6 +63,9 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         if (reviewId is not null && !ReviewIds.IsValid(reviewId))
             throw new McpToolException("'review' precisa ser um id de revisão, como rev-0123456789ab.");
         if (item is { Length: 0 }) throw new McpToolException("Informe 'item' com o id do item, como APP-123 ou #45.");
+        var storyArgument = McpArguments.Text(call.Arguments, "story", DeliveryCheckSchema.MaxStory);
+        var story = BacklogStories.NormalizeId(storyArgument);
+        if (storyArgument is not null && story is null) throw new McpToolException("'story' precisa ser o id de uma história do backlog, como US-16.");
 
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", 200));
@@ -78,8 +86,9 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var reading = await DeliveryFreshnessReader.ReadAsync(copy?.Root ?? (root.Length > 0 ? root : null), review, readWorkingTree, call.Ct);
         var freshness = reading.Freshness;
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
-        var evaluation = Evaluate(view, reading, root.Length > 0 ? root : null);
+        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, story);
         var limitations = Limitations(review, release, lists, freshness);
+        if (backlogNote is not null) limitations.Insert(0, backlogNote);
         if (copy?.Disclosure is { } disclosure) limitations.Insert(0, disclosure);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
             limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
@@ -119,12 +128,28 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 
     // A avaliação final sobre o que o Spock já gravou e leu nesta chamada: a revisão, as decisões, os critérios que a revisão recebeu e o diff
     // (só quando ainda é o que ela leu). Não há plano nesta ferramenta: aderência ao plano fica "não mensurável".
-    private DeliveryEvaluation Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root)
+    // Os critérios da história citada valem sobre os da revisão e vêm do backlog da pasta autorizada (como a política de gates), nunca da worktree do agente.
+    // História pedida e não lida não vira critério nenhum: cai nos da revisão, e a nota diz por quê, para a cobertura não parecer medida quando não foi.
+    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? story)
     {
-        var criteria = view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
+        var projectFiles = filesFactory is not null && root is not null ? filesFactory.Open(root) : null;
+        DeliveryCriteria? criteria = null;
+        string? note = null;
+        if (story is not null)
+        {
+            if (projectFiles is null) note = $"Os critérios de {story} não puderam ser lidos: esta sessão não lê os arquivos do projeto.";
+            else
+            {
+                var read = BacklogStories.Read(projectFiles, story);
+                note = read.Note;
+                if (read.Story is { Criteria.Count: > 0 } found)
+                    criteria = new DeliveryCriteria([.. found.Criteria.Take(DeliveryEvaluationService.MaxCriteria)], CriteriaOrigins.Backlog);
+            }
+        }
+        criteria ??= view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
         var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files);
-        var declared = filesFactory is not null && root is not null ? DeliveryGatePolicyReader.Read(filesFactory.Open(root)) : ProjectGateDeclarations.None;
-        return DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared));
+        var declared = projectFiles is not null ? DeliveryGatePolicyReader.Read(projectFiles) : ProjectGateDeclarations.None;
+        return (DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared)), note);
     }
 
     private static List<string> Limitations(ReviewRecord review, DeliveryRelease release, DeliveryLists lists, DeliveryFreshness freshness)

@@ -8,7 +8,8 @@ namespace Mariliz.Application.Quality.Delivery;
 /// <param name="ReviewId">A revisão a avaliar. Sem ela, vale a do item (se informado) ou a mais recente do projeto.</param>
 /// <param name="Criteria">Critérios informados por quem pediu: valem sobre os inferidos do item e sobre os da revisão.</param>
 /// <param name="Plan">Os passos do plano, com os caminhos que cada um toca. O motor não inventa plano.</param>
-public sealed record DeliveryRequest(string ProjectId, string? ReviewId, string? IntegrationId, string? ItemKey, IReadOnlyList<string>? Criteria, DeliveryPlan? Plan);
+/// <param name="Story">A história do backlog versionado que o pedido cita (US-16): os critérios dela valem sobre os inferidos do item e sobre os da revisão.</param>
+public sealed record DeliveryRequest(string ProjectId, string? ReviewId, string? IntegrationId, string? ItemKey, IReadOnlyList<string>? Criteria, DeliveryPlan? Plan, string? Story = null);
 
 /// <summary>
 /// Monta os insumos da avaliação final (revisão gravada, decisões, critérios, plano, diff) e chama <see cref="DeliveryEvaluator"/>. Só lê:
@@ -29,8 +30,9 @@ public sealed class DeliveryEvaluationService(WorkspaceAuthorizer workspace, Git
         var view = decisions.View(request.ProjectId, review);
 
         var reading = await ReadAsync(root, review, ct);
-        var inputs = new DeliveryInputs(view, reading.Freshness.State, Criteria(request, review), Plan(request.Plan), reading.Changes?.Files);
-        var policy = DeliveryGatePolicyResolver.Resolve(DeliveryGatePolicyReader.Read(filesFactory.Open(root)));
+        var projectFiles = filesFactory.Open(root);
+        var inputs = new DeliveryInputs(view, reading.Freshness.State, Criteria(request, review, projectFiles), Plan(request.Plan), reading.Changes?.Files);
+        var policy = DeliveryGatePolicyResolver.Resolve(DeliveryGatePolicyReader.Read(projectFiles));
         return DeliveryEvaluator.Evaluate(inputs, policy);
     }
 
@@ -75,9 +77,12 @@ public sealed class DeliveryEvaluationService(WorkspaceAuthorizer workspace, Git
         }
     }
 
-    private DeliveryCriteria? Criteria(DeliveryRequest request, ReviewRecord review)
+    private DeliveryCriteria? Criteria(DeliveryRequest request, ReviewRecord review, IProjectFiles projectFiles)
     {
         if (request.Criteria is { Count: > 0 } given) return new(Clean(given), CriteriaOrigins.Informed);
+        // O backlog é lido da pasta autorizada do projeto, nunca da cópia da tarefa: o que o agente edita lá não afrouxa os critérios da própria entrega.
+        if (request.Story is { } story && BacklogStories.Read(projectFiles, story).Story is { Criteria.Count: > 0 } found)
+            return new(Clean(found.Criteria), CriteriaOrigins.Backlog);
         if (request.ItemKey is { } key && request.IntegrationId is { } integrationId && items is not null)
         {
             var read = items.Criteria(request.ProjectId, integrationId, key);
