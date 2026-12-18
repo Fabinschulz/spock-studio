@@ -271,6 +271,8 @@ public class ConfigureJourneyTests
         Assert.Contains(".claude/agents/spock-code-reviewer.md", result["files"]!["kept"]!.AsArray().Select(n => n!.GetValue<string>()));
         Assert.StartsWith("# minhas regras\n", project.Read("CLAUDE.md"));
         Assert.Contains("<!-- spock:begin spock.bootstrap", project.Read("CLAUDE.md"));
+        // O bloco diz ao agente onde registrar uma decisão, no mesmo texto que a detecção do que ele criou conhece.
+        Assert.Contains(Mariliz.Core.Policy.DecisionRecords.Guidance, project.Read("CLAUDE.md"));
 
         // E continua mantido numa nova execução, sem voltar a ser conflito.
         var again = await journey.PlanAsync();

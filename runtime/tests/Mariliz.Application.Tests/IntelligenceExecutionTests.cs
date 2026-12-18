@@ -136,6 +136,61 @@ public sealed class IntelligenceExecutionTests : IDisposable
     }
 
     [Fact]
+    public async Task Uma_decisao_gravada_na_pasta_de_adrs_do_projeto_conta_como_decisao_criada_pelo_agente()
+    {
+        var workspace = await PrepareWithHarnessAsync();
+        Write(workspace, "src/Desconto.cs", "class Desconto {}\n");
+        Write(workspace, "docs/adr/0001-arredondamento.md", "# ADR 0001: arredondamento comercial\n");
+        Write(workspace, "docs/adr/diagrama.png", "não é um registro de decisão\n");
+        Git(_rig, workspace.WorkingDirectory, "add", "-A");
+        Git(_rig, workspace.WorkingDirectory, "-c", "user.name=Pessoa", "-c", "user.email=pessoa@exemplo.test", "commit", "-q", "-m",
+            "docs(adr): arredondamento\n\nCo-Authored-By: Claude <noreply@anthropic.com>");
+
+        var created = await DetectAsync();
+
+        var decision = Assert.Single(created.Items);
+        Assert.Equal(("docs/adr/0001-arredondamento.md", ExecutionKinds.Decision, IntelligenceCategories.Knowledge, ExecutionChanges.Created, IntelligenceOrigins.Agent, true),
+            (decision.Path, decision.Kind, decision.Category, decision.Change, decision.Origin, decision.Committed));
+        Assert.Equal(new ExecutionCounts(1, 0, 0, 0, 1, 0), created.Counts);
+        Assert.Contains("docs/adr/0001-arredondamento.md", IntelligenceNarrative.PullRequestSection(null, created));
+    }
+
+    [Theory]
+    [InlineData("docs/adr/0001-x.md", true)]
+    [InlineData("docs/ADR/0001-x.md", true)]
+    [InlineData("docs/architecture/decisions/0002-y.md", true)]
+    [InlineData("adr/0003-z.md", true)]
+    [InlineData("docs/adr/diagrama.png", false)]
+    [InlineData("docs/adr-notas.md", false)]
+    [InlineData("src/adr/0001-x.md", false)]
+    [InlineData("README.md", false)]
+    public void Registro_de_decisao_e_so_markdown_numa_pasta_de_adrs_da_raiz(string path, bool record) =>
+        Assert.Equal(record, DecisionRecords.IsRecord(path));
+
+    [Fact]
+    public void A_orientacao_ao_agente_cita_so_lugares_que_a_deteccao_enxerga()
+    {
+        foreach (var folder in new[] { "docs/adr", "adr", "docs/decisions" })
+        {
+            Assert.Contains($"`{folder}`", DecisionRecords.Guidance);
+            Assert.Equal(ExecutionKinds.Decision, IntelligencePolicy.ExecutionKind($"{folder}/0001-x.md"));
+        }
+        var spockFolder = $"{HarnessNaming.Spock.DecisionsFolder}/AAAA-MM-DD-assunto.md";
+        Assert.Contains($"`{spockFolder}`", DecisionRecords.Guidance);
+        Assert.Equal(ExecutionKinds.Decision, IntelligencePolicy.ExecutionKind(spockFolder.Replace("AAAA-MM-DD-assunto", "2026-12-18-x")));
+    }
+
+    [Fact]
+    public async Task O_pedido_ao_agente_diz_onde_registrar_uma_decisao()
+    {
+        var workspace = await PrepareWithHarnessAsync();
+
+        var brief = File.ReadAllText(workspace.BriefPath);
+
+        Assert.Contains(DecisionRecords.Guidance, brief);
+    }
+
+    [Fact]
     public async Task Segredo_num_arquivo_criado_e_apontado_sem_levar_o_conteudo_para_o_texto_do_pr()
     {
         var workspace = await PrepareWithHarnessAsync();
