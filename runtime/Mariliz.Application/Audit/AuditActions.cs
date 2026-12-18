@@ -66,6 +66,9 @@ public static class AuditActions
     public const string QualityReviewed = "quality.reviewed";
     public const string QualityFindingDecided = "quality.finding_decided";
     public const string QualityDeliveryDecided = "quality.delivery_decided";
+    public const string QualityCheckAuthorized = "quality.check_authorized";
+    public const string QualityCheckRevoked = "quality.check_revoked";
+    public const string QualityCheckRun = "quality.check_run";
     public const string QualityAssessmentCreated = "quality.assessment_created";
     public const string QualityAssessmentChecked = "quality.assessment_checked";
     // O registro diz que houve credencial de teste e quando saiu; o usuário e a senha nunca chegam aqui.

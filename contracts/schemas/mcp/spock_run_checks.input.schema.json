@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_run_checks.input.schema.json",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "test",
+        "lint",
+        "build",
+        "typecheck"
+      ],
+      "description": "O tipo de verificação. Só test fecha o gate de testes; as outras ficam como evidência."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": false
+}

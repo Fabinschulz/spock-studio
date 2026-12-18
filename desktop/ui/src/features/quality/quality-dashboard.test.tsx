@@ -35,6 +35,7 @@ function fakeEngine(replies: Record<string, unknown> = {}): EngineClient {
         'quality.review.detail': reviewFixture,
         'quality.review.list': listFixture,
         'quality.gates.list': { gates: [], modelAvailable: false },
+        'quality.checks.list': { checks: [], runLimit: 3 },
         ...replies
       };
       return schema.parse(reply[method]);

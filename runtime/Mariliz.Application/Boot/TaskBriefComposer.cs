@@ -100,11 +100,11 @@ public static class TaskBriefComposer
         Add(new("review", "spock_review_changes", TaskBriefWhen.BeforeDone,
             kind == TaskKinds.Security || read.Sensitive
                 ? "Obrigatória: área sensível. Qualquer achado QR-SEC reprova a entrega; corrija e chame de novo."
-                : "Revisa as alterações locais com os juízes determinísticos antes de encerrar o turno."), true);
+                : "Revisa as alterações não commitadas com os juízes determinísticos antes de encerrar o turno; com a pasta limpa, revisa os commits da branch contra a base da tarefa (`base` escolhe outra). Vale antes ou depois do commit, se o conteúdo não mudar."), true);
 
         // O pedido que nomeia uma história do backlog leva o id dela ao passo: é o que faz o juiz de cobertura receber os critérios de aceite dessa história.
         Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
-            stories.Count > 0 ? $"O pedido cita a história {stories[0]} do backlog: informe `story` para o Spock ler os critérios de aceite dela e medir a cobertura. Se a tarefa veio de um item de trabalho, informe também `item`."
+            stories.Count > 0 ? $"O pedido cita a história {stories[0]} do backlog: informe `story` para o Spock ler os critérios de aceite dela e medir a cobertura (gates DG-001 e DG-005). Se a tarefa veio de um item de trabalho, informe também `item`. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou (DG-002). Testes (DG-004) só contam se o Spock os executou: o que você rodou é relato."
             : read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`).",
             stories.Count > 0 ? new Dictionary<string, string> { ["story"] = stories[0] } : null), false);
 

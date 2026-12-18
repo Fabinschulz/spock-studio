@@ -2,6 +2,7 @@ import type { EngineClient } from '@/shared/api';
 import {
   correctionBriefSchema,
   executionTracesSchema,
+  checksListSchema,
   gatesListSchema,
   reviewItemCriteriaSchema,
   reviewItemListSchema,
@@ -16,6 +17,7 @@ import { pipelineListResultSchema, type PipelineTaskSummary } from '@/shared/sch
 import type { z } from 'zod';
 
 export type GatesInfo = z.infer<typeof gatesListSchema>;
+export type ChecksInfo = z.infer<typeof checksListSchema>;
 export type ReviewItems = z.infer<typeof reviewItemListSchema>['result'];
 export type ItemCriteria = z.infer<typeof reviewItemCriteriaSchema>['result'];
 
@@ -56,6 +58,10 @@ export interface QualityApi {
   tasks(projectId: string): Promise<PipelineTaskSummary[]>;
   reviewCommit(projectId: string, commit: string, request: ReviewRequest): Promise<ReviewView>;
   gates(projectId: string): Promise<GatesInfo>;
+  /** O que o agente pode pedir ao Spock para rodar: autorizado pela pessoa, por projeto e por verificação. */
+  checks(projectId: string): Promise<ChecksInfo>;
+  authorizeCheck(projectId: string, gateId: string): Promise<ChecksInfo>;
+  revokeCheck(projectId: string, gateId: string): Promise<ChecksInfo>;
   items(projectId: string, query: string): Promise<ReviewItems>;
   itemCriteria(projectId: string, item: ReviewItemRef): Promise<ItemCriteria>;
   list(projectId: string): Promise<ReviewSummary[]>;
@@ -107,6 +113,11 @@ export function createQualityApi(client: EngineClient): QualityApi {
         reviewResponseSchema
       ),
     gates: (projectId) => client.request('quality.gates.list', { projectId }, gatesListSchema),
+    checks: (projectId) => client.request('quality.checks.list', { projectId }, checksListSchema),
+    authorizeCheck: (projectId, gateId) =>
+      client.request('quality.checks.authorize', { projectId, gateId }, checksListSchema),
+    revokeCheck: (projectId, gateId) =>
+      client.request('quality.checks.revoke', { projectId, gateId }, checksListSchema),
     items: async (projectId, query) =>
       (
         await client.request(

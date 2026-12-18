@@ -250,6 +250,19 @@ export type HandoffInput = {
   taskId?: string | null;
 };
 
+/**
+ * A ordem certa dos juízes e o que cada gate de entrega pede do agente. O que o Spock não aceita do agente (o resultado de um teste) é dito sem rodeio:
+ * o agente que lê "não passou" sem saber por quê tenta contornar, e o gate de testes só fecha com execução que o Spock observou.
+ */
+function judgesGuide(baseBranch: string | null): string[] {
+  const base = baseBranch ? `a base escolhida (${baseBranch})` : 'a base da tarefa';
+  return [
+    `   Ordem: commite o trabalho na branch da tarefa, chame spock_review_changes e depois spock_delivery_check. Com alterações ainda não commitadas, a revisão lê só elas; com a pasta limpa, lê os commits da branch contra ${base} (o argumento base escolhe outra referência). A revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou; se você mudou qualquer coisa depois dela, revise de novo, ou o gate de frescor (DG-002) bloqueia.`,
+    '   Critérios de aceite (DG-001 e DG-005): o Spock mede a cobertura sobre os critérios da história do backlog que o pedido cita (argumento story do spock_delivery_check); escreva testes e código que cobrem cada critério e cite-os no PR.',
+    '   Testes (DG-004): só conta a execução que o próprio Spock observou. Chame spock_run_checks com kind test depois do último commit: ele roda, na sua pasta, o teste que a pessoa autorizou na tela Qualidade (até 3 execuções por tarefa, 5 minutos cada) e grava o resultado com a versão do código executada; nenhuma ferramenta recebe comando nem resultado de teste do agente. Mudou código depois, rode de novo. O que você rodou na etapa 5 vale como relato no PR (comando e resultado reais), nunca como este gate. Se ele responder needs_input (sem autorização, ou o script mudou), diga isso no PR e peça à pessoa que autorize o teste em Qualidade, em vez de insistir ou contornar.'
+  ];
+}
+
 const STORY_ID = /(?<![\w-])US-(\d{1,6})\b/i;
 
 /** A história do backlog que o pedido nomeia: o juiz de requisitos só recebe os critérios dela se a ferramenta souber qual é. */
@@ -327,7 +340,8 @@ export function buildAgentPrompt({
     '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
-    `7. Juízes do Spock, depois de todas as etapas anteriores: chame spock_review_changes e depois spock_delivery_check${storyHint(goal, task)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,
+    `7. Juízes do Spock, depois de todas as etapas anteriores e antes de abrir o PR: chame spock_review_changes e depois spock_delivery_check${storyHint(goal, task)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,
+    ...judgesGuide(baseBranch),
     `8. Abra o PR ${
       baseBranch
         ? `contra a branch ${baseBranch}, a base escolhida para esta tarefa (não contra a branch principal)`

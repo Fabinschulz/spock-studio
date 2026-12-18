@@ -1,6 +1,6 @@
 # Proposta: como o Spock passa a observar a execução dos testes da tarefa
 
-> **Estado: decisões DD-TO-1 a DD-TO-6 tomadas pelo dono em 2026-12-17 (seção abaixo). Nada disto está implementado.** O que já foi entregue na mesma rodada é só o ponto dos critérios
+> **Estado: decisões DD-TO-1 a DD-TO-6 tomadas pelo dono em 2026-12-17 (seção abaixo). Implementado em 2026-12-18 (`spock_run_checks`, autorização na tela Qualidade, evidência lida pelo DG-004); falta o cartão "Verificações" no ciclo (DD-TO-6) e uma rodada real com agente.** Na rodada de 2026-12-17 só tinha sido entregue o ponto dos critérios
 > (história do backlog → juiz de cobertura), descrito em [engineering-quality-gates.md](engineering-quality-gates.md).
 
 ## O problema, numa rodada real
@@ -58,8 +58,34 @@ o trabalho de contrato e de tela para isso; fica como alternativa C abaixo.
 - Nenhum caminho aceita código de saída, resumo ou aprovação vindos do agente.
 - Quem decide ainda é a pessoa; o Spock só passa a poder provar um teste que ela autorizou.
 
-## Enquanto isso (hoje, sem código novo)
+## O que o agente precisa saber hoje (2026-12-18)
+
+O pedido ao agente (passo 7 de "COMO TRABALHAR"), o brief do `spock_boot` e o texto de `spock_delivery_check` dizem, gate por gate, o que o agente chama ou informa e o que
+ele **não** consegue fechar sozinho:
+
+- `DG-002` (frescor): commitar, chamar `spock_review_changes` e depois `spock_delivery_check`. A revisão feita antes do commit continua valendo depois dele se o conteúdo
+  não mudou; com a pasta limpa, a revisão lê os commits da branch contra a base. Mudou algo depois, revisar de novo.
+- `DG-001` e `DG-005` (critérios e cobertura): informar `story` (a história do backlog que o pedido cita) em `spock_delivery_check`.
+- `DG-004` (testes observados): chamar `spock_run_checks` com `kind` `test` depois do último commit. O Spock roda, na pasta do agente, o teste que a pessoa autorizou na tela
+  Qualidade e grava o resultado com a versão do código executada; `spock_delivery_check` o lê enquanto o conteúdo da pasta for o mesmo (commitar sem mudar o conteúdo não derruba;
+  mudar código derruba e a resposta diz "a execução é de outra versão do código"). Sem autorização, ou com o script mudado no manifesto, a ferramenta devolve `needs_input` com o passo
+  exato para a pessoa. Nenhuma ferramenta recebe comando, código de saída ou resumo do agente. O que ele rodou à mão continua sendo relato no PR.
+
+## Sem a ferramenta (alternativa B, continua valendo)
 
 Se o `DG-004` voltar `tests_not_observed` e a pessoa quiser fechá-lo: rodar, na tela Qualidade, a revisão da **branch da tarefa** marcando a verificação de
 testes (alternativa B). Essa revisão passa a ser a mais recente, `spock_delivery_check` a lê com `freshness` e o `DG-004` fecha com uma execução do Spock.
 O agente deve relatar no PR o que rodou à mão como **relato**, e a pessoa não deve lê-lo como o gate fechado.
+
+## Como ficou implementado (2026-12-18)
+
+- **Autorização (DD-TO-1):** `quality.checks.list/authorize/revoke`, só da pessoa (`MethodRoles`), gravada em `projects/<id>/checks/authorizations.json` na pasta de dados do Spock, nunca no projeto.
+  A impressão do comando (`chk-...`) é o hash do id, do comando, da pasta e do corpo dos scripts do `package.json`, incluindo `pre<script>` e `post<script>`; mudou qualquer um, a
+  autorização cai até a pessoa confirmar de novo. O caminho do executável fica de fora de propósito, porque muda entre worktrees.
+- **Execução (DD-TO-2, 3, 4):** `spock_run_checks` (`readOnly: false`, auditada: `quality.check_run`) recebe só `kind` e `project`, roda pelo mesmo `QualityGateRunner` (processo filho, 5 minutos,
+  log redigido, sem sandbox) na pasta que o `WorkingCopyResolver` prova ser do projeto, e conta 3 chamadas por tarefa (por pasta). A quarta devolve `limit_reached` sem executar.
+- **Evidência:** `projects/<id>/checks/evidence.json` (60 mais recentes), com `HeadCommit` e `ContentId` depois da execução. A leitura vale se o HEAD e o conteúdo são os mesmos, ou se o HEAD
+  andou e o conteúdo da pasta desde o commit executado é o mesmo.
+- **DG-004 (DD-TO-5):** `spock_delivery_check` passa a execução vigente do tipo `test` em `ExtraGates`; `lint`, `build` e `typecheck` são gravados e mostrados, mas não alimentam gate.
+- **Limites que continuam:** a autorização vale para o comando e para o script do manifesto, não para o que os testes executam por dentro; não há sandbox. A avaliação do **ciclo**
+  (`DeliveryEvaluationService`, que lê a raiz do projeto) ainda não lê a evidência, e o cartão "Verificações" do ciclo (DD-TO-6) não foi feito: a tela Qualidade tem a lista com autorização e última execução.

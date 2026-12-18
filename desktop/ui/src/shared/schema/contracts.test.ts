@@ -1576,7 +1576,8 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_pull_request_status',
       'spock_task_status',
       'spock_task_register',
-      'spock_task_progress'
+      'spock_task_progress',
+      'spock_run_checks'
     ]);
   });
 });

@@ -190,14 +190,19 @@
     "output": "c1bc71f270e361e5"
   },
   "spock_review_changes": {
-    "version": 1,
-    "input": "a05e57c2c3ff397d",
+    "version": 2,
+    "input": "62d399bc158005cf",
     "output": "5cf57277de5173a0"
   },
   "spock_review_history": {
     "version": 1,
     "input": "eb87e41ddf94d4a9",
     "output": "ad4c202b42b497f0"
+  },
+  "spock_run_checks": {
+    "version": 1,
+    "input": "2d24a13a8665002d",
+    "output": "b1b1cc0938079b26"
   },
   "spock_search_project": {
     "version": 1,

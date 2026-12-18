@@ -163,6 +163,51 @@ describe('pedido ao agente', () => {
     expect(text).not.toContain('informe story');
   });
 
+  it('explica a ordem dos juízes e o que cada gate de entrega pede do agente, sem prometer o que ele não consegue', () => {
+    const goal = 'Implementar a US-16: filtro de pedidos por status';
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal,
+      task: taskOf(goal),
+      branch: 'spock/us-16',
+      summary: null,
+      impact: null,
+      baseBranch: 'develop'
+    });
+    const body = text.split('\n');
+    const step7 = body.findIndex((line) => line.startsWith('7. Juízes do Spock'));
+    const step8 = body.findIndex((line) => line.startsWith('8. Abra o PR'));
+    const guide = body.slice(step7 + 1, step8).join('\n');
+
+    expect(body[step7]).toContain('antes de abrir o PR');
+    // Revisar antes do commit vale depois dele se o conteúdo não mudou; com a pasta limpa a revisão lê os commits contra a base.
+    expect(guide).toContain('A revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou');
+    expect(guide).toContain('com a pasta limpa, lê os commits da branch contra a base escolhida (develop)');
+    expect(guide).toContain('DG-002');
+    // O que o agente informa (story) e o que ele não consegue fechar sozinho (testes observados pelo Spock).
+    expect(guide).toContain('DG-001 e DG-005');
+    expect(guide).toContain('argumento story');
+    expect(guide).toContain('DG-004');
+    expect(guide).toContain('spock_run_checks com kind test');
+    expect(guide).toContain('nenhuma ferramenta recebe comando nem resultado de teste do agente');
+    expect(guide).toContain('autorize o teste em Qualidade');
+    expect(guide).toContain('relato no PR');
+  });
+
+  it('o guia dos juízes não manda informar story quando o pedido não cita história', () => {
+    const goal = 'Atuar na tarefa APP-123: Corrigir o timeout';
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal,
+      task: taskOf(goal),
+      branch: 'spock/app-123',
+      summary: null,
+      impact: null
+    });
+    expect(text).not.toContain('informe story');
+    expect(text).toContain('com a pasta limpa, lê os commits da branch contra a base da tarefa');
+  });
+
   it('exige ler o ticket inteiro antes de editar e parar quando algo não puder ser lido', () => {
     const text = buildAgentPrompt({
       runId: 'run-9',

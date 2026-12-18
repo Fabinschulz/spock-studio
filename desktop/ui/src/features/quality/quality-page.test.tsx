@@ -42,6 +42,10 @@ function fakeEngine(options: Options = {}) {
         'quality.review.detail': reviewFixture,
         'quality.review.list': listFixture,
         'quality.gates.list': { gates: [gate], modelAvailable: options.modelAvailable ?? true },
+        'quality.checks.list': {
+          checks: [{ ...gate, authorization: 'none', authorizedAt: null, lastRun: null }],
+          runLimit: 3
+        },
         'timeline.traces': tracesFixture,
         ...options.replies
       };
@@ -951,6 +955,67 @@ describe('Revisão de código', () => {
         )
       ).toBeInTheDocument();
       expect(screen.queryByRole('list', { name: 'Lições dos agentes' })).toBeNull();
+    });
+  });
+  describe('verificações que o agente pode rodar', () => {
+    const authorized = {
+      ...gate,
+      authorization: 'authorized',
+      authorizedAt: '2026-12-18T10:00:00Z',
+      lastRun: {
+        state: 'passed',
+        exitCode: 0,
+        durationMs: 1200,
+        summary: 'passou em 1,2 s',
+        ranAt: '2026-12-18T10:05:00Z',
+        client: 'claude-code'
+      }
+    };
+
+    it('lista o que o motor achou, sem autorização, e autoriza só quando a pessoa clica', async () => {
+      const engine = fakeEngine({
+        replies: { 'quality.checks.authorize': { checks: [authorized], runLimit: 3 } }
+      });
+      renderPage(engine.client);
+
+      await userEvent.click(await screen.findByText('Verificações que o agente pode rodar na tarefa'));
+      const list = await screen.findByRole('list', { name: 'Verificações que o agente pode rodar' });
+      expect(within(list).getByText('Não autorizada')).toBeInTheDocument();
+      expect(within(list).getByText(/Nunca rodou pelo agente/)).toBeInTheDocument();
+      expect(engine.calls.some((call) => call.method === 'quality.checks.authorize')).toBe(false);
+
+      await userEvent.click(within(list).getByRole('button', { name: 'Autorizar npm run test' }));
+
+      expect(await within(list).findByText('Autorizada')).toBeInTheDocument();
+      expect(within(list).getByText(/passou em 1,2 s/)).toBeInTheDocument();
+      expect(engine.calls.find((call) => call.method === 'quality.checks.authorize')?.params).toEqual({
+        projectId: loja.projectId,
+        gateId: 'test:.:npm'
+      });
+    });
+
+    it('revoga a autorização, e o comando que mudou pede a confirmação de novo', async () => {
+      const engine = fakeEngine({
+        replies: {
+          'quality.checks.list': { checks: [{ ...authorized, authorization: 'changed' }], runLimit: 3 },
+          'quality.checks.authorize': { checks: [authorized], runLimit: 3 },
+          'quality.checks.revoke': {
+            checks: [{ ...gate, authorization: 'none', authorizedAt: null, lastRun: null }],
+            runLimit: 3
+          }
+        }
+      });
+      renderPage(engine.client);
+
+      await userEvent.click(await screen.findByText('Verificações que o agente pode rodar na tarefa'));
+      const list = await screen.findByRole('list', { name: 'Verificações que o agente pode rodar' });
+      expect(within(list).getByText('Comando mudou: autorize de novo')).toBeInTheDocument();
+
+      await userEvent.click(within(list).getByRole('button', { name: 'Autorizar npm run test' }));
+      await userEvent.click(await within(list).findByRole('button', { name: 'Revogar npm run test' }));
+
+      expect(await within(list).findByText('Não autorizada')).toBeInTheDocument();
+      expect(engine.calls.some((call) => call.method === 'quality.checks.revoke')).toBe(true);
     });
   });
 });

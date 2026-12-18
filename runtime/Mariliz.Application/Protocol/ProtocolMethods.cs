@@ -224,6 +224,9 @@ public static class ProtocolMethods
     public const string QualityGatesList = "quality.gates.list";
     public const string QualityReviewBrief = "quality.review.brief";
     public const string QualityFindingDecide = "quality.finding.decide";
+    public const string QualityChecksList = "quality.checks.list";
+    public const string QualityChecksAuthorize = "quality.checks.authorize";
+    public const string QualityChecksRevoke = "quality.checks.revoke";
     public const string QualityDeliveryDecide = "quality.delivery.decide";
     public const string QualityItemList = "quality.item.list";
     public const string QualityItemCriteria = "quality.item.criteria";
@@ -527,7 +530,7 @@ public static class ProtocolMethods
     // Só a interface chama: nenhum destes entra no catálogo do Boot nem no MCP, para que agente nenhum crie a regra que o dispensa.
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];
 
-    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
+    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria, QualityChecksList, QualityChecksAuthorize, QualityChecksRevoke];
 
     // Só lê: o diff pelo git e a revisão gravada. Nenhum destes roda revisão, modelo, build nem testes.
     public static readonly IReadOnlyList<string> QualityDelivery = [QualityDeliveryEvaluate];

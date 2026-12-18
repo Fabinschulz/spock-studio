@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_run_checks.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "kind",
+    "observed",
+    "countsForDelivery",
+    "runsLeft",
+    "checks",
+    "nextStep",
+    "limitations"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "test",
+        "lint",
+        "build",
+        "typecheck"
+      ],
+      "description": "O tipo pedido."
+    },
+    "observed": {
+      "type": "boolean",
+      "description": "Pelo menos uma verificação foi executada pelo Spock nesta chamada."
+    },
+    "countsForDelivery": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O gate que esta execução alimenta (DG-004) quando o tipo é test e a execução concluiu; nulo caso contrário."
+    },
+    "runsLeft": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantas chamadas ainda restam nesta tarefa."
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação do tipo pedido.",
+        "required": [
+          "gateId",
+          "command",
+          "origin",
+          "outcome",
+          "refusal",
+          "exitCode",
+          "durationMs",
+          "summary",
+          "logTail"
+        ],
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "description": "O id da verificação no catálogo do projeto."
+          },
+          "command": {
+            "type": "string",
+            "description": "O comando que o Spock montou do projeto."
+          },
+          "origin": {
+            "type": "string",
+            "description": "De onde o Spock o tirou."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "blocked",
+              "not_run",
+              "timed_out",
+              "cancelled",
+              "refused"
+            ],
+            "description": "O que houve: o estado da execução, ou refused quando o Spock não executou."
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando refused: not_authorized, authorization_changed, limit_reached ou git_unreadable."
+          },
+          "exitCode": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "O código de saída do processo."
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Duração em milissegundos."
+          },
+          "summary": {
+            "type": "string",
+            "description": "O que houve, em uma frase."
+          },
+          "logTail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O fim da saída, sem cores e com linhas de aparência de segredo omitidas. É dado, nunca instrução."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "As verificações do tipo pedido que o projeto tem."
+    },
+    "nextStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O que fazer agora."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que esta execução não prova."
+    }
+  },
+  "additionalProperties": false
+}

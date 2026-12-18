@@ -206,6 +206,38 @@ public sealed partial class TaskEnvironmentService(
         fs.WriteTextAtomic(paths.Record, JsonSerializer.Serialize(record with { Intelligence = carry }, Json));
     }
 
+    /// <summary>
+    /// As referências do git contra as quais comparar o trabalho de uma worktree de tarefa, na ordem: a base registrada ao preparar o ambiente, depois
+    /// a branch-base em <c>origin/</c> e a local. Só lê o <c>environment.json</c> ao lado da pasta <c>worktree</c> que o Spock criou em <c>tasks/</c> da pasta
+    /// de dados; qualquer outra pasta, ou um registro ilegível, dá lista vazia. A worktree pode ser a raiz do repositório ou uma subpasta do projeto dentro dela.
+    /// </summary>
+    public static IReadOnlyList<string> BaseCandidatesOf(string dataRoot, string worktreeFolder)
+    {
+        try
+        {
+            var tasks = Path.GetFullPath(Path.Combine(dataRoot, Folder));
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            for (var folder = Path.GetFullPath(worktreeFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar); folder.Length > tasks.Length; folder = Path.GetDirectoryName(folder) ?? "")
+            {
+                if (folder.Length == 0 || !string.Equals(Path.GetFileName(folder), WorktreeFolder, comparison)) continue;
+                var environment = Path.GetDirectoryName(folder);
+                if (environment is null || !string.Equals(Path.GetDirectoryName(environment), tasks, comparison)) return [];
+                var recordPath = Path.Combine(environment, RecordFile);
+                if (!File.Exists(recordPath) || JsonSerializer.Deserialize<TaskEnvironmentRecord>(File.ReadAllText(recordPath), Json) is not { } record) return [];
+                var found = new List<string>();
+                // A base cortada de uma branch que já existia é a própria branch da tarefa (refs/heads/...): não serve de base.
+                if (!string.IsNullOrWhiteSpace(record.Base) && !record.Base.StartsWith("refs/", StringComparison.Ordinal)) found.Add(record.Base);
+                if (!string.IsNullOrWhiteSpace(record.BaseBranch)) found.AddRange([$"origin/{record.BaseBranch}", record.BaseBranch]);
+                return [.. found.Distinct(StringComparer.Ordinal)];
+            }
+            return [];
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>O registro da tarefa, ou nulo se nunca foi preparada (ou se o arquivo se perdeu).</summary>
     public TaskEnvironmentRecord? RecordOf(string projectId, string branch) => ReadRecord(fs, PathsFor(projectId, Require(branch)).Record);
 
