@@ -14,8 +14,8 @@ namespace Mariliz.Application.Boot;
 /// versões do perfil e a política do Harness. Só lê. A leitura do índice tem orçamento de tempo: um índice lento ou fora do ar vira uma
 /// limitação com código <c>[CODE]</c> e o brief sai com o que se tem, em vez de segurar ou derrubar o <c>spock_boot</c>.
 /// </summary>
-public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProfileStore? profiles, HarnessStatusService? harness, TimeSpan? budget = null,
-    IKnowledgeStore? knowledge = null)
+public sealed partial class TaskBriefReader(PromptBriefService? prompts, ITechnologyProfileStore? profiles, HarnessStatusService? harness, TimeSpan? budget = null,
+    IKnowledgeStore? knowledge = null, IProjectFilesFactory? files = null)
 {
     public static readonly TimeSpan DefaultBudget = TimeSpan.FromSeconds(8);
     private const int MaxPolicyLines = 4;
@@ -32,8 +32,31 @@ public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProf
         var constraints = Constraints(projectId, limitations);
         // A decisão de design system do projeto chega ao agente junto das demais restrições, sem ele precisar procurá-la.
         if (InterfaceDecision.ReadFrom(root) is { } design) constraints.AddRange(UiKitGuidance.TaskConstraints(design));
+        constraints.AddRange(LayoutConstraints(root, request));
         return TaskBriefComposer.Compose(request, new TaskBriefSources(existing, evidence, constraints, limitations, PendingProposals(projectId)));
     }
+
+    // O formato da interface chega ao agente sem a pessoa pedir: a análise gravada no desenho ou, se o projeto ainda não a tem, a calculada agora dos artefatos e do código.
+    // Só para projetos com frontend e para pedidos de interface; um pedido de backend não recebe o formato.
+    private IReadOnlyList<string> LayoutConstraints(string root, string request)
+    {
+        if (files is null || !InterfaceRequest(request)) return [];
+        try
+        {
+            var project = files.Open(root);
+            var hasFrontend = InterfaceDecision.Read(project) is not null || InterfaceLayout.Read(project) is not null || InterfaceSignalReader.Existing(project) is not null;
+            return hasFrontend ? InterfaceLayoutGuidance.TaskConstraints(InterfaceLayouts.Resolve(project), request) : [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(tela|telas|p[aá]gina|interface|ui|frontend|front-end|componente|formul[aá]rio|lista|listagem|tabela|menu|navega\w*|layout|modal|drawer|gaveta|filtro\w*|cadastro|painel|dashboard|screen|page|form|sidebar)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex InterfaceWords();
+
+    internal static bool InterfaceRequest(string request) => InterfaceWords().IsMatch(request);
 
     // A fila que a ferramenta de proposta respeita: o lembrete do brief diz o que existe de verdade, e não promete o que a ferramenta vai recusar.
     private int? PendingProposals(string projectId)

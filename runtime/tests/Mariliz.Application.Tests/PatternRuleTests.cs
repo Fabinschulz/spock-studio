@@ -71,7 +71,7 @@ public class PatternRuleTests
         using var plain = await Applied(React());
         var rule = plain.Read(Naming.PatternRule("react"))!;
         Assert.Contains("  - \"web/**/*.tsx\"", rule);
-        Assert.Equal(12, rule.Split('\n').Count(line => line.StartsWith("- `REF-R", StringComparison.Ordinal)));
+        Assert.Equal(21, rule.Split('\n').Count(line => line.StartsWith("- `REF-R", StringComparison.Ordinal)));
         Assert.DoesNotContain("REF-A", rule);
         // Sem decisão e sem o kit, o projeto React que já existe recebe o kit como opção com critérios objetivos, não como imposição.
         Assert.Contains("This React project does not use `@mariliz/ui-kit`", rule);
@@ -106,6 +106,55 @@ public class PatternRuleTests
         Assert.Contains("`REF-R10`", rule);
         Assert.Contains("QR-UI-001 to QR-UI-004", rule);
         Assert.DoesNotContain("does not use `@mariliz/ui-kit`", rule);
+    }
+
+    private static string KitWithLayout(int resources)
+    {
+        string[] names = ["Vagas", "Candidatos", "Empresas", "Entrevistas", "Usuários", "Perfis", "Relatórios", "Planos", "Pagamentos"];
+        var list = names.Take(resources).Select((name, index) => new Design.ResourceSignal(name, Create: true, Update: true, Delete: true, Fields: index == 0 ? 10 : 4, Filters: 2, Paginated: true, Area: index < 4 ? "Recrutamento" : "Administração")).ToList();
+        var layout = Design.InterfaceLayoutAnalyzer.Analyze(new Design.InterfaceSignals(list, ["Recrutamento", "Administração"], 1, true, false, false, true, true, false, resources * 3));
+        return "{\"designSystem\": {\"choice\": \"kit\", \"package\": \"@mariliz/ui-kit\", \"reason\": \"Padrão.\", \"requirements\": []}, \"accessibilityRequired\": true, \"layout\": " + layout.ToJson().ToJsonString() + "}";
+    }
+
+    [Fact]
+    public async Task Com_a_analise_do_formato_gravada_a_regra_manda_seguir_a_navegacao_e_o_padrao_de_cada_recurso()
+    {
+        using var project = React();
+        project.Write(".spock/arquitetura/interface.json", KitWithLayout(9));
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.Contains("## Interface layout (decided from the project scope)", rule);
+        Assert.Contains("recorded in `.spock/arquitetura/interface.json`", rule);
+        Assert.Contains("- Navigation: Side menu.", rule);
+        Assert.Contains("a side menu that collapses to icons, grouped by area", rule);
+        Assert.Contains("  - Vagas (`/recrutamento/vagas`): list as table", rule);
+        Assert.Contains("create in its own page (route)", rule);
+        Assert.Contains("`REF-R13` to `REF-R21`", rule);
+        Assert.Contains("QR-UI-005 and QR-UI-006", rule);
+    }
+
+    [Fact]
+    public async Task Projeto_react_que_ja_existe_sem_nenhum_sinal_de_escopo_nao_ganha_recomendacao_inventada()
+    {
+        using var project = React();
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.DoesNotContain("Interface layout (decided", rule);
+    }
+
+    [Fact]
+    public async Task Projeto_novo_so_planejado_recebe_o_formato_calculado_da_especificacao_com_as_perguntas_em_aberto()
+    {
+        using var project = new TempProject();
+        project.Write(".spock/arquitetura/arquitetura.md", "# Arquitetura\n\n## Stack\n\n- **frontend**: React com Vite. Painel interno.\n");
+        project.Write(".spock/arquitetura/especificacao.md", "# Especificação\n\n## Requisitos funcionais\n\n- FR-01: A pessoa lista, cria, edita e remove clientes.\n- FR-02: A pessoa lista, cria, edita e remove produtos.\n");
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.Contains("## Interface layout (decided from the project scope)", rule);
+        Assert.Contains("has no recorded interface layout yet", rule);
     }
 
     [Fact]

@@ -515,6 +515,31 @@ public sealed class McpTaskBriefTests : IDisposable
         Assert.DoesNotContain(other.Constraints, line => line.Contains("Provider", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task O_formato_da_interface_chega_ao_agente_so_nos_pedidos_de_interface_com_o_padrao_do_recurso_citado()
+    {
+        var workspace = Workspace();
+        var projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
+        var reader = new TaskBriefReader(null, null, null, files: new TestFilesFactory());
+        var resources = new[]
+        {
+            new Design.ResourceSignal("Clientes", Create: true, Update: true, Delete: true, Fields: 10, Filters: 2, Paginated: true),
+            new Design.ResourceSignal("Produtos", Create: true, Update: true, Delete: true, Fields: 3, Filters: 1, Paginated: true)
+        };
+        var layout = Design.InterfaceLayoutAnalyzer.Analyze(new Design.InterfaceSignals(resources, [], 1, true, false, false, true, true, false, 6));
+        _project.Write(".spock/arquitetura/interface.json",
+            "{\"designSystem\": {\"choice\": \"kit\", \"package\": \"@mariliz/ui-kit\", \"reason\": \"Padrão.\", \"requirements\": []}, \"layout\": " + layout.ToJson().ToJsonString() + "}");
+
+        var screen = await reader.ComposeAsync(workspace, projectId, "criar a tela de cadastro de clientes com o formulário", CancellationToken.None);
+        var backend = await reader.ComposeAsync(workspace, projectId, "corrigir o cálculo do imposto na API", CancellationToken.None);
+
+        Assert.Contains(screen.Constraints, line => line.StartsWith("Formato da interface (", StringComparison.Ordinal));
+        Assert.Contains(screen.Constraints, line => line.StartsWith("Tela do pedido: Clientes", StringComparison.Ordinal) && line.Contains("criar em página", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(backend.Constraints, line => line.StartsWith("Formato da interface (", StringComparison.Ordinal));
+        var withoutFactory = await new TaskBriefReader(null, null, null).ComposeAsync(workspace, projectId, "criar a tela de cadastro de clientes", CancellationToken.None);
+        Assert.DoesNotContain(withoutFactory.Constraints, line => line.StartsWith("Formato da interface (", StringComparison.Ordinal));
+    }
+
     private sealed class Search(params JsonObject[] hits) : IKnowledgeSearchRuntime
     {
         public bool Indexed { get; init; } = true;

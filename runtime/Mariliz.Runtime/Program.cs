@@ -366,7 +366,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     taskBriefs: () => new TaskBriefReader(
         new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,
             executions: composition.SearchExecutions()),
-        profileStore, harnessStatus, knowledge: knowledgeStore),
+        profileStore, harnessStatus, knowledge: knowledgeStore, files: engine.Files),
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),

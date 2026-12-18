@@ -101,7 +101,7 @@ internal static class McpEntry
                 var profiles = new FileTechnologyProfileStore(dataRoot);
                 return new TaskBriefReader(
                     new PromptBriefService(workspace, files, new FileDecisionStore(dataRoot), stack.Indexed, dataRoot, registry: new FileKnowledgeStore(dataRoot), shared: stack.SharedAccess),
-                    profiles, new HarnessStatusService(workspace, files, clock), knowledge: new FileKnowledgeStore(dataRoot));
+                    profiles, new HarnessStatusService(workspace, files, clock), knowledge: new FileKnowledgeStore(dataRoot), files: files);
             });
         try
         {

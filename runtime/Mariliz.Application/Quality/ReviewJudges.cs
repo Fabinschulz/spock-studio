@@ -47,7 +47,8 @@ internal static class ReviewJudges
     private static readonly Dimension InterfaceDimension = new(JudgeIds.Interface, "Interface", [
         "As telas usam os componentes do design system decidido para o projeto, e a raiz do app tem o Provider.",
         "Botão, campo, seleção, área de texto e tabela não são HTML cru.",
-        "Cada tela nova vem com um teste de acessibilidade."]);
+        "Cada tela nova vem com um teste de acessibilidade.",
+        "Criar, editar, detalhe, lista e filtros seguem o formato de interface decidido para o recurso."]);
 
     public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)
     {
