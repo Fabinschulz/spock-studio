@@ -125,7 +125,8 @@ public sealed class RepositoryPreparationService(
             warnings.Add($"A pasta original tem alterações ainda não commitadas ({originalTree.Changed + originalTree.Untracked} arquivo(s)). Elas continuam intactas e não fazem parte da tarefa, que parte do commit da base.");
 
         // Base.
-        var available = await lister.ListAsync(root, ct);
+        // As branches de outras tarefas do Spock só entram quando a pessoa pediu uma delas: é assim que uma tarefa se empilha sobre um PR ainda aberto.
+        var available = await lister.ListAsync(root, ct, includeTasks: !string.IsNullOrWhiteSpace(request.BaseBranch));
         var choice = BaseBranchPolicy.Choose(available, request.BaseBranch);
         string? stale = null;
         if (choice is { State: BaseChoiceStates.Chosen, Source: BaseSources.Default })
@@ -153,6 +154,8 @@ public sealed class RepositoryPreparationService(
                 null, message, steps);
         }
         var baseBranch = choice.Name!;
+        if (baseBranch.StartsWith(TaskEnvironmentService.BranchPrefix, StringComparison.Ordinal))
+            warnings.Add($"Esta tarefa parte da branch de outra tarefa ({baseBranch}), que ainda pode mudar. O PR dela é aberto contra {baseBranch}; depois que essa for mesclada, aponte o PR para a branch principal.");
         steps.Add(new("base", "Escolher a branch-base", StepStatuses.Done,
             choice.Source == BaseSources.Explicit ? $"{baseBranch} (escolhida por você)."
             : stale is not null ? $"{baseBranch} ({stale} está parada dentro de {baseBranch}: a tarefa parte da mais recente)."
@@ -327,6 +330,9 @@ public sealed class RepositoryPreparationService(
         }
         return result;
     }
+
+    /// <summary>As branches que podem servir de base e a que a regra escolheria; só lê as referências que o repositório já tem.</summary>
+    public Task<BaseBranchOptions> BasesAsync(string projectId, CancellationToken ct) => lister.ListOptionsAsync(workspace.RequireRoot(projectId), ct);
 
     private PreparedWorkspace Describe(
         string projectId, string kind, TaskEnvironmentRecord record, string worktree, string brief, string workBranch, bool created,

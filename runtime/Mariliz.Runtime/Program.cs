@@ -272,7 +272,8 @@ var pullRequestOps = new Mariliz.Application.PullRequestOps.PullRequestOpsServic
     (projectId, head) => taskEnvironments.RecordOf(projectId, head)?.Intelligence,
     reviewStore, contextDeliveries,
     new Mariliz.Application.PullRequestOps.TaskBranchChanges(engine.Workspace, taskEnvironments, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory())).ReadAsync,
-    taskEnvironments.ExecutionIntelligenceAsync);
+    taskEnvironments.ExecutionIntelligenceAsync,
+    (projectId, head) => taskEnvironments.RecordOf(projectId, head)?.BaseBranch);
 // A leitura dos anexos do ticket: texto de PDF e de arquivos de texto sem modelo; imagem só por modelo com visão e com a confirmação da pessoa na tela.
 var insightStore = new Mariliz.Infrastructure.Integrations.FileAttachmentInsightStore(engine.DataRoot);
 var attachmentInsights = new Mariliz.Application.Integrations.AttachmentInsightService(engine.Workspace, integrations,

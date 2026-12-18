@@ -302,6 +302,16 @@ public sealed class PullRequestDraftBuilderTests : IDisposable
     }
 
     [Fact]
+    public void O_destino_do_PR_aparece_no_corpo_so_quando_se_sabe_qual_e()
+    {
+        var (_, stacked) = PullRequestDraftBuilder.Build(TaskOf(), "Frete", "feat/frete", null, new PullRequestDraftSources(Changes(SampleFiles)), "spock/feat/ABC-0-anterior");
+        var (_, unknown) = Draft(TaskOf(), new PullRequestDraftSources(Changes(SampleFiles)));
+
+        Assert.Contains("Branch de destino: `spock/feat/ABC-0-anterior`, a base escolhida para esta tarefa.", stacked);
+        Assert.DoesNotContain("Branch de destino", unknown);
+    }
+
+    [Fact]
     public void Mudanca_enorme_nao_estoura_o_limite_do_corpo_e_a_lista_vira_e_mais_n()
     {
         var files = Enumerable.Range(0, 500).Select(index => new DraftFileChange($"src/modulo{index % 7}/Arquivo{index}.cs", null, FileStatuses.Modified, 3, 1)).ToArray();

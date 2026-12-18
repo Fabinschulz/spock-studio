@@ -176,6 +176,95 @@ public sealed class RepositoryPreparationTests : IDisposable
         Assert.Equal(workspace.BaseCommit, _rig.Project.GitOutput("rev-parse", "origin/release"));
     }
 
+    // Empilhar: a tarefa anterior está num PR aberto (sem merge), então o trabalho dela só existe na branch dela.
+    private const string Previous = "spock/feat/APP-0-anterior";
+
+    private void PublishPreviousTask()
+    {
+        _rig.Project.Git("switch", "-c", Previous);
+        _rig.Project.Write("anterior.txt", "trabalho da tarefa anterior\n");
+        _rig.Project.Git("add", "anterior.txt");
+        _rig.Project.Git("commit", "-m", "trabalho da tarefa anterior");
+        _rig.Project.Git("push", "-q", "origin", Previous);
+        _rig.Project.Git("switch", "develop");
+    }
+
+    [Fact]
+    public async Task A_lista_de_bases_inclui_a_branch_de_outra_tarefa_e_a_regra_padrao_continua_a_mesma()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Authorize();
+        PublishPreviousTask();
+
+        var bases = await _rig.Services.Preparation.BasesAsync(_rig.ProjectId, CancellationToken.None);
+
+        Assert.Equal("develop", bases.Default);
+        var task = Assert.Single(bases.Branches, branch => branch.Task);
+        Assert.Equal(new BaseBranchOption(Previous, Local: true, Remote: true, Task: true), task);
+        Assert.Contains(bases.Branches, branch => branch is { Name: "master", Task: false });
+    }
+
+    [Fact]
+    public async Task Sem_pedir_base_a_branch_de_outra_tarefa_nunca_vira_base()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+        PublishPreviousTask();
+
+        var workspace = Ready(await _rig.PrepareAsync(branch: "spock/feat/APP-2-seguinte"));
+
+        Assert.Equal("develop", workspace.BaseBranch);
+        Assert.False(File.Exists(Path.Combine(workspace.WorkingDirectory, "anterior.txt")));
+        Assert.DoesNotContain(workspace.Warnings, warning => warning.Contains("outra tarefa"));
+    }
+
+    [Fact]
+    public async Task Empilhar_parte_da_branch_da_outra_tarefa_registra_a_base_e_manda_abrir_o_PR_contra_ela()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+        PublishPreviousTask();
+        const string next = "spock/feat/APP-2-seguinte";
+
+        var workspace = Ready(await _rig.PrepareAsync(branch: next, baseBranch: Previous));
+
+        Assert.Equal(Previous, workspace.BaseBranch);
+        Assert.Equal($"origin/{Previous}", workspace.BaseRef);
+        Assert.Equal("trabalho da tarefa anterior\n", File.ReadAllText(Path.Combine(workspace.WorkingDirectory, "anterior.txt")).Replace("\r\n", "\n"));
+        Assert.Contains(workspace.Warnings, warning => warning.Contains("outra tarefa") && warning.Contains(Previous));
+        // A base fica registrada na tarefa e é ela que o pedido ao agente manda usar no PR.
+        Assert.Equal(Previous, _rig.Tasks.RecordOf(_rig.ProjectId, next)!.BaseBranch);
+        Assert.Contains($"abra o PR contra a branch {Previous}", File.ReadAllText(workspace.BriefPath));
+    }
+
+    [Fact]
+    public async Task Retomar_o_ambiente_empilhado_mantem_a_base_e_o_destino_do_PR_no_pedido()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+        PublishPreviousTask();
+        const string next = "spock/feat/APP-2-seguinte";
+        Ready(await _rig.PrepareAsync(branch: next, baseBranch: Previous));
+
+        // Repetir sem a base não troca a de um trabalho em andamento.
+        var resumed = Ready(await _rig.PrepareAsync(branch: next));
+
+        Assert.False(resumed.Created);
+        Assert.Equal(Previous, resumed.BaseBranch);
+        Assert.Contains($"abra o PR contra a branch {Previous}", File.ReadAllText(resumed.BriefPath));
+    }
+
+    [Fact]
+    public async Task O_contrato_de_uma_tarefa_comum_manda_abrir_o_PR_contra_a_base_dela()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Authorize();
+
+        var workspace = Ready(await _rig.PrepareAsync());
+
+        Assert.Contains("abra o PR contra a branch develop", File.ReadAllText(workspace.BriefPath));
+    }
+
     // 15
     [Fact]
     public async Task Alteracoes_locais_nao_vao_para_a_tarefa_nem_sao_tocadas()

@@ -138,7 +138,25 @@ export const preparationOutcomeSchema = z.object({
   steps: z.array(preparationStepSchema)
 });
 
-export const repositoryResolveResultSchema = z.object({ resolution: repositoryResolutionSchema });
+/** Uma branch que pode servir de base. `task`: é a de outra tarefa do Spock (empilhar a tarefa sobre um PR ainda aberto). */
+export const baseBranchOptionSchema = z.object({
+  name: z.string(),
+  local: z.boolean(),
+  remote: z.boolean(),
+  task: z.boolean()
+});
+
+/** As branches que servem de base e a que a regra escolheria (`default`, nula se nenhuma das três da regra existe). */
+export const baseBranchOptionsSchema = z.object({
+  default: z.string().nullable(),
+  branches: z.array(baseBranchOptionSchema)
+});
+
+/** `bases` só vem com o projeto local pronto; um motor antigo não o manda. */
+export const repositoryResolveResultSchema = z.object({
+  resolution: repositoryResolutionSchema,
+  bases: baseBranchOptionsSchema.nullish()
+});
 export const repositoryPrepareResultSchema = z.object({ outcome: preparationOutcomeSchema });
 
 export const gitHubRepositorySchema = z.object({
@@ -266,6 +284,8 @@ export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
 export type IntelligenceCarry = z.infer<typeof intelligenceCarrySchema>;
 export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
+export type BaseBranchOption = z.infer<typeof baseBranchOptionSchema>;
+export type BaseBranchOptions = z.infer<typeof baseBranchOptionsSchema>;
 export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;
 export type PreparationDecision = z.infer<typeof preparationDecisionSchema>;
 export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;

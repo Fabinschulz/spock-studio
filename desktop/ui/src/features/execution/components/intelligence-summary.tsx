@@ -208,8 +208,8 @@ function indicatorsOf(
       },
       {
         id: 'reused',
-        text: `Reaproveitados: ${carry.counts.reused}`,
-        help: 'Já estavam iguais na base: nada foi regravado.'
+        text: `Já estavam na base: ${carry.counts.reused}`,
+        help: 'Já estavam iguais na base: nada foi regravado, e por isso não entram no PR.'
       },
       {
         id: 'attention',

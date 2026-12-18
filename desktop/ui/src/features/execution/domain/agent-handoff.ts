@@ -240,6 +240,8 @@ export type HandoffInput = {
   impact: Impact | null;
   /** A pasta de trabalho que o Spock já preparou para a tarefa; sem ela, o agente cria a branch na pasta do projeto. */
   workspacePath?: string | null;
+  /** A base escolhida para a tarefa (a branch de outra tarefa, numa tarefa empilhada); sem ela, o PR vai para a branch principal. */
+  baseBranch?: string | null;
   /** O harness que o projeto já tem; nulo quando a leitura falhou (o pedido então só manda seguir as instruções, se houver). */
   harness?: ProjectHarness | null;
   /** O recorte da tarefa lido do motor (evidências, dependentes, testes); nulo quando não veio, e o pedido manda o agente buscá-lo. */
@@ -260,6 +262,7 @@ export function buildAgentPrompt({
   summary,
   impact,
   workspacePath = null,
+  baseBranch = null,
   harness = null,
   taskContext = null,
   taskId = null
@@ -310,7 +313,11 @@ export function buildAgentPrompt({
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
     '7. Juízes do Spock, depois de todas as etapas anteriores: chame spock_review_changes e depois spock_delivery_check. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.',
-    `8. Abra o PR para a branch principal, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,
+    `8. Abra o PR ${
+      baseBranch
+        ? `contra a branch ${baseBranch}, a base escolhida para esta tarefa (não contra a branch principal)`
+        : 'para a branch principal'
+    }, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,
     '',
     'EVIDÊNCIAS:',
     'Não afirme que algo passou sem ter rodado: cite o comando e o resultado real. O que você não conseguiu rodar (um teste que exige serviço externo, a conferência de conformidade por modelo e os evals, que a pessoa pede na tela do Spock) entra como limitação. Nunca simule uma aprovação.',

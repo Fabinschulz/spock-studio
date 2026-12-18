@@ -26,5 +26,16 @@
     "candidates": [],
     "code": null,
     "reason": null
+  },
+  "bases": {
+    "default": "develop",
+    "branches": [
+      {
+        "name": "develop",
+        "local": true,
+        "remote": true,
+        "task": false
+      }
+    ]
   }
 }

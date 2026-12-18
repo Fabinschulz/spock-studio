@@ -127,7 +127,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     branch,
     handoffOpen || handedOff
   );
-  const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
+  const { harness, reload: recheckHarness } = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
   const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
@@ -347,6 +347,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           purposes={PREFLIGHT_PURPOSES}
           taskKey={searchKey(task)}
           onProceedChange={setPreflightClear}
+          onRechecked={recheckHarness}
           onFix={(target) => leaveAndReturn(PREFLIGHT_FIX_PATH[target])}
         />
       ) : null}
@@ -356,15 +357,26 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           projectId={snapshot.projectId}
           hint={goal}
           branch={branch}
-          briefFor={(path) => buildAgentPrompt({ ...handoffInput, workspacePath: path })}
+          briefFor={(path, baseBranch) =>
+            buildAgentPrompt({
+              ...handoffInput,
+              workspacePath: path,
+              baseBranch: baseBranch ?? defaultPullRequestBase(environment) ?? null
+            })
+          }
           environment={environment}
           harness={harness}
+          onRecheckHarness={recheckHarness}
           onReady={reloadEnvironment}
         />
       ) : null}
       {handoffOpen && canHandoff && preflightClear ? (
         <AgentHandoffCard
-          prompt={buildAgentPrompt({ ...handoffInput, workspacePath })}
+          prompt={buildAgentPrompt({
+            ...handoffInput,
+            workspacePath,
+            baseBranch: defaultPullRequestBase(environment) ?? null
+          })}
           branch={branch}
           agents={agents}
           environment={environment}

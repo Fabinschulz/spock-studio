@@ -12,11 +12,13 @@ interface RepositoryPreparationProps {
   /** O texto da tarefa: com ele o motor acha, entre os projetos que o Spock já conhece, o que combina. */
   hint: string;
   branch: string;
-  briefFor: (workspacePath: string | null) => string;
+  briefFor: (workspacePath: string | null, baseBranch: string | null) => string;
   /** O ambiente da tarefa, lido uma vez pela página e repassado também ao cartão do agente: os dois dizem a mesma coisa. */
   environment?: TaskEnvironmentState;
   /** O harness do projeto, o mesmo que o pedido ao agente usa; o cartão avisa quando o que o Configurar aplicou não está na base. */
   harness?: ProjectHarness | null;
+  /** Relê o harness do projeto: o cartão pede quando a pessoa quer conferir de novo o que está na base. */
+  onRecheckHarness?: () => void;
   onReady?: (workspace: PreparedWorkspace) => void;
 }
 
@@ -29,6 +31,7 @@ export function RepositoryPreparation({
   briefFor,
   environment,
   harness,
+  onRecheckHarness,
   onReady
 }: RepositoryPreparationProps) {
   const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled: true, briefFor, onReady });
@@ -43,7 +46,10 @@ export function RepositoryPreparation({
       environment={environment}
       harness={harness}
       execution={execution}
-      onPrepare={(options) => void preparation.prepare({}, options)}
+      onPrepare={(options, baseBranch) =>
+        void preparation.prepare(baseBranch === undefined ? {} : { baseBranch: baseBranch || undefined }, options)
+      }
+      onRecheckHarness={onRecheckHarness}
       onDecide={(decision, value, options) => void preparation.decide(decision, value, options)}
       onChooseRepository={preparation.chooseRepository}
       onSearchGitHub={(query) => void preparation.searchGitHub(query)}
