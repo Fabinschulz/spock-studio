@@ -86,6 +86,31 @@ public sealed class McpBootProcessTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pasta_vazia_autorizada_sem_spock_yaml_sobe_so_com_design_e_scaffold_e_o_resto_recusa_com_motivo()
+    {
+        new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project);
+        var client = McpClient.Start(_data, "--project-dir", _project);
+        _clients.Add(client);
+
+        var initialize = await client.InitializeAsync("teste-processo");
+        var names = (await client.CallAsync("tools/list"))["result"]!["tools"]!.AsArray().Select(tool => tool!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal).ToList();
+        var design = await client.ToolAsync("spock_project_design_prepare", new JsonObject());
+        var scaffold = await client.ToolAsync("spock_project_scaffold_check", new JsonObject());
+        var refused = await client.ToolAsync("spock_boot", new JsonObject { ["mode"] = "project" });
+
+        Assert.Equal(
+            ["spock_project_design_check", "spock_project_design_prepare", "spock_project_scaffold_check", "spock_project_scaffold_prepare"], names);
+        Assert.Contains("sem spock.yaml", initialize["result"]!["instructions"]!.GetValue<string>());
+        Assert.False(design["isError"]!.GetValue<bool>(), design.ToJsonString());
+        Assert.Contains(Path.Combine(_project, ".spock", "project-design.json"), design["content"]![0]!["text"]!.GetValue<string>());
+        Assert.False(scaffold["isError"]!.GetValue<bool>(), scaffold.ToJsonString());
+        Assert.True(refused["isError"]!.GetValue<bool>());
+        Assert.Contains("ainda não tem spock.yaml", refused["content"]![0]!["text"]!.GetValue<string>());
+        Assert.False(File.Exists(Path.Combine(_project, "spock.yaml")));
+        Assert.Equal(0, await client.CloseAsync());
+    }
+
+    [Fact]
     public async Task O_processo_real_responde_ao_spock_boot_em_nivel_0_sem_alterar_o_projeto_e_audita_sem_o_texto()
     {
         var projectId = OpenProject();

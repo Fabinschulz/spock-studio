@@ -7,10 +7,14 @@ namespace Mariliz.Application.Mcp;
 // autorizada cujo mariliz.yaml o declare (F1): clone e worktree do mesmo repositório, cada um com o próprio estado. A pasta de um ambiente
 // de tarefa não é uma cópia autorizada: ela escolhe o projeto pelo id, e quem lê git, revisão e entrega troca a pasta lida pela worktree
 // (WorkingCopyResolver), sem autorizar nada.
-public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string workingDirectory, IReadOnlySet<string> scope)
+// folderOnly é a conexão numa pasta que ainda não tem spock.yaml (projeto novo): sem id estável para o escopo, o único projeto visível é a
+// cópia autorizada no Spock que contém a pasta da IDE; nenhum outro projeto autorizado entra, nem por nome nem por id.
+public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string workingDirectory, IReadOnlySet<string> scope, bool folderOnly = false)
 {
     public IReadOnlyList<AuthorizedProject> Projects() =>
-        workspace.Projects().Where(InScope).ToList();
+        folderOnly
+            ? Containing(workspace.Projects()) is { } folder ? [folder] : []
+            : workspace.Projects().Where(InScope).ToList();
 
     private bool InScope(AuthorizedProject project) =>
         scope.Contains(project.ProjectId) || (workspace.StableIdOf(project.ProjectId) is { } stable && scope.Contains(stable));

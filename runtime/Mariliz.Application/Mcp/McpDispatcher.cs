@@ -32,7 +32,7 @@ public sealed record McpToolOutcome(string Text, JsonNode? Structured, string? E
 /// <param name="time">O relógio do limite e do prazo; os testes passam um falso.</param>
 public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
     Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null,
-    McpLimits? limits = null, TimeProvider? time = null)
+    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false)
 {
     private readonly McpLimits callLimits = limits ?? McpLimits.Default;
     private readonly McpRateLimiter rateLimiter = new(limits ?? McpLimits.Default, time ?? TimeProvider.System);
@@ -55,7 +55,7 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
     public string Version => version;
 
     // Sai do McpToolGuide, a mesma fonte do bloco que o Harness grava nos arquivos da equipe.
-    public string Instructions { get; } = McpToolGuide.ServerInstructions();
+    public string Instructions { get; } = newProjectOnly ? NewProjectMode.Instructions() : McpToolGuide.ServerInstructions();
 
     public bool HasLiveTools => liveTools is not null;
     public bool HasResources => resources is not null;
@@ -216,6 +216,7 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         if (name is null) return null;
         var tool = tools.FirstOrDefault(item => Matches(item.Info, name));
         if (tool is not null) return tool;
+        if (newProjectOnly && NewProjectMode.Refuse(name) is { } refused) return refused;
         if (liveTools is null) return everOffered.GetValueOrDefault(name);
         // Relê a lista viva: uma leitura liberada agora já pode ser chamada, mesmo que a IDE ainda não tenha relido a lista.
         Live();
