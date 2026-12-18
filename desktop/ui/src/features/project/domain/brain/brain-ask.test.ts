@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ASK_NEIGHBORS, ASK_TEXT_MAX, askText } from './brain-ask';
 import { indexGraph } from './brain-graph';
 import { nodeIds, PROJECT_NODE_ID, type BrainEdge, type BrainNode } from './brain-model';
-import { brain, registry, sources } from './brain-test-data';
+import { brain, registry, sources } from '../../test-support/brain-test-data';
 import { buildBrainGraph } from './brain-adapter';
 
 const FECHAMENTO = 'src/Loja/Pedidos/Fechamento.cs';

@@ -6,7 +6,7 @@ import { impactOf } from './brain-impact';
 import { brainIndicators, brainSummary } from './brain-indicators';
 import { nodeIds, PROJECT_NODE_ID, type BrainEdge, type BrainGraph, type BrainNode } from './brain-model';
 import { searchBrain } from './brain-search';
-import { brain, knowledge, map, registry } from './brain-test-data';
+import { brain, knowledge, map, registry } from '../../test-support/brain-test-data';
 
 const FECHAMENTO = nodeIds.file('src/Loja/Pedidos/Fechamento.cs');
 const TABELA = nodeIds.file('src/Loja/Frete/Tabela.cs');

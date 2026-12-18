@@ -5,7 +5,7 @@ import { indexGraph } from './brain-graph';
 import { nodeIds, type BrainCategory } from './brain-model';
 import { categoryCounts, moduleToOpen, toggleCategory } from './brain-scene';
 import { brainRows } from './brain-table';
-import { brain } from './brain-test-data';
+import { brain } from '../../test-support/brain-test-data';
 
 const index = indexGraph(brain());
 const FECHAMENTO = nodeIds.file('src/Loja/Pedidos/Fechamento.cs');
