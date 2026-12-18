@@ -61,5 +61,11 @@ export function useAction(onDone: () => void) {
     [onDone]
   );
 
-  return { busy, error, notice, running, run };
+  /** Um resultado que não veio de uma ação desta tela (um aviso do motor): mostra a mensagem e limpa o erro anterior. */
+  const announce = useCallback((text: string, target?: string) => {
+    setError(null);
+    setNotice({ text, target });
+  }, []);
+
+  return { busy, error, notice, running, run, announce };
 }

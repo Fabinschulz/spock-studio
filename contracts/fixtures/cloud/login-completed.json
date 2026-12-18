@@ -1,0 +1,11 @@
+{
+  "type": "cloud.login.completed",
+  "runId": "login-0123456789ab",
+  "data": {
+    "loginId": "login-0123456789ab",
+    "status": "connected",
+    "connectionId": "cloud-6f5e4d3c2b1a",
+    "error": null,
+    "message": null
+  }
+}

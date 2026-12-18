@@ -1,0 +1,9 @@
+{
+  "type": "cloud.login.prompt",
+  "runId": "login-0123456789ab",
+  "data": {
+    "loginId": "login-0123456789ab",
+    "url": "https://us-east-1.signin.aws/platform/authorize?request_uri=exemplo",
+    "code": "ABCD-EFGH"
+  }
+}

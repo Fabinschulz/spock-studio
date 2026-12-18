@@ -204,6 +204,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "cloud.configure",
     "cloud.unlink",
     "cloud.read",
+    "cloud.login.begin",
+    "cloud.login.cancel",
     "iac.runtime.status",
     "iac.runtime.offer",
     "iac.runtime.install",

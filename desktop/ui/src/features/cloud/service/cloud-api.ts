@@ -1,14 +1,23 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  CLOUD_LOGIN_COMPLETED_EVENT,
+  CLOUD_LOGIN_PROMPT_EVENT,
   cloudCatalogSchema,
   cloudConnectionListSchema,
   cloudConnectionResultSchema,
   cloudLinkListSchema,
   cloudLinkResultSchema,
+  cloudLoginCancelSchema,
+  cloudLoginCompletedDataSchema,
+  cloudLoginPromptDataSchema,
+  cloudLoginSchema,
   cloudReadResultSchema,
   removedSchema,
   type CloudConnection,
   type CloudLink,
+  type CloudLoginCompleted,
+  type CloudLoginPrompt,
+  type CloudLoginStart,
   type CloudProvider,
   type CloudRead
 } from '@/shared/schema';
@@ -29,6 +38,10 @@ export type CloudReadInput = {
   projectId?: string;
 };
 
+/** Os avisos do login da nuvem, na ordem em que o motor os manda. */
+export type CloudLoginEvent =
+  { type: 'prompt'; data: CloudLoginPrompt } | { type: 'completed'; data: CloudLoginCompleted };
+
 /** Nenhuma credencial passa por aqui: a conexão guarda nomes e a credencial fica onde o SDK do provedor a procura. */
 export type CloudApi = {
   catalog(): Promise<CloudProvider[]>;
@@ -42,6 +55,12 @@ export type CloudApi = {
   configure(input: CloudLinkChange): Promise<CloudLink>;
   unlink(projectId: string, linkId: string): Promise<void>;
   read(input: CloudReadInput): Promise<CloudRead>;
+  /** O motor roda o CLI do provedor, a pedido da pessoa. Devolve o comando; a página e o código chegam por `onLoginEvent`. */
+  beginLogin(connectionId: string): Promise<CloudLoginStart>;
+  /** Idempotente: um login que já terminou não é erro. */
+  cancelLogin(loginId: string): Promise<void>;
+  /** Devolve como parar de ouvir. */
+  onLoginEvent(handler: (event: CloudLoginEvent) => void): Promise<() => void>;
 };
 
 export function createCloudApi(client: EngineClient): CloudApi {
@@ -63,6 +82,22 @@ export function createCloudApi(client: EngineClient): CloudApi {
     unlink: async (projectId, linkId) => {
       await client.request('cloud.unlink', { projectId, linkId }, removedSchema);
     },
-    read: (input) => client.request('cloud.read', input, cloudReadResultSchema).then((r) => r.result)
+    read: (input) => client.request('cloud.read', input, cloudReadResultSchema).then((r) => r.result),
+    beginLogin: (connectionId) =>
+      client.request('cloud.login.begin', { connectionId }, cloudLoginSchema).then((r) => r.login),
+    cancelLogin: async (loginId) => {
+      await client.request('cloud.login.cancel', { loginId }, cloudLoginCancelSchema);
+    },
+    onLoginEvent: (handler) =>
+      client.onEvent((event) => {
+        // Fora do formato é desvio de contrato: ignorado, e o prazo do login na tela cobre o que ele traria.
+        if (event.type === CLOUD_LOGIN_PROMPT_EVENT) {
+          const data = cloudLoginPromptDataSchema.safeParse(event.data);
+          if (data.success) handler({ type: 'prompt', data: data.data });
+        } else if (event.type === CLOUD_LOGIN_COMPLETED_EVENT) {
+          const data = cloudLoginCompletedDataSchema.safeParse(event.data);
+          if (data.success) handler({ type: 'completed', data: data.data });
+        }
+      })
   };
 }

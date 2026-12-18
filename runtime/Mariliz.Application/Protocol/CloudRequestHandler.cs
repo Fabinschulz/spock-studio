@@ -30,8 +30,26 @@ internal sealed class CloudRequestHandler(CloudHub hub) : IRequestHandler
                 new CloudReadRequest(p.Str("connectionId"), p.Str("capability"), p.OptionalStr("region"), p.OptionalInt("limit"), p.OptionalStr("projectId")),
                 CloudCaller.Person, ct))
         },
+        // O motor só abre a espera: a página e o código chegam como o evento cloud.login.prompt, e o término como cloud.login.completed.
+        ProtocolMethods.CloudLoginBegin => BeginLogin(p.Str("connectionId")),
+        ProtocolMethods.CloudLoginCancel => new JsonObject { ["cancelled"] = Login().Cancel(p.Str("loginId")) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    private JsonObject BeginLogin(string connectionId)
+    {
+        var start = Login().Begin(connectionId);
+        return new JsonObject
+        {
+            ["login"] = new JsonObject
+            {
+                ["loginId"] = start.LoginId, ["command"] = start.Command, ["expiresAt"] = IntegrationJson.Node(start.ExpiresAt)
+            }
+        };
+    }
+
+    private CloudLoginService Login() =>
+        hub.Login ?? throw CloudErrors.LoginUnavailable("Este aplicativo não faz o login da nuvem. Entre pelo terminal e valide a conexão.");
 
     private JsonObject Connection(CloudConnection connection) => new() { ["connection"] = ConnectionJson(connection) };
 

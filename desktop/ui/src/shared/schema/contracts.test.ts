@@ -11,6 +11,10 @@ import bootProjectFixture from '@contracts/fixtures/boot/project.json';
 import cloudCatalogFixture from '@contracts/fixtures/cloud/catalog.json';
 import cloudConnectionsFixture from '@contracts/fixtures/cloud/connections.json';
 import cloudLinksFixture from '@contracts/fixtures/cloud/links.json';
+import cloudLoginCompletedFixture from '@contracts/fixtures/cloud/login-completed.json';
+import cloudLoginFailedFixture from '@contracts/fixtures/cloud/login-failed.json';
+import cloudLoginPromptFixture from '@contracts/fixtures/cloud/login-prompt.json';
+import cloudLoginFixture from '@contracts/fixtures/cloud/login.json';
 import cloudReadFixture from '@contracts/fixtures/cloud/read.json';
 import iacLayoutFixture from '@contracts/fixtures/iac/layout.json';
 import iacOfferFixture from '@contracts/fixtures/iac/offer.json';
@@ -139,7 +143,12 @@ import workflowStarted from '@contracts/fixtures/valid/event.workflow.started.js
 import {
   cloudCatalogSchema,
   cloudConnectionListSchema,
+  CLOUD_LOGIN_COMPLETED_EVENT,
+  CLOUD_LOGIN_PROMPT_EVENT,
   cloudLinkListSchema,
+  cloudLoginCompletedDataSchema,
+  cloudLoginPromptDataSchema,
+  cloudLoginSchema,
   cloudReadResultSchema,
   iacArchitectDraftSchema,
   iacArchitectProposalSchema,
@@ -1672,6 +1681,24 @@ describe('contrato do assistente do portfólio (fixtures do motor)', () => {
     expect(cloudLinkListSchema.parse(cloudLinksFixture).links[0]?.agentAccess).toBe(true);
     const read = cloudReadResultSchema.parse(cloudReadFixture).result;
     for (const row of read.rows) expect(row).toHaveLength(read.columns.length);
+  });
+
+  it('cloud: o login pelo CLI avisa página e código, e o término traz só estado e texto do Spock', () => {
+    expect(cloudLoginSchema.parse(cloudLoginFixture).login.command).toMatch(/^aws sso login /);
+    expect(cloudLoginPromptFixture.type).toBe(CLOUD_LOGIN_PROMPT_EVENT);
+    const prompt = cloudLoginPromptDataSchema.parse(cloudLoginPromptFixture.data);
+    expect(new URL(prompt.url).protocol).toBe('https:');
+    expect(prompt.code).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(cloudLoginCompletedFixture.type).toBe(CLOUD_LOGIN_COMPLETED_EVENT);
+    expect(cloudLoginCompletedDataSchema.parse(cloudLoginCompletedFixture.data)).toMatchObject({ status: 'connected' });
+    expect(cloudLoginCompletedDataSchema.parse(cloudLoginFailedFixture.data)).toMatchObject({
+      status: 'failed',
+      error: 'CLOUD_LOGIN_UNAVAILABLE'
+    });
+    // O aviso de término nunca leva a página nem o código: só o aviso de prompt os carrega, e só para a tela.
+    expect(JSON.stringify([cloudLoginCompletedFixture, cloudLoginFailedFixture])).not.toMatch(
+      /https:|ABCD-EFGH|user_code/
+    );
   });
 
   it('iac: estado sem caminho completo e proposta do OpenTofu só da fonte oficial', () => {

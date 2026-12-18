@@ -66,6 +66,20 @@ public static class CloudErrors
 
     public static EngineException LimitReached(string message) => new("CLOUD_LIMIT_REACHED", message);
 
+    // O Spock não sabe fazer este login: o motivo diz o que a pessoa faz no terminal.
+    public const string LoginUnavailableCode = "CLOUD_LOGIN_UNAVAILABLE";
+
+    public static EngineException LoginUnavailable(string message) => new(LoginUnavailableCode, message);
+
+    public static EngineException LoginCliMissing(string tool) =>
+        new(LoginUnavailableCode, $"O {tool} não está instalado neste computador, ou não está no PATH. Instale o CLI oficial do provedor e entre de novo.");
+
+    public static EngineException LoginTimedOut() =>
+        new(LoginUnavailableCode, "O login não foi concluído a tempo. Entre de novo e confirme o código na página.");
+
+    public static EngineException LoginNotCompleted() =>
+        new(LoginUnavailableCode, "O CLI encerrou o login sem concluir: a página foi recusada, o código expirou ou a conta não tem acesso. Entre de novo.");
+
     // O que o código diz sobre a conexão; o resto (serviço desabilitado, leitura negada) é da leitura, não da conexão.
     public static CloudConnectionStatus? StatusOf(string code) => code switch
     {

@@ -1,0 +1,41 @@
+@use '@/shared/styles/abstracts' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.command,
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.command code {
+  overflow-wrap: anywhere;
+}
+
+// O código é o que a pessoa compara com o da página: grande, em fonte de largura fixa e sem quebrar no meio.
+.code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  user-select: all;
+  word-break: keep-all;
+}
+
+.actions {
+  @include action-row;
+}

@@ -112,7 +112,8 @@ var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new Knowled
     new GitHistoryReader(engine.Runner));
 // O ContextEngine antes dos workflows: o fluxo de engenharia leva o pacote dele ao modelo junto com os trechos que busca.
 // Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
-var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
+// Só aqui o hub recebe o executor de processos: o login do CLI da nuvem é uma ação da pessoa na interface, nunca do MCP.
+var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit, engine.Runner, relay.Emit);
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
 var contextDeliveries = new FileContextDeliveryStore(engine.DataRoot);
 ContextDeliveryRetention.Apply(contextDeliveries);

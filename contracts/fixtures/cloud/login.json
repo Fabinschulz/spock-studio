@@ -1,0 +1,7 @@
+{
+  "login": {
+    "loginId": "login-0123456789ab",
+    "command": "aws sso login --profile exemplo --use-device-code --no-browser",
+    "expiresAt": "2026-12-18T12:10:00+00:00"
+  }
+}

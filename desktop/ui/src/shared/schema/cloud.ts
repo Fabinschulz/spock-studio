@@ -120,6 +120,31 @@ export const cloudReadResultSchema = z.object({
   })
 });
 
+/** O motor roda o CLI do provedor e só devolve o que ele está rodando: a página e o código chegam como `cloud.login.prompt`. */
+export const cloudLoginSchema = z.object({
+  login: z.object({ loginId: z.string(), command: z.string(), expiresAt: z.string() })
+});
+export const cloudLoginCancelSchema = z.object({ cancelled: z.boolean() });
+
+export const CLOUD_LOGIN_PROMPT_EVENT = 'cloud.login.prompt';
+export const CLOUD_LOGIN_COMPLETED_EVENT = 'cloud.login.completed';
+
+/** A página onde a pessoa confirma o login e o código que ela confirma. O `runId` do aviso é o `loginId`. */
+export const cloudLoginPromptDataSchema = z.object({ loginId: z.string(), url: z.string(), code: z.string() });
+
+/** Só estado e código de erro; o texto é do Spock, nunca o que o CLI escreveu. */
+export const cloudLoginCompletedDataSchema = z.object({
+  loginId: z.string(),
+  status: z.enum(['connected', 'cancelled', 'failed']),
+  connectionId: z.string(),
+  error: z.string().nullable(),
+  message: z.string().nullable()
+});
+
+export type CloudLoginStart = z.infer<typeof cloudLoginSchema>['login'];
+export type CloudLoginPrompt = z.infer<typeof cloudLoginPromptDataSchema>;
+export type CloudLoginCompleted = z.infer<typeof cloudLoginCompletedDataSchema>;
+
 export type CloudProvider = z.infer<typeof cloudProviderSchema>;
 export type CloudConnection = z.infer<typeof cloudConnectionSchema>;
 export type CloudConnectionStatus = z.infer<typeof cloudConnectionStatusSchema>;

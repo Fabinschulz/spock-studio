@@ -16,7 +16,7 @@ namespace Mariliz.Infrastructure.Cloud.Gcp;
 // Application Default Credentials (gcloud auth application-default login, GOOGLE_APPLICATION_CREDENTIALS, workload
 // identity, metadados da máquina) ou uma chave de service account lida do arquivo onde ela já está: o Spock guarda só o
 // projeto, a região de filtro e o caminho do arquivo, nunca a chave.
-public sealed partial class GcpCloudProvider : ICloudProvider, ICloudPermissionTester, ICloudProcessCredentials
+public sealed partial class GcpCloudProvider : ICloudProvider, ICloudPermissionTester, ICloudProcessCredentials, ICloudLoginProvider
 {
     public const string AdcMechanism = "adc";
     public const string KeyFileMechanism = "service-account-file";
@@ -65,6 +65,11 @@ public sealed partial class GcpCloudProvider : ICloudProvider, ICloudPermissionT
                 [C("name", "Nome"), C("location", "Local"), C("storageClass", "Classe"), C("createdAt", "Criado em")])
         ],
         "Quem é vem da conta da service account ou do tokeninfo do Google; o projeto, do Resource Manager.");
+
+    // O gcloud abre o navegador do sistema e espera o retorno por conta própria; o Spock só o inicia e espera o término.
+    public CloudLoginPlan PlanLogin(CloudSettings settings) => settings.Mechanism == AdcMechanism
+        ? new CloudLoginPlan("gcloud", ["auth", "application-default", "login"], "Google Cloud CLI")
+        : throw CloudErrors.LoginUnavailable("A chave de service account é um arquivo e não tem login. Troque o arquivo da conexão, ou use as Application Default Credentials.");
 
     public CloudSettings Normalize(CloudSettings settings)
     {

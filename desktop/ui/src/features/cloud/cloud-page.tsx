@@ -21,6 +21,7 @@ import styles from './cloud-page.module.scss';
 import { CloudConnectionForm } from './components/cloud-connection-form';
 import { CloudConnectionRow } from './components/cloud-connection-row';
 import { CloudProjectLinks } from './components/cloud-project-links';
+import { useCloudLogin } from './hooks/use-cloud-login';
 import { formatCloudMeta, providerBlurb } from './domain/labels';
 import { createCloudApi } from './service/cloud-api';
 
@@ -32,6 +33,11 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   }, [api]);
   const hub = useReloadable(load);
   const action = useAction(hub.reload);
+  // O login volta como aviso do motor, não como resposta: a lista é relida quando ele termina, com a conexão já validada.
+  const login = useCloudLogin(api, () => {
+    hub.reload();
+    action.announce('Login concluído: a conexão foi validada.');
+  });
   const [adding, setAdding] = useState<CloudProvider | null>(null);
   const triggerRef = useReturnFocus(adding?.provider ?? null);
   // O «Conectar» da Visão geral chega com `?conectar=<provedor>`: o formulário abre assim que o catálogo carrega.
@@ -139,6 +145,9 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                     provider={hub.value?.providers.find((provider) => provider.provider === connection.provider)}
                     busy={action.busy}
                     running={runningOn(action.running, connection.id)}
+                    login={login.state}
+                    onLogin={() => void login.begin(connection.id)}
+                    onCancelLogin={login.cancel}
                     onValidate={() =>
                       void action.run(() => api.validate(connection.id), 'Não foi possível validar.', {
                         name: 'validate',

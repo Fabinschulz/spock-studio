@@ -8,7 +8,7 @@ namespace Mariliz.Infrastructure.Cloud.Aws;
 
 // A credencial é sempre a que o AWS SDK acha sozinho (perfil, cache do SSO, variáveis, papel da máquina): o Spock guarda
 // só o nome do perfil, a região e o Role ARN.
-public sealed partial class AwsCloudProvider : ICloudProvider, ICloudPriceSource, ICloudProcessCredentials
+public sealed partial class AwsCloudProvider : ICloudProvider, ICloudPriceSource, ICloudProcessCredentials, ICloudLoginProvider
 {
     public const string IacSessionName = "spock-studio-iac";
 
@@ -31,8 +31,8 @@ public sealed partial class AwsCloudProvider : ICloudProvider, ICloudPriceSource
         "1.0.0",
         [
             new CloudMechanism(ProfileMechanism, "Perfil do AWS CLI",
-                "Um perfil de ~/.aws/config: chaves, IAM Identity Center (SSO), aws login, processo externo ou papel assumido. Antes, rode aws sso login --profile <perfil> (SSO) ou aws login --profile <perfil>.",
-                [new CloudField(ProfileField, "Perfil", "Nome do perfil em ~/.aws/config, por exemplo dev.", Required: true), Region]),
+                "Um perfil de ~/.aws/config: chaves, IAM Identity Center (SSO), aws login, processo externo ou papel assumido. Com a sessão vencida, o Spock roda o login do AWS CLI por você (aws sso login ou aws login).",
+                [new CloudField(ProfileField, "Perfil", "O nome exato do perfil em ~/.aws/config. Para listar os seus: aws configure list-profiles.", Required: true), Region]),
             new CloudMechanism(DefaultMechanism, "Cadeia padrão do SDK",
                 "Variáveis de ambiente, AWS_PROFILE, perfil default, SSO, web identity ou o papel da máquina, na ordem oficial do AWS SDK.",
                 [Region]),
@@ -97,6 +97,8 @@ public sealed partial class AwsCloudProvider : ICloudProvider, ICloudPriceSource
             throw mapped;
         }
     }
+
+    public CloudLoginPlan PlanLogin(CloudSettings settings) => AwsCredentials.LoginPlan(settings);
 
     public async Task<IReadOnlyList<CloudPriceQuote>> PricesAsync(CloudSettings settings, IReadOnlyList<CloudPriceQuery> queries, CancellationToken ct)
     {
