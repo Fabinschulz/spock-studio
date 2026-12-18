@@ -27,13 +27,21 @@ interface DeliveryDecisionPanelProps {
   taskKey: string | null;
   /** Avisa quem mostra o estado da tarefa que uma decisão ou lição mudou algo: o resumo dele precisa reler. */
   onChanged?: () => void;
+  /** O cartão "Fim da entrega" já traz aprovar, pedir alterações e rejeitar: aqui ficam só o histórico e as lições, para a decisão não existir em dois lugares. */
+  decisionsInCard?: boolean;
 }
 
 /**
  * A decisão da pessoa sobre a entrega. São três coisas diferentes e só uma é do Spock: aprovar a avaliação dele; pedir alterações ou rejeitar a
  * implementação (que reabre só os passos afetados); e, fora daqui, aprovar o pull request e fazer o merge, que ficam no provedor.
  */
-export function DeliveryDecisionPanel({ client, projectId, taskKey, onChanged }: DeliveryDecisionPanelProps) {
+export function DeliveryDecisionPanel({
+  client,
+  projectId,
+  taskKey,
+  onChanged,
+  decisionsInCard = false
+}: DeliveryDecisionPanelProps) {
   const titleId = useId();
   const resource = useDeliveryDecision(client, projectId, taskKey);
   const [open, setOpen] = useState<DecisionKind | null>(null);
@@ -141,7 +149,9 @@ export function DeliveryDecisionPanel({ client, projectId, taskKey, onChanged }:
                 </InlineNotice>
               ) : null}
 
-              {open === null ? (
+              {decisionsInCard ? (
+                <p className={styles.muted}>A sua decisão sobre esta entrega fica no cartão “Fim da entrega”, acima.</p>
+              ) : open === null ? (
                 <div className={styles.actions}>
                   <Button variant="contained" disabled={busy} onClick={() => choose('approve_evaluation')}>
                     Aprovar avaliação do Spock

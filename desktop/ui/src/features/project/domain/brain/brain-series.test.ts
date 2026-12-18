@@ -19,7 +19,7 @@ import {
   type EvolutionInput,
   type Milestone
 } from './brain-series';
-import { decisions, registry, shared } from './brain-test-data';
+import { decisions, registry, shared } from '../../test-support/brain-test-data';
 
 const series: KnowledgeSeries = knowledgeSeriesSchema.parse(engineeringSeries);
 const revisions = harnessRevisionsSchema.parse(engineeringRevisions);

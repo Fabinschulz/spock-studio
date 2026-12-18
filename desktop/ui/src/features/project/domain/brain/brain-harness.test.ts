@@ -12,7 +12,7 @@ import { impactOf } from './brain-impact';
 import { brainIndicators } from './brain-indicators';
 import { nodeIds, PROJECT_NODE_ID } from './brain-model';
 import { brokenLabel, proofLabel } from './brain-text';
-import { knowledge, lojaModule, map, overview, registry, sources } from './brain-test-data';
+import { knowledge, lojaModule, map, overview, registry, sources } from '../../test-support/brain-test-data';
 
 const golden = harnessStatusSchema.parse(engineeringHarness);
 const catalog = harnessCatalogSchema.parse(engineeringCatalog);

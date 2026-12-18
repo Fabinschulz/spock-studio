@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrainCanvas } from './components/brain/brain-canvas';
 import { indexGraph } from './domain/brain/brain-graph';
 import { nodeIds } from './domain/brain/brain-model';
-import { brain } from './domain/brain/brain-test-data';
+import { brain } from './test-support/brain-test-data';
 import type { BrainRendererOptions, BrainSceneModel } from './render/brain-renderer';
 
 const fake = vi.hoisted(() => ({

@@ -18,7 +18,7 @@ import {
   type ProjectKnowledge
 } from '@/shared/schema';
 
-import { buildBrainGraph, type BrainSources, type MapModule, type MapOverview } from './brain-adapter';
+import { buildBrainGraph, type BrainSources, type MapModule, type MapOverview } from '../domain/brain/brain-adapter';
 
 /** Os dados dos testes do domínio: o que o motor devolveu nos goldens, sem inventar forma nenhuma. */
 export const overview: MapOverview = knowledgeGraphSchema.parse(graphOverview).overview!;

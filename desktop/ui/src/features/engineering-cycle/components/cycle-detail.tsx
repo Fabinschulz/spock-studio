@@ -187,6 +187,9 @@ function Ready({
       return next;
     });
   const current = currentStage(stages);
+  // Na Home o cartão do fim da entrega traz as decisões (e só enquanto elas estão em aberto); aí a etapa de Entrega não as repete.
+  const decisionsInCard =
+    layout === 'panel' && snapshot.iterations !== null && deriveDeliveryEnd(stages)?.canAct === true;
 
   const stageList = (
     <ol className={styles.stages} aria-label="Detalhe de cada etapa">
@@ -194,7 +197,7 @@ function Ready({
         const stage = stages.find((candidate) => candidate.id === id)!;
         return (
           <StageSection key={id} stage={stage} index={index} expanded={open.has(id)} onToggle={() => toggle(id)}>
-            {CONTENT[id]({ client, projectId, snapshot, stage, onChanged })}
+            {CONTENT[id]({ client, projectId, snapshot, stage, onChanged, decisionsInCard })}
           </StageSection>
         );
       })}

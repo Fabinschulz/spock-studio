@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import { ErrorState, InlineNotice } from '@/shared/components/ui';
 import { useAction } from '@/shared/hooks';
-import type { CriticalAnalysis } from '@/shared/schema/delivery-decision';
+import type { CriticalAnalysis, DecisionKind } from '@/shared/schema/delivery-decision';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
@@ -23,12 +23,12 @@ interface DeliveryEndActionsProps {
 
 const noop = () => undefined;
 
-type Mode = 'idle' | 'analysis' | 'request_changes';
+type Mode = 'idle' | 'analysis' | DecisionKind;
 
 /**
- * As duas ações da pessoa no fim de uma entrega, dentro do cartão da Home. "Nova análise" só lê e calcula (`pipeline.decision.analyze`: regra escrita, sem modelo,
- * nada gravado). "Pedir alterações" abre o formulário com a análise à vista e só registra no envio, depois do motivo, do problema e do resultado esperado.
- * Nenhuma das duas aprova o pull request nem faz o merge: isso é do provedor.
+ * As decisões da pessoa no fim de uma entrega, dentro do cartão da Home, num lugar só. "Nova análise" só lê e calcula (`pipeline.decision.analyze`: regra escrita, sem modelo,
+ * nada gravado). "Aprovar a avaliação" pede só o motivo. "Pedir alterações" e "Rejeitar" abrem o formulário com a análise à vista e só registram no envio, depois do
+ * motivo, do problema e do resultado esperado. Nenhuma aprova o pull request nem faz o merge: isso é do provedor.
  */
 export function DeliveryEndActions({
   client,
@@ -47,7 +47,7 @@ export function DeliveryEndActions({
   const error = deciding.error ?? reading.error;
   const { notice } = deciding;
 
-  const analyze = (next: Exclude<Mode, 'idle'>) => {
+  const analyze = (next: Exclude<Mode, 'idle' | 'approve_evaluation'>) => {
     setMode(next);
     setAnalysis(null);
     void reading.run(() => analyzeDelivery(client, projectId, taskId), 'Não consegui analisar a entrega agora.', {
@@ -70,7 +70,11 @@ export function DeliveryEndActions({
       {
         success: (result) =>
           result.created
-            ? 'Alterações pedidas. Os passos afetados foram reabertos.'
+            ? input.kind === 'approve_evaluation'
+              ? 'Avaliação aprovada. O pull request continua no provedor.'
+              : input.kind === 'reject'
+                ? 'Implementação rejeitada. Os passos afetados foram reabertos.'
+                : 'Alterações pedidas. Os passos afetados foram reabertos.'
             : 'Esta decisão já estava registrada: nada foi repetido.'
       }
     );
@@ -81,19 +85,26 @@ export function DeliveryEndActions({
     <div className={styles.section}>
       {mode === 'idle' ? (
         <div className={styles.actions}>
-          <Button variant="outlined" disabled={busy} onClick={() => analyze('analysis')}>
-            Nova análise
+          <Button variant="contained" disabled={busy} onClick={() => setMode('approve_evaluation')}>
+            Aprovar avaliação do Spock
           </Button>
-          <Button variant="contained" disabled={busy} onClick={() => analyze('request_changes')}>
+          <Button variant="outlined" disabled={busy} onClick={() => analyze('request_changes')}>
             Pedir alterações
+          </Button>
+          <Button variant="outlined" color="error" disabled={busy} onClick={() => analyze('reject')}>
+            Rejeitar
+          </Button>
+          <Button variant="text" disabled={busy} onClick={() => analyze('analysis')}>
+            Nova análise
           </Button>
         </div>
       ) : null}
       {mode === 'idle' ? (
         <p className={styles.muted}>
-          A nova análise só lê os registros de agora e calcula onde a entrega diverge do que foi avaliado: não roda
-          testes nem juízes e não grava nada. Pedir alterações registra a sua decisão e reabre só os passos afetados.
-          Aprovar o pull request e fazer o merge ficam no provedor, com a confirmação de lá.
+          Aprovar a avaliação diz que você concorda com o que o Spock mediu; não aprova o pull request. Pedir alterações
+          e rejeitar registram a sua decisão e reabrem só os passos afetados. A nova análise só lê os registros de agora
+          e calcula onde a entrega diverge do que foi avaliado: não roda testes nem juízes e não grava nada. Aprovar o
+          pull request e fazer o merge ficam no provedor, com a confirmação de lá.
         </p>
       ) : null}
 
@@ -119,9 +130,10 @@ export function DeliveryEndActions({
         </section>
       ) : null}
 
-      {mode === 'request_changes' ? (
+      {mode !== 'idle' && mode !== 'analysis' ? (
         <DecisionForm
-          kind="request_changes"
+          key={mode}
+          kind={mode}
           analysis={analysis}
           exhausted={exhausted}
           maxIterations={maxIterations}

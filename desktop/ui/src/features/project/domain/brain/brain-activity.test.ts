@@ -8,7 +8,7 @@ import { applyFilters, NO_FILTERS } from './brain-filters';
 import { indexGraph } from './brain-graph';
 import { nodeIds } from './brain-model';
 import { WHOLE_PERIOD } from './brain-series';
-import { brain } from './brain-test-data';
+import { brain } from '../../test-support/brain-test-data';
 
 const series: KnowledgeSeries = knowledgeSeriesSchema.parse(engineeringSeries);
 const index = indexGraph(brain());

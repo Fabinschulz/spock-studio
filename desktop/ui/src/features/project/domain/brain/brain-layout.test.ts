@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { computeLayout, LAYOUT, nodeSize, startLayout } from './brain-layout';
 import { nodeIds, PROJECT_NODE_ID, type BrainGraph } from './brain-model';
-import { brain } from './brain-test-data';
+import { brain } from '../../test-support/brain-test-data';
 
 const distance = (a: readonly number[], b: readonly number[]) =>
   Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
