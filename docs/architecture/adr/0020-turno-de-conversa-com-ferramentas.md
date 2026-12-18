@@ -35,6 +35,11 @@ A fatia 2 deu ao gateway de modelo o transporte de ferramentas nos três formato
 7. **Sem modelo configurado, o turno não finge.** Ele devolve `model_unavailable` e a tela continua com o Boot de sempre.
 8. **Registro:** a pergunta e a resposta ficam na sessão do Workspace (que já guarda a conversa); a auditoria guarda só
    contagens, ids de capacidade, tokens, modelo e hash do pedido, nunca o texto.
+9. **Trabalho do Boot sai da conversa (emenda de 2026-12-17).** Se o pedido é um comando (sem "?") que o léxico do Boot reconhece com
+   peso alto (`BootRouteMinScore`, 8) e a ficha não é uma leitura que a conversa executa (revisão de minutos, handoff para uma tela,
+   o que grava), o turno devolve `boot_work` antes de chamar o modelo e a tela segue com o Boot, que tem progresso, parada e permissão.
+   Antes, o modelo gastava uma chamada para dizer "isso se faz na tela". Pergunta sobre o assunto ("o que a revisão faz?") continua
+   com o modelo. Nada é gravado na sessão pelo turno: quem grava é o Boot, quando termina.
 
 ## O que continua da ADR-0010
 

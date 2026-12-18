@@ -2012,6 +2012,34 @@ describe('Início · conversa com o modelo (ADR-0020)', () => {
     expect(screen.getByText(/O modelo não respondeu \(MODEL_AUTH\)/)).toBeInTheDocument();
     expect(calls(client, 'boot.start')).toHaveLength(1);
   });
+
+  it('pedido que é trabalho do Boot segue para ele sem acusar falha do modelo', async () => {
+    hosted();
+    const client = engine({
+      model: true,
+      boot: () => bootAnswered,
+      conversation: () => ({
+        turn: {
+          state: 'boot_work',
+          answer: null,
+          tools: [],
+          model: null,
+          inputTokens: 0,
+          outputTokens: 0,
+          errorCode: null,
+          limited: false
+        }
+      })
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Revisar as alterações antes do commit{Enter}');
+
+    await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    expect(screen.queryByText(/O modelo não respondeu/)).not.toBeInTheDocument();
+    expect(calls(client, 'conversation.turn')).toHaveLength(1);
+    expect(calls(client, 'boot.start')).toHaveLength(1);
+  });
 });
 
 describe('Início · várias conversas por projeto', () => {
