@@ -29,6 +29,7 @@ public static class McpCatalog
         GitChangesTool.Info,
         PullRequestStatusTool.Info,
         TaskCycleTools.Status, TaskCycleTools.Register,
-        TaskProgressTool.Info
+        TaskProgressTool.Info,
+        RunChecksTool.Info
     ];
 }

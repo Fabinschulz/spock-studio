@@ -5,7 +5,8 @@ using Mariliz.Application.Quality.Conformance;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions, ReviewItemService? items = null, Pipeline.PipelineService? pipeline = null) : IRequestHandler
+internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions, ReviewItemService? items = null, Pipeline.PipelineService? pipeline = null,
+    Quality.Checks.CheckAuthorizationService? checks = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Quality;
 
@@ -18,6 +19,9 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
             ["reviews"] = new JsonArray([.. service.List(p.Str("projectId"), p.OptionalInt("limit") ?? 20).Select(Summary)])
         },
         ProtocolMethods.QualityGatesList => new JsonObject { ["gates"] = new JsonArray([.. service.Gates(p.Str("projectId")).Select(gate => IntegrationJson.Node(new { gate.Id, gate.Kind, gate.Tool, gate.Command, gate.Directory, gate.Origin }))]), ["modelAvailable"] = service.ModelAvailable },
+        ProtocolMethods.QualityChecksList => Statuses(RequireChecks().List(p.Str("projectId"))),
+        ProtocolMethods.QualityChecksAuthorize => Statuses(RequireChecks().Authorize(p.Str("projectId"), p.Str("gateId"))),
+        ProtocolMethods.QualityChecksRevoke => Statuses(RequireChecks().Revoke(p.Str("projectId"), p.Str("gateId"))),
         ProtocolMethods.QualityReviewBrief => new JsonObject { ["brief"] = IntegrationJson.Node(decisions.Brief(p.Str("projectId"), p.Str("reviewId"))) },
         ProtocolMethods.QualityFindingDecide => Wrap(decisions.DecideFinding(p.Str("projectId"), p.Str("reviewId"), p.Str("findingId"), p.Str("decision"), p.OptionalStr("justification"))),
         ProtocolMethods.QualityDeliveryDecide => Wrap(decisions.DecideDelivery(p.Str("projectId"), p.Str("reviewId"), p.Str("decision"), p.OptionalStr("justification"))),
@@ -27,6 +31,23 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
             ["result"] = IntegrationJson.Node(Items().Criteria(p.Str("projectId"), p.Str("integrationId"), p.Str("key")))
         },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private Quality.Checks.CheckAuthorizationService RequireChecks() => checks ?? throw new InvalidOperationException("As verificações autorizadas não estão disponíveis nesta sessão.");
+
+    // O que a tela mostra: a verificação que o motor detectou, se a pessoa a autorizou (e se o comando mudou depois) e a última execução do Spock.
+    private static JsonObject Statuses(IReadOnlyList<Quality.Checks.CheckStatus> statuses) => new()
+    {
+        ["checks"] = new JsonArray([.. statuses.Select(status => IntegrationJson.Node(new
+        {
+            status.Gate.Id, status.Gate.Kind, status.Gate.Tool, status.Gate.Command, status.Gate.Directory, status.Gate.Origin,
+            status.Authorization, status.AuthorizedAt,
+            LastRun = status.LastRun is null ? null : new
+            {
+                status.LastRun.State, status.LastRun.ExitCode, status.LastRun.DurationMs, status.LastRun.Summary, status.LastRun.RanAt, status.LastRun.Client
+            }
+        }))]),
+        ["runLimit"] = Quality.Checks.CheckRunService.MaxRunsPerTask
     };
 
     private ReviewItemService Items() => items ?? throw new InvalidOperationException("Os itens sincronizados não estão disponíveis nesta sessão.");

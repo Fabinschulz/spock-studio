@@ -188,7 +188,9 @@ describe('pedido ao agente', () => {
     expect(guide).toContain('DG-001 e DG-005');
     expect(guide).toContain('argumento story');
     expect(guide).toContain('DG-004');
-    expect(guide).toContain('nenhuma ferramenta recebe o resultado de teste do agente');
+    expect(guide).toContain('spock_run_checks com kind test');
+    expect(guide).toContain('nenhuma ferramenta recebe comando nem resultado de teste do agente');
+    expect(guide).toContain('autorize o teste em Qualidade');
     expect(guide).toContain('relato no PR');
   });
 

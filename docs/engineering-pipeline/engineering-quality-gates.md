@@ -149,7 +149,7 @@ algum pede uma pessoa, `passed` se todos passaram. `blocksAutomaticCompletion` �
 | `DG-001` | Há ao menos um critério de aceite | `warning` | não | |
 | `DG-002` | A revisão vale para o código de agora (`fresh`) | `blocking` | **sim** | |
 | `DG-003` | Nenhum achado bloqueante ou crítico em aberto | `blocking` | **sim** | |
-| `DG-004` | Uma execução de testes foi observada e passou | `blocking` | **sim** | |
+| `DG-004` | Uma execução de testes foi observada e passou | `blocking` | **sim** | Fecha com a execução do próprio Spock: na revisão (verificação autorizada na tela) ou por `spock_run_checks`, para o código da pasta; o resultado que o agente relata não conta |
 | `DG-005` | A cobertura alcança o mínimo | `warning` | não | `minCoverage` (0 a 1, padrão `1.0`) |
 | `DG-006` | Nenhum arquivo fora do escopo do plano | `informative` | não | `maxExtraFiles` (padrão `0`) |
 

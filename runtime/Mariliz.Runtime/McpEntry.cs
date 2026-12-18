@@ -8,6 +8,7 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Checks;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.TaskEnvironments;
 using Mariliz.Application.Workflows;
@@ -138,8 +139,15 @@ internal static class McpEntry
                 new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), reviewStore, clock, new LocalProjectFilesFactory(), audit),
                 workingDirectory, options.Scope, workingCopies, worktree => TaskEnvironmentService.BaseCandidatesOf(dataRoot, worktree));
             var deliveryGit = new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory());
+            // A única ferramenta do MCP que executa código do projeto: roda só o que a pessoa autorizou na tela, na pasta do agente, e grava o que observou.
+            var checkStore = new FileCheckStore(dataRoot);
+            var checkProcesses = new SystemProcessRunner();
+            var runChecks = new RunChecksTool(workspaces,
+                authorizer => new CheckRunService(authorizer, checkStore, new QualityGateCatalog(new LocalProjectFilesFactory()),
+                    new QualityGateRunner(checkProcesses, new QualityGateCatalog(new LocalProjectFilesFactory())), deliveryGit, clock, audit),
+                workingDirectory, options.Scope, workingCopies);
             var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
-                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory(), workingCopies, deliveryGit);
+                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory(), workingCopies, deliveryGit, checkStore);
             // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, na pasta autorizada ou na worktree provada dela.
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
@@ -157,7 +165,7 @@ internal static class McpEntry
                 new SystemProcessRunner(), new Mariliz.Infrastructure.LocalFileSystem(), dataRoot, clock);
             var progress = new TaskProgressTool(workspaces, activity, workingDirectory, options.Scope, audit);
             var heartbeat = new Mariliz.Application.TaskEnvironments.AgentHeartbeat(activity, workingDirectory, TimeProvider.System);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools(), .. runChecks.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,

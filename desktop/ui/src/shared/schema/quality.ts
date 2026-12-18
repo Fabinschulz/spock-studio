@@ -267,6 +267,26 @@ export const gateCandidateSchema = z.object({
   origin: z.string()
 });
 
+export const checkStatusSchema = gateCandidateSchema.extend({
+  /** authorized: a pessoa autorizou este comando; changed: o script mudou depois da autorização; none: nunca autorizada. */
+  authorization: z.enum(['authorized', 'changed', 'none']),
+  authorizedAt: z.string().nullable(),
+  lastRun: z
+    .object({
+      state: z.string(),
+      exitCode: z.number().nullable(),
+      durationMs: z.number(),
+      summary: z.string(),
+      ranAt: z.string(),
+      client: z.string().nullable()
+    })
+    .nullable()
+});
+
+export type CheckStatus = z.infer<typeof checkStatusSchema>;
+
+export const checksListSchema = z.object({ checks: z.array(checkStatusSchema), runLimit: z.number() });
+
 export const gatesListSchema = z.object({ gates: z.array(gateCandidateSchema), modelAvailable: z.boolean() });
 
 export const reviewItemSummarySchema = z.object({

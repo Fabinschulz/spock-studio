@@ -138,7 +138,7 @@ internal static class DeliveryEvaluationSummary
         DeliveryGateIds.ReviewFresh =>
             "chame spock_review_changes de novo (com a pasta limpa ele revisa os commits da branch contra a base) e depois spock_delivery_check. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou.",
         DeliveryGateIds.TestsObserved =>
-            "o Spock só conta testes que ele mesmo executou: a verificação de testes autorizada pela pessoa na tela Qualidade, numa revisão da branch da tarefa. O agente não registra resultado de teste por ferramenta, e o que você rodou à mão (npm test, dotnet test) é relato: cite o comando e o resultado real no PR, sem dizer que este gate passou. Peça à pessoa que rode a revisão da branch com a verificação de testes.",
+            "o Spock só conta testes que ele mesmo executou: chame spock_run_checks com kind=test (ele roda o que a pessoa autorizou na tela Qualidade, em Verificações) e depois spock_delivery_check de novo. Se ele disser que a verificação não está autorizada, peça à pessoa que autorize e relate no PR o que você rodou à mão (npm test, dotnet test) como relato, sem dizer que este gate passou. Mudou código depois da execução, rode de novo.",
         _ => null
     };
 

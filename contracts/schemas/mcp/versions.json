@@ -199,6 +199,11 @@
     "input": "eb87e41ddf94d4a9",
     "output": "ad4c202b42b497f0"
   },
+  "spock_run_checks": {
+    "version": 1,
+    "input": "2d24a13a8665002d",
+    "output": "b1b1cc0938079b26"
+  },
   "spock_search_project": {
     "version": 1,
     "input": "2c4349247e857e44",

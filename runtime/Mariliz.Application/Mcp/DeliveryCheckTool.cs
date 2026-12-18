@@ -5,6 +5,7 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Checks;
 using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Ports;
@@ -20,7 +21,7 @@ namespace Mariliz.Application.Mcp;
 public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs, IReviewStore store,
     Func<WorkspaceAuthorizer, ReviewDecisionService> decisions, string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null,
     Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null, WorkingCopyResolver? copies = null,
-    GitChangeReader? git = null)
+    GitChangeReader? git = null, ICheckStore? checks = null)
 {
     public const string Name = "spock_delivery_check";
 
@@ -88,9 +89,14 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var readers = git is not null ? FreshnessReaders.Of(git) : readWorkingTree is not null ? new FreshnessReaders(readWorkingTree) : null;
         var reading = await DeliveryFreshnessReader.ReadAsync(copy?.Root ?? (root.Length > 0 ? root : null), review, readers, call.Ct);
         var freshness = reading.Freshness;
+        // As execuções que o Spock fez a pedido do agente (spock_run_checks) entram como verificação observada, só se o código da pasta é o que foi executado.
+        var executed = checks is not null && git is not null
+            ? await CheckEvidenceReader.ReadAsync(checks, git, project.ProjectId, copy?.Root ?? (root.Length > 0 ? root : null), call.Ct)
+            : CheckEvidenceReading.None;
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
-        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, story);
+        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, story, executed.Current);
         var limitations = Limitations(review, release, lists, freshness);
+        for (var index = 0; index < executed.Notes.Count; index++) limitations.Insert(index, executed.Notes[index]);
         if (backlogNote is not null) limitations.Insert(0, backlogNote);
         if (copy?.Disclosure is { } disclosure) limitations.Insert(0, disclosure);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
@@ -133,7 +139,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
     // (só quando ainda é o que ela leu). Não há plano nesta ferramenta: aderência ao plano fica "não mensurável".
     // Os critérios da história citada valem sobre os da revisão e vêm do backlog da pasta autorizada (como a política de gates), nunca da worktree do agente.
     // História pedida e não lida não vira critério nenhum: cai nos da revisão, e a nota diz por quê, para a cobertura não parecer medida quando não foi.
-    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? story)
+    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? story, IReadOnlyList<GateResult> executed)
     {
         var projectFiles = filesFactory is not null && root is not null ? filesFactory.Open(root) : null;
         DeliveryCriteria? criteria = null;
@@ -150,7 +156,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             }
         }
         criteria ??= view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
-        var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files);
+        var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files, executed.Count == 0 ? null : executed);
         var declared = projectFiles is not null ? DeliveryGatePolicyReader.Read(projectFiles) : ProjectGateDeclarations.None;
         return (DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared)), note);
     }

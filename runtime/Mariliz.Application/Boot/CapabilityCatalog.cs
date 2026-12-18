@@ -123,7 +123,7 @@ public static class CapabilityCatalog
             [T("revis* commit", 9), T("conferir commit", 8), T("code review commit", 12), T("revis* ultimo commit", 9)],
             method: ProtocolMethods.QualityReviewStart),
         Handoff("quality.run_quality_gates", "Verificações do projeto", "Roda o build, os testes e o lint que o próprio projeto define, só os que você escolher e autorizar; é código do projeto rodando neste computador.",
-            BootDomains.Engineering, [ProtocolMethods.QualityGatesList, ProtocolMethods.QualityReviewStart], "/qualidade", OperationClass.InternalChange, CapabilityNeeds.Project,
+            BootDomains.Engineering, [ProtocolMethods.QualityGatesList, ProtocolMethods.QualityReviewStart, ProtocolMethods.QualityChecksList, ProtocolMethods.QualityChecksAuthorize, ProtocolMethods.QualityChecksRevoke], "/qualidade", OperationClass.InternalChange, CapabilityNeeds.Project,
             "O resultado de cada verificação (passou, falhou, não rodou) dentro do relatório da revisão.", ["Executar os testes e validar a entrega"],
             [T("executar testes", 9), T("rodar testes", 9), T("rodar build", 9), T("executar build", 9), T("validar entrega", 8), T("rodar verificacoes", 8), T("quality gates", 8), T("rodar lint", 8)],
             method: ProtocolMethods.QualityReviewStart),

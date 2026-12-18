@@ -23,7 +23,9 @@ public static class GateKinds
 }
 
 /// <summary>Uma verificação que o próprio projeto define. O comando é montado pelo motor a partir do que achou no projeto, nunca de um texto livre.</summary>
-public sealed record GateCandidate(string Id, string Kind, string Tool, string Command, string Directory, string Origin, string Executable, IReadOnlyList<string> Arguments);
+/// <param name="Definition">O que o manifesto do projeto diz que o comando faz (o corpo do script do package.json e o dos ganchos pre e post dele), quando o comando só nomeia
+/// um script. Entra na impressão da autorização permanente: mudou o script, a autorização cai.</param>
+public sealed record GateCandidate(string Id, string Kind, string Tool, string Command, string Directory, string Origin, string Executable, IReadOnlyList<string> Arguments, string? Definition = null);
 
 /// <summary>
 /// Descobre, só lendo arquivos, quais verificações o projeto oferece: os scripts <c>build</c>, <c>test</c>, <c>lint</c> e
@@ -67,7 +69,7 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
                 if (!scripts.Contains(script) || found.Any(item => item.Directory == directory && item.Kind == kind)) continue;
                 var arguments = new[] { "run", script };
                 found.Add(new GateCandidate($"{kind}:{directory}:{manager}", kind, manager, $"{manager} run {script}", directory,
-                    $"script \"{script}\" do package.json{(directory == "." ? "" : $" de {directory}")}", manager, arguments));
+                    $"script \"{script}\" do package.json{(directory == "." ? "" : $" de {directory}")}", manager, arguments, ScriptDefinition(text, script)));
             }
         }
 
@@ -299,6 +301,23 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
         }
     }
 
+    // O que o gerenciador executa ao rodar "run <script>": o próprio script e os ganchos pre e post dele, que rodam junto sem ninguém pedir.
+    private static string? ScriptDefinition(string json, string script)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject root || root["scripts"] is not JsonObject scripts) return null;
+            var parts = new[] { "pre" + script, script, "post" + script }
+                .Where(name => scripts[name] is JsonValue value && value.TryGetValue<string>(out _))
+                .Select(name => $"{name}={scripts[name]!.GetValue<string>()}");
+            return string.Join('\n', parts);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     // O gerenciador que o projeto já usa, pelo arquivo de bloqueio da pasta ou da raiz.
     private static string ManagerOf(IProjectFiles files, string directory)
     {
@@ -354,6 +373,20 @@ public sealed partial class QualityGateRunner(IProcessRunner runner, QualityGate
             }
             results.Add(await RunOneAsync(root, gate, ct));
         }
+        return results;
+    }
+
+    /// <summary>
+    /// Roda verificações que quem chama já escolheu e já conferiu com uma autorização (o <c>spock_run_checks</c>): não redescobre nada, para que o que
+    /// foi conferido seja exatamente o que roda. Uma cancelada no meio deixa as seguintes como não executadas.
+    /// </summary>
+    public async Task<IReadOnlyList<GateResult>> RunChosenAsync(string root, IReadOnlyList<GateCandidate> chosen, CancellationToken ct)
+    {
+        var results = new List<GateResult>();
+        foreach (var gate in chosen)
+            results.Add(ct.IsCancellationRequested
+                ? Result(gate, GateStates.NotRun, null, 0, "Não rodou: a execução foi cancelada antes.", null)
+                : await RunOneAsync(root, gate, ct));
         return results;
     }
 

@@ -24,10 +24,12 @@ public static class McpToolGuide
         new("spock_version_check", McpGuideTier.Core,
             "antes de concluir uma tarefa que mexeu em código ou configuração: aponta versão trocada sem pedido e combinação incompatível."),
         new("spock_review_changes", McpGuideTier.Core,
-            "antes de encerrar um turno em que você alterou arquivo: revisa as alterações não commitadas com os juízes determinísticos, sem modelo e sem mudar o projeto; com a pasta limpa, revisa os commits da branch contra a base (`base` escolhe outra). Vale antes ou depois do commit. Se o veredito for `rejected`, corrija e chame de novo."),
+            "antes de encerrar um turno em que você alterou arquivo: revisa as alterações não commitadas com juízes determinísticos, sem modelo; com a pasta limpa, revisa os commits da branch contra a base (`base` escolhe outra). Vale antes ou depois do commit. Se `rejected`, corrija e chame de novo."),
         new("spock_git_changes", McpGuideTier.Core, "antes de dar a tarefa por pronta: o que mudou no git (branch, commits, arquivos, worktrees; nunca o conteúdo)."),
         new("spock_delivery_check", McpGuideTier.Core,
-            "se a tarefa veio de um item de trabalho, confira a entrega (informe `item`, ou `story` quando o pedido cita uma história do backlog). Só lê uma revisão já feita e diz qual usou; uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou. Teste só conta se o Spock o executou."),
+            "se a tarefa veio de um item de trabalho, confira a entrega (`item`, ou `story` quando o pedido cita uma história do backlog). Só lê a revisão já feita; ela vale depois do commit se o conteúdo não mudou. Teste só conta se o Spock o executou (`spock_run_checks`)."),
+        new("spock_run_checks", McpGuideTier.Core,
+            "para o teste da tarefa contar na entrega (DG-004): `kind` `test` roda o que a pessoa autorizou na tela Qualidade, e é o Spock quem executa. Sem autorização ele diz o que a pessoa deve fazer; não informe resultado."),
         new("spock_pull_request_status", McpGuideTier.Core, "se há pull request: o estado dele que o Spock já sincronizou (arquivos, revisões, checks)."),
         new("spock_knowledge_propose", McpGuideTier.Core,
             "quando você descobrir algo do projeto que vale guardar: sugere um conhecimento, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. Não toca na tarefa do ciclo nem no projeto."),
@@ -89,8 +91,9 @@ public static class McpToolGuide
         var text = new StringBuilder();
         text.Append("Spock Intelligence Gateway: o Spock amplia o agente desta IDE com o cérebro do projeto (perfil, Harness, decisões, ")
             .Append("índice de conhecimento e mapa estrutural). Você raciocina e edita; o Spock contextualiza, governa e valida. ")
-            .Append("Só leitura, com duas exceções: spock_knowledge_propose sugere um conhecimento (candidato até a pessoa aprovar na tela), ")
-            .Append("spock_task_register registra o progresso de um passo seu na tarefa do ciclo, e spock_task_progress avisa o andamento da tarefa (só ao lado do ambiente dela). ")
+            .Append("Só leitura, com exceções: spock_knowledge_propose sugere um conhecimento (candidato até a pessoa aprovar na tela), ")
+            .Append("spock_task_register registra o progresso de um passo seu na tarefa do ciclo, spock_task_progress avisa o andamento da tarefa (só ao lado do ambiente dela) ")
+            .Append("e spock_run_checks roda no seu ambiente só a verificação que a pessoa autorizou. ")
             .Append("Numa sessão nova, comece por spock_context_bootstrap ou pelo resource spock://project/<projectId>/context (resources/list); ")
             .Append("a IDE deve reler quando chegar notifications/resources/list_changed. Sem 'project', vale o projeto da pasta atual. ")
             .Append("Para o estado do Harness e o que o Spock sabe fazer, use spock_boot.\n\nO que chamar, e quando:\n");
