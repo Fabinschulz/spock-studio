@@ -88,8 +88,8 @@ evidência, fontes consultadas e limitações.
 
 ## Próximas melhorias
 
-1. Mensagem de `NoMatch` do Boot: hoje ainda diz "Não encontrei uma capacidade do Spock para esse pedido…" (`IntentRecognizer.cs`); trocar por
-   explicação do limite e as três fichas mais próximas, sem afirmar que a capacidade não existe.
+1. ~~Mensagem de `NoMatch` do Boot~~ — feito depois desta auditoria: `IntentRecognizer.NoMatchMessage` diz que as palavras não bateram (e que isso não
+   prova que o Spock não faça), nomeia as fichas mais próximas quando há e nunca afirma que a capacidade não existe. Testado no motor; não visto no app.
 2. Comentários de revisão pendentes como item da matriz.
 3. Teste de cada motivo de falha de integração (F) e de pergunta técnica simples sem chamar Jira (E) com provedor roteirizado.
 4. Decidir se `engineering.blockers` vira ferramenta MCP (decisão do dono).

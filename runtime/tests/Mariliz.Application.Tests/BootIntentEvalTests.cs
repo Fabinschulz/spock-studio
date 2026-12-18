@@ -234,6 +234,19 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         Assert.Equal(IntentResolution.NoMatch, result.Resolution);
     }
 
+    [Fact]
+    public void Pedido_do_projeto_sem_ficha_nao_afirma_que_a_capacidade_nao_existe()
+    {
+        var result = Recognizer().Recognize(new IntentRequest("Quero mexer no worktree deste monorepo de um jeito que nao sei descrever", null, null, true));
+
+        Assert.Equal(IntentResolution.NoMatch, result.Resolution);
+        Assert.DoesNotContain("Não encontrei uma capacidade", result.Question);
+        // Sem candidatos, diz que as palavras não bateram; com candidatos, os nomeia: nunca um beco sem saída.
+        if (result.Candidates.Count == 0) Assert.Contains("Isso não quer dizer que o Spock não faça", result.Question);
+        var registry = new CapabilityRegistry();
+        foreach (var candidate in result.Candidates) Assert.Contains(registry.Find(candidate.CapabilityId)!.Name, result.Question);
+    }
+
     [Theory]
     [InlineData("Me fala sobre carros")]
     [InlineData("Qual a previsão do tempo amanhã?")]
