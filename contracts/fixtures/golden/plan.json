@@ -367,10 +367,10 @@
       "reason": "Registra o hook e nega a leitura de arquivos .env; o restante do arquivo é preservado.",
       "origin": "baseline-rules",
       "beforeHash": null,
-      "afterHash": "f96eda2be9912f5e6e55892ebeeb73b223800fc70314a973a2dccf4fdeeba054",
+      "afterHash": "ff70fd962d1e5a886397fdd398f23f9f123a0098432ea41295641282271aa830",
       "destructive": false,
       "conflictReason": null,
-      "diff": "--- /dev/null\n+++ b/.claude/settings.json\n@@ -1,0 +1,27 @@\n+{\n+  \"hooks\": {\n+    \"PreToolUse\": [\n+      {\n+        \"matcher\": \"Bash|Write|Edit|MultiEdit|NotebookEdit\",\n+        \"hooks\": [\n+          {\n+            \"type\": \"command\",\n+            \"command\": \"python\",\n+            \"args\": [\n+              \"${CLAUDE_PROJECT_DIR}/.claude/hooks/spock-policy.py\"\n+            ],\n+            \"timeout\": 10\n+          }\n+        ]\n+      }\n+    ]\n+  },\n+  \"permissions\": {\n+    \"deny\": [\n+      \"Read(./.env)\",\n+      \"Read(./.env.local)\",\n+      \"Read(./.env.production)\",\n+      \"Read(./.env.development)\"\n+    ]\n+  }\n+}\n",
+      "diff": "--- /dev/null\n+++ b/.claude/settings.json\n@@ -1,0 +1,24 @@\n+{\n+  \"hooks\": {\n+    \"PreToolUse\": [\n+      {\n+        \"matcher\": \"Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit\",\n+        \"hooks\": [\n+          {\n+            \"type\": \"command\",\n+            \"command\": \"for p in python3 python \\\"py -3\\\"; do $p -c \\\"import sys; sys.exit(sys.version_info < (3,))\\\" </dev/null >/dev/null 2>&1 && exec $p \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/spock-policy.py\\\"; done; echo \\\"Spock: Python 3 não encontrado (python3, python ou py -3); o hook de política não pôde rodar e a ação foi bloqueada. Instale o Python 3 ou dispense o hook de política no Spock.\\\" >&2; exit 2\",\n+            \"timeout\": 10\n+          }\n+        ]\n+      }\n+    ]\n+  },\n+  \"permissions\": {\n+    \"deny\": [\n+      \"Read(./.env)\",\n+      \"Read(./.env.local)\",\n+      \"Read(./.env.production)\",\n+      \"Read(./.env.development)\"\n+    ]\n+  }\n+}\n",
       "diffTruncated": false
     },
     {
@@ -528,13 +528,13 @@
   ],
   "risks": [
     "A pasta não é um repositório git; a reversão depende apenas do backup da aplicação.",
-    "O hook usa o comando 'python' em .claude/settings.json; em máquinas onde esse nome não existe ele falha sem bloquear (comportamento documentado).",
+    "O hook de política procura um Python 3 (python3, python ou py -3) a cada chamada, igual em qualquer máquina do time; onde nenhum responde, ele bloqueia a ação e explica o motivo em vez de deixar a política sem rodar.",
     "A instalação da estrutura de especificação baixa conteúdo da rede e executa o pacote npm oficial; o resultado é validado (arquivos, hash e scripts) antes de a configuração ser dada como pronta."
   ],
   "validations": [
     "Conferir arquivos, hashes, agentes, skills, regras, referências e ausência de segredos (somente leitura).",
-    "Executar o script do hook com entradas conhecidas: python .claude/hooks/spock-policy.py (sem rede, sem escrita).",
-    "Executar as validações da especificação: python <skill>/scripts/check_commit.py e lessons.py selftest (somente leitura).",
+    "Executar o script do hook com entradas conhecidas, com o Python 3 desta máquina: .claude/hooks/spock-policy.py (sem rede, sem escrita).",
+    "Executar as validações da especificação com o Python 3 desta máquina: <skill>/scripts/check_commit.py e lessons.py selftest (somente leitura).",
     "Gerar um novo plano e confirmar que ele não propõe nenhuma mudança (idempotência)."
   ],
   "isEmpty": false

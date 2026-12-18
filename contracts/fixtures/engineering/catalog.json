@@ -557,7 +557,7 @@
         "id": "mariliz.hook.policy",
         "kind": "hook",
         "title": "Hook de política",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "whatItDoes": "Confere cada escrita de arquivo e cada comando do agente antes de acontecer e bloqueia ou pede confirmação conforme a política do Spock Studio. É uma proteção que confere o texto do pedido, não uma barreira de segurança.",
         "whenItActs": "Antes de toda escrita de arquivo e de todo comando que o agente tenta usar.",
         "reads": [

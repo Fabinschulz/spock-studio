@@ -82,7 +82,7 @@ public static class Catalog
         new(SkillStackReact, ComponentKind.Skill, ComponentVersion, "Skill React"),
         new(SkillStackAngular, ComponentKind.Skill, ComponentVersion, "Skill Angular"),
         new(SkillStackDotnet, ComponentKind.Skill, ComponentVersion, "Skill .NET"),
-        new(HookPolicy, ComponentKind.Hook, "0.1.1", "Hook de política"),
+        new(HookPolicy, ComponentKind.Hook, "0.1.2", "Hook de política"),
         new(HookSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão"),
         new(HookPrompt, ComponentKind.Hook, ComponentVersion, "Hook por prompt"),
         new(HookStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno"),

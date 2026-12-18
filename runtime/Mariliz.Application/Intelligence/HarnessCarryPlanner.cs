@@ -248,9 +248,9 @@ public static class HarnessCarryPlanner
                 if (CursorHooksMerger.HasStop(sourceText)) { var (m, e) = CursorHooksMerger.MergeStop(text); if (m is null) return (null, e); text = m; }
                 return (text ?? "", null);
             default:
-                if (path == Catalog.PathSettings && PolicyCommandOf(sourceText) is { } python)
+                if (path == Catalog.PathSettings && HasPolicyHook(sourceText))
                 {
-                    var (m, e) = SettingsMerger.Merge(text, python, naming);
+                    var (m, e) = SettingsMerger.Merge(text, naming);
                     if (m is null) return (null, e);
                     text = m;
                 }
@@ -261,12 +261,7 @@ public static class HarnessCarryPlanner
         }
     }
 
-    private static string? PolicyCommandOf(string settings)
-    {
-        if (SettingsMerger.Parse(settings) is not { } root || root["hooks"]?["PreToolUse"] is not JsonArray groups) return null;
-        foreach (var group in groups.OfType<JsonObject>())
-            foreach (var hook in (group["hooks"] as JsonArray)?.OfType<JsonObject>() ?? [])
-                if (SettingsMerger.IsOurs(hook) && hook["command"] is JsonValue value && value.TryGetValue<string>(out var command)) return command;
-        return null;
-    }
+    private static bool HasPolicyHook(string settings) =>
+        SettingsMerger.Parse(settings) is { } root && root["hooks"]?["PreToolUse"] is JsonArray groups
+        && groups.OfType<JsonObject>().Any(group => (group["hooks"] as JsonArray)?.OfType<JsonObject>().Any(SettingsMerger.IsOurs) == true);
 }
