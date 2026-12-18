@@ -46,7 +46,7 @@ public sealed class InterfaceTaskContractTests
         Route(paths, "/api/tenants/{tenantId}/onboarding-checklist", "get");
         Route(paths, "/api/tenants/{tenantId}/onboarding-checklist/{item}/confirmation", "put");
         Route(paths, "/api/tenants/{tenantId}/onboarding-checklist/{item}/confirmation", "delete");
-        foreach (var action in new[] { "enable", "disable", "anymarket-callback", "dead-letters/redrive" }) Route(paths, $"/api/tenants/{{tenantId}}/{action}", "post");
+        foreach (var action in new[] { "enable", "disable", "marketplace-callback", "dead-letters/redrive" }) Route(paths, $"/api/tenants/{{tenantId}}/{action}", "post");
         Route(paths, "/api/tenants/{tenantId}/dedicated-queues", "put", body: 2);
         Route(paths, "/api/tenants/{tenantId}/reconciliation-schedule", "put", body: 1);
         Route(paths, "/api/tenants/{tenantId}/deadline-settings", "get");
