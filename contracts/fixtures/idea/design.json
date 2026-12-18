@@ -45,6 +45,10 @@
             {
               "id": "NFR-01",
               "text": "O sistema deve responder em até dois segundos."
+            },
+            {
+              "id": "NFR-02",
+              "text": "O painel deve ser responsivo, acessível por teclado e ter contraste adequado."
             }
           ],
           "outOfScope": [
@@ -192,6 +196,14 @@
               "tradeoffs": "Esquema precisa de migração a cada mudança."
             }
           ],
+          "designSystem": {
+            "choice": "@mariliz/ui-kit",
+            "reason": "Design system da organização, com tema, contraste e teclado prontos.",
+            "requirements": [
+              "NFR-02"
+            ],
+            "verification": "Teste de acessibilidade em cada tela."
+          },
           "data": [
             "Pedido no PostgreSQL"
           ],
@@ -264,6 +276,12 @@
           {
             "id": "tradeoffs",
             "label": "Cada escolha da stack diz a alternativa descartada, por quê, e o trade-off que aceita",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "id": "design-system",
+            "label": "Decide o design system da interface (@mariliz/ui-kit, outra identidade ou nenhum), com o motivo e o requisito não funcional de qualidade que ele atende",
             "passed": true,
             "detail": null
           },

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Design;
 using Mariliz.Core.Policy;
 using static Mariliz.Application.Ideas.IdeaChecks;
 
@@ -22,6 +23,10 @@ internal static class IdeaDocuments
     public const string ScopeName = "escopo.json";
     public static string ScopeFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + ScopeName;
 
+    // A decisão de design system, em JSON: o prompt do agente, a regra do Harness, o esqueleto e o juiz de interface leem daqui.
+    public const string InterfaceName = "interface.json";
+    public static string InterfaceFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + InterfaceName;
+
     // Fim de linha fixo: o mesmo documento dá o mesmo hash, e o mesmo plano, em qualquer sistema.
     public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming)
     {
@@ -36,6 +41,12 @@ internal static class IdeaDocuments
             {
                 WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             }).ReplaceLineEndings("\n") + "\n"));
+        if (InterfaceDecision.From(artifacts.Architecture?["designSystem"] as JsonObject) is { } decision)
+            documents.Add((InterfaceFile(naming), (decision with { AccessibilityRequired = InterfaceChecks.QualityRequirementIds(artifacts.Specification ?? new JsonObject()).Count > 0 })
+                .ToJson().ToJsonString(new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                }).ReplaceLineEndings("\n") + "\n"));
         return documents;
     }
 
@@ -68,6 +79,8 @@ internal static class IdeaDocuments
         Bullets(text, "Stack", Objects(architecture, "stack").Select(StackLine));
         Bullets(text, "Fatores da escolha", Objects(architecture, "factors").Select(item =>
             $"**{Text(item, "id")}** ({Text(item, "criterion")}, favorece {Text(item, "favors")}): {Text(item, "fact")}"));
+        if (InterfaceDecision.From(architecture["designSystem"] as JsonObject) is { } design)
+            Bullets(text, "Design system", [DesignSystemLine(design)]);
         Bullets(text, "Dados", Strings(architecture, "data"));
         Bullets(text, "Integrações", Strings(architecture, "integrations"));
         Bullets(text, "Riscos", Objects(architecture, "risks").Select(item => $"{Text(item, "text")} Mitigação: {Text(item, "mitigation")}"));
@@ -87,6 +100,20 @@ internal static class IdeaDocuments
         if (alternatives.Count > 0) line.Append($" Descartado: {string.Join("; ", alternatives)}.");
         if (Text(item, "tradeoffs") is { Length: > 0 } tradeoffs) line.Append($" Trade-off: {tradeoffs}");
         if (Text(item, "exception") is { Length: > 0 } exception) line.Append($" Exceção: {exception}");
+        return line.ToString();
+    }
+
+    private static string DesignSystemLine(InterfaceDecision design)
+    {
+        var line = new StringBuilder(design.Choice switch
+        {
+            DesignSystemChoices.Kit => $"**{DesignSystemChoices.KitPackage}**: o design system da organização (MUI, tema claro e escuro, fonte Lato).",
+            DesignSystemChoices.Other => $"**Outra identidade**: {design.Identity}.",
+            _ => "**Sem design system.**"
+        });
+        if (design.Reason.Length > 0) line.Append(" Motivo: ").Append(design.Reason);
+        if (design.Requirements.Count > 0) line.Append(" Atende a ").Append(string.Join(", ", design.Requirements)).Append('.');
+        if (design.Verification is { Length: > 0 } verification) line.Append(" Como se prova: ").Append(verification);
         return line.ToString();
     }
 

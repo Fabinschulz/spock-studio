@@ -38,7 +38,8 @@ public sealed class ProjectDesignTests : IDisposable
            {"id": "REQ-01", "text": "Quando um pedido for criado, o sistema deve registrá-lo como recebido.", "priority": "must"},
            {"id": "REQ-02", "text": "Quando o pedido sair para entrega, o sistema deve avisar o cliente.", "priority": "must"},
            {"id": "REQ-03", "text": "O sistema deve mostrar ao lojista os pedidos do dia.", "priority": "could"}],
-         "nonFunctional": [{"id": "NFR-01", "text": "O sistema deve responder em até dois segundos."}],
+         "nonFunctional": [{"id": "NFR-01", "text": "O sistema deve responder em até dois segundos."},
+                          {"id": "NFR-02", "text": "O painel deve ser responsivo, acessível por teclado e ter contraste adequado."}],
          "outOfScope": ["Pagamento"], "openQuestions": ["O aviso é por e-mail ou mensagem?"]}
         """)!.AsObject();
 
@@ -62,6 +63,8 @@ public sealed class ProjectDesignTests : IDisposable
            {"area": "dados", "choice": "PostgreSQL", "reason": "Relacional e simples.", "requirements": ["REQ-01"],
             "alternatives": [{"choice": "MongoDB", "whyNot": "Os pedidos têm relações e transações."}],
             "tradeoffs": "Esquema precisa de migração a cada mudança."}],
+         "designSystem": {"choice": "@mariliz/ui-kit", "reason": "Design system da organização, com tema, contraste e teclado prontos.",
+                          "requirements": ["NFR-02"], "verification": "Teste de acessibilidade em cada tela."},
          "data": ["Pedido no PostgreSQL"], "integrations": ["Serviço de e-mail"],
          "risks": [{"text": "Aviso duplicado.", "mitigation": "Chave de idempotência por pedido."}],
          "decisions": [{"title": "Banco", "choice": "PostgreSQL", "reason": "Relacional e simples."}]}
@@ -383,13 +386,14 @@ public sealed class ProjectDesignTests : IDisposable
         var scope = Scope(FrontendScope());
         var documents = IdeaDocuments.Render(new IdeaArtifacts(Idea, Spec(), FrontendOnlyArchitecture(), Backlog(), scope), Mariliz.Core.Policy.HarnessNaming.Spock);
 
-        Assert.Equal([".spock/arquitetura/especificacao.md", ".spock/arquitetura/arquitetura.md", ".spock/arquitetura/backlog.md", ".spock/arquitetura/escopo.json"],
+        Assert.Equal([".spock/arquitetura/especificacao.md", ".spock/arquitetura/arquitetura.md", ".spock/arquitetura/backlog.md", ".spock/arquitetura/escopo.json",
+                ".spock/arquitetura/interface.json"],
             documents.Select(document => document.Path));
         Assert.Contains("## Escopo", documents[0].Content);
         Assert.Contains("O Spock cria: só o frontend.", documents[0].Content);
         Assert.Contains("Sistema existente a integrar (Swagger/OpenAPI): https://api-pedidos.exemplo.com/swagger/v1/swagger.json. API de pedidos da loja.", documents[0].Content);
         Assert.Equal(scope.ToJson().ToJsonString(), JsonNode.Parse(documents[3].Content)!.ToJsonString());
-        Assert.Equal(3, IdeaDocuments.Render(new IdeaArtifacts(Idea, Spec(), Architecture(), Backlog()), Mariliz.Core.Policy.HarnessNaming.Spock).Count);
+        Assert.Equal(4, IdeaDocuments.Render(new IdeaArtifacts(Idea, Spec(), Architecture(), Backlog()), Mariliz.Core.Policy.HarnessNaming.Spock).Count);
     }
 
     [Fact]

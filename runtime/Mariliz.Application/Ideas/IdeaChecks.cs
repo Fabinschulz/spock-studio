@@ -61,6 +61,7 @@ internal static class IdeaChecks
             Check("traces", "Os componentes só citam requisitos que existem na especificação", unknown.Count == 0, Missing(unknown)),
             Check("coverage", "Todo requisito must tem ao menos um componente responsável", uncovered.Count == 0, Missing(uncovered)),
             .. StackChecks.For(architecture, spec),
+            .. InterfaceChecks.For(architecture, spec, scope),
             .. (scope is null ? Array.Empty<IdeaCheck>() : new[] { ScopeChecks.For(architecture, scope) }),
             NoSecret(architecture)
         ];
