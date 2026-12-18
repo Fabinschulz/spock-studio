@@ -489,6 +489,15 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(format).toHaveTextContent('2 perguntas em aberto sobre o formato');
     expect(format).toHaveTextContent('Por enquanto o Spock assumiu: 5 campos: gaveta lateral para criar e editar.');
     expect(format).toHaveTextContent('interfaceLayout');
+    // A estrutura de pastas do código decidida junto: estilo, framework, onde a tela e o service moram.
+    const structure = within(format).getByRole('list', { name: 'Pastas por domínio' });
+    expect(format).toHaveTextContent('Estrutura de pastas do código');
+    expect(format).toHaveTextContent('Pastas por feature');
+    expect(format).toHaveTextContent('1 domínio, service em cada um');
+    expect(structure).toHaveTextContent('src/features/ciclo-do-pedido');
+    expect(structure).toHaveTextContent('Pedido (src/features/ciclo-do-pedido/pedido)');
+    expect(structure).toHaveTextContent('Service em src/features/ciclo-do-pedido/service');
+    expect(format).toHaveTextContent('src/architecture.test.ts');
     await expectNoA11yViolations(container);
 
     // O backlog repete só o resumo, sem a lista por recurso.
@@ -609,7 +618,7 @@ describe('Criar o projeto (MV-6)', () => {
     const checks = within(section).getByRole('list', { name: 'Conferência da criação' });
     expect(checks).toHaveTextContent('Passou: frontend/.nvmrc fixa o Node 26.13.1');
     expect(checks).toHaveTextContent('Falta: frontend/package.json fixa react e react-dom em 19.3.1, sem faixa');
-    expect(within(section).getByText('1 de 24')).toBeInTheDocument();
+    expect(within(section).getByText('1 de 26')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

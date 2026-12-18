@@ -447,9 +447,14 @@ public sealed partial class ContextEngine(
             "não são convenção deste projeto. O padrão inteiro está em spock_architecture_reference, pelo id.",
             "organizacao", "organizacao", ContextClassifications.Reference, analyzed, ContextFreshness.Fresh);
         foreach (var pattern in patterns.OrderBy(pattern => pattern.Technologies.Count == 0))
-            yield return new ContextItem("references", $"{pattern.Id} · {pattern.Title} ({pattern.Section}).",
+            yield return new ContextItem("references", $"{pattern.Id} · {OneLine(pattern.Title)} ({pattern.Section}).",
                 "organizacao", pattern.Id, ContextClassifications.Reference, pattern.AnalyzedAt, ContextFreshness.Fresh);
     }
+
+    // O pacote leva "uma linha de cada padrão" para caber em 1.500 tokens; o texto inteiro está em spock_architecture_reference, pelo id.
+    private const int MaxReferenceLine = 90;
+
+    private static string OneLine(string title) => title.Length <= MaxReferenceLine ? title : title[..(MaxReferenceLine - 1)].TrimEnd() + "…";
 
     private static IEnumerable<ContextItem> ArchitectureWarnings(TechnologyProfile? profile, DateTimeOffset now)
     {

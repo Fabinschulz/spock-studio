@@ -67,7 +67,8 @@ public sealed record InterfaceSignals(
     bool SsrStack,
     int PlannedScreens,
     ExistingInterface? Existing = null,
-    IReadOnlyList<string>? IntegrationRoutes = null)
+    IReadOnlyList<string>? IntegrationRoutes = null,
+    string? UiFramework = null)
 {
     /// <summary>Recursos que têm lista: cada um é um destino de navegação. Singletons (conta, configurações) e áreas de trabalho sem lista também.</summary>
     public int Destinations => Resources.Count(resource => resource.Navigable);

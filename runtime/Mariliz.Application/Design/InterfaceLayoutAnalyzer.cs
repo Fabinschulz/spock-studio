@@ -50,11 +50,20 @@ public static class InterfaceLayoutAnalyzer
             resources = ApplyResourceChoices(resources, signals, usable, divergences, ref origin);
         }
 
+        // A estrutura de pastas do código sai do framework e dos recursos já decididos; a escolha de outro estilo só vale com o motivo.
+        var framework = signals.UiFramework ?? (signals.SsrStack ? UiFrameworks.Next : UiFrameworks.React);
+        var structure = CodeStructureAnalyzer.Recommend(framework, resources, usable?.Structure, usable?.Reason);
+        if (structure.Origin == CodeStructure.DeclaredOrigin)
+        {
+            divergences.Add($"Estrutura de pastas: o desenho decidiu {CodeStyles.Label(structure.Style).ToLowerInvariant()} no lugar de {CodeStyles.Label(CodeStyles.FeatureFolders).ToLowerInvariant()}. Motivo: {usable!.Reason}");
+            origin = InterfaceLayout.DeclaredOrigin;
+        }
+
         // A profundidade da rota depende do que ficou decidido por recurso (página própria e subcoleções empurram uma camada).
         var breadcrumb = Depth(resources, signals) >= BreadcrumbMinDepth;
         navigation = navigation with { Breadcrumb = breadcrumb };
 
-        return new InterfaceLayout(kind, kindWhy, navigation, resources, LayoutSignals.From(signals), questions, declared, divergences, origin);
+        return new InterfaceLayout(kind, kindWhy, navigation, resources, LayoutSignals.From(signals), questions, declared, divergences, origin, structure);
     }
 
     private static (string Kind, string Why) Kind(InterfaceSignals signals, List<LayoutQuestion> questions)
