@@ -156,7 +156,8 @@ describe('Execução', () => {
     expect(screen.getByText('trecho visível')).toBeInTheDocument();
     expect(screen.getByText('Serviço')).toBeInTheDocument();
     expect(screen.getByText('O juiz por modelo não é o veredito desta fase.')).toBeInTheDocument();
-    expect(client.calls).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot']);
+    // A análise terminou: a tela também pergunta ao motor se há agente trabalhando na tarefa.
+    expect(client.calls).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot', 'taskenv.agent']);
     expect(screen.queryByRole('button', { name: 'Aprovar' })).not.toBeInTheDocument();
   });
 
