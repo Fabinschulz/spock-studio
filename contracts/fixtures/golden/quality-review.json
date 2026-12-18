@@ -7,7 +7,7 @@
     "branch": "main",
     "base": null,
     "head": null,
-    "headCommit": "e6921f186896cafa57eec690147e4ca1985c65a2",
+    "headCommit": "769e06d61b2be96c3c7a4bd2c44e60b5df600c2f",
     "createdAt": "2026-11-10T12:00:00+00:00",
     "finishedAt": "2026-11-10T12:00:00+00:00",
     "verdict": "rejected",
@@ -325,7 +325,8 @@
       "removed": [],
       "specCycleTouched": false
     },
-    "treeId": "tree-da32865dbf546b7c"
+    "treeId": "tree-3ba01d3db434a121",
+    "contentId": "content-9aa07de8f45059c2"
   },
   "decisions": [],
   "status": {
@@ -349,6 +350,6 @@
     "details": [
       "O Spock não achou instruções para o agente, skills, agentes, regras nem gates neste projeto."
     ],
-    "notice": "Passar pelos juízes do Spock (regras QR-*, arquitetura, critérios de aceite, verificações) não quer dizer que o harness do projeto foi seguido: eles são do Spock, não do projeto. Esta linha só diz o que o Spock leu do disco e do diff; ele não roda os gates do projeto nem lê a conversa do agente, então não sabe se o ciclo e os gates foram cumpridos. Quem o confirma é quem rodou os gates, e o PR deve dizer quais rodou."
+    "notice": "Passar pelos juízes do Spock (regras QR-*, arquitetura, critérios de aceite, verificações) não quer dizer que o harness do projeto foi seguido: eles são do Spock, não do projeto. Esta linha diz o que o Spock leu do disco e do diff e, quando você autoriza, o resultado do lint do harness e da validação da especificação (validate_spec) do projeto; ele não roda os demais gates nem lê a conversa do agente, então não sabe se o ciclo e esses gates foram cumpridos. Quem o confirma é quem rodou os gates, e o PR deve dizer quais rodou."
   }
 }

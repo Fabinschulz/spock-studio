@@ -9,6 +9,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.TaskEnvironments;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure.Mcp;
@@ -135,10 +136,10 @@ internal static class McpEntry
             var workingCopies = new WorkingCopyResolver(new SystemProcessRunner());
             var reviewChanges = new ReviewChangesTool(workspaces, authorizer => new CodeReviewService(authorizer,
                 new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory()), reviewStore, clock, new LocalProjectFilesFactory(), audit),
-                workingDirectory, options.Scope, workingCopies);
+                workingDirectory, options.Scope, workingCopies, worktree => TaskEnvironmentService.BaseCandidatesOf(dataRoot, worktree));
             var deliveryGit = new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory());
             var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
-                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory(), workingCopies);
+                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit, deliveryGit.ReadWorkingTreeAsync, new LocalProjectFilesFactory(), workingCopies, deliveryGit);
             // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, na pasta autorizada ou na worktree provada dela.
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),

@@ -187,7 +187,10 @@ public sealed record ReviewRecord(
     // O que a revisão mediu do harness que o projeto já tinha (ver HarnessFollowLine); nulo nas revisões antigas.
     Conformance.ProjectHarnessReport? ProjectHarness = null,
     // Identidade da pasta de trabalho que a revisão leu (ver TreeIdentity); nula nas revisões de ramo ou commit e nas revisões antigas.
-    string? TreeId = null);
+    string? TreeId = null,
+    // Identidade só do conteúdo alterado, sem o commit de partida (ver TreeIdentity.ContentOf); nula nas revisões de commit e nas revisões antigas.
+    // É o que deixa uma revisão feita antes do commit valer depois dele, se o conteúdo for o mesmo.
+    string? ContentId = null);
 
 public static class DependencyScanStates
 {

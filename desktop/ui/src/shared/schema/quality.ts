@@ -205,7 +205,9 @@ export const reviewSchema = z.object({
   /** O que a revisão mediu do harness que o projeto já tinha; o texto chega pronto em `harnessFollow` da resposta. */
   projectHarness: projectHarnessReportSchema.nullish(),
   /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas por motor que já registra a identidade. */
-  treeId: z.string().nullish()
+  treeId: z.string().nullish(),
+  /** Hash só do conteúdo alterado, sem o commit de partida: deixa uma revisão feita antes do commit valer depois dele se o conteúdo não mudou. Nulo nas revisões de commit e nas antigas. */
+  contentId: z.string().nullish()
 });
 
 export const findingDecisionSchema = z.object({

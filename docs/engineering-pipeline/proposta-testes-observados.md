@@ -58,6 +58,18 @@ o trabalho de contrato e de tela para isso; fica como alternativa C abaixo.
 - Nenhum caminho aceita código de saída, resumo ou aprovação vindos do agente.
 - Quem decide ainda é a pessoa; o Spock só passa a poder provar um teste que ela autorizou.
 
+## O que o agente precisa saber hoje (2026-12-18)
+
+O pedido ao agente (passo 7 de "COMO TRABALHAR"), o brief do `spock_boot` e o texto de `spock_delivery_check` dizem, gate por gate, o que o agente chama ou informa e o que
+ele **não** consegue fechar sozinho:
+
+- `DG-002` (frescor): commitar, chamar `spock_review_changes` e depois `spock_delivery_check`. A revisão feita antes do commit continua valendo depois dele se o conteúdo
+  não mudou; com a pasta limpa, a revisão lê os commits da branch contra a base. Mudou algo depois, revisar de novo.
+- `DG-001` e `DG-005` (critérios e cobertura): informar `story` (a história do backlog que o pedido cita) em `spock_delivery_check`.
+- `DG-004` (testes observados): **o agente não tem como fechá-lo hoje.** Nenhuma ferramenta recebe resultado de teste do agente (pelo motivo acima) e `spock_run_checks` ainda não existe.
+  O que ele rodou à mão é relato no PR; o gate fecha quando a pessoa roda, na tela Qualidade, a revisão da branch da tarefa com a verificação de testes. O pedido manda dizer isso
+  no PR, em vez de insistir ou contornar.
+
 ## Enquanto isso (hoje, sem código novo)
 
 Se o `DG-004` voltar `tests_not_observed` e a pessoa quiser fechá-lo: rodar, na tela Qualidade, a revisão da **branch da tarefa** marcando a verificação de

@@ -434,6 +434,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   **(2) `DG-004` com testes rodados à mão: proposta com decisões tomadas (DD-TO-1 a DD-TO-6, 2026-12-17), não implementado.** O agente registrar o resultado não é observar; o caminho honesto é o Spock rodar o script
   detectado na worktree com autorização permanente da pessoa. Desenho e decisões em
   [proposta-testes-observados.md](engineering-pipeline/proposta-testes-observados.md).
+- **Juízes depois do commit: o agente que segue o roteiro libera o gate (2026-12-18), em PR (`claude/base-da-tarefa-e-preparacao-65ed47`).** Rodada real: o agente fez
+  `spock_review_changes` antes do commit, commitou, abriu o PR e o `DG-002` bloqueou ("revisão desatualizada"), porque o `treeId` levava o commit e a revisão só lia a pasta de
+  trabalho. **Feito:** (1) `spock_review_changes` com a pasta limpa e commits na branch revisa o diff da branch contra a base (argumento `base`, a base registrada no ambiente da
+  tarefa, ou `origin/<base>` padrão), mesmo veredito e formato (contrato v2, campo de entrada novo); com alteração não commitada, nada muda; (2) a revisão guarda o `contentId` (hash do
+  conteúdo, sem o commit) e `spock_delivery_check`/`quality.delivery.evaluate` não marcam `stale` quando o conteúdo commitado é o mesmo, mas continuam bloqueando mudança real depois
+  da revisão; (3) o pedido ao agente, o brief e a resposta de `spock_delivery_check` dizem a ordem (commitar, revisar, conferir), `story` para `DG-001`/`DG-005` e o que o agente não fecha
+  sozinho. Detalhe em [engineering-quality-gates.md](engineering-pipeline/engineering-quality-gates.md). **Falta:** `DG-004` continua sem caminho para o agente, porque
+  `spock_run_checks` (DD-TO-1 a DD-TO-6) não foi implementado; a avaliação do ciclo (`DeliveryEvaluationService`) compara a revisão de branch pela ponta do ramo, não pelo `contentId` (só a pasta de trabalho ganhou a comparação por conteúdo lá); rodada real com agente, Jira e GitHub reais.
 - **EP-12 (operações de PR no provedor), em PR (2026-12-13, DD-EP-1 decidida):** o Spock passa a escrever no GitHub **só a pedido da pessoa**, uma ação por vez, em duas etapas
   (`management.pullrequest.prepare` revisa sem enviar nada e devolve o texto exato, as pré-condições e uma confirmação de uso único; `.confirm` envia; `.cancel` descarta): criar
   (rascunho do Spock a partir da tarefa), atualizar, comentar, aprovar, pedir alterações e mesclar. O merge é sempre uma confirmação separada, nunca encadeada a uma aprovação, e

@@ -12,10 +12,11 @@ namespace Mariliz.Application.Mcp;
 // Não usa modelo, não roda comando do projeto e não grava nada na pasta do projeto: o relatório fica na pasta de dados do Spock.
 // O JSON segue contracts/schemas/mcp/spock_review_changes.output.schema.json; um teste confere.
 public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, CodeReviewService> reviews,
-    string workingDirectory, IReadOnlySet<string> scope, WorkingCopyResolver? copies = null)
+    string workingDirectory, IReadOnlySet<string> scope, WorkingCopyResolver? copies = null, Func<string, IReadOnlyList<string>>? taskBases = null)
 {
     public const string Name = "spock_review_changes";
     private const int MaxFindings = 12;
+    private const int MaxBase = 200;
 
     public static JsonObject OutputSchema() => McpSchema.Root(new JsonObject
     {
@@ -48,17 +49,27 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         Name, "Revisar as alterações locais",
         "Antes de encerrar um turno em que você alterou arquivo, revise o que mudou no git. Juízes determinísticos, sem modelo e sem " +
         "comando do projeto: o relatório fica na pasta de dados do Spock e nada é gravado no projeto. Se o veredito for rejected, corrija " +
-        "e chame de novo. spock_delivery_check só lê uma revisão já gravada; esta ferramenta é a que a dispara.",
+        "e chame de novo. Com alterações não commitadas, revisa só elas; com a pasta limpa e commits na branch da tarefa, revisa o diff da branch " +
+        "contra a base (a do ambiente da tarefa, ou a que você informar em 'base'), então vale chamar antes ou depois do commit. " +
+        "spock_delivery_check só lê uma revisão já gravada; esta ferramenta é a que a dispara.",
         new JsonObject
         {
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
+                ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." },
+                ["base"] = new JsonObject
+                {
+                    ["type"] = "string", ["maxLength"] = MaxBase,
+                    ["description"] = "A branch ou o commit contra o qual comparar os commits da branch, só quando a pasta está limpa. Sem ele, vale a base registrada no ambiente da tarefa e, na falta dela, origin/develop, origin/master ou origin/main. Com alterações não commitadas, é ignorado."
+                }
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema());
+        OutputSchema: OutputSchema(), ContractVersion: 2);
+
+    // Na falta de uma base registrada: a que o repositório aponta como padrão e, depois, as de sempre, na ordem em que o Spock corta uma tarefa (develop, master, main).
+    private static readonly string[] DefaultBases = ["origin/HEAD", "origin/develop", "origin/master", "origin/main", "develop", "master", "main"];
 
     public IReadOnlyList<McpTool> Tools() => [McpTool.Structured(Info, RunAsync)];
 
@@ -71,14 +82,21 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
 
         // No ambiente de uma tarefa a IDE roda numa worktree: é o trabalho do agente que se revisa, não a pasta original do projeto.
         var copy = copies is null ? new WorkingCopy(root) : await copies.ResolveAsync(root, workingDirectory, call.Ct);
+        var explicitBase = McpArguments.Text(call.Arguments, "base", MaxBase);
+        // A base do ambiente da tarefa vem do registro que o Spock guardou ao criar a worktree, e só vale quando a pasta lida é essa worktree.
+        var candidates = copy.IsTaskWorktree && taskBases is not null ? taskBases(copy.Root) : [];
+        var notes = new List<string>();
 
         JournalReview review;
         IReadOnlyList<ReviewFinding> shown = [];
         IReadOnlyList<string> limitations = [];
         ConformanceLine? conformance = null;
+        var reviewedCommits = false;
         try
         {
-            var record = await reviews(authorizer).ReviewWorkingTreeAsync(project.ProjectId, copy.IsTaskWorktree ? copy.Root : null, ReviewOptions.Default, call.Ct);
+            var record = await reviews(authorizer).ReviewWorkingTreeOrBranchAsync(project.ProjectId, copy.IsTaskWorktree ? copy.Root : null, explicitBase,
+                [.. candidates, .. DefaultBases], ReviewOptions.Default, notes, call.Ct);
+            reviewedCommits = record.Mode == ReviewModes.Branch;
             review = new JournalReview
             {
                 Verdict = record.Verdict,
@@ -96,10 +114,13 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             limitations = [ex.Message];
         }
 
-        if (copy.IsTaskWorktree)
-            limitations = [copy.Notice!, "Revisão das alterações ainda não commitadas dessa pasta: o que já foi commitado na branch da tarefa não entra aqui (veja os commits em spock_git_changes).", .. limitations];
-        else if (copy.OutsideNotice is { } outside)
-            limitations = [outside, .. limitations];
+        var prefix = new List<string>();
+        if (copy.IsTaskWorktree) prefix.Add(copy.Notice!);
+        else if (copy.OutsideNotice is { } outside) prefix.Add(outside);
+        prefix.AddRange(notes);
+        if (copy.IsTaskWorktree && !reviewedCommits)
+            prefix.Add("Revisão das alterações ainda não commitadas dessa pasta; os commits da branch da tarefa só entram quando a pasta está limpa, contra a base (veja os commits em spock_git_changes).");
+        limitations = [.. prefix, .. limitations];
 
         var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance);
         return new McpReply(Text(review, shown, conformance), structured);

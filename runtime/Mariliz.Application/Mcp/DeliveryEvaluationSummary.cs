@@ -117,12 +117,30 @@ internal static class DeliveryEvaluationSummary
         text.AppendLine("## Avaliação final (estimativa por regras escritas, sem nota única)");
         text.AppendLine($"Gates: {evaluation.Gates.Outcome}{(evaluation.Gates.BlocksAutomaticCompletion ? ". A conclusão automática da tarefa está impedida; isto não bloqueia PR nem merge no provedor" : "")}.");
         foreach (var gate in evaluation.Gates.Results.Where(gate => gate.Status != DeliveryGateStatuses.Passed))
+        {
             text.AppendLine($"- [{gate.Status}] {gate.Why}");
+            if (NextStep(gate.Id) is { } next) text.AppendLine($"  Para liberar: {next}");
+        }
         foreach (var line in Lines(evaluation.Indicators))
             text.AppendLine($"- {line.Name}: {line.Summary}");
         foreach (var issue in evaluation.Gates.PolicyIssues) text.AppendLine($"- Política do projeto: {issue.Message}");
         text.AppendLine();
     }
+
+    /// <summary>
+    /// O que o agente precisa chamar ou informar para o gate passar, em palavras. Vale só para o que o agente consegue fazer; o que depende de uma
+    /// pessoa diz isso. O Spock nunca aceita do agente o resultado de um teste: só conta a execução que ele mesmo observou.
+    /// </summary>
+    internal static string? NextStep(string gateId) => gateId switch
+    {
+        DeliveryGateIds.CriteriaPresent or DeliveryGateIds.CriteriaWithEvidence =>
+            "chame spock_delivery_check com story (o id da história do backlog que o pedido cita, como US-16) para o Spock ler os critérios de aceite dela e medir a cobertura; sem história no pedido, os critérios vêm do item ou da revisão que a pessoa rodou. Escreva os testes e o código que cobrem cada critério e cite-os no PR.",
+        DeliveryGateIds.ReviewFresh =>
+            "chame spock_review_changes de novo (com a pasta limpa ele revisa os commits da branch contra a base) e depois spock_delivery_check. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou.",
+        DeliveryGateIds.TestsObserved =>
+            "o Spock só conta testes que ele mesmo executou: a verificação de testes autorizada pela pessoa na tela Qualidade, numa revisão da branch da tarefa. O agente não registra resultado de teste por ferramenta, e o que você rodou à mão (npm test, dotnet test) é relato: cite o comando e o resultado real no PR, sem dizer que este gate passou. Peça à pessoa que rode a revisão da branch com a verificação de testes.",
+        _ => null
+    };
 
     private sealed record Line(string Id, string Name, string State, string Summary, string Method);
 

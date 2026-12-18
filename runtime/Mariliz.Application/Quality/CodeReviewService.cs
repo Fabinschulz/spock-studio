@@ -57,6 +57,48 @@ public sealed partial class CodeReviewService(
         return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
     }
 
+    /// <summary>
+    /// A revisão que o agente de uma tarefa chama: as alterações ainda não commitadas, como sempre, e, só quando a pasta está limpa, o que já foi commitado na
+    /// branch, contra a base. A base é a <paramref name="explicitBase"/>, se vier (e então ela tem de existir); senão, a primeira de
+    /// <paramref name="baseCandidates"/> que existe no repositório (a registrada no ambiente da tarefa e as padrão). Sem base ou sem nada commitado
+    /// além dela, vale a revisão da pasta de trabalho, que sai inconclusiva por não ter o que ler. Com alteração não commitada, a base não é usada.
+    /// </summary>
+    /// <param name="notes">As frases que dizem de onde veio a base, para a resposta; nada é gravado no relatório além do que ele já guarda.</param>
+    public async Task<ReviewRecord> ReviewWorkingTreeOrBranchAsync(string projectId, string? workingCopy, string? explicitBase, IReadOnlyList<string> baseCandidates,
+        ReviewOptions options, List<string> notes, CancellationToken ct)
+    {
+        var authorized = RequireRoot(projectId);
+        var root = workingCopy ?? authorized;
+        var changes = await git.ReadWorkingTreeAsync(root, ct);
+        var clean = changes.Files.Count == 0 && changes.Conflicts.Count == 0 && changes.OutsideProjectFiles == 0 && changes.HeadCommit is not null;
+        if (!clean || options.Gates.Count > 0)
+        {
+            if (!clean && explicitBase is not null)
+                notes.Add($"A base informada ({explicitBase}) não foi usada: há alterações não commitadas, e é só delas que esta revisão trata. Os commits da branch entram quando a pasta está limpa.");
+            return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+        }
+
+        string? baseRef;
+        if (explicitBase is not null) baseRef = explicitBase;
+        else baseRef = (await git.FirstExistingAsync(root, baseCandidates, ct))?.Ref;
+        if (baseRef is null)
+        {
+            notes.Add("A pasta de trabalho está limpa e o Spock não achou uma base para comparar os commits da branch (nem a do ambiente da tarefa, nem origin/develop, origin/master ou origin/main): informe 'base'.");
+            return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+        }
+
+        // A referência de saída é o nome da branch (ou o commit, se a cabeça está solta): o nome vale em qualquer worktree do repositório, e "HEAD" não valeria.
+        var branch = await git.ReadBranchAsync(root, baseRef, changes.Branch ?? changes.HeadCommit, ct);
+        if (branch.Files.Count == 0 && !branch.Truncated)
+        {
+            notes.Add($"A pasta de trabalho está limpa e a branch não tem nada além da base {baseRef}: não há o que revisar.");
+            return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+        }
+        notes.Add($"A pasta de trabalho está limpa: revisados os commits da branch {changes.Branch ?? changes.HeadCommit![..12]} contra a base {baseRef}" +
+                  (explicitBase is null ? " (a do ambiente da tarefa ou a padrão)." : " (a informada)."));
+        return await CompleteAsync(projectId, root, branch, options, clock.UtcNow, ct);
+    }
+
     public Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, CancellationToken ct) =>
         ReviewBranchAsync(projectId, baseRef, headRef, ReviewOptions.Default, ct);
 
@@ -168,7 +210,8 @@ public sealed partial class CodeReviewService(
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras) && (rule.Judge != JudgeIds.Interface || RuleApplies(rule, design, layout))).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
             extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance,
             MeasureHarness(projectId, files, changes),
-            changes.Mode == ReviewModes.WorkingTree ? TreeIdentity.Of(changes) : null);
+            changes.Mode == ReviewModes.WorkingTree ? TreeIdentity.Of(changes) : null,
+            changes.Mode == ReviewModes.Commit ? null : TreeIdentity.ContentOf(changes));
 
         store.Save(record);
         Prune(projectId);

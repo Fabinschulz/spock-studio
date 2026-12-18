@@ -19,7 +19,8 @@ namespace Mariliz.Application.Mcp;
 // O JSON segue contracts/schemas/mcp/spock_delivery_check.output.schema.json; um teste confere.
 public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs, IReviewStore store,
     Func<WorkspaceAuthorizer, ReviewDecisionService> decisions, string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null,
-    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null, WorkingCopyResolver? copies = null)
+    Func<string, CancellationToken, Task<ChangeSet>>? readWorkingTree = null, IProjectFilesFactory? filesFactory = null, WorkingCopyResolver? copies = null,
+    GitChangeReader? git = null)
 {
     public const string Name = "spock_delivery_check";
 
@@ -83,7 +84,9 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var lists = DeliveryLists.Build(view, release.CriteriaText);
         // A revisão da IDE de uma tarefa é a da worktree do ambiente: o frescor compara com a pasta em que o agente trabalha, não com a original.
         var copy = authorizer.TryGetRoot(project.ProjectId, out var root) && copies is not null ? await copies.ResolveAsync(root, workingDirectory, call.Ct) : null;
-        var reading = await DeliveryFreshnessReader.ReadAsync(copy?.Root ?? (root.Length > 0 ? root : null), review, readWorkingTree, call.Ct);
+        // Com o leitor do git, a revisão feita antes do commit continua fresca depois dele se o conteúdo for o mesmo; sem ele, vale só a pasta de agora.
+        var readers = git is not null ? FreshnessReaders.Of(git) : readWorkingTree is not null ? new FreshnessReaders(readWorkingTree) : null;
+        var reading = await DeliveryFreshnessReader.ReadAsync(copy?.Root ?? (root.Length > 0 ? root : null), review, readers, call.Ct);
         var freshness = reading.Freshness;
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
         var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, story);
@@ -157,7 +160,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var limitations = new List<string>
         {
             freshness.State == DeliveryFreshnessStates.Fresh
-                ? $"Retrato da revisão de {At(review.CreatedAt)}; a pasta de trabalho não mudou desde então."
+                ? $"Retrato da revisão de {At(review.CreatedAt)}; o conteúdo não mudou desde então."
                 : $"Retrato da revisão de {At(review.CreatedAt)}: alterações feitas depois dela não estão aqui. Para renovar, chame spock_review_changes.",
             ReadOnlyLimitation,
             DataLimitation

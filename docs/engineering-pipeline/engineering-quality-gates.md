@@ -34,12 +34,29 @@ Onde está:
 | --- | --- |
 | Critérios de aceite, com origem `informed`, `backlog` ou `inferred` | Os informados no pedido valem sobre os da **história do backlog que o pedido cita** (`backlog`: `### US-NN` com `- [ ] critério` em `.spock/arquitetura/backlog.md`, lido da pasta autorizada do projeto, nunca da cópia da tarefa), sobre os inferidos do item (texto do Jira ou do GitHub, lido pelo leitor de critérios) e sobre os que a revisão recebeu. A história só entra quando o pedido a nomeia: `spock_delivery_check` aceita `story` (o brief de `spock_boot` e o pedido ao agente já a passam), e uma história que não está no backlog não vira critério, e a resposta diz isso. Sem nenhum, não há critério: o Spock não inventa requisito |
 | Plano | Só o que o pedido traz: passos, cada um com os caminhos que toca (arquivo, pasta terminada em `/` ou padrão com `*` e `**`). O motor não inventa plano; passo sem caminho é `unmappable` |
-| Revisão | A gravada pela Qualidade: achados, juízes, `treeId`, verificações do projeto, conferência de critérios por modelo se houve, e as decisões da pessoa (descartado, risco aceito) |
-| Diff | Relido do git (só comandos de leitura). **Só entra se for o que a revisão leu**: pasta de trabalho igual (mesmo `treeId`), ou a mesma ponta de ramo ou de commit |
+| Revisão | A gravada pela Qualidade: achados, juízes, `treeId` e `contentId`, verificações do projeto, conferência de critérios por modelo se houve, e as decisões da pessoa (descartado, risco aceito) |
+| Diff | Relido do git (só comandos de leitura). **Só entra se for o que a revisão leu**: pasta de trabalho igual (mesmo `treeId`), o mesmo conteúdo já commitado (mesmo `contentId`, ver abaixo), ou a mesma ponta de ramo ou de commit |
 | Resultado dos testes | As verificações do projeto que a pessoa autorizou na revisão e que concluíram (`passed` ou `failed`) |
 
-Frescor da revisão: `fresh`, `stale`, `unknown` ou `not_applicable` (revisão de ramo ou commit, que não se compara com a pasta de
-agora). `stale` força confiança baixa e tira o diff dos insumos.
+Frescor da revisão: `fresh`, `stale`, `unknown` ou `not_applicable` (revisão de commit, ou de ramo feita por motor que não guardava o `contentId`, que não se
+comparam com a pasta de agora). `stale` força confiança baixa e tira o diff dos insumos.
+
+**O commit não torna a revisão velha por si só; o conteúdo é que decide (2026-12-18).** O `treeId` leva o commit de partida e a pasta de trabalho, então a primeira
+revisão do roteiro do agente (antes do commit) sempre parecia velha depois dele. A revisão passou a guardar também o `contentId`: o hash só do conteúdo alterado
+(caminho, estado e linhas de cada arquivo, sem o commit; arquivo novo ainda não rastreado e arquivo adicionado no commit contam como o mesmo estado, e o fim de linha do Windows
+não pesa). O frescor então confere, nesta ordem:
+
+1. mesma pasta de trabalho (`treeId` igual): `fresh`, como sempre;
+2. o HEAD andou: relê a pasta de trabalho **contra o commit em que a revisão partiu** (o que mudou desde ele, commitado ou não) e compara o `contentId`. Igual: `fresh`
+   ("o conteúdo é o mesmo que a revisão leu"). Diferente (mudança real depois da revisão, arquivo a mais, linha trocada, ou ainda algo fora de commit): `stale`, com a mensagem
+   de sempre. Se o commit de partida não existe mais (história reescrita), cai em `stale`, que é o lado seguro;
+3. a revisão da **branch** (a de `spock_review_changes` com a pasta limpa, abaixo) vale enquanto o diff da branch contra a mesma base tiver o mesmo `contentId` e nada
+   estiver fora de commit; commit só com outra mensagem (`--amend`) não a torna velha, uma alteração fora de commit ou um commit com conteúdo novo, sim.
+
+`spock_review_changes` com a pasta **limpa** e commits na branch revisa o diff da branch contra a base (revisão `mode=branch`, mesmo veredito e mesmo formato): a base é a
+informada em `base`, ou a registrada no ambiente da tarefa (`environment.json` ao lado da worktree), ou, na falta, `origin/HEAD`, `origin/develop`, `origin/master`,
+`origin/main` e as locais. Com alteração não commitada nada muda: revisa só ela e ignora a base. Antes disto, a revisão depois do commit saía sem nada para ler
+(`not_run`), e o agente que seguia o roteiro nunca liberava o `DG-002`.
 
 ## 3. Os sete indicadores
 
