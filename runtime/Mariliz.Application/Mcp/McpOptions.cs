@@ -8,6 +8,9 @@ public sealed class McpOptionsException(string message) : Exception(message);
 /// <param name="ProjectDirectory">A pasta do projeto na IDE (--project-dir); o id estável sai do mariliz.yaml dela.</param>
 public sealed record McpOptions(IReadOnlySet<string> Scope, string? ProjectDirectory = null)
 {
+    /// <summary>Verdadeiro quando --project-dir aponta para uma pasta sem nenhuma declaração do projeto: o servidor só atende o projeto novo (design e scaffold).</summary>
+    public bool WithoutDeclaration { get; init; }
+
     public const string ProjectArgument = "--project";
     public const string ProjectDirectoryArgument = "--project-dir";
     public const int MaxProjects = 20;
@@ -49,8 +52,9 @@ public sealed record McpOptions(IReadOnlySet<string> Scope, string? ProjectDirec
     }
 
     // --project-dir vira o id estável da declaração (spock.yaml ou mariliz.yaml) mais próxima, subindo a partir da pasta. Sem id, recusa: o vínculo pela
-    // pasta só vale para um projeto que tem identidade própria, e nunca vira "o que estiver por perto".
-    public McpOptions WithDirectoryResolved(Func<string, string?> readDeclaration)
+    // pasta só vale para um projeto que tem identidade própria, e nunca vira "o que estiver por perto". Só o servidor MCP aceita a pasta
+    // sem declaração nenhuma (allowWithoutDeclaration): é o primeiro passo de um projeto novo, antes de existir Harness para gravar o id.
+    public McpOptions WithDirectoryResolved(Func<string, string?> readDeclaration, bool allowWithoutDeclaration = false)
     {
         if (ProjectDirectory is null) return this;
         var full = Path.GetFullPath(ProjectDirectory);
@@ -62,6 +66,7 @@ public sealed record McpOptions(IReadOnlySet<string> Scope, string? ProjectDirec
                 $"A declaração do projeto em {current.FullName} não tem project.id. Abra o projeto no Spock, planeje e aplique o Harness para gravar o id, e reinicie a conexão.");
             return new McpOptions(new HashSet<string>(Scope, StringComparer.Ordinal) { id }, full);
         }
+        if (allowWithoutDeclaration && Scope.Count == 0) return new McpOptions(Scope, full) { WithoutDeclaration = true };
         throw new McpOptionsException(
             $"Nenhum spock.yaml (ou mariliz.yaml) em {full} nem nas pastas acima. Abra o projeto no Spock, planeje e aplique o Harness para gravar o id, e reinicie a conexão.");
     }

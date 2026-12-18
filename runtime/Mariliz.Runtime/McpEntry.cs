@@ -28,13 +28,14 @@ internal static class McpEntry
         McpOptions options;
         try
         {
-            options = McpOptions.Parse(args).WithDirectoryResolved(DeclarationIn);
+            options = McpOptions.Parse(args).WithDirectoryResolved(DeclarationIn, allowWithoutDeclaration: true);
         }
         catch (McpOptionsException ex)
         {
             Console.Error.WriteLine(ex.Message);
             return 2;
         }
+        if (options.WithoutDeclaration) return await RunNewProjectAsync(options, ct);
 
         var dataRoot = FileRunStore.DefaultDataRoot();
         var clock = new SystemClock();
@@ -164,6 +165,36 @@ internal static class McpEntry
         {
             await session.CancelAsync();
             await runtime.ShutdownAsync();
+        }
+        return 0;
+    }
+
+    // Pasta sem spock.yaml: o primeiro passo do projeto novo. Sem id estável, a conexão enxerga só a cópia autorizada que contém a pasta, e só
+    // com as ferramentas de design e scaffold (que leem); o resto do catálogo recusa e continua exigindo o Harness.
+    private static async Task<int> RunNewProjectAsync(McpOptions options, CancellationToken ct)
+    {
+        var folder = options.ProjectDirectory!;
+        var dataRoot = FileRunStore.DefaultDataRoot();
+        var clock = new SystemClock();
+        Func<WorkspaceAuthorizer> workspaces = () => LocalWorkspaces.Remembered(dataRoot);
+        // Não derruba: a pasta pode ser autorizada no Spock depois, e o registro é relido a cada chamada.
+        if (new McpProjectResolver(workspaces(), folder, options.Scope, folderOnly: true).Current() is null)
+            Console.Error.WriteLine($"Aviso: a pasta {folder} não está autorizada no Spock nesta máquina; as ferramentas vão recusá-la até que esteja.");
+        var connection = new McpConnection();
+        var audit = new ConnectionAuditLog(new FileAuditLog(dataRoot, clock), connection);
+        var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), folder, options.Scope, audit, folderOnly: true);
+        var scaffold = new ProjectScaffoldTools(workspaces, new LocalProjectFilesFactory(), folder, options.Scope, clock, audit, folderOnly: true);
+        try
+        {
+            await new McpServer(BuildInfo.Version, [.. design.Tools(), .. scaffold.Tools()], audit,
+                () => new McpProjectResolver(workspaces(), folder, options.Scope, folderOnly: true).Current()?.ProjectId,
+                connection: connection,
+                limits: McpLimits.FromEnvironment(Environment.GetEnvironmentVariable),
+                newProjectOnly: true)
+                .RunStdioAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
         }
         return 0;
     }
