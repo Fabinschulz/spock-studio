@@ -12,8 +12,11 @@ public sealed record LayoutQuestion(string Id, string Text, string Assumption);
 /// <summary>Como um recurso aparece e se comporta: a lista, o filtro, criar, editar, detalhe e apagar, cada um com o padrão decidido.</summary>
 /// <param name="Create">Janela, gaveta, página ou cartão; nulo quando o recurso não cria.</param>
 /// <param name="Assumed">O número de campos foi assumido (sem contrato de API): a decisão fica marcada como premissa.</param>
+/// <param name="Actions">Ações do contrato que não são cadastro (ativar, reprocessar, sincronizar): botões na lista ou na página do item.</param>
+/// <param name="ConfirmActions">Quantas das ações abrem uma janela de confirmação antes de rodar.</param>
+/// <param name="Workspace">Sem lista no contrato: a tela é a página de um item escolhido por identificador, com seções e ações.</param>
 public sealed record ResourceLayout(string Name, string Slug, string? Area, string List, string FilterForm, bool Paginated, bool FiltersInUrl,
-    string? Create, string? Edit, string? Detail, bool ConfirmDelete, string Route, bool Assumed, string Why);
+    string? Create, string? Edit, string? Detail, bool ConfirmDelete, string Route, bool Assumed, string Why, int Actions = 0, int ConfirmActions = 0, bool Workspace = false);
 
 public sealed record NavigationArea(string Name, IReadOnlyList<string> Items, bool Submenu);
 
@@ -130,7 +133,10 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
                 ["confirmDelete"] = resource.ConfirmDelete,
                 ["route"] = resource.Route,
                 ["assumed"] = resource.Assumed,
-                ["reason"] = resource.Why
+                ["reason"] = resource.Why,
+                ["actions"] = resource.Actions,
+                ["confirmActions"] = resource.ConfirmActions,
+                ["workspace"] = resource.Workspace
             }).ToArray()),
             ["signals"] = new JsonObject
             {
@@ -168,7 +174,7 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
         var resources = IdeaChecks.Objects(node, "resources").Select(item => new ResourceLayout(
             IdeaChecks.Text(item, "name"), IdeaChecks.Text(item, "slug"), Optional(item, "area"), IdeaChecks.Text(item, "list"), IdeaChecks.Text(item, "filterForm"),
             Flag(item, "paginated"), Flag(item, "filtersInUrl"), Optional(item, "create"), Optional(item, "edit"), Optional(item, "detail"), Flag(item, "confirmDelete"),
-            IdeaChecks.Text(item, "route"), Flag(item, "assumed"), IdeaChecks.Text(item, "reason"))).ToList();
+            IdeaChecks.Text(item, "route"), Flag(item, "assumed"), IdeaChecks.Text(item, "reason"), Count(item, "actions"), Count(item, "confirmActions"), Flag(item, "workspace"))).ToList();
         var signals = node["signals"] as JsonObject ?? new JsonObject();
         var layoutSignals = new LayoutSignals(Count(signals, "resources"), Count(signals, "areas"), Count(signals, "destinations"), Count(signals, "crudResources"),
             Count(signals, "filteredLists"), Count(signals, "paginatedLists"), Count(signals, "roles"), Flag(signals, "authenticated"), Flag(signals, "publicContent"),

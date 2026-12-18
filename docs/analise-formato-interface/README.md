@@ -34,7 +34,7 @@ Mudar um número é mudar uma constante e o teste que a cita.
 
 | Situação | Tipo |
 | --- | --- |
-| Conteúdo público sem login | Site de várias páginas: cada página tem endereço, título e HTML próprios |
+| Conteúdo público sem login (palavras de público negadas, como "sem SEO", e "API pública" de outro sistema não contam; "catálogo" sozinho só conta sem login, chave nem uso interno) | Site de várias páginas: cada página tem endereço, título e HTML próprios |
 | Catálogo público indexável e painel autenticado no mesmo projeto | Híbrido |
 | Demais casos (dados atrás de login, telas trocadas no cliente) | SPA autenticada (painel) |
 
@@ -105,7 +105,7 @@ arquivo):
 - `signals`: os números da seção 1;
 - `kind`, `navigation`, `resources[]`: a recomendação, cada item com o `reason` em português que mostra a conta;
 - `questions[]`: o que o escopo não respondeu (`auth`, `resources`, `contract`, `fields`, `resources-confirm`, `seo`,
-  `existing-navigation`), cada uma com a premissa assumida;
+  `existing-navigation`, `integration`), cada uma com a premissa assumida;
 - `declared`: decisões diferentes da recomendação, com o motivo (seção 6);
 - `origin`: `recommended` ou `declared`.
 
@@ -146,6 +146,11 @@ o resumo. A análise é calculada pelo motor: ao aprovar, a tela não a devolve 
 
 - Testes do motor para: painel pequeno; painel com muitos recursos e CRUD; site público; OpenAPI grande (JSON e YAML);
   projeto sem contrato; registro e correção; Harness; esqueleto; briefing; revisão de código.
+- Contrato orientado a tarefa (`InterfaceTaskContractTests`, sintético e sem nomes de empresa, com a forma de rotas do caso
+  real): JSON, YAML, convivência com o cadastro clássico, reconhecimento tolerante de nomes, recurso declarado sem rota,
+  sinal público (negação, catálogo, bloco gravado pelo Spock, híbrido que continua híbrido). Conferido também, só leitura, com
+  o contrato do caso real fora do repositório: 4 recursos de trabalho (pedidos, catálogo, locatário, dados de referência) e
+  os 5 nomes declarados pelo agente reconhecidos.
 - **Prova de ponta a ponta**: o plano do esqueleto foi materializado numa pasta temporária (menu lateral com 9 recursos em 2
   áreas, e barra superior com 3 recursos) e passou por `tsc -b`, `npm run build`, `npm run lint` e `npm run test` (22 e 16
   testes), com o axe sem violações; a casca foi vista no navegador.
@@ -153,7 +158,35 @@ o resumo. A análise é calculada pelo motor: ao aprovar, a tela não a devolve 
   submenu, controles dentro de controles). Por isso a casca monta a lista de navegação com o MUI e usa o `Drawer`, o `Button`
   e o `Breadcrumb` do kit. Quando o kit corrigir, o esqueleto volta a usar o `Menu`.
 
-## 9. O que ficou para depois
+## 9. Contratos orientados a tarefa (correção de 2026-12-18)
+
+Achado numa rodada real: um painel sobre uma API de administração com rotas como `/api/orders/not-imported`,
+`/api/tenants/{tenantId}/enable` e `/api/reference-data/brands/sync` saiu da análise com dois recursos errados (um deles,
+uma rota de entrada de outro sistema) e nenhum dos recursos de trabalho. O `OpenApiSurface` agora lê assim:
+
+| Rota | O que vira |
+| --- | --- |
+| Primeiro segmento depois de `/api` e da versão | O recurso (área do caminho). Segmentos de ação (`not-imported`, `enable`, `reprocess`, `sync`) nunca são recurso |
+| `GET /area/consulta` (sem `{id}`) | Uma consulta de leitura: tabela com filtros e paginação; várias consultas na mesma área são abas (`ReadViews`). Detalhe em gaveta; sem criar nem apagar |
+| `GET /area/{id}/filho` | Seção do item (subcoleção) |
+| `POST /area` com corpo | Cadastro só quando a área também tem lista ou item (`GET`/`PUT`/`DELETE` por `{id}`); sozinho é uma ação com formulário |
+| `POST`/`PUT`/`DELETE` em rota de ação | Ação (`Actions`). De impacto (`DELETE`, nome da rota como `enable`, `disable`, `reprocess`, `redrive`, `sync`, `link`, ou `POST` sem corpo) abre confirmação em janela; a que pede dados segue a regra de formulário (`ActionFields`) |
+| Área sem lista, com itens por identificador e ações | Área de trabalho (`Workspace`): entra no menu, a tela é a página do item com seções e ações |
+| Área só de `POST`/`GET` sem chave de acesso, num contrato em que as outras exigem chave | Integração entre sistemas: não é tela; vira a pergunta `integration` |
+
+**Reconhecimento do recurso declarado pelo agente.** O nome é comparado sem acento, caixa nem plural; depois por palavras
+em comum com o nome, a área e os trechos de caminho do recurso, com um glossário curto português-inglês (pedido/order,
+vínculo/link, prazo/deadline, agenda/schedule...) e seis letras iniciais em comum. Se mesmo assim nada bate, o recurso entra
+como **declarado, sem rota correspondente** (marcado como premissa) e o aviso diz o que fazer: expor a rota na API ou repetir
+a escolha com o nome de um recurso lido. Escolha que o contrato não permite (criar numa lista de leitura) é dita na
+divergência, em vez de sumir.
+
+**Sinal público.** Duas causas do "Híbrido" indevido: a palavra de domínio "catálogo" e o bloco "Formato da interface" que o
+próprio Spock grava na arquitetura ("área pública", "SEO"), relido como se fosse o escopo. Agora o leitor ignora esse bloco,
+descarta menções negadas e "API pública" de outro sistema, e trata "catálogo" como sinal público só quando nada diz que o
+acesso é restrito. Palavras como público, visitantes, vitrine, landing, blog e buscadores continuam valendo.
+
+## 10. O que ficou para depois
 
 - Gravar a análise calculada na hora quando uma tarefa de interface chega a um projeto sem desenho (hoje só vive na memória
   do briefing e do Harness).

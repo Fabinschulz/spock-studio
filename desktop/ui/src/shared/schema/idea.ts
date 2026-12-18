@@ -208,7 +208,10 @@ export const interfaceAnalysisView = z.object({
         detail: optionalText,
         confirmDelete: flag,
         assumed: flag,
-        reason: text
+        reason: text,
+        actions: count,
+        confirmActions: count,
+        workspace: flag
       })
     )
     .catch([]),
