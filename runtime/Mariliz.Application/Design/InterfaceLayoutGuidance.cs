@@ -95,6 +95,9 @@ internal static class InterfaceLayoutGuidance
         if (resource.Edit is { } edit && edit != resource.Create) parts.Add("edit in " + English[edit]);
         if (resource.Detail is { } detail) parts.Add("detail in " + English[detail]);
         if (resource.ConfirmDelete) parts.Add("delete with a confirmation dialog");
+        if (resource.Actions > 0)
+            parts.Add($"{resource.Actions} action button(s) (not create or edit)" + (resource.ConfirmActions > 0 ? $", {resource.ConfirmActions} with a confirmation dialog before running" : ""));
+        if (resource.Workspace) parts.Add("no list: an item page with sections and the action buttons");
         return $"{resource.Name} (`{resource.Route}`): {string.Join("; ", parts)}{(resource.Assumed ? " [field count assumed]" : "")}.";
     }
 
@@ -136,6 +139,9 @@ internal static class InterfaceLayoutGuidance
         if (resource.Edit is { } edit && edit != resource.Create) parts.Add("editar em " + InteractionPatterns.Label(edit).ToLowerInvariant());
         if (resource.Detail is { } detail) parts.Add("detalhe em " + InteractionPatterns.Label(detail).ToLowerInvariant());
         if (resource.ConfirmDelete) parts.Add("apagar com confirmação em janela");
+        if (resource.Actions > 0)
+            parts.Add($"{resource.Actions} ação(ões) em botão" + (resource.ConfirmActions > 0 ? $", {resource.ConfirmActions} com confirmação em janela antes de rodar" : ""));
+        if (resource.Workspace) parts.Add("sem lista: página do item com seções e as ações");
         return string.Join("; ", parts) + $". Rota {resource.Route}.";
     }
 

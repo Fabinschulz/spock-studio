@@ -47,7 +47,7 @@ public static class InterfaceLayoutAnalyzer
                 };
                 origin = InterfaceLayout.DeclaredOrigin;
             }
-            resources = ApplyResourceChoices(resources, usable, divergences, ref origin);
+            resources = ApplyResourceChoices(resources, signals, usable, divergences, ref origin);
         }
 
         // A profundidade da rota depende do que ficou decidido por recurso (página própria e subcoleções empurram uma camada).
@@ -105,7 +105,7 @@ public static class InterfaceLayoutAnalyzer
     private static List<NavigationArea> Areas(InterfaceSignals signals)
     {
         var groups = new List<(string Name, List<ResourceSignal> Items)>();
-        foreach (var resource in signals.Resources.Where(resource => resource.List || resource.Singleton))
+        foreach (var resource in signals.Resources.Where(resource => resource.Navigable))
         {
             var name = string.IsNullOrWhiteSpace(resource.Area) ? DefaultArea : resource.Area!;
             var group = groups.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -136,6 +136,10 @@ public static class InterfaceLayoutAnalyzer
                 ? $"{resource.Filters} filtro(s), até {InlineFiltersMax}: formulário de filtros na barra acima da lista."
                 : "Lista paginada sem filtros declarados: pelo menos a busca na barra acima.");
         if (paginated) reasons.Add("Paginada no servidor, com o estado na URL.");
+        if (resource.ReadViews > 1)
+            reasons.Add($"{resource.ReadViews} consultas de leitura no mesmo recurso: cada uma é uma aba ou seção da tela, com o formulário de filtros dela.");
+        if (resource.ReadOnly)
+            reasons.Add("Somente leitura: o contrato não cria, edita nem apaga registro deste recurso, então a tela não tem botão de criar nem de apagar.");
 
         string? create = null, edit = null;
         if (resource.HasForm)
@@ -155,7 +159,13 @@ public static class InterfaceLayoutAnalyzer
         }
 
         string? detail = null;
-        if (resource.Detail)
+        if (resource.Workspace)
+        {
+            detail = InteractionPatterns.Page;
+            reasons.Add($"Sem lista no contrato: os itens são escolhidos por identificador (ou vêm de outra tela) e a tela é a página do item" +
+                        (resource.ChildCollections > 0 ? $", com {resource.ChildCollections} seção(ões) de leitura" : "") + " e as ações.");
+        }
+        else if (resource.Detail)
         {
             detail = fields >= DetailPageMinFields || resource.ChildCollections > 0 ? InteractionPatterns.Page : InteractionPatterns.Drawer;
             reasons.Add(detail == InteractionPatterns.Page
@@ -163,25 +173,50 @@ public static class InterfaceLayoutAnalyzer
                 : $"Detalhe de {fields} campos, sem subcoleções: gaveta de leitura ao lado da lista.");
         }
         if (resource.Delete) reasons.Add("Apagar sempre pede confirmação numa janela, e a ação só aparece para quem tem a permissão.");
+        if (resource.Actions > 0) reasons.Add(ActionReason(resource));
 
         var area = string.IsNullOrWhiteSpace(resource.Area) ? null : resource.Area;
         var route = area is not null && Slugs.Of(area) != Slugs.Of(DefaultArea) && signals.Areas >= 2 ? $"/{Slugs.Of(area)}/{resource.Slug}" : $"/{resource.Slug}";
-        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, route, assumed, string.Join(" ", reasons));
+        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, route, assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace);
     }
 
-    private static List<ResourceLayout> ApplyResourceChoices(List<ResourceLayout> resources, DeclaredLayout declared, List<string> divergences, ref string origin)
+    // As ações do contrato (POST/PUT/DELETE que não são cadastro): as de impacto, sem nada a preencher, confirmam numa janela; as que pedem dados seguem a regra de formulário.
+    private static string ActionReason(ResourceSignal resource)
+    {
+        var text = $"{resource.Actions} ação(ões) no contrato (não são cadastro): botões " + (resource.List ? "na linha ou no topo da lista" : "na página do item");
+        if (resource.ImpactActions > 0) text += $"; {resource.ImpactActions} de impacto abre(m) uma janela de confirmação antes de rodar";
+        if (resource.ActionFields > 0)
+        {
+            var (pattern, why) = FormPattern(resource.ActionFields, 0, assumed: false);
+            text += $"; a que pede dados tem {resource.ActionFields} campo(s) e abre em {InteractionPatterns.Label(pattern).ToLowerInvariant()} ({why})";
+        }
+        return text + ".";
+    }
+
+    // O nome do desenho nem sempre é o do contrato: ele é comparado sem acento, caixa e plural, e pelas palavras em comum com a área e os trechos de caminho do recurso.
+    // O que nenhum recurso do contrato explica entra como declarado, sem rota correspondente, em vez de sumir; e o que o recurso não faz (criar numa lista de leitura) é dito.
+    private static List<ResourceLayout> ApplyResourceChoices(List<ResourceLayout> resources, InterfaceSignals signals, DeclaredLayout declared, List<string> divergences, ref string origin)
     {
         var result = new List<ResourceLayout>(resources);
         foreach (var choice in declared.Resources)
         {
-            var slug = Slugs.Of(choice.Name);
-            var index = result.FindIndex(resource => resource.Slug == slug);
-            if (index < 0)
+            var index = ResourceNames.Match(choice.Name, signals.Resources);
+            if (index < 0 || index >= resources.Count)
             {
-                divergences.Add($"\"{choice.Name}\" não é um recurso reconhecido; a escolha foi ignorada.");
+                var slug = Slugs.Of(choice.Name);
+                if (result.Any(resource => resource.Slug == slug)) continue;
+                var known = resources.Count == 0 ? "nenhum recurso lido do contrato" : $"recursos lidos: {string.Join(", ", resources.Select(resource => resource.Name))}";
+                result.Add(DeclaredOnly(choice, slug, declared.Reason));
+                divergences.Add($"\"{choice.Name}\" foi aceito como declarado no desenho, sem rota correspondente ({known}). Se é uma tela do painel, a API precisa expor a rota (ou o contrato lido está desatualizado); " +
+                                $"se é outro nome de um recurso acima, repita a escolha com o nome de um deles em \"interfaceLayout.resources[].name\". Motivo: {declared.Reason}");
+                origin = InterfaceLayout.DeclaredOrigin;
                 continue;
             }
             var current = result[index];
+            var inapplicable = new[] { Missing("criar", current.Create, choice.Create), Missing("editar", current.Edit, choice.Edit), Missing("detalhe", current.Detail, choice.Detail) }.Where(text => text is not null).ToList();
+            if (inapplicable.Count > 0)
+                divergences.Add($"\"{choice.Name}\"{(Slugs.Of(choice.Name) == current.Slug ? "" : $" (reconhecido como {current.Name})")}: {string.Join(" e ", inapplicable)} {(inapplicable.Count == 1 ? "não se aplica" : "não se aplicam")}: o contrato não tem essa operação para o recurso" +
+                                (current.Actions > 0 ? "; as ações dele são botões, e as de impacto abrem confirmação em janela" : "") + ". A escolha foi ignorada.");
             var updated = current with
             {
                 Create = current.Create is not null && choice.Create is not null ? choice.Create : current.Create,
@@ -195,6 +230,12 @@ public static class InterfaceLayoutAnalyzer
         }
         return result;
     }
+
+    private static string? Missing(string what, string? current, string? chosen) => current is null && chosen is not null ? what : null;
+
+    private static ResourceLayout DeclaredOnly(DeclaredResource choice, string slug, string? reason) =>
+        new(choice.Name, slug, null, ListPresentations.Table, FilterForms.None, false, false, choice.Create, choice.Edit, choice.Detail, false, $"/{slug}", true,
+            $"Declarado no desenho, sem rota correspondente no contrato: a lista, os filtros e o que a API oferece não foram conferidos. Motivo: {reason}");
 
     private static string Describe(ResourceLayout resource) =>
         string.Join(", ", new[] { Part("criar", resource.Create), Part("editar", resource.Edit), Part("detalhe", resource.Detail) }.Where(text => text is not null));
@@ -220,6 +261,10 @@ public static class InterfaceLayoutAnalyzer
         if (signals.ContractExpected && !signals.ContractRead)
             questions.Add(new("contract", "O contrato da API foi indicado, mas o Spock não o leu (endereço remoto ou arquivo fora do projeto). Coloque o OpenAPI numa pasta do projeto para a análise contar campos, filtros e paginação.",
                 "Campos, filtros e paginação assumidos pelo texto da especificação."));
+
+        if (signals.IntegrationRoutes is { Count: > 0 } integrations)
+            questions.Add(new("integration", $"O contrato tem rotas só de integração entre sistemas (sem chave de acesso e sem leitura): {string.Join(", ", integrations.Take(5))}{(integrations.Count > 5 ? " e outras" : "")}. Alguma delas precisa de tela?",
+                "Nenhuma tela para essas rotas: o painel não as chama."));
 
         var assumed = signals.Resources.Where(resource => resource.HasForm && resource.Fields is null).Select(resource => resource.Name).ToList();
         if (assumed.Count > 0 && !signals.ContractRead)
