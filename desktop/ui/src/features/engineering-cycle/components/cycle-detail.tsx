@@ -10,6 +10,7 @@ import {
   SurfaceCard,
   type TimelineStage
 } from '@/shared/components/ui';
+import { DeliveryEndActions } from '@/features/delivery-decision';
 import { pathTo } from '@/shared/routing';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
@@ -29,6 +30,7 @@ import { STAGE_STATE_LABEL, STAGE_STATE_TONE } from '../domain/labels';
 import { useCycle, type CycleResource } from '../hooks/use-cycle';
 import type { CycleSnapshot } from '../service/cycle-api';
 import { CycleDetailGlance } from './cycle-detail-glance';
+import { deriveDeliveryEnd } from '../domain/delivery-end';
 import { DeliveryResult } from './delivery-result';
 import { ExecutionPanel } from './execution-panel';
 import styles from './engineering-cycle.module.scss';
@@ -201,9 +203,28 @@ function Ready({
   const technical = <TechnicalDetails client={client} projectId={projectId} task={task} />;
 
   if (layout === 'panel') {
+    const end = deriveDeliveryEnd(stages);
     return (
       <>
-        <DeliveryResult client={client} projectId={projectId} task={task} stages={stages} />
+        <DeliveryResult
+          client={client}
+          projectId={projectId}
+          task={task}
+          stages={stages}
+          end={end}
+          endActions={
+            snapshot.iterations ? (
+              <DeliveryEndActions
+                client={client}
+                projectId={projectId}
+                taskId={task.taskId}
+                exhausted={snapshot.iterations.exhausted}
+                maxIterations={snapshot.iterations.maxIterations}
+                onChanged={onChanged}
+              />
+            ) : null
+          }
+        />
         <ExecutionPanel task={task} stages={stages} syncItems={snapshot.result.items} />
         <Disclosure summary="Detalhes de cada etapa" className={styles.method}>
           {stageList}
