@@ -138,8 +138,11 @@ public static partial class ScaffoldPlans
         var design = frontend ? InterfaceDecision.Read(files) : null;
         var kit = design is { UsesKit: true };
         if (frontend) notes.Add(InterfaceNote(design));
+        // O formato da interface (menu lateral ou barra superior, uma rota por destino) vira a casca do esqueleto quando o kit é o design system.
+        var layout = kit ? ShellLayout(files) : null;
+        if (frontend && InterfaceLayouts.Resolve(files) is { } resolved && (resolved.Stored || resolved.Layout.Signals.Resources > 0)) notes.Add(LayoutNote(resolved, layout is not null));
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId, kit);
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId, kit, layout);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
         verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
@@ -271,7 +274,7 @@ public static partial class ScaffoldPlans
     }
 
     private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
-        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit)
+        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceLayout? layout)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
         var root = directory == RootDirectory;
@@ -293,7 +296,7 @@ public static partial class ScaffoldPlans
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, verification, auth, directory, byId);
-        if (kit) AddKit(steps, directory);
+        if (kit) AddKit(steps, directory, layout);
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
         steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", directory, null, ".dockerignore", ScaffoldDocker.FrontendIgnore(directory)));
@@ -319,23 +322,43 @@ public static partial class ScaffoldPlans
     }
 
     // O design system do projeto é o kit: bibliotecas em versão exata, tema, roteador ligado ao tema, tela de partida e o teste que a prova.
-    private static void AddKit(List<ScaffoldStep> steps, string directory)
+    // Com a análise do formato da interface, o App ganha a casca decidida (menu lateral ou barra superior), uma rota por destino e os testes de navegação.
+    private static void AddKit(List<ScaffoldStep> steps, string directory, InterfaceLayout? layout)
     {
         steps.Add(new("K1", ScaffoldKit.Part, "Instalar o @mariliz/ui-kit e as peers que ele pede, nas versões do plano", directory, ScaffoldKit.Install(ScaffoldKit.Runtime), null, null));
         steps.Add(new("K2", ScaffoldKit.Part, "Instalar o roteador, o resolvedor do formulário e a fonte Lato", directory, ScaffoldKit.Install(ScaffoldKit.Support), null, null));
         steps.Add(new("K3", ScaffoldKit.Part, "Instalar o axe-core e o user-event para os testes de interface", directory, ScaffoldKit.Install(ScaffoldKit.Testing, dev: true), null, null));
         steps.Add(new("K4", ScaffoldKit.Part, "Remover os estilos e a tela de exemplo do template do Vite", directory, ScaffoldKit.RemoveTemplateStyles, null, null));
-        var files = new (string File, string Title, string Content)[]
-        {
-            (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
-            (ScaffoldKit.ThemeFile, "Gravar o tema do kit com o roteador ligado", ScaffoldKit.Theme),
-            (ScaffoldKit.AppFile, "Gravar o App com as rotas", ScaffoldKit.App),
-            (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
-            (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
-            (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest)
-        };
-        for (var index = 0; index < files.Length; index++)
+        IReadOnlyList<(string File, string Title, string Content)> files = layout is not null
+            ? ScaffoldLayout.Files(layout)
+            :
+            [
+                (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
+                (ScaffoldKit.ThemeFile, "Gravar o tema do kit com o roteador ligado", ScaffoldKit.Theme),
+                (ScaffoldKit.AppFile, "Gravar o App com as rotas", ScaffoldKit.App),
+                (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
+                (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
+                (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest)
+            ];
+        for (var index = 0; index < files.Count; index++)
             steps.Add(new($"K{index + 5}", ScaffoldKit.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
+    }
+
+    // Só a análise gravada com o desenho, ou a que o Spock calcula de um desenho que já traz recursos, vira casca: sem sinais, o esqueleto é o de sempre.
+    private static InterfaceLayout? ShellLayout(IProjectFiles files)
+    {
+        var resolved = InterfaceLayouts.Resolve(files);
+        return resolved.Stored || resolved.Layout.Signals.Resources > 0 ? resolved.Layout : null;
+    }
+
+    private static string LayoutNote(ResolvedLayout resolved, bool shell)
+    {
+        var layout = resolved.Layout;
+        var text = $"Formato da interface: {InterfaceKinds.Label(layout.Kind)}, {NavigationKinds.Label(layout.Navigation.Kind).ToLowerInvariant()}, {layout.Resources.Count} recurso(s)" +
+                   (layout.Questions.Count > 0 ? $", {layout.Questions.Count} pergunta(s) em aberto para a pessoa (veja interface.json)" : "") + ". ";
+        return text + (shell
+            ? "O esqueleto traz a casca decidida (layout com a navegação, uma rota por destino com a tela de partida e os testes de navegação e de acessibilidade). Cada tela segue o padrão do recurso no desenho."
+            : "O esqueleto não traz a casca (só com o @mariliz/ui-kit como design system): monte a navegação e as telas seguindo esse formato.");
     }
 
     // Toda chamada HTTP do frontend passa por src/shared/api (http); os dados vêm do TanStack Query e o erro do backend vira DomainError.

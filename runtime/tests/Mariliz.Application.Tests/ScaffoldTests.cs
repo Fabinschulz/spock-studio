@@ -783,6 +783,115 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("falta o Provider", noProvider.Checks.Single(check => check.Id == "kit-provider").Detail);
     }
 
+    // ---- A casca decidida pela análise do formato da interface ----
+
+    private static string KitWithLayout(params Design.ResourceSignal[] resources)
+    {
+        var areas = resources.Select(resource => resource.Area).OfType<string>().Distinct().ToList();
+        var layout = Design.InterfaceLayoutAnalyzer.Analyze(new Design.InterfaceSignals(resources, areas, 1, true, false, false, true, true, false, resources.Length * 3));
+        return "{\"designSystem\": {\"choice\": \"kit\", \"package\": \"@mariliz/ui-kit\", \"reason\": \"Padrão da organização.\", \"requirements\": []}, \"accessibilityRequired\": true, \"layout\": " + layout.ToJson().ToJsonString() + "}";
+    }
+
+    private static Design.ResourceSignal Resource(string name, string? area = null, int fields = 4) =>
+        new(name, Create: true, Update: true, Delete: true, Fields: fields, Filters: 2, Paginated: true, Area: area);
+
+    private static Design.ResourceSignal[] Many() =>
+        [.. new[] { "Vagas", "Candidatos", "Empresas", "Entrevistas", "Usuários", "Perfis", "Relatórios", "Planos" }.Select((name, index) => Resource(name, index < 4 ? "Recrutamento" : "Administração", index == 0 ? 10 : 4))];
+
+    [Fact]
+    public void Com_a_analise_gravada_o_esqueleto_traz_a_casca_com_menu_lateral_as_rotas_e_os_testes()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+        var plan = Read().Plan;
+        var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
+
+        Assert.Equal(Enumerable.Range(1, 22).Select(number => $"K{number}"), KitSteps(plan));
+        var layout = files["src/shared/layout/app-layout.tsx"];
+        Assert.Contains("component=\"aside\"", layout);
+        Assert.Contains("aria-label=\"Navegação principal\"", layout);
+        Assert.Contains("Pular para o conteúdo", layout);
+        Assert.Contains("Expandir menu", layout);
+        Assert.Contains("<Breadcrumb", layout);
+        Assert.Contains("<Drawer", layout);
+        Assert.DoesNotContain("<Menu ", layout);
+        var navigation = files["src/shared/layout/navigation.ts"];
+        Assert.Contains("title: \"Recrutamento\"", navigation);
+        Assert.Contains("path: \"/recrutamento\"", navigation);
+        Assert.Contains("{ label: \"Usuários\", href: \"/administracao/usuarios\" }", navigation);
+        var app = files["src/App.tsx"];
+        Assert.Contains("<Route element={<AppLayout />}>", app);
+        Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
+        var page = files["src/pages/vagas/vagas-page.tsx"];
+        Assert.Contains("criar em página própria", page);
+        Assert.Contains("variant=\"h4\" component=\"h1\"", page);
+        Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
+        Assert.Contains("src/routes.test.tsx", files.Keys);
+        Assert.DoesNotContain("<main>", files["src/pages/home/home-page.tsx"]);
+        Assert.Contains(plan.Notes, note => note.StartsWith("Formato da interface: SPA autenticada", StringComparison.Ordinal) && note.Contains("traz a casca decidida", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Poucos_destinos_geram_a_barra_superior_sem_o_recolher_do_menu()
+    {
+        FullStack();
+        Decide(KitWithLayout(Resource("Clientes", fields: 3), Resource("Produtos", fields: 3)));
+        var layout = Read().Plan.Steps.Single(step => step.File == "src/shared/layout/app-layout.tsx").Content!;
+
+        Assert.Contains("component=\"header\"", layout);
+        Assert.DoesNotContain("Expandir menu", layout);
+        Assert.DoesNotContain("<Breadcrumb", layout);
+    }
+
+    [Fact]
+    public void O_texto_vindo_do_desenho_entra_na_casca_sempre_como_literal()
+    {
+        FullStack();
+        Decide(KitWithLayout(Resource("Pedido \"*/ {x}", fields: 3), Resource("Itens", fields: 3)));
+        var steps = Read().Plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToList();
+
+        var page = steps.Single(step => step.File!.StartsWith("src/pages/pedido", StringComparison.Ordinal)).Content!;
+        Assert.Contains("\"Pedido \\\"*/ {x}\"", page);
+        Assert.DoesNotContain("de Pedido \"*/", page);
+        Assert.Contains("\"Pedido \\\"*/ {x}\"", steps.Single(step => step.File == "src/shared/layout/navigation.ts").Content);
+    }
+
+    [Fact]
+    public void Sem_recursos_e_sem_analise_gravada_o_esqueleto_do_kit_continua_o_de_antes()
+    {
+        FullStack();
+        Decide(KitDecision);
+        var plan = Read().Plan;
+
+        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10"], KitSteps(plan));
+        Assert.DoesNotContain(plan.Steps, step => step.File == "src/shared/layout/app-layout.tsx");
+        Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Formato da interface:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_conferencia_da_casca_exige_o_layout_as_rotas_de_cada_destino_e_os_testes()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+        var plan = Read().Plan;
+        Scaffolded(plan, kit: true);
+        var done = Read();
+        File.Delete(Path.Combine(_root, "frontend", "src", "pages", "planos", "planos-page.tsx"));
+        var noScreen = Read();
+        Scaffolded(plan, kit: true);
+        Write("frontend/src/shared/layout/app-layout.tsx", "export function AppLayout() { return null }");
+        var noShell = Read();
+        Scaffolded(plan, kit: true);
+        File.Delete(Path.Combine(_root, "frontend", "src", "routes.test.tsx"));
+        var noTests = Read();
+
+        Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
+        Assert.Equal(["layout-routes"], noScreen.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Contains("planos-page.tsx", noScreen.Checks.Single(check => check.Id == "layout-routes").Detail);
+        Assert.Equal(["layout-shell"], noShell.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["layout-tests"], noTests.Checks.Where(check => !check.Passed).Select(check => check.Id));
+    }
+
     [Fact]
     public async Task O_roteiro_do_agente_diz_para_usar_o_kit_so_quando_a_decisao_e_o_kit()
     {
