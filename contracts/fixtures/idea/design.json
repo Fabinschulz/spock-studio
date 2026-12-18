@@ -222,7 +222,76 @@
               "choice": "PostgreSQL",
               "reason": "Relacional e simples."
             }
-          ]
+          ],
+          "interfaceAnalysis": {
+            "version": 1,
+            "origin": "recommended",
+            "kind": "spa",
+            "kindReason": "Sem sinal de conteúdo público: as telas são trocadas no cliente depois do login, os dados vêm por consulta e nenhuma página precisa ser lida por buscador.",
+            "navigation": {
+              "kind": "top-bar",
+              "collapsible": false,
+              "grouped": false,
+              "breadcrumb": false,
+              "mobileDrawer": false,
+              "reason": "1 destino(s) em 1 área(s): cabe numa barra superior (até 6 destinos e menos de 3 áreas).",
+              "areas": [
+                {
+                  "name": "Ciclo do pedido",
+                  "submenu": false,
+                  "items": [
+                    "Pedido"
+                  ]
+                }
+              ]
+            },
+            "resources": [
+              {
+                "name": "Pedido",
+                "slug": "pedido",
+                "area": "Ciclo do pedido",
+                "list": "table",
+                "filterForm": "inline",
+                "paginated": true,
+                "filtersInUrl": true,
+                "create": "drawer",
+                "edit": null,
+                "detail": null,
+                "confirmDelete": false,
+                "route": "/pedido",
+                "assumed": true,
+                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível."
+              }
+            ],
+            "signals": {
+              "resources": 1,
+              "areas": 1,
+              "destinations": 1,
+              "crudResources": 0,
+              "filteredLists": 0,
+              "paginatedLists": 0,
+              "roles": 2,
+              "authenticated": false,
+              "publicContent": false,
+              "realtime": false,
+              "contractRead": false,
+              "plannedScreens": 0,
+              "existingRoutes": 0
+            },
+            "questions": [
+              {
+                "id": "auth",
+                "text": "O painel exige login ou o acesso é aberto? Sem esse dado a análise assumiu painel autenticado.",
+                "assumption": "Painel autenticado (SPA) com guarda de rota."
+              },
+              {
+                "id": "fields",
+                "text": "Quantos campos têm os formulários de Pedido? Sem contrato de API, a análise assumiu 5 campos por formulário.",
+                "assumption": "5 campos: gaveta lateral para criar e editar."
+              }
+            ],
+            "divergences": []
+          }
         },
         "checks": [
           {
@@ -327,7 +396,76 @@
                 }
               ]
             }
-          ]
+          ],
+          "interfaceAnalysis": {
+            "version": 1,
+            "origin": "recommended",
+            "kind": "spa",
+            "kindReason": "Sem sinal de conteúdo público: as telas são trocadas no cliente depois do login, os dados vêm por consulta e nenhuma página precisa ser lida por buscador.",
+            "navigation": {
+              "kind": "top-bar",
+              "collapsible": false,
+              "grouped": false,
+              "breadcrumb": false,
+              "mobileDrawer": false,
+              "reason": "1 destino(s) em 1 área(s): cabe numa barra superior (até 6 destinos e menos de 3 áreas).",
+              "areas": [
+                {
+                  "name": "Ciclo do pedido",
+                  "submenu": false,
+                  "items": [
+                    "Pedido"
+                  ]
+                }
+              ]
+            },
+            "resources": [
+              {
+                "name": "Pedido",
+                "slug": "pedido",
+                "area": "Ciclo do pedido",
+                "list": "table",
+                "filterForm": "inline",
+                "paginated": true,
+                "filtersInUrl": true,
+                "create": "drawer",
+                "edit": null,
+                "detail": null,
+                "confirmDelete": false,
+                "route": "/pedido",
+                "assumed": true,
+                "reason": "Lista em tabela. Lista paginada sem filtros declarados: pelo menos a busca na barra acima. Paginada no servidor, com o estado na URL. 5 campos assumidos (sem contrato): de 4 a 6 campos cabe numa gaveta lateral, mantendo a lista visível."
+              }
+            ],
+            "signals": {
+              "resources": 1,
+              "areas": 1,
+              "destinations": 1,
+              "crudResources": 0,
+              "filteredLists": 0,
+              "paginatedLists": 0,
+              "roles": 2,
+              "authenticated": false,
+              "publicContent": false,
+              "realtime": false,
+              "contractRead": false,
+              "plannedScreens": 0,
+              "existingRoutes": 0
+            },
+            "questions": [
+              {
+                "id": "auth",
+                "text": "O painel exige login ou o acesso é aberto? Sem esse dado a análise assumiu painel autenticado.",
+                "assumption": "Painel autenticado (SPA) com guarda de rota."
+              },
+              {
+                "id": "fields",
+                "text": "Quantos campos têm os formulários de Pedido? Sem contrato de API, a análise assumiu 5 campos por formulário.",
+                "assumption": "5 campos: gaveta lateral para criar e editar."
+              }
+            ],
+            "divergences": []
+          }
         },
         "checks": [
           {

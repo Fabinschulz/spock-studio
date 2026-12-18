@@ -36,7 +36,7 @@ public sealed class IdeaArchitectService(
 
     public async Task<IdeaDraft> DraftAsync(string projectId, string stage, IdeaArtifacts approved, CancellationToken ct)
     {
-        Open(projectId);
+        var files = Open(projectId);
         if (!IdeaStages.All.Contains(stage)) throw new ParamException($"Etapa desconhecida: {stage}.");
         var artifacts = Clean(approved);
         RequireApproved(stage, artifacts);
@@ -67,7 +67,8 @@ public sealed class IdeaArchitectService(
 
         Remember(memoryKey, draft!);
         RecordDraft(projectId, stage, startedAt, usage, draft, null);
-        return draft!;
+        // A análise do formato da interface roda sozinha: a pessoa vê o formato junto da etapa, sem ter pedido.
+        return draft! with { Artifact = InterfaceAnalysis.Attach(draft!.Artifact, stage, artifacts, files) };
     }
 
     private void Remember(string key, IdeaDraft draft)
@@ -112,7 +113,7 @@ public sealed class IdeaArchitectService(
             throw new ParamException("O backlog precisa estar aprovado e passar nas verificações antes de gravar.");
         RequireApproved(IdeaStages.Backlog, artifacts);
 
-        var prepared = IdeaDocuments.Render(artifacts, files.Naming()).Select(document => ReviewedChanges.Prepare(files, document.Path, document.Content)).ToList();
+        var prepared = IdeaDocuments.Render(artifacts, files.Naming(), InterfaceAnalysis.For(artifacts, files)).Select(document => ReviewedChanges.Prepare(files, document.Path, document.Content)).ToList();
         var changes = prepared.Select(item => item.Change).ToList();
         return (new IdeaPlan(ReviewedChanges.PlanId("idea-", changes), projectId, changes), prepared.Select(item => item.Write).ToList());
     }
@@ -140,7 +141,7 @@ public sealed class IdeaArchitectService(
         var idea = approved.Idea.Trim();
         if (idea.Length is < MinIdea or > MaxIdea)
             throw new ParamException($"Descreva a ideia com {MinIdea} a {MaxIdea} caracteres.");
-        return approved with { Idea = idea };
+        return approved with { Idea = idea, Architecture = InterfaceAnalysis.Strip(approved.Architecture), Backlog = InterfaceAnalysis.Strip(approved.Backlog) };
     }
 
     // Sem o motivo, a recusa por JSON só dizia "não é um objeto", e a segunda tentativa repetia o mesmo erro sem saber onde ele estava. O motivo

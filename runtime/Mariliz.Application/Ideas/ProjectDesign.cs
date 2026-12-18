@@ -44,7 +44,18 @@ public static class ProjectDesigns
                 scopeProblems.Count == 0 ? null : string.Join(" ", scopeProblems)));
         var specification = json[IdeaStages.Specification] as JsonObject;
         var stages = IdeaStages.All.Select(stage => Stage(stage, json[stage] as JsonObject, specification, scope)).ToList();
+        AttachInterfaceAnalysis(idea, scope, stages, files);
         return new(path, true, idea.Length > 0 ? idea : null, checks, stages, checks.All(check => check.Passed) && stages.All(stage => stage.Valid), scope?.ToJson());
+    }
+
+    // O formato da interface é calculado sozinho do que o agente escreveu e mostrado com as etapas de arquitetura e backlog.
+    private static void AttachInterfaceAnalysis(string idea, ProjectScope? scope, List<ProjectDesignStage> stages, IProjectFiles files)
+    {
+        JsonObject? Of(string stage) => stages.FirstOrDefault(item => item.Stage == stage)?.Artifact;
+        var artifacts = new IdeaArtifacts(idea, Of(IdeaStages.Specification), Of(IdeaStages.Architecture), Of(IdeaStages.Backlog), scope);
+        if (InterfaceAnalysis.For(artifacts, files) is not { } layout) return;
+        foreach (var stage in new[] { IdeaStages.Architecture, IdeaStages.Backlog })
+            if (Of(stage) is { } artifact) artifact[InterfaceAnalysis.DerivedKey] = layout.ToJson();
     }
 
     public static IdeaArtifacts? Artifacts(ProjectDesign design) =>

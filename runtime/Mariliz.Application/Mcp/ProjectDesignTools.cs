@@ -110,7 +110,7 @@ public sealed class ProjectDesignTools(Func<WorkspaceAuthorizer> workspaces, IPr
     // Gravado quando os três documentos do projeto são exatamente os que este arquivo daria.
     private static bool Saved(IProjectFiles projectFiles, ProjectDesign design) =>
         ProjectDesigns.Artifacts(design) is { } artifacts
-        && IdeaDocuments.Render(artifacts, projectFiles.Naming()).All(document => projectFiles.ReadText(document.Path) == document.Content);
+        && IdeaDocuments.Render(artifacts, projectFiles.Naming(), InterfaceAnalysis.For(artifacts, projectFiles)).All(document => projectFiles.ReadText(document.Path) == document.Content);
 
     private static void AppendFailed(StringBuilder text, IReadOnlyList<IdeaCheck> checks, string? stage)
     {
