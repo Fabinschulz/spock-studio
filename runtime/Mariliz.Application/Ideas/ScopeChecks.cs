@@ -56,7 +56,7 @@ internal static partial class ScopeChecks
         return Technologies.Named(choice) is { } technology && ServerTechnologies.Contains(technology.Id) || NodeServer().IsMatch(choice);
     }
 
-    private static bool IsFrontendToCreate(JsonObject item)
+    internal static bool IsFrontendToCreate(JsonObject item)
     {
         if (FrontendAreas.Contains(Area(item))) return true;
         return !BackendAreas.Contains(Area(item)) && Technologies.Named(Text(item, "choice")) is { } technology && InterfaceTechnologies.Contains(technology.Id);

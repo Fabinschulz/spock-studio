@@ -13,6 +13,7 @@ public static class JudgeIds
     public const string Execution = "execution";
     public const string Supply = "dependency-vulnerabilities";
     public const string Final = "final-delivery";
+    public const string Interface = "interface";
 }
 
 /// <summary>
@@ -51,6 +52,10 @@ public static class ReviewRules
     public const string RequirementNotMet = "QR-REQ-001";
     public const string GateFailed = "QR-GATE-001";
     public const string VulnerableDependency = "QR-DEP-001";
+    public const string UiKitNotUsed = "QR-UI-001";
+    public const string RawHtmlElement = "QR-UI-002";
+    public const string UiWithoutProvider = "QR-UI-003";
+    public const string UiWithoutAccessibilityTest = "QR-UI-004";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -97,7 +102,16 @@ public static class ReviewRules
             "Build, testes e lint do projeto passam com a alteração.", "Veja o fim da saída da verificação e corrija a causa; rode de novo para conferir."),
         // Um fato da base pública (a versão está listada como afetada), não do uso: o Spock não sabe se o código chama o trecho vulnerável.
         new(VulnerableDependency, "Dependência com vulnerabilidade conhecida", FindingCategories.Security, QualitySeverities.High, FindingConfidences.Heuristic, JudgeIds.Supply,
-            "As dependências acrescentadas ou alteradas não têm vulnerabilidade conhecida na versão declarada.", "Atualize o pacote para uma versão sem a vulnerabilidade, ou aceite o risco com justificativa se o código não alcança o trecho afetado.")
+            "As dependências acrescentadas ou alteradas não têm vulnerabilidade conhecida na versão declarada.", "Atualize o pacote para uma versão sem a vulnerabilidade, ou aceite o risco com justificativa se o código não alcança o trecho afetado."),
+        // As quatro só existem quando o projeto decidiu o design system (.spock/arquitetura/interface.json). Padrão no diff, não a tela renderizada: pedem conferência, não bloqueiam.
+        new(UiKitNotUsed, "Tela nova sem o design system decidido para o projeto", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "As telas usam os componentes do design system que o projeto decidiu.", "Monte a tela com os componentes do kit (importados de @mariliz/ui-kit) em vez de HTML e CSS próprios; se a tela não precisa do kit, diga por quê."),
+        new(RawHtmlElement, "Elemento HTML cru de formulário ou tabela numa tela", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Botão, campo, seleção, área de texto e tabela vêm do design system, com tema, foco e rótulos prontos.", "Troque pelo componente do kit (Button, TextFormField, SelectFormField, DataGrid...) ou, se for um componente do próprio projeto que embrulha o elemento, confira que ele usa o kit por dentro."),
+        new(UiWithoutProvider, "Raiz do app montada sem o Provider do design system", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O app é envolvido uma vez pelo Provider do kit, que aplica o tema e o CssBaseline.", "Envolva a raiz do app no Provider de @mariliz/ui-kit (com o tema que liga as rotas, se houver roteador)."),
+        new(UiWithoutAccessibilityTest, "Tela nova sem teste de acessibilidade", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Cada tela nova vem com um teste de acessibilidade (axe), para o requisito de acessibilidade ter prova.", "Acrescente um teste da tela com Testing Library e axe (por exemplo, o auxiliar src/test/axe.ts do esqueleto) que verifique que não há violações.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

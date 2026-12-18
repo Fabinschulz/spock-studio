@@ -16,7 +16,9 @@ internal static class IdeaFormats
     public const string SpecificationRules = """
         De 3 a 30 requisitos, ids únicos em sequência. Cada requisito diz o que o sistema deve fazer (use a palavra "deve"),
         no estilo EARS ("Quando <gatilho>, o sistema deve <resposta>"). Ao menos um requisito é must. Ao menos um requisito
-        não funcional (desempenho, segurança, disponibilidade, custo, operação): a escolha da stack depende deles.
+        não funcional (desempenho, segurança, disponibilidade, custo, operação): a escolha da stack depende deles. Com interface para pessoas,
+        inclua o de qualidade de produto (responsivo, acessível por teclado, contraste): a arquitetura o liga ao design system.
+        A identidade visual e o design system são decisão da arquitetura: não os deixe em "openQuestions".
         """;
 
     public const string Architecture = """
@@ -27,6 +29,8 @@ internal static class IdeaFormats
                     "question": "10.4", "option": ".NET", "factors": ["F1"], "requirements": ["NFR-01"],
                     "alternatives": [{"choice": "o que foi descartado", "whyNot": "por quê"}], "tradeoffs": "o que se aceita perder",
                     "exception": "só quando a opção vai contra os fatores ou desempata"}],
+         "designSystem": {"choice": "@mariliz/ui-kit|outra identidade|nenhum", "identity": "só com outra identidade: qual", "reason": "por que",
+                          "requirements": ["NFR-02"], "verification": "como se prova (ex.: teste de acessibilidade nas telas)"},
          "data": ["entidade e onde fica"], "integrations": ["sistema externo e para quê"],
          "risks": [{"text": "risco", "mitigation": "como reduzir"}], "decisions": [{"title": "...", "choice": "...", "reason": "..."}]}
         """;
@@ -42,6 +46,10 @@ internal static class IdeaFormats
         conta uma vez, mesmo citado em dois fatores; se a opção for outra, ou se houver empate, escreva a exceção. Não recomende .NET por padrão: liste os fatores e mostre qual opção eles
         favorecem. Toda escolha diz o que descartou, por quê, e o trade-off que aceita. Não invente fato que a ideia não traz:
         o que faltar vira pergunta em aberto.
+        Com interface web na stack, "designSystem" é obrigatório e decide a identidade visual: para React da organização a opção recomendada é
+        o @mariliz/ui-kit (MUI, tema claro e escuro, fonte Lato); a alternativa é outra identidade (diga qual) ou nenhum (diga por quê).
+        Nunca deixe a identidade visual ou o design system como pergunta em aberto: decida aqui, com o motivo, e cite em "requirements" o
+        requisito não funcional de qualidade que a decisão atende (responsivo, acessível por teclado, contraste), dizendo em "verification" como ele se prova.
         """;
 
     public const string Backlog = """

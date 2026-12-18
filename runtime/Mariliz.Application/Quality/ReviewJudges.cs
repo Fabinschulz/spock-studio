@@ -12,7 +12,9 @@ internal sealed record JudgeInput(
     string? ArchitectureNotRunReason,
     // O que a pessoa pediu e não rodou: verificação do projeto sem resultado não aprova, e modelo ou requisitos sem resposta não deixam passar limpo.
     bool GatesRequestedNotRun = false,
-    bool OptionalRequestedNotRun = false);
+    bool OptionalRequestedNotRun = false,
+    // O projeto tem decisão de design system: o juiz de interface entra no relatório (sem a decisão, ele não aparece e as revisões não mudam).
+    bool InterfaceChecked = false);
 
 /// <summary>
 /// Juízes determinísticos: cada um aplica critérios escritos e conferíveis aos achados da sua dimensão. Não há modelo aqui, e o
@@ -42,10 +44,15 @@ internal static class ReviewJudges
             "Dependências alteradas levam o arquivo de bloqueio junto."])
     ];
 
+    private static readonly Dimension InterfaceDimension = new(JudgeIds.Interface, "Interface", [
+        "As telas usam os componentes do design system decidido para o projeto, e a raiz do app tem o Provider.",
+        "Botão, campo, seleção, área de texto e tabela não são HTML cru.",
+        "Cada tela nova vem com um teste de acessibilidade."]);
+
     public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)
     {
         var results = new List<JudgeResult>();
-        foreach (var dimension in Dimensions)
+        foreach (var dimension in input.InterfaceChecked ? [.. Dimensions, InterfaceDimension] : Dimensions)
         {
             var owned = input.Findings.Where(finding => ReviewRules.Find(finding.RuleId).Judge == dimension.Id).ToList();
             results.Add(Judge(dimension, owned, input));

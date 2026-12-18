@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Mariliz.Application.Design;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Scaffold;
@@ -25,6 +26,7 @@ public static partial class ScaffoldChecks
             checks.AddRange(Frontend(files, plan.FrontendDirectory, byId["node"], byId["react"], byId["vite"]));
             checks.AddRange(HttpLayer(files, plan.FrontendDirectory, auth, byId["axios"], byId["zod"], byId["tanstack-query"]));
             checks.AddRange(TestLayer(files, plan.FrontendDirectory, byId));
+            if (InterfaceDecision.Read(files) is { UsesKit: true }) checks.AddRange(UiKitLayer(files, plan.FrontendDirectory));
         }
         checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
@@ -189,6 +191,32 @@ public static partial class ScaffoldChecks
         var tests = files.EnumerateFiles(At("src")).Count(path => TestFile().IsMatch(path));
         yield return Check("test-files", ScaffoldFrontend.TestPart, $"{At(ScaffoldFrontend.TestSetupFile)} existe e há ao menos um teste (*.test.ts ou *.test.tsx) em {At("src")}",
             setup && tests > 0, !setup ? "setup dos testes ausente" : "nenhum arquivo de teste");
+    }
+
+    // O design system do projeto é o kit: as versões exatas do kit e das peers, o Provider com o tema e a fonte, e ao menos um teste de acessibilidade.
+    private static IEnumerable<ScaffoldCheck> UiKitLayer(IProjectFiles files, string directory)
+    {
+        string At(string path) => ScaffoldPlans.InFrontend(directory, path);
+        var package = Json(files.ReadText(At("package.json")));
+        var dependencies = package?["dependencies"] as JsonObject;
+        var devDependencies = package?["devDependencies"] as JsonObject;
+        var found = new[] { ScaffoldKit.Runtime, ScaffoldKit.Support }.SelectMany(group => group)
+            .Select(item => (item.Package, Expected: item.Version, Actual: Version(dependencies, item.Package)))
+            .Concat(ScaffoldKit.Testing.Select(item => (item.Package, Expected: item.Version, Actual: Version(devDependencies, item.Package)))).ToList();
+        var wrong = found.Where(item => item.Actual != item.Expected).ToList();
+        yield return Check("kit-deps", ScaffoldKit.Part, $"{At("package.json")} fixa o {DesignSystemChoices.KitPackage} {ScaffoldKit.Runtime[0].Version} e as peers, o roteador, o resolvedor do formulário, a fonte Lato e o axe-core, sem faixa",
+            wrong.Count == 0, package is null ? "package.json ausente" : string.Join(", ", wrong.Take(4).Select(item => $"{item.Package} {item.Actual ?? "ausente"}")) + (wrong.Count > 4 ? "…" : ""));
+
+        var main = files.ReadText(At(ScaffoldFrontend.MainFile));
+        var theme = files.ReadText(At(ScaffoldKit.ThemeFile));
+        var wired = main is not null && main.Contains("<Provider", StringComparison.Ordinal) && main.Contains("@fontsource/lato", StringComparison.Ordinal)
+                    && theme?.Contains("initializeTheme", StringComparison.Ordinal) == true;
+        yield return Check("kit-provider", ScaffoldKit.Part, $"{At(ScaffoldFrontend.MainFile)} envolve o app no Provider do kit com o tema ({At(ScaffoldKit.ThemeFile)}) e carrega a fonte Lato", wired,
+            main is null ? "main.tsx ausente" : theme is null ? "falta o tema do kit" : "falta o Provider, a fonte Lato ou o initializeTheme");
+
+        var accessibility = files.EnumerateFiles(At("src")).Where(path => TestFile().IsMatch(path))
+            .Any(path => files.ReadText(path)?.Contains("axe", StringComparison.Ordinal) == true);
+        yield return Check("kit-a11y", ScaffoldKit.Part, $"Há ao menos um teste de acessibilidade com o axe-core em {At("src")}", accessibility, "nenhum teste usa o axe");
     }
 
     [GeneratedRegex(@"\.test\.tsx?$")]

@@ -1,6 +1,7 @@
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Analysis;
 using Mariliz.Application.Workflows;
+using Mariliz.Application.Design;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Ports;
@@ -391,9 +392,9 @@ internal sealed partial class HarnessComposition(
                 notes.Add($"External integrations ({integration[0].Id} to {integration[^1].Id}) are left out: no resilience, messaging or cloud SDK " +
                           "package was detected. Read them with `spock_architecture_reference` when the project starts calling an external system.");
         }
-        if (profile == PatternRuleProfiles.React && report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"))
-            notes.Add("This project uses `@mariliz/ui-kit`: before building UI, search `@mariliz/ui-kit` with the `spock_search_project` MCP tool; " +
-                      "the Organization catalog has a section on adopting it and on what the kit does not cover.");
+        // A interface segue a decisão de design system gravada em Da ideia ao projeto; sem decisão, o kit é oferecido, não imposto nem calado.
+        if (profile == PatternRuleProfiles.React)
+            notes.AddRange(UiKitGuidance.RuleNotes(InterfaceDecision.Read(files), report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"), detected.Count > 0));
 
         var origin = detected.Count > 0 ? DecisionOrigins.Baseline : DecisionOrigins.Architecture;
         var reason = $"Padrões {profile.Name} da pasta Organização para a stack {(detected.Count > 0 ? "detectada" : "planejada na arquitetura aprovada")}.";

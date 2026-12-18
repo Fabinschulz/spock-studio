@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Compatibility;
+using Mariliz.Application.Design;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ideas;
@@ -134,8 +135,11 @@ public static partial class ScaffoldPlans
         var auth = Auth(backend, frontend, scope);
         var directory = frontend ? FrontendDirectoryFor(files, backend, scope, notes) : FrontendFolder;
         if (frontend) AddAuthNote(notes, auth, api);
+        var design = frontend ? InterfaceDecision.Read(files) : null;
+        var kit = design is { UsesKit: true };
+        if (frontend) notes.Add(InterfaceNote(design));
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId);
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId, kit);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
         verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
@@ -158,6 +162,14 @@ public static partial class ScaffoldPlans
     }
 
     internal static FrontendAuth Auth(ScaffoldPlan plan) => Auth(plan.Backend, plan.Frontend, plan.Scope);
+
+    private static string InterfaceNote(InterfaceDecision? design) => design switch
+    {
+        { UsesKit: true } => $"Interface: a decisão do projeto é o {DesignSystemChoices.KitPackage}. O esqueleto traz o kit, o Provider com o tema, a fonte Lato, o roteador ligado ao tema, o formulário com validação e uma tela com o teste de acessibilidade. As versões do kit e das peers são fixadas pelo Spock (o catálogo de lançamentos ainda não as traz).",
+        { Choice: DesignSystemChoices.Other } => $"Interface: a decisão do projeto é outra identidade ({design.Identity}). O esqueleto não traz o kit: siga essa identidade e mantenha um teste de acessibilidade por tela.",
+        { Choice: DesignSystemChoices.None } => "Interface: a decisão do projeto é não usar design system. O esqueleto não traz biblioteca de componentes: use HTML semântico e mantenha um teste de acessibilidade por tela.",
+        _ => "Interface: o projeto não tem a decisão de design system (.spock/arquitetura/interface.json), então o esqueleto sai sem biblioteca de componentes. Decida em Da ideia ao projeto antes de criar telas."
+    };
 
     private static void AddAuthNote(List<string> notes, FrontendAuth auth, FrontendApi api)
     {
@@ -259,7 +271,7 @@ public static partial class ScaffoldPlans
     }
 
     private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
-        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId)
+        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
         var root = directory == RootDirectory;
@@ -279,8 +291,9 @@ public static partial class ScaffoldPlans
             $"npm install --save-exact axios@{axios.Version} zod@{zod.Version} @tanstack/react-query@{query.Version}", null, null));
         steps.Add(new("F7", ScaffoldFrontend.Part, "Gravar a configuração do Vite com o alias @/ e o ambiente de testes", directory, null, ScaffoldFrontend.ViteConfigFile, ScaffoldFrontend.ViteConfig(api == FrontendApi.Existing)));
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
-        AddHttpLayer(steps, auth, directory);
+        AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, verification, auth, directory, byId);
+        if (kit) AddKit(steps, directory);
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
         steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", directory, null, ".dockerignore", ScaffoldDocker.FrontendIgnore(directory)));
@@ -305,9 +318,29 @@ public static partial class ScaffoldPlans
             steps.Add(new("T6", ScaffoldFrontend.TestPart, "Gravar o teste do cabeçalho da chave", directory, null, ScaffoldFrontend.ApiKeyTestFile, ScaffoldFrontend.ApiKeyTest));
     }
 
+    // O design system do projeto é o kit: bibliotecas em versão exata, tema, roteador ligado ao tema, tela de partida e o teste que a prova.
+    private static void AddKit(List<ScaffoldStep> steps, string directory)
+    {
+        steps.Add(new("K1", ScaffoldKit.Part, "Instalar o @mariliz/ui-kit e as peers que ele pede, nas versões do plano", directory, ScaffoldKit.Install(ScaffoldKit.Runtime), null, null));
+        steps.Add(new("K2", ScaffoldKit.Part, "Instalar o roteador, o resolvedor do formulário e a fonte Lato", directory, ScaffoldKit.Install(ScaffoldKit.Support), null, null));
+        steps.Add(new("K3", ScaffoldKit.Part, "Instalar o axe-core e o user-event para os testes de interface", directory, ScaffoldKit.Install(ScaffoldKit.Testing, dev: true), null, null));
+        steps.Add(new("K4", ScaffoldKit.Part, "Remover os estilos e a tela de exemplo do template do Vite", directory, ScaffoldKit.RemoveTemplateStyles, null, null));
+        var files = new (string File, string Title, string Content)[]
+        {
+            (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
+            (ScaffoldKit.ThemeFile, "Gravar o tema do kit com o roteador ligado", ScaffoldKit.Theme),
+            (ScaffoldKit.AppFile, "Gravar o App com as rotas", ScaffoldKit.App),
+            (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
+            (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
+            (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest)
+        };
+        for (var index = 0; index < files.Length; index++)
+            steps.Add(new($"K{index + 5}", ScaffoldKit.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
+    }
+
     // Toda chamada HTTP do frontend passa por src/shared/api (http); os dados vêm do TanStack Query e o erro do backend vira DomainError.
     // A autenticação segue o contrato: sessão por cookie com renovação, chave em cabeçalho, ou nenhuma (sem interceptor).
-    private static void AddHttpLayer(List<ScaffoldStep> steps, FrontendAuth auth, string directory)
+    private static void AddHttpLayer(List<ScaffoldStep> steps, FrontendAuth auth, string directory, bool kit)
     {
         var files = new List<(string File, string Title, string Content)>
         {
@@ -340,7 +373,7 @@ public static partial class ScaffoldPlans
             ("src/shared/utils/parse-api-error.ts", "Gravar a leitura do erro da API", ScaffoldFrontend.ParseApiError),
             ("src/shared/hooks/use-query-api-error.ts", "Gravar o hook do erro do TanStack Query", ScaffoldFrontend.UseQueryApiError),
             (ScaffoldFrontend.QueryClientFile, "Gravar o cliente do TanStack Query", ScaffoldFrontend.QueryClient),
-            (ScaffoldFrontend.MainFile, "Gravar o main.tsx com o QueryClientProvider", ScaffoldFrontend.Main),
+            (ScaffoldFrontend.MainFile, kit ? "Gravar o main.tsx com o Provider do kit, a fonte Lato, o QueryClientProvider e o roteador" : "Gravar o main.tsx com o QueryClientProvider", kit ? ScaffoldKit.Main : ScaffoldFrontend.Main),
             (".env.example", "Gravar o .env.example", ScaffoldFrontend.EnvExample),
             ("src/env.d.ts", "Gravar a tipagem de import.meta.env", ScaffoldFrontend.EnvTypes)
         ]);

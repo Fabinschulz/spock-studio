@@ -52,7 +52,7 @@ analisadoEm: 2026-11-17
 | EMP-BE | [Fabinschulz/EmpregaNetAPI `backend/`](https://github.com/Fabinschulz/EmpregaNetAPI/tree/master/backend) | .NET 10, EF Core 10 + Npgsql, Identity, Redis | API do mesmo produto | master @ e0b0a47 | 2026-10-21 | Alta, com desvios de camada |
 | EMP-MONO | [Fabinschulz/EmpregaNet](https://github.com/Fabinschulz/EmpregaNet) (redireciona para EmpregaNetAPI) | Monorepo .NET + Next + Terraform | Organização fullstack | master @ e0b0a47 | 2026-10-21 | Média |
 | MLZ-WEB | [Fabinschulz/mariliz](https://github.com/Fabinschulz/mariliz) | React Router 8 (framework mode, pré-renderizado), Vite 8, MUI via kit | Site institucional estático, sem API | main @ d85abe1 | 2026-10-13 | Média |
-| MLZ-UI | [Fabinschulz/mariliz-ui-kit](https://github.com/Fabinschulz/mariliz-ui-kit) | `@mariliz/ui-kit` 0.6.1: MUI 9 + Emotion, ESM | Design system React | master @ 2fc2760 | 2026-11-05 | Média |
+| MLZ-UI | [Fabinschulz/mariliz-ui-kit](https://github.com/Fabinschulz/mariliz-ui-kit) | `@mariliz/ui-kit` 0.11.1: MUI 9 + Emotion, ESM | Design system React | npm 0.11.1 (inventário e lacunas da 0.6.1 @ 2fc2760) | 2026-12-18 | Média |
 | ANG-CRM | Repositório privado: CRM em Angular | Angular 19 standalone, Material 19, RxJS 7.8 | SPA de CRM; backend em outro repositório | master @ 9f49168 | 2026-10-23 | Média-baixa no código, alta no Harness |
 | NET-INT | Repositório privado: integrador .NET multi-tenant | .NET 10, EF Core SqlServer, SQS, Polly v8 | Conector multi-tenant ERP ↔ hub de marketplaces | main @ 35bce76 | 2026-11-17 | Alta |
 | NET-DOC | Repositório privado: serviço .NET de documentos | .NET 10, QuestPDF/PDFsharp/RDLC, Npgsql | Geração de PDFs e webhook de assinatura | main @ 3c5cc29 | 2026-10-23 | Baixa (contraexemplo útil) |
@@ -161,7 +161,7 @@ Escopo: tecnologias `react`, `nextjs` · tipo `frontend` · responsabilidade int
 
 | Item | Valor |
 | --- | --- |
-| Pacote | `@mariliz/ui-kit` 0.6.1, MIT, público no npm (antes `@synthra.io/ui-kit`) |
+| Pacote | `@mariliz/ui-kit` 0.11.1 (npm em 2026-12-18), MIT, público no npm (antes `@synthra.io/ui-kit`). O inventário da §4.2 e as lacunas da §4.5 foram levantados na 0.6.1: a 0.11.1 já exporta `LoadingState`, `SuccessState`, `ErrorState`, `EmptyState`, `Radio`, `Tooltip`, `Modal` e `Disclosure`, então confira o `index.d.ts` antes de afirmar que algo falta |
 | Base | Invólucro do MUI 9 + Emotion. Não usa Radix, Tailwind nem CSS Modules |
 | Peers | React `^18.2 \|\| ^19`; `@mui/material` 9; `@mui/x-data-grid` 9; `@emotion/react` e `@emotion/styled` 11.14+; `react-hook-form` 7.55+; `next >=15` opcional (entry `/next`) |
 | Build | Só ESM, um arquivo por módulo, `sideEffects: false`, `'use client'` preservado. Não há CSS para importar |
@@ -582,9 +582,21 @@ Cada diretriz é um ponto de partida; a decisão final depende dos requisitos e 
 
 ### 10.2 Quando usar o `@mariliz/ui-kit`
 
-Usar quando: React 18.2+/19 e MUI 9 compatíveis; produto do ecossistema Mariliz ou que aceita a identidade dele;
-aplicação desktop/web de formulários e tabelas. Não usar nos casos da §4.4. Em projeto existente com outro design
-system, não migrar só para padronizar.
+Critérios objetivos, para decidir sem "quando compatível":
+
+| Situação | Decisão |
+| --- | --- |
+| Projeto React novo com Vite (React 18.2+ ou 19) | Usar. É o padrão recomendado: `Provider` com `initializeTheme`, fonte Lato, roteador ligado ao tema e formulários com `FormProvider` |
+| Projeto React novo com Next 15+ (App Router) | Usar, pela entrada `@mariliz/ui-kit/next` (`GlobalLayoutContainer` ou `ThemeRegistry`) |
+| React < 18.2, Next < 15 ou build que precisa de CJS | Não usar |
+| Projeto novo que precisa de mobile-first, i18n multilíngue, Server Components puros ou WCAG auditado com regressão visual | Não usar sem decidir como cobrir a lacuna (§4.4); registrar a decisão e a identidade alternativa |
+| Projeto existente com outro design system | Manter o que existe; não migrar só para padronizar |
+| Produto com identidade visual própria | Outra identidade: registrar qual, e usar o kit só como base de tokens se o tema aceitar `overrides` |
+
+O que o kit não cobre, e o projeto resolve fora dele: roteamento (React Router ou TanStack Router, ligado pelo tema),
+busca de dados (TanStack Query), gráficos, toast, date picker, layout (grid e container) e testes de acessibilidade
+do produto. O Spock registra a escolha em `.spock/arquitetura/interface.json` (decisão bloqueante no desenho de
+projeto web) e confere o resultado nos juízes QR-UI-001 a QR-UI-004.
 
 ### 10.3 Camadas e contratos
 

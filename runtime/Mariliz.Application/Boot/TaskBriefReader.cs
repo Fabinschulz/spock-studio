@@ -1,4 +1,5 @@
 using Mariliz.Application.Context;
+using Mariliz.Application.Design;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Mcp;
@@ -29,6 +30,8 @@ public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProf
 
         var evidence = await EvidenceAsync(projectId, request, limitations, ct);
         var constraints = Constraints(projectId, limitations);
+        // A decisão de design system do projeto chega ao agente junto das demais restrições, sem ele precisar procurá-la.
+        if (InterfaceDecision.ReadFrom(root) is { } design) constraints.AddRange(UiKitGuidance.TaskConstraints(design));
         return TaskBriefComposer.Compose(request, new TaskBriefSources(existing, evidence, constraints, limitations, PendingProposals(projectId)));
     }
 
