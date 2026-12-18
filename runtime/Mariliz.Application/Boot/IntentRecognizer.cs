@@ -85,8 +85,7 @@ public sealed class IntentRecognizer(CapabilityRegistry registry)
             if (!ProjectScope.LooksRelated(tokens))
                 return new IntentResult(IntentResolution.OutOfScope, null, "text", null, [], ProjectScope.OutOfScopeQuestion, objective);
 
-            return new IntentResult(IntentResolution.NoMatch, null, "text", null, [.. ranked.Take(3)],
-                "Não encontrei uma capacidade do Spock para esse pedido. Descreva o resultado que você quer, ou escolha uma das opções da tela.", objective);
+            return new IntentResult(IntentResolution.NoMatch, null, "text", null, [.. ranked.Take(3)], NoMatchMessage(ranked.Take(3).ToList()), objective);
         }
 
         var top = ranked[0];
@@ -133,6 +132,22 @@ public sealed class IntentRecognizer(CapabilityRegistry registry)
 
     // O modelo não pontua: o candidato dele não tem peso de termo, só a origem.
     private static IntentCandidate Proposed(string capabilityId) => new(capabilityId, 0, 0, ["modelo"]);
+
+    /// <summary>
+    /// O léxico não ligou o pedido a nenhuma ficha, e isso não prova que o Spock não faz o que foi pedido: só que as palavras não bateram.
+    /// A mensagem diz isso, mostra as fichas mais próximas quando existem e nunca afirma que a capacidade não existe.
+    /// </summary>
+    private string NoMatchMessage(IReadOnlyList<IntentCandidate> closest)
+    {
+        if (closest.Count == 0)
+            return "Não consegui ligar esse pedido a uma leitura ou ação do Spock com as palavras que você usou. Isso não quer dizer que o Spock não faça: " +
+                   "diga o resultado que quer (por exemplo, \"quais são os bloqueantes desta branch\" ou \"quais tecnologias o projeto usa\"), ou escolha uma das opções da tela.";
+
+        var names = closest.Select(option => registry.Find(option.CapabilityId)!.Name).ToList();
+        var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} ou {names[^1]}";
+        return $"Não tenho certeza do que você quer. O mais próximo que encontrei foi: {list}. Se for isso, diga de novo citando o que quer ver; " +
+               "se não, descreva o resultado de outro jeito.";
+    }
 
     private string Question(IReadOnlyList<IntentCandidate> options)
     {
