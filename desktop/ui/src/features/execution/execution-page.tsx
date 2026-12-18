@@ -52,6 +52,7 @@ import { useApproval } from './hooks/use-approval';
 import { useProjectHarness } from './hooks/use-project-harness';
 import { useTaskContext } from './hooks/use-task-context';
 import { useRunFollow } from './hooks/use-run-follow';
+import { useTaskAgent } from './hooks/use-task-agent';
 import { useTaskDelivery } from './hooks/use-task-delivery';
 import { useTaskEnvironment } from './hooks/use-task-environment';
 import { useUndo } from './hooks/use-undo';
@@ -109,10 +110,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const handoffRecorded = handoffRecordedIn(cycle.state.status === 'ready' ? cycle.state.result.task : null);
   // A Implementação concluída no ciclo (lida pelo Spock na branch ou declarada pelo agente) também é uma entrega ao agente: a tela
   // não pode seguir oferecendo "Implementar com o agente" para uma tarefa que o ciclo já mostra implementada.
-  const implemented = implementationDoneIn(cycle.state.status === 'ready' ? cycle.state.result.task : null);
+  const cycleImplemented = implementationDoneIn(cycle.state.status === 'ready' ? cycle.state.result.task : null);
+  // O agente pode rodar fora do aplicativo (Claude Code, IDE, Cursor, um script): quem sabe é o motor, que lê o git da worktree, o PR da branch e os
+  // avisos do agente. Só pergunta depois da análise, e a tela não depende de a pessoa ter clicado em nada.
+  const analysisFinished = view !== null && isSucceededRun(view.snapshot.state);
+  const { agent } = useTaskAgent(client, view?.snapshot.projectId ?? null, branch, analysisFinished);
+  const agentSeen = agent !== null && (agent.status !== 'none' || agent.pullRequest !== null);
+  const implemented = cycleImplemented || agent?.status === 'completed' || (agent?.pullRequest ?? null) !== null;
   const handedOff = useMemo(
-    () => handedNow === runId || wasRunHandedOff(runId) || handoffRecorded || implemented,
-    [handedNow, runId, handoffRecorded, implemented]
+    () => handedNow === runId || wasRunHandedOff(runId) || handoffRecorded || implemented || agentSeen,
+    [handedNow, runId, handoffRecorded, implemented, agentSeen]
   );
   const cycleProjectId = view?.snapshot.projectId ?? null;
   const cycleKey = searchKey(task);
@@ -131,7 +138,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
-  const analysisFinished = view !== null && isSucceededRun(view.snapshot.state);
   const {
     delivery,
     searching,
@@ -202,11 +208,14 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     pendingActions: pending?.actions.length ?? 0,
     modelConfigured,
     handedOff,
-    implemented,
-    delivery
+    implemented: cycleImplemented,
+    delivery,
+    agent
   });
 
   const pullRequest = delivery?.pullRequests[0] ?? null;
+  // O PR que o motor achou pela branch quando o Spock ainda não o sincronizou (ou que o agente informou).
+  const agentPullRequest = pullRequest ? null : (agent?.pullRequest ?? null);
   const openQa = (prefill: QaPrefill) =>
     navigate(pathTo('qualityAssessments'), {
       state: {
@@ -240,7 +249,9 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       case 'find-pr':
         return void search();
       case 'open-pr':
-        return pullRequest ? void openExternalLink(pullRequest.url) : undefined;
+        return pullRequest || agentPullRequest?.url
+          ? void openExternalLink(pullRequest?.url ?? agentPullRequest?.url ?? '')
+          : undefined;
       case 'see-pr':
         return setPullRequestOpen(true);
       case 'jump-approval':
@@ -302,7 +313,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           onClose={() => setPullRequestOpen(false)}
         />
       ) : null}
-      {handedOff && !pullRequest ? (
+      {handedOff && !pullRequest && !agentPullRequest ? (
         <CreatePullRequestAction
           client={client}
           projectId={snapshot.projectId}

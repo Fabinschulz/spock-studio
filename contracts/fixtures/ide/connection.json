@@ -235,6 +235,11 @@
       "name": "spock_task_register",
       "title": "Registrar progresso na tarefa do ciclo",
       "description": "Registra que um passo seu na tarefa do ciclo produziu algo: o tipo vem do passo, e você manda o hash do que produziu (um commit, um diff, o relatório dos testes: calcule o hash, não envie o conteúdo) e uma referência curta. Passos que você registra: feasibility, knowledge, impact, tech_plan, implementation, tests, pr_prepare. O registro vale como declarado por você, nunca como prova do Spock, e conclui o passo só se a guarda aceitar (ordem, entradas e critério, como result=passed nos testes). Você não aprova avaliação, não valida plano, não rejeita, não pula passo, não reabre e não muda tipo nem risco: isso é da pessoa, na tela. Nunca informe segredo."
+    },
+    {
+      "name": "spock_task_progress",
+      "title": "Avisar o andamento da tarefa",
+      "description": "Avisa o Spock em que ponto você está na tarefa, para a tela mostrar a verdade sem a pessoa precisar perguntar: phase=started ao começar a implementar, phase=progress nos marcos (plano pronto, testes passando, validação), phase=done ao terminar (com prNumber e prUrl se abriu o pull request), phase=failed se não conseguiu e phase=blocked se parou esperando a pessoa. 'note' é uma frase curta e sem segredo. Só registra o seu andamento ao lado do ambiente da tarefa: não aprova, não pula passo e não abre pull request (para registrar o resultado de um passo do ciclo, use spock_task_register). Barata: chame sem medo, mas nunca mande segredo, token nem trecho de código."
     }
   ]
 }

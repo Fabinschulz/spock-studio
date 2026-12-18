@@ -307,6 +307,9 @@ var qaHandoff = new Mariliz.Application.Quality.Handoff.QaHandoffService(engine.
     new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
     assessmentExecution,
     new Mariliz.Application.Quality.Handoff.SyncedItemCriteriaSource(new ReviewItemService(engine.Workspace, integrations)));
+// O acompanhamento do agente que trabalha na tarefa fora do aplicativo (Claude Code, IDE, Cursor, Codex): sinais, git da worktree e o PR da branch.
+var agentActivity = new Mariliz.Application.TaskEnvironments.AgentActivityService(taskEnvironments, engine.Runner, engine.FileSystem, engine.DataRoot, engine.Clock,
+    Mariliz.Application.TaskEnvironments.AgentPullRequestSources.From(management, pullRequestOps));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -338,6 +341,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     pipelineCycle: pipelineCycle,
     iteration: iterationService,
     pullRequestOps: pullRequestOps,
+    agentActivity: agentActivity,
     learning: lessonService,
     ide: ideConnection,
     ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, engine.FileSystem, integrations.Audit,

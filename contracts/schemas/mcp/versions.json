@@ -209,6 +209,11 @@
     "input": "a05e57c2c3ff397d",
     "output": "83e9d5adf59c8924"
   },
+  "spock_task_progress": {
+    "version": 1,
+    "input": "2d6cceef8586f97d",
+    "output": "8b5b75fc0f6c57fd"
+  },
   "spock_task_register": {
     "version": 1,
     "input": "4270c07bf8f8b784",

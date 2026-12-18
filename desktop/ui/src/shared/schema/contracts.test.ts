@@ -120,6 +120,7 @@ import decisionRecord from '@contracts/fixtures/management/decision-record.json'
 import managementMilestones from '@contracts/fixtures/management/milestones.json';
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
+import agentActivityFixture from '@contracts/fixtures/taskenv/agent.json';
 import projectHarnessFixture from '@contracts/fixtures/taskenv/harness.json';
 import executionIntelligenceFixture from '@contracts/fixtures/taskenv/intelligence.json';
 import taskEnvironmentStatus from '@contracts/fixtures/taskenv/status.json';
@@ -195,6 +196,7 @@ import {
   projectMilestonesSchema,
   projectOpenItemsSchema,
   projectTaskDeliverySchema,
+  agentActivityResultSchema,
   executionIntelligenceResultSchema,
   projectHarnessResultSchema,
   taskEnvironmentResultSchema,
@@ -2268,5 +2270,54 @@ describe('contrato do turno de conversa (fixture do motor)', () => {
       status: 'completed',
       query: 'romaneio de despacho'
     });
+  });
+});
+
+describe('contrato do andamento do agente na tarefa (fixture do motor)', () => {
+  it('traz o estado, o trabalho que o git mostra, o PR da branch e o que o Spock não vê', () => {
+    const { agent } = agentActivityResultSchema.parse(agentActivityFixture);
+
+    expect(agent.status).toBe('completed');
+    expect(agent.work).toMatchObject({ branchExists: true, commitsAhead: 3, uncommittedFiles: 0 });
+    expect(agent.pullRequest).toMatchObject({ number: 31, state: 'open', source: 'provider' });
+    expect(agent.stacked).toBe(true);
+    expect(agent.baseBranch).toBe('spock/feat/APP-0-anterior');
+    expect(agent.pullRequest?.base).toBe(agent.baseBranch);
+    expect(agent.milestones.map((milestone) => milestone.phase)).toEqual(['started', 'done']);
+    expect(agent.limitations.length).toBeGreaterThan(0);
+  });
+
+  it('recusa um estado, uma fase ou um estado de PR que o motor não conhece', () => {
+    const withAgent = (patch: Record<string, unknown>) => ({ agent: { ...agentActivityFixture.agent, ...patch } });
+
+    expect(() => agentActivityResultSchema.parse(withAgent({ status: 'sleeping' }))).toThrow();
+    expect(() =>
+      agentActivityResultSchema.parse(
+        withAgent({ milestones: [{ at: 'x', phase: 'paused', source: 'agent', note: null }] })
+      )
+    ).toThrow();
+    expect(() =>
+      agentActivityResultSchema.parse(
+        withAgent({ pullRequest: { ...agentActivityFixture.agent.pullRequest, state: 'pending' } })
+      )
+    ).toThrow();
+  });
+
+  it('sem trabalho, sem PR e sem avisos é um estado válido ("nenhum agente")', () => {
+    const { agent } = agentActivityResultSchema.parse({
+      agent: {
+        ...agentActivityFixture.agent,
+        status: 'none',
+        agent: null,
+        summary: null,
+        startedAt: null,
+        lastSignalAt: null,
+        finishedAt: null,
+        pullRequest: null,
+        milestones: []
+      }
+    });
+
+    expect(agent.status).toBe('none');
   });
 });

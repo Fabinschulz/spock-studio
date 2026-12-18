@@ -22,6 +22,60 @@ export const taskEnvironmentResultSchema = z.object({ environment: taskEnvironme
 export type TaskEnvironment = z.infer<typeof taskEnvironmentSchema>;
 
 /**
+ * O que o motor sabe do agente que trabalha na tarefa, mesmo quando ele roda fora do aplicativo (Claude Code, IDE, Cursor, Codex, um script).
+ * `status`: none (ninguém trabalhou), working, stalled (sem sinal há `stallAfterMinutes`), completed, failed ou blocked. Vem do git da worktree,
+ * do pull request da branch e do que o agente avisou (`spock_task_progress`); nunca do navegador. `limitations` é o que o Spock não vê.
+ */
+export const agentMilestoneSchema = z.object({
+  at: z.string(),
+  phase: z.enum(['started', 'progress', 'done', 'failed', 'blocked']),
+  source: z.enum(['agent', 'mcp']),
+  note: z.string().nullable()
+});
+
+export const agentActivitySchema = z.object({
+  projectId: z.string(),
+  branch: z.string(),
+  status: z.enum(['none', 'working', 'stalled', 'completed', 'failed', 'blocked']),
+  environmentReady: z.boolean(),
+  agent: z.string().nullable(),
+  summary: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  lastSignalAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  stallAfterMinutes: z.number(),
+  baseBranch: z.string().nullable(),
+  /** A base da tarefa é a branch de outra tarefa: o pull request é empilhado e a base dele não é a principal. */
+  stacked: z.boolean(),
+  work: z.object({
+    branchExists: z.boolean(),
+    commitsAhead: z.number(),
+    head: z.string().nullable(),
+    lastCommitAt: z.string().nullable(),
+    uncommittedFiles: z.number(),
+    lastChangeAt: z.string().nullable()
+  }),
+  /** `state` é `declared` quando só o agente falou e o provedor ainda não confirmou. */
+  pullRequest: z
+    .object({
+      number: z.number(),
+      url: z.string().nullable(),
+      state: z.enum(['draft', 'open', 'merged', 'closed', 'declared']),
+      base: z.string().nullable(),
+      head: z.string().nullable(),
+      source: z.string()
+    })
+    .nullable(),
+  milestones: z.array(agentMilestoneSchema),
+  limitations: z.array(z.string())
+});
+
+export const agentActivityResultSchema = z.object({ agent: agentActivitySchema });
+
+export type AgentActivity = z.infer<typeof agentActivitySchema>;
+export type AgentStatus = AgentActivity['status'];
+
+/**
  * O harness que o projeto já tem, lido do disco pelo motor (instruções para o agente, skills, agentes, regras, gates, ciclo de
  * especificação). `configured`: instruções e mais alguma peça; `minimal`: só o arquivo de instruções ou peças soltas; `absent`:
  * nada. Os `gates` são caminhos: o motor não adivinha o comando de cada um.
