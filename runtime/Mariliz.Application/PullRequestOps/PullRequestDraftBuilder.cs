@@ -37,7 +37,7 @@ public static class PullRequestDraftBuilder
     ];
 
     public static (string Title, string Body) Build(PipelineTask? task, string? ticketTitle, string head, IntelligenceCarry? intelligence = null,
-        PullRequestDraftSources? sources = null)
+        PullRequestDraftSources? sources = null, string? targetBranch = null)
     {
         sources ??= new PullRequestDraftSources();
         var key = task?.Key;
@@ -46,7 +46,7 @@ public static class PullRequestDraftBuilder
 
         var body = new StringBuilder();
         if (key is not null) body.Append("## Tarefa\n\n").Append(key).Append(ticketTitle is null ? "" : " - " + Clean(ticketTitle)).Append("\n\n");
-        AppendChanges(body, sources.Changes);
+        AppendChanges(body, sources.Changes, targetBranch);
         if (IntelligenceNarrative.PullRequestSection(intelligence, sources.CreatedIntelligence) is { } section) body.Append(section).Append('\n');
 
         if (task is not null)
@@ -67,9 +67,10 @@ public static class PullRequestDraftBuilder
     // O que muda
     // ------------------------------------------------------------------------------------------------------------------------------
 
-    private static void AppendChanges(StringBuilder body, DraftChanges? changes)
+    private static void AppendChanges(StringBuilder body, DraftChanges? changes, string? targetBranch)
     {
         body.Append("## O que muda\n\n");
+        if (targetBranch is not null) body.Append($"Branch de destino: `{Inline(targetBranch)}`, a base escolhida para esta tarefa.\n\n");
         if (changes is null)
         {
             body.Append("Não informado: o Spock não conseguiu ler os arquivos que esta branch muda (sem ambiente da tarefa pronto ou sem o git). Descreva a mudança com as suas palavras.\n\n");

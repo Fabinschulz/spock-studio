@@ -230,6 +230,27 @@ describe('pedido ao agente', () => {
     expect(text).toContain('spock_knowledge_propose');
   });
 
+  it('com uma base escolhida (tarefa empilhada), manda abrir o PR contra ela; sem base, contra a principal', () => {
+    const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
+    const input = {
+      runId: 'run-9',
+      goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+      task,
+      branch: 'spock/feat/APP-123-corrigir-o-timeout',
+      summary: null,
+      impact
+    };
+
+    const stacked = buildAgentPrompt({ ...input, baseBranch: 'spock/feat/APP-100-anterior' });
+    const plain = buildAgentPrompt(input);
+
+    expect(stacked).toContain(
+      '8. Abra o PR contra a branch spock/feat/APP-100-anterior, a base escolhida para esta tarefa (não contra a branch principal), com APP-123 no título.'
+    );
+    expect(stacked).not.toContain('Abra o PR para a branch principal');
+    expect(plain).toContain('8. Abra o PR para a branch principal, com APP-123 no título.');
+  });
+
   it('com o ambiente preparado, manda trabalhar só na pasta dele e não pede para criar a branch', () => {
     const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
     const input = {

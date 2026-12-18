@@ -3,10 +3,17 @@ import {
   repositoryCatalogResultSchema,
   repositoryPrepareResultSchema,
   repositoryResolveResultSchema,
+  type BaseBranchOptions,
   type GitHubCatalog,
   type PreparationOutcome,
   type RepositoryResolution
 } from '@/shared/schema';
+
+/** O que a leitura do projeto devolve: o repositório e, com a pasta pronta, as branches que podem servir de base. */
+export interface RepositoryReading {
+  resolution: RepositoryResolution;
+  bases: BaseBranchOptions | null;
+}
 
 /** O que a pessoa já decidiu sobre o repositório e a base; cada campo vazio deixa o motor escolher pela regra dele. */
 export interface RepositoryChoices {
@@ -35,13 +42,10 @@ function target(choices: RepositoryChoices): Record<string, unknown> {
 }
 
 /** Só lê: diz qual repositório a tarefa usaria e em que estado ele está. Não cria nada e não usa a rede. */
-export async function resolveRepository(
-  client: EngineClient,
-  choices: RepositoryChoices
-): Promise<RepositoryResolution> {
+export async function resolveRepository(client: EngineClient, choices: RepositoryChoices): Promise<RepositoryReading> {
   const { projectId, url, hint } = choices;
-  return (await client.request('repo.resolve', target({ projectId, url, hint }), repositoryResolveResultSchema))
-    .resolution;
+  const result = await client.request('repo.resolve', target({ projectId, url, hint }), repositoryResolveResultSchema);
+  return { resolution: result.resolution, bases: result.bases ?? null };
 }
 
 /**

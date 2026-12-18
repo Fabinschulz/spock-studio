@@ -44,26 +44,52 @@ public static class BaseBranchPolicy
     }
 }
 
+/// <param name="Local">Existe neste computador.</param>
+/// <param name="Remote">Existe no <c>origin</c> (é o caso de uma branch com PR aberto).</param>
+/// <param name="Task">É a branch de outra tarefa do Spock (<c>spock/...</c>): a base de uma tarefa empilhada nela.</param>
+public sealed record BaseBranchOption(string Name, bool Local, bool Remote, bool Task);
+
+/// <param name="Default">A base que a regra (develop, depois master, depois main) escolheria; nulo se nenhuma das três existe.</param>
+public sealed record BaseBranchOptions(string? Default, IReadOnlyList<BaseBranchOption> Branches);
+
 /// <summary>Quais branches existem num repositório, só olhando as referências que ele já tem (sem rede).</summary>
 public sealed class BaseBranchLister(GitExecutor git)
 {
     private const string TaskPrefix = "spock/";
 
-    public async Task<IReadOnlyList<string>> ListAsync(string root, CancellationToken ct)
+    /// <summary>
+    /// As branches da regra padrão (as de tarefa do Spock ficam de fora). Com <paramref name="includeTasks"/>, entram também as de
+    /// outras tarefas: só quando a pessoa pede uma delas de propósito, para empilhar a tarefa sobre um PR que ainda não foi mesclado.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ListAsync(string root, CancellationToken ct, bool includeTasks = false) =>
+        [.. (await OptionsAsync(root, ct)).Where(option => includeTasks || !option.Task).Select(option => option.Name)];
+
+    /// <summary>Tudo o que pode servir de base, com a marca de onde cada branch existe e a escolha padrão da regra.</summary>
+    public async Task<BaseBranchOptions> ListOptionsAsync(string root, CancellationToken ct)
+    {
+        var all = await OptionsAsync(root, ct);
+        var standard = all.Where(option => !option.Task).Select(option => option.Name).ToList();
+        return new BaseBranchOptions(BaseBranchPolicy.Choose(standard, null).Name, all);
+    }
+
+    private async Task<IReadOnlyList<BaseBranchOption>> OptionsAsync(string root, CancellationToken ct)
     {
         var listed = await git.RunAsync(["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"], root, ct);
         if (listed.ExitCode != 0) return [];
 
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        var found = new Dictionary<string, (bool Local, bool Remote)>(StringComparer.Ordinal);
         foreach (var line in listed.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var name = line.StartsWith("refs/heads/", StringComparison.Ordinal) ? line["refs/heads/".Length..]
+            var local = line.StartsWith("refs/heads/", StringComparison.Ordinal);
+            var name = local ? line["refs/heads/".Length..]
                 : line.StartsWith("refs/remotes/origin/", StringComparison.Ordinal) ? line["refs/remotes/origin/".Length..]
                 : null;
-            if (name is null or "HEAD" || name.StartsWith(TaskPrefix, StringComparison.Ordinal) || !GitChangeReader.IsSafeRef(name)) continue;
-            names.Add(name);
+            if (name is null or "HEAD" || !GitChangeReader.IsSafeRef(name)) continue;
+            var seen = found.GetValueOrDefault(name);
+            found[name] = local ? (true, seen.Remote) : (seen.Local, true);
         }
-        return [.. names.Order(StringComparer.Ordinal)];
+        return [.. found.OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new BaseBranchOption(entry.Key, entry.Value.Local, entry.Value.Remote, entry.Key.StartsWith(TaskPrefix, StringComparison.Ordinal)))];
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 
-const REMOTE_PREFIX = 'origin/';
+// O motor guarda a referência completa (`refs/remotes/origin/develop`); o provedor só conhece o nome da branch.
+const REF_PREFIXES = ['refs/remotes/origin/', 'refs/heads/', 'origin/'];
 
 /**
  * A branch de destino que o Spock já conhece para a tarefa: aquela de onde o ambiente dela partiu. É só o padrão do diálogo de criar o
@@ -10,5 +11,6 @@ export function defaultPullRequestBase(environment: TaskEnvironmentState): strin
   if (environment.status !== 'ready') return undefined;
   const base = environment.environment.base?.trim();
   if (!base) return undefined;
-  return base.startsWith(REMOTE_PREFIX) ? base.slice(REMOTE_PREFIX.length) : base;
+  const prefix = REF_PREFIXES.find((candidate) => base.startsWith(candidate));
+  return prefix ? base.slice(prefix.length) : base;
 }

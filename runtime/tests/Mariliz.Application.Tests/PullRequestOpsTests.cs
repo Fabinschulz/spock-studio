@@ -103,6 +103,28 @@ public sealed class PullRequestOpsTests : IDisposable
     }
 
     [Fact]
+    public async Task Sem_base_informada_o_destino_e_a_base_do_ambiente_da_tarefa_e_o_rascunho_diz_isso()
+    {
+        _p = await PrOpsHarness.CreateAsync(baseOf: (_, head) => head == "feat/frete" ? "spock/feat/ABC-0-anterior" : null);
+        var p = _p;
+        p.Repo.Pulls.Remove(7);
+        p.Repo.Branches.Add("spock/feat/ABC-0-anterior");
+
+        var stacked = await p.PrepareAsync(PrActions.Create, head: "feat/frete");
+        var explicitBase = await p.PrepareAsync(PrActions.Create, head: "feat/frete", baseBranch: "main");
+
+        Assert.True(stacked.CanConfirm);
+        Assert.Equal("spock/feat/ABC-0-anterior", stacked.Target.Base);
+        Assert.Contains("Branch de destino: `spock/feat/ABC-0-anterior`", stacked.Content.Text);
+        // A base dita pela pessoa na tela vale mais que a do ambiente.
+        Assert.Equal("main", explicitBase.Target.Base);
+        Assert.Contains("Branch de destino: `main`", explicitBase.Content.Text);
+
+        await p.ConfirmAsync(explicitBase);
+        Assert.Equal("main", Assert.Single(p.Repo.Pulls.Values).Base);
+    }
+
+    [Fact]
     public async Task Base_que_nao_existe_no_provedor_bloqueia_e_base_em_branco_usa_a_padrao_do_repositorio()
     {
         var p = await Start();

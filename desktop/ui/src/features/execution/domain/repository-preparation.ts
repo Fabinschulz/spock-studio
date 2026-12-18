@@ -27,11 +27,12 @@ export interface PreparationView {
   canPrepare: boolean;
 }
 
+/** Diz de onde veio a base, já em frase completa: "main, " + isto. */
 const BASE_FRESHNESS: Record<PreparedWorkspace['baseFreshness'], string> = {
-  fetched: 'versão do servidor, buscada agora',
-  offline: 'última versão conhecida (o servidor não respondeu)',
-  skipped: 'versão que já estava neste computador',
-  resumed: 'a mesma de antes (ambiente retomado)'
+  fetched: 'a partir da versão do servidor, buscada agora',
+  offline: 'a partir da última versão conhecida (o servidor não respondeu)',
+  skipped: 'a partir da versão que já estava neste computador',
+  resumed: 'a mesma de quando o ambiente foi criado'
 };
 
 function treeText(local: RepositoryResolution['local']): string {
@@ -67,7 +68,8 @@ function baseRows(workBranch: string, base: string): PreparationRow[] {
 export function viewOfResolution(
   resolution: RepositoryResolution,
   workBranch: string,
-  environment: TaskEnvironmentState = { status: 'unknown' }
+  environment: TaskEnvironmentState = { status: 'unknown' },
+  chosenBase?: string
 ): PreparationView {
   const existing = environment.status === 'ready' ? environment.environment : null;
   const rows: PreparationRow[] = [];
@@ -79,7 +81,12 @@ export function viewOfResolution(
     rows.push(...baseRows(workBranch, existing.base ?? 'Não registrada'));
   } else {
     rows.push({ label: 'Ambiente', value: 'Ainda não preparado' });
-    rows.push(...baseRows(workBranch, 'Definida ao preparar: develop, depois master, depois main'));
+    rows.push(
+      ...baseRows(
+        workBranch,
+        chosenBase ? `${chosenBase} (escolhida por você)` : 'Definida ao preparar: develop, depois master, depois main'
+      )
+    );
   }
 
   const common = { rows, warnings: [], steps: [], decision: null };
@@ -163,7 +170,7 @@ export function viewOfOutcome(outcome: PreparationOutcome, workBranch: string): 
     });
     rows.push({
       label: 'Branch-base',
-      value: `${workspace.baseBranch}, a partir da ${BASE_FRESHNESS[workspace.baseFreshness]}`
+      value: `${workspace.baseBranch}, ${BASE_FRESHNESS[workspace.baseFreshness]}`
     });
     rows.push({ label: 'Branch de trabalho', value: workspace.workBranch });
   } else {
@@ -197,6 +204,19 @@ export function applyDecision(
   if (decision.code === 'REPO_BASE_LOCAL_AHEAD')
     return { ...current, baseSource: value === 'local' ? 'local' : 'remote' };
   return { ...current, baseBranch: value };
+}
+
+/**
+ * Depois de criar, o cartão repete o preparo só para gravar o caminho do ambiente no pedido ao agente. Para o motor isso é uma
+ * retomada, mas para a pessoa o que aconteceu foi a criação: vale o resultado da primeira chamada (criado agora, base buscada,
+ * passos e o que foi levado ao PR), com o pedido atualizado. Se o ambiente já existia, as duas dizem "retomado" e só os passos
+ * de download pedidos são mantidos.
+ */
+export function keepFirstResult(first: PreparationOutcome, second: PreparationOutcome): PreparationOutcome {
+  if (first.workspace?.created && second.workspace) {
+    return { ...first, workspace: { ...first.workspace, briefPath: second.workspace.briefPath } };
+  }
+  return keepOptionalSteps(first, second);
 }
 
 /** Os passos que só existem quando a pessoa pediu o download (`submodules` e `lfs`). */

@@ -2,7 +2,7 @@ import catalogFixture from '@contracts/fixtures/golden/repo-catalog.json';
 import decisionFixture from '@contracts/fixtures/golden/repo-prepare-decision.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
 import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,10 +38,11 @@ function setup(
   handlers: Record<string, Handler>,
   onReady = vi.fn(),
   harness: ProjectHarness | null = null,
-  environment?: TaskEnvironmentState
+  environment?: TaskEnvironmentState,
+  onRecheckHarness?: () => void
 ) {
   const engine = fakeEngine({ 'repo.resolve': () => resolveFixture, ...handlers });
-  const briefFor = vi.fn((path: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
+  const briefFor = vi.fn((path: string | null, _baseBranch: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
   const view = render(
     <AppProviders>
       <RepositoryPreparation
@@ -52,6 +53,7 @@ function setup(
         briefFor={briefFor}
         harness={harness}
         environment={environment}
+        onRecheckHarness={onRecheckHarness}
         onReady={onReady}
       />
     </AppProviders>
@@ -152,13 +154,141 @@ describe('Preparação do projeto', () => {
     expect(section.getByText(/não foi tocada/)).toBeInTheDocument();
     expect(of('repo.prepare')).toHaveLength(2);
     expect(of('repo.prepare')[0]?.params).toMatchObject({ branch: BRANCH, brief: 'PEDIDO sem pasta' });
-    expect(briefFor).toHaveBeenLastCalledWith(readyFixture.outcome.workspace.workingDirectory);
+    expect(briefFor).toHaveBeenNthCalledWith(1, null, null);
+    expect(briefFor).toHaveBeenLastCalledWith(readyFixture.outcome.workspace.workingDirectory, 'develop');
     expect(of('repo.prepare')[1]?.params).toMatchObject({
       brief: `PEDIDO ${readyFixture.outcome.workspace.workingDirectory}`
     });
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(onReady).toHaveBeenCalledWith(expect.objectContaining({ workBranch: BRANCH, baseBranch: 'develop' }));
     expect(section.queryByRole('button', { name: 'Preparar o ambiente' })).not.toBeInTheDocument();
+  });
+
+  it('na primeira criação a tela diz "Criado" e a base buscada, mesmo com a segunda chamada respondendo "retomado"', async () => {
+    const workspace = readyFixture.outcome.workspace;
+    const resumed = {
+      outcome: {
+        ...readyFixture.outcome,
+        workspace: { ...workspace, created: false, baseFreshness: 'resumed' },
+        steps: [{ id: 'resume', label: 'Retomar o ambiente', status: 'done', detail: 'já existia' }]
+      }
+    };
+    const answers = [readyFixture, resumed];
+    const { user } = setup({ 'repo.prepare': () => answers.shift() });
+    const section = await card();
+
+    await createEnvironment(user, section);
+
+    expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+    expect(section.getByText(/^Criado em /)).toBeInTheDocument();
+    expect(section.queryByText(/Retomado em/)).not.toBeInTheDocument();
+    expect(section.getByText(/a partir da versão do servidor, buscada agora/)).toBeInTheDocument();
+    expect(section.queryByText(/ambiente retomado/)).not.toBeInTheDocument();
+    expect(section.queryByText(/a partir da a mesma/)).not.toBeInTheDocument();
+  });
+
+  describe('escolher a base da tarefa', () => {
+    const PREVIOUS = 'spock/feat/APP-0-anterior';
+    const withBases = {
+      ...resolveFixture,
+      bases: {
+        default: 'develop',
+        branches: [
+          { name: 'develop', local: true, remote: true, task: false },
+          { name: 'main', local: false, remote: true, task: false },
+          { name: PREVIOUS, local: true, remote: true, task: true }
+        ]
+      }
+    };
+
+    it('a lista oferece a regra padrão e as branches, com a de outra tarefa marcada', async () => {
+      const { user } = setup({ 'repo.resolve': () => withBases });
+      const section = await card();
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+      await user.click(section.getByRole('combobox', { name: 'Base da tarefa' }));
+
+      const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+      expect(options.map((option) => option.textContent)).toEqual([
+        'Padrão: develop',
+        'develop',
+        'main',
+        `${PREVIOUS} (outra tarefa do Spock)`
+      ]);
+    });
+
+    it('sem mexer na lista, o preparo segue a regra padrão e não manda base', async () => {
+      const { user, of } = setup({ 'repo.resolve': () => withBases, 'repo.prepare': () => readyFixture });
+      const section = await card();
+
+      await createEnvironment(user, section);
+
+      await section.findByText('Ambiente pronto');
+      expect(of('repo.prepare')[0]?.params).not.toHaveProperty('baseBranch');
+    });
+
+    it('a base escolhida vai ao motor, aparece no que será criado e no pedido ao agente', async () => {
+      const { user, of, briefFor } = setup({ 'repo.resolve': () => withBases, 'repo.prepare': () => readyFixture });
+      const section = await card();
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+      await user.click(section.getByRole('combobox', { name: 'Base da tarefa' }));
+      await user.click(await screen.findByRole('option', { name: new RegExp(PREVIOUS) }));
+
+      expect(section.getByText(new RegExp(`a partir da branch ${PREVIOUS}, que você escolheu`))).toBeInTheDocument();
+      expect(section.getByText(/ainda pode mudar, e o PR dela é aberto contra ela/)).toBeInTheDocument();
+      expect(section.getByText(`${PREVIOUS} (escolhida por você)`)).toBeInTheDocument();
+
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+      await section.findByText('Ambiente pronto');
+
+      expect(of('repo.prepare')[0]?.params).toMatchObject({ baseBranch: PREVIOUS, branch: BRANCH });
+      expect(briefFor).toHaveBeenNthCalledWith(1, null, PREVIOUS);
+    });
+
+    it('o seletor da base tem rótulo e nenhuma violação de acessibilidade', async () => {
+      const { user, view } = setup({ 'repo.resolve': () => withBases });
+      const section = await card();
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+      await section.findByRole('combobox', { name: 'Base da tarefa' });
+
+      await expectNoA11yViolations(view.container);
+    });
+
+    it('com o ambiente já criado não oferece trocar a base', async () => {
+      const ready: TaskEnvironmentState = {
+        status: 'ready',
+        environment: {
+          projectId: 'p-000000000000',
+          branch: BRANCH,
+          state: 'ready',
+          base: 'main',
+          worktreePath: '/dados/ambientes/app-1',
+          briefPath: null,
+          created: false,
+          preparedAt: null
+        }
+      };
+      const { user } = setup({ 'repo.resolve': () => withBases }, vi.fn(), null, ready);
+      const section = await card();
+
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+      expect(section.queryByRole('combobox', { name: 'Base da tarefa' })).not.toBeInTheDocument();
+    });
+
+    it('um motor sem a lista de bases continua preparando pela regra padrão', async () => {
+      const { user } = setup({
+        'repo.resolve': () => ({ resolution: resolveFixture.resolution }),
+        'repo.prepare': () => readyFixture
+      });
+      const section = await card();
+
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+      expect(section.queryByRole('combobox', { name: 'Base da tarefa' })).not.toBeInTheDocument();
+      expect(section.getByRole('button', { name: 'Criar ambiente' })).toBeInTheDocument();
+    });
   });
 
   it('sem base conhecida pergunta, e a escolha vai na chamada seguinte', async () => {
@@ -504,6 +634,31 @@ describe('Preparação do projeto', () => {
       // O aviso não bloqueia: o preparo roda (e, ao criar, repete uma vez para pôr o caminho no pedido).
       await section.findByText('Ambiente pronto');
       expect(of('repo.prepare').length).toBeGreaterThan(0);
+    });
+
+    it('"Conferir de novo" pede ao pai a leitura do harness, e o aviso some quando a leitura nova diz que está na base', async () => {
+      const onRecheckHarness = vi.fn();
+      const { user, view, client } = setup({}, vi.fn(), missing, undefined, onRecheckHarness);
+      const section = await card();
+      await section.findByTestId('harness-not-versioned');
+
+      await user.click(section.getByRole('button', { name: 'Conferir de novo' }));
+      expect(onRecheckHarness).toHaveBeenCalledTimes(1);
+
+      // O pai relê, e o harness novo chega com o commit já feito.
+      view.rerender(
+        <AppProviders>
+          <RepositoryPreparation
+            client={client}
+            projectId="p-000000000000"
+            hint="Atuar na tarefa APP-1: corrigir o frete"
+            branch={BRANCH}
+            briefFor={() => 'PEDIDO'}
+            harness={harnessWith({ state: 'versioned', missingFiles: [], message: 'ok' })}
+          />
+        </AppProviders>
+      );
+      await waitFor(() => expect(screen.queryByTestId('harness-not-versioned')).not.toBeInTheDocument());
     });
 
     it('com o Harness versionado, sem Harness aplicado ou sem saber, não diz nada', async () => {

@@ -53,6 +53,7 @@ function fakeEngine(respond: () => unknown) {
 function setup(respond: () => unknown) {
   const engine = fakeEngine(respond);
   const onProceedChange = vi.fn();
+  const onRechecked = vi.fn();
   const onFix = vi.fn();
   const view = render(
     <AppProviders>
@@ -62,11 +63,12 @@ function setup(respond: () => unknown) {
         purposes={['implement', 'deliver_pr']}
         taskKey="APP-123"
         onProceedChange={onProceedChange}
+        onRechecked={onRechecked}
         onFix={onFix}
       />
     </AppProviders>
   );
-  return { ...engine, view, onProceedChange, onFix, user: userEvent.setup() };
+  return { ...engine, view, onProceedChange, onRechecked, onFix, user: userEvent.setup() };
 }
 
 afterEach(cleanup);
@@ -129,6 +131,16 @@ describe('PreflightCard', () => {
     await user.click(within(card).getAllByRole('button', { name: 'Abrir Serviços' })[0]!);
 
     expect(onFix).toHaveBeenCalledWith('connections');
+  });
+
+  it('"Conferir de novo" refaz a conferência e avisa quem mostra outra leitura do projeto', async () => {
+    const { calls, onRechecked, user } = setup(() => ({ preflight: blockedReport }));
+    const region = await loaded();
+
+    await user.click(within(region).getByRole('button', { name: 'Conferir de novo' }));
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(onRechecked).toHaveBeenCalledTimes(1);
   });
 
   it('não prende a pessoa quando a conferência em si falha, e confere de novo a pedido', async () => {
