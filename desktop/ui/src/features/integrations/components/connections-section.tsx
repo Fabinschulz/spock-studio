@@ -27,6 +27,8 @@ interface ConnectionsSectionProps {
   onChanged: () => void;
   /** Cada clique em «Adicionar integração» do cabeçalho vale de novo: o número muda e a seção leva a pessoa aos serviços. */
   addRequest: number;
+  /** O serviço cujo formulário já abre com a seção: vem do «Conectar» da Visão geral. */
+  initialConnect?: string | null;
 }
 
 const FILTERS: readonly { id: CatalogFilter; label: string }[] = [
@@ -48,11 +50,16 @@ export function ConnectionsSection({
   projectId,
   onManageLinks,
   onChanged,
-  addRequest
+  addRequest,
+  initialConnect = null
 }: ConnectionsSectionProps) {
   const action = useAction(onChanged);
   const { busy, error, notice, running } = action;
-  const [adding, setAdding] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string | null>(() => {
+    const wanted = catalog.connectors.find((connector) => connector.provider === initialConnect);
+    const blocked = wanted !== undefined && !catalog.vaultAvailable && wanted.cli === null;
+    return wanted && !blocked ? wanted.provider : null;
+  });
   // O login termina por um aviso do motor, não pela resposta do pedido: o formulário fecha e o cartão ganha a mensagem. O texto
   // sai da conexão já relida, que é quem sabe a conta com que a pessoa entrou.
   const [signedIn, setSignedIn] = useState<{ connectionId: string; again: boolean } | null>(null);

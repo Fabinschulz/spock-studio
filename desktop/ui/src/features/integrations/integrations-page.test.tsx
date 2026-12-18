@@ -41,6 +41,22 @@ const page = (client: EngineClient, project: SelectedProject | null) => (
 );
 
 describe('Integrações · conexões', () => {
+  it('chegar de «Conectar» na Visão geral abre direto o formulário do serviço, e cancelar volta à lista', async () => {
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={['/integracoes?conectar=github']}>
+          <IntegrationsPage client={fakeIntegrationEngine().client} project={null} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(await screen.findByRole('form', { name: 'Nova conexão com GitHub' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('form', { name: 'Nova conexão com GitHub' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument();
+  });
+
   it('o título é o nome que o menu dá à tela', async () => {
     render(page(fakeIntegrationEngine().client, null));
 
