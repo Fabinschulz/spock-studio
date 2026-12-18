@@ -1329,7 +1329,12 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       ['vite', '8.3.8'],
       ['axios', '1.21.1'],
       ['zod', '4.6.7'],
-      ['tanstack-query', '5.108.4']
+      ['tanstack-query', '5.108.4'],
+      ['vitest', '5.1.2'],
+      ['jsdom', '31.3.0'],
+      ['testing-library-react', '16.3.3'],
+      ['testing-library-dom', '10.4.2'],
+      ['testing-library-jest-dom', '8.0.0']
     ]);
     expect(scaffold.plan.steps.map((step) => step.id)).toEqual([
       'B1',
@@ -1363,6 +1368,11 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       'H13',
       'H14',
       'H15',
+      'T1',
+      'T2',
+      'T3',
+      'T4',
+      'T5',
       'F9',
       'F10',
       'F11',
@@ -1374,6 +1384,7 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       part: 'camada HTTP'
     });
     expect(scaffold.plan.scope).toBeNull();
+    expect(scaffold.plan.frontendDirectory).toBe('frontend');
     expect(scaffold.checks.filter((check) => check.passed).map((check) => check.id)).toEqual(['node']);
     expect(scaffold.done).toBe(false);
   });
@@ -1400,6 +1411,17 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
     });
 
     expect(fromFile.existingApi?.location).toContain('swagger');
+    expect(
+      projectScopeSchema.parse({
+        create: 'frontend',
+        existingApi: {
+          kind: 'openapi',
+          location: 'https://api-admin.exemplo.com/swagger.json',
+          auth: { kind: 'api-key-header', header: 'X-Admin-Api-Key' }
+        },
+        repository: { where: 'existing-remote', url: 'https://github.com/loja-nova/painel.git', layout: 'dedicated' }
+      })
+    ).toMatchObject({ existingApi: { auth: { header: 'X-Admin-Api-Key' } }, repository: { layout: 'dedicated' } });
     expect(fromPlan.repository?.url).toBe('https://github.com/loja-nova/painel.git');
     expect(() => projectScopeSchema.parse({ create: 'tudo' })).toThrow();
   });

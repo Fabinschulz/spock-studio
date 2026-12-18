@@ -570,7 +570,7 @@ describe('Criar o projeto (MV-6)', () => {
     const checks = within(section).getByRole('list', { name: 'Conferência da criação' });
     expect(checks).toHaveTextContent('Passou: frontend/.nvmrc fixa o Node 26.13.1');
     expect(checks).toHaveTextContent('Falta: frontend/package.json fixa react e react-dom em 19.3.1, sem faixa');
-    expect(within(section).getByText('1 de 17')).toBeInTheDocument();
+    expect(within(section).getByText('1 de 21')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -580,9 +580,19 @@ describe('Criar o projeto (MV-6)', () => {
         ...scaffoldFixture.scaffold,
         plan: {
           ...scaffoldFixture.scaffold.plan,
+          frontendDirectory: '.',
           scope: {
             create: 'frontend',
-            existingApi: { kind: 'openapi', location: 'https://api-pedidos.exemplo.com/swagger.json' }
+            existingApi: {
+              kind: 'openapi',
+              location: 'https://api-pedidos.exemplo.com/swagger.json',
+              auth: { kind: 'api-key-header', header: 'X-Admin-Api-Key' }
+            },
+            repository: {
+              where: 'existing-remote',
+              url: 'https://github.com/loja-nova/painel.git',
+              layout: 'dedicated'
+            }
           }
         }
       }
@@ -590,9 +600,13 @@ describe('Criar o projeto (MV-6)', () => {
     renderPage(fakeEngine({ scaffold: () => scoped }).client);
 
     const section = await screen.findByRole('region', { name: 'Criar o projeto' });
-    expect(await within(section).findByRole('list', { name: 'Escopo do esqueleto' })).toHaveTextContent(
-      'O Spock cria: só o frontend.'
+    const scope = await within(section).findByRole('list', { name: 'Escopo do esqueleto' });
+    expect(scope).toHaveTextContent('O Spock cria: só o frontend.');
+    expect(scope).toHaveTextContent(
+      'Autenticação do sistema existente: chave no cabeçalho X-Admin-Api-Key, sem renovação de sessão.'
     );
+    expect(scope).toHaveTextContent('Organização do repositório: repositório só deste projeto (o app fica na raiz).');
+    expect(within(section).getByText('O frontend nasce na raiz do repositório.')).toBeInTheDocument();
   });
 
   it('diz o que impede a criação quando a stack não é suportada', async () => {

@@ -9,8 +9,24 @@ internal static class ScaffoldGuide
 {
     private const string HttpRule =
         "- No frontend, toda chamada HTTP passa por src/shared/api (a fachada `http`): nunca fetch nem axios direto em componente. Os dados\n" +
-        "  vêm do TanStack Query (o QueryClientProvider já está no main.tsx) e o erro da API passa por parseApiError. Ajuste em\n" +
-        "  src/shared/auth os caminhos de renovação e encerramento da sessão ao contrato do backend.\n";
+        "  vêm do TanStack Query (o QueryClientProvider já está no main.tsx) e o erro da API passa por parseApiError.\n";
+
+    private const string TestRule =
+        "- Os testes do frontend rodam com `npm run test` (Vitest, jsdom e Testing Library, já nos passos). Mantenha os testes do plano e acrescente\n" +
+        "  os da funcionalidade que vier depois, ao lado do código (*.test.ts, *.test.tsx). Não apague teste para o build passar.\n";
+
+    private static string AuthRule(FrontendAuth auth) => auth.Kind switch
+    {
+        FrontendAuthKind.Session =>
+            "- A sessão é por cookie com renovação única: ajuste em src/shared/auth os caminhos de renovação e encerramento da sessão ao contrato do backend.\n",
+        FrontendAuthKind.ApiKeyHeader =>
+            $"- A API autentica por chave no cabeçalho {auth.Header}: o interceptor em src/shared/api a leva, e a tela de entrada guarda a chave com `setApiKey`\n" +
+            "  (src/shared/auth). Não crie renovação de sessão, refresh token nem cookie de sessão: o contrato não tem.\n",
+        FrontendAuthKind.Undeclared =>
+            "- O escopo não diz como o sistema existente autentica. Não crie renovação de sessão nem interceptor de 401: leia o contrato (securitySchemes do\n" +
+            "  OpenAPI) ou pergunte à pessoa, e só então acrescente a camada de autenticação que ele pede.\n",
+        _ => ""
+    };
 
     public static string For(ScaffoldPlan plan, string root)
     {
@@ -48,7 +64,7 @@ internal static class ScaffoldGuide
               improvise: recuse a pergunta ou pare e conte à pessoa o que aconteceu.
             - Se a pessoa indicou um projeto como referência visual, leia a identidade dele com {Mcp.DesignThemeTools.ReadTool} antes de criar a
               interface e use os tokens em vez de escolher cores e raios.
-            {(plan.Frontend ? HttpRule : "")}- O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
+            {(plan.Frontend ? HttpRule + AuthRule(ScaffoldPlans.Auth(plan)) + TestRule + DirectoryRule(plan) : "")}- O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
               construídas, em vez de contar que foram verificadas.
             - Este passo cria só o esqueleto. Não implemente funcionalidade: a especificação, a arquitetura e o backlog em
               .spock/arquitetura guiam o que vem depois, com a pessoa.
@@ -56,6 +72,10 @@ internal static class ScaffoldGuide
             """);
         return text.ToString();
     }
+
+    private static string DirectoryRule(ScaffoldPlan plan) => plan.FrontendDirectory == ScaffoldPlans.RootDirectory
+        ? "- O frontend é o repositório: ele nasce na raiz do projeto, não crie a pasta frontend/. A pasta de passagem do create-vite é apagada pelo passo F1b.\n"
+        : "";
 
     private static void Step(StringBuilder text, ScaffoldStep step)
     {
