@@ -29,7 +29,7 @@ internal static partial class InterfaceDetectors
             }
             foreach (var file in created.Where(file => !file.AddedLines.Any(line => KitImport().IsMatch(line.Text))))
                 drafts.Add(new(ReviewRules.UiKitNotUsed, file.Path, null, file.Path, EvidenceRelations.ChangedFile, null,
-                    $"A tela nova tem marcação JSX e nenhuma importação de {DesignSystemChoices.KitPackage}: o design system decidido para o projeto não aparece nela.", "ui-kit-import"));
+                    $"A tela nova tem elementos HTML nativos e nenhuma importação de {DesignSystemChoices.KitPackage}: o design system decidido para o projeto não aparece nela.", "ui-kit-import"));
         }
 
         if ((decision.UsesKit || decision.AccessibilityRequired) && created.Count > 0 && !changes.Files.Any(AddsAccessibilityTest))
@@ -97,7 +97,8 @@ internal static partial class InterfaceDetectors
     [GeneratedRegex(@"<(button|input|select|textarea|table)[\s>/]")]
     private static partial Regex RawElement();
 
-    [GeneratedRegex(@"<[A-Za-z][\w.]*(\s|>|/>)")]
+    // Elemento HTML nativo em JSX (<main>, <div>): é o que uma tela escreve quando não usa o kit. Tag de componente (<Routes>) e tipo genérico (useState<string>) não contam.
+    [GeneratedRegex(@"(?<![\w$])<[a-z][a-z0-9]*[\s>/]")]
     private static partial Regex Markup();
 
     [GeneratedRegex(@"createRoot\s*\(|ReactDOM\.render\s*\(|hydrateRoot\s*\(")]

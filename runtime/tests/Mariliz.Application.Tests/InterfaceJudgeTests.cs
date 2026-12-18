@@ -168,4 +168,18 @@ public sealed class InterfaceJudgeTests : IDisposable
 
         Assert.Empty(Rules(review));
     }
+
+    // O esqueleto do Spock cria App.tsx (só rotas) e o link-behavior (só um componente): nenhum dos dois é tela, e o juiz não pode apontá-los.
+    [Fact]
+    public async Task Arquivo_novo_so_com_componentes_e_tipos_genericos_nao_e_tela_sem_o_kit()
+    {
+        Decide(KitDecision);
+        _project.Write("src/App.tsx", "import { Route, Routes } from 'react-router-dom'\nimport { HomePage } from '@/pages/home/home-page'\n\nexport default function App() {\n  return (\n    <Routes>\n      <Route path=\"/\" element={<HomePage />} />\n    </Routes>\n  )\n}\n");
+        _project.Write("src/state.tsx", "import { useState } from 'react'\n\nexport const useName = () => useState<string | null>(null)\n");
+        _project.Write("src/pages/home/home-page.test.tsx", AxeTest);
+
+        var review = await _service.ReviewWorkingTreeAsync(_projectId, CancellationToken.None);
+
+        Assert.Empty(Rules(review));
+    }
 }
