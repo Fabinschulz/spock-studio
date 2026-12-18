@@ -49,6 +49,10 @@ public sealed class BlockerInvestigator(
         var (shown, other) = Limit(items, work.Scope);
         if (work.PullRequest is not null || work.Task is not null)
             limitations.Add("O pull request e a tarefa vêm da última sincronização, não de uma leitura ao vivo; a data de cada um está na evidência.");
+        // A sincronização guarda só a contagem de comentários de revisão: nem o texto, nem o autor, nem se a conversa foi resolvida. Dizer
+        // "sem comentários pendentes" seria inventar; o relatório diz o que não leu.
+        if (work.PullRequest is not null)
+            limitations.Add("Os comentários de revisão da pull request não são lidos nesta sincronização: um comentário não resolvido não aparece como item, e só o pedido formal de mudanças conta.");
         limitations.Add("Os documentos são lidos por palavras-chave (bloqueado, aguardando, pendente de, depende de); uma pendência escrita de outro jeito não aparece.");
         return new BlockerReport(projectId, work.Scope, work.ReadAt, work, shown, counts, other, sources, limitations);
     }
@@ -280,12 +284,15 @@ public sealed class BlockerInvestigator(
 
     private static IEnumerable<BlockerItem> FromGaps(ActiveWork work)
     {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var gap in work.Gaps)
         {
             var relevant = gap.Code is ContextGapCodes.SourceProblem or ContextGapCodes.SyncStale or ContextGapCodes.ChecksNotRead or ContextGapCodes.PullRequestNotSynced
                 || (gap.Code == ContextGapCodes.TaskNotLinked && work.Integrations.Any(entry => entry.Provider == IntegrationProviders.Jira && entry.State != "not_linked") && work.Scope != WorkScopes.DefaultBranch);
             if (!relevant) continue;
-            yield return Item($"context:{gap.Code}", Short(gap.Message), BlockerCategories.InsufficientInfo, "open", BlockerRelations.CurrentWork,
+            // Duas fontes com problema geram a mesma lacuna; o id é a chave do item na tela, então a segunda ganha ordinal (a primeira mantém o id).
+            var nth = seen[gap.Code] = seen.GetValueOrDefault(gap.Code) + 1;
+            yield return Item(nth == 1 ? $"context:{gap.Code}" : $"context:{gap.Code}:{nth}", Short(gap.Message), BlockerCategories.InsufficientInfo, "open", BlockerRelations.CurrentWork,
                 new BlockerEvidence(BlockerSources.Context, "Contexto", null, null, null, gap.Message, work.ReadAt),
                 gap.Code is ContextGapCodes.SourceProblem or ContextGapCodes.SyncStale or ContextGapCodes.PullRequestNotSynced
                     ? "Conferir a conexão e sincronizar a fonte em Serviços."

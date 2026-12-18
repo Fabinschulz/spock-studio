@@ -293,6 +293,7 @@
   ],
   "limitations": [
     "O pull request e a tarefa vêm da última sincronização, não de uma leitura ao vivo; a data de cada um está na evidência.",
+    "Os comentários de revisão da pull request não são lidos nesta sincronização: um comentário não resolvido não aparece como item, e só o pedido formal de mudanças conta.",
     "Os documentos são lidos por palavras-chave (bloqueado, aguardando, pendente de, depende de); uma pendência escrita de outro jeito não aparece."
   ]
 }

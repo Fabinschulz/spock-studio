@@ -12,6 +12,18 @@
   font-weight: 600;
 }
 
+.end {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.endState,
+.endNext {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .summary {
   display: flex;
   flex-direction: column;

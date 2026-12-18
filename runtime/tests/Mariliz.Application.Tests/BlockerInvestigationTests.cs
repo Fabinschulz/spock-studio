@@ -3,6 +3,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Conversation;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Models;
+using Mariliz.Application.Preflight;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.WorkContext;
@@ -208,6 +209,133 @@ public sealed class BlockerInvestigationTests : IDisposable
         Assert.Null(report.Context.Git);
         Assert.Contains(report.Items, item => item.Evidence.Path == "docs/a.md");
         Assert.Equal(SourceStates.Unavailable, report.Sources.Single(source => source.Id == BlockerSources.Context).State);
+    }
+
+    // ---- Cenário F: cada falha de integração aparece com o próprio motivo
+
+    // Com os fatos do Boot, que é de onde o contexto lê a saúde de cada conexão; sem eles o relatório nem sabe que a fonte falhou.
+    private BlockerInvestigator InvestigatorWithHealth()
+    {
+        var context = new WorkContextService(_h.Workspace, new GitRepositoryReader(new SystemProcessRunner()), _h.Hub,
+            new BootFactsProbe(_h.Workspace, integrations: _h.Hub), _h.Clock);
+        return new BlockerInvestigator(_h.Workspace, context, new BlockerDocumentScanner(new TestFilesFactory()), _h.Hub, null);
+    }
+
+    private static ConnectorResponse Failure(int status, params (string Name, string Value)[] headers) =>
+        new(status, FakeConnectorTransport.Headers(headers), "{\"message\":\"Bad credentials (texto do provedor)\"}");
+
+    [Fact]
+    public async Task Cada_motivo_de_falha_da_integracao_aparece_com_o_proprio_texto_e_os_dados_sincronizados_continuam_valendo()
+    {
+        CommitOnBranch("docs/x.md", "texto simples\n");
+        var link = await LinkWith(PullRequest("77", Branch), Issue("APP-12", "In Progress", StatusCategories.InProgress));
+        var cases = new (string Reason, ConnectorResponse Response, string Message)[]
+        {
+            (PreflightReasons.CredentialRejected, Failure(401), "recusou a credencial"),
+            (PreflightReasons.PermissionDenied, Failure(403), "não tem permissão para ler este repositório"),
+            (PreflightReasons.RateLimited, Failure(429, ("retry-after", "3600")), "limitou as chamadas"),
+            (PreflightReasons.ProviderUnavailable, Failure(503), "não respondeu")
+        };
+
+        var messages = new HashSet<string>();
+        foreach (var (reason, response, message) in cases)
+        {
+            _h.Transport.Handler = _ => response;
+            await _h.Hub.Connections.TestAsync(link.ConnectionId, CancellationToken.None);
+
+            var report = await InvestigatorWithHealth().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+            var gap = Assert.Single(report.Context.Gaps, entry => entry.Code == ContextGapCodes.SourceProblem);
+            Assert.Contains(message, gap.Message, StringComparison.Ordinal);
+            // O texto é do Spock: o que o provedor escreveu nunca chega à pessoa.
+            Assert.DoesNotContain("Bad credentials", gap.Message, StringComparison.Ordinal);
+            var item = Assert.Single(report.Items, entry => entry.Id == "context:" + ContextGapCodes.SourceProblem);
+            Assert.Equal(BlockerCategories.InsufficientInfo, item.Category);
+            Assert.Equal(gap.Message, item.Evidence.Excerpt);
+            var integration = report.Context.Integrations.Single(entry => entry.Provider == IntegrationProviders.GitHub);
+            Assert.Equal("attention", integration.State);
+            Assert.Equal(ConnectionHealth.Of(_h.Hub.Connections.List().Single()).Reason, reason);
+            // Fonte com falha não vira bloqueio, e o que já foi sincronizado continua com a data, não some.
+            Assert.DoesNotContain(report.Items, entry => entry.Category == BlockerCategories.ConfirmedBlock && entry.Evidence.Source == BlockerSources.Context);
+            Assert.Contains(report.Items, entry => entry.Category == BlockerCategories.ConfirmedBlock && entry.Title.Contains("bruno"));
+            Assert.Equal("77", report.Context.PullRequest!.Number);
+            Assert.True(messages.Add(gap.Message), $"O motivo {reason} repetiu o texto de outro motivo.");
+        }
+        Assert.Equal(4, messages.Count);
+    }
+
+    [Fact]
+    public async Task Duas_fontes_com_falha_geram_dois_itens_com_ids_diferentes()
+    {
+        CommitOnBranch("docs/x.md", "texto simples\n");
+        var github = await LinkWith(PullRequest("77", Branch), Issue("APP-12", "In Progress", StatusCategories.InProgress));
+        var jira = await _h.Hub.Projects.LinkAsync(_h.ProjectId, (await _h.ConnectJiraAsync()).Id, "APP", [DataKinds.Issues], CancellationToken.None);
+        _h.Transport.Handler = request => request.Url.Host == "api.github.com" ? Failure(401) : Failure(403);
+        await _h.Hub.Connections.TestAsync(github.ConnectionId, CancellationToken.None);
+        await _h.Hub.Connections.TestAsync(jira.ConnectionId, CancellationToken.None);
+
+        var report = await InvestigatorWithHealth().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+        var problems = report.Items.Where(entry => entry.Evidence.Source == BlockerSources.Context && entry.Category == BlockerCategories.InsufficientInfo
+                                                   && entry.Id.StartsWith("context:" + ContextGapCodes.SourceProblem, StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, entry => entry.Evidence.Excerpt.StartsWith("GitHub", StringComparison.Ordinal) && entry.Evidence.Excerpt.Contains("recusou a credencial"));
+        Assert.Contains(problems, entry => entry.Evidence.Excerpt.StartsWith("Jira", StringComparison.Ordinal) && entry.Evidence.Excerpt.Contains("permissão"));
+        Assert.Equal(report.Items.Count, report.Items.Select(entry => entry.Id).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public async Task Ferramenta_ausente_e_dita_como_nao_vinculada_e_nao_como_falha_nem_como_bloqueio()
+    {
+        CommitOnBranch("docs/x.md", "texto simples\n");
+
+        var report = await InvestigatorWithHealth().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+        Assert.All(report.Context.Integrations, entry => Assert.Equal("not_linked", entry.State));
+        Assert.DoesNotContain(report.Context.Gaps, entry => entry.Code == ContextGapCodes.SourceProblem);
+        Assert.Equal(SourceStates.NotLinked, report.Sources.Single(source => source.Id == BlockerSources.Task).State);
+        Assert.Equal(SourceStates.NotLinked, report.Sources.Single(source => source.Id == BlockerSources.PullRequest).State);
+        Assert.DoesNotContain(report.Items, entry => entry.Category == BlockerCategories.InsufficientInfo);
+    }
+
+    [Fact]
+    public async Task Fonte_vinculada_sem_nenhum_dado_sincronizado_diz_que_nao_ha_dado_e_nao_que_a_conexao_falhou()
+    {
+        CommitOnBranch("docs/x.md", "texto simples\n");
+        await _h.LinkGitHubAsync();
+
+        var report = await InvestigatorWithHealth().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+        var github = report.Context.Integrations.Single(entry => entry.Provider == IntegrationProviders.GitHub);
+        Assert.Equal("linked", github.State);
+        Assert.Null(github.SyncedAt);
+        Assert.DoesNotContain(report.Context.Gaps, entry => entry.Code == ContextGapCodes.SourceProblem);
+        var item = Assert.Single(report.Items, entry => entry.Category == BlockerCategories.InsufficientInfo);
+        Assert.Equal("context:" + ContextGapCodes.PullRequestNotSynced, item.Id);
+        Assert.Contains("sincronize o GitHub", item.Evidence.Excerpt, StringComparison.Ordinal);
+    }
+
+    // ---- Comentários de revisão: o que a sincronização não lê, o relatório diz
+
+    [Fact]
+    public async Task Numa_pr_o_relatorio_diz_que_os_comentarios_de_revisao_nao_sao_lidos_e_nao_inventa_comentario()
+    {
+        CommitOnBranch("docs/x.md", "texto simples\n");
+        await LinkWith(PullRequest("77", Branch));
+
+        var withPull = await Investigator().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+        Assert.Contains(withPull.Limitations, text => text.Contains("comentários de revisão", StringComparison.Ordinal) && text.Contains("não são lidos", StringComparison.Ordinal));
+        // A contagem que o GitHub dá (2) não vira item: sem texto, autor nem estado de resolução não há o que afirmar.
+        Assert.DoesNotContain(withPull.Items, item => item.Title.Contains("comentário", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Sem_pr_o_relatorio_nao_fala_de_comentarios_de_revisao()
+    {
+        var report = await Investigator().InvestigateAsync(_h.ProjectId, CancellationToken.None);
+
+        Assert.DoesNotContain(report.Limitations, text => text.Contains("comentários de revisão", StringComparison.Ordinal));
     }
 
     // ---- Reconhecimento: o texto natural chega à capacidade certa, sem palavra-chave exata
