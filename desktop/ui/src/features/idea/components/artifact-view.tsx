@@ -8,6 +8,7 @@ import {
 } from '@/shared/schema';
 import { useState, type ReactNode } from 'react';
 
+import { InterfaceFormat } from './interface-format';
 import styles from './stage.module.scss';
 
 export function ArtifactView({ stage, artifact }: { stage: IdeaStage; artifact: IdeaArtifact }) {
@@ -176,6 +177,8 @@ function Architecture({ artifact }: { artifact: IdeaArtifact }) {
         </Block>
       ) : null}
 
+      {architecture.interfaceAnalysis ? <InterfaceFormat analysis={architecture.interfaceAnalysis} /> : null}
+
       {architecture.factors.length > 0 ? (
         <Block title="Fatores da escolha">
           <ul className={styles.items} aria-label="Fatores da escolha">
@@ -220,6 +223,7 @@ function Backlog({ artifact }: { artifact: IdeaArtifact }) {
   const backlog = ideaBacklogView.parse(artifact);
   return (
     <div className={styles.artifact}>
+      {backlog.interfaceAnalysis ? <InterfaceFormat analysis={backlog.interfaceAnalysis} compact level={3} /> : null}
       {backlog.epics.map((epic) => (
         <Block
           key={epic.id}

@@ -162,7 +162,81 @@ export const ideaSpecificationView = z.object({
   openQuestions: texts
 });
 
+const flag = z.boolean().catch(false);
+const count = z.number().catch(0);
+const optionalText = z.string().nullable().optional().catch(null);
+
+/**
+ * A análise do formato da interface que o motor calcula sozinha e põe na arquitetura e no backlog (campo derivado `interfaceAnalysis`):
+ * leitura tolerante só para mostrar. A decisão não volta pela tela: o motor refaz a análise e a corrige só pelo `interfaceLayout` com motivo.
+ */
+export const interfaceAnalysisView = z.object({
+  origin: text,
+  kind: text,
+  kindReason: text,
+  navigation: z
+    .object({
+      kind: text,
+      collapsible: flag,
+      grouped: flag,
+      breadcrumb: flag,
+      mobileDrawer: flag,
+      reason: text,
+      areas: z.array(z.object({ name: text, submenu: flag, items: texts })).catch([])
+    })
+    .catch({
+      kind: '',
+      collapsible: false,
+      grouped: false,
+      breadcrumb: false,
+      mobileDrawer: false,
+      reason: '',
+      areas: []
+    }),
+  resources: z
+    .array(
+      z.object({
+        name: text,
+        route: text,
+        area: optionalText,
+        list: text,
+        filterForm: text,
+        paginated: flag,
+        filtersInUrl: flag,
+        create: optionalText,
+        edit: optionalText,
+        detail: optionalText,
+        confirmDelete: flag,
+        assumed: flag,
+        reason: text
+      })
+    )
+    .catch([]),
+  signals: z
+    .object({
+      resources: count,
+      areas: count,
+      destinations: count,
+      crudResources: count,
+      authenticated: flag,
+      publicContent: flag,
+      contractRead: flag
+    })
+    .catch({
+      resources: 0,
+      areas: 0,
+      destinations: 0,
+      crudResources: 0,
+      authenticated: false,
+      publicContent: false,
+      contractRead: false
+    }),
+  questions: z.array(z.object({ id: text, text, assumption: text })).catch([]),
+  divergences: texts
+});
+
 export const ideaArchitectureView = z.object({
+  interfaceAnalysis: interfaceAnalysisView.optional().catch(undefined),
   style: text,
   summary: text,
   components: z.array(z.object({ id: text, name: text, responsibility: text, requirements: texts })).catch([]),
@@ -188,6 +262,7 @@ export const ideaArchitectureView = z.object({
 });
 
 export const ideaBacklogView = z.object({
+  interfaceAnalysis: interfaceAnalysisView.optional().catch(undefined),
   epics: z
     .array(
       z.object({
@@ -208,3 +283,4 @@ export type ProjectDesign = z.infer<typeof projectDesignSchema>['design'];
 export type ProjectScaffold = z.infer<typeof projectScaffoldSchema>['scaffold'];
 export type IdeaSaveResult = z.infer<typeof ideaSaveResultSchema>;
 export type IdeaArtifact = Record<string, unknown>;
+export type InterfaceAnalysis = z.infer<typeof interfaceAnalysisView>;

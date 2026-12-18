@@ -406,6 +406,12 @@ describe('Escopo do projeto', () => {
   });
 });
 
+function withoutAnalysis(artifact: unknown) {
+  const rest = { ...(artifact as Record<string, unknown>) };
+  delete rest.interfaceAnalysis;
+  return rest;
+}
+
 // O arquivo do agente com a arquitetura corrigida: a opção do backend volta a ser a que os fatores favorecem.
 function validDesign() {
   const design = structuredClone(designFixture.design);
@@ -453,10 +459,43 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(await screen.findByText('Documentos gravados')).toBeInTheDocument();
     expect(engine.calls.find((call) => call.method === 'idea.save')?.params).toMatchObject({
       idea: designFixture.design.idea,
-      architecture: validDesign().design.stages[1]!.artifact
+      architecture: withoutAnalysis(validDesign().design.stages[1]!.artifact)
     });
+    // A análise do formato é calculada pelo motor: a tela não a devolve como se fosse decisão.
+    expect(JSON.stringify(engine.calls.find((call) => call.method === 'idea.save')?.params)).not.toContain(
+      'interfaceAnalysis'
+    );
     expect(engine.calls.some((call) => call.method === 'idea.draft')).toBe(false);
   }, 20_000);
+
+  it('mostra o formato da interface que o Spock decidiu: tipo, navegação, padrão por recurso, motivo e perguntas em aberto', async () => {
+    const engine = fakeEngine({ design: validDesign });
+    const { container } = renderPage(engine.client);
+    await pasteIdea();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
+    const architecture = await screen.findByRole('region', { name: '2. Arquitetura' });
+    const format = within(architecture).getByRole('region', { name: 'Formato da interface' });
+
+    expect(format).toHaveTextContent('SPA autenticada (painel)');
+    expect(format).toHaveTextContent('Barra superior');
+    expect(format).toHaveTextContent('Recomendado pelo Spock');
+    expect(format).toHaveTextContent('Sem contrato da API: campos estimados');
+    const resources = within(format).getByRole('list', { name: 'Padrão por recurso' });
+    expect(within(resources).getAllByRole('listitem')).toHaveLength(1);
+    expect(resources).toHaveTextContent('Pedido');
+    expect(resources).toHaveTextContent('criar em gaveta lateral');
+    expect(resources).toHaveTextContent('campos estimados');
+    expect(format).toHaveTextContent('2 perguntas em aberto sobre o formato');
+    expect(format).toHaveTextContent('Por enquanto o Spock assumiu: 5 campos: gaveta lateral para criar e editar.');
+    expect(format).toHaveTextContent('interfaceLayout');
+    await expectNoA11yViolations(container);
+
+    // O backlog repete só o resumo, sem a lista por recurso.
+    const backlog = screen.getByRole('region', { name: '3. Backlog' });
+    expect(within(backlog).getByRole('region', { name: 'Formato da interface (resumo)' })).toBeInTheDocument();
+    expect(within(backlog).queryByRole('list', { name: 'Padrão por recurso' })).not.toBeInTheDocument();
+  });
 
   it('etapa do agente que não passou não pode ser aprovada, e ler de novo busca o arquivo outra vez', async () => {
     const engine = fakeEngine();
