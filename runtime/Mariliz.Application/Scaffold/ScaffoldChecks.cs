@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Mariliz.Application.Ports;
 
@@ -8,8 +9,9 @@ namespace Mariliz.Application.Scaffold;
 public sealed record ScaffoldCheck(string Id, string Part, string Label, bool Passed, string? Detail);
 
 // O que o agente criou, conferido contra o plano só pelos arquivos: SDK, alvo e referências do .NET, Node e versões exatas do
-// frontend e o registro. Build e testes ficam com o agente, que roda os comandos de verificação do plano.
-public static class ScaffoldChecks
+// frontend, o passo de testes (script, bibliotecas e ao menos um teste), a autenticação que o contrato declara e o registro. Build
+// e testes ficam com o agente, que roda os comandos de verificação do plano.
+public static partial class ScaffoldChecks
 {
     public static IReadOnlyList<ScaffoldCheck> Check(IProjectFiles files, ScaffoldPlan plan)
     {
@@ -19,8 +21,10 @@ public static class ScaffoldChecks
         if (plan.Backend) checks.AddRange(Backend(files, plan.ProjectName, byId["dotnet"]));
         if (plan.Frontend)
         {
-            checks.AddRange(Frontend(files, byId["node"], byId["react"], byId["vite"]));
-            checks.AddRange(HttpLayer(files, byId["axios"], byId["zod"], byId["tanstack-query"]));
+            var auth = ScaffoldPlans.Auth(plan);
+            checks.AddRange(Frontend(files, plan.FrontendDirectory, byId["node"], byId["react"], byId["vite"]));
+            checks.AddRange(HttpLayer(files, plan.FrontendDirectory, auth, byId["axios"], byId["zod"], byId["tanstack-query"]));
+            checks.AddRange(TestLayer(files, plan.FrontendDirectory, byId));
         }
         checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
@@ -64,65 +68,131 @@ public static class ScaffoldChecks
             dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal), dockerfile is null ? "arquivo ausente" : "a imagem do plano não aparece");
     }
 
-    private static IEnumerable<ScaffoldCheck> Frontend(IProjectFiles files, ScaffoldTechnology node, ScaffoldTechnology react, ScaffoldTechnology vite)
+    private static IEnumerable<ScaffoldCheck> Frontend(IProjectFiles files, string directory, ScaffoldTechnology node, ScaffoldTechnology react, ScaffoldTechnology vite)
     {
-        var nvmrc = files.ReadText($"{ScaffoldPlans.FrontendFolder}/.nvmrc")?.Trim();
-        yield return Check("node", ScaffoldPlans.Frontend, $"frontend/.nvmrc fixa o Node {node.Version}", nvmrc == node.Version, nvmrc ?? "arquivo ausente");
+        string At(string path) => ScaffoldPlans.InFrontend(directory, path);
+        var nvmrc = files.ReadText(At(".nvmrc"))?.Trim();
+        yield return Check("node", ScaffoldPlans.Frontend, $"{At(".nvmrc")} fixa o Node {node.Version}", nvmrc == node.Version, nvmrc ?? "arquivo ausente");
 
-        var package = Json(files.ReadText($"{ScaffoldPlans.FrontendFolder}/package.json"));
+        var package = Json(files.ReadText(At("package.json")));
         var dependencies = package?["dependencies"] as JsonObject;
         var devDependencies = package?["devDependencies"] as JsonObject;
         var reactVersion = Version(dependencies, "react");
         var domVersion = Version(dependencies, "react-dom");
-        yield return Check("react", ScaffoldPlans.Frontend, $"frontend/package.json fixa react e react-dom em {react.Version}, sem faixa",
+        yield return Check("react", ScaffoldPlans.Frontend, $"{At("package.json")} fixa react e react-dom em {react.Version}, sem faixa",
             reactVersion == react.Version && domVersion == react.Version,
             package is null ? "package.json ausente" : $"react {reactVersion ?? "ausente"}, react-dom {domVersion ?? "ausente"}");
 
         var viteVersion = Version(devDependencies, "vite");
-        yield return Check("vite", ScaffoldPlans.Frontend, $"frontend/package.json fixa o vite em {vite.Version}, sem faixa",
+        yield return Check("vite", ScaffoldPlans.Frontend, $"{At("package.json")} fixa o vite em {vite.Version}, sem faixa",
             viteVersion == vite.Version, package is null ? "package.json ausente" : $"vite {viteVersion ?? "ausente"}");
 
         var scripts = package?["scripts"] as JsonObject;
         var hasScripts = scripts?["build"] is not null && scripts["lint"] is not null;
-        yield return Check("scripts", ScaffoldPlans.Frontend, "frontend/package.json tem os scripts build e lint do template", hasScripts, null);
+        yield return Check("scripts", ScaffoldPlans.Frontend, $"{At("package.json")} tem os scripts build e lint do template", hasScripts, null);
 
-        var locked = files.FileExists($"{ScaffoldPlans.FrontendFolder}/package-lock.json");
-        yield return Check("lockfile", ScaffoldPlans.Frontend, "frontend/package-lock.json existe: as dependências foram instaladas", locked, null);
+        // O template do Vite não traz teste: sem o script, a verificação do plano (npm run test) não tem o que rodar.
+        var testScript = Version(scripts, "test");
+        yield return Check("test-script", ScaffoldFrontend.TestPart, $"{At("package.json")} tem o script test, que roda o Vitest",
+            testScript?.Contains("vitest", StringComparison.Ordinal) == true,
+            package is null ? "package.json ausente" : testScript is null ? "sem o script test" : $"test: {testScript}");
+
+        var locked = files.FileExists(At("package-lock.json"));
+        yield return Check("lockfile", ScaffoldPlans.Frontend, $"{At("package-lock.json")} existe: as dependências foram instaladas", locked, null);
 
         var image = $"node:{ScaffoldDocker.NodeMajor(node.Version)}-";
-        var dockerfile = files.ReadText($"{ScaffoldPlans.FrontendFolder}/Dockerfile");
-        var nginx = files.FileExists($"{ScaffoldPlans.FrontendFolder}/nginx.conf.template");
-        yield return Check("docker-frontend", ScaffoldDocker.Part, $"frontend/Dockerfile compila sobre a imagem {image}… e serve com o nginx.conf.template",
+        var dockerfile = files.ReadText(At("Dockerfile"));
+        var nginx = files.FileExists(At("nginx.conf.template"));
+        yield return Check("docker-frontend", ScaffoldDocker.Part, $"{At("Dockerfile")} compila sobre a imagem {image}… e serve com o {At("nginx.conf.template")}",
             dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal) && nginx,
             dockerfile is null ? "arquivo ausente" : !nginx ? "nginx.conf.template ausente" : "a imagem do plano não aparece");
+
+        // O .gitignore do template pode não ter vindo se a raiz já tinha um: sem ele, node_modules e dist iriam para o repositório.
+        if (directory == ScaffoldPlans.RootDirectory)
+        {
+            var ignore = files.ReadText(".gitignore");
+            yield return Check("gitignore", ScaffoldPlans.Frontend, "O .gitignore da raiz ignora node_modules e dist",
+                ignore is not null && ignore.Contains("node_modules", StringComparison.Ordinal) && ignore.Contains("dist", StringComparison.Ordinal),
+                ignore is null ? "arquivo ausente" : "falta node_modules ou dist");
+        }
     }
 
-    // A camada HTTP do frontend: as três dependências em versão exata, os arquivos-chave, o alias @/ e o provider do TanStack Query.
-    private static IEnumerable<ScaffoldCheck> HttpLayer(IProjectFiles files, ScaffoldTechnology axios, ScaffoldTechnology zod, ScaffoldTechnology query)
+    // A camada HTTP do frontend: as três dependências em versão exata, os arquivos-chave, a autenticação do contrato, o alias @/ e o provider do TanStack Query.
+    private static IEnumerable<ScaffoldCheck> HttpLayer(IProjectFiles files, string directory, FrontendAuth auth, ScaffoldTechnology axios, ScaffoldTechnology zod, ScaffoldTechnology query)
     {
-        var frontend = ScaffoldPlans.FrontendFolder;
-        var dependencies = Json(files.ReadText($"{frontend}/package.json"))?["dependencies"] as JsonObject;
+        string At(string path) => ScaffoldPlans.InFrontend(directory, path);
+        var dependencies = Json(files.ReadText(At("package.json")))?["dependencies"] as JsonObject;
         var found = new[] { ("axios", axios), ("zod", zod), ("@tanstack/react-query", query) }
             .Select(item => (item.Item1, Expected: item.Item2.Version, Actual: Version(dependencies, item.Item1))).ToList();
         yield return Check("http-deps", ScaffoldFrontend.Part,
-            $"frontend/package.json fixa axios {axios.Version}, zod {zod.Version} e @tanstack/react-query {query.Version}, sem faixa",
+            $"{At("package.json")} fixa axios {axios.Version}, zod {zod.Version} e @tanstack/react-query {query.Version}, sem faixa",
             found.All(item => item.Actual == item.Expected),
             dependencies is null ? "package.json ausente" : string.Join(", ", found.Select(item => $"{item.Item1} {item.Actual ?? "ausente"}")));
 
-        var missing = ScaffoldFrontend.KeyFiles.Where(path => !files.FileExists($"{frontend}/{path}")).ToList();
-        yield return Check("http-layer", ScaffoldFrontend.Part, $"A camada HTTP existe em frontend/{ScaffoldFrontend.ApiFolder} (http, interceptor de sessão, erro de domínio e TanStack Query)",
+        var missing = ScaffoldFrontend.KeyFiles(auth).Where(path => !files.FileExists(At(path))).ToList();
+        yield return Check("http-layer", ScaffoldFrontend.Part, $"A camada HTTP existe em {At(ScaffoldFrontend.ApiFolder)} (http, {(auth.HasInterceptor ? "autenticação, " : "")}erro de domínio e TanStack Query)",
             missing.Count == 0, $"faltam {string.Join(", ", missing.Take(4))}{(missing.Count > 4 ? "…" : "")}");
 
-        var tsconfig = files.ReadText($"{frontend}/{ScaffoldFrontend.TsConfigFile}");
-        var vite = files.ReadText($"{frontend}/{ScaffoldFrontend.ViteConfigFile}");
+        yield return AuthCheck(files, directory, auth);
+
+        var tsconfig = files.ReadText(At(ScaffoldFrontend.TsConfigFile));
+        var vite = files.ReadText(At(ScaffoldFrontend.ViteConfigFile));
         var alias = tsconfig?.Contains("\"@/*\"", StringComparison.Ordinal) == true && vite?.Contains("'@'", StringComparison.Ordinal) == true;
-        yield return Check("alias", ScaffoldFrontend.Part, "O alias @/ aponta para src no tsconfig.app.json e no vite.config.ts", alias,
+        yield return Check("alias", ScaffoldFrontend.Part, $"O alias @/ aponta para src no {ScaffoldFrontend.TsConfigFile} e no {ScaffoldFrontend.ViteConfigFile}", alias,
             tsconfig is null || vite is null ? "arquivo ausente" : "falta o alias em um dos dois");
 
-        var main = files.ReadText($"{frontend}/{ScaffoldFrontend.MainFile}");
-        yield return Check("query-provider", ScaffoldFrontend.Part, "frontend/src/main.tsx envolve o app no QueryClientProvider",
+        var main = files.ReadText(At(ScaffoldFrontend.MainFile));
+        yield return Check("query-provider", ScaffoldFrontend.Part, $"{At(ScaffoldFrontend.MainFile)} envolve o app no QueryClientProvider",
             main?.Contains("QueryClientProvider", StringComparison.Ordinal) == true, main is null ? "arquivo ausente" : "o provider não aparece");
     }
+
+    // A autenticação tem de casar com o contrato: chave em cabeçalho não tem renovação, e sem declaração o esqueleto não inventa uma.
+    private static ScaffoldCheck AuthCheck(IProjectFiles files, string directory, FrontendAuth auth)
+    {
+        string At(string path) => ScaffoldPlans.InFrontend(directory, path);
+        var interceptor = files.ReadText(At(ScaffoldFrontend.ApiFolder + "/axios-auth.ts"));
+        var hasRefresh = files.FileExists(At("src/shared/auth/auth-session-api.ts"))
+                         || interceptor?.Contains("refresh", StringComparison.OrdinalIgnoreCase) == true;
+        switch (auth.Kind)
+        {
+            case FrontendAuthKind.Session:
+                return Check("auth", ScaffoldFrontend.Part, "A sessão por cookie tem o interceptor de 401 com renovação única e a API de renovação",
+                    interceptor is not null && hasRefresh, interceptor is null ? "falta o interceptor de sessão" : "falta a API de renovação");
+            case FrontendAuthKind.ApiKeyHeader:
+                var carriesHeader = interceptor?.Contains($"'{auth.Header}'", StringComparison.Ordinal) == true;
+                return Check("auth", ScaffoldFrontend.Part, $"A chave da API vai no cabeçalho {auth.Header}, sem renovação de sessão (o contrato é de chave, não de sessão)",
+                    carriesHeader && !hasRefresh, interceptor is null ? "falta o interceptor da chave" : hasRefresh ? "há renovação de sessão que o contrato não pede" : "o cabeçalho do contrato não aparece");
+            case FrontendAuthKind.Undeclared:
+                return Check("auth", ScaffoldFrontend.Part,
+                    "A autenticação do sistema existente não foi declarada no escopo: o esqueleto não traz renovação de sessão nem interceptor de 401 (declare existingApi.auth para gerar a camada do contrato)",
+                    interceptor is null && !hasRefresh, "há interceptor ou renovação de sessão que o contrato não declarou");
+            default:
+                return Check("auth", ScaffoldFrontend.Part, "Não há autenticação a configurar: o esqueleto não traz interceptor nem renovação de sessão",
+                    interceptor is null && !hasRefresh, "há interceptor ou renovação de sessão que o contrato não pede");
+        }
+    }
+
+    // O passo de testes: as cinco bibliotecas em versão exata, o setup e ao menos um teste de verdade.
+    private static IEnumerable<ScaffoldCheck> TestLayer(IProjectFiles files, string directory, Dictionary<string, ScaffoldTechnology> byId)
+    {
+        string At(string path) => ScaffoldPlans.InFrontend(directory, path);
+        var package = Json(files.ReadText(At("package.json")));
+        var devDependencies = package?["devDependencies"] as JsonObject;
+        var found = ScaffoldFrontend.TestPackages
+            .Select(item => (item.Package, Expected: byId[item.Id].Version, Actual: Version(devDependencies, item.Package))).ToList();
+        yield return Check("test-deps", ScaffoldFrontend.TestPart,
+            $"{At("package.json")} fixa " + string.Join(", ", found.Select(item => $"{item.Package} {item.Expected}")) + ", sem faixa",
+            found.All(item => item.Actual == item.Expected),
+            package is null ? "package.json ausente" : string.Join(", ", found.Select(item => $"{item.Package} {item.Actual ?? "ausente"}")));
+
+        var setup = files.FileExists(At(ScaffoldFrontend.TestSetupFile));
+        var tests = files.EnumerateFiles(At("src")).Count(path => TestFile().IsMatch(path));
+        yield return Check("test-files", ScaffoldFrontend.TestPart, $"{At(ScaffoldFrontend.TestSetupFile)} existe e há ao menos um teste (*.test.ts ou *.test.tsx) em {At("src")}",
+            setup && tests > 0, !setup ? "setup dos testes ausente" : "nenhum arquivo de teste");
+    }
+
+    [GeneratedRegex(@"\.test\.tsx?$")]
+    private static partial Regex TestFile();
 
     // O compose da raiz tem um serviço por parte criada: é o que sobe o projeto inteiro com um comando.
     private static ScaffoldCheck ComposeCheck(IProjectFiles files, ScaffoldPlan plan)

@@ -41,8 +41,8 @@ public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, I
 
     public static readonly McpToolInfo Check = new(
         CheckTool, "Conferir a criação do projeto",
-        "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, e o " +
-        "registro spock-versions.json. Build e testes continuam com o agente. Só leitura.",
+        "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, o passo " +
+        "de testes, a autenticação que o contrato declara e o registro spock-versions.json. Build e testes continuam com o agente. Só leitura.",
         ProjectOnly.DeepClone().AsObject(),
         OutputSchema: SessionToolSchemas.ProjectScaffoldCheck());
 

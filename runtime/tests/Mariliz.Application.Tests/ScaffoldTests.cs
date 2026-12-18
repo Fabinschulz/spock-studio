@@ -56,7 +56,17 @@ public sealed class ScaffoldTests : IDisposable
         new("zod", "Zod", "latest-major", "major", "https://registry.npmjs.org/zod", Checked, false, null, null,
             [new("4", "stable", "active", null, null, "4.6.7", null, null)]),
         new("tanstack-query", "TanStack Query", "latest-major", "major", "https://registry.npmjs.org/@tanstack/react-query", Checked, false, null, null,
-            [new("5", "stable", "active", null, null, "5.108.4", null, null)])
+            [new("5", "stable", "active", null, null, "5.108.4", null, null)]),
+        new("vitest", "Vitest", "latest-major", "major", "https://registry.npmjs.org/vitest", Checked, false, null, null,
+            [new("5", "stable", "active", null, null, "5.1.2", null, null)]),
+        new("jsdom", "jsdom", "latest-major", "major", "https://registry.npmjs.org/jsdom", Checked, false, null, null,
+            [new("31", "stable", "active", null, null, "31.3.0", null, null)]),
+        new("testing-library-react", "Testing Library (React)", "latest-major", "major", "https://registry.npmjs.org/@testing-library/react", Checked, false, null, null,
+            [new("16", "stable", "active", null, null, "16.3.3", null, null)]),
+        new("testing-library-dom", "Testing Library (DOM)", "latest-major", "major", "https://registry.npmjs.org/@testing-library/dom", Checked, false, null, null,
+            [new("10", "stable", "active", null, null, "10.4.2", null, null)]),
+        new("testing-library-jest-dom", "jest-dom", "latest-major", "major", "https://registry.npmjs.org/@testing-library/jest-dom", Checked, false, null, null,
+            [new("8", "stable", "active", null, null, "8.0.0", null, null)])
     ]);
 
     private void Architecture(params string[] stack) =>
@@ -92,11 +102,13 @@ public sealed class ScaffoldTests : IDisposable
 
         Assert.True(plan.Supported);
         Assert.Equal("LojaNova", plan.ProjectName);
-        Assert.Equal([("dotnet", "10.0.15"), ("node", "26.13.1"), ("react", "19.3.1"), ("vite", "8.3.8"), ("axios", "1.21.1"), ("zod", "4.6.7"), ("tanstack-query", "5.108.4")],
+        Assert.Equal([("dotnet", "10.0.15"), ("node", "26.13.1"), ("react", "19.3.1"), ("vite", "8.3.8"), ("axios", "1.21.1"), ("zod", "4.6.7"), ("tanstack-query", "5.108.4"),
+                ("vitest", "5.1.2"), ("jsdom", "31.3.0"), ("testing-library-react", "16.3.3"), ("testing-library-dom", "10.4.2"), ("testing-library-jest-dom", "8.0.0")],
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
         Assert.Equal(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
-            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "F9", "F10", "F11", "D1", "R1"], plan.Steps.Select(step => step.Id));
+            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "T1", "T2", "T3", "T4", "T5", "F9", "F10", "F11", "D1", "R1"],
+            plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
         Assert.Equal(("backend", "dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature"), commands["B2"]);
@@ -108,7 +120,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Equal(("frontend", "npm install --save-exact axios@1.21.1 zod@4.6.7 @tanstack/react-query@5.108.4"), commands["F6"]);
         var nvmrc = plan.Steps.Single(step => step.Id == "F2");
         Assert.Equal((".nvmrc", "26.13.1\n"), (nvmrc.File, nvmrc.Content));
-        Assert.Equal(["dotnet build", "dotnet test", "npm run build", "npm run lint", "docker compose build"], plan.Verification.Select(step => step.Command));
+        Assert.Equal(["dotnet build", "dotnet test", "npm run build", "npm run lint", "npm run test", "docker compose build"], plan.Verification.Select(step => step.Command));
         Assert.Contains(plan.Notes, note => note.StartsWith("dados: PostgreSQL não é criado aqui", StringComparison.Ordinal));
         Assert.Contains(plan.Notes, note => note.StartsWith("TypeScript fica na versão que o template do Vite traz", StringComparison.Ordinal));
     }
@@ -194,7 +206,8 @@ public sealed class ScaffoldTests : IDisposable
 
         Assert.True(plan.Supported);
         Assert.False(plan.Backend);
-        Assert.Equal(["node", "react", "vite", "axios", "zod", "tanstack-query"], plan.Technologies.Select(technology => technology.Id));
+        Assert.Equal(["node", "react", "vite", "axios", "zod", "tanstack-query", "vitest", "jsdom", "testing-library-react", "testing-library-dom", "testing-library-jest-dom"],
+            plan.Technologies.Select(technology => technology.Id));
         Assert.DoesNotContain(plan.Steps, step => step.Part == ScaffoldPlans.Backend);
     }
 
@@ -277,7 +290,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("\"@/*\": [\"./src/*\"]", steps["tsconfig.app.json"]);
         Assert.Contains("'@': fileURLToPath", steps["vite.config.ts"]);
         Assert.DoesNotContain("DEV_API_PROXY", steps["vite.config.ts"]);
-        Assert.All(ScaffoldFrontend.KeyFiles, file => Assert.True(steps.ContainsKey(file), file));
+        Assert.All(ScaffoldFrontend.KeyFiles(new(FrontendAuthKind.Session)), file => Assert.True(steps.ContainsKey(file), file));
     }
 
     [Theory]
@@ -310,27 +323,53 @@ public sealed class ScaffoldTests : IDisposable
     public void Nome_do_projeto_dotnet_vem_da_pasta(string folder, string expected) =>
         Assert.Equal(expected, ScaffoldPlans.ProjectName(folder));
 
-    // O que o agente teria criado seguindo o plano; a conferência só olha estes arquivos.
-    private void Scaffolded(ScaffoldPlan plan)
+    // O package.json que o agente teria depois dos passos de instalação, com as versões do plano.
+    private static string PackageJson(ScaffoldPlan plan, bool withTests)
     {
-        Write("backend/global.json", """{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }""");
-        Write("backend/LojaNova.slnx", "<Solution>\n  <Project Path=\"src/LojaNova.Api/LojaNova.Api.csproj\" />\n  <Project Path=\"tests/LojaNova.Api.Tests/LojaNova.Api.Tests.csproj\" />\n</Solution>\n");
-        Write("backend/src/LojaNova.Api/LojaNova.Api.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
-        Write("backend/tests/LojaNova.Api.Tests/LojaNova.Api.Tests.csproj",
-            "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>" +
-            "<ItemGroup><ProjectReference Include=\"..\\..\\src\\LojaNova.Api\\LojaNova.Api.csproj\" /></ItemGroup></Project>");
-        Write("frontend/.nvmrc", "26.13.1\n");
-        Write("frontend/package.json", """
-            {"name": "frontend", "scripts": {"dev": "vite", "build": "tsc -b && vite build", "lint": "eslint ."},
-             "dependencies": {"react": "19.3.1", "react-dom": "19.3.1", "axios": "1.21.1", "zod": "4.6.7", "@tanstack/react-query": "5.108.4"},
-             "devDependencies": {"vite": "8.3.8", "typescript": "~5.9.3"}}
-            """);
-        Write("frontend/package-lock.json", "{}");
-        Write("backend/Dockerfile", plan.Steps.Single(step => step.Id == "B7").Content!);
-        Write("frontend/Dockerfile", plan.Steps.Single(step => step.Id == "F9").Content!);
-        Write("frontend/nginx.conf.template", plan.Steps.Single(step => step.Id == "F10").Content!);
-        foreach (var step in plan.Steps.Where(step => step.File is not null && step.Part is ScaffoldFrontend.Part))
-            Write($"frontend/{step.File}", step.Content!);
+        string V(string id) => plan.Technologies.Single(technology => technology.Id == id).Version;
+        var scripts = new JsonObject { ["dev"] = "vite", ["build"] = "tsc -b && vite build", ["lint"] = "eslint ." };
+        var devDependencies = new JsonObject { ["vite"] = V("vite"), ["typescript"] = "~5.9.3" };
+        if (withTests)
+        {
+            scripts["test"] = "vitest run";
+            foreach (var (id, package) in ScaffoldFrontend.TestPackages) devDependencies[package] = V(id);
+        }
+        return new JsonObject
+        {
+            ["name"] = "frontend", ["scripts"] = scripts,
+            ["dependencies"] = new JsonObject
+            {
+                ["react"] = V("react"), ["react-dom"] = V("react"), ["axios"] = V("axios"), ["zod"] = V("zod"), ["@tanstack/react-query"] = V("tanstack-query")
+            },
+            ["devDependencies"] = devDependencies
+        }.ToJsonString();
+    }
+
+    // O que o agente teria criado seguindo o plano; a conferência só olha estes arquivos.
+    private void Scaffolded(ScaffoldPlan plan, bool withTests = true)
+    {
+        if (plan.Backend)
+        {
+            Write("backend/global.json", """{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }""");
+            Write("backend/LojaNova.slnx", "<Solution>\n  <Project Path=\"src/LojaNova.Api/LojaNova.Api.csproj\" />\n  <Project Path=\"tests/LojaNova.Api.Tests/LojaNova.Api.Tests.csproj\" />\n</Solution>\n");
+            Write("backend/src/LojaNova.Api/LojaNova.Api.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            Write("backend/tests/LojaNova.Api.Tests/LojaNova.Api.Tests.csproj",
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>" +
+                "<ItemGroup><ProjectReference Include=\"..\\..\\src\\LojaNova.Api\\LojaNova.Api.csproj\" /></ItemGroup></Project>");
+            Write("backend/Dockerfile", plan.Steps.Single(step => step.Id == "B7").Content!);
+        }
+        if (plan.Frontend)
+        {
+            string At(string path) => ScaffoldPlans.InFrontend(plan.FrontendDirectory, path);
+            Write(At(".nvmrc"), "26.13.1\n");
+            Write(At("package.json"), PackageJson(plan, withTests));
+            Write(At("package-lock.json"), "{}");
+            Write(At("Dockerfile"), plan.Steps.Single(step => step.Id == "F9").Content!);
+            Write(At("nginx.conf.template"), plan.Steps.Single(step => step.Id == "F10").Content!);
+            foreach (var step in plan.Steps.Where(step => step.File is not null && (step.Part is ScaffoldFrontend.Part || step.Part is ScaffoldFrontend.TestPart && withTests)))
+                Write(At(step.File!), step.Content!);
+            if (plan.FrontendDirectory == ScaffoldPlans.RootDirectory) Write(".gitignore", "node_modules\ndist\n");
+        }
         Write("docker-compose.yml", plan.Steps.Single(step => step.Id == "D1").Content!);
         // Outra indentação e outra quebra de linha: o registro é comparado pelo conteúdo.
         Write("spock-versions.json", JsonNode.Parse(plan.Record!)!.ToJsonString().Replace("\n", "\r\n"));
@@ -348,14 +387,275 @@ public sealed class ScaffoldTests : IDisposable
         Write("spock-versions.json", empty.Plan.Record!.Replace("10.0.15", "11.0.0"));
         var drifted = Read();
 
-        Assert.Equal(["sdk", "api", "tests", "solution", "docker-backend", "node", "react", "vite", "scripts", "lockfile", "docker-frontend",
-            "http-deps", "http-layer", "alias", "query-provider", "compose", "record"], empty.Checks.Select(check => check.Id));
+        Assert.Equal(["sdk", "api", "tests", "solution", "docker-backend", "node", "react", "vite", "scripts", "test-script", "lockfile", "docker-frontend",
+            "http-deps", "http-layer", "auth", "alias", "query-provider", "test-deps", "test-files", "compose", "record"], empty.Checks.Select(check => check.Id));
         Assert.All(empty.Checks, check => Assert.False(check.Passed, check.Id));
         Assert.All(done.Checks, check => Assert.True(check.Passed, $"{check.Id}: {check.Detail}"));
         Assert.True(done.Done);
-        Assert.Equal(["api", "react", "http-deps", "record"], drifted.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["api", "react", "test-script", "http-deps", "test-deps", "record"], drifted.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal("react ^19.3.1, react-dom 19.3.1", drifted.Checks.Single(check => check.Id == "react").Detail);
         Assert.Equal("Microsoft.NET.Sdk.Web net11.0", drifted.Checks.Single(check => check.Id == "api").Detail);
+    }
+
+    private void RawScope(string json) => Write(".spock/arquitetura/escopo.json", json);
+
+    private const string Swagger = "https://api-admin.exemplo.com/swagger/v1/swagger.json";
+    private const string RemoteRepository = """, "repository": {"where": "existing-remote", "url": "https://github.com/loja-nova/painel.git"}""";
+
+    private static string FrontendOnlyScope(string? auth = null, string repository = "") =>
+        $$"""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "{{Swagger}}"{{(auth is null ? "" : $", \"auth\": {auth}")}} }{{repository}}}""";
+
+    private const string ApiKeyAuth = """{"kind": "api-key-header", "header": "X-Admin-Api-Key"}""";
+
+    private static Dictionary<string, string> Files(ScaffoldPlan plan) =>
+        plan.Steps.Where(step => step.File is not null && step.Part is ScaffoldFrontend.Part or ScaffoldFrontend.TestPart)
+            .ToDictionary(step => step.File!, step => step.Content!);
+
+    // O esqueleto saía com build e lint e sem teste algum, embora a especificação peça testes dos fluxos principais.
+    [Fact]
+    public void O_plano_inclui_o_framework_de_testes_o_script_test_e_testes_minimos()
+    {
+        FullStack();
+        var plan = Read().Plan;
+        var steps = plan.Steps.ToDictionary(step => step.Id);
+
+        Assert.Equal(("frontend", "npm install --save-exact --save-dev vitest@5.1.2 jsdom@31.3.0 @testing-library/react@16.3.3 @testing-library/dom@10.4.2 @testing-library/jest-dom@8.0.0"),
+            (steps["T1"].Directory, steps["T1"].Command));
+        Assert.Equal("npm pkg set scripts.test=\"vitest run\"", steps["T2"].Command);
+        Assert.Equal("src/test/setup.ts", steps["T3"].File);
+        Assert.Contains("@testing-library/jest-dom/vitest", steps["T3"].Content);
+        Assert.Contains("afterEach(() => cleanup())", steps["T3"].Content);
+        Assert.EndsWith(".test.ts", steps["T4"].File);
+        Assert.Contains("parseApiError", steps["T4"].Content);
+        Assert.EndsWith(".test.tsx", steps["T5"].File);
+        Assert.Contains("toBeInTheDocument()", steps["T5"].Content);
+        Assert.Contains("import { defineConfig } from 'vitest/config'", steps["F7"].Content);
+        Assert.Contains("environment: 'jsdom'", steps["F7"].Content);
+        Assert.Contains("setupFiles: ['./src/test/setup.ts']", steps["F7"].Content);
+        var test = Assert.Single(plan.Verification, step => step.Command == "npm run test");
+        Assert.Equal(("frontend", "testes"), (test.Directory, test.Part));
+        Assert.Contains("\"id\": \"vitest\"", plan.Record);
+    }
+
+    [Fact]
+    public void Com_o_proxy_de_desenvolvimento_a_configuracao_do_vite_tambem_traz_o_ambiente_de_testes()
+    {
+        FullStack();
+        RawScope(FrontendOnlyScope());
+        var config = Read().Plan.Steps.Single(step => step.Id == "F7").Content!;
+
+        Assert.Contains("DEV_API_PROXY", config);
+        Assert.Contains("import { loadEnv } from 'vite'", config);
+        Assert.Contains("import { defineConfig } from 'vitest/config'", config);
+        Assert.Contains("test: { environment: 'jsdom'", config);
+    }
+
+    [Fact]
+    public void A_conferencia_reprova_o_esqueleto_sem_teste_e_aprova_com_ele()
+    {
+        FullStack();
+        var plan = Read().Plan;
+        Scaffolded(plan, withTests: false);
+        var without = Read();
+        Scaffolded(plan);
+        var with = Read();
+        File.Delete(Path.Combine(_root, "frontend", "src", "test", "ambiente.test.tsx"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "shared", "utils", "parse-api-error.test.ts"));
+        var noTestFile = Read();
+
+        Assert.False(without.Done);
+        Assert.Equal(["test-script", "test-deps", "test-files"], without.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal("sem o script test", without.Checks.Single(check => check.Id == "test-script").Detail);
+        Assert.True(with.Done);
+        Assert.Equal(["test-files"], noTestFile.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.False(noTestFile.Done);
+    }
+
+    [Fact]
+    public void Script_test_que_nao_roda_o_vitest_nao_conta()
+    {
+        FullStack();
+        Scaffolded(Read().Plan);
+        Write("frontend/package.json", PackageJson(Read().Plan, withTests: true).Replace("vitest run", "echo sem teste"));
+
+        Assert.Equal(["test-script"], Read().Checks.Where(check => !check.Passed).Select(check => check.Id));
+    }
+
+    // A API do desenho autentica por chave em cabeçalho (securitySchemes apiKey), sem renovação: a camada de sessão por cookie enganava.
+    [Fact]
+    public void Contrato_com_chave_em_cabecalho_gera_o_interceptor_da_chave_sem_renovacao_de_sessao()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth));
+        FullStack();
+        var plan = Read().Plan;
+        var files = Files(plan);
+
+        Assert.Contains("export const API_KEY_HEADER = 'X-Admin-Api-Key'", files["src/shared/api/axios-auth.ts"]);
+        Assert.Contains("config.headers.set(API_KEY_HEADER, key)", files["src/shared/api/axios-auth.ts"]);
+        Assert.DoesNotContain("refresh", string.Concat(files.Values), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("withCredentials", string.Concat(files.Values));
+        Assert.DoesNotContain("_retry", files["src/shared/api/axios-auth.ts"]);
+        Assert.All(new[] { "src/shared/auth/api-key-store.ts", "src/shared/auth/index.ts", "src/shared/api/axios-auth.test.ts" }, file => Assert.True(files.ContainsKey(file), file));
+        Assert.All(new[] { "src/shared/auth/auth-session-api.ts", "src/shared/auth/auth-request-schema.ts", "src/shared/auth/auth-response-schema.ts" },
+            file => Assert.False(files.ContainsKey(file), file));
+        Assert.Contains(plan.Notes, note => note.Contains("chave no cabeçalho X-Admin-Api-Key") && note.Contains("não tem renovação de sessão"));
+        Assert.All(ScaffoldFrontend.KeyFiles(ScaffoldPlans.Auth(plan)), file => Assert.True(files.ContainsKey(file), file));
+    }
+
+    [Fact]
+    public void A_conferencia_exige_o_cabecalho_do_contrato_e_reprova_a_renovacao_que_o_contrato_nao_pede()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth));
+        FullStack();
+        var plan = Read().Plan;
+        Scaffolded(plan);
+        var ok = Read();
+        Write("frontend/src/shared/auth/auth-session-api.ts", "export const refreshToken = () => {}");
+        var withRefresh = Read();
+        Write("frontend/src/shared/auth/auth-session-api.ts", "");
+        File.Delete(Path.Combine(_root, "frontend", "src", "shared", "auth", "auth-session-api.ts"));
+        Write("frontend/src/shared/api/axios-auth.ts", "export const API_KEY_HEADER = 'Authorization'");
+        var wrongHeader = Read();
+
+        Assert.True(ok.Done, string.Join("; ", ok.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
+        Assert.Contains("A chave da API vai no cabeçalho X-Admin-Api-Key, sem renovação de sessão", ok.Checks.Single(check => check.Id == "auth").Label);
+        Assert.Equal("há renovação de sessão que o contrato não pede", withRefresh.Checks.Single(check => check.Id == "auth").Detail);
+        Assert.Equal("o cabeçalho do contrato não aparece", wrongHeader.Checks.Single(check => check.Id == "auth").Detail);
+    }
+
+    // Quando o contrato não diz como autentica, o esqueleto não inventa renovação de sessão e a conferência avisa.
+    [Fact]
+    public void Sem_contrato_de_autenticacao_nao_gera_a_camada_de_renovacao_e_a_conferencia_diz_isso()
+    {
+        RawScope(FrontendOnlyScope());
+        FullStack();
+        var plan = Read().Plan;
+        var files = Files(plan);
+        Scaffolded(plan);
+        var done = Read();
+        Write("frontend/src/shared/auth/auth-session-api.ts", "export const refreshToken = () => {}");
+        var invented = Read();
+
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith("src/shared/auth/") || file.EndsWith("axios-auth.ts"));
+        Assert.DoesNotContain("axios-auth", files["src/shared/api/http.ts"]);
+        Assert.DoesNotContain("withCredentials", string.Concat(files.Values));
+        Assert.Equal("export * from './axios-base'\nexport * from './http'\n", files["src/shared/api/index.ts"].ReplaceLineEndings("\n"));
+        Assert.Contains(plan.Notes, note => note.Contains("não diz como o sistema existente autentica") && note.Contains("securitySchemes"));
+        Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
+        Assert.Contains("não foi declarada no escopo", done.Checks.Single(check => check.Id == "auth").Label);
+        Assert.False(invented.Done);
+        Assert.Equal("há interceptor ou renovação de sessão que o contrato não declarou", invented.Checks.Single(check => check.Id == "auth").Detail);
+    }
+
+    [Fact]
+    public void Contrato_com_sessao_por_cookie_mantem_a_renovacao_e_sem_autenticacao_nao_traz_camada()
+    {
+        FullStack();
+        RawScope(FrontendOnlyScope("""{"kind": "session-cookie"}"""));
+        var session = Files(Read().Plan);
+        RawScope(FrontendOnlyScope("""{"kind": "none"}"""));
+        var plan = Read().Plan;
+        var none = Files(plan);
+
+        Assert.Contains("_retry", session["src/shared/api/axios-auth.ts"]);
+        Assert.True(session.ContainsKey("src/shared/auth/auth-session-api.ts"));
+        Assert.DoesNotContain(none.Keys, file => file.StartsWith("src/shared/auth/") || file.EndsWith("axios-auth.ts"));
+        Assert.Contains(plan.Notes, note => note.Contains("não autentica"));
+    }
+
+    // O desenho tinha create=frontend e repositório que já existe: o app nasceu em frontend/, com compose e registro na raiz do mesmo repositório.
+    [Fact]
+    public void So_frontend_em_repositorio_dedicado_nasce_na_raiz()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth, RemoteRepository));
+        FullStack();
+        var plan = Read().Plan;
+        var steps = plan.Steps.ToDictionary(step => step.Id);
+
+        Assert.Equal(".", plan.FrontendDirectory);
+        Assert.DoesNotContain(plan.Steps, step => step.Directory == "frontend");
+        Assert.Equal((".", "npm create vite@8 spock-frontend-tmp -- --template react-ts"), (steps["F1"].Directory, steps["F1"].Command));
+        Assert.StartsWith("node -e ", steps["F1b"].Command);
+        Assert.Contains("if(!fs.existsSync(f))", steps["F1b"].Command);
+        Assert.Contains("spock-frontend-tmp", steps["F1b"].Command);
+        Assert.Equal("npm pkg set name=loja-nova", steps["F1c"].Command);
+        Assert.Equal(".", steps["F2"].Directory);
+        Assert.Equal(".", steps["T1"].Directory);
+        Assert.Contains("build: .\n", steps["D1"].Content);
+        Assert.DoesNotContain("./frontend", steps["D1"].Content);
+        Assert.Contains(".spock", steps["F11"].Content);
+        Assert.All(plan.Verification.Where(step => step.Part is "frontend" or "testes"), step => Assert.Equal(".", step.Directory));
+        Assert.Contains(plan.Notes, note => note.StartsWith("O frontend nasce na raiz do repositório", StringComparison.Ordinal));
+        Assert.Contains("não crie a pasta frontend/", ScaffoldGuide.For(plan, _root));
+    }
+
+    [Fact]
+    public void A_conferencia_olha_a_raiz_quando_o_frontend_nasce_nela()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth, RemoteRepository));
+        FullStack();
+        var empty = Read();
+        Scaffolded(empty.Plan);
+        var done = Read();
+        File.Delete(Path.Combine(_root, ".gitignore"));
+        var withoutIgnore = Read();
+
+        Assert.Contains("package.json fixa react e react-dom em 19.3.1", empty.Checks.Single(check => check.Id == "react").Label);
+        Assert.DoesNotContain("frontend/", empty.Checks.Single(check => check.Id == "react").Label);
+        Assert.Contains("gitignore", empty.Checks.Select(check => check.Id));
+        Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
+        Assert.Equal(".", done.Plan.FrontendDirectory);
+        Assert.Equal(["gitignore"], withoutIgnore.Checks.Where(check => !check.Passed).Select(check => check.Id));
+    }
+
+    [Theory]
+    [InlineData("""{"where": "existing-remote", "url": "https://github.com/loja-nova/painel.git", "layout": "monorepo"}""", "monorepo")]
+    [InlineData("""{"where": "local"}""", null)]
+    [InlineData("""{"where": "local", "layout": "monorepo"}""", "monorepo")]
+    public void Monorepo_ou_repositorio_sem_dedicacao_declarada_mantem_o_frontend_em_subpasta(string repository, string? noteContains)
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth, $", \"repository\": {repository}"));
+        FullStack();
+        var plan = Read().Plan;
+
+        Assert.Equal("frontend", plan.FrontendDirectory);
+        Assert.Equal(("frontend", "npm install"), (plan.Steps.Single(step => step.Id == "F3").Directory, plan.Steps.Single(step => step.Id == "F3").Command));
+        Assert.Equal((".", "npm create vite@8 frontend -- --template react-ts"), (plan.Steps.Single(step => step.Id == "F1").Directory, plan.Steps.Single(step => step.Id == "F1").Command));
+        Assert.Contains("build: ./frontend", plan.Steps.Single(step => step.Id == "D1").Content);
+        if (noteContains is not null) Assert.Contains(plan.Notes, note => note.Contains(noteContains));
+    }
+
+    [Fact]
+    public void Repositorio_que_ja_tem_um_backend_na_raiz_e_monorepo_mesmo_sem_declarar()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth, RemoteRepository));
+        FullStack();
+        Write("backend/Program.cs", "// api");
+        var plan = Read().Plan;
+
+        Assert.Equal("frontend", plan.FrontendDirectory);
+        Assert.Contains(plan.Notes, note => note.Contains("a raiz já tem outro projeto") && note.Contains("repository.layout"));
+    }
+
+    [Fact]
+    public void Repositorio_dedicado_declarado_vale_mesmo_com_outro_projeto_na_raiz()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth, """, "repository": {"where": "local", "layout": "dedicated"}"""));
+        FullStack();
+        Write("backend/Program.cs", "// api");
+
+        Assert.Equal(".", Read().Plan.FrontendDirectory);
+    }
+
+    [Fact]
+    public void Com_os_dois_o_frontend_continua_em_pasta_irma_do_backend()
+    {
+        RawScope("""{"create": "both", "repository": {"where": "existing-remote", "url": "https://github.com/loja-nova/painel.git", "layout": "dedicated"}}""");
+        FullStack();
+        var plan = Read().Plan;
+
+        Assert.Equal("frontend", plan.FrontendDirectory);
+        Assert.Equal(("frontend", "npm install"), (plan.Steps.Single(step => step.Id == "F3").Directory, plan.Steps.Single(step => step.Id == "F3").Command));
     }
 
     private ProjectScaffoldTools Tools() =>
@@ -392,10 +692,10 @@ public sealed class ScaffoldTests : IDisposable
         Scaffolded(Read().Plan);
         var done = await Call(check);
 
-        Assert.Contains("0 de 17 verificações passando", nothing);
+        Assert.Contains("0 de 21 verificações passando", nothing);
         Assert.Contains("- frontend/.nvmrc fixa o Node 26.13.1 (arquivo ausente)", nothing);
-        Assert.Contains("passa nas 17 verificações", done);
-        Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; .: docker compose build)", done);
+        Assert.Contains("passa nas 21 verificações", done);
+        Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; frontend: npm run test; .: docker compose build)", done);
     }
 
     // A interface lê a mesma fixture no Zod.

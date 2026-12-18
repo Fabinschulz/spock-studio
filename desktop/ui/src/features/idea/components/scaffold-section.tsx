@@ -63,9 +63,17 @@ function ScaffoldView({ scaffold }: { scaffold: ProjectScaffold }) {
     <div className={styles.artifact}>
       <p className={styles.note}>
         Com a arquitetura aprovada, o Spock escolhe as versões pela política de suporte e monta os comandos oficiais de
-        criação. Todo frontend nasce com a camada HTTP (axios, TanStack Query e erro de domínio em src/shared/api). O
-        agente da sua sessão executa, roda o build e os testes, e o Spock confere os arquivos.
+        criação. Todo frontend nasce com a camada HTTP (axios, TanStack Query e erro de domínio em src/shared/api), com
+        a autenticação que o contrato da API declara e com o passo de testes (Vitest, jsdom e Testing Library). O agente
+        da sua sessão executa, roda o build, o lint e os testes, e o Spock confere os arquivos.
       </p>
+      {plan.frontend ? (
+        <p className={styles.note}>
+          {plan.frontendDirectory === '.'
+            ? 'O frontend nasce na raiz do repositório.'
+            : `O frontend nasce na pasta ${plan.frontendDirectory}/.`}
+        </p>
+      ) : null}
       {plan.scope ? (
         <ul className={styles.criteria} aria-label="Escopo do esqueleto">
           {describeScope(plan.scope).map((line) => (

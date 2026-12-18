@@ -10,6 +10,11 @@
         "Axios: A fonte de Axios não publica data de fim de suporte por linha.",
         "Zod: A fonte de Zod não publica data de fim de suporte por linha.",
         "TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.",
+        "Vitest: A fonte de Vitest não publica data de fim de suporte por linha.",
+        "jsdom: A fonte de jsdom não publica data de fim de suporte por linha.",
+        "Testing Library (React): A fonte de Testing Library (React) não publica data de fim de suporte por linha.",
+        "Testing Library (DOM): A fonte de Testing Library (DOM) não publica data de fim de suporte por linha.",
+        "jest-dom: A fonte de jest-dom não publica data de fim de suporte por linha.",
         "TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele."
       ],
       "projectName": "LojaNova",
@@ -98,6 +103,66 @@
           "language": null,
           "reason": "Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.",
           "source": "https://registry.npmjs.org/@tanstack/react-query",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "vitest",
+          "name": "Vitest",
+          "cycle": "5",
+          "version": "5.1.2",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de Vitest recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/vitest",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "jsdom",
+          "name": "jsdom",
+          "cycle": "31",
+          "version": "31.3.0",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de jsdom recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/jsdom",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "testing-library-react",
+          "name": "Testing Library (React)",
+          "cycle": "16",
+          "version": "16.3.3",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de Testing Library (React) recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/@testing-library/react",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "testing-library-dom",
+          "name": "Testing Library (DOM)",
+          "cycle": "10",
+          "version": "10.4.2",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de Testing Library (DOM) recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/@testing-library/dom",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "testing-library-jest-dom",
+          "name": "jest-dom",
+          "cycle": "8",
+          "version": "8.0.0",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de jest-dom recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/@testing-library/jest-dom",
           "checkedAt": "2026-11-19T16:00:00+00:00"
         }
       ],
@@ -231,11 +296,11 @@
         {
           "id": "F7",
           "part": "camada HTTP",
-          "title": "Gravar a configuração do Vite com o alias @/",
+          "title": "Gravar a configuração do Vite com o alias @/ e o ambiente de testes",
           "directory": "frontend",
           "command": null,
           "file": "vite.config.ts",
-          "content": "import react from '@vitejs/plugin-react'\nimport { fileURLToPath } from 'node:url'\nimport { defineConfig } from 'vite'\n\n// O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.\nexport default defineConfig({\n  plugins: [react()],\n  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },\n})\n"
+          "content": "import react from '@vitejs/plugin-react'\nimport { fileURLToPath } from 'node:url'\nimport { defineConfig } from 'vitest/config'\n\n// O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.\nexport default defineConfig({\n  plugins: [react()],\n  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },\n  // Os testes ficam ao lado do código (*.test.ts e *.test.tsx); o setup liga os matchers do jest-dom e limpa o DOM a cada teste.\n  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },\n})\n"
         },
         {
           "id": "F8",
@@ -382,6 +447,51 @@
           "content": "/// <reference types=\"vite/client\" />\n\ninterface ImportMetaEnv {\n  readonly VITE_API_BASE_URL?: string\n}\n\ninterface ImportMeta {\n  readonly env: ImportMetaEnv\n}\n"
         },
         {
+          "id": "T1",
+          "part": "testes",
+          "title": "Instalar o Vitest, o jsdom e o Testing Library nas versões do plano",
+          "directory": "frontend",
+          "command": "npm install --save-exact --save-dev vitest@5.1.2 jsdom@31.3.0 @testing-library/react@16.3.3 @testing-library/dom@10.4.2 @testing-library/jest-dom@8.0.0",
+          "file": null,
+          "content": null
+        },
+        {
+          "id": "T2",
+          "part": "testes",
+          "title": "Criar o script test (roda uma vez, sem ficar observando)",
+          "directory": "frontend",
+          "command": "npm pkg set scripts.test=\"vitest run\"",
+          "file": null,
+          "content": null
+        },
+        {
+          "id": "T3",
+          "part": "testes",
+          "title": "Gravar o setup dos testes",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/test/setup.ts",
+          "content": "import '@testing-library/jest-dom/vitest'\nimport { cleanup } from '@testing-library/react'\nimport { afterEach } from 'vitest'\n\n// Sem os globais do Vitest o Testing Library não limpa o DOM sozinho: cada teste começa com a tela vazia.\nafterEach(() => cleanup())\n"
+        },
+        {
+          "id": "T4",
+          "part": "testes",
+          "title": "Gravar o teste da leitura do erro da API",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/utils/parse-api-error.test.ts",
+          "content": "import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'\nimport { describe, expect, it } from 'vitest'\nimport { parseApiError } from './parse-api-error'\n\nfunction apiError(status: number, data: unknown): AxiosError {\n  const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig\n  return new AxiosError('falhou', String(status), config, null, { status, statusText: '', headers: {}, config, data })\n}\n\ndescribe('parseApiError', () => {\n  it('usa a mensagem do erro de domínio da API', () => {\n    const parsed = parseApiError(apiError(422, { message: 'Documento inválido', code: 'documento.invalido' }))\n\n    expect(parsed.message).toBe('Documento inválido')\n    expect(parsed.statusCode).toBe(422)\n    expect(parsed.domainError?.code).toBe('documento.invalido')\n  })\n\n  it('cai na mensagem do status quando a resposta não segue o padrão', () => {\n    const parsed = parseApiError(apiError(404, '<html>erro</html>'), 'O pedido')\n\n    expect(parsed.message).toBe('O pedido não foi encontrado.')\n    expect(parsed.domainError).toBeNull()\n  })\n\n  it('avisa que não há conexão quando o servidor não responde', () => {\n    const parsed = parseApiError(new AxiosError('Network Error'))\n\n    expect(parsed.statusCode).toBeUndefined()\n    expect(parsed.message).toContain('Sem conexão')\n  })\n})\n"
+        },
+        {
+          "id": "T5",
+          "part": "testes",
+          "title": "Gravar o teste do ambiente (componente com TanStack Query)",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/test/ambiente.test.tsx",
+          "content": "import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'\nimport { render, screen } from '@testing-library/react'\nimport { describe, expect, it } from 'vitest'\n\nfunction Saudacao() {\n  const { data } = useQuery({ queryKey: ['saudacao'], queryFn: () => Promise.resolve('Olá') })\n  return <p>{data ?? 'Carregando…'}</p>\n}\n\n// Prova o ambiente de testes: jsdom, Testing Library, matchers do jest-dom e o TanStack Query no mesmo teste.\ndescribe('ambiente de testes', () => {\n  it('renderiza um componente que lê dados com o TanStack Query', async () => {\n    render(\n      <QueryClientProvider client={new QueryClient()}>\n        <Saudacao />\n      </QueryClientProvider>,\n    )\n\n    expect(screen.getByText('Carregando…')).toBeInTheDocument()\n    expect(await screen.findByText('Olá')).toBeInTheDocument()\n  })\n})\n"
+        },
+        {
           "id": "F9",
           "part": "contêineres",
           "title": "Gravar o Dockerfile do frontend",
@@ -424,7 +534,7 @@
           "directory": ".",
           "command": null,
           "file": "spock-versions.json",
-          "content": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n"
+          "content": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vitest\",\n      \"name\": \"Vitest\",\n      \"cycle\": \"5\",\n      \"version\": \"5.1.2\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vitest recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vitest\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"jsdom\",\n      \"name\": \"jsdom\",\n      \"cycle\": \"31\",\n      \"version\": \"31.3.0\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de jsdom recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/jsdom\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-react\",\n      \"name\": \"Testing Library (React)\",\n      \"cycle\": \"16\",\n      \"version\": \"16.3.3\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Testing Library (React) recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-dom\",\n      \"name\": \"Testing Library (DOM)\",\n      \"cycle\": \"10\",\n      \"version\": \"10.4.2\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Testing Library (DOM) recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/dom\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-jest-dom\",\n      \"name\": \"jest-dom\",\n      \"cycle\": \"8\",\n      \"version\": \"8.0.0\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de jest-dom recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/jest-dom\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"Vitest: A fonte de Vitest não publica data de fim de suporte por linha.\",\n    \"jsdom: A fonte de jsdom não publica data de fim de suporte por linha.\",\n    \"Testing Library (React): A fonte de Testing Library (React) não publica data de fim de suporte por linha.\",\n    \"Testing Library (DOM): A fonte de Testing Library (DOM) não publica data de fim de suporte por linha.\",\n    \"jest-dom: A fonte de jest-dom não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n"
         }
       ],
       "verification": [
@@ -466,6 +576,15 @@
         },
         {
           "id": "V5",
+          "part": "testes",
+          "title": "Rodar os testes do frontend",
+          "directory": "frontend",
+          "command": "npm run test",
+          "file": null,
+          "content": null
+        },
+        {
+          "id": "V6",
           "part": "contêineres",
           "title": "Construir as imagens (só se o Docker estiver instalado)",
           "directory": ".",
@@ -475,8 +594,9 @@
         }
       ],
       "recordPath": "spock-versions.json",
-      "record": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n",
-      "scope": null
+      "record": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vitest\",\n      \"name\": \"Vitest\",\n      \"cycle\": \"5\",\n      \"version\": \"5.1.2\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vitest recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vitest\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"jsdom\",\n      \"name\": \"jsdom\",\n      \"cycle\": \"31\",\n      \"version\": \"31.3.0\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de jsdom recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/jsdom\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-react\",\n      \"name\": \"Testing Library (React)\",\n      \"cycle\": \"16\",\n      \"version\": \"16.3.3\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Testing Library (React) recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-dom\",\n      \"name\": \"Testing Library (DOM)\",\n      \"cycle\": \"10\",\n      \"version\": \"10.4.2\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Testing Library (DOM) recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/dom\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"testing-library-jest-dom\",\n      \"name\": \"jest-dom\",\n      \"cycle\": \"8\",\n      \"version\": \"8.0.0\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de jest-dom recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@testing-library/jest-dom\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"Vitest: A fonte de Vitest não publica data de fim de suporte por linha.\",\n    \"jsdom: A fonte de jsdom não publica data de fim de suporte por linha.\",\n    \"Testing Library (React): A fonte de Testing Library (React) não publica data de fim de suporte por linha.\",\n    \"Testing Library (DOM): A fonte de Testing Library (DOM) não publica data de fim de suporte por linha.\",\n    \"jest-dom: A fonte de jest-dom não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n",
+      "scope": null,
+      "frontendDirectory": "frontend"
     },
     "checks": [
       {
@@ -543,6 +663,13 @@
         "detail": null
       },
       {
+        "id": "test-script",
+        "part": "testes",
+        "label": "frontend/package.json tem o script test, que roda o Vitest",
+        "passed": false,
+        "detail": "package.json ausente"
+      },
+      {
         "id": "lockfile",
         "part": "frontend",
         "label": "frontend/package-lock.json existe: as dependências foram instaladas",
@@ -552,7 +679,7 @@
       {
         "id": "docker-frontend",
         "part": "contêineres",
-        "label": "frontend/Dockerfile compila sobre a imagem node:26-… e serve com o nginx.conf.template",
+        "label": "frontend/Dockerfile compila sobre a imagem node:26-… e serve com o frontend/nginx.conf.template",
         "passed": false,
         "detail": "arquivo ausente"
       },
@@ -566,9 +693,16 @@
       {
         "id": "http-layer",
         "part": "camada HTTP",
-        "label": "A camada HTTP existe em frontend/src/shared/api (http, interceptor de sessão, erro de domínio e TanStack Query)",
+        "label": "A camada HTTP existe em frontend/src/shared/api (http, autenticação, erro de domínio e TanStack Query)",
         "passed": false,
         "detail": "faltam src/shared/api/axios-base.ts, src/shared/api/http.ts, src/shared/api/axios-auth.ts, src/shared/api/index.ts…"
+      },
+      {
+        "id": "auth",
+        "part": "camada HTTP",
+        "label": "A sessão por cookie tem o interceptor de 401 com renovação única e a API de renovação",
+        "passed": false,
+        "detail": "falta o interceptor de sessão"
       },
       {
         "id": "alias",
@@ -583,6 +717,20 @@
         "label": "frontend/src/main.tsx envolve o app no QueryClientProvider",
         "passed": false,
         "detail": "arquivo ausente"
+      },
+      {
+        "id": "test-deps",
+        "part": "testes",
+        "label": "frontend/package.json fixa vitest 5.1.2, jsdom 31.3.0, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/jest-dom 8.0.0, sem faixa",
+        "passed": false,
+        "detail": "package.json ausente"
+      },
+      {
+        "id": "test-files",
+        "part": "testes",
+        "label": "frontend/src/test/setup.ts existe e há ao menos um teste (*.test.ts ou *.test.tsx) em frontend/src",
+        "passed": false,
+        "detail": "setup dos testes ausente"
       },
       {
         "id": "compose",

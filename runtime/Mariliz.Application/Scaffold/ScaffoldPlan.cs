@@ -30,6 +30,7 @@ public sealed record ScaffoldStep(string Id, string Part, string Title, string D
 
 /// <param name="Problems">O que impede criar o projeto; com algum, o plano não traz passos.</param>
 /// <param name="Verification">Comandos que o agente roda depois dos passos: build e testes de cada parte.</param>
+/// <param name="FrontendDirectory">Onde o frontend nasce: "frontend", ou "." quando ele é o repositório inteiro.</param>
 public sealed record ScaffoldPlan(
     bool Supported,
     IReadOnlyList<string> Problems,
@@ -42,7 +43,8 @@ public sealed record ScaffoldPlan(
     IReadOnlyList<ScaffoldStep> Verification,
     string RecordPath,
     string? Record,
-    ProjectScope? Scope = null);
+    ProjectScope? Scope = null,
+    string FrontendDirectory = ScaffoldPlans.FrontendFolder);
 
 // Da arquitetura aprovada em Da ideia ao projeto ao projeto criado. O plano é determinístico: a stack vem do documento
 // aprovado, as versões da política de versões (catálogo embutido e data), os comandos são os oficiais de cada ecossistema com a
@@ -52,6 +54,10 @@ public static partial class ScaffoldPlans
     public const string RecordFile = "spock-versions.json";
     public const string BackendFolder = "backend";
     public const string FrontendFolder = "frontend";
+    public const string RootDirectory = ".";
+    // O create-vite recusa pasta que não está vazia, e a raiz já tem o .spock: ele cria numa pasta de passagem e o conteúdo sobe.
+    private const string ViteStagingFolder = "spock-frontend-tmp";
+    private static readonly string[] MonorepoSigns = ["backend", "pom.xml", "go.mod", "build.gradle", "build.gradle.kts"];
     public const string Backend = "backend";
     public const string Frontend = "frontend";
 
@@ -102,7 +108,7 @@ public static partial class ScaffoldPlans
 
         var ids = new List<string>();
         if (backend) ids.Add("dotnet");
-        if (frontend) ids.AddRange(["node", "react", "vite", "axios", "zod", "tanstack-query"]);
+        if (frontend) ids.AddRange(["node", "react", "vite", "axios", "zod", "tanstack-query", .. ScaffoldFrontend.TestTechnologies]);
         var report = VersionPolicy.Recommend(ids, VersionGoals.Production, catalog, today);
         var technologies = new List<ScaffoldTechnology>();
         foreach (var recommendation in report.Technologies)
@@ -125,13 +131,87 @@ public static partial class ScaffoldPlans
         var api = backend ? FrontendApi.Created : frontend && scope?.ExistingApi is not null ? FrontendApi.Existing : FrontendApi.None;
         if (api == FrontendApi.Existing)
             notes.Add($"O frontend chama /api no sistema existente ({scope!.ExistingApi!.Location}): em desenvolvimento, defina DEV_API_PROXY no .env; no contêiner, API_UPSTREAM com host:porta. O Spock não inventa o endereço.");
+        var auth = Auth(backend, frontend, scope);
+        var directory = frontend ? FrontendDirectoryFor(files, backend, scope, notes) : FrontendFolder;
+        if (frontend) AddAuthNote(notes, auth, api);
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, byId);
-        steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api)));
-        verification.Add(new("V5", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId);
+        steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
+        verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
         steps.Add(new("R1", "registro", "Gravar o registro das versões", ".", null, RecordFile, record));
-        return new(true, [], notes, name, backend, frontend, technologies, steps, verification, RecordFile, record, scope);
+        return new(true, [], notes, name, backend, frontend, technologies, steps, verification, RecordFile, record, scope, directory);
+    }
+
+    /// <summary>Como o frontend se autentica: o backend criado traz sessão por cookie; com um sistema existente, vale o contrato declarado.</summary>
+    internal static FrontendAuth Auth(bool backend, bool frontend, ProjectScope? scope)
+    {
+        if (backend) return new(FrontendAuthKind.Session);
+        if (!frontend || scope?.ExistingApi is not { } existing) return new(FrontendAuthKind.Anonymous);
+        return existing.Auth switch
+        {
+            { Kind: ApiAuthKinds.ApiKeyHeader } auth => new(FrontendAuthKind.ApiKeyHeader, auth.Header),
+            { Kind: ApiAuthKinds.SessionCookie } => new(FrontendAuthKind.Session),
+            { Kind: ApiAuthKinds.None } => new(FrontendAuthKind.Anonymous),
+            _ => new(FrontendAuthKind.Undeclared)
+        };
+    }
+
+    internal static FrontendAuth Auth(ScaffoldPlan plan) => Auth(plan.Backend, plan.Frontend, plan.Scope);
+
+    private static void AddAuthNote(List<string> notes, FrontendAuth auth, FrontendApi api)
+    {
+        switch (auth.Kind)
+        {
+            case FrontendAuthKind.ApiKeyHeader:
+                notes.Add($"Autenticação: o contrato do sistema existente usa chave no cabeçalho {auth.Header}. O frontend leva a chave nesse cabeçalho (src/shared/auth guarda a chave da sessão do navegador) e não tem renovação de sessão.");
+                break;
+            case FrontendAuthKind.Undeclared:
+                notes.Add("Autenticação: o escopo não diz como o sistema existente autentica (existingApi.auth), então o esqueleto não traz renovação de sessão nem interceptor de 401. Confira o contrato (securitySchemes do OpenAPI) e, se a API exigir autenticação, declare auth no escopo para o plano gerar a camada certa.");
+                break;
+            case FrontendAuthKind.Anonymous when api == FrontendApi.Existing:
+                notes.Add("Autenticação: o escopo diz que o sistema existente não autentica, então o esqueleto não traz interceptor nem renovação de sessão.");
+                break;
+        }
+    }
+
+    // Só o frontend num repositório só deste projeto: o app é o repositório e nasce na raiz. Monorepo, ou um repositório que já
+    // tem outro projeto, mantém a subpasta. Com o backend criado junto, as duas partes ficam em pastas irmãs.
+    private static string FrontendDirectoryFor(IProjectFiles files, bool backend, ProjectScope? scope, List<string> notes)
+    {
+        if (backend || scope is not { CreatesFrontend: true, CreatesBackend: false }) return FrontendFolder;
+        var layout = scope.Repository?.Layout;
+        if (layout == RepositoryLayouts.Monorepo)
+        {
+            notes.Add($"O frontend fica em {FrontendFolder}/ porque o escopo diz que o repositório é um monorepo.");
+            return FrontendFolder;
+        }
+        var dedicated = layout == RepositoryLayouts.Dedicated
+                        || scope.Repository is { Where: RepositoryPlaces.ExistingRemote or RepositoryPlaces.NewRemote } && layout is null;
+        if (!dedicated) return FrontendFolder;
+        if (layout is null && HasOtherProject(files))
+        {
+            notes.Add($"O frontend fica em {FrontendFolder}/ porque a raiz já tem outro projeto. Se o repositório é só deste frontend, declare repository.layout como dedicated no escopo para ele nascer na raiz.");
+            return FrontendFolder;
+        }
+        notes.Add("O frontend nasce na raiz do repositório: o escopo é só o frontend e o repositório é só deste projeto. Num monorepo, declare repository.layout como monorepo no escopo para ele ficar em frontend/.");
+        return RootDirectory;
+    }
+
+    private static bool HasOtherProject(IProjectFiles files) =>
+        MonorepoSigns.Any(sign => files.DirectoryExists(sign) || files.FileExists(sign))
+        || files.EnumerateFiles("", 0).Any(path => path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Caminho de um arquivo do frontend a partir da raiz do projeto.</summary>
+    public static string InFrontend(string directory, string path) => directory == RootDirectory ? path : $"{directory}/{path}";
+
+    // O nome do pacote npm: "Loja Nova" vira "loja-nova"; um nome que não serve fica com "frontend".
+    private static string PackageName(string folderName)
+    {
+        var plain = new string(folderName.Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+        var name = string.Join('-', Words().Matches(plain.ToLowerInvariant()).Select(word => word.Value));
+        return name.Length == 0 || name.Length > 214 ? FrontendFolder : name;
     }
 
     // O escopo gravado junto dos documentos (.spock/arquitetura/escopo.json) diz o que criar; sem ele, vale a stack, como antes.
@@ -178,39 +258,84 @@ public static partial class ScaffoldPlans
         verification.Add(new("V2", Backend, "Rodar os testes do backend", BackendFolder, "dotnet test", null, null));
     }
 
-    private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, Dictionary<string, ScaffoldTechnology> byId)
+    private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
+        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
-        steps.Add(new("F1", Frontend, "Criar o frontend", ".", $"npm create vite@{vite.Cycle} {FrontendFolder} -- --template react-ts", null, null));
-        steps.Add(new("F2", Frontend, "Fixar o Node", FrontendFolder, null, ".nvmrc", node.Version + "\n"));
-        steps.Add(new("F3", Frontend, "Instalar as dependências", FrontendFolder, "npm install", null, null));
-        steps.Add(new("F4", Frontend, "Fixar o React", FrontendFolder, $"npm install --save-exact react@{react.Version} react-dom@{react.Version}", null, null));
-        steps.Add(new("F5", Frontend, "Fixar o Vite", FrontendFolder, $"npm install --save-exact --save-dev vite@{vite.Version}", null, null));
-        steps.Add(new("F6", ScaffoldFrontend.Part, "Instalar axios, zod e TanStack Query nas versões do plano", FrontendFolder,
+        var root = directory == RootDirectory;
+        if (root)
+        {
+            steps.Add(new("F1", Frontend, "Criar o frontend numa pasta de passagem", ".", $"npm create vite@{vite.Cycle} {ViteStagingFolder} -- --template react-ts", null, null));
+            steps.Add(new("F1b", Frontend, "Subir o conteúdo para a raiz (arquivos que a raiz já tem, como README e .gitignore, ficam como estão)", ".",
+                $"node -e \"const fs=require('fs');for(const f of fs.readdirSync('{ViteStagingFolder}')){{if(!fs.existsSync(f))fs.cpSync('{ViteStagingFolder}/'+f,f,{{recursive:true}})}}fs.rmSync('{ViteStagingFolder}',{{recursive:true,force:true}})\"", null, null));
+            steps.Add(new("F1c", Frontend, "Dar ao pacote o nome do repositório", ".", $"npm pkg set name={PackageName(folderName)}", null, null));
+        }
+        else steps.Add(new("F1", Frontend, "Criar o frontend", ".", $"npm create vite@{vite.Cycle} {FrontendFolder} -- --template react-ts", null, null));
+        steps.Add(new("F2", Frontend, "Fixar o Node", directory, null, ".nvmrc", node.Version + "\n"));
+        steps.Add(new("F3", Frontend, "Instalar as dependências", directory, "npm install", null, null));
+        steps.Add(new("F4", Frontend, "Fixar o React", directory, $"npm install --save-exact react@{react.Version} react-dom@{react.Version}", null, null));
+        steps.Add(new("F5", Frontend, "Fixar o Vite", directory, $"npm install --save-exact --save-dev vite@{vite.Version}", null, null));
+        steps.Add(new("F6", ScaffoldFrontend.Part, "Instalar axios, zod e TanStack Query nas versões do plano", directory,
             $"npm install --save-exact axios@{axios.Version} zod@{zod.Version} @tanstack/react-query@{query.Version}", null, null));
-        steps.Add(new("F7", ScaffoldFrontend.Part, "Gravar a configuração do Vite com o alias @/", FrontendFolder, null, ScaffoldFrontend.ViteConfigFile, ScaffoldFrontend.ViteConfig(api == FrontendApi.Existing)));
-        steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", FrontendFolder, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
-        AddHttpLayer(steps);
-        steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", FrontendFolder, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
-        steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", FrontendFolder, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
-        steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", FrontendFolder, null, ".dockerignore", ScaffoldDocker.FrontendIgnore));
-        verification.Add(new("V3", Frontend, "Compilar o frontend", FrontendFolder, "npm run build", null, null));
-        verification.Add(new("V4", Frontend, "Rodar o lint do frontend", FrontendFolder, "npm run lint", null, null));
+        steps.Add(new("F7", ScaffoldFrontend.Part, "Gravar a configuração do Vite com o alias @/ e o ambiente de testes", directory, null, ScaffoldFrontend.ViteConfigFile, ScaffoldFrontend.ViteConfig(api == FrontendApi.Existing)));
+        steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
+        AddHttpLayer(steps, auth, directory);
+        AddTests(steps, verification, auth, directory, byId);
+        steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
+        steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
+        steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", directory, null, ".dockerignore", ScaffoldDocker.FrontendIgnore(directory)));
+        verification.Add(new("V3", Frontend, "Compilar o frontend", directory, "npm run build", null, null));
+        verification.Add(new("V4", Frontend, "Rodar o lint do frontend", directory, "npm run lint", null, null));
+        verification.Add(new("V5", ScaffoldFrontend.TestPart, "Rodar os testes do frontend", directory, "npm run test", null, null));
+    }
+
+    // O template do Vite não traz teste algum: Vitest com jsdom e Testing Library, versões exatas, o script test e dois testes
+    // que provam o ambiente (a leitura do erro da API e um componente com o TanStack Query). Com chave em cabeçalho, a camada
+    // de autenticação também sai testada.
+    private static void AddTests(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendAuth auth, string directory, Dictionary<string, ScaffoldTechnology> byId)
+    {
+        var packages = ScaffoldFrontend.TestPackages.Select(package => $"{package.Package}@{byId[package.Id].Version}");
+        steps.Add(new("T1", ScaffoldFrontend.TestPart, "Instalar o Vitest, o jsdom e o Testing Library nas versões do plano", directory,
+            $"npm install --save-exact --save-dev {string.Join(' ', packages)}", null, null));
+        steps.Add(new("T2", ScaffoldFrontend.TestPart, "Criar o script test (roda uma vez, sem ficar observando)", directory, $"npm pkg set scripts.test=\"{ScaffoldFrontend.TestScript}\"", null, null));
+        steps.Add(new("T3", ScaffoldFrontend.TestPart, "Gravar o setup dos testes", directory, null, ScaffoldFrontend.TestSetupFile, ScaffoldFrontend.TestSetup));
+        steps.Add(new("T4", ScaffoldFrontend.TestPart, "Gravar o teste da leitura do erro da API", directory, null, ScaffoldFrontend.ParseApiErrorTestFile, ScaffoldFrontend.ParseApiErrorTest));
+        steps.Add(new("T5", ScaffoldFrontend.TestPart, "Gravar o teste do ambiente (componente com TanStack Query)", directory, null, ScaffoldFrontend.EnvironmentTestFile, ScaffoldFrontend.EnvironmentTest));
+        if (auth.Kind == FrontendAuthKind.ApiKeyHeader)
+            steps.Add(new("T6", ScaffoldFrontend.TestPart, "Gravar o teste do cabeçalho da chave", directory, null, ScaffoldFrontend.ApiKeyTestFile, ScaffoldFrontend.ApiKeyTest));
     }
 
     // Toda chamada HTTP do frontend passa por src/shared/api (http); os dados vêm do TanStack Query e o erro do backend vira DomainError.
-    private static void AddHttpLayer(List<ScaffoldStep> steps)
+    // A autenticação segue o contrato: sessão por cookie com renovação, chave em cabeçalho, ou nenhuma (sem interceptor).
+    private static void AddHttpLayer(List<ScaffoldStep> steps, FrontendAuth auth, string directory)
     {
-        (string File, string Title, string Content)[] files =
+        var files = new List<(string File, string Title, string Content)>
+        {
+            ("src/shared/api/axios-base.ts", "Gravar o cliente base do axios", ScaffoldFrontend.AxiosBase(auth)),
+            (ScaffoldFrontend.HttpFile, "Gravar a fachada http", ScaffoldFrontend.Http(auth))
+        };
+        switch (auth.Kind)
+        {
+            case FrontendAuthKind.Session:
+                files.Add(("src/shared/api/axios-auth.ts", "Gravar o interceptor de sessão (401 com renovação única)", ScaffoldFrontend.AxiosAuth(auth)));
+                files.Add(("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex(auth)));
+                files.Add(("src/shared/auth/auth-request-schema.ts", "Gravar o schema do pedido de renovação", ScaffoldFrontend.AuthRequestSchema));
+                files.Add(("src/shared/auth/auth-response-schema.ts", "Gravar o schema da sessão", ScaffoldFrontend.AuthResponseSchema));
+                files.Add(("src/shared/auth/auth-session-api.ts", "Gravar a renovação e o encerramento da sessão", ScaffoldFrontend.AuthSessionApi));
+                files.Add(("src/shared/auth/index.ts", "Gravar o índice da sessão", ScaffoldFrontend.AuthIndex));
+                break;
+            case FrontendAuthKind.ApiKeyHeader:
+                files.Add(("src/shared/api/axios-auth.ts", $"Gravar o interceptor da chave no cabeçalho {auth.Header} (sem renovação)", ScaffoldFrontend.AxiosAuth(auth)));
+                files.Add(("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex(auth)));
+                files.Add(("src/shared/auth/api-key-store.ts", "Gravar a guarda da chave na sessão do navegador", ScaffoldFrontend.ApiKeyStore));
+                files.Add(("src/shared/auth/index.ts", "Gravar o índice da autenticação", ScaffoldFrontend.ApiKeyAuthIndex));
+                break;
+            default:
+                files.Add(("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex(auth)));
+                break;
+        }
+        files.AddRange(
         [
-            ("src/shared/api/axios-base.ts", "Gravar o cliente base do axios", ScaffoldFrontend.AxiosBase),
-            (ScaffoldFrontend.HttpFile, "Gravar a fachada http", ScaffoldFrontend.Http),
-            ("src/shared/api/axios-auth.ts", "Gravar o interceptor de sessão (401 com renovação única)", ScaffoldFrontend.AxiosAuth),
-            ("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex),
-            ("src/shared/auth/auth-request-schema.ts", "Gravar o schema do pedido de renovação", ScaffoldFrontend.AuthRequestSchema),
-            ("src/shared/auth/auth-response-schema.ts", "Gravar o schema da sessão", ScaffoldFrontend.AuthResponseSchema),
-            ("src/shared/auth/auth-session-api.ts", "Gravar a renovação e o encerramento da sessão", ScaffoldFrontend.AuthSessionApi),
-            ("src/shared/auth/index.ts", "Gravar o índice da sessão", ScaffoldFrontend.AuthIndex),
             ("src/shared/schema/domain-error-schema.ts", "Gravar o schema do erro de domínio", ScaffoldFrontend.DomainErrorSchema),
             ("src/shared/utils/parse-api-error.ts", "Gravar a leitura do erro da API", ScaffoldFrontend.ParseApiError),
             ("src/shared/hooks/use-query-api-error.ts", "Gravar o hook do erro do TanStack Query", ScaffoldFrontend.UseQueryApiError),
@@ -218,9 +343,9 @@ public static partial class ScaffoldPlans
             (ScaffoldFrontend.MainFile, "Gravar o main.tsx com o QueryClientProvider", ScaffoldFrontend.Main),
             (".env.example", "Gravar o .env.example", ScaffoldFrontend.EnvExample),
             ("src/env.d.ts", "Gravar a tipagem de import.meta.env", ScaffoldFrontend.EnvTypes)
-        ];
-        for (var index = 0; index < files.Length; index++)
-            steps.Add(new($"H{index + 1}", ScaffoldFrontend.Part, files[index].Title, FrontendFolder, null, files[index].File, files[index].Content));
+        ]);
+        for (var index = 0; index < files.Count; index++)
+            steps.Add(new($"H{index + 1}", ScaffoldFrontend.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
     }
 
     // O registro é do Spock, não do agente: o conteúdo sai pronto e a conferência compara com ele.

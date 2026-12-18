@@ -23,6 +23,25 @@ public static class ExistingApiKinds
     public static readonly IReadOnlyList<string> All = [Local, Repository, OpenApi];
 }
 
+/// <summary>Como o contrato do sistema existente autentica o cliente: decide a camada de autenticação do frontend criado.</summary>
+public static class ApiAuthKinds
+{
+    public const string ApiKeyHeader = "api-key-header";
+    public const string SessionCookie = "session-cookie";
+    public const string None = "none";
+
+    public static readonly IReadOnlyList<string> All = [ApiKeyHeader, SessionCookie, None];
+}
+
+/// <summary>Se o repositório é só deste projeto (o app nasce na raiz) ou tem outros projetos (o app nasce numa subpasta).</summary>
+public static class RepositoryLayouts
+{
+    public const string Dedicated = "dedicated";
+    public const string Monorepo = "monorepo";
+
+    public static readonly IReadOnlyList<string> All = [Dedicated, Monorepo];
+}
+
 public static class RepositoryPlaces
 {
     public const string Local = "local";
@@ -33,10 +52,16 @@ public static class RepositoryPlaces
 }
 
 /// <param name="Kind">Pasta local do backend, repositório git ou endereço do Swagger/OpenAPI.</param>
-public sealed record ExistingApi(string Kind, string Location, string? Summary);
+/// <param name="Header">O cabeçalho que leva a chave; só com o tipo api-key-header.</param>
+public sealed record ApiAuth(string Kind, string? Header);
+
+/// <param name="Kind">Pasta local do backend, repositório git ou endereço do Swagger/OpenAPI.</param>
+/// <param name="Auth">Como o contrato autentica (securitySchemes do OpenAPI); nulo quando ninguém declarou, e o frontend não adivinha.</param>
+public sealed record ExistingApi(string Kind, string Location, string? Summary, ApiAuth? Auth = null);
 
 /// <param name="Where">Onde o código do projeto novo vive. Informativo: o motor não clona nem acessa a rede.</param>
-public sealed record ScopeRepository(string Where, string? Url);
+/// <param name="Layout">Repositório dedicado ou monorepo; nulo deixa o plano decidir pelo que o repositório já tem.</param>
+public sealed record ScopeRepository(string Where, string? Url, string? Layout = null);
 
 /// <param name="Create">O que o Spock cria: só o frontend, só o backend ou os dois.</param>
 /// <param name="ExistingApi">O sistema que já existe e o projeto novo integra; obrigatório quando só o frontend é criado.</param>
@@ -46,10 +71,12 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
     public const int MaxLocation = 500;
     public const int MaxSummary = 500;
     public const int MaxReference = 100;
+    public const int MaxHeader = 100;
 
     private static readonly Regex ScpLike = new(@"^git@[A-Za-z0-9._-]+:[A-Za-z0-9._/~-]+$", RegexOptions.Compiled);
     private static readonly Regex Scheme = new(@"^[A-Za-z][A-Za-z0-9+.-]*://", RegexOptions.Compiled);
     private static readonly Regex Control = new(@"[\p{Cc}]", RegexOptions.Compiled);
+    private static readonly Regex HeaderName = new(@"^[A-Za-z][A-Za-z0-9-]*$", RegexOptions.Compiled);
     // Um token no endereço vira texto de documento, de prompt e de arquivo versionado: nada de chave na query.
     private static readonly Regex SecretQuery = new(
         @"(^|[?&;])(access_?token|auth_?token|token|api_?key|apikey|key|secret|password|passwd|pwd|auth|sig|signature|x-amz-signature|x-amz-credential|x-amz-security-token)=",
@@ -93,12 +120,19 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
         {
             var node = new JsonObject { ["kind"] = api.Kind, ["location"] = api.Location };
             if (api.Summary is not null) node["summary"] = api.Summary;
+            if (api.Auth is { } auth)
+            {
+                var authNode = new JsonObject { ["kind"] = auth.Kind };
+                if (auth.Header is not null) authNode["header"] = auth.Header;
+                node["auth"] = authNode;
+            }
             json["existingApi"] = node;
         }
         if (Repository is { } repository)
         {
             var node = new JsonObject { ["where"] = repository.Where };
             if (repository.Url is not null) node["url"] = repository.Url;
+            if (repository.Layout is not null) node["layout"] = repository.Layout;
             json["repository"] = node;
         }
         if (VisualReference is not null) json["visualReference"] = VisualReference;
@@ -122,7 +156,32 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
         else if (LocationProblem(kind, location) is { } problem)
             problems.Add($"Sistema existente: {problem}");
         if (summary.Length > MaxSummary) problems.Add($"Sistema existente: o resumo tem até {MaxSummary} caracteres.");
-        return problems.Count > before ? null : new ExistingApi(kind, location, summary.Length > 0 ? summary : null);
+        var auth = ParseAuth(json["auth"], problems);
+        return problems.Count > before ? null : new ExistingApi(kind, location, summary.Length > 0 ? summary : null, auth);
+    }
+
+    private static ApiAuth? ParseAuth(JsonNode? node, List<string> problems)
+    {
+        if (node is null) return null;
+        if (node is not JsonObject json)
+        {
+            problems.Add("Sistema existente: a autenticação (auth) precisa ser um objeto com kind.");
+            return null;
+        }
+        var kind = Text(json, "kind");
+        if (!ApiAuthKinds.All.Contains(kind))
+        {
+            problems.Add($"Sistema existente: o tipo da autenticação (auth.kind) é {string.Join(", ", ApiAuthKinds.All)}.");
+            return null;
+        }
+        if (kind != ApiAuthKinds.ApiKeyHeader) return new ApiAuth(kind, null);
+        var header = Text(json, "header");
+        if (header.Length == 0 || header.Length > MaxHeader || !HeaderName.IsMatch(header))
+        {
+            problems.Add("Sistema existente: com chave em cabeçalho, informe o nome do cabeçalho (auth.header), como X-Api-Key: letras, números e hífen.");
+            return null;
+        }
+        return new ApiAuth(kind, header);
     }
 
     private static ScopeRepository? ParseRepository(JsonNode? node, List<string> problems)
@@ -139,7 +198,14 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
             problems.Add($"Repositório: onde o código vive (where) é {string.Join(", ", RepositoryPlaces.All)}.");
             return null;
         }
-        if (where != RepositoryPlaces.ExistingRemote) return new ScopeRepository(where, null);
+        var layout = Text(json, "layout");
+        if (layout.Length > 0 && !RepositoryLayouts.All.Contains(layout))
+        {
+            problems.Add($"Repositório: a organização (layout) é {string.Join(", ", RepositoryLayouts.All)}.");
+            return null;
+        }
+        var chosen = layout.Length > 0 ? layout : null;
+        if (where != RepositoryPlaces.ExistingRemote) return new ScopeRepository(where, null, chosen);
 
         var url = Text(json, "url");
         if (url.Length == 0)
@@ -152,7 +218,7 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
             problems.Add($"Repositório: {problem}");
             return null;
         }
-        return new ScopeRepository(where, url);
+        return new ScopeRepository(where, url, chosen);
     }
 
     private static string? LocationProblem(string kind, string location)
@@ -221,6 +287,17 @@ internal static class ScopeText
         _ => "Swagger/OpenAPI"
     };
 
+    public static string AuthLabel(ApiAuth auth) => auth.Kind switch
+    {
+        ApiAuthKinds.ApiKeyHeader => $"chave no cabeçalho {auth.Header}, sem renovação de sessão",
+        ApiAuthKinds.SessionCookie => "sessão por cookie, com renovação",
+        _ => "sem autenticação"
+    };
+
+    public static string LayoutLabel(string layout) => layout == RepositoryLayouts.Dedicated
+        ? "repositório só deste projeto (o app fica na raiz)"
+        : "monorepo (o app fica em uma subpasta)";
+
     public static string PlaceLabel(string where) => where switch
     {
         RepositoryPlaces.Local => "nesta pasta local",
@@ -234,8 +311,13 @@ internal static class ScopeText
         var lines = new List<string> { $"O Spock cria: {CreateLabel(scope.Create)}." };
         if (scope.ExistingApi is { } api)
             lines.Add($"Sistema existente a integrar ({ApiKindLabel(api.Kind)}): {api.Location}{(api.Summary is null ? "" : $". {api.Summary.TrimEnd('.')}.")}");
+        if (scope.ExistingApi?.Auth is { } auth)
+            lines.Add($"Autenticação do sistema existente: {AuthLabel(auth)}.");
         if (scope.Repository is { } repository)
+        {
             lines.Add($"O código do projeto vive {PlaceLabel(repository.Where)}{(repository.Url is null ? "" : $": {repository.Url}")}.");
+            if (repository.Layout is not null) lines.Add($"Organização do repositório: {LayoutLabel(repository.Layout)}.");
+        }
         if (scope.VisualReference is not null)
             lines.Add($"Referência visual: o projeto {scope.VisualReference}.");
         return lines;

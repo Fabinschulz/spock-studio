@@ -10,14 +10,20 @@ internal static class ProjectDesignGuide
         Antes de escrever qualquer etapa, pergunte à pessoa, de forma objetiva (se ela já deu o escopo no pedido, use-o):
         1. O que o Spock deve criar: só o frontend, só o backend ou frontend e backend? (Se o backend já existe, é só o frontend.)
         2. Já existe um sistema ou API para integrar? Se sim, onde: pasta local, repositório git ou endereço do Swagger/OpenAPI. Com só o frontend, isso é obrigatório.
+           Com um sistema existente, pergunte também como ele autentica o cliente (no OpenAPI, os securitySchemes): chave em um cabeçalho
+           (diga qual, como X-Api-Key), sessão por cookie com renovação ou sem autenticação. Se a pessoa não souber, deixe "auth" de fora:
+           o Spock não cria renovação de sessão que o contrato não pediu.
         3. Onde o código do projeto vive: nesta pasta local, num repositório remoto que já existe (endereço) ou num repositório a criar depois?
+           Num repositório remoto, ele é só deste projeto ou tem outros projetos (monorepo)? Com só o frontend, o app de um repositório só
+           deste projeto nasce na raiz; num monorepo, em frontend/.
         4. Opcional: algum projeto já autorizado no Spock serve de referência visual?
 
         Grave a resposta no campo "scope" do arquivo:
 
         {"create": "frontend|backend|both",
-         "existingApi": {"kind": "local|repository|openapi", "location": "pasta, endereço git ou endereço do Swagger", "summary": "opcional: o que o sistema faz"},
-         "repository": {"where": "local|existing-remote|new-remote", "url": "só com existing-remote"},
+         "existingApi": {"kind": "local|repository|openapi", "location": "pasta, endereço git ou endereço do Swagger", "summary": "opcional: o que o sistema faz",
+                         "auth": {"kind": "api-key-header|session-cookie|none", "header": "só com api-key-header: o nome do cabeçalho"} },
+         "repository": {"where": "local|existing-remote|new-remote", "url": "só com existing-remote", "layout": "opcional: dedicated|monorepo"},
          "visualReference": "opcional: nome do projeto de referência"}
 
         {{ScopeText.PromptRules}}
