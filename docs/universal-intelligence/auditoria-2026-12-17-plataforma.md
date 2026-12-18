@@ -115,7 +115,7 @@ O trava é por instância de `BootService`; vale porque o motor tem uma só. Doi
 ### Abertas, em ordem de valor
 
 1. Preparação automática do Harness a partir da conversa (hoje só aviso e link) e aviso no turno com modelo.
-2. Teste da Home com motor real e testes de processo de `conversation.turn` e `planning.*`.
+2. Teste da Home com motor real e testes de processo de `conversation.turn` e `planning.*`. **Parcial (2026-12-17):** `ConversationProcessTests` (6, projeto `Mariliz.Runtime.IntegrationTests`) sobe o motor real com um repositório git de verdade e prova `conversation.turn` (anunciado no hello com prazo de 420 s, `model_unavailable` sem modelo, `boot_work` para comando do Boot) e `engineering.blockers` (evidência de arquivo e linha, negação ignorada, projeto intacto, Boot reconhece a pergunta natural, canal do agente lê). Falta: o turno **com** modelo (o motor só aceita provedor por endereço https fixo, então não cabe num teste de processo sem enfraquecer essa guarda), `planning.*` e a Home de verdade contra o motor real (a interface só fala com o motor pelo host Tauri).
 3. Fim de entrega único na Home (resumo, arquivos, testes, riscos, evidências, nova análise); acompanhamento ao vivo de execução só existe em `/execucao/:id`.
 4. MCP: auditar erros que não são recusa (INVALID_ARGUMENT, TIMEOUT, INTERNAL) e busca sem resultado; `spock_task_register` grava com a ação de leitura; validar contra o esquema; prazo e limite de taxa.
 5. Revisão de modelo e de requisitos devolvem `approved` quando nada foi apontado. (O juiz de dependências foi tratado no item 12; falta o critério de contratos, eventos e serviços entre repositórios, Q5, que o mapa por arquivo não tem.)
