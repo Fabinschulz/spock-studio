@@ -324,7 +324,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Equal(expected, ScaffoldPlans.ProjectName(folder));
 
     // O package.json que o agente teria depois dos passos de instalação, com as versões do plano.
-    private static string PackageJson(ScaffoldPlan plan, bool withTests)
+    private static string PackageJson(ScaffoldPlan plan, bool withTests, bool kit = false)
     {
         string V(string id) => plan.Technologies.Single(technology => technology.Id == id).Version;
         var scripts = new JsonObject { ["dev"] = "vite", ["build"] = "tsc -b && vite build", ["lint"] = "eslint ." };
@@ -334,19 +334,20 @@ public sealed class ScaffoldTests : IDisposable
             scripts["test"] = "vitest run";
             foreach (var (id, package) in ScaffoldFrontend.TestPackages) devDependencies[package] = V(id);
         }
-        return new JsonObject
+        var dependencies = new JsonObject
         {
-            ["name"] = "frontend", ["scripts"] = scripts,
-            ["dependencies"] = new JsonObject
-            {
-                ["react"] = V("react"), ["react-dom"] = V("react"), ["axios"] = V("axios"), ["zod"] = V("zod"), ["@tanstack/react-query"] = V("tanstack-query")
-            },
-            ["devDependencies"] = devDependencies
-        }.ToJsonString();
+            ["react"] = V("react"), ["react-dom"] = V("react"), ["axios"] = V("axios"), ["zod"] = V("zod"), ["@tanstack/react-query"] = V("tanstack-query")
+        };
+        if (kit)
+        {
+            foreach (var (package, version) in new[] { ScaffoldKit.Runtime, ScaffoldKit.Support }.SelectMany(group => group)) dependencies[package] = version;
+            foreach (var (package, version) in ScaffoldKit.Testing) devDependencies[package] = version;
+        }
+        return new JsonObject { ["name"] = "frontend", ["scripts"] = scripts, ["dependencies"] = dependencies, ["devDependencies"] = devDependencies }.ToJsonString();
     }
 
     // O que o agente teria criado seguindo o plano; a conferência só olha estes arquivos.
-    private void Scaffolded(ScaffoldPlan plan, bool withTests = true)
+    private void Scaffolded(ScaffoldPlan plan, bool withTests = true, bool kit = false)
     {
         if (plan.Backend)
         {
@@ -362,11 +363,11 @@ public sealed class ScaffoldTests : IDisposable
         {
             string At(string path) => ScaffoldPlans.InFrontend(plan.FrontendDirectory, path);
             Write(At(".nvmrc"), "26.13.1\n");
-            Write(At("package.json"), PackageJson(plan, withTests));
+            Write(At("package.json"), PackageJson(plan, withTests, kit));
             Write(At("package-lock.json"), "{}");
             Write(At("Dockerfile"), plan.Steps.Single(step => step.Id == "F9").Content!);
             Write(At("nginx.conf.template"), plan.Steps.Single(step => step.Id == "F10").Content!);
-            foreach (var step in plan.Steps.Where(step => step.File is not null && (step.Part is ScaffoldFrontend.Part || step.Part is ScaffoldFrontend.TestPart && withTests)))
+            foreach (var step in plan.Steps.Where(step => step.File is not null && (step.Part is ScaffoldFrontend.Part || step.Part is ScaffoldFrontend.TestPart && withTests || step.Part is ScaffoldKit.Part && kit)))
                 Write(At(step.File!), step.Content!);
             if (plan.FrontendDirectory == ScaffoldPlans.RootDirectory) Write(".gitignore", "node_modules\ndist\n");
         }
@@ -396,6 +397,10 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Equal("react ^19.3.1, react-dom 19.3.1", drifted.Checks.Single(check => check.Id == "react").Detail);
         Assert.Equal("Microsoft.NET.Sdk.Web net11.0", drifted.Checks.Single(check => check.Id == "api").Detail);
     }
+
+    private const string KitDecision = """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão da organização.", "requirements": ["NFR-02"]}, "accessibilityRequired": true}""";
+
+    private void Decide(string json) => Write(".spock/arquitetura/interface.json", json);
 
     private void RawScope(string json) => Write(".spock/arquitetura/escopo.json", json);
 
@@ -698,11 +703,105 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; frontend: npm run test; .: docker compose build)", done);
     }
 
+    private static string[] KitSteps(ScaffoldPlan plan) => [.. plan.Steps.Where(step => step.Part == ScaffoldKit.Part).Select(step => step.Id)];
+
+    // O esqueleto de um projeto novo saía sem biblioteca de componentes, sem tema e sem tela: a interface nascia em HTML cru.
+    [Fact]
+    public void Decisao_do_kit_traz_o_kit_o_provider_o_tema_a_fonte_o_roteador_e_uma_tela_testada()
+    {
+        FullStack();
+        Decide(KitDecision);
+        var plan = Read().Plan;
+        var steps = plan.Steps.ToDictionary(step => step.Id);
+
+        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10"], KitSteps(plan));
+        Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.1 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
+            (steps["K1"].Directory, steps["K1"].Command));
+        Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
+        Assert.Equal("npm install --save-exact --save-dev axe-core@4.14.1 @testing-library/user-event@14.6.15", steps["K3"].Command);
+        Assert.All(ScaffoldKit.All, item => Assert.DoesNotContain("^", item.Version));
+        var main = steps["H13"].Content!;
+        Assert.Equal("src/main.tsx", steps["H13"].File);
+        Assert.Contains("<Provider theme={theme}>", main);
+        Assert.Contains("@fontsource/lato/400.css", main);
+        Assert.Contains("<BrowserRouter>", main);
+        Assert.Contains("QueryClientProvider", main);
+        Assert.Contains("MuiButtonBase: { defaultProps: { LinkComponent: LinkBehavior } }", steps["K6"].Content);
+        Assert.Contains("zodResolver(schema)", steps["K8"].Content);
+        Assert.Contains("EmptyState", steps["K8"].Content);
+        Assert.Contains("accessibilityViolations(container)", steps["K10"].Content);
+        Assert.Contains(plan.Notes, note => note.StartsWith("Interface: a decisão do projeto é o @mariliz/ui-kit.", StringComparison.Ordinal));
+        Assert.DoesNotContain(plan.Steps.Where(step => step.File is not null), step => step.Content!.Contains("<button", StringComparison.Ordinal) || step.Content.Contains("<input", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""{"designSystem": {"choice": "other", "identity": "Guia de marca da Loja", "reason": "Marca própria.", "requirements": []}}""", "outra identidade (Guia de marca da Loja)")]
+    [InlineData("""{"designSystem": {"choice": "none", "reason": "Ferramenta interna mínima.", "requirements": []}}""", "não usar design system")]
+    [InlineData(null, "não tem a decisão de design system")]
+    public void Sem_a_decisao_do_kit_o_esqueleto_nao_traz_o_kit_e_diz_o_motivo(string? decision, string noteContains)
+    {
+        FullStack();
+        if (decision is not null) Decide(decision);
+        var plan = Read().Plan;
+
+        Assert.Empty(KitSteps(plan));
+        Assert.Contains(plan.Notes, note => note.StartsWith("Interface:", StringComparison.Ordinal) && note.Contains(noteContains, StringComparison.Ordinal));
+        Assert.DoesNotContain("@mariliz/ui-kit", plan.Steps.Single(step => step.Id == "H13").Content);
+    }
+
+    [Fact]
+    public void Backend_sozinho_nao_traz_o_kit_nem_a_nota_de_interface()
+    {
+        Architecture("**backend**: ASP.NET Core. Equipe .NET.");
+        Decide(KitDecision);
+        var plan = Read().Plan;
+
+        Assert.Empty(KitSteps(plan));
+        Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Interface:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_conferencia_do_kit_exige_as_versoes_o_provider_com_a_fonte_e_o_teste_de_acessibilidade()
+    {
+        FullStack();
+        Decide(KitDecision);
+        var plan = Read().Plan;
+        Scaffolded(plan);
+        var withoutKit = Read();
+        Scaffolded(plan, kit: true);
+        var withKit = Read();
+        Write("frontend/src/main.tsx", ScaffoldFrontend.Main);
+        var noProvider = Read();
+        Scaffolded(plan, kit: true);
+        File.Delete(Path.Combine(_root, "frontend", "src", "pages", "home", "home-page.test.tsx"));
+        var noA11y = Read();
+
+        Assert.Equal(["kit-deps", "kit-provider", "kit-a11y"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.True(withKit.Done, string.Join("; ", withKit.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
+        Assert.Equal(["kit-provider"], noProvider.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["kit-a11y"], noA11y.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Contains("falta o Provider", noProvider.Checks.Single(check => check.Id == "kit-provider").Detail);
+    }
+
+    [Fact]
+    public async Task O_roteiro_do_agente_diz_para_usar_o_kit_so_quando_a_decisao_e_o_kit()
+    {
+        FullStack();
+        var without = await Call(Tool(ProjectScaffoldTools.PrepareTool));
+        Decide(KitDecision);
+        var with = await Call(Tool(ProjectScaffoldTools.PrepareTool));
+
+        Assert.DoesNotContain("nunca button, input, select", without);
+        Assert.Contains("nunca button, input, select, textarea ou table crus", with);
+        Assert.Contains("K1. Instalar o @mariliz/ui-kit", with);
+    }
+
     // A interface lê a mesma fixture no Zod.
     [Fact]
     public void Contrato_da_criacao_do_projeto_tem_fixture_gerada_pelo_motor()
     {
         FullStack();
+        Decide(KitDecision);
         Write("frontend/.nvmrc", "26.13.1\n");
         var session = new EngineSession("test", scaffold: new ScaffoldService(_workspace, new TestFilesFactory(), new FakeClock { UtcNow = Now }, Catalog));
         var response = session.Handle(new JsonObject

@@ -15,6 +15,12 @@ internal static class ScaffoldGuide
         "- Os testes do frontend rodam com `npm run test` (Vitest, jsdom e Testing Library, já nos passos). Mantenha os testes do plano e acrescente\n" +
         "  os da funcionalidade que vier depois, ao lado do código (*.test.ts, *.test.tsx). Não apague teste para o build passar.\n";
 
+    private const string KitRule =
+        "- A interface usa o @mariliz/ui-kit (decisão de design system do projeto): telas com Button, TextFormField, SelectFormField, EmptyState, LoadingState,\n" +
+        "  ErrorState e os demais componentes do kit, nunca button, input, select, textarea ou table crus. O Provider e o tema já estão no main.tsx; formulários\n" +
+        "  usam FormProvider com zodResolver; links e abas navegam por href. Toda tela que busca dados trata carregando, vazio e erro, e todo teste de tela\n" +
+        "  inclui a verificação de acessibilidade (src/test/axe.ts). Não desligue o Provider nem troque a fonte.\n";
+
     private static string AuthRule(FrontendAuth auth) => auth.Kind switch
     {
         FrontendAuthKind.Session =>
@@ -64,7 +70,7 @@ internal static class ScaffoldGuide
               improvise: recuse a pergunta ou pare e conte à pessoa o que aconteceu.
             - Se a pessoa indicou um projeto como referência visual, leia a identidade dele com {Mcp.DesignThemeTools.ReadTool} antes de criar a
               interface e use os tokens em vez de escolher cores e raios.
-            {(plan.Frontend ? HttpRule + AuthRule(ScaffoldPlans.Auth(plan)) + TestRule + DirectoryRule(plan) : "")}- O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
+            {(plan.Frontend ? HttpRule + AuthRule(ScaffoldPlans.Auth(plan)) + TestRule + (plan.Steps.Any(step => step.Part == ScaffoldKit.Part) ? KitRule : "") + DirectoryRule(plan) : "")}- O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
               construídas, em vez de contar que foram verificadas.
             - Este passo cria só o esqueleto. Não implemente funcionalidade: a especificação, a arquitetura e o backlog em
               .spock/arquitetura guiam o que vem depois, com a pessoa.
