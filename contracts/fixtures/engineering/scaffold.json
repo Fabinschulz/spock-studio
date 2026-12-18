@@ -427,7 +427,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/main.tsx",
-          "content": "import '@fontsource/lato/300.css'\r\nimport '@fontsource/lato/400.css'\r\nimport '@fontsource/lato/700.css'\r\nimport { Provider } from '@mariliz/ui-kit'\r\nimport { QueryClientProvider } from '@tanstack/react-query'\r\nimport { StrictMode } from 'react'\r\nimport { createRoot } from 'react-dom/client'\r\nimport { BrowserRouter } from 'react-router-dom'\r\nimport App from './App.tsx'\r\nimport { queryClient } from '@/shared/query/query-client'\r\nimport { theme } from '@/shared/ui/theme'\r\n\r\ncreateRoot(document.getElementById('root')!).render(\r\n  <StrictMode>\r\n    <Provider theme={theme}>\r\n      <QueryClientProvider client={queryClient}>\r\n        <BrowserRouter>\r\n          <App />\r\n        </BrowserRouter>\r\n      </QueryClientProvider>\r\n    </Provider>\r\n  </StrictMode>,\r\n)\r\n"
+          "content": "import '@fontsource/lato/300.css'\nimport '@fontsource/lato/400.css'\nimport '@fontsource/lato/700.css'\nimport { Provider } from '@mariliz/ui-kit'\nimport { QueryClientProvider } from '@tanstack/react-query'\nimport { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { BrowserRouter } from 'react-router-dom'\nimport App from './App.tsx'\nimport { queryClient } from '@/shared/query/query-client'\nimport { theme } from '@/shared/ui/theme'\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <Provider theme={theme}>\n      <QueryClientProvider client={queryClient}>\n        <BrowserRouter>\n          <App />\n        </BrowserRouter>\n      </QueryClientProvider>\n    </Provider>\n  </StrictMode>,\n)\n"
         },
         {
           "id": "H14",
@@ -571,7 +571,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/shared/ui/link-behavior.tsx",
-          "content": "import { forwardRef } from 'react'\r\nimport { Link as RouterLink, type LinkProps } from 'react-router-dom'\r\n\r\n// O kit navega por href: o tema liga o href ao roteador, e Button e Link do kit trocam de rota sem recarregar a página.\r\nexport const LinkBehavior = forwardRef<HTMLAnchorElement, Omit<LinkProps, 'to'> & { href: string }>(({ href, ...props }, ref) => (\r\n  <RouterLink ref={ref} to={href} {...props} />\r\n))\r\nLinkBehavior.displayName = 'LinkBehavior'\r\n"
+          "content": "import { forwardRef } from 'react'\nimport { Link as RouterLink, type LinkProps } from 'react-router-dom'\n\n// O kit navega por href: o tema liga o href ao roteador, e Button e Link do kit trocam de rota sem recarregar a página.\nexport const LinkBehavior = forwardRef<HTMLAnchorElement, Omit<LinkProps, 'to'> & { href: string }>(({ href, ...props }, ref) => (\n  <RouterLink ref={ref} to={href} {...props} />\n))\nLinkBehavior.displayName = 'LinkBehavior'\n"
         },
         {
           "id": "K6",
@@ -580,7 +580,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/shared/ui/theme.ts",
-          "content": "import { initializeTheme } from '@mariliz/ui-kit'\r\nimport { LinkBehavior } from './link-behavior'\r\n\r\n// Para outra identidade visual, troque os tokens em `overrides` (por exemplo palette.primary.main): os componentes não mudam.\r\nexport const theme = initializeTheme({\r\n  overrides: {\r\n    components: {\r\n      MuiLink: { defaultProps: { component: LinkBehavior } },\r\n      MuiButtonBase: { defaultProps: { LinkComponent: LinkBehavior } },\r\n    },\r\n  },\r\n})\r\n"
+          "content": "import { initializeTheme } from '@mariliz/ui-kit'\nimport { LinkBehavior } from './link-behavior'\n\n// Para outra identidade visual, troque os tokens em `overrides` (por exemplo palette.primary.main): os componentes não mudam.\nexport const theme = initializeTheme({\n  overrides: {\n    components: {\n      MuiLink: { defaultProps: { component: LinkBehavior } },\n      MuiButtonBase: { defaultProps: { LinkComponent: LinkBehavior } },\n    },\n  },\n})\n"
         },
         {
           "id": "K7",
@@ -589,7 +589,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/App.tsx",
-          "content": "import { Route, Routes } from 'react-router-dom'\r\nimport { HomePage } from '@/features/home'\r\n\r\nexport default function App() {\r\n  return (\r\n    <Routes>\r\n      <Route path=\"/\" element={<HomePage />} />\r\n    </Routes>\r\n  )\r\n}\r\n"
+          "content": "import { Route, Routes } from 'react-router-dom'\nimport { HomePage } from '@/features/home'\n\nexport default function App() {\n  return (\n    <Routes>\n      <Route path=\"/\" element={<HomePage />} />\n    </Routes>\n  )\n}\n"
         },
         {
           "id": "K8",
@@ -598,7 +598,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/features/home/index.tsx",
-          "content": "import { zodResolver } from '@hookform/resolvers/zod'\r\nimport { Button, EmptyState, FormProvider, SuccessState, TextFormField, Typography } from '@mariliz/ui-kit'\r\nimport { useState } from 'react'\r\nimport { z } from 'zod'\r\n\r\nconst schema = z.object({ nome: z.string().trim().min(1, 'Informe o nome.') })\r\n\r\n// Tela de partida: mostra o formulário com validação, o estado vazio e o resultado. Troque pelo conteúdo do produto e mantenha o teste.\r\nexport function HomePage() {\r\n  const [nome, setNome] = useState<string | null>(null)\r\n\r\n  return (\r\n    <main>\r\n      <Typography variant=\"h1\">Bem-vindo</Typography>\r\n      <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>\r\n        <>\r\n          <TextFormField name=\"nome\" label=\"Nome\" required />\r\n          <Button type=\"submit\">Cumprimentar</Button>\r\n        </>\r\n      </FormProvider>\r\n      {nome ? (\r\n        <SuccessState>Olá, {nome}.</SuccessState>\r\n      ) : (\r\n        <EmptyState title=\"Nada por aqui ainda\">Digite um nome e envie para ver o resultado.</EmptyState>\r\n      )}\r\n    </main>\r\n  )\r\n}\r\n"
+          "content": "import { zodResolver } from '@hookform/resolvers/zod'\nimport { Button, EmptyState, FormProvider, SuccessState, TextFormField, Typography } from '@mariliz/ui-kit'\nimport { useState } from 'react'\nimport { z } from 'zod'\n\nconst schema = z.object({ nome: z.string().trim().min(1, 'Informe o nome.') })\n\n// Tela de partida: mostra o formulário com validação, o estado vazio e o resultado. Troque pelo conteúdo do produto e mantenha o teste.\nexport function HomePage() {\n  const [nome, setNome] = useState<string | null>(null)\n\n  return (\n    <main>\n      <Typography variant=\"h1\">Bem-vindo</Typography>\n      <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>\n        <>\n          <TextFormField name=\"nome\" label=\"Nome\" required />\n          <Button type=\"submit\">Cumprimentar</Button>\n        </>\n      </FormProvider>\n      {nome ? (\n        <SuccessState>Olá, {nome}.</SuccessState>\n      ) : (\n        <EmptyState title=\"Nada por aqui ainda\">Digite um nome e envie para ver o resultado.</EmptyState>\n      )}\n    </main>\n  )\n}\n"
         },
         {
           "id": "K9",
@@ -607,7 +607,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/test/axe.ts",
-          "content": "import axe from 'axe-core'\r\n\r\n// O jsdom não calcula layout nem desenha: a regra de contraste fica de fora aqui e vale pelos tokens do tema do kit.\r\nconst options: axe.RunOptions = { rules: { 'color-contrast': { enabled: false } } }\r\n\r\n// Devolve as violações de acessibilidade do trecho renderizado, uma linha por regra: o teste espera a lista vazia.\r\nexport async function accessibilityViolations(container: HTMLElement): Promise<string[]> {\r\n  const { violations } = await axe.run(container, options)\r\n  return violations.map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length})`)\r\n}\r\n"
+          "content": "import axe from 'axe-core'\n\n// O jsdom não calcula layout nem desenha: a regra de contraste fica de fora aqui e vale pelos tokens do tema do kit.\nconst options: axe.RunOptions = { rules: { 'color-contrast': { enabled: false } } }\n\n// Devolve as violações de acessibilidade do trecho renderizado, uma linha por regra: o teste espera a lista vazia.\nexport async function accessibilityViolations(container: HTMLElement): Promise<string[]> {\n  const { violations } = await axe.run(container, options)\n  return violations.map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length})`)\n}\n"
         },
         {
           "id": "K10",
@@ -616,7 +616,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/features/home/index.test.tsx",
-          "content": "import { Provider } from '@mariliz/ui-kit'\r\nimport { render, screen } from '@testing-library/react'\r\nimport userEvent from '@testing-library/user-event'\r\nimport { MemoryRouter } from 'react-router-dom'\r\nimport { describe, expect, it } from 'vitest'\r\nimport { HomePage } from './index'\r\nimport { accessibilityViolations } from '@/test/axe'\r\n\r\nfunction renderPage() {\r\n  return render(\r\n    <Provider>\r\n      <MemoryRouter>\r\n        <HomePage />\r\n      </MemoryRouter>\r\n    </Provider>,\r\n  )\r\n}\r\n\r\ndescribe('HomePage', () => {\r\n  it('não tem violações de acessibilidade', async () => {\r\n    const { container } = renderPage()\r\n\r\n    expect(await accessibilityViolations(container)).toEqual([])\r\n  })\r\n\r\n  it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {\r\n    renderPage()\r\n\r\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\r\n\r\n    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()\r\n    expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()\r\n  })\r\n\r\n  it('mostra o resultado quando o nome é informado', async () => {\r\n    renderPage()\r\n\r\n    await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')\r\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\r\n\r\n    expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()\r\n  })\r\n})\r\n"
+          "content": "import { Provider } from '@mariliz/ui-kit'\nimport { render, screen } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport { HomePage } from './index'\nimport { accessibilityViolations } from '@/test/axe'\n\nfunction renderPage() {\n  return render(\n    <Provider>\n      <MemoryRouter>\n        <HomePage />\n      </MemoryRouter>\n    </Provider>,\n  )\n}\n\ndescribe('HomePage', () => {\n  it('não tem violações de acessibilidade', async () => {\n    const { container } = renderPage()\n\n    expect(await accessibilityViolations(container)).toEqual([])\n  })\n\n  it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {\n    renderPage()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()\n    expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()\n  })\n\n  it('mostra o resultado quando o nome é informado', async () => {\n    renderPage()\n\n    await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()\n  })\n})\n"
         },
         {
           "id": "F9",
