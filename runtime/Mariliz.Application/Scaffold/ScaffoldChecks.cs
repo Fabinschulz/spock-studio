@@ -27,6 +27,7 @@ public static partial class ScaffoldChecks
             checks.AddRange(HttpLayer(files, plan.FrontendDirectory, auth, byId["axios"], byId["zod"], byId["tanstack-query"]));
             checks.AddRange(TestLayer(files, plan.FrontendDirectory, byId));
             if (InterfaceDecision.Read(files) is { UsesKit: true }) checks.AddRange(UiKitLayer(files, plan.FrontendDirectory));
+            if (plan.Steps.Any(step => step.File == ScaffoldLayout.LayoutFile)) checks.AddRange(ShellLayer(files, plan));
         }
         checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
@@ -217,6 +218,29 @@ public static partial class ScaffoldChecks
         var accessibility = files.EnumerateFiles(At("src")).Where(path => TestFile().IsMatch(path))
             .Any(path => files.ReadText(path)?.Contains("axe", StringComparison.Ordinal) == true);
         yield return Check("kit-a11y", ScaffoldKit.Part, $"Há ao menos um teste de acessibilidade com o axe-core em {At("src")}", accessibility, "nenhum teste usa o axe");
+    }
+
+    // O formato da interface virou casca: o layout com a navegação decidida, a rota de cada destino e os testes que provam que a casca navega.
+    private static IEnumerable<ScaffoldCheck> ShellLayer(IProjectFiles files, ScaffoldPlan plan)
+    {
+        string At(string path) => ScaffoldPlans.InFrontend(plan.FrontendDirectory, path);
+        var layout = files.ReadText(At(ScaffoldLayout.LayoutFile));
+        var navigation = files.ReadText(At(ScaffoldLayout.NavigationFile));
+        var app = files.ReadText(At(ScaffoldKit.AppFile));
+        var sidebar = plan.Steps.Any(step => step.File == ScaffoldLayout.LayoutFile && step.Content?.Contains("<Menu ", StringComparison.Ordinal) == true);
+        var shell = layout is not null && layout.Contains("<Outlet", StringComparison.Ordinal) && layout.Contains("Navegação principal", StringComparison.Ordinal)
+                    && layout.Contains(sidebar ? "<Menu " : "component=\"header\"", StringComparison.Ordinal);
+        yield return Check("layout-shell", ScaffoldKit.Part, $"{At(ScaffoldLayout.LayoutFile)} traz o layout com {(sidebar ? "o menu lateral" : "a barra superior")} decidido e a navegação principal", shell,
+            layout is null ? "layout ausente" : "falta o Outlet, a navegação principal ou o menu decidido");
+
+        var screens = plan.Steps.Where(step => step.File is { } file && file.StartsWith("src/pages/", StringComparison.Ordinal) && !file.StartsWith("src/pages/home/", StringComparison.Ordinal) && file.EndsWith("-page.tsx", StringComparison.Ordinal)).ToList();
+        var missing = screens.Where(step => !files.FileExists(At(step.File!))).Select(step => step.File!).ToList();
+        yield return Check("layout-routes", ScaffoldKit.Part, $"{At(ScaffoldKit.AppFile)} registra o AppLayout e a rota de cada destino ({screens.Count}), com a tela de partida de cada um",
+            app is not null && navigation is not null && app.Contains("<AppLayout", StringComparison.Ordinal) && missing.Count == 0 && screens.All(step => app.Contains(System.IO.Path.GetFileNameWithoutExtension(step.File!).Replace("-page", ""), StringComparison.Ordinal)),
+            missing.Count > 0 ? $"faltam {string.Join(", ", missing.Take(3))}" : "o App não usa o layout ou não registra todos os destinos");
+
+        var tested = files.ReadText(At(ScaffoldLayout.LayoutTestFile))?.Contains("accessibilityViolations", StringComparison.Ordinal) == true && files.FileExists(At(ScaffoldLayout.RoutesTestFile));
+        yield return Check("layout-tests", ScaffoldKit.Part, $"{At(ScaffoldLayout.LayoutTestFile)} e {At(ScaffoldLayout.RoutesTestFile)} provam a navegação, o teclado e a acessibilidade da casca", tested, "faltam os testes da casca");
     }
 
     [GeneratedRegex(@"\.test\.tsx?$")]

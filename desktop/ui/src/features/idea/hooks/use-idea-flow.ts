@@ -11,6 +11,13 @@ import { useCallback, useState } from 'react';
 
 import type { ApprovedIdea, IdeaApi } from '../service/idea-api';
 
+/** A análise do formato da interface é calculada pelo motor e só mostrada: o que a tela aprova e devolve não a leva junto. */
+function withoutDerived<T extends Record<string, unknown>>(artifact: T): T {
+  const rest = { ...artifact };
+  delete rest.interfaceAnalysis;
+  return rest as T;
+}
+
 export type IdeaBusy = 'drafting' | 'reading' | 'planning' | 'saving' | 'reverting' | null;
 
 /** Quem escreveu as etapas: o modelo do Spock (modo Chave) ou o agente da sessão da pessoa (modo Sessão). */
@@ -116,7 +123,7 @@ export function useIdeaFlow(api: IdeaApi, projectId: string) {
     setState((current) => {
       const artifact = current.drafts[stage];
       if (!artifact?.valid || !artifact.artifact) return current;
-      return { ...current, approved: { ...current.approved, [stage]: artifact.artifact } };
+      return { ...current, approved: { ...current.approved, [stage]: withoutDerived(artifact.artifact) } };
     });
   }, []);
 

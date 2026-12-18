@@ -14,9 +14,20 @@ internal static partial class InterfaceDetectors
     private const int MaxRawPerFile = 5;
     private const int MaxExcerpt = 160;
 
-    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, InterfaceDecision decision)
+    /// <summary>
+    /// <paramref name="decision"/> é o design system decidido e <paramref name="layout"/> o formato gravado: cada um liga o seu grupo de regras, e o juiz só aparece
+    /// quando há ao menos um deles.
+    /// </summary>
+    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, InterfaceDecision? decision, InterfaceLayout? layout = null)
     {
         var drafts = new List<FindingDraft>();
+        if (decision is not null) DesignSystemRules(changes, decision, drafts);
+        if (layout is not null) LayoutDetectors.Run(changes, layout, drafts);
+        return drafts;
+    }
+
+    private static void DesignSystemRules(ChangeSet changes, InterfaceDecision decision, List<FindingDraft> drafts)
+    {
         var screens = changes.Files.Where(file => file.Analyzable && IsScreenFile(file.Path)).ToList();
         var created = screens.Where(file => file.Status is FileStatuses.Added or FileStatuses.Untracked && HasMarkup(file) && !IsEntry(file.Path)).ToList();
 
@@ -36,7 +47,6 @@ internal static partial class InterfaceDetectors
             drafts.Add(new(ReviewRules.UiWithoutAccessibilityTest, created[0].Path, null, created[0].Path, EvidenceRelations.ChangedFile, null,
                 $"{(created.Count == 1 ? "A tela nova não tem" : $"As {created.Count} telas novas não têm")} teste de acessibilidade na alteração (axe, jest-axe ou vitest-axe)" +
                 (decision.AccessibilityRequired ? ", e a especificação tem requisito não funcional de acessibilidade." : "."), "ui-accessibility-test"));
-        return drafts;
     }
 
     // Código de tela: componentes React fora de testes, histórias e declarações de tipo.
@@ -49,14 +59,14 @@ internal static partial class InterfaceDetectors
     }
 
     // O ponto de entrada do app: é onde o Provider mora.
-    private static bool IsEntry(string path)
+    internal static bool IsEntry(string path)
     {
         var normalized = path.Replace('\\', '/').ToLowerInvariant();
         return FileClassifier.Name(normalized) is "main.tsx" or "main.jsx" || normalized is "src/index.tsx" or "src/index.jsx" || normalized.EndsWith("/src/index.tsx", StringComparison.Ordinal)
                || normalized.EndsWith("/src/index.jsx", StringComparison.Ordinal);
     }
 
-    private static bool HasMarkup(ChangedFile file) => file.AddedLines.Any(line => Markup().IsMatch(line.Text) && !IsComment(line.Text));
+    internal static bool HasMarkup(ChangedFile file) => file.AddedLines.Any(line => Markup().IsMatch(line.Text) && !IsComment(line.Text));
 
     private static void RawElements(ChangedFile file, List<FindingDraft> drafts)
     {
@@ -85,7 +95,7 @@ internal static partial class InterfaceDetectors
     private static bool AddsAccessibilityTest(ChangedFile file) =>
         file.Analyzable && FileClassifier.IsTestPath(file.Path) && file.AddedLines.Any(line => AccessibilityCheck().IsMatch(line.Text));
 
-    private static bool IsComment(string text)
+    internal static bool IsComment(string text)
     {
         var trimmed = text.TrimStart();
         return trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith('*') || trimmed.StartsWith("/*", StringComparison.Ordinal) || trimmed.StartsWith("{/*", StringComparison.Ordinal);

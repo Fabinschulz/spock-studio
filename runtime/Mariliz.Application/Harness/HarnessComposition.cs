@@ -395,6 +395,8 @@ internal sealed partial class HarnessComposition(
         // A interface segue a decisão de design system gravada em Da ideia ao projeto; sem decisão, o kit é oferecido, não imposto nem calado.
         if (profile == PatternRuleProfiles.React)
             notes.AddRange(UiKitGuidance.RuleNotes(InterfaceDecision.Read(files), report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"), detected.Count > 0));
+        // O formato da interface (SPA ou site, menu, gaveta, janela, lista e formulário) é decidido do escopo, sem a pessoa pedir: o agente recebe a análise.
+        if (profile == PatternRuleProfiles.React) AddInterfaceLayoutNote(notes, files, detected.Count > 0);
 
         var origin = detected.Count > 0 ? DecisionOrigins.Baseline : DecisionOrigins.Architecture;
         var reason = $"Padrões {profile.Name} da pasta Organização para a stack {(detected.Count > 0 ? "detectada" : "planejada na arquitetura aprovada")}.";
@@ -608,5 +610,14 @@ internal sealed partial class HarnessComposition(
             _decisions[index] = _decisions[index] with { Decision = ComponentDecisions.Blocked, Justification = decisionReason };
 
         _limitations.Add(new(LimitationCodes.HookBlocked, limitation));
+    }
+
+    private static void AddInterfaceLayoutNote(List<string> notes, IProjectFiles files, bool projectExists)
+    {
+        var resolved = InterfaceLayouts.Resolve(files);
+        // Um projeto React que já existe e não traz nenhum sinal de escopo (sem desenho gravado, sem recursos, sem rotas) não ganha uma recomendação inventada.
+        var hasSignals = resolved.Stored || resolved.Layout.Signals.Resources > 0 || resolved.Layout.Signals.ExistingRoutes > 0;
+        if (projectExists && !hasSignals) return;
+        notes.Add(InterfaceLayoutGuidance.RuleNote(resolved));
     }
 }

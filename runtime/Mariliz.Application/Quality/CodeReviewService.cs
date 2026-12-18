@@ -133,8 +133,11 @@ public sealed partial class CodeReviewService(
         var applied = changes.Mode == ReviewModes.WorkingTree ? HarnessAppliedFiles.Read(files) : null;
         var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes, applied));
         // O juiz de interface só existe com a decisão de design system do projeto: sem ela, a revisão é a de sempre.
+        // O formato (menu, gaveta, janela, lista e formulário) vale quando a análise foi gravada com o desenho; sem ela, só o design system é cobrado.
         var design = InterfaceDecision.Read(files);
-        if (design is not null) drafts.AddRange(InterfaceDetectors.Run(changes, design));
+        var layout = InterfaceLayout.Read(files);
+        var interfaceChecked = design is not null || layout is not null;
+        if (interfaceChecked) drafts.AddRange(InterfaceDetectors.Run(changes, design, layout));
         // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
         var architectureNotRun = changes.Mode == ReviewModes.Commit
             ? "A análise de arquitetura lê a pasta de trabalho de hoje, não o commit revisado: ela não roda na revisão de commit."
@@ -146,7 +149,7 @@ public sealed partial class CodeReviewService(
 
         var analyzed = changes.Files.Count(file => file.Analyzable);
         var input = new JudgeInput(findings, changes.Files.Count + changes.Conflicts.Count, analyzed, changes.Truncated, limitations, architectureNotRun,
-            extras.GatesRequestedNotRun, extras.OptionalRequestedNotRun, design is not null);
+            extras.GatesRequestedNotRun, extras.OptionalRequestedNotRun, interfaceChecked);
         var judges = ReviewJudges.Evaluate(input, extras.Judges);
         var final = judges[^1];
 
@@ -162,7 +165,7 @@ public sealed partial class CodeReviewService(
         var record = new ReviewRecord(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
-            [.. ReviewRules.All.Where(rule => RuleRan(rule, extras) && (rule.Judge != JudgeIds.Interface || design is not null)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
+            [.. ReviewRules.All.Where(rule => RuleRan(rule, extras) && (rule.Judge != JudgeIds.Interface || RuleApplies(rule, design, layout))).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
             extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance,
             MeasureHarness(projectId, files, changes),
             changes.Mode == ReviewModes.WorkingTree ? TreeIdentity.Of(changes) : null);

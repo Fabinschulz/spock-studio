@@ -59,9 +59,32 @@ internal static partial class InterfaceChecks
                 problems.Add($"a especificação tem requisito não funcional de qualidade de interface ({string.Join(", ", quality)}): cite-o em \"designSystem.requirements\" e diga em \"verification\" como ele é provado");
         }
 
-        return [new IdeaCheck("design-system",
-            "Decide o design system da interface (@mariliz/ui-kit, outra identidade ou nenhum), com o motivo e o requisito não funcional de qualidade que ele atende",
-            problems.Count == 0, problems.Count == 0 ? null : string.Join("; ", problems))];
+        var checks = new List<IdeaCheck>
+        {
+            new("design-system",
+                "Decide o design system da interface (@mariliz/ui-kit, outra identidade ou nenhum), com o motivo e o requisito não funcional de qualidade que ele atende",
+                problems.Count == 0, problems.Count == 0 ? null : string.Join("; ", problems))
+        };
+        if (architecture[InterfaceAnalysis.DeclaredKey] is JsonObject declared) checks.Add(DeclaredLayout(declared));
+        return checks;
+    }
+
+    // O formato da interface é calculado pelo motor a partir do escopo. O modelo só escreve "interfaceLayout" para decidir diferente da recomendação,
+    // e a decisão só vale com um motivo e com valores que o motor conhece: o contrário seria uma ordem sem justificativa.
+    private static IdeaCheck DeclaredLayout(JsonObject declared)
+    {
+        var problems = new List<string>();
+        var kind = Text(declared, "kind");
+        if (kind.Length > 0 && !InterfaceKinds.All.Contains(kind, StringComparer.OrdinalIgnoreCase)) problems.Add($"\"interfaceLayout.kind\" é {string.Join(", ", InterfaceKinds.All)}");
+        var navigation = Text(declared, "navigation");
+        if (navigation.Length > 0 && !NavigationKinds.All.Contains(navigation, StringComparer.OrdinalIgnoreCase)) problems.Add($"\"interfaceLayout.navigation\" é {string.Join(", ", NavigationKinds.All)}");
+        foreach (var resource in Objects(declared, "resources"))
+            foreach (var field in new[] { "create", "edit", "detail" })
+                if (Text(resource, field) is { Length: > 0 } pattern && !InteractionPatterns.All.Contains(pattern, StringComparer.OrdinalIgnoreCase))
+                    problems.Add($"\"interfaceLayout.resources.{field}\" é {string.Join(", ", InteractionPatterns.All)}");
+        if (Text(declared, "reason").Length == 0) problems.Add("\"interfaceLayout.reason\" precisa dizer por que a decisão difere da recomendação do escopo");
+        return new IdeaCheck("interface-layout", "Uma decisão de formato da interface diferente da recomendação traz valores conhecidos e o motivo", problems.Count == 0,
+            problems.Count == 0 ? null : string.Join("; ", problems));
     }
 
     private static bool UsesReact(JsonObject architecture) =>

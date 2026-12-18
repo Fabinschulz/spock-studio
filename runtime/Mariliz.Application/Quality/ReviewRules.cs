@@ -56,6 +56,8 @@ public static class ReviewRules
     public const string RawHtmlElement = "QR-UI-002";
     public const string UiWithoutProvider = "QR-UI-003";
     public const string UiWithoutAccessibilityTest = "QR-UI-004";
+    public const string UiOffDecidedPattern = "QR-UI-005";
+    public const string UiListWithoutDecidedParts = "QR-UI-006";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -111,7 +113,12 @@ public static class ReviewRules
         new(UiWithoutProvider, "Raiz do app montada sem o Provider do design system", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
             "O app é envolvido uma vez pelo Provider do kit, que aplica o tema e o CssBaseline.", "Envolva a raiz do app no Provider de @mariliz/ui-kit (com o tema que liga as rotas, se houver roteador)."),
         new(UiWithoutAccessibilityTest, "Tela nova sem teste de acessibilidade", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "Cada tela nova vem com um teste de acessibilidade (axe), para o requisito de acessibilidade ter prova.", "Acrescente um teste da tela com Testing Library e axe (por exemplo, o auxiliar src/test/axe.ts do esqueleto) que verifique que não há violações.")
+            "Cada tela nova vem com um teste de acessibilidade (axe), para o requisito de acessibilidade ter prova.", "Acrescente um teste da tela com Testing Library e axe (por exemplo, o auxiliar src/test/axe.ts do esqueleto) que verifique que não há violações."),
+        // As duas só existem quando o projeto tem a análise do formato da interface gravada (.spock/arquitetura/interface.json, campo "layout"). Pedem conferência, não bloqueiam.
+        new(UiOffDecidedPattern, "Tela nova foge do padrão de interação decidido para o recurso", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Criar, editar e apagar seguem o padrão decidido para o recurso (janela, gaveta, página ou cartão; apagar com confirmação).", "Implemente a tela no padrão decidido ou registre no desenho, com o motivo, a escolha diferente (campo interfaceLayout da arquitetura ou layout.declared em interface.json)."),
+        new(UiListWithoutDecidedParts, "Lista nova sem o formulário de filtros ou a paginação decididos", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "A lista do recurso traz o formulário de filtros e a paginação que o desenho decidiu, com estados de carga, vazio e erro.", "Acrescente o formulário de filtros (com o estado na URL) e a paginação decididos para o recurso, ou registre no desenho por que a lista não os precisa.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

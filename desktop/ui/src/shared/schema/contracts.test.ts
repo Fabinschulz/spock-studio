@@ -208,6 +208,7 @@ import {
   securityReportSchema,
   ideaDraftSchema,
   ideaPlanSchema,
+  ideaBacklogView,
   ideaSpecificationView,
   ideaArchitectureView,
   projectDesignSchema,
@@ -1317,6 +1318,26 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
     const view = ideaArchitectureView.parse(architecture.artifact);
     expect(view.stack[0]).toMatchObject({ question: '10.4', option: 'outra', factors: ['F1', 'F2'] });
     expect(view.factors[0]).toMatchObject({ id: 'F1', criterion: '10.4-conhecimento-da-equipe', favors: '.NET' });
+  });
+
+  // A análise do formato da interface vem do motor na arquitetura e no backlog; a tela só lê.
+  it('a análise do formato da interface traz o tipo, a navegação, o padrão por recurso e as perguntas em aberto', () => {
+    const { design } = projectDesignSchema.parse(ideaDesignFixture);
+    const analysis = ideaArchitectureView.parse(design.stages[1]!.artifact).interfaceAnalysis!;
+
+    expect(analysis).toMatchObject({
+      origin: 'recommended',
+      kind: 'spa',
+      navigation: { kind: 'top-bar', mobileDrawer: false }
+    });
+    expect(analysis.resources.map((resource) => [resource.name, resource.create, resource.assumed])).toEqual([
+      ['Pedido', 'drawer', true]
+    ]);
+    expect(analysis.questions.map((question) => question.id)).toEqual(['auth', 'fields']);
+    expect(ideaBacklogView.parse(design.stages[2]!.artifact).interfaceAnalysis?.signals.resources).toBe(1);
+    expect(
+      ideaArchitectureView.parse({ style: 'x', summary: 'y', interfaceAnalysis: 'quebrado' }).interfaceAnalysis
+    ).toBeUndefined();
   });
 
   it('a criação do projeto traz versões com motivo e fonte, os passos e a conferência dos arquivos', () => {

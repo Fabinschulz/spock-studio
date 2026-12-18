@@ -28,12 +28,12 @@ internal static class IdeaDocuments
     public static string InterfaceFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + InterfaceName;
 
     // Fim de linha fixo: o mesmo documento dá o mesmo hash, e o mesmo plano, em qualquer sistema.
-    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming)
+    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming, InterfaceLayout? layout = null)
     {
         var documents = new List<(string Path, string Content)>
         {
             (SpecificationFile(naming), Specification(artifacts.Idea, artifacts.Specification!, artifacts.Scope).ReplaceLineEndings("\n")),
-            (ArchitectureFile(naming), Architecture(artifacts.Architecture!).ReplaceLineEndings("\n")),
+            (ArchitectureFile(naming), Architecture(artifacts.Architecture!, layout).ReplaceLineEndings("\n")),
             (BacklogFile(naming), Backlog(artifacts.Backlog!).ReplaceLineEndings("\n"))
         };
         if (artifacts.Scope is { } scope)
@@ -41,12 +41,19 @@ internal static class IdeaDocuments
             {
                 WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             }).ReplaceLineEndings("\n") + "\n"));
-        if (InterfaceDecision.From(artifacts.Architecture?["designSystem"] as JsonObject) is { } decision)
-            documents.Add((InterfaceFile(naming), (decision with { AccessibilityRequired = InterfaceChecks.QualityRequirementIds(artifacts.Specification ?? new JsonObject()).Count > 0 })
-                .ToJson().ToJsonString(new System.Text.Json.JsonSerializerOptions
-                {
-                    WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-                }).ReplaceLineEndings("\n") + "\n"));
+        // Um arquivo só para a decisão de interface: o design system (o que a pessoa aprovou) e o formato (o que o Spock analisou do escopo).
+        var decision = InterfaceDecision.From(artifacts.Architecture?["designSystem"] as JsonObject);
+        if (decision is not null || layout is not null)
+        {
+            var node = decision is null
+                ? new JsonObject { ["accessibilityRequired"] = false }
+                : (decision with { AccessibilityRequired = InterfaceChecks.QualityRequirementIds(artifacts.Specification ?? new JsonObject()).Count > 0 }).ToJson();
+            if (layout is not null) node["layout"] = layout.ToJson();
+            documents.Add((InterfaceFile(naming), node.ToJsonString(new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }).ReplaceLineEndings("\n") + "\n"));
+        }
         return documents;
     }
 
@@ -67,7 +74,7 @@ internal static class IdeaDocuments
         return Lf(text);
     }
 
-    private static string Architecture(JsonObject architecture)
+    private static string Architecture(JsonObject architecture, InterfaceLayout? layout)
     {
         var text = new StringBuilder();
         text.AppendLine("# Arquitetura").AppendLine();
@@ -81,6 +88,7 @@ internal static class IdeaDocuments
             $"**{Text(item, "id")}** ({Text(item, "criterion")}, favorece {Text(item, "favors")}): {Text(item, "fact")}"));
         if (InterfaceDecision.From(architecture["designSystem"] as JsonObject) is { } design)
             Bullets(text, "Design system", [DesignSystemLine(design)]);
+        if (layout is not null) Bullets(text, "Formato da interface", InterfaceLayoutGuidance.ArchitectureLines(layout));
         Bullets(text, "Dados", Strings(architecture, "data"));
         Bullets(text, "Integrações", Strings(architecture, "integrations"));
         Bullets(text, "Riscos", Objects(architecture, "risks").Select(item => $"{Text(item, "text")} Mitigação: {Text(item, "mitigation")}"));
