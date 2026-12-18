@@ -1,0 +1,11 @@
+{
+  "type": "cloud.login.completed",
+  "runId": "login-0123456789ab",
+  "data": {
+    "loginId": "login-0123456789ab",
+    "status": "failed",
+    "connectionId": "cloud-6f5e4d3c2b1a",
+    "error": "CLOUD_LOGIN_UNAVAILABLE",
+    "message": "O AWS CLI não está instalado neste computador, ou não está no PATH. Instale o CLI oficial do provedor e entre de novo."
+  }
+}

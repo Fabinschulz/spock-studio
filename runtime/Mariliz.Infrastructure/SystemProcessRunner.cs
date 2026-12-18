@@ -82,7 +82,8 @@ public sealed class SystemProcessRunner : IProcessRunner
     private static string Executable(string name)
     {
         // pnpm e yarn também são scripts .cmd quando vêm do npm; quando vêm como executável (instalador próprio), o nome simples já serve.
-        if (!OperatingSystem.IsWindows() || name is not ("npx" or "npm" or "pnpm" or "yarn")) return name;
+        // O az e o gcloud (login da nuvem) são .cmd no Windows; o aws é um .exe e o nome simples basta.
+        if (!OperatingSystem.IsWindows() || name is not ("npx" or "npm" or "pnpm" or "yarn" or "az" or "gcloud")) return name;
 
         var script = name + ".cmd";
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))

@@ -131,6 +131,15 @@ um texto do Spock, para não vazar ARN de terceiros, cabeçalho ou detalhe de po
 | `cloud.configure` | `projectId`, `linkId`, `capabilities?`, `agentAccess?` | vínculo |
 | `cloud.unlink` | `projectId`, `linkId` | `removed` |
 | `cloud.read` | `connectionId`, `capability`, `region?`, `limit?`, `projectId?` | tabela com colunas fixas da capacidade |
+| `cloud.login.begin` | `connectionId` | `login` (`loginId`, `command`, `expiresAt`); o CLI do provedor roda em segundo plano |
+| `cloud.login.cancel` | `loginId` | `cancelled` (falso se o login já terminou) |
+
+`cloud.login.begin` é só do canal da pessoa. O motor da interface é o único com o executor de processos (`CloudHub.Login`); o MCP
+não o recebe. O provedor escolhe o comando (`ICloudLoginProvider.PlanLogin`), o serviço o roda sem shell e lê a saída
+(`CloudLoginScanner`): a página e o código viram o evento `cloud.login.prompt` (`loginId`, `url`, `code`), e o fim, o evento
+`cloud.login.completed` (`loginId`, `status`, `connectionId`, `error`, `message`), depois de o motor validar a conexão de novo.
+O host só abre no navegador as páginas de login de uma lista (`awsapps.com`, `*.signin.aws`, `device.sso.<região>.amazonaws.com`,
+`microsoft.com`, `login.microsoftonline.com`, `accounts.google.com`).
 
 `cloud.read` sem `projectId` é a pessoa explorando a própria conexão na interface. Com `projectId`, só lê o que o
 vínculo liberou. O MCP sempre passa projeto e exige `agentAccess`.

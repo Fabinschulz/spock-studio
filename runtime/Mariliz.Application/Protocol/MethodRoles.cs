@@ -97,7 +97,7 @@ public static class MethodRoles
             ProtocolMethods.SearchExecutionsClear, ProtocolMethods.SearchPreferencesSet, ProtocolMethods.SearchEvalsRun, ProtocolMethods.SearchEvalsClear,
             ProtocolMethods.SecurityFix, ProtocolMethods.IdeaSave, ProtocolMethods.ProjectDesign, ProtocolMethods.ProjectScaffold,
             ProtocolMethods.CloudCreate, ProtocolMethods.CloudValidate, ProtocolMethods.CloudPermissions, ProtocolMethods.CloudRemove, ProtocolMethods.CloudLink,
-            ProtocolMethods.CloudConfigure, ProtocolMethods.CloudUnlink,
+            ProtocolMethods.CloudConfigure, ProtocolMethods.CloudUnlink, ProtocolMethods.CloudLoginBegin, ProtocolMethods.CloudLoginCancel,
             ProtocolMethods.IacRuntimeOffer, ProtocolMethods.IacRuntimeInstall, ProtocolMethods.IacRuntimeDecline, ProtocolMethods.IacRuntimeRemove,
             ProtocolMethods.IacRuntimeAdopt, ProtocolMethods.IacRuntimePin, ProtocolMethods.IacApply, ProtocolMethods.IacStateUnlock,
             ProtocolMethods.IacBootstrapSave, ProtocolMethods.IacArchitectDraft, ProtocolMethods.IacGenerateSave, ProtocolMethods.IacDriftScheduleSet,

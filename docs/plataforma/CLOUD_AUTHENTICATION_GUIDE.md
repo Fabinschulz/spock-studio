@@ -6,8 +6,25 @@ subscription, projeto). Para conectar, abra **Plataforma › Conexões cloud**, 
 clique em **Conectar e validar**. Arquitetura em [CLOUD_CONNECTORS_ARCHITECTURE.md](CLOUD_CONNECTORS_ARCHITECTURE.md).
 
 Se a credencial ainda não existe ou venceu, a conexão é gravada como **Aguardando autenticação** ou **Credenciais
-expiradas**, com o comando para resolver. Faça o login no terminal e clique em **Validar**. O Spock nunca abre login
-interativo por conta própria: um agente pedindo uma leitura não faz surgir uma janela de login.
+expiradas**, com o comando para resolver. Na linha da conexão, clique em **Entrar na conta**: o Spock roda por você o login
+do CLI oficial do provedor, mostra na tela o código a confirmar, abre a página de login no navegador do sistema e, quando o
+CLI termina, valida a conexão sozinho. O login só acontece por esse clique, na interface. Um agente pedindo uma leitura
+nunca o dispara: o método `cloud.login.begin` é só do canal da pessoa e não existe no MCP. Se preferir, o mesmo comando
+roda no terminal (o botão mostra qual) e **Validar** confere depois.
+
+| Provedor | O que o botão roda | Como a pessoa confirma |
+| --- | --- | --- |
+| AWS, perfil de SSO (IAM Identity Center, com `sso_session` ou `sso_start_url`) | `aws sso login --profile <perfil> --use-device-code --no-browser` | O Spock mostra o código e abre a página; a pessoa confirma que o código é o mesmo |
+| AWS, perfil do `aws login` (`login_session`) | `aws login --profile <perfil>` | O CLI abre o navegador do sistema; a pessoa conclui nele |
+| AWS, perfil de papel com `source_profile` | o login do perfil de origem | Como o do perfil de origem |
+| Azure (Azure CLI e cadeia padrão) | `az login --use-device-code` (com `--tenant` quando a conexão tem tenant) | Código e página, como na AWS |
+| Google Cloud (Application Default Credentials) | `gcloud auth application-default login` | O CLI abre o navegador do sistema; a pessoa conclui nele |
+
+Não há login por navegador para perfil de chaves, processo externo, papel sem perfil de origem e arquivo de chave de
+service account: o botão recusa e diz o que fazer (`aws configure --profile <perfil>`, por exemplo). Perfil que não existe
+em `~/.aws/config` também é recusado, e a mensagem lista os nomes dos perfis que existem na máquina (só os nomes).
+O CLI precisa estar instalado; sem ele o aviso diz qual instalar. O que o CLI escreve no erro nunca chega à tela: só os
+textos do Spock. O login tem o prazo de 10 minutos, um por conexão, e **Cancelar** (ou sair da tela) encerra o CLI.
 
 ## AWS
 
@@ -19,8 +36,9 @@ interativo por conta própria: um agente pedindo uma leitura não faz surgir uma
 
 - A identidade vem do `sts:GetCallerIdentity`, que não exige permissão.
 - A região precisa ser uma região que o SDK conhece; uma inventada é recusada antes de gravar.
-- Perfis do `aws login` (tipo `login_session`) são lidos pelo SDK com o pacote `AWSSDK.Signin`; o Spock nunca abre o
-  login: sessão vencida vira "credencial expirada" com o comando `aws login --profile <perfil>` para renovar. O provider
+- Perfis do `aws login` (tipo `login_session`) são lidos pelo SDK com o pacote `AWSSDK.Signin`; as leituras
+  nunca abrem login: sessão vencida vira "credencial expirada", e quem renova é o botão **Entrar na conta** (ou o comando
+  `aws login --profile <perfil>` no terminal). O provider
   AWS do OpenTofu/Terraform (6.73.0, o do modelo) lê o mesmo perfil pelo `AWS_PROFILE` que o Spock repassa.
 - Chave de acesso digitada na tela não existe de propósito: chave de longa duração fica no `~/.aws/credentials`, onde o
   CLI e o SDK já a procuram.

@@ -295,7 +295,10 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Nuvem
 
-- Login por código de dispositivo; `tools/list` dinâmico.
+- Feito em 2026-12-18: **Entrar na conta** na tela Nuvem roda o login do CLI do provedor pela pessoa (AWS SSO por código de
+  dispositivo, `aws login`, `az login`, `gcloud`), com o código na tela e a conexão validada ao fim; só pelo canal da pessoa.
+  Falta: ver no app real, o `az` e o `gcloud` com os CLIs reais e escolher o perfil existente no formulário (hoje a mensagem
+  lista os perfis da máquina). `tools/list` dinâmico segue aberto.
 - Agentes internos lendo a nuvem; novas leituras (VPC, Route53, IAM, Logs, Cost); leitura cruzada com a IaC; escrita fora
   do Terraform; mais provedores; provedores fora do executável. Fonte:
   [SPOCK_CLOUD_CONNECTORS_ROADMAP.md](plataforma/SPOCK_CLOUD_CONNECTORS_ROADMAP.md).
@@ -527,7 +530,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   fechamento sai de `statuscategorychangedate` (184 de 184 conferidos com o histórico) e o prazo não chega, e a tela diz isso.
   Falta: renovação silenciosa depois de 8 h no aplicativo, porta variável no registro, o limite de chamadas do servidor, o teste
   de Rust do host e o cofre no Linux e no macOS. Decisão aberta: se o login passa a ser o padrão da tela (DD-JO-4).
-- **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada).
+- **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada). O login pelo CLI (**Entrar na conta**) foi
+  provado com a saída real do `aws sso login`, testes de motor, tela e host; nunca de ponta a ponta no app instalado, e o `az`
+  e o `gcloud` nunca rodaram de verdade.
 - **Cofre** no Linux e no macOS.
 - **IDEs**: Codex e Cursor reais (C3); C2 sem a resposta de um modelo em sessão logada, sem o instalador real e sem o
   `.deb` do lançador; prompts MCP na versão do cliente em uso.

@@ -9,7 +9,7 @@ liberado, sempre registrado, sem segredo no Spock**.
 | --- | --- |
 | Armazenamento | O Spock não guarda credencial cloud. `cloud/connections.json` tem nome, mecanismo, perfil, região, Role ARN, tenant, subscription, projeto e o caminho de uma chave de service account, nunca o conteúdo |
 | Credenciais temporárias | Preferidas por padrão: SSO do IAM Identity Center, AssumeRole de 15 minutos (uma hora na IaC, só para o processo da operação), tokens do Entra ID e do Google renovados pelo próprio SDK |
-| Renovação e expiração | Feitas pelo SDK oficial. Credencial vencida vira o estado **Credenciais expiradas**; o Spock nunca abre login interativo sozinho |
+| Renovação e expiração | Feitas pelo SDK oficial. Credencial vencida vira o estado **Credenciais expiradas**; as leituras nunca abrem login interativo sozinhas. O login do CLI do provedor só roda quando a pessoa clica em **Entrar na conta** (`cloud.login.begin`, método do canal da pessoa, ausente do MCP); a página e o código do login não vão para a trilha |
 | Revogação | Revogar no provedor (sair do SSO, `az logout`, `gcloud auth application-default revoke`) vale na hora: a próxima leitura falha e marca a conexão |
 | Vazamento | Mensagens de erro do provedor (com ARN, nome de política, cabeçalho) não passam adiante: só um código `CLOUD_*` e um texto do Spock. O servidor MCP passa o texto de resposta pelo `SecretScanner` antes de entregar |
 
@@ -50,6 +50,7 @@ Toda operação cai em `audit.ndjson` e aparece em **Auditoria** do projeto:
 | --- | --- | --- |
 | `cloud.connection_created`, `cloud.connection_validated`, `cloud.connection_removed` | Conexões | Conexão, provedor, mecanismo, estado |
 | `cloud.permissions_checked` | Conexões | Quantas leituras permitidas, negadas e sem resposta |
+| `cloud.connection_login` | Conexões | Conexão, provedor, mecanismo e o resultado do login (`connected`, `cancelled`, `failed`) com o código do erro; nunca a página, o código do dispositivo nem a saída do CLI |
 | `cloud.linked`, `cloud.scope_changed`, `cloud.unlinked` | Acesso a fontes | Projeto, conexão, leituras liberadas, agentes antes e depois |
 | `cloud.read` | Leituras de fontes | Projeto (quando houver), conexão, capacidade, região, quantidade de itens, se havia mais, resultado (`ok` ou código do erro), quem pediu (pessoa ou agente) e o nome que o cliente MCP deu de si |
 

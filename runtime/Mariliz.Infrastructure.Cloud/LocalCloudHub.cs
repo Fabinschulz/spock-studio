@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Mariliz.Application.Cloud;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
@@ -13,6 +14,7 @@ public static class LocalCloudHub
 {
     public static IReadOnlyList<ICloudProvider> Providers() => [new AwsCloudProvider(), new AzureCloudProvider(), new GcpCloudProvider()];
 
-    public static CloudHub Create(string dataRoot, WorkspaceAuthorizer workspace, IClock clock, IAuditLog audit) =>
-        new(new FileCloudStore(dataRoot), new CloudProviderRegistry(Providers()), workspace, clock, audit);
+    public static CloudHub Create(string dataRoot, WorkspaceAuthorizer workspace, IClock clock, IAuditLog audit,
+        IProcessRunner? loginRunner = null, Action<string, int, string, JsonObject, DateTimeOffset>? emit = null) =>
+        new(new FileCloudStore(dataRoot), new CloudProviderRegistry(Providers()), workspace, clock, audit, loginRunner, emit);
 }

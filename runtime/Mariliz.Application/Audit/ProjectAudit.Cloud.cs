@@ -40,6 +40,10 @@ public sealed partial class ProjectAuditService
                 yield return Entry("", AuditCategories.Credential, $"Permissões verificadas: {Clean(Text(d, "name"))}",
                     $"{Count(d, "allowed")} liberadas, {Count(d, "denied")} negadas, {Count(d, "failed")} sem resposta.");
                 break;
+            case AuditActions.CloudConnectionLogin:
+                yield return Entry("", AuditCategories.Credential, $"Login na nuvem pelo CLI: {Clean(Text(d, "name"))}",
+                    $"Resultado: {Clean(Text(d, "result"))}. O login é do CLI do provedor; o Spock não guardou credencial.");
+                break;
             case AuditActions.CloudConnectionRemoved:
                 yield return Entry("", AuditCategories.Credential, $"Conexão cloud removida: {Clean(Text(d, "name"))}", "Só o registro saiu: a credencial nunca esteve com o Spock.");
                 break;

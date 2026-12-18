@@ -10,8 +10,9 @@ using Mariliz.Application.Cloud;
 namespace Mariliz.Infrastructure.Cloud.Azure;
 
 // A credencial é a que o Azure.Identity acha (login do Azure CLI, variáveis de ambiente, identidade gerenciada, Visual
-// Studio): o Spock guarda só tenant, subscription e região de filtro. Login interativo fica desligado.
-public sealed partial class AzureCloudProvider : ICloudProvider, ICloudProcessCredentials
+// Studio): o Spock guarda só tenant, subscription e região de filtro. As leituras nunca abrem login; o login é o `az login` que o
+// Spock roda quando a pessoa pede.
+public sealed partial class AzureCloudProvider : ICloudProvider, ICloudProcessCredentials, ICloudLoginProvider
 {
     public const string CliMechanism = "azure-cli";
     public const string DefaultMechanism = "default";
@@ -69,6 +70,14 @@ public sealed partial class AzureCloudProvider : ICloudProvider, ICloudProcessCr
             new("azure.sql_servers", "Servidores SQL", "Servidores do Azure SQL da subscription.", "SQL", ["Microsoft.Sql/servers/read"], CloudRegionUse.Filter, ResourceColumns)
         ],
         "Tenant e quem é vêm do token do Entra ID; a subscription, do Resource Manager.");
+
+    // Pelo código de dispositivo: o az não abre janela, e a página e o código aparecem na tela do Spock.
+    public CloudLoginPlan PlanLogin(CloudSettings settings)
+    {
+        var tenant = settings.Value(TenantField);
+        if (tenant is not null && tenant.StartsWith('-')) throw CloudErrors.SettingsInvalid("O tenant é um GUID ou um domínio como contoso.onmicrosoft.com.");
+        return new CloudLoginPlan("az", tenant is null ? ["login", "--use-device-code"] : ["login", "--use-device-code", "--tenant", tenant], "Azure CLI");
+    }
 
     public CloudSettings Normalize(CloudSettings settings)
     {

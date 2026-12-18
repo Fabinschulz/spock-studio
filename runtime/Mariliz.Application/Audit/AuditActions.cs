@@ -31,6 +31,7 @@ public static class AuditActions
     public const string CloudConnectionValidated = "cloud.connection_validated";
     public const string CloudPermissionsChecked = "cloud.permissions_checked";
     public const string CloudConnectionRemoved = "cloud.connection_removed";
+    public const string CloudConnectionLogin = "cloud.connection_login";
 
     public const string DecisionRecorded = "decision.recorded";
     public const string KnowledgeProposed = "knowledge.proposed";

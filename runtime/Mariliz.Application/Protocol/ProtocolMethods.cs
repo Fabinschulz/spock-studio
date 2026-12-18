@@ -172,6 +172,8 @@ public static class ProtocolMethods
     public const string CloudConfigure = "cloud.configure";
     public const string CloudUnlink = "cloud.unlink";
     public const string CloudRead = "cloud.read";
+    public const string CloudLoginBegin = "cloud.login.begin";
+    public const string CloudLoginCancel = "cloud.login.cancel";
     public const string IacRuntimeStatus = "iac.runtime.status";
     public const string IacRuntimeOffer = "iac.runtime.offer";
     public const string IacRuntimeInstall = "iac.runtime.install";
@@ -499,7 +501,7 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Idea = [IdeaDraft, IdeaPlan, IdeaSave, ProjectDesign];
 
     public static readonly IReadOnlyList<string> Cloud =
-        [CloudCatalog, CloudList, CloudCreate, CloudValidate, CloudPermissions, CloudRemove, CloudLinks, CloudLink, CloudConfigure, CloudUnlink, CloudRead];
+        [CloudCatalog, CloudList, CloudCreate, CloudValidate, CloudPermissions, CloudRemove, CloudLinks, CloudLink, CloudConfigure, CloudUnlink, CloudRead, CloudLoginBegin, CloudLoginCancel];
 
     public static readonly IReadOnlyList<string> Iac =
         [IacRuntimeStatus, IacRuntimeOffer, IacRuntimeInstall, IacRuntimeDecline, IacRuntimeRemove, IacRuntimeAdopt, IacRuntimePin,
