@@ -143,6 +143,29 @@ public sealed class ConversationTurnTests : IDisposable
         Assert.Single(_chat.Seen);
     }
 
+    // O aviso de preparação é da tela; a conversa só não pode ignorar que o ambiente falta nem dizer que ele está pronto.
+    [Fact]
+    public void Projeto_sem_ambiente_preparado_faz_o_modelo_saber_e_apontar_o_aviso_da_tela()
+    {
+        _chat.Reply(text: "Antes, prepare o ambiente no aviso acima do campo.");
+
+        Turn("Preciso de ajuda com o projeto");
+
+        var system = _chat.Seen[0].Messages[0].Content;
+        Assert.Contains("ainda não foi preparado", system);
+        Assert.Contains("aviso acima do campo", system);
+    }
+
+    [Fact]
+    public void O_prompt_so_fala_do_ambiente_quando_ele_falta()
+    {
+        var offer = new ConversationOffer([], []);
+
+        Assert.Contains("ainda não foi preparado", ConversationTurnService.SystemPrompt("p", offer, environmentPrepared: false));
+        Assert.DoesNotContain("ainda não foi preparado", ConversationTurnService.SystemPrompt("p", offer, environmentPrepared: true));
+        Assert.DoesNotContain("ainda não foi preparado", ConversationTurnService.SystemPrompt("p", offer));
+    }
+
     [Fact]
     public void Leitura_que_a_conversa_executa_continua_com_o_modelo()
     {
