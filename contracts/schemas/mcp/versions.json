@@ -65,8 +65,8 @@
     "output": "b19921eeaead9c8f"
   },
   "spock_delivery_check": {
-    "version": 1,
-    "input": "33aa669b291dfc7a",
+    "version": 2,
+    "input": "e6573175016e9d95",
     "output": "f98d5aabd2aedce8"
   },
   "spock_design_theme_read": {

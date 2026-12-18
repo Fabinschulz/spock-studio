@@ -248,6 +248,16 @@ export type HandoffInput = {
   taskId?: string | null;
 };
 
+const STORY_ID = /(?<![\w-])US-(\d{1,6})\b/i;
+
+/** A história do backlog que o pedido nomeia: o juiz de requisitos só recebe os critérios dela se a ferramenta souber qual é. */
+function storyHint(goal: string, task: HandoffInput['task']): string {
+  const match = STORY_ID.exec(`${goal}\n${task.title}`);
+  if (!match) return '';
+  const story = `US-${Number(match[1])}`;
+  return ` (informe story: "${story}", a história do backlog que o pedido cita, para o Spock ler os critérios de aceite dela em .spock/arquitetura/backlog.md)`;
+}
+
 /**
  * O texto que a pessoa cola no agente. As ferramentas citadas são as do MCP que o Spock grava no projeto; sem ele, o
  * agente ainda recebe a análise e as regras, só não consegue conferir a entrega pelo Spock.
@@ -309,7 +319,7 @@ export function buildAgentPrompt({
     '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
-    '7. Juízes do Spock, depois de todas as etapas anteriores: chame spock_review_changes e depois spock_delivery_check. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.',
+    `7. Juízes do Spock, depois de todas as etapas anteriores: chame spock_review_changes e depois spock_delivery_check${storyHint(goal, task)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,
     `8. Abra o PR para a branch principal, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,
     '',
     'EVIDÊNCIAS:',

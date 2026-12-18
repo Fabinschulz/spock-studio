@@ -36,7 +36,7 @@ public static class TaskBriefComposer
         var intent = kind == TaskKinds.Investigation ? "investigation" : "development";
         var context = new TaskBriefContext("spock_context_bootstrap", intent, focus, [.. (sources.Evidence ?? []).Take(MaxEvidence)]);
 
-        var plan = Plan(kind, read, multi, existing, focus, intent, sources.PendingAgentProposals);
+        var plan = Plan(kind, read, multi, existing, focus, intent, sources.PendingAgentProposals, Quality.Delivery.BacklogStories.Cited(request));
         var constraints = new List<string>(sources.Constraints);
         constraints.AddRange(RuleConstraints(kind, read));
 
@@ -47,7 +47,8 @@ public static class TaskBriefComposer
         return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
     }
 
-    private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent, int? pendingProposals)
+    private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent, int? pendingProposals,
+        IReadOnlyList<string> stories)
     {
         var steps = new List<TaskBriefStep>();
         var required = new List<string>();
@@ -101,8 +102,11 @@ public static class TaskBriefComposer
                 ? "Obrigatória: área sensível. Qualquer achado QR-SEC reprova a entrega; corrija e chame de novo."
                 : "Revisa as alterações locais com os juízes determinísticos antes de encerrar o turno."), true);
 
+        // O pedido que nomeia uma história do backlog leva o id dela ao passo: é o que faz o juiz de cobertura receber os critérios de aceite dessa história.
         Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
-            read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`)."), false);
+            stories.Count > 0 ? $"O pedido cita a história {stories[0]} do backlog: informe `story` para o Spock ler os critérios de aceite dela e medir a cobertura. Se a tarefa veio de um item de trabalho, informe também `item`."
+            : read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`).",
+            stories.Count > 0 ? new Dictionary<string, string> { ["story"] = stories[0] } : null), false);
 
         Add(new(KnowledgeStepId, KnowledgeProposeTool.Name, TaskBriefWhen.BeforeDone, KnowledgeReminder(kind, pendingProposals)), false);
 
