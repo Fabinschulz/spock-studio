@@ -17,7 +17,7 @@ internal sealed partial class HarnessComposition
         if (components.Wants(Catalog.HookPolicy, true, "Controle determinístico antes de escritas e comandos: bloqueia o que a política proíbe.", []))
         {
             var python = report.Tools.PythonCommand;
-            var (merged, error) = python is null ? (null, null) : SettingsMerger.Merge(text, python, _naming);
+            var (merged, error) = python is null ? (null, null) : SettingsMerger.Merge(text, _naming);
             if (python is null)
                 BlockPolicyHook("Python 3 não foi encontrado; o hook depende dele.", "O hook de política não foi planejado: Python 3 não está disponível.");
             else if (merged is null)
@@ -29,7 +29,7 @@ internal sealed partial class HarnessComposition
                 reasons.Add("Registra o hook e nega a leitura de arquivos .env; o restante do arquivo é preservado.");
                 _desired.Add(RuleContent.Asset(_naming, _naming.HookScript, ComponentKind.Hook, Catalog.HookPolicy, Catalog.Asset(Catalog.HookPolicy),
                     "Script do hook: determinístico, somente leitura, sem rede."));
-                _risks.Add($"O hook usa o comando '{python}' em .claude/settings.json; em máquinas onde esse nome não existe ele falha sem bloquear (comportamento documentado).");
+                _risks.Add("O hook de política procura um Python 3 (python3, python ou py -3) a cada chamada, igual em qualquer máquina do time; onde nenhum responde, ele bloqueia a ação e explica o motivo em vez de deixar a política sem rodar.");
             }
         }
         // settings.json é mesclado, nunca apagado: dispensar o hook tira só o registro dele.

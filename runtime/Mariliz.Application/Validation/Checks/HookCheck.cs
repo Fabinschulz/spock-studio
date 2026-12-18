@@ -26,12 +26,19 @@ internal sealed class HookCheck : IEvalCheck
         try { settings = JsonNode.Parse(settingsText); }
         catch (JsonException) { return Fail(spec, ".claude/settings.json não é um JSON válido.", [Catalog.PathSettings]); }
 
-        var registered = (settings?["hooks"]?["PreToolUse"] as JsonArray)?
+        var registeredHooks = (settings?["hooks"]?["PreToolUse"] as JsonArray)?
             .OfType<JsonObject>()
             .SelectMany(g => (g["hooks"] as JsonArray)?.OfType<JsonObject>() ?? [])
-            .Count(SettingsMerger.IsOurs) ?? 0;
-        if (registered != 1) return Fail(spec, $"O hook gerenciado está registrado {registered} vez(es); esperado 1.", [Catalog.PathSettings]);
+            .Where(SettingsMerger.IsOurs)
+            .ToList() ?? [];
+        if (registeredHooks.Count != 1) return Fail(spec, $"O hook gerenciado está registrado {registeredHooks.Count} vez(es); esperado 1.", [Catalog.PathSettings]);
         evidence.Add($"{Catalog.PathSettings}: hook PreToolUse registrado uma vez");
+
+        // O arquivo é da equipe inteira: um comando que guarda o interpretador de uma máquina (python3 num Windows, por exemplo) deixa a política sem rodar nas outras.
+        if (SettingsMerger.CommandOf(registeredHooks[0]) != SettingsMerger.PolicyHookCommand(ctx.Naming))
+            return Fail(spec, "O comando do hook em .claude/settings.json não é o lançador portátil do Spock; em máquinas sem o interpretador que ele nomeia, a política não roda e ninguém é avisado. Aplique o plano de novo para trocá-lo.",
+                [$"{Catalog.PathSettings}: comando registrado: {SettingsMerger.CommandOf(registeredHooks[0]) ?? "(sem comando)"}"]);
+        evidence.Add($"{Catalog.PathSettings}: o comando é o lançador portátil (python3, python ou py -3; sem nenhum, bloqueia a ação)");
 
         var script = ctx.Files.ReadText(ctx.Naming.HookScript);
         if (script is null) return Fail(spec, "O script do hook não existe.", [ctx.Naming.HookScript]);
@@ -42,7 +49,7 @@ internal sealed class HookCheck : IEvalCheck
         evidence.Add($"{ctx.Naming.HookScript}: sem rede, sem processos, sem escrita (análise estática)");
 
         var python = ctx.Discovery.Tools.PythonCommand;
-        if (python is null) return Block(spec, "Python 3 não está disponível; o comportamento do hook não pôde ser verificado.");
+        if (python is null) return Block(spec, "Python 3 não está disponível (nem python3, nem python, nem py); o hook de política não vai rodar nesta máquina e o comportamento dele não pôde ser verificado.");
 
         var scriptPath = Path.Combine(ctx.RootPath, ctx.Naming.HookScript.Replace('/', Path.DirectorySeparatorChar));
         var cases = new (string Name, object Payload, string? Expected)[]
@@ -73,7 +80,7 @@ internal sealed class HookCheck : IEvalCheck
                 failures.Add($"{name}: esperado {expected ?? "sem objeção"}, obtido {(result.ExitCode != 0 ? $"saída {result.ExitCode}" : actual ?? "sem objeção")}");
         }
         if (failures.Count > 0) return Fail(spec, $"{Plural(failures.Count, "caso", "casos")} do hook com decisão inesperada.", failures);
-        evidence.Add($"{cases.Length} entradas conhecidas com a decisão esperada ({python} {ctx.Naming.HookScript})");
+        evidence.Add($"{cases.Length} entradas conhecidas com a decisão esperada ({ctx.Naming.HookScript}, no Python 3 desta máquina)");
         return Pass(spec, evidence, ["O hook é uma barreira de apoio: casa texto de comandos e não é um limite de segurança."]);
     }
 

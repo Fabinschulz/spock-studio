@@ -112,7 +112,7 @@
       "id": "mariliz.hook.policy",
       "label": "Hook de política",
       "kind": "hook",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "state": "intact",
       "manageable": true,
       "files": [

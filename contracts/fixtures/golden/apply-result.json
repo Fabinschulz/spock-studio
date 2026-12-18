@@ -121,8 +121,9 @@
         "criteria": "settings.json válido com o hook registrado uma vez, script presente e íntegro, sem rede nem escrita, e as decisões esperadas para entradas conhecidas.",
         "evidence": [
           ".claude/settings.json: hook PreToolUse registrado uma vez",
+          ".claude/settings.json: o comando é o lançador portátil (python3, python ou py -3; sem nenhum, bloqueia a ação)",
           ".claude/hooks/spock-policy.py: sem rede, sem processos, sem escrita (análise estática)",
-          "11 entradas conhecidas com a decisão esperada (python .claude/hooks/spock-policy.py)"
+          "15 entradas conhecidas com a decisão esperada (.claude/hooks/spock-policy.py, no Python 3 desta máquina)"
         ],
         "reason": null,
         "limitations": [
@@ -321,7 +322,7 @@
   ],
   "risks": [
     "A pasta não é um repositório git; a reversão depende apenas do backup da aplicação.",
-    "O hook usa o comando 'python' em .claude/settings.json; em máquinas onde esse nome não existe ele falha sem bloquear (comportamento documentado)."
+    "O hook de política procura um Python 3 (python3, python ou py -3) a cada chamada, igual em qualquer máquina do time; onde nenhum responde, ele bloqueia a ação e explica o motivo em vez de deixar a política sem rodar."
   ],
   "steps": [
     {

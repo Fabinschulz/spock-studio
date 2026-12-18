@@ -10,14 +10,14 @@ public class SettingsMergerTests
     [Fact]
     public void Cria_o_arquivo_com_o_hook_e_as_regras_de_leitura_negada()
     {
-        var (content, error) = SettingsMerger.Merge(null, "python", HarnessNaming.Spock);
+        var (content, error) = SettingsMerger.Merge(null, HarnessNaming.Spock);
 
         Assert.Null(error);
         var json = JsonNode.Parse(content!)!;
         var hook = json["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!;
         Assert.Equal("command", hook["type"]!.GetValue<string>());
-        Assert.Equal("python", hook["command"]!.GetValue<string>());
-        Assert.Equal("${CLAUDE_PROJECT_DIR}/.claude/hooks/spock-policy.py", hook["args"]![0]!.GetValue<string>());
+        Assert.Equal(SettingsMerger.PolicyHookCommand(HarnessNaming.Spock), hook["command"]!.GetValue<string>());
+        Assert.Null(hook["args"]);
         Assert.Equal(SettingsMerger.HookMatcher, json["hooks"]!["PreToolUse"]![0]!["matcher"]!.GetValue<string>());
         Assert.Contains("Read(./.env)", json["permissions"]!["deny"]!.AsArray().Select(n => n!.GetValue<string>()));
     }
@@ -28,7 +28,7 @@ public class SettingsMergerTests
         const string current = "{\"model\":\"opus\",\"env\":{\"A\":\"1\"},\"permissions\":{\"allow\":[\"Bash(dotnet test:*)\"],\"deny\":[\"Read(./segredo.txt)\"]},"
             + "\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"meu-hook\"}]}],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"fim\"}]}]}}";
 
-        var (content, error) = SettingsMerger.Merge(current, "python3", HarnessNaming.Spock);
+        var (content, error) = SettingsMerger.Merge(current, HarnessNaming.Spock);
 
         Assert.Null(error);
         var json = JsonNode.Parse(content!)!;
@@ -44,25 +44,66 @@ public class SettingsMergerTests
     [Fact]
     public void E_idempotente_e_nao_reformata_um_arquivo_ja_correto()
     {
-        var first = SettingsMerger.Merge(null, "python", HarnessNaming.Spock).Content!;
-        var second = SettingsMerger.Merge(first, "python", HarnessNaming.Spock).Content!;
+        var first = SettingsMerger.Merge(null, HarnessNaming.Spock).Content!;
+        var second = SettingsMerger.Merge(first, HarnessNaming.Spock).Content!;
         Assert.Equal(first, second);
 
         // Compacto e na ordem da pessoa: continua exatamente como está.
         var compact = JsonNode.Parse(first)!.ToJsonString();
-        Assert.Equal(compact, SettingsMerger.Merge(compact, "python", HarnessNaming.Spock).Content);
+        Assert.Equal(compact, SettingsMerger.Merge(compact, HarnessNaming.Spock).Content);
     }
 
-    [Fact]
-    public void Troca_o_comando_do_hook_gerenciado_em_vez_de_duplicar()
+    // Projetos configurados antes guardam o interpretador da máquina que gerou ("python3" ou "python" mais o script em args): o hook é trocado pelo lançador portátil, sem cópia ao lado.
+    [Theory]
+    [InlineData("python3", "spock-policy.py")]
+    [InlineData("python", "spock-policy.py")]
+    [InlineData("python3", "mariliz-policy.py")]
+    public void Troca_o_comando_antigo_com_interpretador_da_maquina_pelo_lancador_portatil(string interpreter, string script)
     {
-        var withPython = SettingsMerger.Merge(null, "python", HarnessNaming.Spock).Content!;
+        var old = new JsonObject
+        {
+            ["hooks"] = new JsonObject
+            {
+                ["PreToolUse"] = new JsonArray(new JsonObject
+                {
+                    ["matcher"] = "Bash",
+                    ["hooks"] = new JsonArray(new JsonObject
+                    {
+                        ["type"] = "command", ["command"] = interpreter, ["args"] = new JsonArray("${CLAUDE_PROJECT_DIR}/.claude/hooks/" + script), ["timeout"] = 10
+                    })
+                })
+            }
+        }.ToJsonString();
 
-        var updated = SettingsMerger.Merge(withPython, "python3", HarnessNaming.Spock).Content!;
+        var naming = script.StartsWith("mariliz", StringComparison.Ordinal) ? HarnessNaming.Legacy : HarnessNaming.Spock;
+        var updated = SettingsMerger.Merge(old, naming).Content!;
 
         var hooks = JsonNode.Parse(updated)!["hooks"]!["PreToolUse"]!.AsArray();
         Assert.Single(hooks);
-        Assert.Equal("python3", hooks[0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        var hook = hooks[0]!["hooks"]!.AsArray().Single()!;
+        Assert.Equal(SettingsMerger.PolicyHookCommand(naming), hook["command"]!.GetValue<string>());
+        Assert.Null(hook["args"]);
+    }
+
+    [Fact]
+    public void O_hook_no_formato_novo_e_reconhecido_como_do_spock_nos_dois_nomes()
+    {
+        foreach (var naming in HarnessNaming.All)
+            Assert.True(SettingsMerger.IsOurs(SettingsMerger.DesiredHook(naming)), naming.HookScript);
+        Assert.False(SettingsMerger.IsOurs(new JsonObject { ["type"] = "command", ["command"] = "meu-hook" }));
+    }
+
+    // O arquivo é versionado e vai para Windows, macOS e Linux: o comando não pode depender de quem o gerou.
+    [Fact]
+    public void O_comando_do_hook_nao_guarda_caminho_nem_interpretador_de_uma_maquina()
+    {
+        var command = SettingsMerger.PolicyHookCommand(HarnessNaming.Spock);
+
+        Assert.Contains("python3 python \"py -3\"", command);
+        Assert.Contains("\"$CLAUDE_PROJECT_DIR/.claude/hooks/spock-policy.py\"", command);
+        Assert.Contains("exit 2", command);
+        Assert.DoesNotContain(":\\", command);
+        Assert.Equal(command, SettingsMerger.PolicyHookCommand(HarnessNaming.Spock));
     }
 
     [Theory]
@@ -74,7 +115,7 @@ public class SettingsMergerTests
     [InlineData("{\"permissions\":{\"deny\":\"x\"}}")]
     public void Arquivo_invalido_ou_em_formato_inesperado_nao_e_alterado(string current)
     {
-        var (content, error) = SettingsMerger.Merge(current, "python", HarnessNaming.Spock);
+        var (content, error) = SettingsMerger.Merge(current, HarnessNaming.Spock);
 
         Assert.Null(content);
         Assert.NotNull(error);

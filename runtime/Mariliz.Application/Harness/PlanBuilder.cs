@@ -57,7 +57,7 @@ public static class PlanBuilder
         var planId = PlanIdentity(projectId, composed, changes);
         return new ConfigurationPlan(
             planId, projectId, composed.AiEnvironment, ImplementationModels.Mariliz, composed.ProposalOrigin,
-            composed.Decisions, changes, composed.Commands, composed.Limitations, composed.Observations, composed.Risks, PlannedValidations(report, files.Naming()));
+            composed.Decisions, changes, composed.Commands, composed.Limitations, composed.Observations, composed.Risks, PlannedValidations(files.Naming()));
     }
 
     private static FileChange Classify(DesiredFile file, IProjectFiles files, ManagedLockFile? lockFile)
@@ -221,14 +221,13 @@ public static class PlanBuilder
     }
 
     // Dito antes para a pessoa aprovar sabendo.
-    private static IReadOnlyList<string> PlannedValidations(DiscoveryReport report, HarnessNaming naming)
+    private static IReadOnlyList<string> PlannedValidations(HarnessNaming naming)
     {
-        var python = report.Tools.PythonCommand ?? "python";
         return
         [
             "Conferir arquivos, hashes, agentes, skills, regras, referências e ausência de segredos (somente leitura).",
-            $"Executar o script do hook com entradas conhecidas: {python} {naming.HookScript} (sem rede, sem escrita).",
-            $"Executar as validações da especificação: {python} <skill>/scripts/check_commit.py e lessons.py selftest (somente leitura).",
+            $"Executar o script do hook com entradas conhecidas, com o Python 3 desta máquina: {naming.HookScript} (sem rede, sem escrita).",
+            "Executar as validações da especificação com o Python 3 desta máquina: <skill>/scripts/check_commit.py e lessons.py selftest (somente leitura).",
             "Gerar um novo plano e confirmar que ele não propõe nenhuma mudança (idempotência)."
         ];
     }

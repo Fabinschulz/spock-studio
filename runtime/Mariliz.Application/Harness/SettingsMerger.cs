@@ -9,7 +9,15 @@ namespace Mariliz.Application.Harness;
 public static class SettingsMerger
 {
     public const string HookMatcher = "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit";
-    public static string HookScriptReference(HarnessNaming naming) => "${CLAUDE_PROJECT_DIR}/" + naming.HookScript;
+
+    // O .claude/settings.json é versionado e roda em máquinas Windows, macOS e Linux, então o comando não pode guardar o nome do
+    // interpretador de quem gerou. O lançador procura um Python 3 que responda (no Windows, python3 pode ser só o atalho da loja,
+    // que existe e falha) e, sem nenhum, bloqueia a ação com a explicação: sair sem bloquear deixaria a política sem rodar em silêncio.
+    public const string NoPythonMessage = "Spock: Python 3 não encontrado (python3, python ou py -3); o hook de política não pôde rodar e a ação foi bloqueada. Instale o Python 3 ou dispense o hook de política no Spock.";
+
+    public static string PolicyHookCommand(HarnessNaming naming) =>
+        "for p in python3 python \"py -3\"; do $p -c \"import sys; sys.exit(sys.version_info < (3,))\" </dev/null >/dev/null 2>&1 " +
+        $"&& exec $p \"$CLAUDE_PROJECT_DIR/{naming.HookScript}\"; done; echo \"{NoPythonMessage}\" >&2; exit 2";
 
     public static readonly IReadOnlyList<string> DenyRules =
         ["Read(./.env)", "Read(./.env.local)", "Read(./.env.production)", "Read(./.env.development)"];
@@ -22,15 +30,14 @@ public static class SettingsMerger
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public static JsonObject DesiredHook(string pythonCommand, HarnessNaming naming) => new()
+    public static JsonObject DesiredHook(HarnessNaming naming) => new()
     {
         ["type"] = "command",
-        ["command"] = pythonCommand,
-        ["args"] = new JsonArray(HookScriptReference(naming)),
+        ["command"] = PolicyHookCommand(naming),
         ["timeout"] = 10
     };
 
-    public static (string? Content, string? Error) Merge(string? current, string pythonCommand, HarnessNaming naming)
+    public static (string? Content, string? Error) Merge(string? current, HarnessNaming naming)
     {
         JsonObject root;
         if (string.IsNullOrWhiteSpace(current))
@@ -55,7 +62,7 @@ public static class SettingsMerger
         if (!TryGetOrCreateObject(root, "hooks", out var hooks) || !TryGetOrCreateArray(hooks!, "PreToolUse", out var preToolUse))
             return (null, ".claude/settings.json tem 'hooks' em formato inesperado; a aplicação não o altera.");
 
-        var desired = DesiredHook(pythonCommand, naming);
+        var desired = DesiredHook(naming);
         var replaced = false;
         foreach (var group in preToolUse!.OfType<JsonObject>())
         {
@@ -220,13 +227,17 @@ public static class SettingsMerger
         }
     }
 
-    // Nos dois nomes: o hook de um projeto antigo continua sendo reconhecido e nunca ganha uma cópia ao lado.
+    // Nos dois nomes e nas duas formas (a antiga, com o interpretador em "command" e o script em "args"): o hook de um projeto
+    // antigo continua sendo reconhecido, é trocado pelo lançador atual e nunca ganha uma cópia ao lado.
     public static bool IsOurs(JsonObject hook)
     {
         if (hook["args"] is JsonArray args && args.Count > 0 && args[0] is JsonValue v && v.TryGetValue<string>(out var s))
             return HarnessNaming.All.Any(naming => s.EndsWith(naming.HookScript, StringComparison.Ordinal));
-        return false;
+        return CommandOf(hook) is { } command && HarnessNaming.All.Any(naming => command.Contains("/" + naming.HookScript + "\"", StringComparison.Ordinal));
     }
+
+    public static string? CommandOf(JsonObject hook) =>
+        hook["command"] is JsonValue value && value.TryGetValue<string>(out var command) ? command : null;
 
     internal static bool TryGetOrCreateObject(JsonObject parent, string name, out JsonObject? child)
     {
