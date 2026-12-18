@@ -1,3 +1,4 @@
+import agentFixture from '@contracts/fixtures/taskenv/agent.json';
 import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
 import handoffFixture from '@contracts/fixtures/golden/quality-handoff.json';
 import prepareCommentFixture from '@contracts/fixtures/golden/pr-ops-prepare-comment.json';
@@ -12,7 +13,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AgentLauncherProvider, type AgentLauncher } from '@/features/terminal';
-import type { EngineClient } from '@/shared/api';
+import { EngineError, type EngineClient } from '@/shared/api';
 import type { RunEvent } from '@/shared/schema';
 import { AppProviders } from '@/shared/components';
 import { saveUsageProfiles, type UsageProfileId } from '@/shared/usage-profile';
@@ -120,6 +121,90 @@ describe('Execução · leitura que falha', () => {
   });
 });
 
+describe('Execução · leitura que falha, o motivo', () => {
+  function renderFailing(error: unknown) {
+    const client: EngineClient = {
+      async request() {
+        throw error;
+      },
+      async onEvent() {
+        return () => undefined;
+      }
+    };
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+  }
+
+  it('diz que a execução não foi encontrada em vez do aviso genérico', async () => {
+    renderFailing(new EngineError('RUN_NOT_FOUND', 'Execução não encontrada.'));
+
+    expect(await screen.findByText(/não foi encontrada nos projetos autorizados/)).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível ler esta execução.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Voltar para Execuções' })).toBeInTheDocument();
+  });
+
+  it('acrescenta o texto do motor quando o erro é outro', async () => {
+    renderFailing(new EngineError('ENGINE_BUSY', 'O motor está ocupado.'));
+
+    expect(await screen.findByText('Não foi possível ler esta execução. O motor está ocupado.')).toBeInTheDocument();
+  });
+
+  it('um retrato fora do formato vira uma mensagem que pede atualizar o app', async () => {
+    renderFailing(new EngineError('INVALID_RESPONSE', 'O motor respondeu num formato inesperado.'));
+
+    expect(await screen.findByText(/formato que esta tela não entende/)).toBeInTheDocument();
+  });
+});
+
+describe('Execução · lida do histórico depois de reiniciar o app', () => {
+  // Como o motor devolve uma execução que só existe em disco: sem resumo, trechos sem texto e o motivo do diário.
+  const restored: WorkflowSnapshot = workflowSnapshotSchema.parse({
+    runId: 'run-1',
+    projectId: 'p-aaaaaaaaaaaa',
+    kind: 'workflow',
+    state: 'failed',
+    lastSeq: 3,
+    events: [
+      { seq: 0, type: 'workflow.started', data: {} },
+      {
+        seq: 1,
+        type: 'context.retrieved',
+        data: { chunkId: 'docs/nota.md#1', filePath: 'docs/nota.md', hash: 'a'.repeat(64), score: 0.03 }
+      },
+      { seq: 2, type: 'run.completed', data: { state: 'failed', kind: 'workflow' } }
+    ],
+    result: {
+      kind: 'workflow',
+      summary: '',
+      evidence: [
+        { filePath: 'docs/nota.md', excerpt: '', chunkId: 'docs/nota.md#1', hash: 'a'.repeat(64), score: 0.03 }
+      ],
+      limitations: [],
+      error: { code: 'ENGINE_RESTARTED', message: 'O motor foi reiniciado enquanto a execução estava em andamento.' }
+    }
+  });
+
+  it('abre com o motivo da falha e os trechos, sem o texto que não ficou guardado', async () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={clientFor(restored)} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(await screen.findByText('A execução falhou')).toBeInTheDocument();
+    expect(screen.getByText(/O motor foi reiniciado/)).toBeInTheDocument();
+    expect(screen.getByText('docs/nota.md')).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível ler esta execução.')).not.toBeInTheDocument();
+  });
+});
+
 describe('Execução', () => {
   it('mostra o agente que de fato concluiu e pede aprovação', async () => {
     const client = clientFor(paused);
@@ -155,7 +240,8 @@ describe('Execução', () => {
     expect(screen.getByText('trecho visível')).toBeInTheDocument();
     expect(screen.getByText('Serviço')).toBeInTheDocument();
     expect(screen.getByText('O juiz por modelo não é o veredito desta fase.')).toBeInTheDocument();
-    expect(client.calls).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot']);
+    // A análise terminou: a tela também pergunta ao motor se há agente trabalhando na tarefa.
+    expect(client.calls).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot', 'taskenv.agent']);
     expect(screen.queryByRole('button', { name: 'Aprovar' })).not.toBeInTheDocument();
   });
 
@@ -715,6 +801,68 @@ describe('Execução', () => {
       expect(guide.getByRole('button', { name: 'Conferir a entrega' })).toBeInTheDocument();
       expect(window.localStorage.getItem('spock.run-handoffs.v1')).toContain('run-1');
       window.localStorage.clear();
+    });
+
+    describe('agente que roda fora do aplicativo, visto pelo motor', () => {
+      const asked = (over: Record<string, unknown>) => ({ agent: { ...agentFixture.agent, ...over } });
+      const working = asked({ status: 'working', pullRequest: null, finishedAt: null, summary: 'Plano pronto' });
+
+      it('mostra a implementação em andamento sem a pessoa ter clicado em nada, e troca o gesto por "Ver o pedido ao agente"', async () => {
+        open([claude], { 'taskenv.agent': working });
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(await screen.findByRole('heading', { name: 'Implementação em andamento' })).toBeInTheDocument();
+        expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Implementação em andamento');
+        expect(guide.queryByRole('button', { name: 'Implementar com o agente' })).not.toBeInTheDocument();
+        expect(guide.getByRole('button', { name: 'Ver o pedido ao agente' })).toBeInTheDocument();
+        expect(guide.getByText('Agente trabalhando')).toBeInTheDocument();
+        expect(window.localStorage.getItem('spock.run-handoffs.v1')).toBeNull();
+      });
+
+      it('sem sinal há 20 minutos, pede atenção sem prometer nada', async () => {
+        open([claude], { 'taskenv.agent': asked({ status: 'stalled', pullRequest: null, finishedAt: null }) });
+
+        expect(
+          await screen.findByRole('heading', { name: 'O agente parou de dar sinal: precisa de atenção' })
+        ).toBeInTheDocument();
+        expect(screen.getByText('Agente sem sinal')).toBeInTheDocument();
+      });
+
+      it('com a falha avisada pelo agente, diz que ele não conseguiu terminar', async () => {
+        open([claude], {
+          'taskenv.agent': asked({ status: 'failed', pullRequest: null, summary: 'Testes não passam' })
+        });
+
+        expect(await screen.findByRole('heading', { name: 'O agente não conseguiu terminar' })).toBeInTheDocument();
+      });
+
+      it('concluído sem PR: implementação concluída e a entrega ainda por vir', async () => {
+        open([claude], { 'taskenv.agent': asked({ status: 'completed', pullRequest: null }) });
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(await screen.findByRole('heading', { name: 'Implementação concluída: falta o PR' })).toBeInTheDocument();
+        expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Implementação concluída');
+        expect(guide.getByRole('button', { name: 'Procurar o PR' })).toBeInTheDocument();
+      });
+
+      it('concluído com PR empilhado: mostra o PR aberto pela branch e a base que não é a principal', async () => {
+        open([claude], { 'taskenv.agent': asked({}) });
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(
+          await screen.findByRole('heading', { name: 'PR #31 aberto: falta conferir e mesclar' })
+        ).toBeInTheDocument();
+        expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Entrega: PR aberto');
+        expect(guide.getByText('Empilhado sobre spock/feat/APP-0-anterior')).toBeInTheDocument();
+        expect(guide.queryByRole('button', { name: 'Implementar com o agente' })).not.toBeInTheDocument();
+      });
+
+      it('motor sem o método (versão anterior): a tela segue como sempre, oferecendo implementar', async () => {
+        open([claude]);
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(await guide.findByRole('button', { name: 'Implementar com o agente' })).toBeInTheDocument();
+      });
     });
 
     it('segura a entrega enquanto falta algo essencial e só a libera quando a pessoa continua mesmo assim', async () => {

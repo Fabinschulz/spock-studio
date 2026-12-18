@@ -150,13 +150,21 @@ internal static class McpEntry
             var cycle = new TaskCycleTools(workspaces,
                 workspace => new Mariliz.Application.Pipeline.PipelineAgentPort(new Mariliz.Application.Pipeline.PipelineService(workspace, cycleStore, clock), new Mariliz.Application.Pipeline.PipelineTrail(audit)),
                 workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
+            // O andamento do agente na tarefa: o aviso explícito (spock_task_progress) e, a cada ferramenta chamada na pasta de um ambiente de tarefa, o sinal de vida.
+            var activity = new Mariliz.Application.TaskEnvironments.AgentActivityService(
+                new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(
+                    workspaces(), new SystemProcessRunner(), new LocalProjectFilesFactory(), new Mariliz.Infrastructure.LocalFileSystem(), dataRoot, clock),
+                new SystemProcessRunner(), new Mariliz.Infrastructure.LocalFileSystem(), dataRoot, clock);
+            var progress = new TaskProgressTool(workspaces, activity, workingDirectory, options.Scope, audit);
+            var heartbeat = new Mariliz.Application.TaskEnvironments.AgentHeartbeat(activity, workingDirectory, TimeProvider.System);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,
                 resources: contextResources,
                 connection: connection,
-                limits: McpLimits.FromEnvironment(Environment.GetEnvironmentVariable))
+                limits: McpLimits.FromEnvironment(Environment.GetEnvironmentVariable),
+                onCall: heartbeat.Beat)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)

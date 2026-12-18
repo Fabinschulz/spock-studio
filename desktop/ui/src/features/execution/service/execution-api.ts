@@ -1,6 +1,7 @@
 import { createIntegrationApi } from '@/features/integrations';
 import { runUntilDone, type EngineClient } from '@/shared/api';
 import {
+  agentActivityResultSchema,
   executionIntelligenceResultSchema,
   permissionRuleAddResultSchema,
   projectHarnessResultSchema,
@@ -9,6 +10,7 @@ import {
   runStartedSchema,
   taskContextSchema,
   taskEnvironmentResultSchema,
+  type AgentActivity,
   type ExecutionIntelligence,
   type ProjectHarness,
   type ProjectTaskDelivery,
@@ -23,6 +25,14 @@ export async function readTaskEnvironment(
   branch: string
 ): Promise<TaskEnvironment> {
   return (await client.request('taskenv.status', { projectId, branch }, taskEnvironmentResultSchema)).environment;
+}
+
+/**
+ * O que o motor sabe do agente que trabalha na tarefa, mesmo rodando fora do aplicativo: o git da worktree, o PR da branch e o que o agente avisou
+ * (`spock_task_progress`). Só lê.
+ */
+export async function readTaskAgent(client: EngineClient, projectId: string, branch: string): Promise<AgentActivity> {
+  return (await client.request('taskenv.agent', { projectId, branch }, agentActivityResultSchema)).agent;
 }
 
 /** O harness que o projeto já tem (instruções, skills, agentes, gates). Só lê a pasta do projeto. */

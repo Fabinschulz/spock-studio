@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_task_progress.input.schema.json",
+  "type": "object",
+  "properties": {
+    "phase": {
+      "type": "string",
+      "enum": [
+        "started",
+        "progress",
+        "done",
+        "failed",
+        "blocked"
+      ],
+      "description": "Em que ponto você está."
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Uma frase sobre o que acabou de acontecer ou o que trava (sem segredo, sem código)."
+    },
+    "prNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Com phase=done: o número do pull request que você abriu."
+    },
+    "prUrl": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Com phase=done: o endereço https do pull request."
+    },
+    "agent": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Seu nome (Claude Code, Cursor, Codex). Sem ele, vale o nome que a IDE deu."
+    },
+    "branch": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "A branch da tarefa (spock/tipo/CHAVE-N-slug). Só quando você não está na pasta do ambiente da tarefa."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Só junto com 'branch'."
+    }
+  },
+  "required": [
+    "phase"
+  ],
+  "additionalProperties": false
+}

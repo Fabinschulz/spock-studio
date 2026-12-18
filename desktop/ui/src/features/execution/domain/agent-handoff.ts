@@ -324,6 +324,11 @@ export function buildAgentPrompt({
         ]
       : []),
     '',
+    'AVISE O ANDAMENTO:',
+    `A tela do Spock mostra o que você avisar com spock_task_progress (barata: chame sem medo, nunca com segredo, token nem trecho de código): phase=started ao começar a implementar, phase=progress nos marcos (plano pronto, testes passando, juízes aprovados), phase=done ao terminar (com prNumber e prUrl se abriu o PR), phase=failed se não conseguiu e phase=blocked se parou esperando a pessoa. Sem esse aviso o Spock só enxerga o git e o PR.${
+      workspacePath ? '' : ` Fora da pasta do ambiente da tarefa, informe branch: ${branch}.`
+    }`,
+    '',
     'COMO TRABALHAR:',
     task.key
       ? `1. Leia a tarefa completa, sem pular campo, com a ferramenta spock_work_item_context (key: ${task.key}) e o contexto da tarefa com spock_context_bootstrap (intent: development, focus: ${task.key}).`
@@ -347,7 +352,7 @@ export function buildAgentPrompt({
     'Não afirme que algo passou sem ter rodado: cite o comando e o resultado real. O que você não conseguiu rodar (um teste que exige serviço externo, a conferência de conformidade por modelo e os evals, que a pessoa pede na tela do Spock) entra como limitação. Nunca simule uma aprovação.',
     '',
     'AO TERMINAR, diga:',
-    '- o link do PR e o estado final da tarefa;',
+    '- o link do PR e o estado final da tarefa (e avise com spock_task_progress phase=done, ou phase=failed se não deu);',
     '- as evidências: build, testes e o veredito de cada juiz, com o resultado;',
     '- o que ficou pendente, os riscos que restam e o que você não pôde validar;',
     '- se aprendeu algo que valha lembrar neste projeto, proponha com spock_knowledge_propose (a pessoa aprova na tela).'

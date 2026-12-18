@@ -30,9 +30,10 @@ public sealed record McpToolOutcome(string Text, JsonNode? Structured, string? E
 /// <param name="resources">Pacotes de contexto anexáveis (spock://…/context); a IDE é avisada (notifications/resources/list_changed) quando o contextVersion muda.</param>
 /// <param name="limits">Limite de taxa por ferramenta e prazo global por chamada; sem valor, vale McpLimits.Default.</param>
 /// <param name="time">O relógio do limite e do prazo; os testes passam um falso.</param>
+/// <param name="onCall">Avisado depois de cada chamada de ferramenta (nome e cliente): é o sinal de vida de quem trabalha na pasta de uma tarefa. Falha aqui nunca afeta a resposta.</param>
 public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
     Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null,
-    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false)
+    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false, Action<string, string?>? onCall = null)
 {
     private readonly McpLimits callLimits = limits ?? McpLimits.Default;
     private readonly McpRateLimiter rateLimiter = new(limits ?? McpLimits.Default, time ?? TimeProvider.System);
@@ -282,11 +283,25 @@ public sealed partial class McpDispatcher(string version, IReadOnlyList<McpTool>
         // O nome pedido (canônico ou alias) é o que entra na trilha, para a IDE antiga continuar reconhecível.
         if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(recorded, call, errorCode, clock.ElapsedMilliseconds);
         else if (tool.Info.ServerAudits) RecordCall(recorded, call, errorCode, clock.ElapsedMilliseconds);
+        Notify(tool.Info.Name, client);
         return new McpToolOutcome(
             SecretScanner.RedactLines(errorCode is null ? text : $"[{errorCode}] {text}"),
             structured is null || errorCode is not null ? null : Redact(structured),
             errorCode,
             errorCode is null ? warningCode : null);
+    }
+
+    private void Notify(string tool, string? client)
+    {
+        if (onCall is null) return;
+        try
+        {
+            onCall(tool, client);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // O sinal de vida é um favor ao acompanhamento da tarefa: perdê-lo nunca pode custar a resposta da IDE.
+        }
     }
 
     private async Task<T> WithinDeadline<T>(Task<T> running, CancellationTokenSource deadline, CancellationToken ct)

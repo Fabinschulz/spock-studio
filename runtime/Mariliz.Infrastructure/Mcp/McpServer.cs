@@ -20,9 +20,9 @@ namespace Mariliz.Infrastructure.Mcp;
 /// <param name="newProjectOnly">Pasta sem spock.yaml: as ferramentas de fora da lista passada recusam com o motivo (NewProjectMode).</param>
 public sealed class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
     Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null,
-    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false)
+    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false, Action<string, string?>? onCall = null)
 {
-    private readonly McpDispatcher dispatcher = new(version, tools, audit, currentProject, liveTools, watchInterval, resources, connection, limits, time, newProjectOnly);
+    private readonly McpDispatcher dispatcher = new(version, tools, audit, currentProject, liveTools, watchInterval, resources, connection, limits, time, newProjectOnly, onCall);
 
     public McpServerOptions Options() => new()
     {

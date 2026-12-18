@@ -38,6 +38,8 @@ public static class McpToolGuide
             "quando o pedido traz o id da tarefa do ciclo (tsk-...): em que passo ela está, o que falta, o que cada passo exige e quais você registra. Só lê."),
         new("spock_task_register", McpGuideTier.Situational,
             "ao terminar um passo seu na tarefa do ciclo (viabilidade, plano técnico, mudança, testes, pull request): registra o tipo, o hash e a referência do que produziu, como declarado por você. Não aprova nem pula nada: a pessoa decide na tela."),
+        new("spock_task_progress", McpGuideTier.Situational,
+            "quando você implementa uma tarefa do Spock (o pedido traz a branch spock/...): avise o andamento com uma frase curta, sem segredo: phase=started ao começar, progress nos marcos, done ao terminar (com o PR) e failed ou blocked se não deu. É o que faz a tela mostrar que você trabalha."),
         new("spock_list_projects", McpGuideTier.Situational, "quais projetos o Spock tem abertos e o id de cada um, para usar em `project`."),
         new("spock_prompt_brief", McpGuideTier.Situational, "pedido vago: organiza evidências do índice sem alterar o texto original."),
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
@@ -88,7 +90,7 @@ public static class McpToolGuide
         text.Append("Spock Intelligence Gateway: o Spock amplia o agente desta IDE com o cérebro do projeto (perfil, Harness, decisões, ")
             .Append("índice de conhecimento e mapa estrutural). Você raciocina e edita; o Spock contextualiza, governa e valida. ")
             .Append("Só leitura, com duas exceções: spock_knowledge_propose sugere um conhecimento (candidato até a pessoa aprovar na tela), ")
-            .Append("e spock_task_register registra o progresso de um passo seu na tarefa do ciclo. ")
+            .Append("spock_task_register registra o progresso de um passo seu na tarefa do ciclo, e spock_task_progress avisa o andamento da tarefa (só ao lado do ambiente dela). ")
             .Append("Numa sessão nova, comece por spock_context_bootstrap ou pelo resource spock://project/<projectId>/context (resources/list); ")
             .Append("a IDE deve reler quando chegar notifications/resources/list_changed. Sem 'project', vale o projeto da pasta atual. ")
             .Append("Para o estado do Harness e o que o Spock sabe fazer, use spock_boot.\n\nO que chamar, e quando:\n");
