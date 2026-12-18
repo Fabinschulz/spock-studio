@@ -116,7 +116,10 @@ postura da Home, que é outro assunto. Retomar uma tarefa continua não levando 
 
 - Um commit `chore(spock): leva a inteligência do projeto para esta tarefa`, separado do código da tarefa, e só quando há mudança real.
 - O pedido ao agente diz que a inteligência já está na branch, em qual commit, e manda não apagá-la, não recriá-la e não misturá-la
-  ao código da tarefa. Também manda commitar à parte qualquer conhecimento, decisão, regra, skill ou agente que ele criar.
+  ao código da tarefa. Também manda commitar à parte qualquer conhecimento, decisão, regra, skill ou agente que ele criar e diz **onde
+  registrar uma decisão**: na pasta de ADRs que o projeto já tem (`docs/adr`, `adr` ou `docs/decisions`), no modelo dos arquivos que
+  existem; sem uma, em `.spock/decisions/AAAA-MM-DD-assunto.md`. O mesmo texto (`DecisionRecords.Guidance`) vai no bloco do `CLAUDE.md` e do
+  `AGENTS.md` e na regra do Cursor, para valer também fora de uma tarefa preparada pelo Spock.
 - O rascunho do PR ganha a seção "Inteligência do projeto (Spock)". Sem mudança real, a seção não aparece. Ela traz, só quando há
   conteúdo de verdade:
   - o que o Spock levou, por categoria, e o que foi reaproveitado ou pede atenção;
@@ -132,6 +135,11 @@ postura da Home, que é outro assunto. Retomar uma tarefa continua não levando 
 `ls-files --others`, `status`, `log -1 -- <caminho>`), e ignora tudo o que está no lock da tarefa (isso é do levar, não da
 execução). Cada arquivo passa por `IntelligencePolicy.ExecutionKind`, que só reconhece conhecimento, decisão, arquitetura, skill,
 regra e agente; código, estado local (`.spock/proposal.json` e afins, `settings.local.json`) e a pasta `.spock/` inteira ficam de fora.
+Uma decisão também pode estar na pasta de ADRs do projeto: `DecisionRecords.IsRecord` reconhece arquivo `.md` em `docs/adr`, `docs/adrs`,
+`docs/decisions`, `docs/architecture/{adr,adrs,decisions}`, `doc/{adr,adrs,decisions}`, `adr` e `adrs`, sempre na raiz do repositório
+(sem diferenciar maiúsculas). Esses arquivos contam como decisão, categoria `knowledge`. A lista e o texto de orientação ao agente saem da
+mesma classe, e um teste cobra que o que se pede é o que se enxerga. Uma rodada real com um agente de verdade achou o defeito que isto
+corrige: sem orientação, o agente gravou a decisão em `docs/adr/`, e o detector, que só olhava `.spock/`, devolveu vazio.
 
 Cada item traz o tipo, a mudança (criado, alterado, removido), se já foi commitado e a **origem**:
 
@@ -169,7 +177,11 @@ próximo passo (por exemplo, configurar a variável tal ou autorizar a pasta). `
 
 - A autorização da pasta no clone não é automática, de propósito.
 - O índice não é portátil; é reconstruído por máquina.
-- Provado com git real e um GitHub falso (testes), sem a rodada com agente e provedor reais.
+- Provado com git real e um GitHub falso (testes). Uma rodada local com o motor real e o Claude Code real (projeto de teste, `origin`
+  local) confirmou o levar, o MCP e o clone novo; faltam a seção do PR com um provedor real e o aplicativo instalado.
+- Pastas de ADR só são reconhecidas na raiz do repositório; um monorepo com `servicos/x/docs/adr` não aparece como decisão criada.
+- A orientação ao agente cita `.spock/decisions`; num projeto configurado antes da troca de nome (`.mariliz/`), o detector ainda enxerga
+  as duas pastas, mas o texto sugere a nova.
 - Arquivos do Harness editados à mão no projeto não são levados; a pessoa os revisa e roda o Configurar de novo se quiser.
 - Atualização de uma tarefa já criada não é automática: descartar e preparar de novo.
 - Arquivo do lock alterado pelo agente na tarefa não entra em "criados na tarefa"; quem o reporta é o `harness.status`.

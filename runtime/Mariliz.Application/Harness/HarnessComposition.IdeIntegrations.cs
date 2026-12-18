@@ -2,6 +2,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Specification;
 using Mariliz.Core.Plan;
+using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Harness;
 
@@ -196,6 +197,7 @@ internal sealed partial class HarnessComposition
         McpToolGuide.CoreBullets(),
         "",
         "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
+        "- " + DecisionRecords.Guidance,
         "- O Spock só lê. As escritas são `spock_knowledge_propose` (só deixa um candidato) e o registro de progresso de um passo seu na tarefa do ciclo (declarado por você). Este arquivo é do Spock e muda por plano aprovado no aplicativo.",
         "");
 
@@ -219,5 +221,6 @@ internal sealed partial class HarnessComposition
         McpToolGuide.CoreBullets(),
         "",
         "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
+        "- " + DecisionRecords.Guidance,
         "- O Spock só lê. As escritas são `spock_knowledge_propose` (só deixa um candidato) e o registro de progresso de um passo seu na tarefa do ciclo (declarado por você). As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.");
 }
