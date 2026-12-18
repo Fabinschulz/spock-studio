@@ -38,6 +38,9 @@ public static class ConversationStates
     public const string Failed = "failed";
     // A pessoa parou (progress.cancel): nada vai para a sessão, e a tela não cai no Boot.
     public const string Cancelled = "cancelled";
+    // O pedido é trabalho do Boot (revisão, qualidade, handoff para uma tela, o que grava): a conversa só lê e cabe no prazo de um turno,
+    // então não gasta uma chamada ao modelo para dizer "faça na tela". A tela segue com o Boot, que roda com progresso, parada e permissão.
+    public const string BootWork = "boot_work";
 }
 
 public static class ConversationEvents
@@ -75,11 +78,14 @@ public sealed class ConversationTurnService(
     public const string KnowledgeSearchId = "engineering.knowledge_search";
     public const string WorkContextId = "engineering.work_context";
     public const string BlockersId = "engineering.blockers";
+    // Só um pedido que o léxico do Boot reconhece com força (frase de peso, como "revisar alterações") sai da conversa; uma palavra solta não.
+    public const int BootRouteMinScore = 8;
     public static readonly TimeSpan DefaultCallTimeout = TimeSpan.FromSeconds(60);
     // Um evento por pedaço do provedor afogaria o canal; o último trecho que ficar para trás chega na resposta.
     public static readonly TimeSpan TextInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly TimeSpan _callTimeout = callTimeout ?? DefaultCallTimeout;
+    private readonly IntentRecognizer _intents = new(registry);
     private IReadOnlySet<string> _routed = new HashSet<string>();
     private BootService.Dispatch? _dispatch;
 
@@ -96,6 +102,8 @@ public sealed class ConversationTurnService(
         if (!workspace.IsAuthorized(request.ProjectId)) throw EngineErrors.ProjectNotAuthorized();
         var text = Clean(request.Text);
         if (_dispatch is null) throw new EngineException("CONVERSATION_NOT_BOUND", "A conversa não está ligada ao motor.");
+
+        if (BootWorkOf(text) is not null) return Finish(new Turn(request.ProjectId, request.Progress), ConversationStates.BootWork, null, null);
 
         var facts = probe.Read(request.ProjectId, _routed);
         var offer = ConversationTools.Offer(registry, facts);
@@ -133,6 +141,19 @@ public sealed class ConversationTurnService(
         ], sessionId: request.SessionId);
         turn.MessageId = session.Messages[^1].Id;
         return Finish(turn, ConversationStates.Answered, answer, null);
+    }
+
+    /// <summary>
+    /// A capacidade que o pedido pede quando ela não é uma leitura que a conversa executa. Pergunta (com "?") fica com o modelo, que explica; o
+    /// comando em frase ("revisar as alterações antes do commit") vai ao Boot. O léxico é o mesmo do Boot, então a tela chega à mesma ficha.
+    /// </summary>
+    internal Capability? BootWorkOf(string text)
+    {
+        if (text.Contains('?')) return null;
+        var intent = _intents.Recognize(new IntentRequest(text, null, null, true));
+        if (intent.Resolution != IntentResolution.Resolved || intent.Source != "text" || intent.CapabilityId is not { } id) return null;
+        if (intent.Candidates.Count == 0 || intent.Candidates[0].Score < BootRouteMinScore) return null;
+        return registry.Find(id) is { } capability && !ConversationTools.IsCandidate(capability) ? capability : null;
     }
 
     // O modelo responde ou pede leituras, até o teto de chamadas. Uma falha do modelo volta como estado e código, sem resposta.

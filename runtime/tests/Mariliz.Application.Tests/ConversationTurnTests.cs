@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Audit;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Conversation;
@@ -114,6 +115,50 @@ public sealed class ConversationTurnTests : IDisposable
         }
         Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
             $"{name}: a resposta mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
+    }
+
+    // Revisar, abrir tela e o que grava são do Boot (progresso, parada, permissão): a conversa não gasta o modelo para mandar a pessoa à tela.
+    [Theory]
+    [InlineData("Revisar as alterações antes do commit")]
+    [InlineData("Revise as mudanças do diff")]
+    public void Comando_que_e_trabalho_do_Boot_nao_gasta_o_modelo_e_devolve_boot_work(string text)
+    {
+        var turn = Turn(text);
+
+        Assert.Equal(ConversationStates.BootWork, turn["state"]!.GetValue<string>());
+        Assert.Empty(_chat.Seen);
+        Assert.Empty(turn["tools"]!.AsArray());
+        // Nada vai para a sessão: quem grava o turno é o Boot, quando termina.
+        Assert.Empty(_sessions.Read(_projectId).Messages);
+    }
+
+    [Fact]
+    public void Pergunta_sobre_o_trabalho_do_Boot_fica_com_o_modelo_que_explica()
+    {
+        _chat.Reply(text: "A revisão lê o que mudou no git; peça \"revisar as alterações\" para executá-la.");
+
+        var turn = Turn("O que a revisão de código faz?");
+
+        Assert.Equal(ConversationStates.Answered, turn["state"]!.GetValue<string>());
+        Assert.Single(_chat.Seen);
+    }
+
+    [Fact]
+    public void Leitura_que_a_conversa_executa_continua_com_o_modelo()
+    {
+        _chat.Reply(text: "O projeto é .NET.");
+
+        var turn = Turn("Quais tecnologias o projeto usa");
+
+        Assert.Equal(ConversationStates.Answered, turn["state"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void O_desvio_para_o_Boot_fica_no_registro_de_auditoria_do_turno()
+    {
+        Turn("Revisar as alterações antes do commit");
+
+        Assert.Contains(_audit.Entries, entry => entry.Action == AuditActions.ConversationTurn && entry.Detail.Contains("boot_work"));
     }
 
     [Fact]

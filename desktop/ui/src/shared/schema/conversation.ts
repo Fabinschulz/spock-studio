@@ -15,10 +15,11 @@ export const conversationToolUseSchema = z.object({
 
 /**
  * O turno de conversa (ADR-0020). `model_unavailable` quer dizer que não há modelo configurado: a tela segue com o Boot.
+ * `boot_work`: o pedido é trabalho do Boot (revisão, ação, tela), e a tela segue com ele sem gastar uma chamada ao modelo.
  * `limited` diz que o motor parou num limite e respondeu com o que já tinha lido. `cancelled`: a pessoa parou, e nada foi gravado.
  */
 export const conversationTurnSchema = z.object({
-  state: z.enum(['answered', 'model_unavailable', 'failed', 'cancelled']),
+  state: z.enum(['answered', 'model_unavailable', 'boot_work', 'failed', 'cancelled']),
   answer: z.string().nullish(),
   tools: z.array(conversationToolUseSchema),
   model: z.string().nullish(),
