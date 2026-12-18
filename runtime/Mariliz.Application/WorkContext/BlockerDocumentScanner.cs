@@ -39,7 +39,7 @@ public sealed class BlockerDocumentScanner(IProjectFilesFactory files)
     // "não resolvido" é o contrário de resolvido: vira pendência em vez de ser descartado pelo <see cref="Undone"/>.
     private static readonly Regex NotYet = new(@"\bnao (resolvid|respondid|concluid)\w*", RegexOptions.CultureInvariant, RegexTimeout);
 
-    private static readonly Regex Risk = new(@"^\W*(risco|risk)\s*[:\-–]", RegexOptions.CultureInvariant, RegexTimeout);
+    private static readonly Regex Risk = new(@"^\W*(risco|risk)\s*[:\-\u2013]", RegexOptions.CultureInvariant, RegexTimeout);
 
     // O que desfaz o sinal na mesma linha: negação ("sem bloqueios") ou resolução ("desbloqueado", "[x]", riscado).
     private static readonly Regex Undone = new(
