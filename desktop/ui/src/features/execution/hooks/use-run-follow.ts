@@ -1,8 +1,25 @@
-import { engineRunSource, followRun, type EngineClient, type RunFollow } from '@/shared/api';
+import { EngineError, engineRunSource, followRun, type EngineClient, type RunFollow } from '@/shared/api';
 import { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { applyLive, fromSnapshot, type RunView } from '../domain/run-timeline';
+
+const UNREADABLE = 'Não foi possível ler esta execução.';
+
+/** O motivo que a pessoa consegue agir sobre; o texto do motor nunca traz caminho nem dado do projeto. */
+export function unreadableReason(reason: unknown): string {
+  if (!(reason instanceof EngineError)) return UNREADABLE;
+  switch (reason.code) {
+    case 'RUN_NOT_FOUND':
+      return 'Esta execução não foi encontrada nos projetos autorizados neste app. Volte para Execuções e abra outra.';
+    case 'PROJECT_NOT_AUTHORIZED':
+      return 'O projeto desta execução não está autorizado neste app.';
+    case 'INVALID_RESPONSE':
+      return 'O motor respondeu num formato que esta tela não entende. Atualize o app e tente de novo.';
+    default:
+      return reason.message ? `${UNREADABLE} ${reason.message}` : UNREADABLE;
+  }
+}
 
 /**
  * Acompanha uma execução pelo `followRun`, sem parar no fim: depois de uma aprovação a mesma execução continua. A ordem,
@@ -48,8 +65,8 @@ export function useRunFollow(client: EngineClient, runId: string) {
     );
     follow.current = current;
     // Sem `untilDone`, `done` só termina com erro: a leitura do retrato falhou.
-    current.done.catch(() => {
-      if (active) setError('Não foi possível ler esta execução.');
+    current.done.catch((reason: unknown) => {
+      if (active) setError(unreadableReason(reason));
     });
 
     return () => {
