@@ -1,0 +1,49 @@
+{
+  "agent": {
+    "projectId": "p-1",
+    "branch": "spock/feat/APP-1-painel",
+    "status": "completed",
+    "environmentReady": true,
+    "agent": "claude-code",
+    "summary": "Abri o PR da tarefa",
+    "startedAt": "2026-12-18T14:00:00+00:00",
+    "lastSignalAt": "2026-12-18T14:42:00+00:00",
+    "finishedAt": "2026-12-18T14:42:00+00:00",
+    "stallAfterMinutes": 20,
+    "baseBranch": "spock/feat/APP-0-anterior",
+    "stacked": true,
+    "work": {
+      "branchExists": true,
+      "commitsAhead": 3,
+      "head": "a1b2c3d4e5f6",
+      "lastCommitAt": "2026-12-18T14:40:00+00:00",
+      "uncommittedFiles": 0,
+      "lastChangeAt": "2026-12-18T14:40:00+00:00"
+    },
+    "pullRequest": {
+      "number": 31,
+      "url": "https://example.test/pr/31",
+      "state": "open",
+      "base": "spock/feat/APP-0-anterior",
+      "head": "spock/feat/APP-1-painel",
+      "source": "provider"
+    },
+    "milestones": [
+      {
+        "at": "2026-12-18T14:00:00+00:00",
+        "phase": "started",
+        "source": "agent",
+        "note": "Lendo o ticket"
+      },
+      {
+        "at": "2026-12-18T14:42:00+00:00",
+        "phase": "done",
+        "source": "agent",
+        "note": "Abri o PR"
+      }
+    ],
+    "limitations": [
+      "O Spock não vê o agente por dentro: só o git, o provedor e o que ele avisou."
+    ]
+  }
+}

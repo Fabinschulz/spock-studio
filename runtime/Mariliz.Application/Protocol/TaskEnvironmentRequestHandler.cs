@@ -5,7 +5,7 @@ using Mariliz.Application.TaskEnvironments;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class TaskEnvironmentRequestHandler(TaskEnvironmentService service) : IRequestHandler
+internal sealed class TaskEnvironmentRequestHandler(TaskEnvironmentService service, AgentActivityService? agent = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.TaskEnvironment;
 
@@ -15,6 +15,10 @@ internal sealed class TaskEnvironmentRequestHandler(TaskEnvironmentService servi
         ProtocolMethods.TaskEnvironmentIntelligence => new JsonObject
         {
             ["intelligence"] = IntegrationJson.Node(await service.ExecutionIntelligenceAsync(p.Str("projectId"), p.Str("branch"), ct) ?? ExecutionIntelligence.Empty)
+        },
+        ProtocolMethods.TaskEnvironmentAgent => new JsonObject
+        {
+            ["agent"] = IntegrationJson.Node(await (agent ?? throw new InvalidOperationException("O acompanhamento do agente não foi montado.")).ReadAsync(p.Str("projectId"), p.Str("branch"), ct))
         },
         ProtocolMethods.TaskEnvironmentHarness => new JsonObject { ["harness"] = IntegrationJson.Node(await service.HarnessWithVersioningAsync(p.Str("projectId"), ct)) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_task_progress.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "branch",
+    "phase",
+    "recordedAt",
+    "startedAt",
+    "milestones"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "branch": {
+      "type": "string",
+      "description": "A branch da tarefa."
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "started",
+        "progress",
+        "done",
+        "failed",
+        "blocked"
+      ],
+      "description": "O que ficou registrado."
+    },
+    "recordedAt": {
+      "type": "string",
+      "description": "Quando o Spock registrou o aviso (ISO 8601)."
+    },
+    "startedAt": {
+      "type": "string",
+      "description": "Quando o trabalho começou (ISO 8601)."
+    },
+    "milestones": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantos marcos o registro guarda (os mais recentes)."
+    }
+  },
+  "additionalProperties": false
+}

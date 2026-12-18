@@ -371,7 +371,8 @@ public sealed class IterationContractTests : IDisposable
 
         Assert.DoesNotContain(CapabilityCatalog.All, capability => capability.Methods.Any(cycle.Contains) || (capability.Method is { } method && cycle.Contains(method)));
         var taskTools = McpToolGuide.Entries.Where(entry => entry.Name.StartsWith("spock_task_", StringComparison.Ordinal)).Select(entry => entry.Name).Order(StringComparer.Ordinal);
-        Assert.Equal([TaskCycleTools.RegisterName, TaskCycleTools.StatusName], taskTools);
+        // spock_task_progress só avisa o andamento do agente ao lado do ambiente (agent-run.json): não toca o ciclo, não decide, não pula passo.
+        Assert.Equal([TaskProgressTool.Name, TaskCycleTools.RegisterName, TaskCycleTools.StatusName], taskTools);
         // "decision" fica de fora da busca: spock_decisions é o registro de decisões de arquitetura do projeto, que o agente só lê.
         Assert.DoesNotContain(McpCatalog.Fixed, tool => Regex.IsMatch(tool.Name, "reopen|skip|approve|reject|promote|lesson|iteration", RegexOptions.IgnoreCase));
     }
