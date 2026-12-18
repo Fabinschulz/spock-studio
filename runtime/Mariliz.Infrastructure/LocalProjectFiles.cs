@@ -36,7 +36,11 @@ public sealed class LocalProjectFiles : IProjectFiles
         try
         {
             for (var dir = Directory.GetParent(_root); dir is not null; dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, fileName))) return dir.Name.Length > 0 ? dir.Name : dir.FullName;
+            {
+                var candidate = Path.Combine(dir.FullName, fileName);
+                // O .git é pasta (ou arquivo, em worktree): o instalador da especificação trata os dois como marca da raiz.
+                if (File.Exists(candidate) || Directory.Exists(candidate)) return dir.Name.Length > 0 ? dir.Name : dir.FullName;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* sem acesso: não há o que afirmar */ }
         return null;

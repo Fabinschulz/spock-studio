@@ -21,15 +21,19 @@ internal static class SpecificationPlanner
         if (report.Tools.Node is null)
             return new("Node.js não encontrado; o instalador oficial da estrutura de especificação exige npx.", "Node.js (22 ou superior) não foi encontrado.");
 
-        // O instalador oficial grava na pasta do package.json mais próximo, subindo a partir da pasta de trabalho.
-        // Sem package.json no projeto, mas com um acima dele, a instalação cairia fora do projeto: nunca arriscamos isso.
-        if (!files.FileExists("package.json") && files.NearestAncestorFolderWith("package.json") is { } outside)
+        // O instalador oficial sobe a partir da pasta de trabalho e grava na primeira que tem package.json OU .git (comprovado
+        // contra o instalador real). Uma raiz com qualquer um dos dois o segura dentro do projeto, mesmo com package.json acima.
+        // Sem nenhum dos dois, mas com um acima, a instalação cairia fora do projeto: nunca arriscamos isso.
+        if (!HoldsInstallerInsideProject(files) && (files.NearestAncestorFolderWith("package.json") ?? files.NearestAncestorFolderWith(".git")) is { } outside)
             return new($"O instalador oficial instalaria a estrutura de especificação na pasta '{outside}', acima do projeto.",
-                $"o instalador oficial grava na pasta do package.json mais próximo, e aqui seria '{outside}', fora do projeto. " +
-                "Crie um package.json na raiz do projeto, ou instale a estrutura de especificação você mesmo na pasta do projeto, e planeje de novo.");
+                $"o instalador oficial procura, subindo as pastas, a primeira com package.json ou com repositório git, e aqui seria '{outside}', fora do projeto, porque a raiz do projeto não tem nenhum dos dois. " +
+                "Inicialize o repositório git na raiz do projeto (git init) ou crie um package.json nela, e planeje de novo.");
 
         return null;
     }
+
+    private static bool HoldsInstallerInsideProject(IProjectFiles files) =>
+        files.FileExists("package.json") || files.DirectoryExists(".git") || files.FileExists(".git");
 
     private static ComponentDecision KeepInstalled(SpecificationStatus specification) =>
         new(ComponentKind.Specification, Catalog.SpecificationStructure, ComponentDecisions.Keep, $"Estrutura de especificação {specification.Version} instalada e íntegra (hash conferido com o lockfile do instalador).", DecisionOrigins.Existing, [SpecificationManifest.SkillDirectory]);

@@ -7,7 +7,7 @@ public interface IProjectFiles
     bool FileExists(string path);
     bool DirectoryExists(string path);
 
-    // Serve para saber onde ferramentas que procuram a "raiz do projeto" subindo pelas pastas-pai (como o instalador da estrutura de especificação com o package.json) vão gravar.
+    // Serve para saber onde ferramentas que procuram a "raiz do projeto" subindo pelas pastas-pai (como o instalador da estrutura de especificação, com package.json ou .git) vão gravar. Acha arquivo ou pasta.
     string? NearestAncestorFolderWith(string fileName);
 
     byte[]? ReadBytes(string path);
