@@ -144,7 +144,7 @@
     {
       "name": "spock_project_scaffold_check",
       "title": "Conferir a criação do projeto",
-      "description": "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, e o registro spock-versions.json. Build e testes continuam com o agente. Só leitura."
+      "description": "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, o passo de testes, a autenticação que o contrato declara e o registro spock-versions.json. Build e testes continuam com o agente. Só leitura."
     },
     {
       "name": "spock_design_theme_read",

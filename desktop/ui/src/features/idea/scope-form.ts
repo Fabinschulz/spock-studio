@@ -150,6 +150,16 @@ export const WHERE_LABELS = {
   'new-remote': 'Num repositório remoto a criar depois'
 } as const;
 
+export const LAYOUT_LABELS = {
+  dedicated: 'repositório só deste projeto (o app fica na raiz)',
+  monorepo: 'monorepo (o app fica em uma subpasta)'
+} as const;
+
+function describeAuth(auth: NonNullable<NonNullable<ProjectScope['existingApi']>['auth']>): string {
+  if (auth.kind === 'api-key-header') return `chave no cabeçalho ${auth.header ?? ''}, sem renovação de sessão`;
+  return auth.kind === 'session-cookie' ? 'sessão por cookie, com renovação' : 'sem autenticação';
+}
+
 /** O escopo em linhas curtas, para o resumo no topo das etapas e o pedido ao agente. */
 export function describeScope(scope: ProjectScope): string[] {
   const lines = [`O Spock cria: ${CREATE_LABELS[scope.create].toLowerCase()}.`];
@@ -160,12 +170,18 @@ export function describeScope(scope: ProjectScope): string[] {
       }`
     );
   }
+  if (scope.existingApi?.auth) {
+    lines.push(`Autenticação do sistema existente: ${describeAuth(scope.existingApi.auth)}.`);
+  }
   if (scope.repository) {
     lines.push(
       `Código do projeto: ${WHERE_LABELS[scope.repository.where].toLowerCase()}${
         scope.repository.url ? `: ${scope.repository.url}` : ''
       }.`
     );
+    if (scope.repository.layout) {
+      lines.push(`Organização do repositório: ${LAYOUT_LABELS[scope.repository.layout]}.`);
+    }
   }
   if (scope.visualReference) lines.push(`Referência visual: ${scope.visualReference}.`);
   return lines;

@@ -150,7 +150,12 @@ internal static class DeliveryEvaluationSummary
         yield return new(indicators.Similarity.Id, indicators.Similarity.Name, indicators.Similarity.State, "não implementado: o produto não tem índice vetorial", Version(indicators.Similarity.Method));
     }
 
-    private static string Origin(string? origin) => origin == CriteriaOrigins.Inferred ? "inferidos do texto do item" : "informados";
+    private static string Origin(string? origin) => origin switch
+    {
+        CriteriaOrigins.Inferred => "inferidos do texto do item",
+        CriteriaOrigins.Backlog => "lidos da história do backlog do projeto",
+        _ => "informados"
+    };
 
     private static string Percent(double value) => (value * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 

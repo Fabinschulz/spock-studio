@@ -119,7 +119,8 @@ public partial class HarnessNamingTests
         Assert.Contains("`spock-verifier`", engineer);
         Assert.Contains("`spock-harness-contract`", engineer);
         Assert.Contains("(`spock-verifier`)", project.Read(".claude/rules/spock-general.md"));
-        Assert.Contains("${CLAUDE_PROJECT_DIR}/.claude/hooks/spock-policy.py", project.Read(".claude/settings.json"));
+        Assert.Contains("$CLAUDE_PROJECT_DIR/.claude/hooks/spock-policy.py", project.Read(".claude/settings.json"));
+        Assert.DoesNotContain("mariliz-policy", project.Read(".claude/settings.json"));
         Assert.False(project.Exists(".mariliz"));
 
         var again = await journey.PlanAsync();

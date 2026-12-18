@@ -27,7 +27,9 @@ internal sealed class DeliveryEvaluationRequestHandler(DeliveryEvaluationService
             key = fields.Str("key");
         }
         var criteria = p.Has("criteria") ? p.StringList("criteria") : null;
-        return new DeliveryRequest(p.Str("projectId"), p.OptionalStr("reviewId"), integrationId, key, criteria, ReadPlan(p));
+        var story = p.OptionalStr("story");
+        if (story is not null && BacklogStories.NormalizeId(story) is null) throw new ParamException("'story' precisa ser o id de uma história do backlog, como US-16.");
+        return new DeliveryRequest(p.Str("projectId"), p.OptionalStr("reviewId"), integrationId, key, criteria, ReadPlan(p), story is null ? null : BacklogStories.NormalizeId(story));
     }
 
     private static DeliveryPlan? ReadPlan(RequestParams p)

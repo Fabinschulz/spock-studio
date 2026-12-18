@@ -17,11 +17,12 @@ namespace Mariliz.Infrastructure.Mcp;
 /// <param name="watchInterval">De quanto em quanto tempo o servidor confere se a lista viva ou os resources mudaram.</param>
 /// <param name="resources">Pacotes de contexto anexáveis (spock://…/context).</param>
 /// <param name="limits">Limite de taxa por ferramenta e prazo por chamada.</param>
+/// <param name="newProjectOnly">Pasta sem spock.yaml: as ferramentas de fora da lista passada recusam com o motivo (NewProjectMode).</param>
 public sealed class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
     Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null,
-    McpLimits? limits = null, TimeProvider? time = null)
+    McpLimits? limits = null, TimeProvider? time = null, bool newProjectOnly = false)
 {
-    private readonly McpDispatcher dispatcher = new(version, tools, audit, currentProject, liveTools, watchInterval, resources, connection, limits, time);
+    private readonly McpDispatcher dispatcher = new(version, tools, audit, currentProject, liveTools, watchInterval, resources, connection, limits, time, newProjectOnly);
 
     public McpServerOptions Options() => new()
     {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { legendCounts, lineStyle, nodeTone, overCeiling, SCENE_LIMITS, sceneDepths } from '../domain/brain/brain-scene';
 import { indexGraph } from '../domain/brain/brain-graph';
 import { nodeIds, type BrainNode } from '../domain/brain/brain-model';
-import { brain } from '../domain/brain/brain-test-data';
+import { brain } from '../test-support/brain-test-data';
 import { parseCssColor, readPalette } from './brain-palette';
 import { canvasSupported, resetCanvasSupport } from './canvas-support';
 

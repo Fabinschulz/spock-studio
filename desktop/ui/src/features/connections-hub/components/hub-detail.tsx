@@ -21,6 +21,12 @@ interface HubDetailProps {
 const manageLabel = (entry: HubEntry) =>
   `${entry.health === 'available' ? 'Conectar' : 'Abrir'} em ${KIND_LABEL_PLURAL[entry.kind]}`;
 
+/** Serviço e nuvem disponíveis abrem o formulário do provedor; os demais só levam à tela. */
+const manageHref = (entry: HubEntry) =>
+  entry.health === 'available' && entry.kind !== 'model'
+    ? `${entry.manageTo}?conectar=${encodeURIComponent(entry.provider)}`
+    : entry.manageTo;
+
 export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }: HubDetailProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const { state, copy } = useCopyToClipboard({ resetAfterMs: 4000 });
@@ -117,7 +123,7 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
             Copiar relatório
           </Button>
         ) : null}
-        <Button variant="outlined" color="inherit" href={entry.manageTo}>
+        <Button variant="outlined" color="inherit" href={manageHref(entry)}>
           {manageLabel(entry)}
         </Button>
         {entry.recheck ? (

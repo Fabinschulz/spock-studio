@@ -92,8 +92,9 @@
         "criteria": "settings.json válido com o hook registrado uma vez, script presente e íntegro, sem rede nem escrita, e as decisões esperadas para entradas conhecidas.",
         "evidence": [
           ".claude/settings.json: hook PreToolUse registrado uma vez",
+          ".claude/settings.json: o comando é o lançador portátil (python3, python ou py -3; sem nenhum, bloqueia a ação)",
           ".claude/hooks/spock-policy.py: sem rede, sem processos, sem escrita (análise estática)",
-          "11 entradas conhecidas com a decisão esperada (python .claude/hooks/spock-policy.py)"
+          "15 entradas conhecidas com a decisão esperada (.claude/hooks/spock-policy.py, no Python 3 desta máquina)"
         ],
         "reason": null,
         "limitations": [

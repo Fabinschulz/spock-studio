@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EngineError, type EngineClient } from '@/shared/api';
@@ -13,9 +13,15 @@ import { ConnectionsHubPage } from './connections-hub-page';
 // Seis dias depois das conexões de serviço e um depois das de nuvem: nada é antigo, e os "há N dias" são estáveis.
 const NOW = new Date('2026-11-16T12:00:00Z');
 
+function Where() {
+  const location = useLocation();
+  return <output aria-label="endereço">{location.pathname + location.search}</output>;
+}
+
 const page = (client: EngineClient) => (
   <AppProviders>
     <MemoryRouter>
+      <Where />
       <ConnectionsHubPage client={client} />
     </MemoryRouter>
   </AppProviders>
@@ -29,6 +35,20 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('Conexões · visão geral', () => {
+  it('«Conectar» no cartão disponível leva a Serviços ou Nuvem já com o formulário dele pedido', async () => {
+    render(page(fakeEngine().client));
+    await screen.findByRole('heading', { level: 2, name: 'Precisam de atenção (2)' });
+    for (const summary of document.querySelectorAll('summary')) {
+      if (summary.textContent?.startsWith('Disponíveis')) await userEvent.click(summary);
+    }
+
+    const connect = (await screen.findAllByRole('button', { name: /^Conectar / }))[0]!;
+    expect(connect.tagName).toBe('BUTTON');
+    await userEvent.click(connect);
+
+    expect(screen.getByLabelText('endereço').textContent).toMatch(/^\/(integracoes|cloud)\?conectar=[a-z0-9_-]+$/);
+  });
+
   it('o título é o nome que o menu dá à tela, e as conexões vêm agrupadas pela urgência', async () => {
     render(page(fakeEngine().client));
 

@@ -2098,6 +2098,790 @@
           "requires": null
         }
       ]
+    },
+    {
+      "id": "vitest",
+      "name": "Vitest",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/vitest",
+      "checkedAt": "2026-12-18T01:54:22Z",
+      "stale": false,
+      "error": null,
+      "prerelease": "5.2.0-beta.3",
+      "lines": [
+        {
+          "cycle": "5",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "5.1.2",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+          }
+        },
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.1.12",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^20.0.0 || ^22.0.0 || >=24.0.0"
+          }
+        },
+        {
+          "cycle": "3",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "3.2.7",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^18.0.0 || ^20.0.0 || >=22.0.0"
+          }
+        },
+        {
+          "cycle": "2",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "2.1.9",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^18.0.0 || >=20.0.0"
+          }
+        },
+        {
+          "cycle": "1",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "1.6.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^18.0.0 || >=20.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jsdom",
+      "name": "jsdom",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/jsdom",
+      "checkedAt": "2026-12-18T01:54:22Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "31",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "31.3.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+          }
+        },
+        {
+          "cycle": "30",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "30.1.3",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+          }
+        },
+        {
+          "cycle": "29",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "29.1.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
+          }
+        },
+        {
+          "cycle": "28",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "28.1.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+          }
+        },
+        {
+          "cycle": "27",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "27.4.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+          }
+        },
+        {
+          "cycle": "26",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "26.1.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "25",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "25.0.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "24",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "24.1.3",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "23",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "23.2.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "22",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "22.1.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=16"
+          }
+        },
+        {
+          "cycle": "21",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "21.1.2",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=14"
+          }
+        },
+        {
+          "cycle": "20",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "20.0.3",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=14"
+          }
+        },
+        {
+          "cycle": "19",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "19.0.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "18",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "18.1.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "17",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "17.0.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "16",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "16.7.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=10"
+          }
+        },
+        {
+          "cycle": "15",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "15.2.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "14",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "14.1.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "13",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "13.2.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "12",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "12.2.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "11",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "11.12.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "10",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "10.1.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "9",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "9.12.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "8",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "8.5.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "7",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "7.2.2",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "6",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "6.5.1",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "5",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "5.6.1",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.5.2",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "3",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "3.1.2",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "2",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "2.0.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "1",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "1.5.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        }
+      ]
+    },
+    {
+      "id": "testing-library-react",
+      "name": "Testing Library (React)",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/@testing-library/react",
+      "checkedAt": "2026-12-18T01:54:22Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "16",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "16.3.3",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "15",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "15.0.7",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "14",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "14.3.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=14"
+          }
+        },
+        {
+          "cycle": "13",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "13.4.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "12",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "12.1.5",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "11",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "11.2.7",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=10"
+          }
+        },
+        {
+          "cycle": "10",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "10.4.9",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=10"
+          }
+        },
+        {
+          "cycle": "9",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "9.5.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "8",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "8.0.9",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "testing-library-dom",
+      "name": "Testing Library (DOM)",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/@testing-library/dom",
+      "checkedAt": "2026-12-18T01:54:22Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "10",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "10.4.2",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=18"
+          }
+        },
+        {
+          "cycle": "9",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "9.3.4",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=14"
+          }
+        },
+        {
+          "cycle": "8",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "8.20.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=12"
+          }
+        },
+        {
+          "cycle": "7",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "7.31.2",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=10"
+          }
+        },
+        {
+          "cycle": "6",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "6.16.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "5",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "5.6.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.2.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "testing-library-jest-dom",
+      "name": "jest-dom",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/@testing-library/jest-dom",
+      "checkedAt": "2026-12-18T01:54:22Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "8",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "8.0.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=22"
+          }
+        },
+        {
+          "cycle": "7",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "7.0.1",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=22"
+          }
+        },
+        {
+          "cycle": "6",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "6.10.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=22"
+          }
+        },
+        {
+          "cycle": "5",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "5.17.0",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        },
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.2.4",
+          "latestDate": null,
+          "language": null,
+          "requires": {
+            "node": ">=8"
+          }
+        }
+      ]
     }
   ]
 }

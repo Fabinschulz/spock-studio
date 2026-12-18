@@ -26,14 +26,24 @@ export const ideaDraftSchema = z.object({
 export const SCOPE_CREATE = ['frontend', 'backend', 'both'] as const;
 export const SCOPE_API_KINDS = ['local', 'repository', 'openapi'] as const;
 export const SCOPE_WHERE = ['local', 'existing-remote', 'new-remote'] as const;
+export const SCOPE_AUTH_KINDS = ['api-key-header', 'session-cookie', 'none'] as const;
+export const SCOPE_LAYOUTS = ['dedicated', 'monorepo'] as const;
 
 /** O escopo que a pessoa decide antes da especificação: o que o Spock cria, o sistema existente e onde o código vive. */
 export const projectScopeSchema = z.object({
   create: z.enum(SCOPE_CREATE),
   existingApi: z
-    .object({ kind: z.enum(SCOPE_API_KINDS), location: z.string(), summary: z.string().nullish() })
+    .object({
+      kind: z.enum(SCOPE_API_KINDS),
+      location: z.string(),
+      summary: z.string().nullish(),
+      /** Como o contrato do sistema existente autentica; sem ele o esqueleto não cria renovação de sessão. */
+      auth: z.object({ kind: z.enum(SCOPE_AUTH_KINDS), header: z.string().nullish() }).nullish()
+    })
     .nullish(),
-  repository: z.object({ where: z.enum(SCOPE_WHERE), url: z.string().nullish() }).nullish(),
+  repository: z
+    .object({ where: z.enum(SCOPE_WHERE), url: z.string().nullish(), layout: z.enum(SCOPE_LAYOUTS).nullish() })
+    .nullish(),
   visualReference: z.string().nullish()
 });
 
@@ -95,7 +105,9 @@ export const projectScaffoldSchema = z.object({
       verification: z.array(scaffoldStepSchema),
       recordPath: z.string(),
       record: z.string().nullable(),
-      scope: projectScopeSchema.nullish()
+      scope: projectScopeSchema.nullish(),
+      /** Onde o frontend nasce: "frontend", ou "." quando ele é o repositório inteiro. */
+      frontendDirectory: z.string()
     }),
     checks: z.array(
       z.object({

@@ -14,7 +14,8 @@ import {
 } from '@/shared/components';
 import type { CloudProvider, CloudRead } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import styles from './cloud-page.module.scss';
 import { CloudConnectionForm } from './components/cloud-connection-form';
@@ -33,6 +34,18 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   const action = useAction(hub.reload);
   const [adding, setAdding] = useState<CloudProvider | null>(null);
   const triggerRef = useReturnFocus(adding?.provider ?? null);
+  // O «Conectar» da Visão geral chega com `?conectar=<provedor>`: o formulário abre assim que o catálogo carrega.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [wanted, setWanted] = useState(() => searchParams.get('conectar'));
+  const providers = hub.value?.providers;
+  if (wanted !== null && providers) {
+    setWanted(null);
+    setAdding(providers.find((entry) => entry.provider === wanted) ?? null);
+  }
+  const consumed = wanted === null;
+  useEffect(() => {
+    if (consumed && searchParams.has('conectar')) setSearchParams({}, { replace: true });
+  }, [consumed, searchParams, setSearchParams]);
 
   const read = useCallback(
     async (connectionId: string, capability: string): Promise<CloudRead | null> => {

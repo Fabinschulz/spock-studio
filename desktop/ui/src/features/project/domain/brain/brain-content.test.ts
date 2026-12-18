@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { contentNodeIds, contentOutsideMap, locateHits, moduleOfPath, type ContentHit } from './brain-content';
 import { indexGraph } from './brain-graph';
 import { nodeIds } from './brain-model';
-import { brain } from './brain-test-data';
+import { brain } from '../../test-support/brain-test-data';
 
 const index = indexGraph(brain());
 const hit = (path: string): ContentHit => ({ path, startLine: 5, heading: 'Trecho', stale: false });

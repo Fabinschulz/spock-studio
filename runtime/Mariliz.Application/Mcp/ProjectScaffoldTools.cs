@@ -11,7 +11,7 @@ namespace Mariliz.Application.Mcp;
 // No modo Sessão: o Spock monta o plano de criação a partir da arquitetura aprovada e das versões da política; o agente
 // executa e confere aqui. As ferramentas só leem: quem roda os comandos é o agente, com as permissões da sessão dele.
 public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
-    IReadOnlySet<string> scope, IClock clock, IAuditLog? audit = null, ReleaseCatalog? catalog = null)
+    IReadOnlySet<string> scope, IClock clock, IAuditLog? audit = null, ReleaseCatalog? catalog = null, bool folderOnly = false)
 {
     public const string PrepareTool = "spock_project_scaffold_prepare";
     public const string CheckTool = "spock_project_scaffold_check";
@@ -41,8 +41,8 @@ public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, I
 
     public static readonly McpToolInfo Check = new(
         CheckTool, "Conferir a criação do projeto",
-        "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, e o " +
-        "registro spock-versions.json. Build e testes continuam com o agente. Só leitura.",
+        "Confere o que o agente criou contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, o passo " +
+        "de testes, a autenticação que o contrato declara e o registro spock-versions.json. Build e testes continuam com o agente. Só leitura.",
         ProjectOnly.DeepClone().AsObject(),
         OutputSchema: SessionToolSchemas.ProjectScaffoldCheck());
 
@@ -132,7 +132,7 @@ public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, I
     private (AuthorizedProject Project, ProjectScaffold Scaffold, string Root) Open(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = new McpProjectResolver(authorizer, workingDirectory, scope, folderOnly).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
         if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         return (project, ScaffoldService.Read(files.Open(root), DateOnly.FromDateTime(clock.UtcNow.UtcDateTime), catalog), root);
     }

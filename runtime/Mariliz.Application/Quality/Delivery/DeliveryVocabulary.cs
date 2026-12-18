@@ -35,6 +35,9 @@ public static class CriteriaOrigins
 {
     public const string Informed = "informed";
     public const string Inferred = "inferred";
+
+    /// <summary>Lido da história que o pedido cita, no backlog versionado do projeto: um documento que a pessoa aprovou etapa por etapa.</summary>
+    public const string Backlog = "backlog";
 }
 
 /// <summary>Como um critério ganhou evidência. Nenhuma base é "o modelo achou que sim": só conferência registrada com linha do diff, ou o diff.</summary>

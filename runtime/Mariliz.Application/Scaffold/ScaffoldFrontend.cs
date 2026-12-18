@@ -1,7 +1,7 @@
 namespace Mariliz.Application.Scaffold;
 
-// O que todo frontend React criado pelo Spock traz além do template do Vite: a camada HTTP com axios (cliente único, interceptor de
-// sessão, erro de domínio) e o TanStack Query para os dados. O conteúdo sai pronto do motor, como o .nvmrc e os Dockerfiles: o agente
+// O que todo frontend React criado pelo Spock traz além do template do Vite: a camada HTTP com axios (cliente único, autenticação
+// que o contrato da API pede, erro de domínio), o TanStack Query para os dados e o passo de testes (Vitest com jsdom). O conteúdo sai pronto do motor, como o .nvmrc e os Dockerfiles: o agente
 // só grava, e a conferência olha os arquivos-chave e as versões, sem prender o conteúdo depois que o projeto evoluir.
 internal static class ScaffoldFrontend
 {
@@ -14,26 +14,55 @@ internal static class ScaffoldFrontend
     public const string ViteConfigFile = "vite.config.ts";
     public const string TsConfigFile = "tsconfig.app.json";
 
-    /// <summary>Os arquivos que a conferência exige, na ordem em que o plano os grava.</summary>
-    public static IReadOnlyList<string> KeyFiles =>
+    public const string TestPart = "testes";
+    public const string TestSetupFile = "src/test/setup.ts";
+    public const string TestScript = "vitest run";
+
+    /// <summary>As bibliotecas do passo de testes: id no catálogo e nome do pacote no npm, todas com versão exata.</summary>
+    public static readonly IReadOnlyList<(string Id, string Package)> TestPackages =
     [
-        ApiFolder + "/axios-base.ts", HttpFile, ApiFolder + "/axios-auth.ts", ApiFolder + "/index.ts",
-        "src/shared/auth/auth-request-schema.ts", "src/shared/auth/auth-response-schema.ts", "src/shared/auth/auth-session-api.ts", "src/shared/auth/index.ts",
-        "src/shared/schema/domain-error-schema.ts", "src/shared/utils/parse-api-error.ts", "src/shared/hooks/use-query-api-error.ts",
-        QueryClientFile, ".env.example", "src/env.d.ts"
+        ("vitest", "vitest"), ("jsdom", "jsdom"), ("testing-library-react", "@testing-library/react"),
+        ("testing-library-dom", "@testing-library/dom"), ("testing-library-jest-dom", "@testing-library/jest-dom")
     ];
+
+    public static IEnumerable<string> TestTechnologies => TestPackages.Select(package => package.Id);
+
+    /// <summary>Os arquivos que a conferência exige, na ordem em que o plano os grava.</summary>
+    public static IReadOnlyList<string> KeyFiles(FrontendAuth auth)
+    {
+        var files = new List<string> { ApiFolder + "/axios-base.ts", HttpFile };
+        if (auth.HasInterceptor) files.Add(ApiFolder + "/axios-auth.ts");
+        files.Add(ApiFolder + "/index.ts");
+        files.AddRange(AuthFiles(auth));
+        files.AddRange(["src/shared/schema/domain-error-schema.ts", "src/shared/utils/parse-api-error.ts", "src/shared/hooks/use-query-api-error.ts",
+            QueryClientFile, ".env.example", "src/env.d.ts"]);
+        return files;
+    }
+
+    /// <summary>Os arquivos de src/shared/auth que o contrato pede; vazio quando não há o que autenticar.</summary>
+    public static IReadOnlyList<string> AuthFiles(FrontendAuth auth) => auth.Kind switch
+    {
+        FrontendAuthKind.Session =>
+        [
+            "src/shared/auth/auth-request-schema.ts", "src/shared/auth/auth-response-schema.ts", "src/shared/auth/auth-session-api.ts", "src/shared/auth/index.ts"
+        ],
+        FrontendAuthKind.ApiKeyHeader => ["src/shared/auth/api-key-store.ts", "src/shared/auth/index.ts"],
+        _ => []
+    };
 
     public static string ViteConfig(bool devProxy) => devProxy ? ViteConfigWithProxy : ViteConfigPlain;
 
     private const string ViteConfigPlain = """
         import react from '@vitejs/plugin-react'
         import { fileURLToPath } from 'node:url'
-        import { defineConfig } from 'vite'
+        import { defineConfig } from 'vitest/config'
 
         // O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.
         export default defineConfig({
           plugins: [react()],
           resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+          // Os testes ficam ao lado do código (*.test.ts e *.test.tsx); o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
+          test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
         })
 
         """;
@@ -41,7 +70,8 @@ internal static class ScaffoldFrontend
     private const string ViteConfigWithProxy = """
         import react from '@vitejs/plugin-react'
         import { fileURLToPath } from 'node:url'
-        import { defineConfig, loadEnv } from 'vite'
+        import { loadEnv } from 'vite'
+        import { defineConfig } from 'vitest/config'
 
         // O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.
         export default defineConfig(({ mode }) => {
@@ -51,6 +81,8 @@ internal static class ScaffoldFrontend
             plugins: [react()],
             resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
             server: apiProxy ? { proxy: { '/api': { target: apiProxy, changeOrigin: true } } } : undefined,
+            // Os testes ficam ao lado do código (*.test.ts e *.test.tsx); o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
+            test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
           }
         })
 
@@ -132,7 +164,23 @@ internal static class ScaffoldFrontend
 
         """;
 
-    public const string AxiosBase = """
+    public static string AxiosBase(FrontendAuth auth) => auth.Kind == FrontendAuthKind.Session ? AxiosBaseSession : AxiosBasePlain;
+
+    private const string AxiosBasePlain = """
+        import type { AxiosRequestConfig } from 'axios'
+
+        // Sem cookies: a API não usa sessão por cookie, então nenhuma chamada leva credenciais do navegador.
+        export const buildAxiosParams = (): AxiosRequestConfig => ({
+          // Vazio = mesma origem: o nginx (ou o proxy do Vite, em desenvolvimento) leva /api ao backend.
+          baseURL: import.meta.env.VITE_API_BASE_URL || undefined,
+          responseType: 'json',
+          // Arrays viram parâmetros repetidos (?id=1&id=2), o formato que a maioria dos backends lê.
+          paramsSerializer: { indexes: null },
+        })
+
+        """;
+
+    private const string AxiosBaseSession = """
         import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
 
         export const buildAxiosParams = (): AxiosRequestConfig => ({
@@ -165,7 +213,35 @@ internal static class ScaffoldFrontend
 
         """;
 
-    public const string Http = """
+    public static string Http(FrontendAuth auth) => auth.HasInterceptor ? HttpWithAuth : HttpPlain;
+
+    private const string HttpPlain = """
+        import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
+        import { buildAxiosParams } from './axios-base'
+
+        let instance: AxiosInstance | null = null
+
+        // Criada na primeira chamada: importar este módulo não monta cliente nem lê o ambiente.
+        const getInstance = () => {
+          if (!instance) {
+            instance = axios.create(buildAxiosParams())
+          }
+
+          return instance
+        }
+
+        /** A única porta de saída HTTP do frontend: componentes e hooks chamam `http`, nunca fetch ou axios direto. */
+        export const http = {
+          get: <T>(url: string, config?: AxiosRequestConfig) => getInstance().get<T>(url, config),
+          post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().post<T>(url, body, config),
+          put: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().put<T>(url, body, config),
+          patch: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().patch<T>(url, body, config),
+          delete: <T>(url: string, config?: AxiosRequestConfig) => getInstance().delete<T>(url, config),
+        }
+
+        """;
+
+    private const string HttpWithAuth = """
         import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
         import { attachAxiosAuthInterceptor } from './axios-auth'
         import { buildAxiosParams } from './axios-base'
@@ -193,7 +269,7 @@ internal static class ScaffoldFrontend
 
         """;
 
-    public const string AxiosAuth = """
+    private const string AxiosAuthSession = """
         import { refreshToken, type UserLoggedResponse } from '@/shared/auth'
         import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
@@ -257,8 +333,102 @@ internal static class ScaffoldFrontend
 
         """;
 
-    public const string ApiIndex = """
+    public static string AxiosAuth(FrontendAuth auth) => auth.Kind == FrontendAuthKind.ApiKeyHeader ? AxiosAuthApiKey(auth.Header!) : AxiosAuthSession;
+
+    // Chave em cabeçalho: sem refresh token e sem repetir a chamada. Um 401 só diz que a chave não vale mais.
+    private static string AxiosAuthApiKey(string header) => $$"""
+        import { clearApiKey, getApiKey } from '@/shared/auth'
+        import type { AxiosError, AxiosInstance } from 'axios'
+
+        /** O cabeçalho que o contrato da API (securitySchemes) define para a chave. */
+        export const API_KEY_HEADER = '{{header}}'
+
+        type AuthHandlers = {
+          onUnauthorized: () => void
+        }
+
+        let handlers: AuthHandlers | null = null
+
+        export const registerAxiosAuthHandlers = (next: AuthHandlers) => (handlers = next)
+
+        /** Leva a chave em toda chamada e, se a API a recusar (401), descarta a chave e avisa a tela de entrada. Não há renovação. */
+        export function attachAxiosAuthInterceptor(instance: AxiosInstance) {
+          instance.interceptors.request.use((config) => {
+            const key = getApiKey()
+            if (key) config.headers.set(API_KEY_HEADER, key)
+            return config
+          })
+
+          instance.interceptors.response.use(
+            (response) => response,
+            (error: AxiosError) => {
+              if (error.response?.status === 401) {
+                clearApiKey()
+                handlers?.onUnauthorized()
+              }
+
+              return Promise.reject(error)
+            },
+          )
+        }
+
+        """;
+
+    public const string ApiKeyStore = """
+        const STORAGE_KEY = 'api-key'
+
+        let memoryKey: string | null = null
+
+        // sessionStorage: a chave sobrevive a recarregar a aba e some ao fechá-la. Nunca vai para o bundle, para o localStorage nem para a URL.
+        export function getApiKey(): string | null {
+          if (memoryKey) return memoryKey
+
+          try {
+            memoryKey = sessionStorage.getItem(STORAGE_KEY)
+          } catch {
+            memoryKey = null
+          }
+
+          return memoryKey
+        }
+
+        export function setApiKey(key: string): void {
+          memoryKey = key
+
+          try {
+            sessionStorage.setItem(STORAGE_KEY, key)
+          } catch {
+            // Sem sessionStorage a chave vale só enquanto a página estiver aberta.
+          }
+        }
+
+        export function clearApiKey(): void {
+          memoryKey = null
+
+          try {
+            sessionStorage.removeItem(STORAGE_KEY)
+          } catch {
+            // Nada a limpar fora da memória.
+          }
+        }
+
+        """;
+
+    public const string ApiKeyAuthIndex = """
+        export * from './api-key-store'
+
+        """;
+
+    public static string ApiIndex(FrontendAuth auth) => auth.HasInterceptor ? ApiIndexWithAuth : ApiIndexPlain;
+
+    private const string ApiIndexWithAuth = """
         export * from './axios-auth'
+        export * from './axios-base'
+        export * from './http'
+
+        """;
+
+    private const string ApiIndexPlain = """
         export * from './axios-base'
         export * from './http'
 
@@ -421,6 +591,133 @@ internal static class ScaffoldFrontend
               refetchOnWindowFocus: false,
             },
           },
+        })
+
+        """;
+
+    public const string TestSetup = """
+        import '@testing-library/jest-dom/vitest'
+        import { cleanup } from '@testing-library/react'
+        import { afterEach } from 'vitest'
+
+        // Sem os globais do Vitest o Testing Library não limpa o DOM sozinho: cada teste começa com a tela vazia.
+        afterEach(() => cleanup())
+
+        """;
+
+    public const string ParseApiErrorTestFile = "src/shared/utils/parse-api-error.test.ts";
+
+    public const string ParseApiErrorTest = """
+        import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
+        import { describe, expect, it } from 'vitest'
+        import { parseApiError } from './parse-api-error'
+
+        function apiError(status: number, data: unknown): AxiosError {
+          const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
+          return new AxiosError('falhou', String(status), config, null, { status, statusText: '', headers: {}, config, data })
+        }
+
+        describe('parseApiError', () => {
+          it('usa a mensagem do erro de domínio da API', () => {
+            const parsed = parseApiError(apiError(422, { message: 'Documento inválido', code: 'documento.invalido' }))
+
+            expect(parsed.message).toBe('Documento inválido')
+            expect(parsed.statusCode).toBe(422)
+            expect(parsed.domainError?.code).toBe('documento.invalido')
+          })
+
+          it('cai na mensagem do status quando a resposta não segue o padrão', () => {
+            const parsed = parseApiError(apiError(404, '<html>erro</html>'), 'O pedido')
+
+            expect(parsed.message).toBe('O pedido não foi encontrado.')
+            expect(parsed.domainError).toBeNull()
+          })
+
+          it('avisa que não há conexão quando o servidor não responde', () => {
+            const parsed = parseApiError(new AxiosError('Network Error'))
+
+            expect(parsed.statusCode).toBeUndefined()
+            expect(parsed.message).toContain('Sem conexão')
+          })
+        })
+
+        """;
+
+    public const string EnvironmentTestFile = "src/test/ambiente.test.tsx";
+
+    public const string EnvironmentTest = """
+        import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+        import { render, screen } from '@testing-library/react'
+        import { describe, expect, it } from 'vitest'
+
+        function Saudacao() {
+          const { data } = useQuery({ queryKey: ['saudacao'], queryFn: () => Promise.resolve('Olá') })
+          return <p>{data ?? 'Carregando…'}</p>
+        }
+
+        // Prova o ambiente de testes: jsdom, Testing Library, matchers do jest-dom e o TanStack Query no mesmo teste.
+        describe('ambiente de testes', () => {
+          it('renderiza um componente que lê dados com o TanStack Query', async () => {
+            render(
+              <QueryClientProvider client={new QueryClient()}>
+                <Saudacao />
+              </QueryClientProvider>,
+            )
+
+            expect(screen.getByText('Carregando…')).toBeInTheDocument()
+            expect(await screen.findByText('Olá')).toBeInTheDocument()
+          })
+        })
+
+        """;
+
+    public const string ApiKeyTestFile = "src/shared/api/axios-auth.test.ts";
+
+    public const string ApiKeyTest = """
+        import { clearApiKey, getApiKey, setApiKey } from '@/shared/auth'
+        import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
+        import { afterEach, describe, expect, it, vi } from 'vitest'
+        import { API_KEY_HEADER, attachAxiosAuthInterceptor, registerAxiosAuthHandlers } from './axios-auth'
+
+        const answer = (status: number): AxiosAdapter => async (config: InternalAxiosRequestConfig) => {
+          const response = { data: {}, status, statusText: '', headers: {}, config }
+          if (status >= 400) throw new AxiosError('recusada', String(status), config, null, response)
+          return response
+        }
+
+        function clientAnswering(status: number) {
+          const instance = axios.create({ adapter: answer(status) })
+          attachAxiosAuthInterceptor(instance)
+          return instance
+        }
+
+        describe('autenticação por chave em cabeçalho', () => {
+          afterEach(() => clearApiKey())
+
+          it('envia a chave no cabeçalho do contrato', async () => {
+            setApiKey('chave-de-teste')
+
+            const response = await clientAnswering(200).get('/api/ping')
+
+            expect(response.config.headers.get(API_KEY_HEADER)).toBe('chave-de-teste')
+          })
+
+          it('não envia o cabeçalho quando não há chave', async () => {
+            const response = await clientAnswering(200).get('/api/ping')
+
+            expect(response.config.headers.has(API_KEY_HEADER)).toBe(false)
+          })
+
+          it('descarta a chave e avisa a tela quando a API recusa, sem renovar', async () => {
+            const onUnauthorized = vi.fn()
+            registerAxiosAuthHandlers({ onUnauthorized })
+            setApiKey('chave-vencida')
+
+            await expect(clientAnswering(401).get('/api/ping')).rejects.toBeInstanceOf(AxiosError)
+
+            expect(getApiKey()).toBeNull()
+            expect(onUnauthorized).toHaveBeenCalledOnce()
+          })
         })
 
         """;

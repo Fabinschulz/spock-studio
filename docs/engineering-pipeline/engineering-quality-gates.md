@@ -32,7 +32,7 @@ Onde está:
 
 | Insumo | De onde vem |
 | --- | --- |
-| Critérios de aceite, com origem `informed` ou `inferred` | Os informados no pedido valem sobre os inferidos do item (texto do Jira ou do GitHub, lido pelo leitor de critérios) e sobre os que a revisão recebeu. Sem nenhum, não há critério: o Spock não inventa requisito |
+| Critérios de aceite, com origem `informed`, `backlog` ou `inferred` | Os informados no pedido valem sobre os da **história do backlog que o pedido cita** (`backlog`: `### US-NN` com `- [ ] critério` em `.spock/arquitetura/backlog.md`, lido da pasta autorizada do projeto, nunca da cópia da tarefa), sobre os inferidos do item (texto do Jira ou do GitHub, lido pelo leitor de critérios) e sobre os que a revisão recebeu. A história só entra quando o pedido a nomeia: `spock_delivery_check` aceita `story` (o brief de `spock_boot` e o pedido ao agente já a passam), e uma história que não está no backlog não vira critério, e a resposta diz isso. Sem nenhum, não há critério: o Spock não inventa requisito |
 | Plano | Só o que o pedido traz: passos, cada um com os caminhos que toca (arquivo, pasta terminada em `/` ou padrão com `*` e `**`). O motor não inventa plano; passo sem caminho é `unmappable` |
 | Revisão | A gravada pela Qualidade: achados, juízes, `treeId`, verificações do projeto, conferência de critérios por modelo se houve, e as decisões da pessoa (descartado, risco aceito) |
 | Diff | Relido do git (só comandos de leitura). **Só entra se for o que a revisão leu**: pasta de trabalho igual (mesmo `treeId`), ou a mesma ponta de ramo ou de commit |

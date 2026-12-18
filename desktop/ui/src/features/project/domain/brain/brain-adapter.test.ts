@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { moduleOfPath } from './brain-adapter';
 import { nodeIds, PROJECT_NODE_ID } from './brain-model';
-import { brain, lojaModule, overview, registry } from './brain-test-data';
+import { brain, lojaModule, overview, registry } from '../../test-support/brain-test-data';
 
 const FECHAMENTO = 'src/Loja/Pedidos/Fechamento.cs';
 

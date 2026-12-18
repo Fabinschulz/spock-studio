@@ -104,7 +104,7 @@ internal static class ScaffoldDocker
 
         """;
 
-    public const string FrontendIgnore = """
+    private const string FrontendIgnoreBase = """
         node_modules
         dist
         .git
@@ -114,7 +114,11 @@ internal static class ScaffoldDocker
 
         """;
 
-    public static string Compose(bool backend, bool frontend, FrontendApi api)
+    // Na raiz do repositório o contexto do build é a raiz inteira: o que é do Spock e do compose não entra na imagem.
+    public static string FrontendIgnore(string directory) =>
+        directory == ScaffoldPlans.RootDirectory ? FrontendIgnoreBase + ".spock\nspock-versions.json\ndocker-compose.yml\n" : FrontendIgnoreBase;
+
+    public static string Compose(bool backend, bool frontend, FrontendApi api, string frontendDirectory)
     {
         var text = new System.Text.StringBuilder("services:\n");
         if (backend)
@@ -129,9 +133,9 @@ internal static class ScaffoldDocker
                 """);
         if (frontend)
         {
-            text.Append("""
+            text.Append($"""
                   frontend:
-                    build: ./frontend
+                    build: {(frontendDirectory == ScaffoldPlans.RootDirectory ? "." : "./" + frontendDirectory)}
                     ports:
                       - "8080:80"
 

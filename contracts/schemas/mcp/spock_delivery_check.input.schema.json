@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_delivery_check.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_delivery_check.input.schema.json",
   "type": "object",
   "properties": {
     "review": {
@@ -12,6 +12,11 @@
       "type": "string",
       "maxLength": 120,
       "description": "O id do item (APP-123, 45 ou #45): a revisão mais recente que partiu dele; se nenhuma partiu, vale a mais recente sem item de origem, e a resposta diz isso. Sem 'review' nem 'item', vale a mais recente do projeto."
+    },
+    "story": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "A história do backlog do projeto (US-16) que o pedido da tarefa cita: o Spock lê os critérios de aceite dela do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só quando o pedido nomeia a história; o Spock não escolhe uma por conta própria."
     },
     "project": {
       "type": "string",

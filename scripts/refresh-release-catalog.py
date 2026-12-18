@@ -10,7 +10,7 @@ Só fontes oficiais, cada uma com o seu formato:
   Java    api.adoptium.net (Eclipse Adoptium)
   PHP     www.php.net/releases/states.php
   Ruby    github.com/ruby/www.ruby-lang.org (_data/branches.yml, a fonte da página de branches do site oficial)
-  React, Angular, Next.js, Vite, TypeScript, Axios, Zod, TanStack Query: registry.npmjs.org
+  React, Angular, Next.js, Vite, TypeScript, Axios, Zod, TanStack Query, Vitest, jsdom, Testing Library: registry.npmjs.org
 
 Uma fonte que falha, devolve dado inválido ou regride a linha mais nova mantém a entrada anterior do catálogo, marcada
 como desatualizada: o catálogo nunca piora por causa de uma consulta ruim. Atualizar o catálogo não muda projeto nenhum.
@@ -327,6 +327,15 @@ SOURCES: list[dict] = [
     {"id": "zod", "name": "Zod", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/zod", "load": npm_source("zod")},
     {"id": "tanstack-query", "name": "TanStack Query", "policy": "latest-major", "cycle": "major",
      "url": "https://registry.npmjs.org/@tanstack/react-query", "load": npm_source("@tanstack/react-query")},
+    # O passo de testes do frontend que o esqueleto cria: as cinco entram no package.json com versão exata.
+    {"id": "vitest", "name": "Vitest", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/vitest", "load": npm_source("vitest")},
+    {"id": "jsdom", "name": "jsdom", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/jsdom", "load": npm_source("jsdom")},
+    {"id": "testing-library-react", "name": "Testing Library (React)", "policy": "latest-major", "cycle": "major",
+     "url": "https://registry.npmjs.org/@testing-library/react", "load": npm_source("@testing-library/react")},
+    {"id": "testing-library-dom", "name": "Testing Library (DOM)", "policy": "latest-major", "cycle": "major",
+     "url": "https://registry.npmjs.org/@testing-library/dom", "load": npm_source("@testing-library/dom")},
+    {"id": "testing-library-jest-dom", "name": "jest-dom", "policy": "latest-major", "cycle": "major",
+     "url": "https://registry.npmjs.org/@testing-library/jest-dom", "load": npm_source("@testing-library/jest-dom")},
 ]
 
 

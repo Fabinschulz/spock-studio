@@ -11,4 +11,6 @@ export interface StageContentProps {
   stage: CycleStage;
   /** Pede à tela que releia a tarefa (um painel por dentro mudou algo que o resumo da etapa mostra). */
   onChanged: () => void;
+  /** O cartão "Fim da entrega" já traz as decisões da pessoa: o conteúdo da etapa de Entrega não as repete. */
+  decisionsInCard?: boolean;
 }

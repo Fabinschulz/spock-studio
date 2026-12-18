@@ -22,7 +22,8 @@ internal sealed class SystemProbe(IProcessRunner processRunner)
         var git = await Version("git", @"git version (\d+(?:\.\d+)+)");
         var node = await Version("node", @"v?(\d+\.\d+\.\d+)");
         string? python = null, pythonCommand = null;
-        foreach (var candidate in new[] { "python3", "python" })
+        // No Windows costuma existir só python ou o lançador py; python3 pode ser o atalho da loja, que não responde e é pulado.
+        foreach (var candidate in new[] { "python3", "python", "py" })
         {
             python = await Version(candidate, @"Python (3\.\d+\.\d+)");
             if (python is not null) { pythonCommand = candidate; break; }

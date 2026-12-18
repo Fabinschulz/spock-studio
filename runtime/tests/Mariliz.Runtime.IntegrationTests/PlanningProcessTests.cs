@@ -325,4 +325,44 @@ public sealed class PlanningProcessTests : IAsyncLifetime
         Assert.Empty((await engine.ResultAsync("pipeline.task.list", new JsonObject { ["projectId"] = projectId }))["tasks"]!.AsArray());
         await engine.ShutdownAsync();
     }
+
+    [Fact]
+    public async Task Com_o_indice_montado_pelo_proprio_motor_o_plano_traz_os_arquivos_provaveis_e_nao_toca_o_projeto()
+    {
+        var root = NewFolder("spock-planejamento-indice-");
+        Git(root, "init", "-q", "-b", "main");
+        Write(root, "src/Frete/Calculo.cs", "public class Calculo\n{\n    // calculo de frete do carrinho\n}\n");
+        Write(root, "web/Home.tsx", "export const Home = 1;\n");
+        Git(root, "add", "-A");
+        Git(root, "commit", "-q", "-m", "inicio");
+        var (engine, projectId, data) = await StartAsync(root);
+        var before = Fingerprint(root);
+        // O texto não cita caminho nenhum: só a busca no índice pode apontar o arquivo.
+        JsonObject Selected() => new()
+        {
+            ["projectId"] = projectId,
+            ["items"] = new JsonArray(Item("ABC-9", "calculo de frete do carrinho\n\n" + Criteria)),
+            ["options"] = new JsonObject { ["maxParallel"] = 2 }
+        };
+
+        // Sem índice o plano diz que não há arquivos prováveis, em vez de inventar.
+        var without = (await engine.ResultAsync("planning.analyze", Selected()))["plan"]!;
+        Assert.False(without["content"]!["code"]!["indexed"]!.GetValue<bool>());
+        Assert.Empty(without["content"]!["items"]![0]!["files"]!["probable"]!.AsArray());
+
+        // O índice é o que o aplicativo mantém: o próprio motor o monta (o Python da inteligência roda de verdade).
+        var refreshed = await engine.ResultAsync("engineering.knowledge.refresh", new JsonObject { ["projectId"] = projectId }, TimeSpan.FromMinutes(4));
+        Assert.True(File.Exists(Path.Combine(data, "projects", projectId, "knowledge", "index.sqlite")), refreshed.ToJsonString());
+
+        // Com o índice, o mesmo pedido gera uma versão nova: os arquivos prováveis entram no conteúdo do plano.
+        var plan = (await engine.ResultAsync("planning.analyze", Selected()))["plan"]!;
+        Assert.True(plan["content"]!["code"]!["indexed"]!.GetValue<bool>(), plan["content"]!["code"]!.ToJsonString());
+        var probable = plan["content"]!["items"]![0]!["files"]!["probable"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
+        Assert.Contains("src/Frete/Calculo.cs", probable);
+        Assert.DoesNotContain("web/Home.tsx", probable);
+
+        // O índice mora na pasta de dados: nada foi gravado no projeto.
+        Assert.Equal(before, Fingerprint(root));
+        await engine.ShutdownAsync();
+    }
 }

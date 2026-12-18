@@ -24,9 +24,45 @@ public class SpecificationInstallerRealityTests
         var limitation = plan.Limitations.Single(l => l.Code == "SPECIFICATION_BLOCKED");
         Assert.Contains("fora do projeto", limitation.Message);
         Assert.Contains("package.json", limitation.Message);
+        Assert.Contains("git init", limitation.Message);
         Assert.DoesNotContain(journey.Runner.Calls, c => c.Executable == "npx");
         Assert.Equal("blocked", Journey.Status(result, "EV-SPEC-001"));
         Assert.NotEqual("completed", result["outcome"]!.GetValue<string>());
+    }
+
+    // Projeto sem package.json na raiz, com o da pasta pessoal do usuário acima: o instalador pára na primeira pasta com .git, que é a do projeto.
+    [Fact]
+    public async Task Raiz_com_repositorio_git_instala_dentro_do_projeto_mesmo_com_package_json_acima()
+    {
+        using var project = TempProject.Dotnet();
+        project.Write(".git/HEAD", "ref: refs/heads/main\n");
+        Assert.False(project.Exists("package.json"));
+        var journey = new Journey(project, Journey.FakeInstaller(project), new TestFilesFactory(ancestorWithPackageJson: "home-do-usuario"));
+
+        var plan = await journey.PlanAsync();
+        var result = await journey.ApplyAsync(plan, Journey.ApproveAll(plan));
+
+        var command = Assert.Single(plan.Commands);
+        Assert.Equal("specification-install", command.Id);
+        Assert.DoesNotContain(plan.Limitations, l => l.Code == "SPECIFICATION_BLOCKED");
+        Assert.Equal("enable", plan.Decisions.Single(d => d.ComponentId == "mariliz.specification.structure").Decision);
+        var call = Assert.Single(journey.Runner.Calls, c => c.Executable == "npx");
+        Assert.Equal(Path.GetFullPath(project.Root).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(call.WorkingDirectory).TrimEnd(Path.DirectorySeparatorChar));
+        Assert.Equal("passed", Journey.Status(result, "EV-SPEC-001"));
+        Assert.True(project.Exists(".claude/skills/tlc-spec-driven/SKILL.md"));
+    }
+
+    [Fact]
+    public async Task Raiz_com_git_de_worktree_arquivo_tambem_segura_o_instalador_dentro_do_projeto()
+    {
+        using var project = TempProject.Dotnet();
+        project.Write(".git", "gitdir: C:/repo/.git/worktrees/x\n");
+        var journey = new Journey(project, Journey.FakeInstaller(project), new TestFilesFactory(ancestorWithPackageJson: "home-do-usuario"));
+
+        var plan = await journey.PlanAsync();
+
+        Assert.Single(plan.Commands);
+        Assert.DoesNotContain(plan.Limitations, l => l.Code == "SPECIFICATION_BLOCKED");
     }
 
     [Fact]
@@ -57,6 +93,9 @@ public class SpecificationInstallerRealityTests
             Assert.Equal(Path.GetFileName(outer), found);
             Assert.DoesNotContain(Path.DirectorySeparatorChar, found!);
             Assert.Null(new LocalProjectFiles(inner).NearestAncestorFolderWith("arquivo-que-nao-existe-" + Guid.NewGuid().ToString("N")));
+
+            Directory.CreateDirectory(Path.Combine(outer, "a", ".git"));
+            Assert.Equal("a", new LocalProjectFiles(inner).NearestAncestorFolderWith(".git"));
         }
         finally { Directory.Delete(outer, recursive: true); }
     }

@@ -11,7 +11,7 @@ namespace Mariliz.Application.Mcp;
 // No modo Sessão: o agente escreve a especificação, a arquitetura (com a stack pelo §10 do catálogo) e o backlog num
 // arquivo do projeto e confere aqui. Gravar os documentos fica com a pessoa, na tela Da ideia ao projeto.
 public sealed class ProjectDesignTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
-    IReadOnlySet<string> scope, IAuditLog? audit = null)
+    IReadOnlySet<string> scope, IAuditLog? audit = null, bool folderOnly = false)
 {
     public const string PrepareTool = "spock_project_design_prepare";
     public const string CheckTool = "spock_project_design_check";
@@ -138,7 +138,7 @@ public sealed class ProjectDesignTools(Func<WorkspaceAuthorizer> workspaces, IPr
     private (AuthorizedProject Project, IProjectFiles Files, string Root) Open(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = new McpProjectResolver(authorizer, workingDirectory, scope, folderOnly).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
         if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         return (project, files.Open(root), root);
     }

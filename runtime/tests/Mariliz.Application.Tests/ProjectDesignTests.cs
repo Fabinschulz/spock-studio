@@ -286,6 +286,37 @@ public sealed class ProjectDesignTests : IDisposable
         Assert.Contains(problems, problem => problem.Contains(expected, StringComparison.Ordinal));
     }
 
+    // O contrato do sistema existente (securitySchemes) decide a camada de autenticação do esqueleto; o repositório decide a pasta.
+    [Fact]
+    public void Escopo_guarda_a_autenticacao_do_contrato_e_a_organizacao_do_repositorio()
+    {
+        var scope = Scope(JsonNode.Parse("""
+            {"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api-admin.exemplo.com/swagger.json",
+             "auth": {"kind": "api-key-header", "header": "X-Admin-Api-Key"} },
+             "repository": {"where": "existing-remote", "url": "https://github.com/loja-nova/painel.git", "layout": "dedicated"}}
+            """)!.AsObject());
+
+        Assert.Equal(new ApiAuth("api-key-header", "X-Admin-Api-Key"), scope.ExistingApi!.Auth);
+        Assert.Equal("dedicated", scope.Repository!.Layout);
+        Assert.Contains("\"auth\":{\"kind\":\"api-key-header\",\"header\":\"X-Admin-Api-Key\"}", scope.ToJson().ToJsonString());
+        Assert.Contains("\"layout\":\"dedicated\"", scope.ToJson().ToJsonString());
+        Assert.Contains(ScopeText.Lines(scope), line => line.Contains("chave no cabeçalho X-Admin-Api-Key, sem renovação de sessão"));
+    }
+
+    [Theory]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api.exemplo.com/x.json", "auth": {"kind": "oauth"}}}""", "auth.kind")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api.exemplo.com/x.json", "auth": {"kind": "api-key-header"}}}""", "nome do cabeçalho")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api.exemplo.com/x.json", "auth": {"kind": "api-key-header", "header": "X Api Key"}}}""", "nome do cabeçalho")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api.exemplo.com/x.json", "auth": "chave"}}""", "auth) precisa ser um objeto")]
+    [InlineData("""{"create": "backend", "repository": {"where": "local", "layout": "separado"}}""", "layout")]
+    public void Autenticacao_e_organizacao_invalidas_dizem_o_que_mudar(string json, string expected)
+    {
+        var (scope, problems) = ProjectScope.Parse(JsonNode.Parse(json));
+
+        Assert.Null(scope);
+        Assert.Contains(problems, problem => problem.Contains(expected, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Endereco_git_no_formato_scp_e_aceito_e_caminho_local_nao_precisa_de_rede()
     {

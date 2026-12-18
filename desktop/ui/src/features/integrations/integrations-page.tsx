@@ -3,7 +3,8 @@ import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { AppIcon, Disclosure, ErrorState, InlineNotice, Page, SkeletonCards, StatusChip } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { ConnectionsSection } from './components/connections-section';
 import { IntegrationsOverview } from './components/integrations-overview';
@@ -24,6 +25,12 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
     return { catalog, connections, reach };
   }, [api]);
   const hub = useReloadable(load);
+  // O cartão «Conectar» da Visão geral chega aqui com `?conectar=<serviço>`: o formulário abre direto e o pedido sai do endereço.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [connectProvider] = useState(() => searchParams.get('conectar'));
+  useEffect(() => {
+    if (connectProvider !== null) setSearchParams({}, { replace: true });
+  }, [connectProvider, setSearchParams]);
   // Cada clique em «Gerenciar vínculo» é um pedido novo, mesmo para a mesma conexão: o número faz o repetido valer de novo.
   const [manage, setManage] = useState<ManageRequest | null>(null);
   const manageLinks = useCallback((connectionId: string) => {
@@ -117,6 +124,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
             onManageLinks={manageLinks}
             onChanged={hub.reload}
             addRequest={addRequest}
+            initialConnect={connectProvider}
           />
           {project ? null : projectSection}
         </>
