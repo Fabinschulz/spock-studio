@@ -166,6 +166,28 @@ const flag = z.boolean().catch(false);
 const count = z.number().catch(0);
 const optionalText = z.string().nullable().optional().catch(null);
 
+/** A estrutura de pastas do código decidida com o formato (campo `codeStructure` da análise): só para conferir antes de aprovar. */
+export const codeStructureView = z.object({
+  origin: text,
+  style: text,
+  framework: text,
+  reason: text,
+  featuresFolder: text,
+  features: z
+    .array(
+      z.object({
+        domain: text,
+        path: text,
+        servicePath: text,
+        screens: z.array(z.object({ resource: text, path: text })).catch([])
+      })
+    )
+    .catch([]),
+  serviceFiles: texts,
+  sharedFolders: texts,
+  architectureTest: text
+});
+
 /**
  * A análise do formato da interface que o motor calcula sozinha e põe na arquitetura e no backlog (campo derivado `interfaceAnalysis`):
  * leitura tolerante só para mostrar. A decisão não volta pela tela: o motor refaz a análise e a corrige só pelo `interfaceLayout` com motivo.
@@ -232,7 +254,8 @@ export const interfaceAnalysisView = z.object({
       contractRead: false
     }),
   questions: z.array(z.object({ id: text, text, assumption: text })).catch([]),
-  divergences: texts
+  divergences: texts,
+  codeStructure: codeStructureView.optional().catch(undefined)
 });
 
 export const ideaArchitectureView = z.object({
@@ -284,3 +307,4 @@ export type ProjectScaffold = z.infer<typeof projectScaffoldSchema>['scaffold'];
 export type IdeaSaveResult = z.infer<typeof ideaSaveResultSchema>;
 export type IdeaArtifact = Record<string, unknown>;
 export type InterfaceAnalysis = z.infer<typeof interfaceAnalysisView>;
+export type CodeStructureView = z.infer<typeof codeStructureView>;

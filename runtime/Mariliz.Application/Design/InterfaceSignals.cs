@@ -54,7 +54,8 @@ public sealed record InterfaceSignals(
     bool ContractExpected,
     bool SsrStack,
     int PlannedScreens,
-    ExistingInterface? Existing = null)
+    ExistingInterface? Existing = null,
+    string? UiFramework = null)
 {
     /// <summary>Recursos que têm lista: cada um é um destino de navegação. Singletons (conta, configurações) também.</summary>
     public int Destinations => Resources.Count(resource => resource.List || resource.Singleton);

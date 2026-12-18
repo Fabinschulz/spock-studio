@@ -290,7 +290,54 @@
                 "assumption": "5 campos: gaveta lateral para criar e editar."
               }
             ],
-            "divergences": []
+            "divergences": [],
+            "codeStructure": {
+              "version": 1,
+              "origin": "recommended",
+              "style": "feature-folders",
+              "framework": "react",
+              "reason": "React (Vite): 1 tela(s) em 1 domínio(s). Cada domínio tem a pasta da tela (com o que é só dela) e um service com um arquivo por responsabilidade (a chamada da API, as chaves, os hooks de consulta e os schemas); o que duas ou mais features usam sobe para shared, sem duplicar (REF-R22 a REF-R26).",
+              "sourceRoot": "src",
+              "featuresFolder": "src/features",
+              "screenFile": "index.tsx",
+              "hooksFolder": "hooks",
+              "features": [
+                {
+                  "domain": "ciclo-do-pedido",
+                  "path": "src/features/ciclo-do-pedido",
+                  "servicePath": "src/features/ciclo-do-pedido/service",
+                  "screens": [
+                    {
+                      "resource": "Pedido",
+                      "path": "src/features/ciclo-do-pedido/pedido"
+                    }
+                  ]
+                }
+              ],
+              "serviceFiles": [
+                "*-api.ts",
+                "*-keys.ts",
+                "*-queries.ts",
+                "*-request-schema.ts",
+                "*-response-schema.ts",
+                "index.ts"
+              ],
+              "sharedFolders": [
+                "api",
+                "schema",
+                "hooks",
+                "utils",
+                "components",
+                "layout",
+                "context"
+              ],
+              "rules": {
+                "sharedMinUses": 2,
+                "pureMutations": true,
+                "noCrossFeatureImports": true
+              },
+              "architectureTest": "src/architecture.test.ts"
+            }
           }
         },
         "checks": [
@@ -464,7 +511,54 @@
                 "assumption": "5 campos: gaveta lateral para criar e editar."
               }
             ],
-            "divergences": []
+            "divergences": [],
+            "codeStructure": {
+              "version": 1,
+              "origin": "recommended",
+              "style": "feature-folders",
+              "framework": "react",
+              "reason": "React (Vite): 1 tela(s) em 1 domínio(s). Cada domínio tem a pasta da tela (com o que é só dela) e um service com um arquivo por responsabilidade (a chamada da API, as chaves, os hooks de consulta e os schemas); o que duas ou mais features usam sobe para shared, sem duplicar (REF-R22 a REF-R26).",
+              "sourceRoot": "src",
+              "featuresFolder": "src/features",
+              "screenFile": "index.tsx",
+              "hooksFolder": "hooks",
+              "features": [
+                {
+                  "domain": "ciclo-do-pedido",
+                  "path": "src/features/ciclo-do-pedido",
+                  "servicePath": "src/features/ciclo-do-pedido/service",
+                  "screens": [
+                    {
+                      "resource": "Pedido",
+                      "path": "src/features/ciclo-do-pedido/pedido"
+                    }
+                  ]
+                }
+              ],
+              "serviceFiles": [
+                "*-api.ts",
+                "*-keys.ts",
+                "*-queries.ts",
+                "*-request-schema.ts",
+                "*-response-schema.ts",
+                "index.ts"
+              ],
+              "sharedFolders": [
+                "api",
+                "schema",
+                "hooks",
+                "utils",
+                "components",
+                "layout",
+                "context"
+              ],
+              "rules": {
+                "sharedMinUses": 2,
+                "pureMutations": true,
+                "noCrossFeatureImports": true
+              },
+              "architectureTest": "src/architecture.test.ts"
+            }
           }
         },
         "checks": [

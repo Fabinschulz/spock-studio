@@ -5,7 +5,13 @@ namespace Mariliz.Application.Design;
 
 /// <summary>A análise lida de um projeto: a gravada no desenho aprovado ou, quando o projeto não a tem, a que o Spock calcula na hora.</summary>
 /// <param name="Stored">A análise veio de <c>.spock/arquitetura/interface.json</c> (aprovada com o desenho); senão foi calculada agora dos artefatos e do código.</param>
-public sealed record ResolvedLayout(InterfaceLayout Layout, bool Stored);
+public sealed record ResolvedLayout(InterfaceLayout Layout, bool Stored)
+{
+    /// <summary>A estrutura de pastas do código: a gravada com o desenho ou, em projeto aprovado antes dela existir, a que o Spock recomenda agora (ainda não gravada).</summary>
+    public CodeStructure Structure => Layout.Structure ?? CodeStructureAnalyzer.Recommend(UiFrameworks.React, Layout.Resources);
+
+    public bool StructureRecorded => Layout.Structure is not null;
+}
 
 public static class InterfaceLayouts
 {
@@ -27,6 +33,7 @@ public static class InterfaceLayouts
 internal static class InterfaceLayoutGuidance
 {
     public const string RuleCodes = "QR-UI-005 and QR-UI-006";
+    public const string StructureRuleCodes = "QR-UI-007 to QR-UI-010";
 
     private static readonly Dictionary<string, string> English = new()
     {
@@ -59,12 +66,53 @@ internal static class InterfaceLayoutGuidance
         text.Append("- Lists with a filter form keep the filter and the page in the URL (catalog `REF-R7`); a destructive action always asks for confirmation in a dialog; ");
         text.Append("a create/edit form shares its fields between create and edit; every screen handles loading, empty and error (`REF-R10`).\n");
         text.Append($"- Catalog patterns: `{InterfaceLayoutRules.PatternShell}` to `{InterfaceLayoutRules.PatternLayoutAnalysis}` (read them with `spock_architecture_reference`). The review flags a screen that leaves the decided pattern ({RuleCodes}); it only asks for a check.\n");
+        text.Append('\n').Append(StructureNote(resolved));
         if (layout.Questions.Count > 0)
         {
             text.Append("\n### Open layout questions (ask the person; never decide them silently)\n\n");
             foreach (var question in layout.Questions) text.Append("- ").Append(question.Text).Append(" Assumed meanwhile: ").Append(question.Assumption).Append('\n');
         }
         text.Append('\n');
+        return text.ToString();
+    }
+
+    /// <summary>A estrutura de pastas do código para o Harness (inglês): o estilo, a tela, o service, o shared e o que o agente nunca faz.</summary>
+    public static string StructureNote(ResolvedLayout resolved)
+    {
+        var structure = resolved.Structure;
+        var vue = structure.Framework == UiFrameworks.Vue;
+        var text = new StringBuilder();
+        text.Append("## Code structure (decided with the interface layout)\n\n");
+        if (!structure.UsesFeatureFolders)
+        {
+            text.Append($"The design chose another folder style ({CodeStyles.Label(structure.Style)}): {structure.Why} Follow it; the feature-folder judges ({StructureRuleCodes}) do not apply.\n\n");
+            return text.ToString();
+        }
+        text.Append(resolved.StructureRecorded
+            ? "The code structure is recorded in `.spock/arquitetura/interface.json` (field `layout.codeStructure`), approved with the design. Follow it; do not create one flat folder per area that mixes screen, dialog, form, list, hook, API call, schema and test.\n\n"
+            : "The project has no recorded code structure yet. The Spock recommends the structure below from the stack and the interface layout; follow it and tell the person if a screen needs a different one. Do not create one flat folder per area.\n\n");
+        text.Append($"- Style: feature folders ({UiFrameworks.Label(structure.Framework)}). One folder per domain under `{structure.FeaturesFolder}/<domain>/`, one subfolder per screen (route) when the domain has more than one.\n");
+        text.Append($"- Screen folder: `{structure.ScreenFile}` is the page; beside it only what belongs to that screen: ");
+        text.Append(vue
+            ? "`*-form.vue` with `*-form-schema.ts`, `*-filter-fields.vue` with `*-filter-schema.ts`, list columns, `use-*.ts` composables, dialogs and subcomponents (own subfolder when they grow). "
+            : "`*-form.tsx` with `*-form-schema.ts`, `*-filter-fields.tsx` with `*-filter-schema.ts`, list columns, `use-*.ts` hooks, dialogs and subcomponents (own subfolder when they grow, like `candidate-card/`). ");
+        text.Append("Use `list/`, `form/`, `detail/`, `new/` and `edit/` folders when the screen needs them, `domain/` for enums and domain rules, and `<feature>-routes.ts` when the feature has inner routes.\n");
+        if (structure.Framework == UiFrameworks.Next)
+            text.Append("- Next.js: the files under `src/app/**/page.tsx` stay thin; they only render the screen from `src/features/...`.\n");
+        text.Append($"- Service: `{structure.FeaturesFolder}/<domain>/service/`, one file per responsibility: `*-api.ts` (the calls; the response is validated with the response schema), `*-keys.ts`, ");
+        text.Append($"`*-queries.ts` ({(vue ? "TanStack Vue Query" : "TanStack Query")} hooks; a mutation is pure: no toast, no navigation, no JSX, UI effects stay in the screen container), `*-request-schema.ts`, `*-response-schema.ts` and `index.ts` (a barrel with only what the screen uses). ");
+        text.Append("Only the service imports `@/shared/api`.\n");
+        text.Append($"- A component that is part of one layout stays beside it. Promote it to `{structure.SourceRoot}/shared/` only when {structure.SharedMinUses} or more features use it, and when promoting remove the duplicates: one function, one schema, one component (`{CodeStructureRules.PatternLocalOrShared}`).\n");
+        text.Append($"- `{structure.SourceRoot}/shared/` by responsibility, each folder with a barrel (`index.ts`): {string.Join(", ", structure.SharedFolders.Select(folder => $"`{folder}`"))}. `shared` never imports from `features`.\n");
+        text.Append("- No feature imports internal files of another feature; reuse goes through `shared/`.\n");
+        text.Append($"- `{structure.ArchitectureTest}` checks these imports and the service naming. Keep it green; when you add a feature or a shared folder it must still pass, and do not weaken it.\n");
+        if (structure.Features.Count > 0)
+        {
+            text.Append("- Domains of this project (screen folder; the service folder is beside it):\n");
+            foreach (var feature in structure.Features.Take(40))
+                text.Append($"  - `{feature.Path}/`: {string.Join(", ", feature.Screens.Select(screen => $"{screen.Resource} (`{screen.Path}`)"))}; service `{feature.ServicePath}/`.\n");
+        }
+        text.Append($"- Catalog patterns: `{CodeStructureRules.PatternFeatureFolders}` to `{CodeStructureRules.PatternNoDuplication}`. The review flags a flat area folder, a service hook with a UI effect, a cross-feature import and a duplicated helper ({StructureRuleCodes}); it only asks for a check.\n\n");
         return text.ToString();
     }
 
@@ -109,9 +157,27 @@ internal static class InterfaceLayoutGuidance
         };
         var screen = Mentioned(layout, request);
         if (screen is not null) lines.Add($"Tela do pedido: {Portuguese(screen)}");
+        lines.AddRange(StructureConstraints(resolved, screen));
         if (layout.Questions.Count > 0)
             lines.Add("Perguntas de formato em aberto (pergunte à pessoa, não decida em silêncio): " + string.Join(" ", layout.Questions.Take(3).Select(question => question.Text)));
         return lines;
+    }
+
+    /// <summary>As restrições de estrutura de pastas do brief: onde a tela e o service moram, e as regras de service puro e de shared.</summary>
+    public static IReadOnlyList<string> StructureConstraints(ResolvedLayout resolved, ResourceLayout? screen)
+    {
+        var structure = resolved.Structure;
+        if (!structure.UsesFeatureFolders) return [];
+        var source = resolved.StructureRecorded ? ".spock/arquitetura/interface.json" : "recomendação do Spock, ainda não gravada";
+        var where = screen is not null && structure.FeatureOf(screen.Name) is { } feature && CodeStructureAnalyzer.ScreenPath(structure, screen.Name) is { } path
+            ? $" A tela de {screen.Name} fica em {path}/{structure.ScreenFile}, e o service do domínio em {feature.ServicePath}/."
+            : $" Cada domínio fica em {structure.FeaturesFolder}/<domínio>/ (uma pasta por tela, com o que é só dela) e tem um service/ ao lado.";
+        return
+        [
+            $"Estrutura de pastas do código ({source}): {CodeStyles.Label(structure.Style).ToLowerInvariant()}.{where} O service tem um arquivo por responsabilidade (*-api, *-keys, *-queries, *-request-schema, *-response-schema e index); " +
+            "a mutation é pura (sem toast, navegação nem JSX: o efeito de interface fica na tela) e só o service chama a API. Componente de uma tela fica ao lado dela; " +
+            $"promova para shared só o que {structure.SharedMinUses} ou mais features usam, removendo a duplicação. Uma feature nunca importa arquivo interno de outra, e {structure.ArchitectureTest} tem de continuar verde (QR-UI-007 a QR-UI-010)."
+        ];
     }
 
     /// <summary>O recurso que o pedido cita (pelo nome ou pelo plural).</summary>
@@ -148,8 +214,20 @@ internal static class InterfaceLayoutGuidance
             $"**Navegação:** {NavigationKinds.Label(layout.Navigation.Kind)}{(layout.Navigation.Collapsible ? ", recolhível" : "")}{(layout.Navigation.Grouped ? ", agrupada por área" : "")}{(layout.Navigation.Breadcrumb ? ", com breadcrumb" : "")}. {layout.Navigation.Why}"
         };
         lines.AddRange(layout.Resources.Take(40).Select(resource => $"**{resource.Name}:** {Portuguese(resource)} {resource.Why}"));
+        if (layout.Structure is { } structure) lines.AddRange(StructureLines(structure));
         lines.AddRange(layout.Divergences.Select(divergence => "**Decisão diferente da recomendação:** " + divergence));
         lines.AddRange(layout.Questions.Select(question => $"**Pergunta em aberto ({question.Id}):** {question.Text} Assumido por enquanto: {question.Assumption}"));
+        return lines;
+    }
+
+    /// <summary>A estrutura de pastas na seção "Formato da interface" do documento de arquitetura: o estilo, o que vai em cada pasta e onde cada tela mora.</summary>
+    public static IReadOnlyList<string> StructureLines(CodeStructure structure)
+    {
+        var lines = new List<string> { $"**Estrutura de pastas do código:** {CodeStyles.Label(structure.Style)} ({UiFrameworks.Label(structure.Framework)}). {structure.Why}" };
+        if (!structure.UsesFeatureFolders) return lines;
+        lines.Add($"**Service por domínio:** em `{structure.FeaturesFolder}/<domínio>/service/`, um arquivo por responsabilidade ({string.Join(", ", structure.ServiceFiles.Select(file => $"`{file}`"))}); a mutation é pura e só o service chama a API.");
+        lines.Add($"**Compartilhamento:** componente de uma tela fica ao lado dela; só sobe para `{structure.SourceRoot}/shared/` ({string.Join(", ", structure.SharedFolders)}) o que {structure.SharedMinUses} ou mais features usam, sem duplicar; feature nenhuma importa arquivo interno de outra. O teste `{structure.ArchitectureTest}` confere.");
+        lines.AddRange(structure.Features.Take(40).Select(feature => $"**{feature.Domain}:** `{feature.Path}/` com {string.Join(", ", feature.Screens.Select(screen => $"{screen.Resource} (`{screen.Path}`)"))}; service em `{feature.ServicePath}/`."));
         return lines;
     }
 }

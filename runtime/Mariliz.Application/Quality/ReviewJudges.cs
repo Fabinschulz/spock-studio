@@ -48,7 +48,8 @@ internal static class ReviewJudges
         "As telas usam os componentes do design system decidido para o projeto, e a raiz do app tem o Provider.",
         "Botão, campo, seleção, área de texto e tabela não são HTML cru.",
         "Cada tela nova vem com um teste de acessibilidade.",
-        "Criar, editar, detalhe, lista e filtros seguem o formato de interface decidido para o recurso."]);
+        "Criar, editar, detalhe, lista e filtros seguem o formato de interface decidido para o recurso.",
+        "O código segue a estrutura de pastas decidida: tela e service separados por feature, service sem efeito de interface, nenhuma importação entre features e nada duplicado."]);
 
     public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)
     {

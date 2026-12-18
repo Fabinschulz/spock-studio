@@ -94,7 +94,7 @@ campos) e de gaveta (4 a 6), a gaveta de detalhe de leitura, a gaveta de "mais f
 `InterfaceLayoutRules` são **regras do Spock**, escolhidas por critério de uso ("cabe sem rolar", "mantém a lista à vista").
 O catálogo diz qual é qual, para ninguém citar o exemplo como autoridade do que ele não faz.
 
-Os ids `REF-R13` a `REF-R21` estão na seção 3.2 do catálogo, e a ferramenta `spock_architecture_reference` os devolve como
+Os ids `REF-R13` a `REF-R21` (e `REF-R22` a `REF-R26`, da estrutura de pastas) estão na seção 3.2 do catálogo, e a ferramenta `spock_architecture_reference` os devolve como
 os demais (por id ou por tecnologia).
 
 ## 4. Onde fica registrado
@@ -161,5 +161,6 @@ o resumo. A análise é calculada pelo motor: ao aprovar, a tela não a devolve 
 - Baixar um OpenAPI remoto (hoje a análise só lê o contrato que está numa pasta do projeto e pergunta o resto).
 - Heurísticas de texto mais ricas para áreas e papéis; breadcrumb e menu por área e por papel no esqueleto (REF-R20 ainda é
   só orientação para o agente).
+- A estrutura de pastas do código (pasta por feature, service por domínio) é decidida junto e documentada em [../estrutura-de-pastas-do-codigo/README.md](../estrutura-de-pastas-do-codigo/README.md).
 - Casca para outros frameworks (Angular consome a decisão no Harness e no briefing, mas o esqueleto só gera React).
 - Propor ao kit componentes de layout e um `Menu` acessível (REF-R13).

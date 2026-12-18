@@ -9,6 +9,7 @@ continuam no histórico do git.
 | [architecture/](architecture/) | Arquitetura do motor e da interface, e as decisões registradas (ADRs) | — |
 | [organizacao/](organizacao/README.md) | Catálogo de referências arquiteturais, anonimizado | O motor gera regras a partir dela |
 | [analise-formato-interface/](analise-formato-interface/README.md) | Como o Spock decide sozinho o formato da interface (SPA ou site, menu lateral ou barra superior, janela, gaveta ou página) e quem segue a decisão | `Design/InterfaceLayoutAnalyzer`, Harness, esqueleto, briefing e revisão |
+| [estrutura-de-pastas-do-codigo/](estrutura-de-pastas-do-codigo/README.md) | Como o Spock decide, grava e cobra a estrutura de pastas do código de interface (pasta por feature, service por domínio, shared por responsabilidade) | `Design/CodeStructureAnalyzer`, Harness, esqueleto, briefing e revisão |
 | [compliance/](compliance/README.md) | Licenças, SBOM, avisos de terceiros e as ferramentas que os geram | CI, host e a tela Sobre |
 | [compatibilidade-multiversao/](compatibilidade-multiversao/README.md) | Política, matriz e roadmap de versões | `VersionPolicy` no motor |
 | [universal-boot/](universal-boot/README.md) | Camada de orquestração do pedido: catálogo de capacidades, intenção, permissão, Project Boot e recuperação | O Início e o protocolo `boot.*` |

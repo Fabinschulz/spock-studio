@@ -23,6 +23,7 @@ internal static partial class InterfaceDetectors
         var drafts = new List<FindingDraft>();
         if (decision is not null) DesignSystemRules(changes, decision, drafts);
         if (layout is not null) LayoutDetectors.Run(changes, layout, drafts);
+        if (layout?.Structure is { } structure) StructureDetectors.Run(changes, structure, drafts);
         return drafts;
     }
 

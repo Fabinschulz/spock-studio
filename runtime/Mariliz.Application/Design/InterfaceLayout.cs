@@ -22,15 +22,16 @@ public sealed record NavigationLayout(string Kind, bool Collapsible, bool Groupe
 /// <summary>O que a pessoa ou o agente decidiu de modo diferente da recomendação. Vale quando traz o motivo; a divergência fica registrada.</summary>
 public sealed record DeclaredResource(string Name, string? Create, string? Edit, string? Detail);
 
-public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Reason, IReadOnlyList<DeclaredResource> Resources)
+public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Reason, IReadOnlyList<DeclaredResource> Resources, string? Structure = null)
 {
-    public bool IsEmpty => Kind is null && Navigation is null && Resources.Count == 0;
+    public bool IsEmpty => Kind is null && Navigation is null && Resources.Count == 0 && Structure is null;
 
     public JsonObject ToJson()
     {
         var node = new JsonObject();
         if (Kind is not null) node["kind"] = Kind;
         if (Navigation is not null) node["navigation"] = Navigation;
+        if (Structure is not null) node["structure"] = Structure;
         if (Reason is not null) node["reason"] = Reason;
         if (Resources.Count > 0)
             node["resources"] = new JsonArray(Resources.Select(resource =>
@@ -55,7 +56,8 @@ public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Re
                 Known(IdeaChecks.Text(item, "edit"), InteractionPatterns.All), Known(IdeaChecks.Text(item, "detail"), InteractionPatterns.All)))
             .Where(resource => resource.Name.Length > 0 && (resource.Create ?? resource.Edit ?? resource.Detail) is not null).ToList();
         var reason = IdeaChecks.Text(node, "reason");
-        var declared = new DeclaredLayout(kind, navigation, reason.Length == 0 ? null : reason, resources);
+        var structure = Known(IdeaChecks.Text(node, "structure"), CodeStyles.All);
+        var declared = new DeclaredLayout(kind, navigation, reason.Length == 0 ? null : reason, resources, structure);
         return declared.IsEmpty ? null : declared;
     }
 
@@ -78,7 +80,7 @@ public sealed record LayoutSignals(int Resources, int Areas, int Destinations, i
 /// </summary>
 /// <param name="Origin">"recommended" (tudo veio dos sinais) ou "declared" (a pessoa ou o agente decidiu algo diferente e deu o motivo).</param>
 public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayout Navigation, IReadOnlyList<ResourceLayout> Resources, LayoutSignals Signals,
-    IReadOnlyList<LayoutQuestion> Questions, DeclaredLayout? Declared, IReadOnlyList<string> Divergences, string Origin)
+    IReadOnlyList<LayoutQuestion> Questions, DeclaredLayout? Declared, IReadOnlyList<string> Divergences, string Origin, CodeStructure? Structure = null)
 {
     public const string Recommended = "recommended";
     public const string DeclaredOrigin = "declared";
@@ -154,6 +156,7 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
             }).ToArray()),
             ["divergences"] = new JsonArray(Divergences.Select(item => (JsonNode)JsonValue.Create(item)!).ToArray())
         };
+        if (Structure is not null) node["codeStructure"] = Structure.ToJson();
         if (Declared is not null) node["declared"] = Declared.ToJson();
         return node;
     }
@@ -176,7 +179,7 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
         var questions = IdeaChecks.Objects(node, "questions").Select(item => new LayoutQuestion(IdeaChecks.Text(item, "id"), IdeaChecks.Text(item, "text"), IdeaChecks.Text(item, "assumption"))).ToList();
         var origin = IdeaChecks.Text(node, "origin");
         return new InterfaceLayout(kind, IdeaChecks.Text(node, "kindReason"), navigationLayout, resources, layoutSignals, questions, DeclaredLayout.From(node["declared"] as JsonObject),
-            IdeaChecks.Strings(node, "divergences"), origin.Length == 0 ? Recommended : origin);
+            IdeaChecks.Strings(node, "divergences"), origin.Length == 0 ? Recommended : origin, CodeStructure.From(node["codeStructure"] as JsonObject));
     }
 
     private static bool Flag(JsonObject node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
