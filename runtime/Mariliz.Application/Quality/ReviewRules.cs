@@ -35,6 +35,7 @@ public static class ReviewRules
     public const string SecretProvider = "QR-SEC-001";
     public const string SecretGeneric = "QR-SEC-002";
     public const string SensitiveFile = "QR-SEC-003";
+    public const string GeneratedArtifact = "QR-GIT-001";
     public const string TlsDisabled = "QR-SEC-004";
     public const string SqlConcatenation = "QR-SEC-005";
     public const string DynamicExecution = "QR-SEC-006";
@@ -67,6 +68,9 @@ public static class ReviewRules
             "Valores secretos não são escritos no código.", "Confira se o valor é real; se for, tire-o do código e rotacione-o."),
         new(SensitiveFile, "Arquivo que costuma guardar segredo entrou na alteração", FindingCategories.Security, QualitySeverities.High, FindingConfidences.Confirmed, JudgeIds.Security,
             "Arquivos de credencial e de chave ficam fora do repositório.", "Tire o arquivo do commit, proteja-o no .gitignore e rotacione o que ele continha."),
+        // Pasta de build, dependência instalada ou cache que entrou na alteração: o motor prova pelo caminho e pelo arquivo da stack ao lado.
+        new(GeneratedArtifact, "Arquivo gerado ou dependência instalada entrou na alteração", FindingCategories.Maintainability, QualitySeverities.High, FindingConfidences.Confirmed, JudgeIds.CodeQuality,
+            "Saída de build, dependências instaladas e caches (bin, obj, node_modules, dist, coverage) ficam fora do repositório.", "Tire o caminho do índice sem apagá-lo do disco (git rm -r --cached) e proteja-o no .gitignore; o Spock mostra as regras que faltam em Configurar."),
         new(TlsDisabled, "Verificação de certificado desligada", FindingCategories.Security, QualitySeverities.High, FindingConfidences.Heuristic, JudgeIds.Security,
             "A conexão confere o certificado do servidor.", "Mantenha a verificação ligada; para um certificado interno, confie na autoridade certificadora em vez de aceitar qualquer um."),
         new(SqlConcatenation, "Consulta SQL montada por concatenação", FindingCategories.Security, QualitySeverities.Medium, FindingConfidences.Hypothesis, JudgeIds.Security,

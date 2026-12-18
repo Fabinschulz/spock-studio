@@ -97,6 +97,9 @@ public sealed class HarnessCarryService(GitExecutor git, IProjectFilesFactory fi
     {
         var current = target.ReadText(IntelligencePolicy.GitIgnorePath) ?? "";
         var block = string.Join('\n', IntelligencePolicy.IgnoreLines);
+        // O bloco do .gitignore que o Spock gerencia por stack (esqueleto e Configurar) já traz estas linhas: não repete o que o arquivo já tem.
+        if (!current.Contains($"spock:begin {IntelligencePolicy.IgnoreBlockId}", StringComparison.Ordinal)
+            && IntelligencePolicy.IgnoreLines.All(line => current.Split('\n').Any(existing => existing.Trim() == line))) return null;
         try
         {
             var next = ManagedRegion.Upsert(ManagedRegion.Block, IntelligencePolicy.IgnoreBlockId, current, block);

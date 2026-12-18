@@ -198,6 +198,8 @@ export const ENGINE_METHODS = [
   'security.scan',
   'security.plan',
   'security.fix',
+  'gitignore.plan',
+  'gitignore.apply',
   'idea.draft',
   'idea.plan',
   'idea.save',

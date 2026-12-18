@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Harness;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Security;
 using Mariliz.Core.Policy;
@@ -33,7 +35,8 @@ internal static partial class ChangeDetectors
 {
     private const int MaxExcerpt = 160;
 
-    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, HarnessAppliedFiles? applied = null)
+    /// <param name="files">A pasta de trabalho, para provar a stack de uma pasta de build pelo arquivo ao lado dela; sem ela, só os arquivos da própria alteração provam.</param>
+    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, HarnessAppliedFiles? applied = null, IProjectFiles? files = null)
     {
         var drafts = new List<FindingDraft>();
         foreach (var path in changes.Conflicts)
@@ -52,7 +55,18 @@ internal static partial class ChangeDetectors
             TestChanges(file, drafts);
         }
         ManifestWithoutLock(changes, drafts);
+        GeneratedArtifacts(changes, files, drafts);
         return drafts;
+    }
+
+    // Uma pasta de saída vira um achado só, não um por arquivo. Arquivo apagado não conta: tirar do índice é justamente a correção.
+    private static void GeneratedArtifacts(ChangeSet changes, IProjectFiles? files, List<FindingDraft> drafts)
+    {
+        var paths = changes.Files.Where(file => file.Status != FileStatuses.Deleted).Select(file => file.Path).ToList();
+        foreach (var item in GeneratedFiles.Find(paths, () => files is null ? paths : paths.Concat(files.EnumerateFiles("", 4)), includeSecrets: false))
+            drafts.Add(new(ReviewRules.GeneratedArtifact, item.Path, null, item.Files == 1 ? item.Path : $"{item.Path} ({item.Files} arquivos)", EvidenceRelations.ChangedFile, null,
+                $"O caminho casa com a regra \"{item.Rule}\" do .gitignore e a stack do projeto o gera na máquina de quem compila.", "generated-artifact",
+                Suggestion: $"Rode `{GeneratedFiles.RemoveFromIndexCommand([item.Path])}` (tira do git e mantém no disco) e garanta a regra {item.Rule} no .gitignore."));
     }
 
     // Os segredos primeiro e sem exceção de pasta: o mesmo detector que o resto do motor usa, mapeado de volta para a linha do diff.

@@ -261,4 +261,10 @@ describe('ReviewStep', () => {
     expect(screen.getByText('Inferência')).toBeTruthy();
     expect(screen.getByText('pode sobrescrever regras')).toBeTruthy();
   });
+
+  it('mostra o que acompanha o plano abaixo do resumo', () => {
+    renderStep(plan([change({})]), { extras: <p>Cartão do .gitignore</p> });
+
+    expect(screen.getByText('Cartão do .gitignore')).toBeTruthy();
+  });
 });

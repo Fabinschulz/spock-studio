@@ -1367,6 +1367,7 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       ['testing-library-jest-dom', '8.0.0']
     ]);
     expect(scaffold.plan.steps.map((step) => step.id)).toEqual([
+      'G1',
       'B1',
       'B2',
       'B3',

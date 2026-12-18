@@ -192,7 +192,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
 
         // Commits que existem só neste computador: alcançáveis pela branch e por nenhuma referência remota. O que já era da base quando a
         // tarefa começou não é trabalho da tarefa (num repositório sem remoto, é o histórico inteiro).
-        List<string> counting = ["rev-list", "--count", $"refs/heads/{record.Branch}", "--not", "--remotes"];
+        List<string> counting = ["rev-list", "--count", .. GitIgnore.GitIgnoreTaskService.ExcludeFromWork, $"refs/heads/{record.Branch}", "--not", "--remotes"];
         if (record.BaseCommit is { } baseCommit && System.Text.RegularExpressions.Regex.IsMatch(baseCommit, "^[0-9a-f]{40,64}$")) counting.Add(baseCommit);
         var unpublished = await git.TextAsync(counting, root, ct);
         if (int.TryParse(unpublished, out var count) && count > 0) reasons.Add($"{count} commit(s) que ainda não foram enviados ao servidor");
@@ -200,7 +200,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         // O trabalho mais recente: um ambiente preparado há meses e mexido ontem não está abandonado.
         // Só commits da própria tarefa: o que veio da base não é mexida nela.
         var lastCommit = record.BaseCommit is { } started && System.Text.RegularExpressions.Regex.IsMatch(started, "^[0-9a-f]{40,64}$")
-            ? await git.TextAsync(["log", "-1", "--format=%cI", $"refs/heads/{record.Branch}", "--not", started], root, ct)
+            ? await git.TextAsync(["log", "-1", "--format=%cI", .. GitIgnore.GitIgnoreTaskService.ExcludeFromWork, $"refs/heads/{record.Branch}", "--not", started], root, ct)
             : null;
         DateTimeOffset? prepared = record.PreparedAt == default ? null : record.PreparedAt;
         var activity = DateTimeOffset.TryParse(lastCommit, out var committed) && (prepared is null || committed > prepared) ? committed : prepared;

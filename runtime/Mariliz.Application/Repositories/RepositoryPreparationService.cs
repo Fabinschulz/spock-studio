@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Intelligence;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
@@ -25,7 +26,7 @@ public sealed class RepositoryPreparationService(
     WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
     BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
     string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null, WorktreeExtras? extras = null,
-    HarnessVersioningChecker? harnessVersioning = null, HarnessCarryService? intelligence = null)
+    HarnessVersioningChecker? harnessVersioning = null, HarnessCarryService? intelligence = null, GitIgnoreTaskService? gitIgnore = null)
 {
     // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
     public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
@@ -260,6 +261,17 @@ public sealed class RepositoryPreparationService(
                 steps.Add(CarryStep(carried));
                 if (carried.State is CarryStates.Failed or CarryStates.Uncommitted) warnings.Add(carried.Message);
                 tasks.RecordIntelligence(projectId, request.WorkBranch, carried);
+            }
+        }
+
+        // O .gitignore da branch da tarefa cobre o que as stacks geram: só na criação, e só na pasta da tarefa. Vem depois da inteligência para
+        // somar ao bloco que ela já pôs, e antes de o agente rodar qualquer build.
+        if (created.Created && gitIgnore is not null)
+        {
+            if (await gitIgnore.EnsureAsync(created.WorktreePath!, ct) is { } ignore)
+            {
+                steps.Add(ignore);
+                if (ignore.Status == StepStatuses.Warning && ignore.Detail is not null) warnings.Add(ignore.Detail);
             }
         }
 

@@ -41,7 +41,7 @@ public class QualityRuleModelTests
     {
         var mandatory = RuleCatalog.Canonical.Where(rule => rule.Mandatory).Select(rule => rule.Id).Order().ToList();
 
-        Assert.Equal(new[] { ReviewRules.SecretProvider, ReviewRules.SensitiveFile, ReviewRules.ConflictMarker }.Order(), mandatory);
+        Assert.Equal(new[] { ReviewRules.SecretProvider, ReviewRules.SensitiveFile, ReviewRules.ConflictMarker, ReviewRules.GeneratedArtifact }.Order(), mandatory);
         Assert.All(RuleCatalog.Canonical.Where(rule => rule.Mandatory), rule =>
         {
             Assert.Equal(RuleModes.Blocking, rule.Mode);

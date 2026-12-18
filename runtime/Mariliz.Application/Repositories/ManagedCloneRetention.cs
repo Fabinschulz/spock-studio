@@ -112,7 +112,7 @@ public sealed class ManagedCloneRetention(
         if (status.ExitCode != 0) reasons.Add("não consegui ler o estado do clone");
         else if (status.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length > 0) reasons.Add("o clone tem alterações não commitadas");
 
-        var unpublished = await git.TextAsync(["rev-list", "--count", "--branches", "--not", "--remotes"], root, ct);
+        var unpublished = await git.TextAsync(["rev-list", "--count", .. GitIgnore.GitIgnoreTaskService.ExcludeFromWork, "--branches", "--not", "--remotes"], root, ct);
         if (int.TryParse(unpublished, out var count) && count > 0) reasons.Add($"{count} commit(s) do clone ainda não foram enviados ao servidor");
 
         var worktrees = await git.RunAsync(["worktree", "list", "--porcelain"], root, ct);

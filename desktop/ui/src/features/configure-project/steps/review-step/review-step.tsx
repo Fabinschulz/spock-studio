@@ -1,5 +1,5 @@
 import { Button, TabBar } from '@mariliz/ui-kit';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ConfirmAction, PrimaryActionFooter, Term } from '@/shared/components/ui';
 import type { ConfigurationPlan, ConflictResolution, FileChange } from '@/shared/schema';
@@ -26,6 +26,8 @@ interface ReviewStepProps {
   onBack: () => void;
   onCancel: () => void;
   onApply: () => void;
+  /** Cartões que acompanham o plano sem fazer parte dele (o .gitignore), logo abaixo do resumo. */
+  extras?: ReactNode;
 }
 
 const applyLabel = (approvalCount: number) =>
@@ -65,7 +67,8 @@ export function ReviewStep({
   onResolution,
   onBack,
   onCancel,
-  onApply
+  onApply,
+  extras
 }: ReviewStepProps) {
   const [discarding, setDiscarding] = useState(false);
   const blocked = plan.decisions.filter((decision) => decision.decision === 'blocked').length;
@@ -83,6 +86,8 @@ export function ReviewStep({
         {changesSummary(plan.changes)}
         {plan.commands.length > 0 ? ` · ${plural(plan.commands.length, 'comando', 'comandos')}` : ''}
       </p>
+
+      {extras}
 
       <TabBar
         aria-label="Revisão do plano"

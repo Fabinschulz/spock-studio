@@ -12,6 +12,7 @@ export * from './context-task';
 export * from './database';
 export * from './decision';
 export * from './engineering';
+export * from './gitignore';
 export * from './harness';
 export * from './idea';
 export * from './ide';
