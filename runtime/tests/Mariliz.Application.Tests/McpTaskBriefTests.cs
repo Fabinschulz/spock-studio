@@ -493,6 +493,28 @@ public sealed class McpTaskBriefTests : IDisposable
         Assert.DoesNotContain("cheia", KnowledgeStep(withoutStore).Why, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_decisao_de_design_system_do_projeto_chega_ao_agente_nas_restricoes_do_brief()
+    {
+        var workspace = Workspace();
+        var projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
+        var reader = new TaskBriefReader(null, null, null);
+
+        var without = await reader.ComposeAsync(workspace, projectId, Feature, CancellationToken.None);
+        Assert.DoesNotContain(without.Constraints, line => line.StartsWith("Interface:", StringComparison.Ordinal));
+
+        _project.Write(".spock/arquitetura/interface.json",
+            """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão da organização.", "requirements": ["NFR-02"]}, "accessibilityRequired": true}""");
+        var kit = await reader.ComposeAsync(workspace, projectId, Feature, CancellationToken.None);
+        Assert.Contains(kit.Constraints, line => line.StartsWith("Interface: a decisão do projeto é o @mariliz/ui-kit", StringComparison.Ordinal) && line.Contains("FormProvider", StringComparison.Ordinal));
+        Assert.Contains(kit.Constraints, line => line.Contains("teste de acessibilidade", StringComparison.Ordinal) && line.Contains("QR-UI-001 a QR-UI-004", StringComparison.Ordinal));
+
+        _project.Write(".spock/arquitetura/interface.json", """{"designSystem": {"choice": "other", "identity": "Guia de marca do cliente", "reason": "x"}}""");
+        var other = await reader.ComposeAsync(workspace, projectId, Feature, CancellationToken.None);
+        Assert.Contains(other.Constraints, line => line.Contains("outra identidade (Guia de marca do cliente)", StringComparison.Ordinal));
+        Assert.DoesNotContain(other.Constraints, line => line.Contains("Provider", StringComparison.Ordinal));
+    }
+
     private sealed class Search(params JsonObject[] hits) : IKnowledgeSearchRuntime
     {
         public bool Indexed { get; init; } = true;

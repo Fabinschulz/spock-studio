@@ -46,6 +46,21 @@ public sealed record InterfaceDecision(string Choice, string? Identity, string R
 
     public static InterfaceDecision? Read(IProjectFiles files) => Parse(files.ReadText(FileIn(files.Naming())));
 
+    /// <summary>Lê da raiz de um projeto autorizado, sem a abstração de arquivos (o brief da tarefa só tem a raiz).</summary>
+    public static InterfaceDecision? ReadFrom(string root)
+    {
+        try
+        {
+            var naming = HarnessNaming.Detect(path => File.Exists(Path.Combine(root, path)), path => Directory.Exists(Path.Combine(root, path)));
+            var file = Path.Combine(root, FileIn(naming).Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(file) ? Parse(File.ReadAllText(file)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public static InterfaceDecision? Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

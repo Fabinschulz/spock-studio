@@ -79,9 +79,9 @@
     },
     {
       "id": "mariliz.rule.patterns-react",
-      "whatItDoes": "Lista, uma linha por padrão, os padrões React da pasta Organização (camadas, contrato com Zod, query keys, erros, rotas), com o id de cada um. Avisa quando o projeto usa o @mariliz/ui-kit.",
+      "whatItDoes": "Lista, uma linha por padrão, os padrões React da pasta Organização (camadas, contrato com Zod, query keys, erros, rotas), com o id de cada um. Para a interface, segue a decisão de design system do projeto: com o @mariliz/ui-kit manda usar o Provider, os componentes do kit no lugar de HTML cru, o FormProvider com zod, a fonte Lato e as rotas do README do kit; com outra identidade manda segui-la; sem decisão, em projeto novo manda decidir antes da interface e em projeto que já existe oferece o kit por critérios objetivos. Em qualquer caso pede os estados de carregamento, vazio e erro e a acessibilidade.",
       "whenItActs": "Quando o agente trabalha em arquivos .ts, .tsx, .js ou .jsx das pastas React ou Next do projeto.",
-      "reads": ["Nenhum arquivo do projeto: são instruções para o agente; o padrão inteiro vem pela ferramenta spock_architecture_reference"],
+      "reads": ["Ao gerar a regra, o Spock lê a decisão de design system em .spock/arquitetura/interface.json, se existir; a regra em si não lê nada: são instruções para o agente, e o padrão inteiro vem pela ferramenta spock_architecture_reference"],
       "canChange": ["Nada. É só orientação."],
       "origin": "Gerado pelo Spock Studio da pasta Organização (catálogo de referências), com a data da análise; os caminhos a que vale vêm da stack detectada no seu projeto."
     },

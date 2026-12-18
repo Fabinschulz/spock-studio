@@ -73,12 +73,65 @@ public class PatternRuleTests
         Assert.Contains("  - \"web/**/*.tsx\"", rule);
         Assert.Equal(12, rule.Split('\n').Count(line => line.StartsWith("- `REF-R", StringComparison.Ordinal)));
         Assert.DoesNotContain("REF-A", rule);
-        Assert.DoesNotContain("@mariliz/ui-kit", rule);
+        // Sem decisão e sem o kit, o projeto React que já existe recebe o kit como opção com critérios objetivos, não como imposição.
+        Assert.Contains("This React project does not use `@mariliz/ui-kit`", rule);
+        Assert.Contains("React 18 or 19", rule);
+        Assert.DoesNotContain("Provider", rule);
         Assert.False(plain.Exists(Naming.PatternRule("angular")));
         Assert.False(plain.Exists(Naming.PatternRule("fullstack")));
 
         using var kit = await Applied(React(",\"@mariliz/ui-kit\":\"^0.6.1\""));
-        Assert.Contains("This project uses `@mariliz/ui-kit`", kit.Read(Naming.PatternRule("react")));
+        var withKit = kit.Read(Naming.PatternRule("react"))!;
+        Assert.Contains("This project already depends on `@mariliz/ui-kit`", withKit);
+        Assert.Contains("`Provider`", withKit);
+    }
+
+    private const string KitDecision = """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão da organização.", "requirements": ["NFR-02"]}, "accessibilityRequired": true}""";
+
+    [Fact]
+    public async Task Com_a_decisao_do_kit_a_regra_manda_usar_o_Provider_os_componentes_o_FormProvider_e_os_estados()
+    {
+        using var project = React();
+        project.Write(".spock/arquitetura/interface.json", KitDecision);
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.Contains("The project's recorded design-system decision is `@mariliz/ui-kit`", rule);
+        Assert.Contains("Wrap the app once in `Provider`", rule);
+        Assert.Contains("`LinkBehavior`", rule);
+        Assert.Contains("Lato", rule);
+        Assert.Contains("instead of raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`", rule);
+        Assert.Contains("`FormProvider` with `resolver={zodResolver(schema)}`", rule);
+        Assert.Contains("loading, empty and error states", rule);
+        Assert.Contains("`REF-R10`", rule);
+        Assert.Contains("QR-UI-001 to QR-UI-004", rule);
+        Assert.DoesNotContain("does not use `@mariliz/ui-kit`", rule);
+    }
+
+    [Fact]
+    public async Task Com_outra_identidade_a_regra_a_segue_e_nao_traz_o_kit()
+    {
+        using var project = React();
+        project.Write(".spock/arquitetura/interface.json", """{"designSystem": {"choice": "other", "identity": "Guia de marca do cliente", "reason": "O cliente exige a marca."}}""");
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.Contains("another identity: Guia de marca do cliente", rule);
+        Assert.Contains("Do not add `@mariliz/ui-kit` without a new decision", rule);
+        Assert.DoesNotContain("Wrap the app once in `Provider`", rule);
+    }
+
+    [Fact]
+    public async Task Projeto_novo_so_planejado_sem_decisao_manda_decidir_antes_da_interface()
+    {
+        using var project = new TempProject();
+        project.Write(".spock/arquitetura/arquitetura.md", "# Arquitetura\n\n## Stack\n\n- **frontend**: React com Vite. Painel interno.\n");
+
+        var rule = (await Applied(project)).Read(Naming.PatternRule("react"))!;
+
+        Assert.Contains("decide the design system first", rule);
+        Assert.Contains("The Organization default for React is `@mariliz/ui-kit`", rule);
+        Assert.Contains("Do not build screens in raw HTML and CSS", rule);
     }
 
     [Fact]
