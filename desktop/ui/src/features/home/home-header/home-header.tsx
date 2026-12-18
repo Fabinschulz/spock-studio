@@ -46,8 +46,9 @@ interface ConversationWelcomeProps {
 }
 
 /**
- * O convite da conversa vazia, sobre uma rede neural bem discreta. Some na primeira mensagem: a conversa ocupa o espaço e a
- * rede sai junto (o componente desmonta, e o relógio e os ouvintes dela com ele). Com movimento reduzido a rede nem existe.
+ * O convite da conversa vazia, sobre uma rede neural que se vê sem disputar com o texto (mais apagada atrás dele). Some na
+ * primeira mensagem: a conversa ocupa o espaço e a rede sai junto (o componente desmonta, e o relógio e os ouvintes dela com
+ * ele). Com movimento reduzido a rede nem existe.
  */
 export function ConversationWelcome({ projectName, children }: ConversationWelcomeProps) {
   return (
@@ -55,7 +56,7 @@ export function ConversationWelcome({ projectName, children }: ConversationWelco
       <NeuralBackdrop
         className={styles.backdrop}
         reducedMotion="off"
-        intensity={0.6}
+        intensity={0.8}
         maxNodes={26}
         maxFps={24}
         fadeIn

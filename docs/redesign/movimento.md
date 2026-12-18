@@ -41,7 +41,7 @@ Cada hook aceita os seletores do componente que o usa; o componente decide **o q
 | Painel de execução (`execution-panel.tsx`) | Selo de estado e frase do passo atual reacendem (`changeIn`); a etapa atual da linha do tempo reacende; aviso novo entra de cima (`noticeIn`); a barra de passos anda pela transição do `RatioMeter` quando o valor real muda | Transição |
 | Progresso do Boot (`boot-progress-list.tsx`) | Frase da fase reacende; passo novo entra (`arriveIn`); marca do passo que o motor mudou de estado assenta (`markIn`) | Atividade e transição |
 | Andamento do turno (`conversation-turn-view.tsx`) | Etapa reacende; cada leitura concluída entra | Atividade |
-| Convite da Home (`ConversationWelcome`) | Rede neural discreta (intensidade 0,6, até 26 pontos, 24 quadros por segundo), pausa com a aba escondida, some quando a conversa começa | Ambiente (só no estado vazio) |
+| Convite da Home (`ConversationWelcome`) | Rede neural discreta (intensidade 0,8, mais apagada atrás do texto, até 26 pontos, 24 quadros por segundo), pausa com a aba escondida, some quando a conversa começa | Ambiente (só no estado vazio) |
 | Conversa abrindo (`conversation-timeline.tsx`) | Skeleton no formato da conversa, em vez de texto solto | Carregamento |
 
 O fundo de rede é o único movimento que corre sem evento. Fica só no convite vazio, em baixa intensidade, atrás do texto e com
