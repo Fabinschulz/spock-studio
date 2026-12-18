@@ -59,8 +59,8 @@ evidência, fontes consultadas e limitações.
 | B. Branch principal | **Passa**: investiga o projeto, sem inventar PR (`PULL_REQUEST_NOT_SYNCED` só em branch de trabalho) | idem |
 | C. Sem Jira | **Passa**: o relatório sai só com git e documentos e marca a fonte como `not_linked` | idem |
 | D. Com Jira | **Parcial**: o teste usa a fonte de tarefas sincronizada (provedor falso, `BlockedBy`, status, labels). Não há teste contra o Jira real | idem |
-| E. Pergunta técnica simples | **Não coberta por teste novo.** A regra do prompt manda não chamar Jira para pergunta de repositório/PR; não foi medida com modelo | `ConversationTurnService.cs` |
-| F. Falhas de integração diferenciadas | **Parcial**: o contexto distingue fonte não ligada, sincronização velha (24 h) e problema de fonte (`SourceIssues`, regra única de `ConnectionHealth`: credencial recusada, sem permissão, limite, provedor fora do ar). "Ferramenta ausente" e "sem dados" aparecem como estado da fonte. Nenhum teste dispara cada motivo de ponta a ponta no relatório | `WorkContextService`, `BlockerInvestigator` |
+| E. Pergunta técnica simples | **Parcial, agora com teste**: com Jira vinculado e oferecido, um turno de pergunta técnica e um de repositório/PR (`work_context` e `blockers`) não geram nenhuma chamada de rede, e a regra "não consulte tarefas do Jira" está no que o modelo lê. A escolha da ferramenta é do modelo (roteirizado no teste) e não foi medida com modelo real | `ConversationTurnTests` |
+| F. Falhas de integração diferenciadas | **Passa, no motor**: credencial recusada, sem permissão, limite e provedor fora do ar são provocados pelo caminho real (resposta HTTP, teste da conexão, fatos do Boot) e cada um aparece no relatório com texto próprio, sem texto do provedor e sem virar bloqueio; o sincronizado continua com a data. Fonte não vinculada e fonte sem dado também são testadas e distintas. "Credencial vencida" (OAuth) divide o motivo com "recusada" e só difere no que fazer (testado em `ConnectionHealthTests`). Achado e corrigido: duas fontes com falha geravam itens com o mesmo id | `BlockerInvestigationTests` |
 | G. Rastreabilidade | **Parcial**: o turno já grava as leituras feitas com a resposta, e a matriz mostra as fontes consultadas. Não há tela nova de execução | `Fontes consultadas` na matriz |
 
 ## O que foi provado
@@ -82,7 +82,8 @@ evidência, fontes consultadas e limitações.
 
 - Documentos: leitura por palavra-chave (`bloqueado`, `aguardando`, `pendente de`, `depende de`); pendência escrita de outro jeito não aparece.
 - PR e tarefa vêm da última sincronização; uma PR sem sincronização não é achada, e o relatório diz isso em vez de calar.
-- Comentários de revisão não resolvidos ainda não entram como item.
+- Comentários de revisão não resolvidos não entram como item, e o relatório de uma PR diz isso. A sincronização guarda só a contagem
+  (`review_comments`); o estado "resolvido" de uma conversa só existe no GraphQL do GitHub (`reviewThreads`).
 - A tarefa só é ligada pela chave no nome da branch ou no título da PR; nunca por palpite.
 - O limite de 400 arquivos, 200 KB cada e 120 sinais pode deixar documentos de fora em repositórios grandes; o relatório registra o corte.
 
@@ -90,8 +91,10 @@ evidência, fontes consultadas e limitações.
 
 1. ~~Mensagem de `NoMatch` do Boot~~ — feito depois desta auditoria: `IntentRecognizer.NoMatchMessage` diz que as palavras não bateram (e que isso não
    prova que o Spock não faça), nomeia as fichas mais próximas quando há e nunca afirma que a capacidade não existe. Testado no motor; não visto no app.
-2. Comentários de revisão pendentes como item da matriz.
-3. Teste de cada motivo de falha de integração (F) e de pergunta técnica simples sem chamar Jira (E) com provedor roteirizado.
+2. Comentários de revisão pendentes como item da matriz: **não feito, por falta de dado.** Pede ler `reviewThreads` pelo GraphQL (autor, trecho,
+   `isResolved`, link) na sincronização e guardar texto de terceiros, hoje evitado de propósito; é decisão do dono, não ajuste pequeno. Enquanto isso o
+   relatório diz que os comentários não são lidos.
+3. ~~Teste de cada motivo de falha de integração (F) e de pergunta técnica simples sem chamar Jira (E)~~ — feito (ver cenários); a medida com modelo real segue aberta.
 4. Decidir se `engineering.blockers` vira ferramenta MCP (decisão do dono).
 5. Levar agentes, Judges e LangGraph à conversa só quando houver prazo compatível; hoje `quality.review_changes` é excluído por prazo.
 6. Limpeza de código morto da auditoria da plataforma (`ReviewScoring`, `brain-test-data.ts`, avaliação duplicada do Agent Framework): não

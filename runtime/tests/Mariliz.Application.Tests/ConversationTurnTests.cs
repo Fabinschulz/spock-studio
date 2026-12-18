@@ -8,7 +8,9 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Models;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Application.WorkContext;
 using Mariliz.Application.WorkspaceSession;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
@@ -36,8 +38,11 @@ public sealed class ConversationTurnTests : IDisposable
         var clock = new FakeClock { UtcNow = Now };
         var engine = LocalEngine.Create(_project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
         _projectId = engine.Workspace.Authorize(_project.Root).Project!.ProjectId;
-        var hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(),
-            new ConnectorRegistry([]), engine.Workspace, clock, _audit);
+        // Os conectores de verdade sobre um transporte que anota cada chamada: é o que prova que uma leitura não chegou ao Jira.
+        _transport = new FakeConnectorTransport { Handler = request => request.Url.Host == "api.github.com" ? _github.Respond(request) : _jira.Respond(request) };
+        var connectorClient = new ConnectorClient(_transport, clock, (_, _) => Task.CompletedTask);
+        var hub = _hub = new IntegrationHub(new FileIntegrationStore(_project.DataDir), new FileSyncedDataStore(_project.DataDir), new MemoryVault(),
+            new ConnectorRegistry([new GitHubConnector(connectorClient), new JiraConnector(connectorClient, clock)]), engine.Workspace, clock, _audit);
         var profileStore = new FileTechnologyProfileStore(_project.DataDir);
         var profiles = new TechnologyProfileService(engine.Configure, hub, engine.Workspace, profileStore, clock);
         var harness = new HarnessStatusService(engine.Workspace, new TestFilesFactory(), clock);
@@ -52,11 +57,18 @@ public sealed class ConversationTurnTests : IDisposable
         _sessions = new WorkspaceSessionService(engine.Workspace, new FileWorkspaceSessionStore(_project.DataDir), clock);
         var conversation = new ConversationTurnService(engine.Workspace, registry, facts, models, _sessions, _audit);
         _conversation = conversation;
+        var workContext = new WorkContextService(engine.Workspace, new GitRepositoryReader(new SystemProcessRunner()), hub, facts, clock);
+        var blockers = new BlockerInvestigator(engine.Workspace, workContext, new BlockerDocumentScanner(new TestFilesFactory()), hub, null);
         _session = new EngineSession("test", workspace: engine.Workspace, configure: engine.Configure, profiles: profiles, harness: harness,
-            integrations: hub, runs: engine.Runs, management: new ManagementService(engine.Workspace, hub, clock), boot: boot, workspaceSessions: _sessions, conversation: conversation);
+            integrations: hub, runs: engine.Runs, management: new ManagementService(engine.Workspace, hub, clock), boot: boot, workspaceSessions: _sessions, conversation: conversation,
+            workContext: workContext, blockers: blockers);
     }
 
     private readonly ConversationTurnService _conversation;
+    private readonly IntegrationHub _hub;
+    private readonly FakeConnectorTransport _transport;
+    private readonly FakeGitHub _github = new();
+    private readonly FakeJira _jira = new();
 
     public void Dispose() => _project.Dispose();
 
@@ -358,6 +370,79 @@ public sealed class ConversationTurnTests : IDisposable
         Assert.Equal(ConversationStates.ModelUnavailable, turn["state"]!.GetValue<string>());
         Assert.Equal("MODEL_NOT_CONFIGURED", turn["errorCode"]!.GetValue<string>());
         Assert.Empty(unconfigured._sessions.Read(unconfigured._projectId).Messages);
+    }
+
+    // ---- Cenário E: pergunta técnica ou de repositório/PR não chega ao Jira. Escolher a ferramenta é do modelo e não se mede aqui
+    // (o modelo é roteirizado); o que se prova é o que o motor controla: a regra está no que o modelo lê, e as leituras de projeto, contexto do
+    // trabalho e bloqueantes nunca tocam a rede, então mesmo com o Jira vinculado e oferecido nenhuma chamada sai para ele.
+
+    private async Task LinkJiraAsync()
+    {
+        var connection = await _hub.Connections.CreateAsync(IntegrationProviders.Jira, "Jira da equipe",
+            new Dictionary<string, string> { ["site"] = FakeJira.Site + "/", ["email"] = FakeJira.Email }, FakeJira.Token, CancellationToken.None);
+        await _hub.Projects.LinkAsync(_projectId, connection.Id, "APP", [DataKinds.Issues], CancellationToken.None);
+    }
+
+    private async Task LinkGitHubWithPullRequestAsync(string branch)
+    {
+        var connection = await _hub.Connections.CreateAsync(IntegrationProviders.GitHub, "GitHub da equipe", new Dictionary<string, string>(), FakeGitHub.Token, CancellationToken.None);
+        var link = await _hub.Projects.LinkAsync(_projectId, connection.Id, FakeGitHub.Repository, [DataKinds.Issues, DataKinds.PullRequests], CancellationToken.None);
+        var pull = new WorkItem(DataKinds.PullRequests, "77", "Frete grátis", "PullRequest", "open", StatusCategories.InProgress, ["ana"], [], Now.AddDays(-3), Now.AddHours(-2),
+            null, null, null, "https://github.test/pull/77", [],
+            PullRequest: new PullRequestDetail(branch, "main", "abc1234", "clean", false, 40, 3, 4, 2, [new PullRequestFile("src/Frete.cs", "added", 10, 0)],
+                [new PullRequestReview("bruno", "CHANGES_REQUESTED", Now.AddHours(-5))], [], [new PullRequestCheck("build", "completed", "success", Now.AddHours(-3))], 1, "success"));
+        var data = new SyncedData();
+        data.Upsert(pull, Now);
+        data.Record(new SyncExecution("sync-0000000000aa", Now, Now, SyncStatus.Succeeded, false, 1, 1, 1, 0, 0, null));
+        new FileSyncedDataStore(_project.DataDir).Write(_projectId, link.Id, data);
+    }
+
+    [Fact]
+    public async Task Pergunta_tecnica_simples_com_Jira_vinculado_nao_chega_ao_Jira()
+    {
+        await LinkJiraAsync();
+        _transport.Requests.Clear();
+        _chat.Reply(tools: [Call("c1", "engineering.project_overview")]);
+        _chat.Reply(text: "O projeto é .NET.");
+
+        var turn = Turn("Quais tecnologias o projeto usa?");
+
+        Assert.Equal(ConversationStates.Answered, turn["state"]!.GetValue<string>());
+        Assert.Empty(_transport.Requests);
+        // O Jira continua disponível para a pergunta que for de tarefas; a regra de não usá-lo para o resto está no que o modelo lê.
+        Assert.Contains(ConversationTools.ToolName("management.open_items"), _chat.Seen[0].OfferedTools.Select(tool => tool.Name));
+        Assert.Contains("Não consulte tarefas do Jira se a pergunta é sobre o repositório ou a PR.", _chat.Seen[0].Messages[0].Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Pergunta_de_repositorio_e_pr_responde_pelo_contexto_e_pelos_bloqueantes_sem_chamar_o_Jira()
+    {
+        const string branch = "feature/APP-12-frete-gratis";
+        _project.Git("init", "-b", "main");
+        _project.Write("README.md", "# Loja\n");
+        _project.Git("add", "-A");
+        _project.Git("commit", "-m", "inicio");
+        _project.Git("checkout", "-b", branch);
+        _project.Write("src/Frete.cs", "// frete\n");
+        _project.Git("add", "-A");
+        _project.Git("commit", "-m", "APP-12 frete");
+        await LinkGitHubWithPullRequestAsync(branch);
+        await LinkJiraAsync();
+        _transport.Requests.Clear();
+        _chat.Reply(tools: [Call("c1", "engineering.work_context"), Call("c2", "engineering.blockers")]);
+        _chat.Reply(text: "Você está na branch do frete, com a PR 77; bruno pediu mudanças.");
+
+        var turn = Turn("Em qual branch estou e o que impede esta PR?");
+
+        Assert.Equal(ConversationStates.Answered, turn["state"]!.GetValue<string>());
+        Assert.All(turn["tools"]!.AsArray(), tool => Assert.Equal("completed", tool!["status"]!.GetValue<string>()));
+        Assert.Equal(["engineering.work_context", "engineering.blockers"], turn["tools"]!.AsArray().Select(tool => tool!["capabilityId"]!.GetValue<string>()));
+        // Nenhuma chamada saiu: nem para o Jira, nem para o GitHub. As duas leituras usam o que já foi sincronizado.
+        Assert.Empty(_transport.Requests);
+        var read = _chat.Seen[1].Messages.Where(message => message.Role == ChatRoles.Tool).Select(message => message.Content).ToList();
+        Assert.Equal(2, read.Count);
+        Assert.Contains(branch, read[0], StringComparison.Ordinal);
+        Assert.Contains("bruno", read[1], StringComparison.Ordinal);
     }
 
     [Fact]
