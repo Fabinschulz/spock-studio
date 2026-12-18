@@ -28,6 +28,8 @@ public static class McpCatalog
         IacMcpTools.Blueprint, IacMcpTools.Prepare,
         GitChangesTool.Info,
         PullRequestStatusTool.Info,
-        TaskCycleTools.Status, TaskCycleTools.Register
+        TaskCycleTools.Status, TaskCycleTools.Register,
+        TaskProgressTool.Info,
+        RunChecksTool.Info
     ];
 }

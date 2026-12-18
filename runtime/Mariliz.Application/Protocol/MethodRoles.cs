@@ -59,7 +59,7 @@ public static class MethodRoles
             ProtocolMethods.IacArchitectProposal, ProtocolMethods.IacGenerateOptions, ProtocolMethods.IacGeneratePlan, ProtocolMethods.IacDrift,
             ProtocolMethods.IacCostEstimate, ProtocolMethods.IacCostPlan, ProtocolMethods.IacDriftSchedule,
             ProtocolMethods.BootList, ProtocolMethods.BootDetail, ProtocolMethods.BootCapabilities, ProtocolMethods.WorkspaceSessionRead, ProtocolMethods.WorkspaceSessionList,
-            ProtocolMethods.QualityReviewStart, ProtocolMethods.QualityReviewList, ProtocolMethods.QualityReviewDetail, ProtocolMethods.QualityGatesList, ProtocolMethods.QualityReviewBrief,
+            ProtocolMethods.QualityReviewStart, ProtocolMethods.QualityReviewList, ProtocolMethods.QualityReviewDetail, ProtocolMethods.QualityGatesList, ProtocolMethods.QualityChecksList, ProtocolMethods.QualityReviewBrief,
             ProtocolMethods.QualityItemList, ProtocolMethods.QualityItemCriteria, ProtocolMethods.QualityDeliveryEvaluate,
             ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal,
             ProtocolMethods.QualityAssessmentExecution, ProtocolMethods.QualityAssessmentReport, ProtocolMethods.QualityAssessmentHistory,
@@ -90,7 +90,7 @@ public static class MethodRoles
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,
             ProtocolMethods.KnowledgeSharedPromote, ProtocolMethods.KnowledgeSharedDemote, ProtocolMethods.KnowledgeSharedConsume,
             ProtocolMethods.AgentRun,
-            ProtocolMethods.TaskEnvironmentStatus, ProtocolMethods.TaskEnvironmentHarness, ProtocolMethods.TaskEnvironmentIntelligence,
+            ProtocolMethods.TaskEnvironmentStatus, ProtocolMethods.TaskEnvironmentHarness, ProtocolMethods.TaskEnvironmentIntelligence, ProtocolMethods.TaskEnvironmentAgent,
             ProtocolMethods.RepositoryResolve, ProtocolMethods.RepositoryPrepare, ProtocolMethods.RepositoryCatalog, ProtocolMethods.RepositoryWorkspaces,
             ProtocolMethods.RepositoryDiscard, ProtocolMethods.RepositoryCleanup, ProtocolMethods.RepositoryAutoCleanup,
             ProtocolMethods.IdeConfigure,
@@ -110,6 +110,8 @@ public static class MethodRoles
             // Parar é da pessoa que pediu; o canal precisa ser o mesmo do pedido.
             ProtocolMethods.ProgressCancel,
             ProtocolMethods.QualityFindingDecide, ProtocolMethods.QualityDeliveryDecide,
+            // Autorizar o Spock a rodar código do projeto para o agente é só da pessoa: nenhum agente, rotina ou Boot se autoriza.
+            ProtocolMethods.QualityChecksAuthorize, ProtocolMethods.QualityChecksRevoke,
             ProtocolMethods.QualityAssessmentCreate, ProtocolMethods.QualityAssessmentCheck, ProtocolMethods.QualityAssessmentDetail,
             ProtocolMethods.QualityAssessmentCredentialsSet, ProtocolMethods.QualityAssessmentCredentialsDiscard, ProtocolMethods.QualityAssessmentCancel,
             ProtocolMethods.QualityAssessmentRemove, ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentRun,

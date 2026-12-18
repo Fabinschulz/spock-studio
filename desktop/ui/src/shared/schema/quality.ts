@@ -205,7 +205,9 @@ export const reviewSchema = z.object({
   /** O que a revisão mediu do harness que o projeto já tinha; o texto chega pronto em `harnessFollow` da resposta. */
   projectHarness: projectHarnessReportSchema.nullish(),
   /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas por motor que já registra a identidade. */
-  treeId: z.string().nullish()
+  treeId: z.string().nullish(),
+  /** Hash só do conteúdo alterado, sem o commit de partida: deixa uma revisão feita antes do commit valer depois dele se o conteúdo não mudou. Nulo nas revisões de commit e nas antigas. */
+  contentId: z.string().nullish()
 });
 
 export const findingDecisionSchema = z.object({
@@ -264,6 +266,26 @@ export const gateCandidateSchema = z.object({
   directory: z.string(),
   origin: z.string()
 });
+
+export const checkStatusSchema = gateCandidateSchema.extend({
+  /** authorized: a pessoa autorizou este comando; changed: o script mudou depois da autorização; none: nunca autorizada. */
+  authorization: z.enum(['authorized', 'changed', 'none']),
+  authorizedAt: z.string().nullable(),
+  lastRun: z
+    .object({
+      state: z.string(),
+      exitCode: z.number().nullable(),
+      durationMs: z.number(),
+      summary: z.string(),
+      ranAt: z.string(),
+      client: z.string().nullable()
+    })
+    .nullable()
+});
+
+export type CheckStatus = z.infer<typeof checkStatusSchema>;
+
+export const checksListSchema = z.object({ checks: z.array(checkStatusSchema), runLimit: z.number() });
 
 export const gatesListSchema = z.object({ gates: z.array(gateCandidateSchema), modelAvailable: z.boolean() });
 

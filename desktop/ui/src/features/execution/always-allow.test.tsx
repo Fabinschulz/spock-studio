@@ -1,5 +1,5 @@
 import permissionRuleAdd from '@contracts/fixtures/permissions/rule-add.json';
-import { act, render, renderHook, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -152,7 +152,16 @@ describe('Execução · sempre permitir', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Aprovar, executar e sempre permitir' }));
 
     expect(await screen.findByText('Concluído')).toBeInTheDocument();
-    expect(methods()).toEqual(['run.snapshot', 'permission.rule.add', 'workflow.resume', 'run.snapshot']);
+    // Terminada a análise, a tela também pergunta ao motor se há agente trabalhando na tarefa.
+    await waitFor(() =>
+      expect(methods()).toEqual([
+        'run.snapshot',
+        'permission.rule.add',
+        'workflow.resume',
+        'run.snapshot',
+        'taskenv.agent'
+      ])
+    );
     expect(calls[1]?.params).toEqual({
       projectId: 'p-aaaaaaaaaaaa',
       runId: 'run-1',
@@ -175,7 +184,9 @@ describe('Execução · sempre permitir', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Aprovar e executar as ações marcadas' }));
 
     expect(await screen.findByText('Concluído')).toBeInTheDocument();
-    expect(methods()).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot']);
+    await waitFor(() =>
+      expect(methods()).toEqual(['run.snapshot', 'workflow.resume', 'run.snapshot', 'taskenv.agent'])
+    );
   });
 
   it('a opção só vale junto de uma ação marcada: desmarcar a ação apaga a opção e nenhuma regra nasce', async () => {

@@ -38,10 +38,10 @@
   margin-block: auto;
 }
 
-// Some nas bordas da caixa, para a rede não ter corte seco, e fica atrás do texto sem tirar o foco dele.
+// Apagada atrás do texto, um pouco mais presente ao redor dele, e some nas bordas da caixa para a rede não ter corte seco.
 .stage .backdrop {
   z-index: 0;
-  mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, rgb(0 0 0 / 0.5), transparent 100%);
+  mask-image: radial-gradient(ellipse 65% 75% at 50% 50%, rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.75) 50%, transparent 100%);
 }
 
 .welcome {

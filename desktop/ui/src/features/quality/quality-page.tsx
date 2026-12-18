@@ -16,6 +16,7 @@ import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewView } from '
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
+import { AuthorizedChecks } from './components/authorized-checks';
 import { ConformanceRow } from './components/conformance-row';
 import { LessonsMetric } from './components/lessons-metric';
 import { HarnessFollowRow } from './components/harness-follow-row';
@@ -255,6 +256,9 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
             </div>
           }
         />
+      </Disclosure>
+      <Disclosure summary="Verificações que o agente pode rodar na tarefa">
+        <AuthorizedChecks api={api} projectId={project.projectId} />
       </Disclosure>
       {gatesNeedApproval ? (
         <InlineNotice tone="warning">

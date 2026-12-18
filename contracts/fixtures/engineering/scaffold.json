@@ -457,6 +457,33 @@
           "content": "/// <reference types=\"vite/client\" />\n\ninterface ImportMetaEnv {\n  readonly VITE_API_BASE_URL?: string\n}\n\ninterface ImportMeta {\n  readonly env: ImportMetaEnv\n}\n"
         },
         {
+          "id": "H16",
+          "part": "camada HTTP",
+          "title": "Gravar o índice de shared/schema",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/schema/index.ts",
+          "content": "export * from './domain-error-schema'\n"
+        },
+        {
+          "id": "H17",
+          "part": "camada HTTP",
+          "title": "Gravar o índice de shared/utils",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/utils/index.ts",
+          "content": "export * from './parse-api-error'\n"
+        },
+        {
+          "id": "H18",
+          "part": "camada HTTP",
+          "title": "Gravar o índice de shared/hooks",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/hooks/index.ts",
+          "content": "export * from './use-query-api-error'\n"
+        },
+        {
           "id": "T1",
           "part": "testes",
           "title": "Instalar o Vitest, o jsdom e o Testing Library nas versões do plano",
@@ -500,6 +527,15 @@
           "command": null,
           "file": "src/test/ambiente.test.tsx",
           "content": "import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'\nimport { render, screen } from '@testing-library/react'\nimport { describe, expect, it } from 'vitest'\n\nfunction Saudacao() {\n  const { data } = useQuery({ queryKey: ['saudacao'], queryFn: () => Promise.resolve('Olá') })\n  return <p>{data ?? 'Carregando…'}</p>\n}\n\n// Prova o ambiente de testes: jsdom, Testing Library, matchers do jest-dom e o TanStack Query no mesmo teste.\ndescribe('ambiente de testes', () => {\n  it('renderiza um componente que lê dados com o TanStack Query', async () => {\n    render(\n      <QueryClientProvider client={new QueryClient()}>\n        <Saudacao />\n      </QueryClientProvider>,\n    )\n\n    expect(screen.getByText('Carregando…')).toBeInTheDocument()\n    expect(await screen.findByText('Olá')).toBeInTheDocument()\n  })\n})\n"
+        },
+        {
+          "id": "S1",
+          "part": "testes",
+          "title": "Gravar o teste de arquitetura: features sem importação cruzada, service puro e shared com barrel",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/architecture.test.ts",
+          "content": "import { describe, expect, it } from 'vitest'\n\n// Gerado pelo Spock da estrutura de pastas decidida (.spock/arquitetura/interface.json, layout.codeStructure). Mantenha-o verde: ele confere por varredura de\n// arquivos que as features não se importam, que só o service chama a API, que o service tem um arquivo por responsabilidade e sem efeito de interface,\n// que shared tem barrel e não importa de features, e que nenhuma função fica duplicada entre features.\nconst sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })\nconst files = Object.entries(sources).filter(([path]) => !/\\.test\\.tsx?$/.test(path) && !path.startsWith('/src/test/'))\n\n// Nomes que podem se repetir entre features: acrescente aqui, com o motivo ao lado, só o que não é a mesma regra escrita duas vezes.\nconst allowedDuplicates = new Set<string>(['default'])\nconst barrelFolders = ['api', 'auth', 'components', 'context', 'hooks', 'schema', 'utils']\n\nfunction importsOf(source: string): string[] {\n  const found: string[] = []\n  const pattern = /(?:import|export)\\s[^'\";]*?from\\s*['\"]([^'\"]+)['\"]|import\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)|import\\s*['\"]([^'\"]+)['\"]/g\n  for (const match of source.matchAll(pattern)) found.push(match[1] ?? match[2] ?? match[3])\n  return found\n}\n\nfunction resolveImport(from: string, target: string): string | null {\n  if (target.startsWith('@/')) return `/src/${target.slice(2)}`\n  if (!target.startsWith('.')) return null\n  const parts = from.split('/').slice(0, -1)\n  for (const part of target.split('/')) {\n    if (part === '..') parts.pop()\n    else if (part !== '.') parts.push(part)\n  }\n  return parts.join('/')\n}\n\nconst featureOf = (path: string) => /^\\/src\\/features\\/([^/]+)\\//.exec(path)?.[1] ?? null\nconst isService = (path: string) => /^\\/src\\/features\\/[^/]+\\/service\\//.test(path)\n\nfunction violations(check: (path: string, source: string) => string[]): string[] {\n  return files.flatMap(([path, source]) => check(path, source).map((reason) => `${path}: ${reason}`))\n}\n\ndescribe('arquitetura do código', () => {\n  it('nenhuma feature importa arquivos internos de outra feature', () => {\n    const found = violations((path, source) => {\n      const own = featureOf(path)\n      if (!own) return []\n      return importsOf(source).flatMap((target) => {\n        const other = featureOf(`${resolveImport(path, target) ?? ''}/`)\n        return other && other !== own ? [`importa de features/${other} (o reuso passa por shared)`] : []\n      })\n    })\n    expect(found).toEqual([])\n  })\n\n  it('shared não importa de features', () => {\n    const found = violations((path, source) =>\n      path.startsWith('/src/shared/')\n        ? importsOf(source).flatMap((target) => ((resolveImport(path, target) ?? '').startsWith('/src/features/') ? ['shared importa de features'] : []))\n        : [],\n    )\n    expect(found).toEqual([])\n  })\n\n  it('só o service chama a API', () => {\n    const found = violations((path, source) =>\n      featureOf(path) && !isService(path)\n        ? importsOf(source).flatMap((target) => (target === 'axios' || (resolveImport(path, target) ?? '').startsWith('/src/shared/api') ? ['chama a API fora do service'] : []))\n        : [],\n    )\n    expect(found).toEqual([])\n  })\n\n  it('o service tem um arquivo por responsabilidade, sem JSX e sem efeito de interface', () => {\n    const naming = /\\/(index|[a-z0-9-]+-(api|keys|queries|request-schema|response-schema))\\.ts$/\n    const effects = /\\b(toast|enqueueSnackbar|useNavigate|navigate|alert)\\s*[.(]|react-router|window\\.location|@mui\\/|@mariliz\\/ui-kit|sonner|react-toastify/\n    const found = violations((path, source) => {\n      if (!isService(path)) return []\n      const reasons: string[] = []\n      if (!naming.test(path)) reasons.push('nome fora do padrão (*-api, *-keys, *-queries, *-request-schema, *-response-schema ou index)')\n      if (effects.test(source)) reasons.push('efeito de interface no service (toast, navegação ou componente): isso fica na tela')\n      return reasons\n    })\n    expect(found).toEqual([])\n  })\n\n  it('cada pasta de shared tem o barrel (index.ts)', () => {\n    const folders = new Set(files.flatMap(([path]) => /^\\/src\\/shared\\/([^/]+)\\//.exec(path)?.[1] ?? []))\n    const missing = [...folders].filter((folder) => barrelFolders.includes(folder) && !files.some(([path]) => /^\\/src\\/shared\\/[^/]+\\/index\\.tsx?$/.test(path) && path.includes(`/shared/${folder}/`)))\n    expect(missing).toEqual([])\n  })\n\n  it('nenhuma função fica duplicada entre features ou entre uma feature e shared', () => {\n    const owners = new Map<string, Set<string>>()\n    for (const [path, source] of files) {\n      const area = featureOf(path) ?? (path.startsWith('/src/shared/') ? 'shared' : null)\n      if (!area) continue\n      for (const match of source.matchAll(/^export\\s+(?:async\\s+)?(?:function\\s+([a-z][A-Za-z0-9]{5,})|const\\s+([a-z][A-Za-z0-9]{5,})\\s*=)/gm)) {\n        const name = match[1] ?? match[2]\n        if (allowedDuplicates.has(name)) continue\n        owners.set(name, (owners.get(name) ?? new Set()).add(area))\n      }\n    }\n    const duplicated = [...owners].filter(([, areas]) => areas.size > 1).map(([name, areas]) => `${name} em ${[...areas].join(', ')}`)\n    expect(duplicated).toEqual([])\n  })\n})\n"
         },
         {
           "id": "K1",
@@ -562,7 +598,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/App.tsx",
-          "content": "import { Route, Routes } from 'react-router-dom'\nimport { HomePage } from '@/pages/home/home-page'\n\nexport default function App() {\n  return (\n    <Routes>\n      <Route path=\"/\" element={<HomePage />} />\n    </Routes>\n  )\n}\n"
+          "content": "import { Route, Routes } from 'react-router-dom'\nimport { HomePage } from '@/features/home'\n\nexport default function App() {\n  return (\n    <Routes>\n      <Route path=\"/\" element={<HomePage />} />\n    </Routes>\n  )\n}\n"
         },
         {
           "id": "K8",
@@ -570,7 +606,7 @@
           "title": "Gravar a tela de partida com o kit",
           "directory": "frontend",
           "command": null,
-          "file": "src/pages/home/home-page.tsx",
+          "file": "src/features/home/index.tsx",
           "content": "import { zodResolver } from '@hookform/resolvers/zod'\nimport { Button, EmptyState, FormProvider, SuccessState, TextFormField, Typography } from '@mariliz/ui-kit'\nimport { useState } from 'react'\nimport { z } from 'zod'\n\nconst schema = z.object({ nome: z.string().trim().min(1, 'Informe o nome.') })\n\n// Tela de partida: mostra o formulário com validação, o estado vazio e o resultado. Troque pelo conteúdo do produto e mantenha o teste.\nexport function HomePage() {\n  const [nome, setNome] = useState<string | null>(null)\n\n  return (\n    <main>\n      <Typography variant=\"h1\">Bem-vindo</Typography>\n      <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>\n        <>\n          <TextFormField name=\"nome\" label=\"Nome\" required />\n          <Button type=\"submit\">Cumprimentar</Button>\n        </>\n      </FormProvider>\n      {nome ? (\n        <SuccessState>Olá, {nome}.</SuccessState>\n      ) : (\n        <EmptyState title=\"Nada por aqui ainda\">Digite um nome e envie para ver o resultado.</EmptyState>\n      )}\n    </main>\n  )\n}\n"
         },
         {
@@ -588,8 +624,8 @@
           "title": "Gravar o teste da tela de partida, com acessibilidade",
           "directory": "frontend",
           "command": null,
-          "file": "src/pages/home/home-page.test.tsx",
-          "content": "import { Provider } from '@mariliz/ui-kit'\nimport { render, screen } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport { HomePage } from './home-page'\nimport { accessibilityViolations } from '@/test/axe'\n\nfunction renderPage() {\n  return render(\n    <Provider>\n      <MemoryRouter>\n        <HomePage />\n      </MemoryRouter>\n    </Provider>,\n  )\n}\n\ndescribe('HomePage', () => {\n  it('não tem violações de acessibilidade', async () => {\n    const { container } = renderPage()\n\n    expect(await accessibilityViolations(container)).toEqual([])\n  })\n\n  it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {\n    renderPage()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()\n    expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()\n  })\n\n  it('mostra o resultado quando o nome é informado', async () => {\n    renderPage()\n\n    await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()\n  })\n})\n"
+          "file": "src/features/home/index.test.tsx",
+          "content": "import { Provider } from '@mariliz/ui-kit'\nimport { render, screen } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport { HomePage } from './index'\nimport { accessibilityViolations } from '@/test/axe'\n\nfunction renderPage() {\n  return render(\n    <Provider>\n      <MemoryRouter>\n        <HomePage />\n      </MemoryRouter>\n    </Provider>,\n  )\n}\n\ndescribe('HomePage', () => {\n  it('não tem violações de acessibilidade', async () => {\n    const { container } = renderPage()\n\n    expect(await accessibilityViolations(container)).toEqual([])\n  })\n\n  it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {\n    renderPage()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()\n    expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()\n  })\n\n  it('mostra o resultado quando o nome é informado', async () => {\n    renderPage()\n\n    await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()\n  })\n})\n"
         },
         {
           "id": "F9",
@@ -852,6 +888,20 @@
         "label": "Há ao menos um teste de acessibilidade com o axe-core em frontend/src",
         "passed": false,
         "detail": "nenhum teste usa o axe"
+      },
+      {
+        "id": "structure-barrels",
+        "part": "estrutura",
+        "label": "frontend/src/shared tem o barrel (index.ts) em schema, utils e hooks",
+        "passed": false,
+        "detail": "faltam src/shared/schema/index.ts, src/shared/utils/index.ts, src/shared/hooks/index.ts"
+      },
+      {
+        "id": "structure-test",
+        "part": "estrutura",
+        "label": "frontend/src/architecture.test.ts confere as importações entre features, o service e o shared",
+        "passed": false,
+        "detail": "arquivo ausente"
       },
       {
         "id": "gitignore",

@@ -29,6 +29,7 @@ public static partial class ScaffoldChecks
             checks.AddRange(TestLayer(files, plan.FrontendDirectory, byId));
             if (InterfaceDecision.Read(files) is { UsesKit: true }) checks.AddRange(UiKitLayer(files, plan.FrontendDirectory));
             if (plan.Steps.Any(step => step.File == ScaffoldLayout.LayoutFile)) checks.AddRange(ShellLayer(files, plan));
+            if (plan.Steps.Any(step => step.File == ScaffoldStructure.ArchitectureTestFile)) checks.AddRange(StructureLayer(files, plan));
         }
         checks.Add(GitIgnoreCheck(files, plan));
         checks.Add(ComposeCheck(files, plan));
@@ -243,14 +244,41 @@ public static partial class ScaffoldChecks
         yield return Check("layout-shell", ScaffoldKit.Part, $"{At(ScaffoldLayout.LayoutFile)} traz o layout com {(sidebar ? "o menu lateral" : "a barra superior")} decidido e a navegação principal", shell,
             layout is null ? "layout ausente" : "falta o Outlet, a navegação principal ou o menu decidido");
 
-        var screens = plan.Steps.Where(step => step.File is { } file && file.StartsWith("src/pages/", StringComparison.Ordinal) && !file.StartsWith("src/pages/home/", StringComparison.Ordinal) && file.EndsWith("-page.tsx", StringComparison.Ordinal)).ToList();
+        // Uma tela por destino: a pasta da feature (index.tsx) ou, no estilo por tipo, o arquivo da página. O App tem de importá-la.
+        var screens = plan.Steps.Where(step => step.File is { } file && IsScreen(file)).ToList();
         var missing = screens.Where(step => !files.FileExists(At(step.File!))).Select(step => step.File!).ToList();
         yield return Check("layout-routes", ScaffoldKit.Part, $"{At(ScaffoldKit.AppFile)} registra o AppLayout e a rota de cada destino ({screens.Count}), com a tela de partida de cada um",
-            app is not null && navigation is not null && app.Contains("<AppLayout", StringComparison.Ordinal) && missing.Count == 0 && screens.All(step => app.Contains(System.IO.Path.GetFileNameWithoutExtension(step.File!).Replace("-page", ""), StringComparison.Ordinal)),
+            app is not null && navigation is not null && app.Contains("<AppLayout", StringComparison.Ordinal) && missing.Count == 0 && screens.All(step => app.Contains(ScreenImport(step.File!), StringComparison.Ordinal)),
             missing.Count > 0 ? $"faltam {string.Join(", ", missing.Take(3))}" : "o App não usa o layout ou não registra todos os destinos");
 
         var tested = files.ReadText(At(ScaffoldLayout.LayoutTestFile))?.Contains("accessibilityViolations", StringComparison.Ordinal) == true && files.FileExists(At(ScaffoldLayout.RoutesTestFile));
         yield return Check("layout-tests", ScaffoldKit.Part, $"{At(ScaffoldLayout.LayoutTestFile)} e {At(ScaffoldLayout.RoutesTestFile)} provam a navegação, o teclado e a acessibilidade da casca", tested, "faltam os testes da casca");
+    }
+
+    private static bool IsScreen(string file) =>
+        file.StartsWith("src/features/", StringComparison.Ordinal) && file.EndsWith("/index.tsx", StringComparison.Ordinal) && !file.StartsWith("src/features/home/", StringComparison.Ordinal)
+        || file.StartsWith("src/pages/", StringComparison.Ordinal) && file.EndsWith("-page.tsx", StringComparison.Ordinal) && !file.StartsWith("src/pages/home/", StringComparison.Ordinal);
+
+    private static string ScreenImport(string file) => file.StartsWith("src/features/", StringComparison.Ordinal)
+        ? "@/" + file[4..^"/index.tsx".Length]
+        : "@/" + file[4..^".tsx".Length];
+
+    // A estrutura de pastas decidida virou árvore: os barrels de shared, o exemplo do service e o teste de arquitetura que a confere.
+    private static IEnumerable<ScaffoldCheck> StructureLayer(IProjectFiles files, ScaffoldPlan plan)
+    {
+        string At(string path) => ScaffoldPlans.InFrontend(plan.FrontendDirectory, path);
+        var barrels = ScaffoldStructure.SharedBarrels.Select(item => item.File).Where(path => !files.FileExists(At(path))).ToList();
+        yield return Check("structure-barrels", ScaffoldStructure.Part, $"{At("src/shared")} tem o barrel (index.ts) em schema, utils e hooks", barrels.Count == 0, $"faltam {string.Join(", ", barrels)}");
+
+        var test = files.ReadText(At(ScaffoldStructure.ArchitectureTestFile));
+        yield return Check("structure-test", ScaffoldStructure.Part, $"{At(ScaffoldStructure.ArchitectureTestFile)} confere as importações entre features, o service e o shared",
+            test?.Contains("import.meta.glob", StringComparison.Ordinal) == true, test is null ? "arquivo ausente" : "o teste não varre os arquivos");
+
+        var service = plan.Steps.Where(step => step.File is { } file && file.Contains("/service/", StringComparison.Ordinal) && file.StartsWith("src/features/", StringComparison.Ordinal)).Select(step => step.File!).ToList();
+        if (service.Count == 0) yield break;
+        var absent = service.Where(path => !files.FileExists(At(path))).ToList();
+        yield return Check("structure-service", ScaffoldStructure.Part, $"{At(System.IO.Path.GetDirectoryName(service[0])!.Replace('\\', '/'))} traz o exemplo do service, um arquivo por responsabilidade (api, keys, queries, schemas e índice)",
+            absent.Count == 0, $"faltam {string.Join(", ", absent.Take(3))}");
     }
 
     [GeneratedRegex(@"\.test\.tsx?$")]

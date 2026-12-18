@@ -28,6 +28,17 @@ public sealed partial class ProjectAuditService
                 yield return Entry("", AuditCategories.Decision, Text(d, "decision") == "approved" ? "Entrega aprovada pela pessoa" : "Entrega recusada pela pessoa",
                     "Assinatura humana sobre o relatório da revisão; o veredito do motor não muda.");
                 break;
+            case AuditActions.QualityCheckAuthorized:
+                yield return Entry("", AuditCategories.Decision, "Verificação do projeto autorizada para o agente",
+                    $"{Clean(Text(d, "kind"))}: {Clean(Text(d, "command"))}. Vale até a pessoa revogar ou o comando mudar no manifesto do projeto.");
+                break;
+            case AuditActions.QualityCheckRevoked:
+                yield return Entry("", AuditCategories.Decision, "Autorização de verificação do projeto revogada", $"{Clean(Text(d, "kind"))}: {Clean(Text(d, "command"))}.");
+                break;
+            case AuditActions.QualityCheckRun:
+                yield return Entry("", AuditCategories.Change, "Verificação do projeto executada pelo Spock a pedido da IDE",
+                    $"{Clean(Text(d, "kind"))}: {Clean(Text(d, "states"))}. O comando é o que a pessoa autorizou; o resultado é o do processo que o Spock iniciou.");
+                break;
             case AuditActions.QualityAssessmentCreated:
             case AuditActions.QualityAssessmentChecked:
                 yield return Entry("", AuditCategories.Read, record.Action == AuditActions.QualityAssessmentCreated ? "Avaliação do sistema criada" : "Ambiente da avaliação conferido de novo",

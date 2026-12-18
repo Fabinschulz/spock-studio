@@ -1,5 +1,5 @@
 import { Disclosure, StatusChip } from '@/shared/components';
-import type { InterfaceAnalysis } from '@/shared/schema';
+import type { CodeStructureView, InterfaceAnalysis } from '@/shared/schema';
 import { Alert } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
@@ -26,6 +26,13 @@ const FILTER: Record<string, string> = {
   inline: 'formulário de filtros acima da lista',
   drawer: 'busca e gaveta de mais filtros'
 };
+
+const CODE_STYLE: Record<string, string> = {
+  'feature-folders': 'Pastas por feature (service, tela e shared)',
+  'by-type': 'Pastas por tipo de arquivo'
+};
+
+const FRAMEWORK: Record<string, string> = { react: 'React (Vite)', next: 'Next.js (App Router)', vue: 'Vue' };
 
 const ORIGIN: Record<string, string> = {
   recommended: 'Recomendado pelo Spock',
@@ -100,6 +107,10 @@ export function InterfaceFormat({
         </ul>
       )}
 
+      {analysis.codeStructure ? (
+        <CodeStructureBlock structure={analysis.codeStructure} compact={compact} level={level} />
+      ) : null}
+
       {analysis.divergences.length > 0 ? (
         <>
           <SubHeading className={styles.blockTitle}>Decisões diferentes da recomendação</SubHeading>
@@ -136,6 +147,58 @@ export function InterfaceFormat({
         </p>
       )}
     </section>
+  );
+}
+
+/** A estrutura de pastas do código: o estilo, o que vai em cada pasta e onde cada tela mora, para conferir antes de aprovar. */
+function CodeStructureBlock({
+  structure,
+  compact,
+  level
+}: {
+  structure: CodeStructureView;
+  compact: boolean;
+  level: 3 | 4;
+}) {
+  const SubHeading = level === 3 ? 'h4' : 'h5';
+  const byFeature = structure.style === 'feature-folders';
+  return (
+    <>
+      <SubHeading className={styles.blockTitle}>Estrutura de pastas do código</SubHeading>
+      <div className={styles.tags}>
+        <StatusChip tone="info">{CODE_STYLE[structure.style] ?? structure.style}</StatusChip>
+        <StatusChip tone="neutral">{FRAMEWORK[structure.framework] ?? structure.framework}</StatusChip>
+        {byFeature ? (
+          <StatusChip tone="neutral">
+            {structure.features.length} {structure.features.length === 1 ? 'domínio' : 'domínios'}, service em cada um
+          </StatusChip>
+        ) : null}
+      </div>
+      <p className={styles.itemText}>{structure.reason}</p>
+      {compact || !byFeature || structure.features.length === 0 ? null : (
+        <ul className={styles.items} aria-label="Pastas por domínio">
+          {structure.features.map((feature) => (
+            <li key={feature.path} className={styles.item}>
+              <div className={styles.itemHead}>
+                <strong className={styles.itemTitle}>{feature.domain}</strong>{' '}
+                <span className={styles.id}>{feature.path}</span>
+              </div>
+              <p className={styles.itemText}>
+                Telas: {feature.screens.map((screen) => `${screen.resource} (${screen.path})`).join(', ')}. Service em{' '}
+                {feature.servicePath}.
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {compact || !byFeature ? null : (
+        <p className={styles.hint}>
+          O service tem um arquivo por responsabilidade ({structure.serviceFiles.join(', ')}); só sobe para{' '}
+          <code>shared</code> ({structure.sharedFolders.join(', ')}) o que duas ou mais features usam, e o teste{' '}
+          <code>{structure.architectureTest}</code> confere as regras.
+        </p>
+      )}
+    </>
   );
 }
 

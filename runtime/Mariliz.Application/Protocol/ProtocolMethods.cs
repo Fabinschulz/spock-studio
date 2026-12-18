@@ -127,6 +127,7 @@ public static class ProtocolMethods
     public const string TaskEnvironmentStatus = "taskenv.status";
     public const string TaskEnvironmentHarness = "taskenv.harness";
     public const string TaskEnvironmentIntelligence = "taskenv.intelligence";
+    public const string TaskEnvironmentAgent = "taskenv.agent";
     public const string RepositoryResolve = "repo.resolve";
     public const string RepositoryPrepare = "repo.prepare";
     public const string RepositoryCatalog = "repo.catalog";
@@ -225,6 +226,9 @@ public static class ProtocolMethods
     public const string QualityGatesList = "quality.gates.list";
     public const string QualityReviewBrief = "quality.review.brief";
     public const string QualityFindingDecide = "quality.finding.decide";
+    public const string QualityChecksList = "quality.checks.list";
+    public const string QualityChecksAuthorize = "quality.checks.authorize";
+    public const string QualityChecksRevoke = "quality.checks.revoke";
     public const string QualityDeliveryDecide = "quality.delivery.decide";
     public const string QualityItemList = "quality.item.list";
     public const string QualityItemCriteria = "quality.item.criteria";
@@ -478,7 +482,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: criar a worktree de uma tarefa é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP,
     // para que agente nenhum crie branch e pasta por conta própria.
-    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentHarness, TaskEnvironmentIntelligence];
+    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentHarness, TaskEnvironmentIntelligence, TaskEnvironmentAgent];
 
     // Só a interface chama: escolher o repositório, clonar e criar o ambiente de uma tarefa é decisão da pessoa na tela, e nenhum destes
     // entra no catálogo do Boot nem no MCP, para que agente nenhum clone repositório ou apague ambiente por conta própria.
@@ -530,7 +534,7 @@ public static class ProtocolMethods
     // Só a interface chama: nenhum destes entra no catálogo do Boot nem no MCP, para que agente nenhum crie a regra que o dispensa.
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];
 
-    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
+    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria, QualityChecksList, QualityChecksAuthorize, QualityChecksRevoke];
 
     // Só lê: o diff pelo git e a revisão gravada. Nenhum destes roda revisão, modelo, build nem testes.
     public static readonly IReadOnlyList<string> QualityDelivery = [QualityDeliveryEvaluate];

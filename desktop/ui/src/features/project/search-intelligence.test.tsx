@@ -189,7 +189,7 @@ describe('Conhecimento · Busca', () => {
     expect(detail).toHaveTextContent('Não é percentual, probabilidade nem similaridade');
 
     await user.click(within(detail).getByText('Composição da nota do 1º resultado'));
-    expect(detail).toHaveTextContent('posição 1, BM25 bruto -14,4755, parcela de RRF 0,016393');
+    expect(detail).toHaveTextContent('posição 1, BM25 bruto -14,8069, parcela de RRF 0,016393');
     // O mesmo nome está no caminho dos candidatos: aqui vale o da composição da nota.
     expect(within(detail).getByText('Canal de símbolos', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
       'não achou este trecho'

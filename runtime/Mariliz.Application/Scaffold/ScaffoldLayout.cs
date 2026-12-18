@@ -17,17 +17,24 @@ internal static class ScaffoldLayout
     /// <summary>Quantos destinos o esqueleto gera: mais que isso vira o backlog da pessoa, não um esqueleto com dezenas de arquivos.</summary>
     public const int MaxScreens = 30;
 
-    public sealed record Screen(string Label, string Route, string Slug, string Component, string File, string Guidance);
+    /// <param name="Import">O caminho de importação da tela com o alias @/: a pasta da feature (index.tsx) ou, no estilo por tipo, o arquivo da página.</param>
+    public sealed record Screen(string Label, string Route, string Slug, string Component, string File, string Import, string Guidance);
 
     public static IReadOnlyList<Screen> Screens(InterfaceLayout layout)
     {
+        var structure = ScaffoldStructure.Of(layout);
         var screens = new List<Screen>();
         var used = new HashSet<string>(StringComparer.Ordinal) { "/" };
         foreach (var name in layout.Navigation.Areas.SelectMany(area => area.Items))
         {
             var resource = layout.Resources.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
             if (resource is null || resource.Slug.Length == 0 || !used.Add(resource.Route) || screens.Count >= MaxScreens) continue;
-            screens.Add(new(resource.Name, resource.Route, resource.Slug, Pascal(resource.Slug) + "Page", $"src/pages/{resource.Slug}/{resource.Slug}-page.tsx", InterfaceLayoutGuidance.Portuguese(resource)));
+            // Por feature, a tela é o index.tsx da pasta decidida no desenho; no estilo por tipo (decidido com motivo), o arquivo da página como antes.
+            var folder = structure.UsesFeatureFolders ? CodeStructureAnalyzer.ScreenPath(structure, resource.Name) : null;
+            var (file, import) = folder is not null
+                ? ($"{folder}/index.tsx", "@/" + folder[4..])
+                : ($"src/pages/{resource.Slug}/{resource.Slug}-page.tsx", $"@/pages/{resource.Slug}/{resource.Slug}-page");
+            screens.Add(new(resource.Name, resource.Route, resource.Slug, Pascal(resource.Slug) + "Page", file, import, InterfaceLayoutGuidance.Portuguese(resource)));
         }
         return screens;
     }
@@ -36,20 +43,26 @@ internal static class ScaffoldLayout
     public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout)
     {
         var screens = Screens(layout);
+        var structure = ScaffoldStructure.Of(layout);
+        var features = structure.UsesFeatureFolders;
+        var home = features ? ScaffoldKit.HomeFile : ScaffoldKit.LegacyHomeFile;
+        var homeTest = features ? ScaffoldKit.HomeTestFile : ScaffoldKit.LegacyHomeTestFile;
         var files = new List<(string File, string Title, string Content)>
         {
             (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens)),
             (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout) : TopBar(layout)),
-            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens)),
-            (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home.Replace("<main>", "<section>").Replace("</main>", "</section>")),
+            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features)),
+            (home, "Gravar a tela de partida com o kit", ScaffoldKit.Home.Replace("<main>", "<section>").Replace("</main>", "</section>")),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema do kit com o roteador ligado", ScaffoldKit.Theme),
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
-            (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest),
+            (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.HomeTest : ScaffoldKit.HomeTest.Replace("from './index'", "from './home-page'")),
             (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest(layout)),
             (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest())
         };
         files.AddRange(screens.Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
+        // O exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
+        if (features) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
         return files;
     }
 
@@ -95,12 +108,12 @@ internal static class ScaffoldLayout
         return items.All(item => item.Route.Count(character => character == '/') >= 2) && prefixes.Count == 1 ? prefixes[0] : null;
     }
 
-    private static string App(IReadOnlyList<Screen> screens)
+    private static string App(IReadOnlyList<Screen> screens, bool features)
     {
         var text = new StringBuilder();
         text.Append("import { Route, Routes } from 'react-router-dom'\n");
-        text.Append("import { HomePage } from '@/pages/home/home-page'\n");
-        foreach (var screen in screens) text.Append($"import {{ {screen.Component} }} from '@/pages/{screen.Slug}/{screen.Slug}-page'\n");
+        text.Append(features ? "import { HomePage } from '@/features/home'\n" : "import { HomePage } from '@/pages/home/home-page'\n");
+        foreach (var screen in screens) text.Append($"import {{ {screen.Component} }} from '{screen.Import}'\n");
         text.Append("import { AppLayout } from '@/shared/layout/app-layout'\n\n");
         text.Append("export default function App() {\n  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
         text.Append("        <Route path=\"/\" element={<HomePage />} />\n");

@@ -28,6 +28,9 @@ internal static partial class InterfaceSignalReader
     [GeneratedRegex(@"\b(p[uú]blic[oa]s?|visitantes?|sem login|sem cadastro|site institucional|landing|blog|seo|buscadores?|vitrine)\b", RegexOptions.IgnoreCase)]
     private static partial Regex PublicWords();
 
+    [GeneratedRegex(@"\b(vue|nuxt)(\.?js)?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex VueWords();
+
     // "Catálogo" sozinho é ambíguo: só conta como sinal público quando nada diz que o painel é interno e o contrato não exige chave em tudo.
     [GeneratedRegex(@"\bcat[aá]logos?\b", RegexOptions.IgnoreCase)]
     private static partial Regex CatalogWords();
@@ -113,7 +116,8 @@ internal static partial class InterfaceSignalReader
         candidates.AddRange(Objects(architecture, "components").Select(component => Text(component, "name")));
         var ssr = ssrFromCode ?? Objects(architecture, "stack").Any(item => ScopeChecks.IsFrontendToCreate(item) && Technologies.Named(Text(item, "choice"))?.Id == Technologies.Nextjs.Id);
         var screens = epics.SelectMany(epic => epic.Sentences.Skip(1)).Count(sentence => ScreenWords().IsMatch(sentence));
-        return Build(new DesignText(sentences, candidates, epics, Strings(spec, "users").Count, ssr, screens), artifacts.Scope, contract, existing);
+        var vue = Objects(architecture, "stack").Any(item => ScopeChecks.IsFrontendToCreate(item) && VueWords().IsMatch(Text(item, "choice")));
+        return Build(new DesignText(sentences, candidates, epics, Strings(spec, "users").Count, ssr, screens, vue ? UiFrameworks.Vue : null), artifacts.Scope, contract, existing);
     }
 
     /// <summary>Sem o desenho em memória (tarefa que chega a um projeto): lê o que a aprovação gravou, o contrato que estiver numa pasta do projeto e o código.</summary>
@@ -160,11 +164,12 @@ internal static partial class InterfaceSignalReader
         var ssr = files.ReadText("package.json")?.Contains("\"next\"", StringComparison.Ordinal) == true
                   || files.ReadText("frontend/package.json")?.Contains("\"next\"", StringComparison.Ordinal) == true;
         var screens = epics.SelectMany(epic => epic.Sentences.Skip(1)).Count(sentence => ScreenWords().IsMatch(sentence));
-        return Build(new DesignText(sentences, candidates, epics, users, ssr, screens), scope, FindContract(files), existing);
+        var vue = new[] { "package.json", "frontend/package.json" }.Any(path => files.ReadText(path)?.Contains("\"vue\"", StringComparison.Ordinal) == true);
+        return Build(new DesignText(sentences, candidates, epics, users, ssr, screens, vue ? UiFrameworks.Vue : null), scope, FindContract(files), existing);
     }
 
     private sealed record DesignText(IReadOnlyList<string> Sentences, IReadOnlyList<string> Candidates, IReadOnlyList<(string Title, IReadOnlyList<string> Sentences)> Epics,
-        int Roles, bool Ssr, int PlannedScreens);
+        int Roles, bool Ssr, int PlannedScreens, string? Framework = null);
 
     private static InterfaceSignals Build(DesignText text, ProjectScope? scope, string? contract, ExistingInterface? existing)
     {
@@ -179,7 +184,7 @@ internal static partial class InterfaceSignalReader
         resources = [.. resources.Select(resource => resource with { Area = resource.Area ?? AreaOf(resource, text.Epics) })];
         var areaNames = text.Epics.Where(epic => epic.Sentences.Skip(1).Any(sentence => ScreenWords().IsMatch(sentence))).Select(epic => epic.Title).Where(title => title.Length > 0).ToList();
         return new InterfaceSignals(resources, areaNames, text.Roles, authenticated, publicContent, RealtimeWords().IsMatch(corpus), surface is not null, contractExpected, text.Ssr,
-            text.PlannedScreens, existing, surface?.Integrations);
+            text.PlannedScreens, existing, surface?.Integrations, text.Framework);
     }
 
     // Duas palavras mudam de lado conforme o resto do escopo: "público" negado não conta, e "catálogo" só conta quando nada diz que o acesso é restrito (login, chave, uso interno).

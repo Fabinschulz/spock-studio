@@ -1,11 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_review_changes.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_review_changes.input.schema.json",
   "type": "object",
   "properties": {
     "project": {
       "type": "string",
       "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "base": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A branch ou o commit contra o qual comparar os commits da branch, só quando a pasta está limpa. Sem ele, vale a base registrada no ambiente da tarefa e, na falta dela, origin/develop, origin/master ou origin/main. Com alterações não commitadas, é ignorado."
     }
   },
   "additionalProperties": false

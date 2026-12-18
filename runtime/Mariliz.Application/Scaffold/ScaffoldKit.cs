@@ -10,8 +10,11 @@ internal static class ScaffoldKit
     public const string ThemeFile = "src/shared/ui/theme.ts";
     public const string LinkBehaviorFile = "src/shared/ui/link-behavior.tsx";
     public const string AppFile = "src/App.tsx";
-    public const string HomeFile = "src/pages/home/home-page.tsx";
-    public const string HomeTestFile = "src/pages/home/home-page.test.tsx";
+    // A tela de partida é a primeira feature: pasta própria, a página no index.tsx e o teste ao lado.
+    public const string HomeFile = "src/features/home/index.tsx";
+    public const string HomeTestFile = "src/features/home/index.test.tsx";
+    public const string LegacyHomeFile = "src/pages/home/home-page.tsx";
+    public const string LegacyHomeTestFile = "src/pages/home/home-page.test.tsx";
     public const string AxeFile = "src/test/axe.ts";
 
     /// <summary>
@@ -101,7 +104,7 @@ internal static class ScaffoldKit
 
     public const string App = """
         import { Route, Routes } from 'react-router-dom'
-        import { HomePage } from '@/pages/home/home-page'
+        import { HomePage } from '@/features/home'
 
         export default function App() {
           return (
@@ -165,7 +168,7 @@ internal static class ScaffoldKit
         import userEvent from '@testing-library/user-event'
         import { MemoryRouter } from 'react-router-dom'
         import { describe, expect, it } from 'vitest'
-        import { HomePage } from './home-page'
+        import { HomePage } from './index'
         import { accessibilityViolations } from '@/test/axe'
 
         function renderPage() {

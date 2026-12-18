@@ -59,14 +59,14 @@ public sealed class DeliveryEvaluationService(WorkspaceAuthorizer workspace, Git
     private async Task<DeliveryFreshnessReading> ReadAsync(string root, ReviewRecord review, CancellationToken ct)
     {
         if (review.Mode == ReviewModes.WorkingTree)
-            return await DeliveryFreshnessReader.ReadAsync(root, review, git.ReadWorkingTreeAsync, ct);
+            return await DeliveryFreshnessReader.ReadAsync(root, review, new FreshnessReaders(git.ReadWorkingTreeAsync, git.ReadWorkingTreeSinceAsync), ct);
 
         try
         {
             var changes = review.Mode == ReviewModes.Branch && review.Base is { } baseRef
                 ? await git.ReadBranchAsync(root, baseRef, review.Head, ct)
                 : review.Mode == ReviewModes.Commit && review.HeadCommit is { } commit ? await git.ReadCommitAsync(root, commit, ct) : null;
-            if (changes is null) return await DeliveryFreshnessReader.ReadAsync(root, review, null, ct);
+            if (changes is null) return await DeliveryFreshnessReader.ReadAsync(root, review, (FreshnessReaders?)null, ct);
             if (review.HeadCommit is { } reviewed && changes.HeadCommit is { } current && reviewed != current)
                 return new(new(DeliveryFreshnessValues.Stale, reviewed, current, "A ponta do ramo mudou depois da revisão: o que ela apurou não vale para o ramo de agora."), null);
             return new(new(DeliveryFreshnessValues.NotApplicable, review.TreeId, null, "A revisão é de ramo ou de commit: não se compara com a pasta de trabalho de agora."), changes);

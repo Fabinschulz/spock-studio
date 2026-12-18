@@ -62,7 +62,7 @@ public sealed class McpToolGuideTests
     {
         Assert.InRange(Block.Length, 1, 5000);
         Assert.InRange(Block.Split('\n').Length, 1, 40);
-        Assert.InRange(McpToolGuide.ServerInstructions().Length, 1, 8000);
+        Assert.InRange(McpToolGuide.ServerInstructions().Length, 1, 9000);
     }
 
     [Fact]

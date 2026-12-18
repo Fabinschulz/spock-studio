@@ -107,7 +107,7 @@ public sealed class ScaffoldTests : IDisposable
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
         Assert.Equal(["G1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
-            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "T1", "T2", "T3", "T4", "T5", "F9", "F10", "F11", "D1", "R1"],
+            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T1", "T2", "T3", "T4", "T5", "S1", "F9", "F10", "F11", "D1", "R1"],
             plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
@@ -389,7 +389,7 @@ public sealed class ScaffoldTests : IDisposable
         var drifted = Read();
 
         Assert.Equal(["sdk", "api", "tests", "solution", "docker-backend", "node", "react", "vite", "scripts", "test-script", "lockfile", "docker-frontend",
-            "http-deps", "http-layer", "auth", "alias", "query-provider", "test-deps", "test-files", "gitignore", "compose", "record"], empty.Checks.Select(check => check.Id));
+            "http-deps", "http-layer", "auth", "alias", "query-provider", "test-deps", "test-files", "structure-barrels", "structure-test", "gitignore", "compose", "record"], empty.Checks.Select(check => check.Id));
         Assert.All(empty.Checks, check => Assert.False(check.Passed, check.Id));
         Assert.All(done.Checks, check => Assert.True(check.Passed, $"{check.Id}: {check.Detail}"));
         Assert.True(done.Done);
@@ -466,13 +466,14 @@ public sealed class ScaffoldTests : IDisposable
         var with = Read();
         File.Delete(Path.Combine(_root, "frontend", "src", "test", "ambiente.test.tsx"));
         File.Delete(Path.Combine(_root, "frontend", "src", "shared", "utils", "parse-api-error.test.ts"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "architecture.test.ts"));
         var noTestFile = Read();
 
         Assert.False(without.Done);
-        Assert.Equal(["test-script", "test-deps", "test-files"], without.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["test-script", "test-deps", "test-files", "structure-test"], without.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal("sem o script test", without.Checks.Single(check => check.Id == "test-script").Detail);
         Assert.True(with.Done);
-        Assert.Equal(["test-files"], noTestFile.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["test-files", "structure-test"], noTestFile.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.False(noTestFile.Done);
     }
 
@@ -697,9 +698,9 @@ public sealed class ScaffoldTests : IDisposable
         Scaffolded(Read().Plan);
         var done = await Call(check);
 
-        Assert.Contains("0 de 22 verificações passando", nothing);
+        Assert.Contains("0 de 24 verificações passando", nothing);
         Assert.Contains("- frontend/.nvmrc fixa o Node 26.13.1 (arquivo ausente)", nothing);
-        Assert.Contains("passa nas 22 verificações", done);
+        Assert.Contains("passa nas 24 verificações", done);
         Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; frontend: npm run test; .: docker compose build)", done);
     }
 
@@ -773,7 +774,7 @@ public sealed class ScaffoldTests : IDisposable
         Write("frontend/src/main.tsx", ScaffoldFrontend.Main);
         var noProvider = Read();
         Scaffolded(plan, kit: true);
-        File.Delete(Path.Combine(_root, "frontend", "src", "pages", "home", "home-page.test.tsx"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "features", "home", "index.test.tsx"));
         var noA11y = Read();
 
         Assert.Equal(["kit-deps", "kit-provider", "kit-a11y"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
@@ -806,7 +807,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 22).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 28).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
         Assert.Contains("component=\"aside\"", layout);
         Assert.Contains("aria-label=\"Navegação principal\"", layout);
@@ -822,12 +823,23 @@ public sealed class ScaffoldTests : IDisposable
         var app = files["src/App.tsx"];
         Assert.Contains("<Route element={<AppLayout />}>", app);
         Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
-        var page = files["src/pages/vagas/vagas-page.tsx"];
+        var page = files["src/features/recrutamento/vagas/index.tsx"];
         Assert.Contains("criar em página própria", page);
         Assert.Contains("variant=\"h4\" component=\"h1\"", page);
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/routes.test.tsx", files.Keys);
-        Assert.DoesNotContain("<main>", files["src/pages/home/home-page.tsx"]);
+        Assert.DoesNotContain("<main>", files["src/features/home/index.tsx"]);
+        Assert.Contains("import { VagasPage } from '@/features/recrutamento/vagas'", app);
+        Assert.Contains("import { HomePage } from '@/features/home'", app);
+        Assert.DoesNotContain(files.Keys, path => path.StartsWith("src/pages/", StringComparison.Ordinal));
+        // O exemplo do service nasce no primeiro domínio, um arquivo por responsabilidade, e a tela não chama a API.
+        Assert.Equal(["index.ts", "vagas-api.ts", "vagas-keys.ts", "vagas-queries.ts", "vagas-request-schema.ts", "vagas-response-schema.ts"],
+            files.Keys.Where(path => path.StartsWith("src/features/recrutamento/service/", StringComparison.Ordinal)).Select(path => path[(path.LastIndexOf('/') + 1)..]).Order(StringComparer.Ordinal));
+        Assert.Contains("http.get<unknown>('/vagas'", files["src/features/recrutamento/service/vagas-api.ts"]);
+        Assert.Contains("ListResponseSchema.parse(data)", files["src/features/recrutamento/service/vagas-api.ts"]);
+        Assert.DoesNotContain("toast.", files["src/features/recrutamento/service/vagas-queries.ts"]);
+        Assert.Contains("export { useVagasList }", files["src/features/recrutamento/service/index.ts"]);
+        Assert.Contains(plan.Steps, step => step.Id == "S1" && step.File == "src/architecture.test.ts");
         Assert.Contains(plan.Notes, note => note.StartsWith("Formato da interface: SPA autenticada", StringComparison.Ordinal) && note.Contains("traz a casca decidida", StringComparison.Ordinal));
     }
 
@@ -850,7 +862,7 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitWithLayout(Resource("Pedido \"*/ {x}", fields: 3), Resource("Itens", fields: 3)));
         var steps = Read().Plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToList();
 
-        var page = steps.Single(step => step.File!.StartsWith("src/pages/pedido", StringComparison.Ordinal)).Content!;
+        var page = steps.Single(step => step.File!.StartsWith("src/features/pedido", StringComparison.Ordinal) && step.File.EndsWith("/index.tsx", StringComparison.Ordinal)).Content!;
         Assert.Contains("\"Pedido \\\"*/ {x}\"", page);
         Assert.DoesNotContain("de Pedido \"*/", page);
         Assert.Contains("\"Pedido \\\"*/ {x}\"", steps.Single(step => step.File == "src/shared/layout/navigation.ts").Content);
@@ -876,7 +888,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         Scaffolded(plan, kit: true);
         var done = Read();
-        File.Delete(Path.Combine(_root, "frontend", "src", "pages", "planos", "planos-page.tsx"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "features", "administracao", "planos", "index.tsx"));
         var noScreen = Read();
         Scaffolded(plan, kit: true);
         Write("frontend/src/shared/layout/app-layout.tsx", "export function AppLayout() { return null }");
@@ -887,7 +899,7 @@ public sealed class ScaffoldTests : IDisposable
 
         Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
         Assert.Equal(["layout-routes"], noScreen.Checks.Where(check => !check.Passed).Select(check => check.Id));
-        Assert.Contains("planos-page.tsx", noScreen.Checks.Single(check => check.Id == "layout-routes").Detail);
+        Assert.Contains("planos/index.tsx", noScreen.Checks.Single(check => check.Id == "layout-routes").Detail);
         Assert.Equal(["layout-shell"], noShell.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal(["layout-tests"], noTests.Checks.Where(check => !check.Passed).Select(check => check.Id));
     }

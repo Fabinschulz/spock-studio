@@ -253,9 +253,14 @@ public sealed partial class CodeReviewService
             .Where(item => item.Text.Contains(stem, StringComparison.OrdinalIgnoreCase)).Take(ModelReviewer.MaxCallerLines)];
     }
 
-    // As regras do design system (QR-UI-001 a 004) rodam com a decisão de design system; as do formato (QR-UI-005 e 006), com a análise gravada.
-    private static bool RuleApplies(ReviewRule rule, Mariliz.Application.Design.InterfaceDecision? design, Mariliz.Application.Design.InterfaceLayout? layout) =>
-        rule.Id is ReviewRules.UiOffDecidedPattern or ReviewRules.UiListWithoutDecidedParts ? layout is not null : design is not null;
+    // As regras do design system (QR-UI-001 a 004) rodam com a decisão de design system; as do formato (QR-UI-005 e 006), com a análise gravada;
+    // as da estrutura de pastas (QR-UI-007 a 010), com a estrutura por feature gravada no desenho.
+    private static bool RuleApplies(ReviewRule rule, Mariliz.Application.Design.InterfaceDecision? design, Mariliz.Application.Design.InterfaceLayout? layout) => rule.Id switch
+    {
+        ReviewRules.UiOffDecidedPattern or ReviewRules.UiListWithoutDecidedParts => layout is not null,
+        ReviewRules.StructureFlatFolder or ReviewRules.StructureServiceEffect or ReviewRules.StructureCrossFeatureImport or ReviewRules.StructureDuplicatedHelper => layout?.Structure is { UsesFeatureFolders: true },
+        _ => design is not null
+    };
 
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch
     {

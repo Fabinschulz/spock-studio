@@ -26,13 +26,25 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
     // Só alterações de conteúdo; o conflito é lido à parte, e o modo/tipo de arquivo não é revisão de código.
     private const string DiffFilter = "--diff-filter=ACDMRT";
 
-    public async Task<ChangeSet> ReadWorkingTreeAsync(string root, CancellationToken ct)
+    public Task<ChangeSet> ReadWorkingTreeAsync(string root, CancellationToken ct) => ReadWorkingTreeAsync(root, null, ct);
+
+    /// <summary>
+    /// A pasta de trabalho contra um commit de partida que não é o HEAD de agora: o que mudou desde ele, já commitado ou não. É assim que uma revisão
+    /// feita antes de um commit se compara, pelo conteúdo, com a pasta de depois dele. Sem <paramref name="since"/>, vale o HEAD, como sempre.
+    /// </summary>
+    public Task<ChangeSet> ReadWorkingTreeSinceAsync(string root, string since, CancellationToken ct)
+    {
+        if (!FullHash().IsMatch(since)) throw new EngineException("REVIEW_INVALID_REF", "O commit de partida não é um hash completo.");
+        return ReadWorkingTreeAsync(root, since, ct);
+    }
+
+    private async Task<ChangeSet> ReadWorkingTreeAsync(string root, string? since, CancellationToken ct)
     {
         var info = await ReadRepositoryAsync(root, ct);
         var limitations = new List<string>();
 
         // Em repositório sem commit não há HEAD: o que está no índice é "tudo novo".
-        var baseArgs = info.HeadCommit is null ? new[] { "--cached" } : ["HEAD"];
+        var baseArgs = since is not null ? [since] : info.HeadCommit is null ? new[] { "--cached" } : ["HEAD"];
         if (info.HeadCommit is null) limitations.Add("O repositório ainda não tem nenhum commit: só o que está no índice (git add) e os arquivos novos foram lidos.");
 
         var conflicts = await ConflictsAsync(root, ct);
@@ -46,7 +58,7 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         }
 
         var untracked = await ReadUntrackedAsync(root, ct, limitations);
-        var outside = await OutsideProjectAsync(root, info, ct);
+        var outside = await OutsideProjectAsync(root, baseArgs, ct);
         if (outside > 0)
             limitations.Add($"O repositório tem {outside} arquivo(s) alterado(s) fora da pasta do projeto; eles não foram revisados.");
         if (conflicts.Count > 0)
@@ -160,6 +172,27 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
             version.StandardOutput.Trim());
     }
 
+    /// <summary>
+    /// A primeira referência da lista que existe neste repositório (resolvida a commit), com o commit dela; nulo se nenhuma existe. Só leitura.
+    /// Referência insegura é ignorada: quem quer recusá-la usa <see cref="ReadBranchAsync"/>, que explica o porquê.
+    /// </summary>
+    public async Task<(string Ref, string Commit)?> FirstExistingAsync(string root, IEnumerable<string> references, CancellationToken ct)
+    {
+        foreach (var reference in references)
+        {
+            if (!IsSafeRef(reference)) continue;
+            if (await ResolveAsync(root, reference, ct) is { } commit) return (reference.Trim(), commit);
+        }
+        return null;
+    }
+
+    /// <summary>A branch que o <c>origin/HEAD</c> aponta (<c>origin/develop</c>), quando o repositório a conhece. Só leitura, sem rede.</summary>
+    public async Task<string?> RemoteDefaultAsync(string root, CancellationToken ct)
+    {
+        var result = await RunAsync(root, ct, ["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"]);
+        return result.ExitCode == 0 && result.StandardOutput.Trim() is { Length: > 0 } name && IsSafeRef(name) ? name : null;
+    }
+
     private async Task<string?> ResolveAsync(string root, string reference, CancellationToken ct)
     {
         var result = await RunAsync(root, ct, ["rev-parse", "--verify", "--quiet", "--end-of-options", reference.Trim() + "^{commit}"]);
@@ -174,9 +207,8 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
 
     // Só quando a pasta do projeto é uma subpasta do repositório existe "fora": a diferença entre o que o repositório inteiro
     // mudou e o que mudou dentro da pasta, com o mesmo filtro nos dois lados.
-    private async Task<int> OutsideProjectAsync(string root, RepositoryInfo info, CancellationToken ct)
+    private async Task<int> OutsideProjectAsync(string root, string[] baseArgs, CancellationToken ct)
     {
-        var baseArgs = info.HeadCommit is null ? new[] { "--cached" } : ["HEAD"];
         var everything = await RunAsync(root, ct, ["diff", .. baseArgs, "--name-only", "-z", "--no-ext-diff", DiffFilter]);
         var inside = await RunAsync(root, ct, ["diff", .. baseArgs, "--name-only", "-z", "--no-ext-diff", "--relative", DiffFilter, "--", "."]);
         if (everything.ExitCode != 0 || inside.ExitCode != 0) return 0;

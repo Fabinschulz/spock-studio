@@ -18,7 +18,7 @@ internal static class TestQuality
     [
         "Um arquivo de teste com o nome certo pode não exercitar o arquivo de produção: o par é uma regra de nome, não de cobertura de código.",
         "Sem execução de testes observada, nada se infere sobre a qualidade dos testes; testes que passam também não provam que são bons.",
-        "Só as verificações do projeto que a pessoa autorizou na revisão (ou o resultado informado) contam como execução observada."
+        "Só contam como execução observada as verificações do projeto que a pessoa autorizou, rodadas pelo Spock na revisão ou por spock_run_checks para o código desta pasta; o resultado que o agente relata não conta."
     ];
 
     private static readonly HashSet<string> RegressionRules = [ReviewRules.TestFileDeleted, ReviewRules.TestsRemoved, ReviewRules.TestSkipped];

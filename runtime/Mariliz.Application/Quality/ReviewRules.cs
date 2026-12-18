@@ -59,6 +59,10 @@ public static class ReviewRules
     public const string UiWithoutAccessibilityTest = "QR-UI-004";
     public const string UiOffDecidedPattern = "QR-UI-005";
     public const string UiListWithoutDecidedParts = "QR-UI-006";
+    public const string StructureFlatFolder = "QR-UI-007";
+    public const string StructureServiceEffect = "QR-UI-008";
+    public const string StructureCrossFeatureImport = "QR-UI-009";
+    public const string StructureDuplicatedHelper = "QR-UI-010";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -122,7 +126,16 @@ public static class ReviewRules
         new(UiOffDecidedPattern, "Tela nova foge do padrão de interação decidido para o recurso", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
             "Criar, editar e apagar seguem o padrão decidido para o recurso (janela, gaveta, página ou cartão; apagar com confirmação).", "Implemente a tela no padrão decidido ou registre no desenho, com o motivo, a escolha diferente (campo interfaceLayout da arquitetura ou layout.declared em interface.json)."),
         new(UiListWithoutDecidedParts, "Lista nova sem o formulário de filtros ou a paginação decididos", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "A lista do recurso traz o formulário de filtros e a paginação que o desenho decidiu, com estados de carga, vazio e erro.", "Acrescente o formulário de filtros (com o estado na URL) e a paginação decididos para o recurso, ou registre no desenho por que a lista não os precisa.")
+            "A lista do recurso traz o formulário de filtros e a paginação que o desenho decidiu, com estados de carga, vazio e erro.", "Acrescente o formulário de filtros (com o estado na URL) e a paginação decididos para o recurso, ou registre no desenho por que a lista não os precisa."),
+        // As quatro só existem quando o desenho gravou a estrutura de pastas do código por feature (layout.codeStructure em interface.json). Padrão no caminho e no diff: pedem conferência, não bloqueiam.
+        new(StructureFlatFolder, "Pasta de feature mistura a tela e a chamada de API, sem a camada de service", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Cada domínio tem a pasta da tela, com o que é só dela, e uma pasta service/ com um arquivo por responsabilidade (api, keys, queries, schemas e índice).", "Mova a chamada de API, as chaves, os hooks de consulta e os schemas para features/<domínio>/service/ e deixe na pasta da tela só a página, o formulário, as colunas, os hooks e os diálogos dela."),
+        new(StructureServiceEffect, "Service com efeito de interface (toast, navegação ou componente)", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O service é puro: a chamada e a mutation só falam com a API e invalidam as chaves; o efeito de interface fica no container da tela.", "Tire o toast, a navegação ou o componente do service e faça a tela reagir ao resultado da mutation (onSuccess e onError no container)."),
+        new(StructureCrossFeatureImport, "Feature importa arquivo interno de outra feature", FindingCategories.Architecture, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Uma feature nunca importa arquivo interno de outra, e shared nunca importa de features; o reuso passa por shared.", "Suba para shared o que as duas features usam (uma cópia só) e importe de lá; se shared precisava da feature, inverta a dependência."),
+        new(StructureDuplicatedHelper, "Função, schema ou componente repetido entre features", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O que duas ou mais features usam vive em shared, uma vez só; ao subir, a duplicação some.", "Promova a função, o schema ou o componente para shared, apague as cópias e importe do barrel; se as regras são diferentes, dê nomes diferentes.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

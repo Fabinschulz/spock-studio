@@ -315,7 +315,7 @@ public static partial class ScaffoldPlans
         steps.Add(new("F7", ScaffoldFrontend.Part, "Gravar a configuração do Vite com o alias @/ e o ambiente de testes", directory, null, ScaffoldFrontend.ViteConfigFile, ScaffoldFrontend.ViteConfig(api == FrontendApi.Existing)));
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
-        AddTests(steps, verification, auth, directory, byId);
+        AddTests(steps, verification, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
         if (kit) AddKit(steps, directory, layout);
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
@@ -328,7 +328,7 @@ public static partial class ScaffoldPlans
     // O template do Vite não traz teste algum: Vitest com jsdom e Testing Library, versões exatas, o script test e dois testes
     // que provam o ambiente (a leitura do erro da API e um componente com o TanStack Query). Com chave em cabeçalho, a camada
     // de autenticação também sai testada.
-    private static void AddTests(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendAuth auth, string directory, Dictionary<string, ScaffoldTechnology> byId)
+    private static void AddTests(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendAuth auth, string directory, Dictionary<string, ScaffoldTechnology> byId, bool structure)
     {
         var packages = ScaffoldFrontend.TestPackages.Select(package => $"{package.Package}@{byId[package.Id].Version}");
         steps.Add(new("T1", ScaffoldFrontend.TestPart, "Instalar o Vitest, o jsdom e o Testing Library nas versões do plano", directory,
@@ -339,6 +339,9 @@ public static partial class ScaffoldPlans
         steps.Add(new("T5", ScaffoldFrontend.TestPart, "Gravar o teste do ambiente (componente com TanStack Query)", directory, null, ScaffoldFrontend.EnvironmentTestFile, ScaffoldFrontend.EnvironmentTest));
         if (auth.Kind == FrontendAuthKind.ApiKeyHeader)
             steps.Add(new("T6", ScaffoldFrontend.TestPart, "Gravar o teste do cabeçalho da chave", directory, null, ScaffoldFrontend.ApiKeyTestFile, ScaffoldFrontend.ApiKeyTest));
+        // O teste de arquitetura confere a estrutura de pastas decidida (features, service e shared); o agente o mantém verde.
+        if (structure)
+            steps.Add(new("S1", ScaffoldFrontend.TestPart, "Gravar o teste de arquitetura: features sem importação cruzada, service puro e shared com barrel", directory, null, ScaffoldStructure.ArchitectureTestFile, ScaffoldStructure.ArchitectureTest));
     }
 
     // O design system do projeto é o kit: bibliotecas em versão exata, tema, roteador ligado ao tema, tela de partida e o teste que a prova.
@@ -418,7 +421,9 @@ public static partial class ScaffoldPlans
             (ScaffoldFrontend.QueryClientFile, "Gravar o cliente do TanStack Query", ScaffoldFrontend.QueryClient),
             (ScaffoldFrontend.MainFile, kit ? "Gravar o main.tsx com o Provider do kit, a fonte Lato, o QueryClientProvider e o roteador" : "Gravar o main.tsx com o QueryClientProvider", kit ? ScaffoldKit.Main : ScaffoldFrontend.Main),
             (".env.example", "Gravar o .env.example", ScaffoldFrontend.EnvExample),
-            ("src/env.d.ts", "Gravar a tipagem de import.meta.env", ScaffoldFrontend.EnvTypes)
+            ("src/env.d.ts", "Gravar a tipagem de import.meta.env", ScaffoldFrontend.EnvTypes),
+            // Os barrels das pastas de shared: quem usa importa da pasta, nunca do arquivo interno.
+            .. ScaffoldStructure.SharedBarrels
         ]);
         for (var index = 0; index < files.Count; index++)
             steps.Add(new($"H{index + 1}", ScaffoldFrontend.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
