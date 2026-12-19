@@ -35,7 +35,7 @@ function pullRequestChips(pr: TaskPullRequest): GuideChip[] {
     if (reviews.changesRequested > 0) chips.push({ id: 'reviews', label: 'Mudanças pedidas', tone: 'warning' });
     else if (reviews.approved > 0)
       chips.push({ id: 'reviews', label: plural(reviews.approved, 'aprovação', 'aprovações'), tone: 'success' });
-    else if (pr.state !== 'merged') chips.push({ id: 'reviews', label: 'Sem revisão ainda', tone: 'neutral' });
+    else if (pr.state !== 'merged') chips.push({ id: 'reviews', label: 'Ninguém revisou o PR ainda', tone: 'neutral' });
   }
   return chips;
 }
