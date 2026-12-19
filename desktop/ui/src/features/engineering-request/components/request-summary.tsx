@@ -33,7 +33,7 @@ function ProjectBlock({ project }: { project: SelectedProject }) {
         color="inherit"
         size="small"
         className={styles.projectAction}
-        startIcon={<AppIcon name="settings" size="sm" />}
+        startIcon={<AppIcon name="settings" />}
         onClick={() => navigate(pathTo('configure'))}
       >
         Configurar projeto

@@ -34,7 +34,7 @@ export function HomeHeaderActions({
   const close = () => setHistoryOpen(false);
   return (
     <>
-      <IconAction label="Nova conversa" size="medium" disabled={busy} onClick={onNewConversation}>
+      <IconAction label="Nova conversa" disabled={busy} onClick={onNewConversation}>
         <AppIcon name="newConversation" />
       </IconAction>
       <HomeHistory open={historyOpen} onOpen={() => setHistoryOpen(true)} onClose={close}>

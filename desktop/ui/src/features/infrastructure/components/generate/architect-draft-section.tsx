@@ -51,7 +51,7 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
           <Button
             type="button"
             variant="outlined"
-            startIcon={<AppIcon name="intelligence" size="sm" />}
+            startIcon={<AppIcon name="intelligence" />}
             disabled={busy || length < MIN_NEED}
             onClick={() => void flow.propose()}
           >

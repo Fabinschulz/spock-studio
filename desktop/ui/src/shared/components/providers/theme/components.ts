@@ -46,8 +46,9 @@ export const components: ThemeOptions['components'] = {
     }
   },
   MuiButton: {
-    // Com o indicador no início, o rótulo continua visível e lido enquanto a ação roda.
-    defaultProps: { disableElevation: true, loadingPosition: 'start' },
+    // Com o indicador no início, o rótulo continua visível e lido enquanto a ação roda. Todo botão é pequeno: um tamanho só
+    // deixa a interface num ritmo; quem precisar de outro diz `size` e explica no código.
+    defaultProps: { disableElevation: true, loadingPosition: 'start', size: 'small' },
     styleOverrides: {
       root: ({ ownerState }) => ({
         textTransform: 'none',
@@ -111,6 +112,8 @@ export const components: ThemeOptions['components'] = {
       })
     }
   },
+  // O interruptor segue o botão: pequeno em todo lugar, sem cada tela repetir `size`.
+  MuiSwitch: { defaultProps: { size: 'small' } },
   // O TextField/Autocomplete do ui-kit usa OutlinedInput: a notchedOutline já é o foco.
   // Sem isto, o outline global do input competia com a borda do campo (anel duplo).
   MuiOutlinedInput: {

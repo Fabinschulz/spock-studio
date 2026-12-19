@@ -79,7 +79,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
           <Button
             type="button"
             variant="contained"
-            startIcon={<AppIcon name="add" size="sm" />}
+            startIcon={<AppIcon name="add" />}
             onClick={() => setAddRequest((current) => current + 1)}
           >
             Adicionar integração

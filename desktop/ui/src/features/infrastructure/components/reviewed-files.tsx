@@ -52,17 +52,11 @@ export function SaveReviewedFiles({ what, busy, canSave = true, onSave, onBack, 
       {(ask) => (
         <div className={pageStyles.actions}>
           {canSave ? (
-            <Button type="button" disabled={busy} startIcon={<AppIcon name="save" size="sm" />} onClick={ask}>
+            <Button type="button" disabled={busy} startIcon={<AppIcon name="save" />} onClick={ask}>
               Gravar no projeto
             </Button>
           ) : null}
-          <Button
-            type="button"
-            variant="outlined"
-            disabled={busy}
-            startIcon={<AppIcon name="back" size="sm" />}
-            onClick={onBack}
-          >
+          <Button type="button" variant="outlined" disabled={busy} startIcon={<AppIcon name="back" />} onClick={onBack}>
             {backLabel}
           </Button>
         </div>

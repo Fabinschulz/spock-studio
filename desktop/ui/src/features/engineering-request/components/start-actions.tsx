@@ -30,14 +30,14 @@ export function StartActions({ busy, reviewing, onReview }: StartActionsProps) {
           type="button"
           variant="outlined"
           color="inherit"
-          startIcon={<AppIcon name="search" size="sm" />}
+          startIcon={<AppIcon name="search" />}
           disabled={disabled || reviewing}
           onClick={() => onReview(String(getValues('goal')).trim())}
         >
           {reviewing ? 'Revisando…' : 'Ver o que será enviado'}
         </Button>
       </Tooltip>
-      <Button type="submit" variant="contained" startIcon={<AppIcon name="run" size="sm" />} disabled={disabled}>
+      <Button type="submit" variant="contained" startIcon={<AppIcon name="run" />} disabled={disabled}>
         {starting ? 'Iniciando…' : 'Iniciar pedido'}
       </Button>
     </div>

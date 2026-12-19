@@ -92,7 +92,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
             <Button
               type="button"
               variant="contained"
-              startIcon={<AppIcon name="add" size="sm" />}
+              startIcon={<AppIcon name="add" />}
               disabled={!canCreate}
               onClick={onCreate}
             >
@@ -102,7 +102,7 @@ export function EmptyWorkspace({ onCreate, canCreate, projectReady }: EmptyWorks
             <Button
               type="button"
               variant="contained"
-              endIcon={<AppIcon name="forward" size="sm" />}
+              endIcon={<AppIcon name="forward" />}
               onClick={() => navigate(pathTo('configure'))}
             >
               Configurar projeto

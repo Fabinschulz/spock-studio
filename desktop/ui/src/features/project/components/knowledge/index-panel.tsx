@@ -43,7 +43,7 @@ export function IndexPanel({ index, title, description, onReload, children }: In
               type="button"
               variant="contained"
               size="small"
-              startIcon={<AppIcon name="refresh" size="sm" />}
+              startIcon={<AppIcon name="refresh" />}
               disabled={refreshing}
               onClick={refresh}
             >

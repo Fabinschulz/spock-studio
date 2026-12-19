@@ -42,13 +42,15 @@ export function DeliveryRow({ delivery, selected, onSelect }: DeliveryRowProps) 
             <BudgetBar ratio={budgetRatio(delivery)} label="Orçamento de tokens usado" text={budget} decorative />
             <span>{budget}</span>
           </span>
-          {pieces.total > 0 ? (
-            <span>
-              {pieces.used} de {pieces.total} peças usadas
-            </span>
-          ) : null}
-          {outside > 0 ? <span>{outside === 1 ? '1 item fora' : `${outside} itens fora`}</span> : null}
-          {delivery.reused ? <StatusChip tone="neutral">Reaproveitado</StatusChip> : null}
+          <span className={styles.pieces}>
+            {pieces.total > 0 ? `${pieces.used} de ${pieces.total} peças usadas` : null}
+          </span>
+          <span className={styles.outside}>
+            {outside > 0 ? (outside === 1 ? '1 item fora' : `${outside} itens fora`) : null}
+          </span>
+          <span className={styles.reused}>
+            {delivery.reused ? <StatusChip tone="neutral">Reaproveitado</StatusChip> : null}
+          </span>
         </span>
       </button>
     </li>

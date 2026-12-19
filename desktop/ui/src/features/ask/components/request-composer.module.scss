@@ -95,8 +95,8 @@
 // A classe repetida ganha do tamanho e do padding que o tema dá a todo botão, sem `!important`.
 .send.send {
   flex: none;
-  width: var(--control-height);
-  min-width: var(--control-height);
+  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
   padding: 0;
   border-radius: var(--radius-pill);
 }

@@ -73,7 +73,7 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
                 <Button
                   type="button"
                   variant="outlined"
-                  startIcon={<AppIcon name="estimate" size="sm" />}
+                  startIcon={<AppIcon name="estimate" />}
                   disabled={busy}
                   onClick={() => void flow.estimate(connection)}
                 >

@@ -79,3 +79,27 @@
   gap: var(--space-2);
   white-space: nowrap;
 }
+
+// Cada indicador tem a sua coluna: sem isso a barra de orçamento anda conforme sobra ou falta um deles na linha.
+.pieces,
+.outside {
+  white-space: nowrap;
+}
+
+@media (min-width: 64rem) {
+  .budget {
+    min-inline-size: 15rem;
+  }
+
+  .pieces {
+    min-inline-size: 9rem;
+  }
+
+  .outside {
+    min-inline-size: 5.5rem;
+  }
+
+  .reused {
+    min-inline-size: 7rem;
+  }
+}

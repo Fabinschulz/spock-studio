@@ -22,7 +22,6 @@ export function ComposerSubmit({ stoppable, stopping, ready, preparing, onStop }
     <Button
       type="button"
       variant="contained"
-      size="medium"
       className={styles.send}
       aria-label={label}
       disabled={disabled}
@@ -34,7 +33,6 @@ export function ComposerSubmit({ stoppable, stopping, ready, preparing, onStop }
     <Button
       type="submit"
       variant="contained"
-      size="medium"
       className={styles.send}
       disabled={disabled}
       aria-label={label}

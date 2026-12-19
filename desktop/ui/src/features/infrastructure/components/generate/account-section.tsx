@@ -31,7 +31,7 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
               type="button"
               variant="outlined"
               size="small"
-              startIcon={<AppIcon name="service" size="sm" />}
+              startIcon={<AppIcon name="service" />}
               disabled={busy}
               onClick={() => flow.dispatch({ type: 'connection', connection })}
             >
@@ -42,7 +42,7 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
                 type="button"
                 variant="outlined"
                 size="small"
-                startIcon={<AppIcon name="search" size="sm" />}
+                startIcon={<AppIcon name="search" />}
                 disabled={busy || noRegion}
                 onClick={() => void flow.readVpcs(connection, fields.subnetDiscovery!)}
               >
