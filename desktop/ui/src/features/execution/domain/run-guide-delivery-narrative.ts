@@ -109,8 +109,30 @@ export function agentPullRequestNarrative(agentPr: AgentPullRequest, agent: Agen
   return { ...base, detail: `${base.detail}${declared}${stacked}` };
 }
 
-export function pullRequestNarrative(pr: { number: number | string; state: string }): DeliveryNarrative {
+/** Só os checks lidos contam: sem leitura não se sabe se algum falhou, e a manchete não diz nada que não saiba. */
+export function failedChecksOf(pr: { checks?: { read: boolean; failed: number } | null }): number {
+  return pr.checks?.read ? pr.checks.failed : 0;
+}
+
+export function pullRequestNarrative(pr: {
+  number: number | string;
+  state: string;
+  checks?: { read: boolean; failed: number; running: number } | null;
+}): DeliveryNarrative {
   const next = 'Confira a entrega antes de aprovar o PR no GitHub. O merge é sempre seu.';
+  const failed = failedChecksOf(pr);
+  if (pr.state === 'open' && failed > 0) {
+    const still =
+      pr.checks && pr.checks.running > 0
+        ? ` ${plural(pr.checks.running, 'outro ainda está', 'outros ainda estão')} rodando.`
+        : '';
+    return {
+      tone: 'warning',
+      headline: `PR #${pr.number} aberto: ${failed === 1 ? 'um check falhou' : `${failed} checks falharam`}`,
+      detail: `O agente abriu o PR da tarefa e o GitHub mostra ${plural(failed, 'check que falhou', 'checks que falharam')}.${still} O Spock não sabe a causa: ela está no PR.`,
+      next: 'Abra o PR e veja o que falhou antes de aprovar. Depois confira a entrega. O merge é sempre seu.'
+    };
+  }
   switch (pr.state) {
     case 'merged':
       return {

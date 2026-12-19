@@ -27,7 +27,7 @@ export function FilesOverview({ knowledge }: { knowledge: ProjectKnowledge }) {
       <MetricGrid aria-label="Resumo do conhecimento" density="compact">
         <MetricItem
           label="Arquivos indexados"
-          value={knowledge.indexState === 'read' ? knowledge.indexed.toLocaleString('pt-BR') : 'Sem dados'}
+          value={knowledge.indexState === 'read' ? knowledge.indexed.toLocaleString('pt-BR') : 'Sem dado'}
           hint={`de ${knowledge.allowed.toLocaleString('pt-BR')} permitidos`}
         />
         <MetricItem

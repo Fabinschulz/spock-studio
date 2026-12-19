@@ -71,6 +71,26 @@ describe('Projeto · aprovações automáticas', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('a data de criação fica numa linha própria, sem ponto à frente', async () => {
+    const { client } = clientFor();
+    renderSection(client);
+
+    const list = await screen.findByRole('list', { name: 'Regras sempre permitir' });
+    const created = within(list).getByText(/^Criada /);
+    expect(created.textContent).not.toMatch(/^\s*·/);
+    expect(within(list).queryByText(/^·/)).not.toBeInTheDocument();
+    expect(list.textContent).not.toMatch(/\s·\s*criada/);
+  });
+
+  it('sem data de criação, não mostra a linha', async () => {
+    const { client } = clientFor({ rules: [{ ...permissionRuleList.rules[0], createdAt: '' }] });
+    renderSection(client);
+
+    const list = await screen.findByRole('list', { name: 'Regras sempre permitir' });
+    expect(within(list).queryByText(/^Criada/)).not.toBeInTheDocument();
+    expect(within(list).getByText(LABEL)).toBeInTheDocument();
+  });
+
   it('um tipo que a tela ainda não conhece aparece como o motor mandou', async () => {
     const { client } = clientFor({
       rules: [{ ...permissionRuleList.rules[0], kind: 'file.write', scope: 'novo-escopo' }]

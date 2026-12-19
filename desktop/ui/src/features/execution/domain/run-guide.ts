@@ -70,7 +70,7 @@ export function deriveGuide({
   return {
     ...narrativeOf(facts, result, step, pendingActions, weakMessages),
     ...(pr
-      ? pullRequestNarrative(pr)
+      ? pullRequestNarrative({ number: pr.number, state: pr.state, checks: pr.checks })
       : agentPr
         ? agentPullRequestNarrative(agentPr, seen)
         : agentStory

@@ -26,7 +26,7 @@ export function CycleDetailGlance({ stages, task }: { stages: readonly CycleStag
         />
         <MetricItem
           label="Passos do pipeline"
-          value={pipeline ? `${pipeline.done}/${pipeline.total}` : 'Sem dados'}
+          value={pipeline ? `${pipeline.done}/${pipeline.total}` : 'Sem dado'}
           hint={
             pipeline
               ? pipeline.pending > 0
