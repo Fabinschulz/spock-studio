@@ -32,7 +32,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
 
   return (
     <PageSection
-      title="Busca"
+      title="Histórico de buscas"
       description="Como o Spock procurou no conhecimento deste projeto e o quanto a busca acha o que deveria."
       action={<RefreshButton label="Ler de novo" onClick={reload} />}
     >

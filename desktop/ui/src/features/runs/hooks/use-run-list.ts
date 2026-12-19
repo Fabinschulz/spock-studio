@@ -29,13 +29,19 @@ const idOf = (run: RunItem) => run.runId;
  * tela de execuções usa.
  */
 export function useRunList(client: EngineClient, filters: RunFilters) {
-  const { projectId, kind, state } = filters;
+  const { projectId, kinds, state } = filters;
+  // A lista de tipos é nova a cada render; a chave a torna estável para o `useCallback`.
+  const kindsKey = kinds.join(',');
   const read = useCallback(
     async (before: string | null) => {
-      const page = await listRuns(client, { projectId, kind, state }, before);
+      const page = await listRuns(
+        client,
+        { projectId, kinds: kindsKey === '' ? [] : kindsKey.split(','), state },
+        before
+      );
       return { items: page.runs, next: page.nextCursor, extra: page.summary };
     },
-    [client, projectId, kind, state]
+    [client, projectId, kindsKey, state]
   );
   const paged = usePagedRead(read, idOf, MESSAGES);
 

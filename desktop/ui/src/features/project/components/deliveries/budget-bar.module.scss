@@ -1,0 +1,16 @@
+.track {
+  display: block;
+  flex: none;
+  inline-size: 4rem;
+  block-size: 0.25rem;
+  overflow: hidden;
+  background: var(--color-divider);
+  border-radius: var(--radius-pill);
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-text-muted);
+  border-radius: inherit;
+}

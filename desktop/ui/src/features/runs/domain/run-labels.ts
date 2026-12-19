@@ -1,4 +1,4 @@
-import type { Tone } from '@/shared/components';
+import type { StatusGlyphState, Tone } from '@/shared/components';
 import { RUN_KINDS, RUN_STATES, type RunItem } from '@/shared/schema';
 import { runKindLabel, runStateLabel } from '@/shared/utils';
 
@@ -25,6 +25,27 @@ export function stateTone(run: Pick<RunItem, 'state' | 'interrupted'>): Tone {
       return 'info';
     default:
       return 'neutral';
+  }
+}
+
+/** O formato do glifo muda junto com a cor, então o estado nunca depende só da cor. */
+export function stateGlyph(run: Pick<RunItem, 'state' | 'interrupted'>): StatusGlyphState {
+  if (run.interrupted) return 'warning';
+  switch (run.state) {
+    case 'completed':
+      return 'done';
+    case 'completed_with_limitations':
+    case 'requires_intervention':
+      return 'warning';
+    case 'failed':
+      return 'failed';
+    case 'running':
+    case 'validating':
+      return 'running';
+    case 'awaiting_approval':
+      return 'pending';
+    default:
+      return 'skipped';
   }
 }
 

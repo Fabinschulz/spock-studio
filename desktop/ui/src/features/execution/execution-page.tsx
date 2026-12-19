@@ -38,6 +38,7 @@ import { Link, useNavigate } from 'react-router';
 import { AgentHandoffCard } from './components/agent-handoff-card';
 import { ApproveButton } from './components/approve-button';
 import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
+import { EventTimeline } from './components/event-timeline';
 import { EvidenceList } from './components/evidence-list';
 import { ExecutionGlance } from './components/execution-glance';
 import { ProposedActions } from './components/proposed-actions';
@@ -47,7 +48,6 @@ import {
   FailureNotice,
   ImpactSection,
   LimitationsSection,
-  Timeline,
   UsageSection
 } from './components/result-sections';
 import { RunGuide } from './components/run-guide';
@@ -58,7 +58,8 @@ import { executionDetails } from './domain/execution-details';
 import { executionStateBadge } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
 import { deriveGuide, weakLimitations, type GuideActionId } from './domain/run-guide';
-import { describeEvent, pendingApproval } from './domain/run-timeline';
+import { buildEventTimeline } from './domain/event-timeline';
+import { pendingApproval } from './domain/run-timeline';
 import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
 import { useProjectHarness } from './hooks/use-project-harness';
@@ -210,10 +211,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const stateBadge = executionStateBadge(snapshot.state, result?.limitations ?? []);
   const awaitingApproval = snapshot.state === 'awaiting_approval';
   const pending = awaitingApproval ? pendingApproval(view.events) : null;
-  const timeline = view.events.flatMap((event) => {
-    const text = describeEvent(event);
-    return text ? [{ seq: event.seq, text }] : [];
-  });
+  const timeline = buildEventTimeline(view.events);
   const stages = deriveStages(view.events, snapshot.state);
   const evidence = deriveEvidence(view.events, result);
   const showEvidence = result !== null || evidence.length > 0;
@@ -304,13 +302,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const showUsage = Boolean(result?.usage);
   const showLimitations = Boolean(result && result.limitations.length > 0);
   const showVerification = evaluation !== undefined || showLimitations;
-  const showObservability = stages.length > 0 || timeline.length > 0 || showEvidence || showVerification || showUsage;
+  const showObservability = stages.length > 0 || timeline.count > 0 || showEvidence || showVerification || showUsage;
   const ledgerPhase: LedgerPhase =
     livePhase === 'waiting' ? 'waiting' : livePhase === 'working' ? 'working' : stages.length > 0 ? 'done' : 'idle';
   // Enquanto a execução anda, as etapas são o que se acompanha e ficam no Resumo; depois de pronta, viram detalhe técnico.
   const liveLedger = ledgerPhase === 'working' || ledgerPhase === 'waiting';
   const hasEvidenceTab = showEvidence || showVerification;
-  const hasDetailsTab = (stages.length > 0 && !liveLedger) || timeline.length > 0 || showUsage;
+  const hasDetailsTab = (stages.length > 0 && !liveLedger) || timeline.count > 0 || showUsage;
   const tabs: TabStripItem<ExecutionTab>[] = [
     { id: 'summary', label: 'Resumo' },
     ...(hasEvidenceTab
@@ -491,7 +489,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         <ExecutionGlance
           counts={{
             stages: stages.length,
-            timeline: timeline.length,
+            timeline: timeline.count,
             evidence: evidence.length,
             modelCalls: result?.usage ? result.usage.modelCalls : null,
             tokens: result?.usage ? result.usage.inputTokens + result.usage.outputTokens : null
@@ -634,9 +632,9 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
                   <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
                 </PageSection>
               ) : null}
-              {timeline.length > 0 ? (
-                <PageSection title={`O que aconteceu (${timeline.length})`}>
-                  <Timeline items={timeline} />
+              {timeline.count > 0 ? (
+                <PageSection title={`O que aconteceu (${timeline.count})`}>
+                  <EventTimeline timeline={timeline} />
                 </PageSection>
               ) : null}
               {showUsage ? (

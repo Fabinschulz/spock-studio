@@ -16,6 +16,20 @@ export function omissionLabel(code: string): string {
   return OMISSION_LABEL[code] ?? code;
 }
 
+/** O motivo como título de um grupo ("Passou do orçamento (2)"): diz o que aconteceu com o item, não só a causa. */
+const OMISSION_HEADLINE: Readonly<Record<string, string>> = {
+  budget: 'Passou do orçamento',
+  limit: 'Passou do limite do foco',
+  duplicate: 'Duplicado',
+  ide_closed: 'Fonte fechada à IDE',
+  outside_role: 'Fora do papel',
+  withheld: 'Fora das regras de conhecimento'
+};
+
+export function omissionHeadline(code: string): string {
+  return OMISSION_HEADLINE[code] ?? code;
+}
+
 /** Conta por código: "orçamento (2), fonte fechada à IDE". */
 export function summarizeOmissionCodes(items: readonly { code: string }[]): string | null {
   if (items.length === 0) return null;

@@ -7,6 +7,7 @@ import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../../d
 import { useKnowledgeIndex } from '../../hooks/use-knowledge-index';
 import { ContextDeliveriesSection } from './context-deliveries-section';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
+import { OverviewPanel } from './knowledge-overview-panel';
 import { KnowledgeRegistrySection } from './knowledge-registry-section';
 import { SharedLibrarySection } from '../shared-library/shared-library-section';
 
@@ -76,6 +77,8 @@ function AreaPanel({
   onOpenArea: (area: KnowledgeAreaId) => void;
 }) {
   switch (area) {
+    case 'overview':
+      return <OverviewPanel index={index} client={client} projectId={projectId} onOpenArea={onOpenArea} />;
     case 'files':
       return <FilesPanel index={index} />;
     case 'map':

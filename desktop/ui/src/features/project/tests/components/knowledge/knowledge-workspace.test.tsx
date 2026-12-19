@@ -72,16 +72,29 @@ const areas = () => screen.getByRole('navigation', { name: 'Áreas do conhecimen
 beforeEach(() => window.localStorage.clear());
 
 describe('Conhecimento · área de trabalho', () => {
-  it('lista as áreas em grupos e abre a do índice, com o nome do projeto no cabeçalho', async () => {
+  it('lista as áreas pela pergunta que a pessoa faz e abre a Visão geral, com o nome do projeto no cabeçalho', async () => {
     renderPage(fakeEngine().client);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
     expect(screen.getByText(/Inteligência \(Loja\)/)).toBeVisible();
-    for (const group of ['Índice do projeto', 'Curadoria', 'Auditoria']) {
-      expect(within(areas()).getByRole('region', { name: group })).toBeVisible();
+    const groups: Record<string, string[]> = {
+      'O que o Spock sabe': ['Visão geral', 'Arquivos e índice', 'Mapa do projeto'],
+      'Fontes e decisões': ['Fontes externas', 'Decisões registradas'],
+      Curadoria: ['Conhecimento aprovado', 'Biblioteca compartilhada'],
+      'Uso e rastreio': ['Contexto entregue', 'Histórico de buscas']
+    };
+    for (const [group, items] of Object.entries(groups)) {
+      const region = within(areas()).getByRole('region', { name: group });
+      expect(region).toBeVisible();
+      expect(
+        within(region)
+          .getAllByRole('button')
+          .map((button) => button.textContent)
+      ).toEqual(items.map((item) => expect.stringContaining(item)));
     }
-    expect(within(areas()).getByRole('button', { name: /^Arquivos e índice/ })).toHaveAttribute('aria-current', 'true');
-    expect(await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' })).toBeVisible();
+    expect(within(areas()).queryByRole('region', { name: 'Auditoria' })).toBeNull();
+    expect(within(areas()).getByRole('button', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'true');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Visão geral do conhecimento' })).toBeVisible();
   });
 
   it('a lista traz as contagens que o motor leu, e só elas', async () => {
@@ -96,28 +109,29 @@ describe('Conhecimento · área de trabalho', () => {
     expect(within(areas()).getByRole('button', { name: 'Conhecimento aprovado' })).toBeVisible();
     expect(within(areas()).getByRole('button', { name: 'Biblioteca compartilhada' })).toBeVisible();
     expect(within(areas()).getByRole('button', { name: 'Contexto entregue' })).toBeVisible();
-    expect(within(areas()).getByRole('button', { name: 'Busca' })).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: 'Histórico de buscas' })).toBeVisible();
   });
 
   it('cada item da lista abre o painel dele e marca o item como o atual', async () => {
     const user = userEvent.setup();
     renderPage(fakeEngine().client);
-    await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' });
+    await screen.findByRole('heading', { level: 2, name: 'Visão geral do conhecimento' });
 
     for (const [button, heading] of [
+      [/^Arquivos e índice/, 'Arquivos e índice'],
       [/^Mapa do projeto/, 'Mapa do projeto'],
       [/^Fontes externas/, 'Fontes externas'],
       [/^Decisões registradas/, 'Decisões registradas'],
       [/^Conhecimento aprovado/, 'Conhecimento aprovado'],
       [/^Biblioteca compartilhada/, 'Biblioteca compartilhada'],
       [/^Contexto entregue/, 'Contexto entregue'],
-      [/^Busca/, 'Busca']
+      [/^Histórico de buscas/, 'Histórico de buscas']
     ] as const) {
       await user.click(within(areas()).getByRole('button', { name: button }));
 
       expect(await screen.findByRole('heading', { level: 2, name: heading })).toBeVisible();
       expect(within(areas()).getByRole('button', { name: button })).toHaveAttribute('aria-current', 'true');
-      expect(within(areas()).getByRole('button', { name: /^Arquivos e índice/ })).not.toHaveAttribute('aria-current');
+      expect(within(areas()).getByRole('button', { name: 'Visão geral' })).not.toHaveAttribute('aria-current');
     }
   });
 
@@ -125,7 +139,7 @@ describe('Conhecimento · área de trabalho', () => {
     const user = userEvent.setup();
     const { client, request } = fakeEngine();
     renderPage(client);
-    await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' });
+    await screen.findByRole('heading', { level: 2, name: 'Visão geral do conhecimento' });
 
     await user.click(within(areas()).getByRole('button', { name: /^Fontes externas/ }));
     await user.click(within(areas()).getByRole('button', { name: /^Decisões registradas/ }));
@@ -151,7 +165,7 @@ describe('Conhecimento · área de trabalho', () => {
 
   it('não tem violações de acessibilidade', async () => {
     const { container } = renderPage(fakeEngine().client);
-    await screen.findByText(/3 arquivos podem alimentar o contexto dos agentes/);
+    await screen.findByRole('heading', { level: 3, name: 'Índice' });
 
     await expectNoA11yViolations(container);
   });

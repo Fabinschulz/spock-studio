@@ -1,7 +1,7 @@
 import type { McpStatus } from '@/features/agents';
 import { AppIcon, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo, returnState } from '@/shared/routing';
-import { formatEngineDate } from '@/shared/utils';
+import { cn, formatEngineDate } from '@/shared/utils';
 import { Button, useFormContext, type Tone } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -59,14 +59,18 @@ export function modelDisplay(configured: boolean | null): Status {
 }
 
 function Connection({
+  kind,
   icon,
   title,
   flow,
   what,
   where,
   status,
-  action
+  action,
+  extra
 }: {
+  /** A ferramenta da pessoa e o modelo do motor têm identidade própria: só o motor é do Spock, e leva a cor da marca. */
+  kind: 'tool' | 'engine';
   icon: ReactNode;
   title: string;
   /** Quem consulta quem: é o que separa uma conexão da outra. */
@@ -75,11 +79,17 @@ function Connection({
   where: string;
   status: Status;
   action: ReactNode;
+  /** O controle que depende desta conexão, dentro do próprio cartão. */
+  extra?: ReactNode;
 }) {
   const titleId = useId();
   return (
     <li className={styles.item}>
-      <SurfaceCard as="section" className={styles.card} aria-labelledby={titleId}>
+      <SurfaceCard
+        as="section"
+        className={cn(styles.card, kind === 'tool' ? styles.tool : styles.engine)}
+        aria-labelledby={titleId}
+      >
         <div className={styles.head}>
           <span className={styles.icon} aria-hidden="true">
             {icon}
@@ -88,7 +98,12 @@ function Connection({
             <h3 id={titleId} className={styles.title}>
               {title}
             </h3>
-            <span className={styles.flow}>{flow}</span>
+            <span className={styles.flow}>
+              <span className={styles.arrow} aria-hidden="true">
+                {kind === 'tool' ? '←' : '→'}
+              </span>
+              {flow}
+            </span>
           </div>
         </div>
         <p className={styles.what}>{what}</p>
@@ -96,6 +111,7 @@ function Connection({
           <StatusChip tone={status.tone}>{status.label}</StatusChip>
           {status.detail ? <p className={styles.detail}>{status.detail}</p> : null}
         </div>
+        {extra}
         <div className={styles.foot}>
           <span className={styles.where}>{where}</span>
           {action}
@@ -109,7 +125,16 @@ function Connection({
  * As duas conexões de IA que um pedido pode usar, lado a lado e com o estado de cada uma. São independentes: ligar a
  * ferramenta de IA da pessoa (MCP) não configura o modelo do motor, e o contrário também.
  */
-export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelConfigured: boolean | null }) {
+export function AiConnections({
+  mcp,
+  modelConfigured,
+  modelControl
+}: {
+  mcp: McpStatus;
+  modelConfigured: boolean | null;
+  /** O controle de usar o modelo no pedido: fica dentro do cartão do modelo, que é onde ele faz sentido. */
+  modelControl?: ReactNode;
+}) {
   const navigate = useNavigate();
   const { getValues } = useFormContext();
   const mcpStatus = mcpDisplay(mcp);
@@ -128,6 +153,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
   return (
     <ul className={styles.list} aria-label="Conexões de IA">
       <Connection
+        kind="tool"
         icon={<AppIcon name="service" size="inherit" />}
         title="Sua ferramenta de IA (MCP)"
         flow="A ferramenta consulta o Spock"
@@ -148,12 +174,14 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
         }
       />
       <Connection
+        kind="engine"
         icon={<AppIcon name="intelligence" size="inherit" />}
         title="Modelo de IA do motor"
         flow="O Spock consulta o provedor"
         what="OpenAI, Anthropic, Gemini ou outro provedor com chave neste computador. É ele que o motor chama para planejar e analisar o pedido."
         where="Em Conexões › Modelos de IA"
         status={modelStatus}
+        extra={modelControl}
         action={
           <Button
             type="button"

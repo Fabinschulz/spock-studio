@@ -23,18 +23,6 @@ export function FailureNotice({ error }: { error: NonNullable<Result['error']> }
   );
 }
 
-export function Timeline({ items }: { items: readonly { seq: number; text: string }[] }) {
-  return (
-    <ol className={styles.list} aria-label="O que aconteceu" aria-live="polite">
-      {items.map((item) => (
-        <li key={item.seq} className={styles.row}>
-          {item.text}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export function ImpactSection({ impact }: { impact: NonNullable<Result['impact']> }) {
   return (
     <PageSection title="Impacto técnico">

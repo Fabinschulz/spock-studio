@@ -1,0 +1,136 @@
+// A tabela rola dentro da moldura: em janela estreita a tela não ganha rolagem horizontal.
+.scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--border-width) solid var(--color-border);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  thead th {
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+  }
+
+  tbody th {
+    font-weight: var(--font-weight-regular);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  thead th.numeric .sortButton {
+    margin-inline-start: auto;
+  }
+}
+
+.row {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-menu-hover);
+  }
+
+  &:has(:focus-visible) {
+    background: var(--color-menu-hover);
+  }
+}
+
+.sortButton,
+.open {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.sortButton {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-weight: inherit;
+}
+
+.sortMark {
+  min-width: 1ch;
+  font-size: 0.7em;
+}
+
+.open {
+  display: block;
+  font-weight: 500;
+}
+
+.state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.glyph {
+  display: inline-flex;
+}
+
+.muted {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.state .muted {
+  display: inline;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.more {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
