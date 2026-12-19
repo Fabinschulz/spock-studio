@@ -45,10 +45,41 @@ export function RunsFilters({ view, onChange, project, count }: RunsFiltersProps
     <FilterToolbar
       layout="inline"
       trailing={
-        <FilterChipRow aria-label="Modo de visualização">
-          <FilterChip label="Lista" selected={view.layout === 'list'} onClick={() => onChange({ layout: 'list' })} />
-          <FilterChip label="Quadro" selected={view.layout === 'board'} onClick={() => onChange({ layout: 'board' })} />
-        </FilterChipRow>
+        <div className={styles.filters}>
+          <SelectInput
+            label="Tipo"
+            size="small"
+            fullWidth={false}
+            value={view.kind}
+            onChange={(event) => onChange({ kind: String(event.target.value) })}
+            options={kinds}
+          />
+          <SelectInput
+            label="Estado"
+            size="small"
+            fullWidth={false}
+            value={view.state}
+            onChange={(event) => onChange({ state: String(event.target.value) })}
+            options={STATE_CHOICES}
+          />
+          <SelectInput
+            label="Efeito"
+            size="small"
+            fullWidth={false}
+            value={view.effect}
+            onChange={(event) => onChange({ effect: event.target.value as RunsView['effect'] })}
+            options={EFFECT_CHOICES}
+          />
+
+          <FilterChipRow aria-label="Modo de visualização">
+            <FilterChip label="Lista" selected={view.layout === 'list'} onClick={() => onChange({ layout: 'list' })} />
+            <FilterChip
+              label="Quadro"
+              selected={view.layout === 'board'}
+              onClick={() => onChange({ layout: 'board' })}
+            />
+          </FilterChipRow>
+        </div>
       }
       search={
         <SearchField
@@ -107,33 +138,6 @@ export function RunsFilters({ view, onChange, project, count }: RunsFiltersProps
           />
         </FilterChipRow>
       ) : null}
-      {/* Tipo, estado e efeito têm muitas opções: uma lista por filtro cabe em uma fileira. */}
-      <div className={styles.filters}>
-        <SelectInput
-          label="Tipo"
-          size="small"
-          fullWidth={false}
-          value={view.kind}
-          onChange={(event) => onChange({ kind: String(event.target.value) })}
-          options={kinds}
-        />
-        <SelectInput
-          label="Estado"
-          size="small"
-          fullWidth={false}
-          value={view.state}
-          onChange={(event) => onChange({ state: String(event.target.value) })}
-          options={STATE_CHOICES}
-        />
-        <SelectInput
-          label="Efeito"
-          size="small"
-          fullWidth={false}
-          value={view.effect}
-          onChange={(event) => onChange({ effect: event.target.value as RunsView['effect'] })}
-          options={EFFECT_CHOICES}
-        />
-      </div>
     </FilterToolbar>
   );
 }

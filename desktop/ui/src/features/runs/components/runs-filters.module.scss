@@ -2,10 +2,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  // O rótulo do campo sobe para a borda: sem folga ele encosta nos chips de cima.
+  align-items: center;
+  // O rótulo do campo sobe para a borda: sem folga ele encosta no que está acima.
   padding-top: var(--space-2);
 
-  > * {
-    min-width: 14rem;
+  > :not([role='group']) {
+    min-width: 11rem;
   }
 }
