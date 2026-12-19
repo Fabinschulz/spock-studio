@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import time
+from typing import NamedTuple
 
 from knowledge import graph, index
 from knowledge.chunking import is_test_path, language_of
@@ -44,6 +45,70 @@ _WORD = re.compile(r"[A-Za-z_$][\w$.\-]*[\w$]|[A-Za-z]")
 _REQUIREMENT = re.compile(r"^[A-Z]{2,5}-\d{1,4}$")
 
 
+class Pool(NamedTuple):
+    """
+    De onde a busca tira os candidatos, decidido no SQL, antes do corte dos melhores. ``include``: só os documentos que começam por um
+    desses prefixos. ``exclude``: tudo menos os que começam por um deles (os arquivos do projeto, quando outras áreas ficam de fora).
+    """
+
+    include: tuple[str, ...] | None
+    exclude: tuple[str, ...] | None
+
+
+# Até onde a contagem por área vai: o mesmo número de candidatos que a busca lê de cada canal (``_CANDIDATES``).
+COUNT_WINDOW = _CANDIDATES
+FILE_AREA = "file"
+
+
+def pool_for(areas: dict[str, tuple[str, ...]], only: tuple[str, ...]) -> Pool | None:
+    """
+    O conjunto de candidatos das áreas pedidas. ``areas`` dá os prefixos de cada área que não é arquivo; ``file`` é o que nenhum prefixo
+    reclama. Sem áreas pedidas, nada é restrito (``None``): a busca de sempre.
+    """
+    wanted = set(only)
+    if not wanted:
+        return None
+    if FILE_AREA in wanted:
+        return Pool(None, tuple(prefix for name, prefixes in areas.items() if name not in wanted for prefix in prefixes))
+    return Pool(tuple(prefix for name, prefixes in areas.items() if name in wanted for prefix in prefixes), None)
+
+
+def area_counts(
+    index_root: str,
+    project_id: str,
+    query: str,
+    areas: dict[str, tuple[str, ...]],
+    technologies: list[str] | tuple[str, ...] | None = None,
+    *,
+    expand_query: bool = True,
+) -> dict[str, dict]:
+    """
+    Quantos trechos a busca de texto do índice casa em cada área, contados até ``COUNT_WINDOW``. É o que o índice calculou de fato:
+    abaixo da janela o número é exato; no teto o valor é ``COUNT_WINDOW`` com ``atLeast`` verdadeiro, porque o índice parou de contar.
+    São os mesmos candidatos do canal de texto da busca (a pergunta inteira, já com os sinônimos do glossário); o que só a segunda
+    rodada (nomes de código, ponte de idioma) ou o canal de símbolos acharia não entra.
+    """
+    expanded = expand(query) if expand_query else None
+    lookup = expanded.text if expanded is not None else query
+    wanted = set(technologies or ())
+    if wanted:
+        # O filtro de stack olha as marcas do trecho, que só o trecho lido tem: uma leitura por área.
+        totals = {
+            area: len([
+                hit for hit, _ in index.lexical_scored(index_root, project_id, lookup, COUNT_WINDOW, *_bounds(pool_for(areas, (area,))))
+                if not hit.get("technologies") or wanted & set(hit["technologies"])
+            ])
+            for area in (FILE_AREA, *areas)
+        }
+    else:
+        totals = index.lexical_counts(index_root, project_id, lookup, areas, FILE_AREA)
+    return {area: {"count": min(total, COUNT_WINDOW), "atLeast": total >= COUNT_WINDOW} for area, total in totals.items()}
+
+
+def _bounds(pool: Pool | None) -> tuple[tuple[str, ...] | None, tuple[str, ...] | None]:
+    return (None, None) if pool is None else (pool.include, pool.exclude)
+
+
 def search(
     index_root: str,
     project_id: str,
@@ -56,6 +121,7 @@ def search(
     relations: bool = True,
     neighbor_boost: float | None = None,
     mention: bool = True,
+    pool: Pool | None = None,
 ) -> list[dict]:
     """
     ``technologies`` são as stacks do projeto: um documento marcado com outras stacks (uma seção Angular da pasta Organização,
@@ -67,6 +133,10 @@ def search(
     ``path_prefixes`` restringe a busca a documentos cujo caminho começa por um dos prefixos: a investigação de gestão lê o
     índice do projeto, mas só as decisões e os itens externos, nunca arquivo.
 
+    ``pool`` restringe os candidatos a uma ou mais áreas, também antes do corte dos melhores, mas sem trocar o resto da busca (a ponte
+    do idioma e a segunda rodada de nomes seguem valendo, ao contrário de ``path_prefixes``). Só o vizinho pelo mapa fica de fora
+    quando o conjunto não inclui arquivos.
+
     Com ``relations`` (padrão), o mapa estrutural entra na fusão: ver ``_relate``. Com ``path_prefixes`` ele fica de fora,
     porque um vizinho traria para a resposta um arquivo que o prefixo excluiu. ``neighbor_boost`` existe para a medição.
 
@@ -76,6 +146,7 @@ def search(
     return search_traced(
         index_root, project_id, query, limit, technologies,
         expand_query=expand_query, path_prefixes=path_prefixes, relations=relations, neighbor_boost=neighbor_boost, mention=mention,
+        pool=pool,
     )[0]
 
 
@@ -91,6 +162,7 @@ def search_traced(
     relations: bool = True,
     neighbor_boost: float | None = None,
     mention: bool = True,
+    pool: Pool | None = None,
 ) -> tuple[list[dict], dict]:
     """
     A busca de ``search`` com o rastro de como ela foi resolvida: canais, candidatos, o que saiu em cada etapa e, por resultado,
@@ -98,7 +170,9 @@ def search_traced(
     nunca muda o que ela acha. O rastro não leva o texto da consulta nem o corpo dos trechos; leva os termos que saíram dela.
     """
     started = time.perf_counter()
-    options = (technologies, expand_query, path_prefixes, relations, neighbor_boost)
+    # Um vizinho pelo mapa é arquivo: num conjunto sem arquivos ele traria para a resposta o que a área pedida excluiu.
+    relations = relations and (pool is None or pool.include is None)
+    options = (technologies, expand_query, path_prefixes, relations, neighbor_boost, pool)
     scoped_off = path_prefixes is None
     names = _mention_names(query) if mention and scoped_off else []
     bridged = _bridged_terms(index_root, project_id, query) if expand_query and scoped_off else []
@@ -286,6 +360,7 @@ def _rank(
     path_prefixes: tuple[str, ...] | None,
     relations: bool,
     neighbor_boost: float | None,
+    pool: Pool | None = None,
 ) -> tuple[list[dict], dict]:
     """Uma rodada da busca. O segundo valor é o que ela viu no caminho, de onde ``search_traced`` monta o rastro."""
     laps: dict[str, float] = {}
@@ -293,12 +368,14 @@ def _rank(
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query
     mark = _lap(laps, "expand", mark)
-    lexical = index.lexical_scored(index_root, project_id, lookup, _CANDIDATES, path_prefixes)
+    include = path_prefixes if path_prefixes is not None or pool is None else pool.include
+    exclude = pool.exclude if pool is not None else None
+    lexical = index.lexical_scored(index_root, project_id, lookup, _CANDIDATES, include, exclude)
     mark = _lap(laps, "lexical", mark)
     # Radicais curtos demais ('model', 'token') casam centenas de símbolos e afogam o RRF; só os específicos.
     stems = [stem for stem in (expanded.added if expanded is not None else ()) if len(stem) >= 6] or None
     wanted_names = identifiers(lookup)
-    symbols = index.symbols(index_root, project_id, wanted_names, _CANDIDATES, stems=stems, prefixes=path_prefixes)
+    symbols = index.symbols(index_root, project_id, wanted_names, _CANDIDATES, stems=stems, prefixes=include, excluded=exclude)
     mark = _lap(laps, "symbols", mark)
     channels = (
         ("lexical", [(hit, {"bm25": bm25}) for hit, bm25 in lexical]),

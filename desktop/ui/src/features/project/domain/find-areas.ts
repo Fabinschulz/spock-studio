@@ -1,6 +1,7 @@
-import type { KnowledgeSearchHit } from '@/shared/schema';
+import type { KnowledgeSearchCounts, KnowledgeSearchHit } from '@/shared/schema';
 
 import type { KnowledgeAreaId } from './knowledge-areas';
+import { count as plural } from './knowledge-text';
 
 interface FindArea {
   label: string;
@@ -32,19 +33,64 @@ export interface FindAreaCount {
   kind: string;
   label: string;
   count: number;
+  /** A contagem do índice parou na janela: há ao menos `count` trechos na área. */
+  atLeast: boolean;
 }
 
-/** Quantos dos trechos achados são de cada área, na ordem das áreas; só as que têm algum. */
-export function findAreaCounts(hits: readonly KnowledgeSearchHit[]): FindAreaCount[] {
-  const counts = new Map<string, number>();
-  for (const hit of hits) counts.set(hit.kind, (counts.get(hit.kind) ?? 0) + 1);
-  const known = FIND_AREA_KINDS.filter((kind) => counts.has(kind));
-  const unknown = [...counts.keys()].filter((kind) => !FIND_AREAS[kind]).sort();
-  return [...known, ...unknown].map((kind) => ({ kind, label: findAreaLabel(kind), count: counts.get(kind)! }));
+/**
+ * Os números dos chips de área, como o índice os contou (não uma conta sobre os dez trechos recebidos): na ordem das áreas, só as que têm algum
+ * trecho. Uma área que a interface ainda não conhece vem depois das outras, com o próprio nome.
+ */
+export function findAreaCounts(counts: KnowledgeSearchCounts | undefined): FindAreaCount[] {
+  if (!counts) return [];
+  const position = (kind: string): number => {
+    const at = FIND_AREA_KINDS.indexOf(kind);
+    return at === -1 ? FIND_AREA_KINDS.length : at;
+  };
+  return counts.areas
+    .filter((item) => item.count > 0)
+    .toSorted((a, b) => position(a.area) - position(b.area) || a.area.localeCompare(b.area))
+    .map((item) => ({ kind: item.area, label: findAreaLabel(item.area), count: item.count, atLeast: item.atLeast }));
 }
 
-export const filterByFindArea = (hits: readonly KnowledgeSearchHit[], kind: string | null): KnowledgeSearchHit[] =>
-  kind === null ? [...hits] : hits.filter((hit) => hit.kind === kind);
+/** O número do chip: com o sinal de mais quando o índice parou de contar. */
+export const findCountText = (item: Pick<FindAreaCount, 'count' | 'atLeast'>): string =>
+  item.atLeast ? `${item.count}+` : String(item.count);
+
+/** O que os números dos chips são e até onde vão, em linguagem simples. */
+export const findCountsNote = (window: number): string =>
+  `Cada número conta os trechos da área que casam com o texto, até ${window}; onde aparece o sinal de mais, há mais do que o contado.`;
+
+interface FindNoteInput {
+  /** Quantos trechos a lista mostra. */
+  shown: number;
+  /** O teto de trechos por busca. */
+  limit: number;
+  /** A área escolhida; nulo na visão de todas as áreas juntas. */
+  area: string | null;
+  /** Quantas áreas têm trecho que case com o texto, segundo o índice. */
+  areas: number;
+  /** A área de histórico do git tem trechos: ela só entra na lista quando é escolhida. */
+  hasHistory: boolean;
+}
+
+/** O que a lista mostra e por quê, sem prometer o que o índice não calculou. */
+export function findResultsNote({ shown, limit, area, areas, hasHistory }: FindNoteInput): string {
+  const label = area === null ? null : findAreaLabel(area);
+  if (shown === 0) {
+    if (label !== null) return `Nada em ${label} tem esse texto.`;
+    return areas > 0
+      ? 'Nenhum trecho do topo tem esse texto. Escolha uma área para ver o que o índice achou nela.'
+      : 'Nada no índice tem esse texto.';
+  }
+  if (shown < limit)
+    return `${plural(shown, 'trecho', 'trechos')}${label === null ? '' : ` em ${label}`} com esse texto.`;
+  if (label !== null)
+    return `Mostrando os ${limit} melhores trechos de ${label}. Um texto mais específico mostra outros.`;
+  const choose = areas > 1 ? ` Escolha uma área para ver os ${limit} melhores só dela.` : '';
+  const history = hasHistory ? ' O histórico do git só aparece quando a área dele é escolhida.' : '';
+  return `Mostrando os ${limit} melhores trechos de todas as áreas juntas.${choose}${history}`;
+}
 
 /** O que identifica o trecho para a pessoa: o título dele nas áreas que não são arquivo, o caminho nos arquivos. */
 export function findHitTitle(hit: KnowledgeSearchHit): string {

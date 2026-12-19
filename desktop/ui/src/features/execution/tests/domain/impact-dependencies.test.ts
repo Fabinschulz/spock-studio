@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { knowledgeGraphSchema } from '@/shared/schema';
+import { knowledgeGraphSchema, workflowResultSchema } from '@/shared/schema';
 
-import { buildFileDependencies, impactFilePaths, moduleOf } from '../../domain/impact-dependencies';
+import {
+  buildFileDependencies,
+  impactFilePaths,
+  moduleOf,
+  recordedDependencies
+} from '../../domain/impact-dependencies';
 import type { EvidenceView } from '../../domain/run-workspace';
 
 const evidence = (filePath: string, citedByImpact: boolean): EvidenceView => ({
@@ -105,5 +110,80 @@ describe('buildFileDependencies', () => {
 
     expect(result.map((item) => item.status)).toEqual(['outsideCut', 'unmapped', 'noModule']);
     expect(result.every((item) => item.dependents.length === 0 && item.dependencies.length === 0)).toBe(true);
+  });
+});
+
+describe('recordedDependencies', () => {
+  const neighbor = (file: string, kind: 'imports' | 'uses' | 'tests') => ({ file, kind });
+  const parse = (files: unknown[], extra: Record<string, unknown> = {}) =>
+    workflowResultSchema.parse({
+      kind: 'workflow',
+      dependencyGraph: {
+        schema: 'engineering.impact.graph.v1',
+        source: 'index',
+        indexComplete: true,
+        readAt: '2026-11-02T19:00:00.000+00:00',
+        files,
+        ...extra
+      }
+    }).dependencyGraph;
+  const file = (path: string, state: string, dependents = {}, dependencies = {}) => ({
+    file: path,
+    state,
+    indexedAt: state === 'notIndexed' || state === 'notRead' ? null : '2026-11-02T18:59:00.000+00:00',
+    dependents: { total: 0, cut: false, items: [], ...dependents },
+    dependencies: { total: 0, items: [], ...dependencies }
+  });
+
+  it('sem o campo, a execução é de antes da gravação e não há o que mostrar', () => {
+    expect(recordedDependencies(undefined)).toBeNull();
+    expect(recordedDependencies(parse([]))).toBeNull();
+  });
+
+  it('traz o gravado como veio: os dois lados, o estado de cada arquivo e o índice incompleto', () => {
+    const recorded = recordedDependencies(
+      parse(
+        [
+          file(
+            'src/A.cs',
+            'read',
+            { total: 2, items: [neighbor('tests/ATests.cs', 'tests'), neighbor('src/B.cs', 'uses')] },
+            { total: 1, items: [neighbor('src/C.cs', 'imports')] }
+          ),
+          file('legado/x.go', 'unmapped'),
+          file('docs/a.md', 'noExtractor')
+        ],
+        { indexComplete: false }
+      )
+    );
+
+    expect(recorded?.indexComplete).toBe(false);
+    expect(recorded?.files.map((item) => item.state)).toEqual(['read', 'unmapped', 'noExtractor']);
+    expect(recorded?.files[0]?.dependents.neighbors).toEqual([
+      { label: 'tests/ATests.cs', scope: 'file', relation: 'tests' },
+      { label: 'src/B.cs', scope: 'file', relation: 'uses' }
+    ]);
+    expect(recorded?.files[0]?.dependencies.neighbors).toEqual([
+      { label: 'src/C.cs', scope: 'file', relation: 'imports' }
+    ]);
+  });
+
+  it('mantém o total verdadeiro quando só os primeiros foram gravados e marca o corte do índice', () => {
+    const recorded = recordedDependencies(
+      parse([file('src/A.cs', 'read', { total: 200, cut: true, items: [neighbor('src/B.cs', 'uses')] })])
+    );
+
+    expect(recorded?.files[0]?.dependents).toMatchObject({ total: 200, atLeast: true });
+    expect(recorded?.files[0]?.dependents.neighbors).toHaveLength(1);
+  });
+
+  it('lista vazia de arquivo lido fica vazia, sem virar "sem dependências"', () => {
+    const [only] = recordedDependencies(parse([file('src/A.cs', 'read')]))!.files;
+
+    expect(only).toMatchObject({
+      state: 'read',
+      dependents: { total: 0, neighbors: [] },
+      dependencies: { total: 0, neighbors: [] }
+    });
   });
 });

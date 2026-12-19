@@ -80,6 +80,18 @@ SEARCH_MAX_LIMIT = 10
 
 
 @dataclass(frozen=True)
+class AreaScope:
+    """
+    As áreas do índice (``@decision/``, ``@reference/``...) que o motor conhece pelo prefixo do caminho. ``areas`` dá os prefixos de cada
+    uma; ``file`` é o que nenhum prefixo reclama e não vai na lista. ``only`` são as áreas em que a busca procura, antes do corte dos
+    melhores (vazio: a busca de sempre, sem restrição). Com este campo a resposta traz ainda a contagem de candidatos por área.
+    """
+
+    areas: dict[str, tuple[str, ...]]
+    only: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class SearchRequest:
     project_id: str
     query: str
@@ -98,9 +110,14 @@ class SearchRequest:
     releases: bool = False
     release_match: str = ""
     release_commits: int = 5
+    scope: AreaScope | None = None
 
 
 RELEASE_MAX_COMMITS = 10
+SCOPE_MAX_AREAS = 16
+SCOPE_MAX_PREFIXES = 8
+SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
+SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
 GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
@@ -235,6 +252,7 @@ def parse_search(payload: object) -> SearchRequest:
     if not isinstance(around, str) or len(around) > 500 or "\\" in around or ".." in around.split("/"):
         raise ContractError("around")
     releases, release_match, release_commits = _releases(body.get("releases"))
+    scope = _scope(body.get("scope"))
     return SearchRequest(
         project_id=_match(body, "projectId", PROJECT_ID),
         query=query.strip(),
@@ -248,7 +266,32 @@ def parse_search(payload: object) -> SearchRequest:
         releases=releases,
         release_match=release_match,
         release_commits=release_commits,
+        scope=scope,
     )
+
+
+def _scope(value: object) -> AreaScope | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) - {"areas", "only"}:
+        raise ContractError("scope")
+    areas, only = value.get("areas"), value.get("only", [])
+    if not isinstance(areas, dict) or not 0 < len(areas) <= SCOPE_MAX_AREAS:
+        raise ContractError("scope.areas")
+    parsed: dict[str, tuple[str, ...]] = {}
+    for name, prefixes in areas.items():
+        if not isinstance(name, str) or SCOPE_AREA_NAME.match(name) is None or name == "file":
+            raise ContractError("scope.areas")
+        if not isinstance(prefixes, list) or not 0 < len(prefixes) <= SCOPE_MAX_PREFIXES:
+            raise ContractError("scope.areas")
+        if not all(isinstance(prefix, str) and SCOPE_PREFIX.match(prefix) for prefix in prefixes):
+            raise ContractError("scope.areas")
+        parsed[name] = tuple(dict.fromkeys(prefixes))
+    if not isinstance(only, list) or len(only) > len(parsed) + 1 or not all(isinstance(name, str) for name in only):
+        raise ContractError("scope.only")
+    if any(name != "file" and name not in parsed for name in only):
+        raise ContractError("scope.only")
+    return AreaScope(areas=parsed, only=tuple(dict.fromkeys(only)))
 
 
 def _releases(value: object) -> tuple[bool, str, int]:

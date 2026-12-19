@@ -21,6 +21,7 @@ from memory.execution import ExecutionError, drop, saver, usable
 from workflows.engineering.ack import build_ack, failed_ack, lost, rejected
 from workflows.engineering.budget import budgeted
 from workflows.engineering.checkpoint import checkpoint_ok
+from workflows.engineering.dependencies import impact_graph
 from workflows.engineering.nodes import (
     approval_gate,
     architecture_agent,
@@ -140,6 +141,8 @@ def build(segment: Segment) -> StateGraph:
     # Depois do plano o limite de etapas não conta, mas tempo e tokens valem até o fim, inclusive depois da pausa.
     graph.add_node("architecture", budgeted(segment, lambda state: architecture_agent(state, segment), counts_iteration=False))
     graph.add_node("check_impact", budgeted(segment, lambda state: propose_actions(impact_eval(state)), counts_iteration=False))
+    # Antes do juiz e da pausa: o que a execução lê do mapa é o que valia agora, e quem aprova já o vê.
+    graph.add_node("impact_graph", budgeted(segment, lambda state: impact_graph(state, segment), counts_iteration=False))
     graph.add_node("approval", budgeted(segment, lambda state: approval_gate(state, segment), counts_iteration=False))
     graph.add_node("synthesize", budgeted(segment, synthesizer, counts_iteration=False))
     graph.add_node("evaluate", budgeted(segment, lambda state: evaluation_judge(state, segment), counts_iteration=False))
@@ -154,7 +157,8 @@ def build(segment: Segment) -> StateGraph:
     )
     graph.add_edge("architecture", "check_impact")
     # O juiz roda antes da pausa: quem aprova já vê a opinião, e a retomada não precisa do proxy de modelo.
-    graph.add_edge("check_impact", "evaluate")
+    graph.add_edge("check_impact", "impact_graph")
+    graph.add_edge("impact_graph", "evaluate")
     graph.add_edge("evaluate", "approval")
     graph.add_edge("approval", "synthesize")
     graph.add_edge("synthesize", END)

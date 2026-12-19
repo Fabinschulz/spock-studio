@@ -215,7 +215,12 @@ def lexical(index_root: str, project_id: str, query: str, limit: int = 20, prefi
 
 
 def lexical_scored(
-    index_root: str, project_id: str, query: str, limit: int = 20, prefixes: tuple[str, ...] | None = None
+    index_root: str,
+    project_id: str,
+    query: str,
+    limit: int = 20,
+    prefixes: tuple[str, ...] | None = None,
+    excluded: tuple[str, ...] | None = None,
 ) -> list[tuple[dict, float]]:
     """
     Os trechos de ``lexical``, cada um com o BM25 como o FTS5 o devolve: negativo, e quanto menor, melhor. O ``score`` do trecho é
@@ -230,7 +235,7 @@ def lexical_scored(
         return []
     match = " OR ".join(_match_term(token) for token in tokens)
     # O id do trecho começa pelo caminho do documento (``caminho#âncora``).
-    scope, scoped = _scope("f.chunk_id", prefixes)
+    scope, scoped = _scope("f.chunk_id", prefixes, excluded)
     with store.session(path) as conn:
         try:
             rows = conn.execute(
@@ -248,6 +253,42 @@ def lexical_scored(
         return [(_hit(conn, chunk_id, round(-float(score), 4), excerpt), float(score)) for chunk_id, excerpt, score in rows]
 
 
+def lexical_counts(
+    index_root: str, project_id: str, query: str, areas: dict[str, tuple[str, ...]], default: str
+) -> dict[str, int]:
+    """
+    Quantos trechos a busca lexical casa em cada área, numa leitura só e sem ordenar por nota: é o mesmo conjunto de ``lexical_scored``
+    (a nota só muda a ordem), contado em vez de lido. ``areas`` dá os prefixos de cada área; o que nenhum prefixo reclama conta em ``default``.
+    Como ``lexical_scored``, só vale o que o id do trecho (que começa pelo caminho) diz; os commits entram na conta da área deles.
+    """
+    counts = {name: 0 for name in (default, *areas)}
+    tokens = query_terms(query)
+    path = store.index_file(index_root, project_id)
+    if not tokens or not path.exists():
+        return counts
+    match = " OR ".join(_match_term(token) for token in tokens)
+    whens, params = [], []
+    for name, prefixes in areas.items():
+        for prefix in prefixes:
+            whens.append("WHEN substr(f.chunk_id, 1, ?) = ? THEN ?")
+            params += [len(prefix), prefix, name]
+    with store.session(path) as conn:
+        try:
+            rows = conn.execute(
+                f"""
+                SELECT CASE {" ".join(whens)} ELSE ? END AS area, count(*)
+                FROM chunks_fts f
+                WHERE chunks_fts MATCH ? AND f.project_id = ?
+                GROUP BY area
+                """,
+                (*params, default, match, project_id),
+            ).fetchall()
+        except sqlite3.OperationalError as ex:
+            raise KnowledgeError("consulta inválida") from ex
+    counts.update({area: total for area, total in rows})
+    return counts
+
+
 def symbols(
     index_root: str,
     project_id: str,
@@ -255,6 +296,7 @@ def symbols(
     limit: int = 20,
     stems: list[str] | tuple[str, ...] | None = None,
     prefixes: tuple[str, ...] | None = None,
+    excluded: tuple[str, ...] | None = None,
 ) -> list[dict]:
     """Trechos que declaram exatamente um dos nomes, ou o membro final de um nome qualificado (Charge em X.Charge).
 
@@ -268,7 +310,7 @@ def symbols(
     path = store.index_file(index_root, project_id)
     if not path.exists():
         return []
-    scope, scoped = _scope("path", prefixes)
+    scope, scoped = _scope("path", prefixes, excluded)
     with store.session(path) as conn:
         ranked: dict[str, int] = {}
         if wanted:
@@ -334,14 +376,20 @@ def symbol_tier(score: float) -> str:
     return SYMBOL_TIERS[_SYMBOL_SCORES.index(score)]
 
 
-def _scope(column: str, prefixes: tuple[str, ...] | None) -> tuple[str, list]:
+def _scope(column: str, prefixes: tuple[str, ...] | None, excluded: tuple[str, ...] | None = None) -> tuple[str, list]:
     """
     O filtro fica no SQL, antes do limite: num projeto com milhares de trechos de código, filtrar depois deixaria de fora os
     poucos documentos do prefixo pedido. Sem prefixos, nada é filtrado; com a lista vazia, nada passa.
+
+    ``excluded`` é o inverso: tudo menos os documentos que começam por um desses prefixos (os arquivos do projeto, quando outras áreas
+    ficam de fora). Quando é dado, vale no lugar da exclusão padrão dos commits: quem pede a área de commits junto com os arquivos os recebe.
     """
     if prefixes is None:
-        # Os commits só entram numa busca que os pede (``touching``): numa busca comum, a mensagem de um commit tiraria o trecho do arquivo.
-        return f" AND substr({column}, 1, ?) <> ?", [len(ACTIVITY_PREFIX), ACTIVITY_PREFIX]
+        skipped = (ACTIVITY_PREFIX,) if excluded is None else tuple(dict.fromkeys(excluded))
+        if not skipped:
+            return "", []
+        clause = " AND ".join(f"substr({column}, 1, ?) <> ?" for _ in skipped)
+        return f" AND {clause}", [value for prefix in skipped for value in (len(prefix), prefix)]
     if not prefixes:
         return " AND 0", []
     clause = " OR ".join(f"substr({column}, 1, ?) = ?" for _ in prefixes)

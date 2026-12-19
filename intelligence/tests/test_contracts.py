@@ -6,7 +6,7 @@ from pathlib import Path
 import _paths  # noqa: F401
 from support_files import TemporaryDirectory
 
-from contracts import investigation, messages
+from contracts import engineering, investigation, messages
 from workflows.engineering import graph
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
@@ -93,6 +93,45 @@ class ContractTests(unittest.TestCase):
         impact_schema = _schema("engineering.impact.v1")
         self.assertEqual(set(impact), set(impact_schema["required"]))
         self.assertTrue(set(impact["areas"]) <= set(impact_schema["properties"]["areas"]["items"]["enum"]))
+
+    def test_grafo_do_impacto_passa_na_conferencia_so_nas_fixtures_validas(self) -> None:
+        def output(kind: str, name: str) -> dict:
+            return json.loads((FIXTURES / kind / f"ai.ack.v3--{name}.json").read_text(encoding="utf-8"))["output"]
+
+        valid = output("valid", "com-grafo")
+        self.assertTrue(engineering.graph_ok(valid["dependencyGraph"], valid["evidence"]))
+        for name in ("grafo-com-tipo-fora-do-vocabulario", "grafo-com-caminho-absoluto", "grafo-com-chave-path"):
+            invalid = output("invalid", name)
+            self.assertFalse(engineering.graph_ok(invalid["dependencyGraph"], invalid["evidence"]), name)
+
+    def test_grafo_do_impacto_so_vale_para_arquivo_da_evidencia_e_dentro_dos_tetos(self) -> None:
+        valid = json.loads((FIXTURES / "valid" / "ai.ack.v3--com-grafo.json").read_text(encoding="utf-8"))["output"]
+        evidence = valid["evidence"]
+
+        def changed(edit) -> dict:
+            copy = json.loads(json.dumps(valid["dependencyGraph"]))
+            edit(copy)
+            return copy
+
+        cases = {
+            "arquivo fora da evidência": lambda g: g["files"][0].update(file="outro/arquivo.cs"),
+            "arquivo repetido": lambda g: g["files"].append(dict(g["files"][0])),
+            "documento do motor": lambda g: g["files"][0].update(file="@run/abc"),
+            "caminho com ..": lambda g: g["files"][1]["dependencies"]["items"][0].update(file="../fora.cs"),
+            "caminho com barra invertida": lambda g: g["files"][1]["dependencies"]["items"][0].update(file="src\\\\Tabela.cs"),
+            "estado desconhecido": lambda g: g["files"][0].update(state="lido"),
+            "lista vazia com estado sem leitura trazendo item": lambda g: g["files"][0]["dependencies"].update(total=1, items=[{"file": "a.cs", "kind": "uses"}]),
+            "itens acima do total": lambda g: g["files"][1]["dependencies"].update(total=0),
+            "itens acima do teto": lambda g: g["files"][1]["dependents"].update(total=21, items=[{"file": f"t/{n}.cs", "kind": "tests"} for n in range(21)]),
+            "corte que não é booleano": lambda g: g["files"][1]["dependents"].update(cut="sim"),
+            "campo a mais": lambda g: g.update(extra=1),
+            "sem arquivos": lambda g: g.update(files=[]),
+            "origem desconhecida": lambda g: g.update(source="git"),
+        }
+        for name, edit in cases.items():
+            self.assertFalse(engineering.graph_ok(changed(edit), evidence), name)
+        self.assertFalse(engineering.graph_ok(None, evidence))
+        self.assertFalse(engineering.graph_ok(valid["dependencyGraph"], []))
 
     def test_execucao_nao_abre_conexao_fora_do_loopback(self) -> None:
         opened: list[object] = []

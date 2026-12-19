@@ -161,6 +161,7 @@ public sealed class WorkflowService(
             });
             EnsureAck(run, executionId, ack);
             RecordJudgment(run, journal, ack);
+            RecordDependencyGraph(journal, ack);
 
             if (ack.Status == AckStatus.Interrupted)
             {
@@ -190,6 +191,15 @@ public sealed class WorkflowService(
         if (judgment is null) return;
         _journal.RecordJudgment(journal, judgment);
         evalRecords?.Save(run.ProjectId, ack.ExecutionId, JudgmentRecord.ForDisk(judgment, run.RunId, run.ProjectId, ack.ExecutionId, clock.UtcNow));
+    }
+
+    // Gravado no diário antes da pausa, como o juízo: o que o mapa registrava na execução sobrevive a um reinício. Vale o mesmo conjunto de
+    // evidências do resultado, então um grafo que o resultado não aceitaria também não vai para o disco.
+    private void RecordDependencyGraph(RunJournal journal, WorkflowAck ack)
+    {
+        var result = WorkflowResult.From(ack);
+        if (result["dependencyGraph"] is not JsonObject graph) return;
+        _journal.RecordDependencyGraph(journal, (JsonObject)graph.DeepClone());
     }
 
     private static void ReviewActions(RunJournal journal, WorkflowAck ack, IReadOnlyList<string> allowedActions, bool impactFromModel, HarnessNaming naming)

@@ -32,6 +32,8 @@ TESTS = "tests"
 MAX_EDGES = 400
 _PY_SUFFIXES = 6
 _CODE = {"python", "csharp", "typescript", "javascript", "java", "kotlin"}
+# As linguagens cujas relações um extrator lê (o JSON só oferece o caminho, para quem o importa).
+MAPPED_LANGUAGES = frozenset(_CODE | {"json"})
 # Código que o índice guarda como texto puro: nenhum extrator lê as relações dele, então não entra no mapa.
 UNMAPPED_EXTENSIONS = {
     "go": "go", "rb": "ruby", "php": "php", "rs": "rust", "swift": "swift", "c": "c", "h": "c", "cpp": "c++", "cc": "c++",

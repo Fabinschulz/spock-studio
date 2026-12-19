@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.21.0",
   "engines": { "node": ">=22" },
   "scripts": {
+    "host": "pnpm --filter @mariliz/desktop-host tauri dev",
     "ui:dev": "pnpm --filter @mariliz/desktop-ui dev",
     "ui:build": "pnpm --filter @mariliz/desktop-ui build",
     "ui:test": "pnpm --filter @mariliz/desktop-ui test",

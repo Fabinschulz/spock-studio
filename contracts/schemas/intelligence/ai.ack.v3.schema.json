@@ -37,6 +37,7 @@
           "required": ["schema"],
           "properties": { "schema": { "const": "engineering.impact.v1" } }
         },
+        "dependencyGraph": { "$ref": "#/$defs/dependencyGraph" },
         "evaluation": {
           "description": "O veredito é sempre determinístico; o juiz por modelo (EV-JUDGE-001) só registra uma opinião. Com judge passed ou failed, a opinião vem em 'judgment'; com not_run, não vem.",
           "type": "object",
@@ -134,6 +135,64 @@
         "message": { "type": "string", "maxLength": 300 }
       },
       "additionalProperties": false
+    },
+    "dependencyGraph": {
+      "description": "engineering.impact.graph.v1: o que o mapa do projeto registrava, no momento da execução, das dependências dos arquivos que o impacto cita. 'read' com listas vazias quer dizer que o mapa não registrou relação, nunca que o arquivo não tem dependências; 'notIndexed' e 'notRead' querem dizer que não se sabe. Só existe com impacto, e cada 'file' é o filePath de uma evidência do mesmo resultado.",
+      "type": "object",
+      "required": ["schema", "source", "indexComplete", "readAt", "files"],
+      "properties": {
+        "schema": { "const": "engineering.impact.graph.v1" },
+        "source": { "const": "index" },
+        "indexComplete": { "type": "boolean" },
+        "readAt": { "type": "string", "minLength": 20 },
+        "files": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/graphFile" } }
+      },
+      "additionalProperties": false
+    },
+    "graphFile": {
+      "type": "object",
+      "required": ["file", "state", "indexedAt", "dependents", "dependencies"],
+      "properties": {
+        "file": { "$ref": "#/$defs/relativePath" },
+        "state": { "enum": ["read", "unmapped", "noExtractor", "notIndexed", "notRead"] },
+        "indexedAt": { "type": ["string", "null"], "minLength": 20 },
+        "dependents": {
+          "type": "object",
+          "required": ["total", "cut", "items"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "cut": { "type": "boolean" },
+            "items": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/graphNeighbor" } }
+          },
+          "additionalProperties": false
+        },
+        "dependencies": {
+          "type": "object",
+          "required": ["total", "items"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/graphNeighbor" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphNeighbor": {
+      "type": "object",
+      "required": ["file", "kind"],
+      "properties": {
+        "file": { "$ref": "#/$defs/relativePath" },
+        "kind": { "enum": ["imports", "uses", "tests"] }
+      },
+      "additionalProperties": false
+    },
+    "relativePath": {
+      "description": "Caminho relativo à raiz do projeto, com barras normais: nunca absoluto, com unidade, com '..' ou documento virtual do motor ('@...').",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![/@])(?![A-Za-z]:)(?!.*\\\\)(?!.*(^|/)[.]{1,2}(/|$))[^\\u0000-\\u001f]+$"
     },
     "evidence": {
       "type": "object",

@@ -8,11 +8,12 @@ using Mariliz.Core.Policy;
 namespace Mariliz.Application.Workflows;
 
 // Nada passa por cópia direta: cada campo é conferido contra o contrato e reconstruído, então texto livre, caminho absoluto ou segredo ficam de fora.
-internal static class WorkflowResult
+internal static partial class WorkflowResult
 {
     public static JsonObject From(WorkflowAck ack, JournalModelUsage? usage = null, JournalJudgment? judgment = null,
         IReadOnlyList<JournalAction>? actions = null)
     {
+        var evidence = CopyEvidence(ack.Output);
         var result = new JsonObject
         {
             ["kind"] = WorkflowService.Kind,
@@ -20,14 +21,19 @@ internal static class WorkflowResult
             ["executionId"] = ack.ExecutionId,
             ["summary"] = ack.Output.Text("summary"),
             ["stacks"] = ack.Output["stacks"]?.DeepClone() ?? new JsonArray(),
-            ["evidence"] = CopyEvidence(ack.Output),
+            ["evidence"] = evidence,
             ["limitations"] = new JsonArray(ack.Limitations.Select(item => (JsonNode)new JsonObject
             {
                 ["code"] = item.Code,
                 ["message"] = item.Message
             }).ToArray())
         };
-        if (TryImpact(ack.Output["impact"], out var impact)) result["impact"] = impact;
+        if (TryImpact(ack.Output["impact"], out var impact))
+        {
+            result["impact"] = impact;
+            // O grafo só existe com impacto: ele é lido dos arquivos que o impacto cita.
+            if (TryDependencyGraph(ack.Output["dependencyGraph"], CitedPaths(evidence), out var graph)) result["dependencyGraph"] = graph;
+        }
         // O runtime só diz que houve avaliação; a opinião do juiz sai do diário, já conferida contra o proxy.
         if (ack.Output["evaluation"] is JsonObject declared && declared.Text("verdict") == "deterministic")
             result["evaluation"] = JudgmentRecord.Evaluation(judgment);
@@ -115,6 +121,9 @@ internal static class WorkflowResult
         }
         return copies;
     }
+
+    public static IReadOnlyCollection<string> CitedPaths(JsonArray evidence) =>
+        evidence.OfType<JsonObject>().Select(item => item.Text("filePath")).Where(path => path.Length > 0).ToList();
 
     private static bool SafeChunk(string value) =>
         value.Length is > 0 and <= 240 && !value.Contains('\\') && !value.Contains("..");

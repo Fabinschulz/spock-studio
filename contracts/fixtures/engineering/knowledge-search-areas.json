@@ -1,0 +1,61 @@
+{
+  "projectId": "p-000000000001",
+  "state": "read",
+  "found": 1,
+  "withheld": 0,
+  "hits": [
+    {
+      "path": "@decision/dec-00000000b001.md",
+      "startLine": 1,
+      "heading": "Decisão registrada: Prazo de entrega",
+      "stale": false,
+      "kind": "decision"
+    }
+  ],
+  "languageNote": null,
+  "counts": {
+    "window": 50,
+    "areas": [
+      {
+        "area": "file",
+        "count": 43,
+        "atLeast": false
+      },
+      {
+        "area": "decision",
+        "count": 1,
+        "atLeast": false
+      },
+      {
+        "area": "reference",
+        "count": 0,
+        "atLeast": false
+      },
+      {
+        "area": "analysis",
+        "count": 0,
+        "atLeast": false
+      },
+      {
+        "area": "activity",
+        "count": 0,
+        "atLeast": false
+      },
+      {
+        "area": "knowledge",
+        "count": 0,
+        "atLeast": false
+      },
+      {
+        "area": "shared",
+        "count": 0,
+        "atLeast": false
+      },
+      {
+        "area": "work",
+        "count": 0,
+        "atLeast": false
+      }
+    ]
+  }
+}

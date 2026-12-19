@@ -58,6 +58,7 @@ import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json
 import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import engineeringKnowledgeSearch from '@contracts/fixtures/engineering/knowledge-search.json';
+import engineeringKnowledgeSearchAreas from '@contracts/fixtures/engineering/knowledge-search-areas.json';
 import engineeringKnowledgeSeries from '@contracts/fixtures/engineering/knowledge-series.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
@@ -95,6 +96,7 @@ import plan from '@contracts/fixtures/golden/plan.json';
 import revertResult from '@contracts/fixtures/golden/revert-result.json';
 import validateResult from '@contracts/fixtures/golden/validate-result.json';
 import workflowSnapshot from '@contracts/fixtures/golden/workflow-snapshot.json';
+import workflowSnapshotImpact from '@contracts/fixtures/golden/workflow-snapshot-impact.json';
 import integrationCatalog from '@contracts/fixtures/integrations/catalog.json';
 import integrationConnections from '@contracts/fixtures/integrations/connections.json';
 import integrationHistory from '@contracts/fixtures/integrations/history.json';
@@ -316,6 +318,33 @@ describe('contrato do motor (fixtures golden)', () => {
     for (const state of ['current', 'changed', 'missing', 'unknown'] as const) expect(read(state)).toBe(state);
     expect(read()).toBeUndefined();
     expect(read('stale-v2')).toBe('unknown');
+  });
+
+  it('retrato com impacto traz as dependências gravadas na execução, e o sem impacto segue sem o campo', () => {
+    const parsed = workflowSnapshotSchema.parse(workflowSnapshotImpact);
+    const graph = parsed.result?.dependencyGraph;
+    expect(graph?.schema).toBe('engineering.impact.graph.v1');
+    expect(graph?.source).toBe('index');
+    expect(graph?.files.map((file) => file.state)).toEqual(['read', 'read']);
+    expect(graph?.files[0]?.dependents.items[0]).toEqual({ file: 'src/Loja/Pedidos/Fechamento.cs', kind: 'uses' });
+    expect(workflowSnapshotSchema.parse(workflowSnapshot).result?.dependencyGraph).toBeUndefined();
+  });
+
+  it('dependências gravadas: estado que o motor ainda não conhece vale como não lido, e tipo desconhecido recusa o retrato', () => {
+    const edited = (edit: (graph: { files: Record<string, unknown>[] }) => void) => {
+      const snapshot = structuredClone(workflowSnapshotImpact) as {
+        result: { dependencyGraph: { files: Record<string, unknown>[] } };
+      };
+      edit(snapshot.result.dependencyGraph);
+      return snapshot;
+    };
+
+    const unknownState = edited((graph) => (graph.files[0]!.state = 'lido-de-outro-jeito'));
+    expect(workflowSnapshotSchema.parse(unknownState).result?.dependencyGraph?.files[0]?.state).toBe('notRead');
+    const unknownKind = edited(
+      (graph) => ((graph.files[1]!.dependencies as { items: { kind: string }[] }).items[0]!.kind = 'calls')
+    );
+    expect(workflowSnapshotSchema.safeParse(unknownKind).success).toBe(false);
   });
 
   it('plano, com comando planejado e conflito com diff', () => {
@@ -608,6 +637,40 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
     const without: Record<string, unknown> = { ...engineeringKnowledgeSearch };
     delete without.languageNote;
     expect(knowledgeSearchSchema.safeParse(without).success).toBe(false);
+  });
+
+  it('a resposta de antes, sem áreas pedidas, não traz contagem', () => {
+    expect(knowledgeSearchSchema.parse(engineeringKnowledgeSearch).counts).toBeUndefined();
+  });
+
+  it('com áreas pedidas traz a contagem do índice por área, com a janela e o "pelo menos"', () => {
+    const parsed = knowledgeSearchSchema.parse(engineeringKnowledgeSearchAreas);
+    expect(parsed.hits.map((hit) => hit.kind)).toEqual(['decision']);
+    expect(parsed.counts?.window).toBe(50);
+    expect(parsed.counts?.areas.map((item) => item.area)).toEqual([
+      'file',
+      'decision',
+      'reference',
+      'analysis',
+      'activity',
+      'knowledge',
+      'shared',
+      'work'
+    ]);
+    expect(parsed.counts?.areas.find((item) => item.area === 'decision')).toEqual({
+      area: 'decision',
+      count: 1,
+      atLeast: false
+    });
+    for (const item of parsed.counts?.areas ?? []) {
+      expect(item.count).toBeLessThanOrEqual(parsed.counts?.window ?? 0);
+      expect(item.atLeast).toBe(item.count === parsed.counts?.window);
+    }
+  });
+
+  it('recusa uma contagem sem o campo atLeast', () => {
+    const counts = { window: 50, areas: [{ area: 'file', count: 3 }] };
+    expect(knowledgeSearchSchema.safeParse({ ...engineeringKnowledgeSearchAreas, counts }).success).toBe(false);
   });
 
   it('recusa um estado que o motor não diz e aceita a resposta sem índice, sem trechos', () => {

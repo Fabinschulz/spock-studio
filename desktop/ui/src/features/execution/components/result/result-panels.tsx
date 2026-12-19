@@ -75,9 +75,9 @@ export function ResultPanels({
 
       {result?.error ? <FailureNotice error={result.error} /> : null}
 
-      {result?.impact ? (
+      {result?.impact || result?.dependencyGraph ? (
         <div id={RESULT_ANCHOR} tabIndex={-1} className={styles.anchor}>
-          <ImpactSection impact={result.impact} />
+          {result.impact ? <ImpactSection impact={result.impact} /> : null}
           {impactDependencies}
         </div>
       ) : null}
