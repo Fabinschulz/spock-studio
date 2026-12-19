@@ -17,7 +17,7 @@ import { Button } from '@mariliz/ui-kit';
 import { Link, useNavigate } from 'react-router';
 
 import { STAGE_ORDER, type CycleStage } from '../domain/cycle-stages';
-import { cycleOverviewDetails } from '../domain/cycle-journey';
+import { cycleOverviewDetails } from './cycle-journey';
 import { STAGE_STATE_LABEL, STAGE_STATE_TONE, STAGE_TITLE } from '../domain/labels';
 import type { OverviewRow } from '../domain/overview';
 import { OVERVIEW_LIMIT, useCycleOverview } from '../hooks/use-cycle-overview';

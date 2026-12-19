@@ -5,9 +5,9 @@ import { count } from './knowledge-text';
 
 /** As áreas da tela Conhecimento: cada uma é um painel na área central. */
 export type KnowledgeAreaId =
-  'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries' | 'search';
+  'overview' | 'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries' | 'search';
 
-export const DEFAULT_AREA: KnowledgeAreaId = 'files';
+export const DEFAULT_AREA: KnowledgeAreaId = 'overview';
 
 /**
  * A lista lateral. O detalhe de cada item só aparece quando a leitura do conhecimento o traz: sem leitura, o item fica só
@@ -17,9 +17,10 @@ export function knowledgeAreaGroups(knowledge: ProjectKnowledge | null): Workspa
   const indexRead = knowledge?.indexState === 'read';
   return [
     {
-      id: 'index',
-      label: 'Índice do projeto',
+      id: 'knows',
+      label: 'O que o Spock sabe',
       items: [
+        { id: 'overview', label: 'Visão geral' },
         {
           id: 'files',
           label: 'Arquivos e índice',
@@ -27,7 +28,13 @@ export function knowledgeAreaGroups(knowledge: ProjectKnowledge | null): Workspa
             ? `${count(knowledge.allowed, 'arquivo', 'arquivos')}${indexRead ? ` · ${knowledge.indexed} no índice` : ''}`
             : undefined
         },
-        { id: 'map', label: 'Mapa do projeto' },
+        { id: 'map', label: 'Mapa do projeto' }
+      ]
+    },
+    {
+      id: 'sources',
+      label: 'Fontes e decisões',
+      items: [
         {
           id: 'external',
           label: 'Fontes externas',
@@ -49,11 +56,11 @@ export function knowledgeAreaGroups(knowledge: ProjectKnowledge | null): Workspa
       ]
     },
     {
-      id: 'audit',
-      label: 'Auditoria',
+      id: 'usage',
+      label: 'Uso e rastreio',
       items: [
         { id: 'deliveries', label: 'Contexto entregue' },
-        { id: 'search', label: 'Busca' }
+        { id: 'search', label: 'Histórico de buscas' }
       ]
     }
   ];

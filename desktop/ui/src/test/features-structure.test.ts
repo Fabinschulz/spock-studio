@@ -22,7 +22,38 @@ const TEST_FILE = /\.test\.(ts|tsx)$/;
 /** O que pode ficar solto na raiz de uma feature: a API pública, as páginas e o estilo delas. */
 const ROOT_FILE = /^(index\.ts|[a-z0-9-]+-page\.tsx|[a-z0-9-]+\.module\.scss)$/;
 
+/** `components/` com mais arquivos diretos que isto se agrupa em subpastas por assunto. */
+const MAX_FLAT_COMPONENTS = 12;
+
+/**
+ * Dívida conhecida: ainda falta agrupar por assunto. Ao agrupar uma feature, tire-a daqui; o teste não deixa uma nova entrar
+ * sem decisão de quem a coloca.
+ */
+const FLAT_COMPONENTS_DEBT = ['execution', 'engineering-request', 'runs'];
+const JSX_IN_DOMAIN_DEBT = ['execution/domain/execution-details.tsx'];
+
 describe('estrutura de src/features', () => {
+  it('domain/ não tem JSX: arquivo .tsx vai para components/', () => {
+    const jsx = files.filter(
+      (file) => /\/domain\/.*\.tsx$/.test(file) && !file.includes('/tests/') && !JSX_IN_DOMAIN_DEBT.includes(file)
+    );
+    expect(jsx).toEqual([]);
+  });
+
+  it('components/ de uma feature não passa de doze arquivos diretos (agrupe por assunto)', () => {
+    const crowded = [...new Set(files.map((file) => file.split('/')[0]!))]
+      .filter((feature) => !FLAT_COMPONENTS_DEBT.includes(feature))
+      .map((feature) => ({
+        feature,
+        direct: files.filter((file) => {
+          const parts = file.split('/');
+          return parts.length === 3 && parts[0] === feature && parts[1] === 'components';
+        }).length
+      }))
+      .filter(({ direct }) => direct > MAX_FLAT_COMPONENTS);
+    expect(crowded).toEqual([]);
+  });
+
   it('todo teste mora em <feature>/tests/', () => {
     const outside = files.filter((file) => TEST_FILE.test(file) && !file.split('/').includes('tests'));
     expect(outside).toEqual([]);

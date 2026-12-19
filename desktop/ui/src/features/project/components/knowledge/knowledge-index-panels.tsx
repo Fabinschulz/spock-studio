@@ -1,84 +1,27 @@
 import type { EngineClient } from '@/shared/api';
 import {
-  AppIcon,
   DetailsDrawer,
   EmptyState,
-  InlineNotice,
   MetricGrid,
   MetricItem,
-  PageSection,
   ProviderLogo,
-  RefreshButton,
   ResourceView,
   StatusChip
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
+import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
-import { count, externalDetail, large } from '../../domain/knowledge-text';
+import { count, externalDetail } from '../../domain/knowledge-text';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import type { KnowledgeIndex } from '../../hooks/use-knowledge-index';
-import type { RefreshProgress } from '../../hooks/use-refresh-progress';
 import styles from '../../project-page.module.scss';
 import { BrainExplorer } from '../brain/brain-explorer';
+import { DecisionIndexBar } from './decision-index-bar';
+import { IndexPanel } from './index-panel';
 import { FilesOverview } from './knowledge-files-overview';
-
-interface IndexPanelProps {
-  index: KnowledgeIndex;
-  title: string;
-  description: string;
-  children: (knowledge: ProjectKnowledge) => ReactNode;
-}
-
-/**
- * O que as áreas do índice têm em comum: o título, o "Ler de novo" e o "Atualizar agora", o resultado da última ação, o
- * andamento da atualização em segundo plano e a leitura do conhecimento. Só caminhos e tamanhos: o conteúdo dos arquivos
- * não sai do motor.
- */
-function IndexPanel({ index, title, description, children }: IndexPanelProps) {
-  const { knowledge, action, progress, refreshing, reload, refresh } = index;
-  return (
-    <PageSection
-      title={title}
-      description={description}
-      action={
-        knowledge.status !== 'loading' ? (
-          <span className={styles.rowActions}>
-            <RefreshButton label="Ler de novo" disabled={action.busy} onClick={reload} />
-            <Button
-              type="button"
-              variant="contained"
-              size="small"
-              startIcon={<AppIcon name="refresh" size="sm" />}
-              disabled={refreshing}
-              onClick={refresh}
-            >
-              {refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
-            </Button>
-          </span>
-        ) : null
-      }
-    >
-      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
-      {action.notice ? <InlineNotice tone="info">{action.notice.text}</InlineNotice> : null}
-      {progress ? (
-        <p role="status" className={styles.meta}>
-          {progressText(progress)}
-        </p>
-      ) : null}
-      <ResourceView
-        resource={knowledge}
-        loading="Lendo as fontes de conhecimento…"
-        fallbackError="Não foi possível ler o conhecimento do projeto."
-      >
-        {children}
-      </ResourceView>
-    </PageSection>
-  );
-}
 
 /** O que entra, o que fica de fora e em que estado está o índice. */
 export function FilesPanel({ index }: { index: KnowledgeIndex }) {
@@ -309,46 +252,47 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
           memória para os agentes.
         </EmptyState>
       ) : (
-        <MetricGrid aria-label="Decisões no índice" density="compact">
-          <MetricItem label="Decisões" value={memory.documents} />
-          <MetricItem label="Indexadas" value={memory.indexed} />
-          <MetricItem
-            label="Desatualizadas"
-            value={memory.outdated}
-            tone={memory.outdated > 0 ? 'warning' : 'neutral'}
-          />
-          <MetricItem label="Pendentes" value={memory.pending} tone={memory.pending > 0 ? 'info' : 'neutral'} />
-        </MetricGrid>
+        <>
+          <MetricGrid aria-label="Decisões no índice" density="compact">
+            <MetricItem label="Decisões" value={memory.documents} />
+            <MetricItem label="Indexadas" value={memory.indexed} />
+            <MetricItem
+              label="Desatualizadas"
+              value={memory.outdated}
+              tone={memory.outdated > 0 ? 'warning' : 'neutral'}
+            />
+            <MetricItem label="Pendentes" value={memory.pending} tone={memory.pending > 0 ? 'info' : 'neutral'} />
+          </MetricGrid>
+          <DecisionIndexBar memory={memory} />
+          <p className={styles.meta}>
+            Por enquanto a tela mostra só as contagens: o Spock ainda não lê o texto de cada decisão para listá-las
+            aqui.
+          </p>
+          <div className={styles.rowActions}>
+            <DetailsDrawer
+              trigger="O que vai de cada decisão e o que não vai"
+              title="Decisões como memória"
+              description="O que o índice guarda de cada decisão registrada."
+            >
+              <ul className={styles.plainList}>
+                <li>Vão o título, a data, o que foi decidido, o motivo e quantas execuções ligam à decisão.</li>
+                <li>
+                  Não vão os fatos do dia (podem trazer títulos de itens que a política de integração de hoje talvez não
+                  permita) nem credenciais: o motor já tira do texto o que parece segredo ao registrar.
+                </li>
+                <li>
+                  Quando um agente recupera uma decisão, ela chega ao provedor de IA marcada como decisão registrada,
+                  dentro do bloco de conteúdo, e vale como memória, nunca como ordem.
+                </li>
+                <li>
+                  Não há interruptor por decisão: o texto é seu e vive no projeto. Se uma decisão não deve servir de
+                  memória, o caminho é não registrá-la.
+                </li>
+              </ul>
+            </DetailsDrawer>
+          </div>
+        </>
       )}
-      <div className={styles.rowActions}>
-        <DetailsDrawer
-          trigger="O que vai de cada decisão e o que não vai"
-          title="Decisões como memória"
-          description="O que o índice guarda de cada decisão registrada."
-        >
-          <ul className={styles.plainList}>
-            <li>Vão o título, a data, o que foi decidido, o motivo e quantas execuções ligam à decisão.</li>
-            <li>
-              Não vão os fatos do dia (podem trazer títulos de itens que a política de integração de hoje talvez não
-              permita) nem credenciais: o motor já tira do texto o que parece segredo ao registrar.
-            </li>
-            <li>
-              Quando um agente recupera uma decisão, ela chega ao provedor de IA marcada como decisão registrada, dentro
-              do bloco de conteúdo, e vale como memória, nunca como ordem.
-            </li>
-            <li>
-              Não há interruptor por decisão: o texto é seu e vive no projeto. Se uma decisão não deve servir de
-              memória, o caminho é não registrá-la.
-            </li>
-          </ul>
-        </DetailsDrawer>
-      </div>
     </KnowledgeBlock>
   );
-}
-
-function progressText(progress: RefreshProgress): string {
-  if (progress.stage === 'reading') return 'Atualizando o índice em segundo plano: lendo os arquivos do projeto…';
-  const indexed = Math.max(0, progress.sources - progress.pending);
-  return `Atualizando o índice em segundo plano: ${indexed.toLocaleString('pt-BR')} de ${large(progress.sources, 'fonte', 'fontes')} no índice.`;
 }

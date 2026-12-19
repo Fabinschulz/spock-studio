@@ -4,12 +4,13 @@ import runListFixture from '@contracts/fixtures/runs/run-list.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
+import { expectNoA11yViolations } from '@/test/a11y';
 import { chooseOption } from '@/test/choose-option';
 import type { RunItem } from '@/shared/schema';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RunsPage } from '../runs-page';
 
@@ -49,14 +50,19 @@ function engine(
   return { client, calls };
 }
 
-const renderPage = (client: EngineClient, selected: typeof project | null = project) =>
+const renderPage = (client: EngineClient, selected: typeof project | null = project, url = '/execucoes') =>
   render(
     <AppProviders>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <RunsPage client={client} project={selected} />
       </MemoryRouter>
     </AppProviders>
   );
+
+const TABLE = { name: /^Execuções/ };
+const findTable = () => screen.findByRole('table', TABLE);
+/** As linhas de dados, sem a do cabeçalho. */
+const rowsOf = (table: HTMLElement) => within(table).getAllByRole('row').slice(1);
 
 const listCalls = (calls: Call[]) => calls.filter((call) => call.method === 'run.list');
 
@@ -65,15 +71,14 @@ describe('Execuções', () => {
     const { client } = engine();
     renderPage(client);
 
-    const list = await screen.findByRole('list', { name: 'Execuções' });
-    const rows = within(list).getAllByRole('button');
+    const rows = rowsOf(await findTable());
 
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent('Pedido de engenharia');
     expect(rows[0]).toHaveTextContent('Aguardando aprovação');
     expect(rows[1]).toHaveTextContent('Falhou');
     expect(rows[2]).toHaveTextContent('Configuração aplicada');
-    expect(rows[2]).toHaveTextContent('alterações aplicadas');
+    expect(rows[2]).toHaveTextContent('Alterações aplicadas');
     expect(rows[0]).toHaveTextContent('app');
     const summary = screen.getByRole('list', { name: 'Resumo das execuções' });
     expect(within(summary).getByText('Total').nextElementSibling).toHaveTextContent('3');
@@ -83,7 +88,7 @@ describe('Execuções', () => {
   it('pede a primeira página sem projeto e sem filtros', async () => {
     const { client, calls } = engine();
     renderPage(client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     expect(listCalls(calls)[0]?.params).toEqual({ limit: 25 });
   });
@@ -91,7 +96,7 @@ describe('Execuções', () => {
   it('filtra por tipo e por estado pedindo ao motor de novo', async () => {
     const { client, calls } = engine();
     renderPage(client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await chooseOption('Tipo', 'Pedido de engenharia');
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['workflow'] }));
@@ -108,11 +113,12 @@ describe('Execuções', () => {
         params.kinds ? { runs: [], nextCursor: null, summary: runListFixture.summary } : runListFixture
     });
     renderPage(client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await chooseOption('Tipo', 'Validação');
 
     expect(await screen.findByText('Nenhuma execução combina com esses filtros.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('na primeira vez, sem filtro, explica de onde as execuções vêm', async () => {
@@ -128,7 +134,7 @@ describe('Execuções', () => {
   it('só oferece o escopo do projeto quando há um projeto aberto, e o usa no pedido', async () => {
     const withProject = engine();
     const { unmount } = renderPage(withProject.client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await clickChip('Filtrar por projeto', /^Só /);
     await waitFor(() =>
@@ -138,7 +144,7 @@ describe('Execuções', () => {
     unmount();
 
     renderPage(engine().client, null);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
     expect(screen.queryByRole('button', { name: /^Só / })).toBeNull();
   });
 
@@ -150,9 +156,7 @@ describe('Execuções', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
 
-    await waitFor(() =>
-      expect(within(screen.getByRole('list', { name: 'Execuções' })).getAllByRole('button')).toHaveLength(3)
-    );
+    await waitFor(() => expect(rowsOf(screen.getByRole('table', TABLE))).toHaveLength(3));
     expect(listCalls(calls).at(-1)?.params).toMatchObject({ cursor: 'cursor-1' });
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull();
   });
@@ -183,7 +187,7 @@ describe('Execuções', () => {
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
 
-    expect(await screen.findByRole('list', { name: 'Execuções' })).toBeTruthy();
+    expect(await findTable()).toBeTruthy();
   });
 
   it('uma execução andando mas sem ninguém executando aparece como interrompida', async () => {
@@ -198,45 +202,46 @@ describe('Execuções', () => {
     });
     renderPage(client);
 
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
 
-    expect(rows[0]).toHaveTextContent('Interrompida');
-    expect(rows[1]).toHaveTextContent('Em execução');
+    // A que anda fica no topo; a interrompida parou e entra na ordem comum.
+    expect(rows[0]).toHaveTextContent('Em execução');
+    expect(rows[1]).toHaveTextContent('Interrompida');
   });
 });
 
 describe('Execuções · busca no histórico', () => {
   it('a busca acha pelo motivo, sem acento, e diz quantas das carregadas combinam', async () => {
     renderPage(engine().client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'RUNTIME');
 
-    const rows = within(screen.getByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(screen.getByRole('table', TABLE));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('Falhou');
-    expect(screen.getByText(/1 de 3 execuções carregadas combinam com a busca/)).toBeTruthy();
+    expect(screen.getByText(/1 de 3 execuções carregadas combinam com os filtros/)).toBeTruthy();
   });
 
   it('avisa que as execuções ainda não carregadas não entram na busca', async () => {
     const first = { ...runListFixture, runs: runListFixture.runs.slice(0, 2), nextCursor: 'cursor-1' };
     renderPage(engine({ list: () => first }).client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'falhou');
 
-    expect(await screen.findByText(/as mais antigas só entram na busca depois de carregadas/)).toBeTruthy();
+    expect(await screen.findByText(/as mais antigas só entram nesses filtros depois de carregadas/)).toBeTruthy();
   });
 
   it('sem nenhuma que combine, diz isso, e a busca não pede nada ao motor', async () => {
     const { client, calls } = engine();
     renderPage(client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
     const before = listCalls(calls).length;
 
     await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'inexistente');
 
-    expect(await screen.findByText('Nenhuma execução carregada combina com a busca.')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma execução carregada combina com esses filtros.')).toBeTruthy();
     expect(listCalls(calls)).toHaveLength(before);
   });
 });
@@ -258,7 +263,7 @@ describe('Execuções · investigar uma falha', () => {
   const openFailed = async () => {
     const harness = engine({ detail: failedDetail });
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     await userEvent.click(rows[1]!);
     return { ...harness, panel: await screen.findByRole('dialog') };
   };
@@ -289,7 +294,7 @@ describe('Execuções · investigar uma falha', () => {
   it('uma execução que terminou bem não oferece tentar de novo nem relatório', async () => {
     const harness = engine();
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     await userEvent.click(rows[2]!);
     const panel = await screen.findByRole('dialog');
     await within(panel).findByText('CLAUDE.md');
@@ -321,7 +326,7 @@ describe('Execuções · quem aprovou a ação', () => {
     });
     const harness = engine({ detail });
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     await userEvent.click(rows[2]!);
     const panel = await screen.findByRole('dialog');
 
@@ -336,7 +341,7 @@ describe('Execuções · detalhe', () => {
   const openFirstApplied = async () => {
     const harness = engine();
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     const row = rows[2]!;
     await userEvent.click(row);
     return { ...harness, row };
@@ -373,7 +378,7 @@ describe('Execuções · detalhe', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(row).toHaveFocus());
+    await waitFor(() => expect(within(row).getByRole('button')).toHaveFocus());
   });
 
   it('o botão fechar também fecha o painel', async () => {
@@ -388,7 +393,7 @@ describe('Execuções · detalhe', () => {
   it('uma falha mostra o motivo e o próximo passo', async () => {
     const harness = engine();
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
 
     await userEvent.click(rows[1]!);
 
@@ -407,7 +412,7 @@ describe('Execuções · detalhe', () => {
     });
     const harness = engine({ list: () => ({ ...runListFixture, runs: [asked] }) });
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     expect(rows[0]).toHaveTextContent('Pergunta ao assistente');
 
     await userEvent.click(rows[0]!);
@@ -421,7 +426,7 @@ describe('Execuções · detalhe', () => {
   it('o filtro de tipo oferece a pergunta ao assistente', async () => {
     const { client, calls } = engine();
     renderPage(client);
-    await screen.findByRole('list', { name: 'Execuções' });
+    await findTable();
 
     await chooseOption('Tipo', 'Pergunta ao assistente');
 
@@ -431,7 +436,7 @@ describe('Execuções · detalhe', () => {
   it('só oferece o acompanhamento de quem anda agora ou espera aprovação', async () => {
     const harness = engine();
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
 
     await userEvent.click(rows[0]!);
     const waiting = await screen.findByRole('dialog');
@@ -451,7 +456,7 @@ describe('Execuções · detalhe', () => {
       }
     });
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
 
     await userEvent.click(rows[2]!);
 
@@ -463,7 +468,7 @@ describe('Execuções · detalhe', () => {
 describe('Execuções · itens de trabalho', () => {
   const openDetail = async (harness = engine()) => {
     renderPage(harness.client);
-    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    const rows = rowsOf(await findTable());
     await userEvent.click(rows[2]!);
     const panel = await screen.findByRole('dialog');
     await within(panel).findByText('CLAUDE.md');
@@ -538,5 +543,253 @@ describe('Execuções · itens de trabalho', () => {
     const list = within(panel).getByRole('list', { name: 'Itens ligados' });
     expect(list).toHaveTextContent('fora do recorte atual da integração');
     expect(list).not.toHaveTextContent('Pagamento por Pix');
+  });
+});
+
+describe('Execuções · tabela e filtros', () => {
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  // Meio-dia de hoje, fixo: com o relógio real, "3 h atrás" cai em ontem logo depois da meia-noite e o filtro "Hoje" esvazia a tabela.
+  const NOON = new Date().setHours(12, 0, 0, 0);
+  const ago = (ms: number) => new Date(NOON - ms).toISOString();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOON });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const withRuns = (runs: RunItem[], extra: Record<string, unknown> = {}) =>
+    engine({ list: () => ({ ...runListFixture, runs, nextCursor: null, ...extra }) });
+
+  const sample = [
+    item({
+      runId: 'r-old',
+      kind: 'apply',
+      state: 'completed',
+      startedAt: ago(10 * 24 * HOUR),
+      finishedAt: ago(10 * 24 * HOUR - 42_000),
+      changesApplied: true,
+      tokens: null
+    }),
+    item({
+      runId: 'r-fail',
+      kind: 'workflow',
+      state: 'failed',
+      startedAt: ago(3 * HOUR),
+      finishedAt: ago(3 * HOUR - 3 * MIN - 5_000),
+      error: 'O runtime de IA não respondeu.',
+      tokens: 12_345
+    }),
+    item({
+      runId: 'r-live',
+      kind: 'assistant',
+      state: 'running',
+      live: true,
+      startedAt: ago(5 * MIN),
+      finishedAt: null,
+      tokens: null
+    }),
+    item({
+      runId: 'r-limits',
+      kind: 'workflow',
+      state: 'completed_with_limitations',
+      startedAt: ago(30 * MIN),
+      finishedAt: ago(20 * MIN),
+      notApplied: 2,
+      pending: 1,
+      tokens: 800
+    })
+  ];
+
+  const kinds = (table: HTMLElement) => rowsOf(table).map((row) => within(row).getByRole('button').textContent);
+
+  it('uma linha por execução, com estado, o quê, quando, duração, efeito e tokens', async () => {
+    renderPage(withRuns(sample).client);
+    const table = await findTable();
+
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent?.replace(/[▲▼]/g, ''))
+    ).toEqual(['Estado', 'O quê', 'Quando', 'Duração', 'Efeito', 'Tokens']);
+    const [live, limits, fail, old] = rowsOf(table);
+    // Em andamento primeiro, o resto da mais nova para a mais antiga.
+    expect(live).toHaveTextContent('Em execução');
+    expect(live).toHaveTextContent('há 5 minutos');
+    expect(within(live!).getAllByRole('cell')[2]).toHaveTextContent('5 min');
+    expect(limits).toHaveTextContent('Concluído com limitações · 3 itens de fora');
+    expect(limits).toHaveTextContent('10 min 00 s');
+    expect(fail).toHaveTextContent('3 min 05 s');
+    expect(fail).toHaveTextContent((12_345).toLocaleString('pt-BR'));
+    expect(old).toHaveTextContent('42 s');
+    expect(old).toHaveTextContent('Alterações aplicadas');
+  });
+
+  it('sem o dado, a coluna mostra "Sem dado", sem inventar duração, efeito nem tokens', async () => {
+    renderPage(withRuns([sample[2]!]).client);
+    const [row] = rowsOf(await findTable());
+    const cells = within(row!).getAllByRole('cell');
+
+    // Estado, Quando, Duração, Efeito, Tokens (o "O quê" é o cabeçalho da linha).
+    expect(cells[3]).toHaveTextContent('Sem dado');
+    expect(cells[4]).toHaveTextContent('Sem dado');
+  });
+
+  it('o horário completo fica no title do "quando"', async () => {
+    renderPage(withRuns([sample[1]!]).client);
+    const [row] = rowsOf(await findTable());
+
+    const when = within(row!).getByText('há 3 horas');
+    expect(when.closest('time')?.getAttribute('title')).toMatch(/\d{2}:\d{2}/);
+  });
+
+  it('ordena pela coluna, com aria-sort, e o clique seguinte inverte; "em andamento" não sai do topo', async () => {
+    renderPage(withRuns(sample).client);
+    const table = await findTable();
+
+    await userEvent.click(within(table).getByRole('button', { name: /^Duração/ }));
+    expect(within(table).getByRole('columnheader', { name: /Duração/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(kinds(table)).toEqual([
+      'Pergunta ao assistente',
+      'Pedido de engenharia',
+      'Pedido de engenharia',
+      'Configuração aplicada'
+    ]);
+    expect(rowsOf(table)[1]).toHaveTextContent('Concluído com limitações');
+
+    await userEvent.click(within(table).getByRole('button', { name: /^Duração/ }));
+    expect(within(table).getByRole('columnheader', { name: /Duração/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(rowsOf(table)[0]).toHaveTextContent('Em execução');
+    expect(rowsOf(table)[1]).toHaveTextContent('Configuração aplicada');
+    expect(within(table).getByRole('columnheader', { name: /Quando/ })).not.toHaveAttribute('aria-sort');
+  });
+
+  it('filtra por período, mostra o chip e o "Limpar" desfaz', async () => {
+    renderPage(withRuns(sample).client);
+    await findTable();
+
+    await clickChip('Período', 'Hoje');
+
+    const active = screen.getByRole('list', { name: 'Filtros em vigor' });
+    expect(within(active).getByText('Hoje')).toBeTruthy();
+    expect(
+      rowsOf(screen.getByRole('table', TABLE)).some((row) => row.textContent?.includes('Configuração aplicada'))
+    ).toBe(false);
+    expect(screen.getByText(/de 4 execuções carregadas combinam com os filtros/)).toBeTruthy();
+
+    await userEvent.click(within(active).getByRole('button', { name: 'Limpar' }));
+
+    expect(screen.queryByRole('list', { name: 'Filtros em vigor' })).toBeNull();
+    expect(rowsOf(screen.getByRole('table', TABLE))).toHaveLength(4);
+  });
+
+  it('cada chip remove só o seu filtro', async () => {
+    renderPage(withRuns(sample).client);
+    await findTable();
+    await clickChip('Período', 'Últimos 7 dias');
+    await chooseOption('Efeito', 'Alterações aplicadas');
+    expect(await screen.findByText('Nenhuma execução carregada combina com esses filtros.')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remover filtro: Alterações aplicadas' }));
+
+    expect(rowsOf(await findTable())).toHaveLength(3);
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Últimos 7 dias');
+  });
+
+  it('filtra por efeito', async () => {
+    renderPage(withRuns(sample).client);
+    await findTable();
+
+    await chooseOption('Efeito', 'Alterações aplicadas');
+
+    const rows = rowsOf(screen.getByRole('table', TABLE));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Configuração aplicada');
+  });
+
+  it('o grupo "Configurações" pede ao motor só os tipos dele, e o Tipo oferece só esses', async () => {
+    const { client, calls } = withRuns(sample);
+    renderPage(client);
+    await findTable();
+
+    await clickChip('Grupo de tipos', 'Configurações');
+
+    await waitFor(() =>
+      expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['apply', 'validate', 'revert'] })
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tipo' }));
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Todos os tipos',
+      'Configuração aplicada',
+      'Validação',
+      'Reversão'
+    ]);
+  });
+
+  it('o filtro vem da URL e fica nela: voltar de uma execução devolve a mesma lista', async () => {
+    const { client, calls } = withRuns(sample);
+    renderPage(client, project, '/execucoes?estado=failed&periodo=week&ordem=what&sentido=asc');
+
+    const table = await findTable();
+
+    expect(listCalls(calls)[0]?.params).toMatchObject({ states: ['failed'] });
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Últimos 7 dias');
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Falhou');
+    expect(within(table).getByRole('columnheader', { name: /O quê/ })).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  it('limita as linhas na tela e libera o resto em "Ver mais"', async () => {
+    const many = Array.from({ length: 35 }, (_, index) =>
+      item({ runId: `r-${index}`, startedAt: ago((index + 1) * MIN), state: 'completed', finishedAt: ago(index * MIN) })
+    );
+    renderPage(withRuns(many).client);
+    const table = await findTable();
+
+    expect(rowsOf(table)).toHaveLength(30);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver mais 5' }));
+
+    expect(rowsOf(screen.getByRole('table', TABLE))).toHaveLength(35);
+    expect(screen.queryByRole('button', { name: /^Ver mais/ })).toBeNull();
+  });
+
+  it('pelo teclado: as setas andam entre as linhas e Enter abre o painel', async () => {
+    const harness = withRuns(sample);
+    renderPage(harness.client);
+    const table = await findTable();
+    const buttons = rowsOf(table).map((row) => within(row).getByRole('button'));
+
+    buttons[0]!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(buttons[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    expect(buttons[0]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(buttons[3]).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(harness.calls.some((call) => call.method === 'run.detail')).toBe(true);
+  });
+
+  it('a tabela de execuções não tem violações de acessibilidade', async () => {
+    renderPage(withRuns(sample).client);
+    await findTable();
+    await clickChip('Período', 'Últimos 30 dias');
+
+    await expectNoA11yViolations();
+  });
+
+  it('o quadro continua à mão e respeita os filtros', async () => {
+    renderPage(withRuns(sample).client);
+    await findTable();
+    await clickChip('Modo de visualização', 'Quadro');
+    await chooseOption('Efeito', 'Alterações aplicadas');
+
+    const board = await screen.findByRole('region', { name: 'Quadro de execuções' });
+
+    expect(within(board).getAllByText('Configuração aplicada')).toHaveLength(1);
+    expect(within(board).queryByText('Pergunta ao assistente')).toBeNull();
   });
 });

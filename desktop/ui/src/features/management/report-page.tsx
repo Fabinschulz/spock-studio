@@ -10,11 +10,11 @@ import { formatEngineDate, formatRecentDate, plural, runKindLabel, runStateLabel
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
-import { MilestonesBody } from './components/milestones-section';
-import { ForecastSection } from './components/forecast-section';
-import { PeriodField } from './components/period-field';
-import { FlowSection } from './components/flow-section';
-import { RisksSection } from './components/risks-section';
+import { MilestonesBody } from './components/delivery/milestones-section';
+import { ForecastSection } from './components/delivery/forecast-section';
+import { PeriodField } from './components/workspace/period-field';
+import { FlowSection } from './components/delivery/flow-section';
+import { RisksSection } from './components/records/risks-section';
 import { reportToMarkdown } from './domain/report-markdown';
 import { describeRiskChange } from './domain/risk-history-text';
 import { usePeriod } from './hooks/use-period';

@@ -1,0 +1,50 @@
+@use '@/shared/styles/abstracts' as *;
+
+// Estreita: rodapé fixo com as duas ações à direita. Larga: pilha dentro da coluna do resumo, sem fixar, com a principal no topo.
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: var(--border-width-divider) solid var(--color-divider);
+  background-color: var(--color-background);
+
+  @media (min-width: 80rem) {
+    position: static;
+    flex-direction: column;
+    margin-top: 0;
+    padding-block: 0;
+    border-top: 0;
+    background: none;
+
+    > * {
+      width: 100%;
+    }
+
+    // A principal vem primeiro; a dica, por último.
+    > :last-child {
+      order: -2;
+    }
+
+    > :nth-last-child(2) {
+      order: -1;
+    }
+  }
+}
+
+.hint {
+  align-self: center;
+  margin: 0 auto 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+
+  @media (min-width: 80rem) {
+    align-self: stretch;
+    margin: 0;
+  }
+}

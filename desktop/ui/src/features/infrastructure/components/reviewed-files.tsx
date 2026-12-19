@@ -5,7 +5,7 @@ import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import pageStyles from '../infrastructure-page.module.scss';
-import styles from './generate.module.scss';
+import styles from './generate/generate.module.scss';
 
 type ReviewedChange = IacGeneratePlan['changes'][number];
 

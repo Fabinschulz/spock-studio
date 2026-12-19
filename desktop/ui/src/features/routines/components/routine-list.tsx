@@ -1,11 +1,11 @@
-import { CatalogCard, ConfirmAction, EmptyState, StatusChip } from '@/shared/components';
+import { AppIcon, CatalogCard, ConfirmAction, EmptyState, StatusChip } from '@/shared/components';
 import { runningOn, type RunningAction } from '@/shared/hooks';
 import { useLocale } from '@/shared/i18n';
 import type { Routine, RoutineStepOption } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo } from 'react';
 
-import { routineIcon, routineTone } from '../domain/categories';
+import { routineIconName, routineTone } from '../domain/categories';
 import { triggerLabel } from '../domain/labels';
 import styles from '../routines-page.module.scss';
 
@@ -63,7 +63,7 @@ export function RoutineList({
         return (
           <li key={routine.id} className={styles.cardItem}>
             <CatalogCard
-              icon={routineIcon(routine.steps[0]?.capabilityId, byCapability)}
+              icon={<AppIcon name={routineIconName(routine.steps[0]?.capabilityId, byCapability)} size="inherit" />}
               iconTone={routineTone(routine.steps[0]?.capabilityId, byCapability)}
               title={routine.name}
               description={routine.description || undefined}

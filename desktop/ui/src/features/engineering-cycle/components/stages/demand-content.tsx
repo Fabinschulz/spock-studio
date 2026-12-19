@@ -4,7 +4,7 @@ import { cyclePath, returnState } from '@/shared/routing';
 import { useNavigate } from 'react-router';
 
 import styles from '../engineering-cycle.module.scss';
-import { StepRows } from '../step-rows';
+import { StepRows } from './step-rows';
 import type { StageContentProps } from './types';
 
 const PURPOSES: readonly PreflightPurpose[] = ['read_tasks', 'implement', 'deliver_pr'];

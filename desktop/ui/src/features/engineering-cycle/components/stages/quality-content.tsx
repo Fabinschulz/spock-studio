@@ -15,7 +15,7 @@ import {
 } from '../../domain/delivery-evaluation';
 import { readDeliveryEvaluation } from '../../service/cycle-api';
 import styles from '../engineering-cycle.module.scss';
-import { StepRows } from '../step-rows';
+import { StepRows } from './step-rows';
 import type { StageContentProps } from './types';
 
 export function QualityContent({ client, projectId, snapshot, stage }: StageContentProps) {

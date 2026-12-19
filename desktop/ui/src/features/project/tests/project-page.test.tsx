@@ -270,9 +270,8 @@ describe('Projeto · conhecimento', () => {
   /** Abre a tela, escolhe a área na lista lateral e devolve o painel dela. */
   const openArea = async (client: EngineClient, area = FILES) => {
     renderPage(client, project, KnowledgePage);
-    if (area !== FILES) {
-      await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${area}`) }));
-    }
+    // A tela abre na Visão geral: toda área, a de arquivos também, se escolhe na lista.
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${area}`) }));
     return (await screen.findByRole('heading', { level: 2, name: area })).closest('section')!;
   };
 

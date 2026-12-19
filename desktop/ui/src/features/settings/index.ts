@@ -1,5 +1,5 @@
 export { AboutPage } from './about-page';
-export { OutputLog } from './components/output-log';
+export { OutputLog } from './components/diagnostics/output-log';
 export { DiagnosticsPage } from './diagnostics-page';
 export { GeneralPage } from './general-page';
 export { LanguagePage } from './language-page';

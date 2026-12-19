@@ -1,4 +1,4 @@
-import { CatalogCard, Disclosure, EmptyState, PageSection, StatusChip } from '@/shared/components';
+import { AppIcon, CatalogCard, Disclosure, EmptyState, PageSection, StatusChip } from '@/shared/components';
 import { useLocale } from '@/shared/i18n';
 import type { RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -40,7 +40,7 @@ export function TemplateCatalog({
               return (
                 <li key={template.id} className={styles.cardItem}>
                   <CatalogCard
-                    icon={group.category.icon}
+                    icon={<AppIcon name={group.category.icon} size="inherit" />}
                     iconTone={group.category.tone}
                     title={template.name}
                     description={template.description}

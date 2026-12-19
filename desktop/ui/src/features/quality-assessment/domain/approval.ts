@@ -13,3 +13,8 @@ export interface PlanApprovalState {
 }
 
 export const NO_APPROVAL: PlanApprovalState = { approvedHash: null, confirmed: [], data: NO_DATA_APPROVAL };
+
+/** Marca ou desmarca a confirmação de um cenário que escreve na aplicação. */
+export function toggleConfirmed(confirmed: string[], scenarioId: string, value: boolean): string[] {
+  return value ? [...confirmed, scenarioId] : confirmed.filter((id) => id !== scenarioId);
+}

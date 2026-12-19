@@ -15,7 +15,7 @@ import type { TaskRequestDraft } from '../domain/task-request';
 import { useContextReview } from '../hooks/use-context-review';
 import { useStartEngineeringRequest, type StartedRequest } from '../hooks/use-start-engineering-request';
 import { ContextReviewPanel } from './context-review-panel';
-import { ModelOption, RequestOptions } from './engineering-request-form';
+import { ModelOption, RequestOptions } from './compact-request-options';
 import styles from './task-request-card.module.scss';
 
 interface TaskRequestCardProps {

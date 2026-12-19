@@ -3,7 +3,7 @@ import { ProjectPageFrame, type SelectedProject } from '@/features/project-selec
 import type { EngineClient } from '@/shared/api';
 import { useMemo } from 'react';
 
-import { ManagementWorkspace } from './components/management-workspace';
+import { ManagementWorkspace } from './components/workspace/management-workspace';
 import { createManagementApi } from './service/management-api';
 
 export function ManagementPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {

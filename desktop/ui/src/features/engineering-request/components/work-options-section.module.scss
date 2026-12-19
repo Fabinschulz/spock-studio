@@ -1,0 +1,32 @@
+// Lado a lado quando cabe; uma sobre a outra em coluna estreita.
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+}
+
+// Constante, não alternável: o cadeado e o texto dizem que vale com as opções em qualquer estado.
+.guarantee {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.lock {
+  display: inline-flex;
+  color: var(--color-text-subtle);
+
+  svg {
+    font-size: 1rem;
+  }
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

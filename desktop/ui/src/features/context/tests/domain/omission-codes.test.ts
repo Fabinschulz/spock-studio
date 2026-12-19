@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { codeFromReason, omissionLabel, summarizeOmissionCodes } from '../../domain/omission-codes';
+import { codeFromReason, omissionHeadline, omissionLabel, summarizeOmissionCodes } from '../../domain/omission-codes';
 
 describe('omission-codes', () => {
   it('rotula códigos estáveis e deixa desconhecido como veio', () => {
     expect(omissionLabel('budget')).toBe('orçamento');
     expect(omissionLabel('ide_closed')).toBe('fonte fechada à IDE');
     expect(omissionLabel('custom')).toBe('custom');
+  });
+
+  it('dá ao grupo um título que diz o que houve com o item, e deixa desconhecido como veio', () => {
+    expect(omissionHeadline('budget')).toBe('Passou do orçamento');
+    expect(omissionHeadline('outside_role')).toBe('Fora do papel');
+    expect(omissionHeadline('custom')).toBe('custom');
   });
 
   it('resume contagens por código', () => {

@@ -28,6 +28,10 @@ export interface NextStep {
   stage: string | null;
 }
 
+/** O ambiente passou na conferência do motor: sem isso a execução fica bloqueada. */
+export const environmentReady = (stages: StageLike[]): boolean =>
+  stages.some((stage) => stage.name === 'environment' && stage.state === 'done');
+
 const stateOf = (stages: StageLike[], name: string): string =>
   stages.find((stage) => stage.name === name)?.state ?? 'pending';
 

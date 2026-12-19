@@ -1,13 +1,15 @@
 import deliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { MemoryRouter, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { ContextDeliveriesSection } from '../../../components/knowledge/context-deliveries-section';
+import { NOW } from '../../support/delivery-data';
 
 const PROJECT = 'p-000000000001';
 
@@ -26,102 +28,313 @@ function clientFor(deliveries: unknown[] = deliveriesList.deliveries) {
   return { client, calls };
 }
 
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
 const renderSection = (client: EngineClient) =>
   render(
     <AppProviders>
-      <ContextDeliveriesSection client={client} projectId={PROJECT} />
+      <MemoryRouter>
+        <ContextDeliveriesSection client={client} projectId={PROJECT} />
+        <Where />
+      </MemoryRouter>
     </AppProviders>
   );
 
-const TOOL_ID = /^Entrega ctxd-20261204T120000000Z-00000002$/;
+// Só o relógio é falso: os esperadores do teste continuam com o tempo real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => vi.useRealTimers());
 
-describe('Projeto · contexto entregue', () => {
-  it('resume cada entrega numa linha, com a intenção em português e o que ficou de fora', async () => {
+const row = async (name: RegExp) => screen.findByRole('button', { name });
+const CURSOR_ROW = /Cursor · MCP/;
+const detail = () => screen.getByRole('complementary', { name: /^Entrega das .* · Cursor · MCP$/ });
+
+describe('Projeto · contexto entregue · lista', () => {
+  it('resume cada entrega em uma linha curta, agrupada por dia, com a intenção em português', async () => {
     const { client, calls } = clientFor();
     const { container } = renderSection(client);
 
-    const list = await screen.findByRole('list', { name: 'Entregas de contexto' });
-    const tool = within(list).getByRole('listitem', { name: TOOL_ID });
-    expect(tool).toHaveTextContent('Ferramenta MCP · cursor');
-    expect(tool).toHaveTextContent('Desenvolvimento');
-    expect(tool).not.toHaveTextContent('development');
-    expect(within(tool).getByRole('meter', { name: 'Orçamento de tokens usado' })).toHaveAttribute(
-      'aria-valuetext',
-      '1840 de 6000 tokens'
+    const today = await screen.findByRole('region', { name: 'Entregas de Hoje' });
+    const cursor = within(today).getByRole('button', { name: CURSOR_ROW });
+    expect(cursor).toHaveTextContent('Desenvolvimento');
+    expect(cursor).not.toHaveTextContent('development');
+    expect(cursor).toHaveTextContent('1840 de 6000 tokens');
+    expect(cursor).toHaveTextContent('3 de 4 peças usadas');
+    expect(cursor).toHaveTextContent('1 item fora');
+    expect(within(today).getByRole('button', { name: /Fluxo interno/ })).toHaveTextContent('Reaproveitado');
+    expect(within(today).getByRole('button', { name: /Claude Code · Hook de sessão/ })).toHaveTextContent(
+      'Abertura de sessão'
     );
-    expect(tool).toHaveTextContent('3 de 4 peças usadas');
-    expect(tool).toHaveTextContent('1 item fora');
-    expect(screen.getByText('Reaproveitado')).toBeInTheDocument();
-    // Itens e peças ficam atrás de "Ver detalhes": a linha não vira uma coluna de texto.
-    expect(within(tool).queryByText('Referência de outro projeto')).not.toBeInTheDocument();
+    // Peças, itens e hashes ficam no painel de detalhe: a linha não vira uma coluna de texto.
+    expect(screen.queryByText('Referência de outro projeto')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(calls).toEqual([{ method: 'context.deliveries.list', params: { projectId: PROJECT, limit: 20 } }]);
     await expectNoA11yViolations(container);
   });
 
-  it('ao abrir os detalhes, mostra foco, peças explicadas e a classificação de cada item', async () => {
-    const user = userEvent.setup();
-    const { client } = clientFor();
-    const { container } = renderSection(client);
+  it('o resumo do topo vem só das entregas lidas', async () => {
+    renderSection(clientFor().client);
 
-    const tool = await screen.findByRole('listitem', { name: TOOL_ID });
-    const toggle = within(tool).getByRole('button', { name: /^Ver detalhes da entrega/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
-
-    expect(within(tool).getByRole('button', { name: /^Ocultar detalhes da entrega/ })).toHaveAttribute(
-      'aria-expanded',
-      'true'
+    const summary = await screen.findByRole('list', { name: 'Resumo das entregas lidas' });
+    expect(within(summary).getByText('Entregas').parentElement).toHaveTextContent('3');
+    expect(within(summary).getByText('Para quem').parentElement).toHaveTextContent('3 ferramentas');
+    expect(within(summary).getByText('Para quem').parentElement).toHaveTextContent(
+      'Claude Code 1 · Cursor 1 · Fluxo interno 1'
     );
-    expect(tool).toHaveTextContent('foco src/Pedidos');
-    expect(tool).toHaveTextContent('Referência de outro projeto');
-    expect(tool).toHaveTextContent('Aprovado por você');
-    expect(tool).toHaveTextContent('desatualizado');
-    expect(tool).toHaveTextContent('como os arquivos se relacionam');
-    expect(tool).toHaveTextContent('conhecimento de outros projetos');
-    expect(within(tool).getByText(/Identidade: usou/)).toBeInTheDocument();
-    expect(within(tool).getByText(/o vocabulário do projeto/)).toBeInTheDocument();
-    expect(within(tool).getByText(/1 item ficou de fora: orçamento/)).toBeInTheDocument();
+    expect(within(summary).getByText('Orçamento usado').parentElement).toHaveTextContent('31%');
+    expect(within(summary).getByText('Ficou de fora').parentElement).toHaveTextContent('3');
+    expect(within(summary).getByText('Ficou de fora').parentElement).toHaveTextContent(
+      'Mais frequente: passou do orçamento (3)'
+    );
+  });
+
+  it('sem entregas, diz que nada foi entregue ainda e mostra a silhueta do que vai aparecer', async () => {
+    renderSection(clientFor([]).client);
+
+    expect(await screen.findByText(/Nenhum pacote de contexto foi entregue/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Resumo das entregas lidas' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Tokens usados')).toHaveLength(3);
+  });
+});
+
+describe('Projeto · contexto entregue · detalhe', () => {
+  it('abre o painel com as perguntas na ordem: para quem, por quê, o que foi, quais informações, o que ficou de fora', async () => {
+    const user = userEvent.setup();
+    const { container } = renderSection(clientFor().client);
+
+    await user.click(await row(CURSOR_ROW));
+
+    const panel = detail();
+    expect(
+      within(panel)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      'Para quem e quando',
+      'Por que foi entregue',
+      'O que foi entregue',
+      'Quais informações foram usadas',
+      'O que ficou de fora',
+      'Impacto'
+    ]);
+    expect(within(panel).getByText('Papel').nextSibling).toHaveTextContent('Implementação');
+    expect(
+      within(panel).getByText(/A ferramenta pediu contexto para desenvolver, com foco na pasta src\/Pedidos\./)
+    ).toBeVisible();
+    expect(within(panel).getByText('Passou do orçamento (1)')).toBeVisible();
+    expect(within(panel).getByText('O Spock ainda não mede quanto esta entrega melhorou o resultado.')).toBeVisible();
+    expect(within(panel).getByRole('meter', { name: 'Orçamento de tokens usado' })).toHaveAttribute(
+      'aria-valuetext',
+      '1840 de 6000 tokens'
+    );
+    expect(await screen.findByRole('button', { name: CURSOR_ROW })).toHaveAttribute('aria-current', 'true');
     await expectNoA11yViolations(container);
+  });
+
+  it('o fluxo da entrega mostra origem, peças com o estado em texto e destino, só com o que o registro tem', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+
+    const flow = within(detail()).getByRole('list', { name: 'Fluxo da entrega' });
+    expect(
+      within(flow)
+        .getAllByRole('heading', { level: 4 })
+        .map((heading) => heading.textContent)
+    ).toEqual(['Origem', 'O Spock seleciona', 'Destino']);
+    // O assunto aparece na origem e, de novo, na explicação da peça Estrutural.
+    expect(within(flow).getAllByText('como os arquivos se relacionam')).toHaveLength(2);
+    expect(within(flow).getByText('Identidade: usou · 1 item(ns)')).toBeVisible();
+    expect(within(flow).getByText('Léxico: vazio · focus sem trechos no índice')).toBeVisible();
+    expect(within(flow).getByText('o vocabulário do projeto')).toBeVisible();
+    expect(within(flow).getByText('Cursor · MCP')).toBeVisible();
+    expect(within(flow).getByText(/Recebeu 4 itens, 1840 de 6000 tokens\./)).toBeVisible();
+  });
+
+  it('agrupa as informações por classificação, com a atualidade em texto', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+
+    const approved = within(detail()).getByRole('list', { name: 'Aprovado por você, itens da entrega' });
+    expect(approved).toHaveTextContent('kn-000000000001');
+    expect(approved).toHaveTextContent('conhecimento aprovado · desatualizado');
+    expect(
+      within(detail()).getByRole('list', { name: 'Referência de outro projeto, itens da entrega' })
+    ).toHaveTextContent('sk-000000000001');
+  });
+
+  it('os detalhes técnicos ficam recolhidos e trazem o hash do pacote e o de cada fonte', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+
+    await user.click(within(detail()).getByText('Detalhes técnicos'));
+
+    expect(within(detail()).getByText('Hash do pacote').nextSibling).toHaveTextContent('1ea5e76965567726');
+    expect(within(detail()).getByText('Versão do contexto').nextSibling).toHaveTextContent('v-1234abcd');
+    expect(within(detail()).getByText('Contagem de tokens').nextSibling).toHaveTextContent('o200k_base');
+    expect(within(detail()).getByRole('list', { name: 'Hash de cada fonte' })).toHaveTextContent('468e34654d0a3c4d');
   });
 
   it('com mais de dez itens, mostra dez e oferece Ver todas', async () => {
     const user = userEvent.setup();
     const base = deliveriesList.deliveries[1]!;
     const many = Array.from({ length: 12 }, (_, index) => ({ ...base.sources[0]!, ref: `item-${index}` }));
-    const { client } = clientFor([{ ...base, sources: many }]);
-    renderSection(client);
+    renderSection(clientFor([{ ...base, sources: many }]).client);
+    await user.click(await row(CURSOR_ROW));
 
-    const row = await screen.findByRole('listitem', { name: TOOL_ID });
-    await user.click(within(row).getByRole('button', { name: /^Ver detalhes/ }));
-    const items = within(row).getByRole('list', { name: /^Itens da entrega/ });
+    const items = within(detail()).getByRole('list', { name: 'Declarado, itens da entrega' });
     expect(within(items).getAllByRole('listitem')).toHaveLength(10);
 
-    await user.click(within(row).getByRole('button', { name: 'Ver todas (12)' }));
+    await user.click(within(detail()).getByRole('button', { name: 'Ver todas (12)' }));
     expect(within(items).getAllByRole('listitem')).toHaveLength(12);
-    expect(within(row).queryByRole('button', { name: /Ver todas/ })).not.toBeInTheDocument();
+    expect(within(detail()).queryByRole('button', { name: /Ver todas/ })).not.toBeInTheDocument();
   });
 
-  it('sem omittedItems, ainda mostra a contagem antiga de orçamento', async () => {
+  it('registro antigo, sem a lista dos omitidos, ainda diz a contagem de orçamento; sem fontes nem peças, diz que não traz', async () => {
     const user = userEvent.setup();
-    const { client } = clientFor([
-      {
-        ...deliveriesList.deliveries[0],
-        omitted: 2,
-        omittedItems: []
-      }
-    ]);
-    renderSection(client);
+    const legacy = { ...deliveriesList.deliveries[1], sources: [], selection: [], omitted: 2, omittedItems: [] };
+    renderSection(clientFor([legacy]).client);
 
-    const row = await screen.findByRole('listitem', { name: /^Entrega ctxd-20261204T120000000Z-00000001$/ });
-    expect(row).toHaveTextContent('2 itens fora');
-    await user.click(within(row).getByRole('button', { name: /^Ver detalhes/ }));
-    expect(row).toHaveTextContent(/2 item\(ns\) ficaram de fora pelo orçamento/);
+    const old = await row(CURSOR_ROW);
+    expect(old).toHaveTextContent('2 itens fora');
+    expect(old).not.toHaveTextContent('peças usadas');
+    await user.click(old);
+
+    expect(within(detail()).getByText('Passou do orçamento (2)')).toBeVisible();
+    expect(within(detail()).getByText('Este registro não traz as peças avaliadas.')).toBeVisible();
+    expect(within(detail()).getAllByText('Este registro não lista as fontes.')).toHaveLength(2);
   });
 
-  it('sem entregas, diz que nada foi entregue ainda', async () => {
-    const { client } = clientFor([]);
-    renderSection(client);
+  it('a execução relacionada só aparece quando há runId, e leva a ela', async () => {
+    const user = userEvent.setup();
+    const withRun = { ...deliveriesList.deliveries[1], runId: 'run-77', taskKey: 'PROJ-9' };
+    renderSection(clientFor([withRun]).client);
+    await user.click(await row(CURSOR_ROW));
 
-    expect(await screen.findByText(/Nenhum pacote de contexto foi entregue/)).toBeInTheDocument();
+    expect(within(detail()).getByText('Tarefa').nextSibling).toHaveTextContent('PROJ-9');
+    await user.click(within(detail()).getByRole('button', { name: 'Execução relacionada' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/execucao/run-77');
+  });
+
+  it('sem runId o link não existe, nem desabilitado', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+
+    expect(within(detail()).queryByRole('button', { name: 'Execução relacionada' })).not.toBeInTheDocument();
+    expect(within(detail()).queryByText('Tarefa')).not.toBeInTheDocument();
+  });
+});
+
+describe('Projeto · contexto entregue · teclado', () => {
+  it('↓ e ↑ passam de uma entrega para a vizinha, levando o foco', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    const internal = await row(/Fluxo interno.*Desenvolvimento/);
+    internal.focus();
+
+    await user.keyboard('{ArrowDown}');
+    const cursor = screen.getByRole('button', { name: CURSOR_ROW });
+    expect(cursor).toHaveFocus();
+    expect(cursor).toHaveAttribute('aria-current', 'true');
+    expect(detail()).toBeVisible();
+
+    await user.keyboard('{ArrowUp}');
+    expect(internal).toHaveFocus();
+    expect(internal).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('Esc fecha o painel e devolve o foco à linha', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    const cursor = await row(CURSOR_ROW);
+    await user.click(cursor);
+
+    within(detail())
+      .getByRole('button', { name: /^Fechar o detalhe/ })
+      .focus();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(cursor).toHaveFocus();
+    expect(cursor).not.toHaveAttribute('aria-current');
+  });
+
+  it('o painel anda pela lista com anterior e próximo, e diz onde está', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+
+    const nav = within(detail()).getByRole('navigation', { name: 'Navegar entre os itens' });
+    expect(nav).toHaveTextContent('2 de 3');
+    await user.click(within(nav).getByRole('button', { name: 'Próximo item' }));
+
+    expect(screen.getByRole('complementary', { name: /Claude Code · Hook de sessão/ })).toBeVisible();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Navegar entre os itens' })).getByRole('button', {
+        name: 'Próximo item'
+      })
+    ).toBeDisabled();
+  });
+});
+
+describe('Projeto · contexto entregue · filtros', () => {
+  const group = (name: string) => within(screen.getByRole('group', { name }));
+
+  it('filtra por ferramenta, mostra o filtro em vigor e o contador, e desfaz', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await row(CURSOR_ROW);
+    expect(screen.getByRole('status')).toHaveTextContent('3 entregas');
+
+    await user.click(group('Filtrar entregas por ferramenta').getByRole('button', { name: 'Cursor 1' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('1 de 3 entregas');
+    expect(screen.queryByRole('button', { name: /Fluxo interno.*Desenvolvimento/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: CURSOR_ROW })).toBeVisible();
+    const active = screen.getByRole('list', { name: 'Filtros em vigor' });
+    expect(within(active).getByText('Ferramenta: Cursor')).toBeVisible();
+
+    await user.click(within(active).getByRole('button', { name: 'Remover filtro: Ferramenta: Cursor' }));
+    expect(screen.getByRole('status')).toHaveTextContent('3 entregas');
+    expect(screen.queryByRole('list', { name: 'Filtros em vigor' })).not.toBeInTheDocument();
+  });
+
+  it('filtra por intenção e por período, e "Limpar filtros" tira todos', async () => {
+    const user = userEvent.setup();
+    const old = { ...deliveriesList.deliveries[2], id: 'ctxd-antiga', deliveredAt: '2026-11-01T12:00:00.000Z' };
+    renderSection(clientFor([...deliveriesList.deliveries, old]).client);
+    await row(CURSOR_ROW);
+
+    await user.click(group('Filtrar entregas por período').getByRole('button', { name: 'Últimas 24 horas 3' }));
+    expect(screen.getByRole('status')).toHaveTextContent('3 de 4 entregas');
+
+    await user.click(group('Filtrar entregas por intenção').getByRole('button', { name: 'Abertura de sessão 1' }));
+    expect(screen.getByRole('status')).toHaveTextContent('1 de 4 entregas');
+    expect(screen.getAllByRole('button', { name: /Claude Code/ })).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByRole('status')).toHaveTextContent('4 entregas');
+  });
+
+  it('sem entrega que case, diz isso; e um filtro que tira a entrega aberta fecha o painel', async () => {
+    const user = userEvent.setup();
+    renderSection(clientFor().client);
+    await user.click(await row(CURSOR_ROW));
+    expect(screen.getByRole('complementary')).toBeVisible();
+
+    await user.click(group('Filtrar entregas por intenção').getByRole('button', { name: 'Abertura de sessão 1' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+
+    await user.click(group('Filtrar entregas por ferramenta').getByRole('button', { name: 'Cursor 0' }));
+    expect(screen.getByText(/Nenhuma entrega com estes filtros/)).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('0 de 3 entregas');
   });
 });

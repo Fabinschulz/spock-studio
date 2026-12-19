@@ -13,6 +13,7 @@ import { workflowStartParamsSchema, workflowStartResultSchema } from '@/shared/s
 import { expectNoA11yViolations } from '@/test/a11y';
 import { diagnosticsFixture, ideFixture } from '@/test/ide-diagnostics-fixture';
 
+import { GOAL_EXAMPLES } from '../domain/goal-examples';
 import { EngineeringRequestPage } from '../engineering-request-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'EmpregaNetAPI', displayPath: '~\\EmpregaNetAPI' };
@@ -82,6 +83,9 @@ function IdeStub() {
   );
 }
 
+/** A coluna da direita, "Antes de iniciar": o que vai acontecer, à vista o tempo todo. */
+const summary = () => screen.getByRole('region', { name: 'Antes de iniciar' });
+
 function renderPage(client: EngineClient, handoff?: string, bootId?: string) {
   const entry = handoff ? { pathname: '/pedido', state: handoffState(handoff, undefined, bootId) } : '/pedido';
   return render(
@@ -100,6 +104,8 @@ function renderPage(client: EngineClient, handoff?: string, bootId?: string) {
     </AppProviders>
   );
 }
+
+const FIRST_EXAMPLE = GOAL_EXAMPLES[0]!;
 
 describe('Pedido de engenharia', () => {
   it('chama workflow.start com contrato e redireciona para a execução', async () => {
@@ -176,7 +182,7 @@ describe('Pedido de engenharia', () => {
     expect(option).toBeDisabled();
     expect(option).not.toBeChecked();
     expect(within(model).getByRole('button', { name: 'Configurar modelo' })).toBeInTheDocument();
-    expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
+    expect(within(summary()).getByText('Nada sai do seu computador')).toBeInTheDocument();
   });
 
   it('se o motor não responde sobre o modelo, a opção também não é oferecida', async () => {
@@ -197,13 +203,15 @@ describe('Pedido de engenharia', () => {
     await waitFor(() => expect(option).toBeEnabled());
     expect(option).not.toBeChecked();
     expect(option).toHaveAccessibleDescription(/Opcional\. Exige modelo em Conexões › Modelos de IA/);
-    expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
+    expect(within(summary()).getByText('Nada sai do seu computador')).toBeInTheDocument();
     const model = screen.getByRole('region', { name: 'Modelo de IA do motor' });
     expect(within(model).getByText('Configurado')).toBeInTheDocument();
     expect(within(model).getByRole('button', { name: 'Gerenciar modelos' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByPlaceholderText(/descrever impacto/i), 'avaliar o módulo de cobrança');
     await userEvent.click(option);
+    expect(within(summary()).getByText('O pedido e os trechos recuperados vão ao provedor')).toBeInTheDocument();
+    expect(within(summary()).queryByText('Nada sai do seu computador')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Iniciar pedido$/ }));
 
     expect(await screen.findByTestId('exec')).toBeInTheDocument();
@@ -264,9 +272,10 @@ describe('Pedido de engenharia', () => {
     const { container } = renderPage(client);
 
     await userEvent.type(await screen.findByPlaceholderText(/descrever impacto/i), '  Corrigir o frete  ');
-    await userEvent.click(screen.getByRole('button', { name: 'Revisar contexto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que será enviado' }));
 
     const panel = await screen.findByRole('region', { name: 'Contexto do pedido' });
+    expect(screen.getByRole('dialog', { name: 'O que será enviado' })).toContainElement(panel);
     expect(client.calls.find((call) => call.method === 'context.review')?.params).toEqual({
       projectId: 'p-aaaaaaaaaaaa',
       goal: 'Corrigir o frete'
@@ -296,7 +305,7 @@ describe('Pedido de engenharia', () => {
     renderPage(clientFor('run-eng-6', { configured: true }, over));
 
     await userEvent.type(await screen.findByPlaceholderText(/descrever impacto/i), 'frete');
-    await userEvent.click(screen.getByRole('button', { name: 'Revisar contexto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que será enviado' }));
 
     const panel = await screen.findByRole('region', { name: 'Contexto do pedido' });
     expect(within(panel).getByText('Passa do orçamento')).toBeInTheDocument();
@@ -315,10 +324,100 @@ describe('Pedido de engenharia', () => {
     );
 
     await userEvent.type(await screen.findByPlaceholderText(/descrever impacto/i), 'frete');
-    await userEvent.click(screen.getByRole('button', { name: 'Revisar contexto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que será enviado' }));
 
     expect(await screen.findByText(/O runtime de IA não está disponível/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Iniciar pedido$/ })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar a prévia' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Iniciar pedido$/ })).toBeEnabled());
+  });
+
+  it('mostra as duas opções à vista, com a consequência escrita de cada estado, e a troca vai no pedido', async () => {
+    const client = clientFor('run-eng-12');
+    renderPage(client);
+
+    const impact = await screen.findByRole('switch', { name: 'Analisar o impacto técnico' });
+    const approval = screen.getByRole('switch', { name: 'Pausar antes de concluir' });
+    expect(impact).toBeChecked();
+    expect(approval).not.toBeChecked();
+    expect(impact).toHaveAccessibleDescription(/O resultado inclui o que a mudança afeta no código/);
+    expect(approval).toHaveAccessibleDescription(/O Spock conclui a análise e apresenta o resultado/);
+    expect(screen.getByText('Resumo: com análise de impacto · sem pausa para aprovação.')).toBeInTheDocument();
+
+    await userEvent.click(impact);
+    await userEvent.click(approval);
+
+    expect(impact).not.toBeChecked();
+    expect(approval).toBeChecked();
+    expect(impact).toHaveAccessibleDescription('Só o plano e as evidências; sem lista de impacto.');
+    expect(approval).toHaveAccessibleDescription(/A execução para no fim e espera a sua decisão/);
+    expect(screen.getByText('Resumo: sem análise de impacto · pausa para aprovação.')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByPlaceholderText(/descrever impacto/i), 'mapear a cobrança');
+    await userEvent.click(screen.getByRole('button', { name: /^Iniciar pedido$/ }));
+    await screen.findByTestId('exec');
+    expect(client.calls.find((call) => call.method === 'workflow.start')?.params).toEqual({
+      projectId: 'p-aaaaaaaaaaaa',
+      input: { goal: 'mapear a cobrança', requiresApproval: true }
+    });
+  });
+
+  it('a garantia de gravação é constante: aparece fixa, sem interruptor', async () => {
+    renderPage(clientFor('run-eng-13'));
+
+    const guarantee = await screen.findByText('Nada é gravado no repositório sem a sua aprovação');
+    expect(guarantee).toBeVisible();
+    expect(screen.getAllByRole('switch')).toHaveLength(2);
+  });
+
+  it('a coluna da direita mostra o projeto, os passos com quem faz cada um e não traz o "Como funciona"', async () => {
+    renderPage(clientFor('run-eng-14'));
+
+    const side = await screen.findByRole('region', { name: 'Antes de iniciar' });
+    expect(within(side).getByText('EmpregaNetAPI')).toBeInTheDocument();
+    expect(within(side).getByText('~\\EmpregaNetAPI')).toBeInTheDocument();
+    expect(within(side).getByRole('button', { name: 'Configurar projeto' })).toBeInTheDocument();
+    const steps = within(side).getByRole('region', { name: 'O que acontece ao iniciar' });
+    expect(within(steps).getAllByText('Spock')).toHaveLength(2);
+    expect(within(steps).getByText('Você')).toBeInTheDocument();
+    expect(screen.queryByText('Como funciona')).not.toBeInTheDocument();
+  });
+
+  it('o objetivo mostra o contador, a etiqueta Obrigatório e os exemplos só com o campo vazio', async () => {
+    renderPage(clientFor('run-eng-15'));
+
+    const goal = await screen.findByPlaceholderText(/descrever impacto/i);
+    expect(screen.getByText('Obrigatório')).toBeInTheDocument();
+    expect(screen.getByText('0 caracteres')).toBeInTheDocument();
+    const examples = screen.getByRole('group', { name: 'Exemplos de objetivo' });
+    expect(within(examples).getAllByRole('button')).toHaveLength(3);
+
+    await userEvent.click(within(examples).getAllByRole('button')[0]!);
+    expect(goal).toHaveValue(FIRST_EXAMPLE);
+    expect(screen.getByText(`${FIRST_EXAMPLE.length} caracteres`)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Exemplos de objetivo' })).not.toBeInTheDocument();
+  });
+
+  it('sem objetivo, nada inicia nem mostra a prévia, e a dica diz o que falta', async () => {
+    renderPage(clientFor('run-eng-16'));
+
+    expect(await screen.findByRole('button', { name: /^Iniciar pedido$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Ver o que será enviado' })).toBeDisabled();
+    expect(screen.getByText(/Descreva o objetivo para iniciar/)).toBeInTheDocument();
+  });
+
+  it('a prévia abre numa gaveta, com a página inteira acessível e sem erros do axe', async () => {
+    const { container } = renderPage(clientFor('run-eng-17', { configured: true }));
+
+    await userEvent.type(await screen.findByPlaceholderText(/descrever impacto/i), 'frete');
+    await expectNoA11yViolations(container);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que será enviado' }));
+    const drawer = await screen.findByRole('dialog', { name: 'O que será enviado' });
+    expect(await within(drawer).findByRole('region', { name: 'Contexto do pedido' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar a prévia' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('pede pasta quando ainda não há projeto autorizado', async () => {

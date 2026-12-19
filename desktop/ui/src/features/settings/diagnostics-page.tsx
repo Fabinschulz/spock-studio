@@ -6,8 +6,8 @@ import { useAsyncResource, useCopyToClipboard, useEngineStatus, type CopyState }
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
-import { DiagnosticChecksSection } from './components/diagnostic-checks-section';
-import { DiagnosticLogSection } from './components/diagnostic-log-section';
+import { DiagnosticChecksSection } from './components/diagnostics/diagnostic-checks-section';
+import { DiagnosticLogSection } from './components/diagnostics/diagnostic-log-section';
 import styles from './diagnostics-page.module.scss';
 import { buildChecks } from './domain/diagnostic-checks';
 import { collapseRepeats } from './domain/diagnostic-log';

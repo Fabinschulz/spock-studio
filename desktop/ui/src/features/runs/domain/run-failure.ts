@@ -46,7 +46,14 @@ export function isTroubled(run: Pick<RunItem, 'state' | 'interrupted' | 'error'>
 /** Os campos que a busca olha: o que a pessoa vê na linha, mais o motivo, que é o que ela procura numa falha. */
 export function matchesRun(run: RunItem, query: string): boolean {
   return matchesText(
-    [runKindLabel(run.kind), run.projectName, displayState(run), run.error ?? '', run.runId].join(' '),
+    [
+      runKindLabel(run.kind),
+      run.projectName,
+      run.routineName ?? '',
+      displayState(run),
+      run.error ?? '',
+      run.runId
+    ].join(' '),
     query
   );
 }

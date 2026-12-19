@@ -14,17 +14,17 @@ import { useDatabaseActions } from '../hooks/use-database-actions';
 import { useQuerySession } from '../hooks/use-query-session';
 import { useSavedQueries } from '../hooks/use-saved-queries';
 import { readDatabases, readDatabaseSchema } from '../service/database-api';
-import { ConnectionDrawer, type SubmitMode } from './connection-drawer';
-import { ConnectionExplorer } from './connection-explorer';
-import { ConnectionHeader } from './connection-header';
-import { ConnectionNotices } from './connection-notices';
+import { ConnectionDrawer, type SubmitMode } from './connection/connection-drawer';
+import { ConnectionExplorer } from './schema/connection-explorer';
+import { ConnectionHeader } from './connection/connection-header';
+import { ConnectionNotices } from './connection/connection-notices';
 import styles from './database-workspace.module.scss';
-import { DiagramPanel } from './diagram-panel';
+import { DiagramPanel } from './schema/diagram-panel';
 import { EmptyWorkspace } from './empty-workspace';
-import { IdeConnectionPanel } from './ide-connection-panel';
-import { QueryPanel } from './query-panel';
-import { SchemaGate } from './schema-gate';
-import { StructurePanel } from './structure-panel';
+import { IdeConnectionPanel } from './connection/ide-connection-panel';
+import { QueryPanel } from './query/query-panel';
+import { SchemaGate } from './schema/schema-gate';
+import { StructurePanel } from './schema/structure-panel';
 
 type StudioTab = 'query' | 'structure' | 'diagram' | 'ide';
 

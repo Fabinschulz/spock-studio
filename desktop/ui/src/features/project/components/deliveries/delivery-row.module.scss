@@ -1,0 +1,81 @@
+@use '@/shared/styles/abstracts' as *;
+
+.row {
+  @include plain-button;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  inline-size: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-align: start;
+  background: none;
+  cursor: pointer;
+
+  @include hover {
+    background: var(--color-card-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+}
+
+// A seleção ganha contorno além do fundo: no teclado e para quem não distingue cores ela continua evidente.
+.selected {
+  @include selected-surface;
+
+  outline: var(--border-width) solid var(--color-border-strong);
+  outline-offset: -1px;
+}
+
+.main,
+.indicators {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.main {
+  flex: 1 1 14rem;
+}
+
+.indicators {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.when {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intent {
+  flex: none;
+}
+
+.budget {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}

@@ -1,161 +1,42 @@
 @use '@/shared/styles/abstracts' as *;
 
-// Faixa do projeto: onde o impacto será analisado, antes de qualquer campo.
-.context {
+// Estreita: uma coluna, e as ações viram o rodapé fixo (o `.side` some da árvore de layout para o rodapé fixar na página).
+// Larga (a partir de 1280px): objetivo e escolhas à esquerda, resumo fixo à direita.
+.layout {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-}
+  flex-direction: column;
+  gap: var(--space-stack-loose);
+  min-width: 0;
 
-.contextIcon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  color: var(--color-primary-text);
-  background: var(--color-primary-subtle);
-  border-radius: var(--radius-sm);
-
-  svg {
-    font-size: 1.125rem;
+  @media (min-width: 80rem) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(19rem, 2fr);
+    gap: var(--space-5);
+    align-items: start;
   }
 }
 
-.contextText {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
-  min-width: 0;
-}
-
-.contextLabel {
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-}
-
-.contextName {
-  font-weight: var(--font-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.contextPath {
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  overflow-wrap: anywhere;
-}
-
-.form {
+.main {
   display: flex;
   flex-direction: column;
   gap: var(--space-stack-loose);
   min-width: 0;
 }
 
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-stack-tight);
-  min-width: 0;
-}
+.side {
+  display: contents;
 
-.blockHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.blockIcon {
-  display: inline-flex;
-  color: var(--color-text-muted);
-
-  svg {
-    font-size: 1.125rem;
+  @media (min-width: 80rem) {
+    position: sticky;
+    top: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    // Mais alto que a janela, o painel fixo esconderia as ações: ele rola por dentro.
+    max-height: calc(100vh - var(--space-6));
+    overflow-y: auto;
   }
-}
-
-.blockTitle {
-  margin: 0;
-  font-size: var(--font-size-heading);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-heading);
-}
-
-// Obrigatório e opcional em texto, não só por cor ou asterisco.
-.required,
-.optional {
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-badge);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.6;
-  border-radius: var(--radius-pill);
-}
-
-.required {
-  color: var(--color-primary-text);
-  background: var(--color-primary-subtle);
-}
-
-.optional {
-  color: var(--color-badge-fg);
-  background: var(--color-badge-bg);
-}
-
-.blockHint {
-  max-width: 70ch;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-}
-
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.examplesLabel {
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-}
-
-button.example {
-  max-width: 100%;
-  font-weight: var(--font-weight-regular);
-  text-align: left;
-  text-transform: none;
-}
-
-.model {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.privacy {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  color: var(--color-text-muted);
 }
 
 .noticeBody {
@@ -163,47 +44,5 @@ button.example {
 
   &:last-child {
     margin-bottom: 0;
-  }
-}
-
-.outcome {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.outcomeTitle {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.outcomeList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  list-style: none;
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-  }
-
-  svg {
-    display: block;
-    color: var(--color-text-subtle);
-    font-size: 1rem;
   }
 }

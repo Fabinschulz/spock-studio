@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 
-import { categoryIdOf, groupTemplates, stepNames, templateCategory } from '../../domain/categories';
+import {
+  categoryIdOf,
+  groupTemplates,
+  routineIconName,
+  routineTone,
+  stepNames,
+  templateCategory
+} from '../../domain/categories';
 
 const steps: RoutineStepOption[] = [
   {
@@ -70,5 +77,13 @@ describe('categories', () => {
     const byId = new Map(steps.map((step) => [step.capabilityId, step]));
     expect(stepNames(templates[0]!, byId)).toEqual(['Resumo do projeto']);
     expect(stepNames(templates[2]!, byId)).toEqual(['Linha do tempo']);
+  });
+
+  it('escolhe ícone e tinta da rotina salva pelo domínio do primeiro passo', () => {
+    const byId = new Map(steps.map((step) => [step.capabilityId, step]));
+    expect(routineIconName('management.report', byId)).toBe('management');
+    expect(routineTone('management.report', byId)).toBe('warning');
+    expect(routineIconName(undefined, byId)).toBe('database');
+    expect(routineTone(undefined, byId)).toBe('neutral');
   });
 });

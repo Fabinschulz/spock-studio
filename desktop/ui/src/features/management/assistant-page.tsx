@@ -8,10 +8,10 @@ import type { PortfolioProject } from '@/shared/schema';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 
-import { ChoiceGroup, type Choice } from './components/choice-group';
-import { ModelKeyNotice } from './components/model-key';
-import { PortfolioQuestion } from './components/portfolio-question';
-import { ProjectQuestion } from './components/project-question';
+import { ChoiceGroup, type Choice } from './components/assistant/choice-group';
+import { ModelKeyNotice } from './components/assistant/model-key';
+import { PortfolioQuestion } from './components/assistant/portfolio-question';
+import { ProjectQuestion } from './components/assistant/project-question';
 import { MAX_QUESTION } from './domain/assistant';
 import { createManagementApi, type ManagementApi } from './service/management-api';
 

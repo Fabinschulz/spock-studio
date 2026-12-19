@@ -3,7 +3,7 @@ import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 
 import styles from '../engineering-cycle.module.scss';
-import { StepRows } from '../step-rows';
+import { StepRows } from './step-rows';
 import type { StageContentProps } from './types';
 
 export function EngineeringContent({ snapshot, stage }: StageContentProps) {

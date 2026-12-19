@@ -14,7 +14,8 @@ export const PAGE_SIZE = 25;
 export interface RunFilters {
   /** Sem projeto, valem todos os autorizados. */
   projectId: string | null;
-  kind: string | null;
+  /** Vazio, todos os tipos. */
+  kinds: readonly string[];
   state: string | null;
 }
 
@@ -24,7 +25,7 @@ export function listRuns(client: EngineClient, filters: RunFilters, cursor: stri
     'run.list',
     {
       ...(filters.projectId ? { projectId: filters.projectId } : {}),
-      ...(filters.kind ? { kinds: [filters.kind] } : {}),
+      ...(filters.kinds.length > 0 ? { kinds: [...filters.kinds] } : {}),
       ...(filters.state ? { states: [filters.state] } : {}),
       limit: PAGE_SIZE,
       ...(cursor ? { cursor } : {})

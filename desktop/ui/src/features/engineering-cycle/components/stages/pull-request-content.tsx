@@ -3,9 +3,9 @@ import { openExternalLink } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 
-import { ApprovalsNote } from '../approvals-note';
+import { ApprovalsNote } from './approvals-note';
 import styles from '../engineering-cycle.module.scss';
-import { StepRows } from '../step-rows';
+import { StepRows } from './step-rows';
 import type { StageContentProps } from './types';
 
 export function PullRequestContent({ client, projectId, snapshot, stage }: StageContentProps) {
