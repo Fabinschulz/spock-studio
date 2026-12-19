@@ -38,16 +38,20 @@ internal static class StoredRunSnapshot
     private static string StateOf(RunJournal journal) =>
         journal.State is RunStates.Running or RunStates.Validating ? RunStates.RequiresIntervention : journal.State;
 
-    // Resumo, texto dos trechos e impacto não são gravados em disco; o que o diário e os eventos sabem entra, e a tela diz o resto.
+    // Resumo, texto dos trechos e impacto não são gravados em disco; o que o diário e os eventos sabem entra (inclusive as dependências do impacto), e a tela diz o resto.
     private static JsonObject ResultOf(RunJournal journal, IReadOnlyList<JsonObject> events)
     {
+        var evidence = Evidence(events);
         var result = new JsonObject
         {
             ["kind"] = WorkflowService.Kind,
             ["summary"] = "",
-            ["evidence"] = Evidence(events),
+            ["evidence"] = evidence,
             ["limitations"] = new JsonArray()
         };
+        // O diário vem do disco: o grafo passa de novo pela conferência, contra as evidências que os eventos guardaram.
+        if (Workflows.WorkflowResult.TryDependencyGraph(journal.DependencyGraph, Workflows.WorkflowResult.CitedPaths(evidence), out var graph))
+            result["dependencyGraph"] = graph;
         if (!string.IsNullOrWhiteSpace(journal.Error))
             result["error"] = new JsonObject { ["code"] = journal.Error, ["message"] = FailureText(journal.Error) };
         if (journal.Actions.Count > 0) result["actions"] = ActionGovernance.ForResult(journal.Actions);

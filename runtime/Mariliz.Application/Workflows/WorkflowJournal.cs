@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
@@ -48,6 +49,12 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
     public void RecordJudgment(RunJournal journal, JournalJudgment judgment)
     {
         journal.Judgment = judgment;
+        store.SaveJournal(journal);
+    }
+
+    public void RecordDependencyGraph(RunJournal journal, JsonObject graph)
+    {
+        journal.DependencyGraph = graph;
         store.SaveJournal(journal);
     }
 

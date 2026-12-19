@@ -1,4 +1,4 @@
-import type { KnowledgeGraph } from '@/shared/schema';
+import type { DependencyGraph, KnowledgeGraph } from '@/shared/schema';
 
 import type { EvidenceView } from './run-workspace';
 
@@ -95,3 +95,60 @@ export const RELATION_VERB: Record<DependencyRelation, string> = {
   uses: 'usa',
   tests: 'testa'
 };
+
+/** Como o motor descreve cada arquivo gravado: só `read` tem relações, e mesmo ele pode ter listas vazias sem que isso prove ausência. */
+export type RecordedState = DependencyGraph['files'][number]['state'];
+
+export interface RecordedSide {
+  /** Os vizinhos gravados, testes primeiro, no máximo o teto do motor. */
+  neighbors: DependencyNeighbor[];
+  /** A contagem verdadeira que o mapa trouxe, mesmo quando só os primeiros foram gravados. */
+  total: number;
+  /** O índice cortou a lista de dependentes: o total é "pelo menos". */
+  atLeast: boolean;
+}
+
+export interface RecordedFile {
+  path: string;
+  state: RecordedState;
+  indexedAt: string | null;
+  dependents: RecordedSide;
+  dependencies: RecordedSide;
+}
+
+export interface RecordedDependencies {
+  readAt: string;
+  /** Falso quando o índice daquela execução tinha parte do projeto por indexar, inválida ou cortada. */
+  indexComplete: boolean;
+  files: RecordedFile[];
+}
+
+/**
+ * As dependências que o motor gravou no momento da execução. Nada é deduzido: uma lista vazia de um arquivo `read` quer dizer que o mapa
+ * não registrou relação, e um arquivo em qualquer outro estado fica sem relações, porque o mapa não as viu. `null` quando a execução é
+ * anterior à gravação, ou quando não há arquivo.
+ */
+export function recordedDependencies(graph: DependencyGraph | undefined): RecordedDependencies | null {
+  if (!graph || graph.files.length === 0) return null;
+  const neighbors = (items: { file: string; kind: DependencyRelation }[]): DependencyNeighbor[] =>
+    items.map((item) => ({ label: item.file, scope: 'file', relation: item.kind }));
+  return {
+    readAt: graph.readAt,
+    indexComplete: graph.indexComplete,
+    files: graph.files.map((file) => ({
+      path: file.file,
+      state: file.state,
+      indexedAt: file.indexedAt,
+      dependents: {
+        neighbors: neighbors(file.dependents.items),
+        total: Math.max(file.dependents.total, file.dependents.items.length),
+        atLeast: file.dependents.cut
+      },
+      dependencies: {
+        neighbors: neighbors(file.dependencies.items),
+        total: Math.max(file.dependencies.total, file.dependencies.items.length),
+        atLeast: false
+      }
+    }))
+  };
+}

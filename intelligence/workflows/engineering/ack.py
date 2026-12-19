@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contracts.engineering import impact_ok, intents_ok, judgment_ok, judgment_outcome
+from contracts.engineering import graph_ok, impact_ok, intents_ok, judgment_ok, judgment_outcome
 from contracts.messages import ResumeRequest
 from infrastructure.events import now
 from workflows.engineering.state import (
@@ -29,6 +29,9 @@ def build_ack(state: dict, status: str, pending: dict | None = None) -> dict:
     }
     if impact_ok(state.get("impact"), state.get("evidence")):
         output["impact"] = state["impact"]
+    # Sem impacto válido o grafo não tem a que se ligar; sem o campo (execução sem impacto, checkpoint antigo) nada sai.
+    if "impact" in output and graph_ok(state.get("impact_graph"), state.get("evidence")):
+        output["dependencyGraph"] = state["impact_graph"]
     if (evaluation := public_evaluation(state)) is not None:
         output["evaluation"] = evaluation
     ack = {

@@ -97,6 +97,70 @@ def impact_ok(impact: object, evidence: object) -> bool:
     return all(isinstance(ref, str) and ref in known for ref in refs)
 
 
+GRAPH_SCHEMA = "engineering.impact.graph.v1"
+GRAPH_STATES = {"read", "unmapped", "noExtractor", "notIndexed", "notRead"}
+GRAPH_KINDS = {"imports", "uses", "tests"}
+# O teto do contrato do impacto: 8 trechos citados, então no máximo 8 arquivos.
+MAX_GRAPH_FILES = 8
+MAX_GRAPH_NEIGHBORS = 20
+_MAX_GRAPH_PATH = 500
+
+
+def _safe_relative(value: object) -> bool:
+    if not isinstance(value, str) or not value or len(value) > _MAX_GRAPH_PATH or value[0] in "/@" or "\\" in value:
+        return False
+    if value[1:2] == ":" or any(ord(char) < 32 for char in value):
+        return False
+    return all(part not in ("", ".", "..") for part in value.split("/"))
+
+
+def _side_ok(side: object, keys: set[str], read: bool) -> bool:
+    if not isinstance(side, dict) or set(side) != keys:
+        return False
+    total, items = side.get("total"), side.get("items")
+    if not isinstance(total, int) or isinstance(total, bool) or not isinstance(items, list) or len(items) > total:
+        return False
+    if "cut" in keys and not isinstance(side.get("cut"), bool):
+        return False
+    if len(items) > MAX_GRAPH_NEIGHBORS or (not read and (total or items or side.get("cut"))):
+        return False
+    return all(
+        isinstance(item, dict) and set(item) == {"file", "kind"} and item["kind"] in GRAPH_KINDS and _safe_relative(item["file"])
+        for item in items
+    )
+
+
+def graph_ok(graph: object, evidence: object) -> bool:
+    """
+    As dependências gravadas no momento da execução. Só valem para arquivos que o resultado cita como evidência, com vocabulário
+    fechado e caminhos relativos; ``read`` com listas vazias quer dizer que o mapa não registrou relação, não que não há.
+    """
+    if not isinstance(graph, dict) or graph.get("schema") != GRAPH_SCHEMA:
+        return False
+    if set(graph) != {"schema", "source", "indexComplete", "readAt", "files"} or forbidden(graph) or graph.get("source") != "index":
+        return False
+    read_at, files = graph.get("readAt"), graph.get("files")
+    if not isinstance(graph.get("indexComplete"), bool) or not isinstance(read_at, str) or len(read_at) < 20:
+        return False
+    if not isinstance(files, list) or not files or len(files) > MAX_GRAPH_FILES:
+        return False
+    cited = {item.get("filePath") for item in evidence if isinstance(item, dict)} if isinstance(evidence, list) else set()
+    seen: set[str] = set()
+    for entry in files:
+        if not isinstance(entry, dict) or set(entry) != {"file", "state", "indexedAt", "dependents", "dependencies"}:
+            return False
+        name, state, indexed = entry["file"], entry["state"], entry["indexedAt"]
+        if not _safe_relative(name) or name not in cited or name in seen or state not in GRAPH_STATES:
+            return False
+        if not (indexed is None or (isinstance(indexed, str) and len(indexed) >= 20)):
+            return False
+        seen.add(name)
+        read = state == "read"
+        if not _side_ok(entry["dependents"], {"total", "cut", "items"}, read) or not _side_ok(entry["dependencies"], {"total", "items"}, read):
+            return False
+    return True
+
+
 class Rejected(Exception):
     """A mensagem é nossa (nunca texto do modelo) e pode voltar a ele."""
 

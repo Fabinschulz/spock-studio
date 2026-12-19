@@ -164,6 +164,82 @@ public class AiRuntimeRestartTests
     }
 
     [Fact]
+    public async Task Execucao_pausada_grava_as_dependencias_do_impacto_no_diario_e_o_retrato_do_disco_as_devolve()
+    {
+        var (service, runtime, loopback, projectId, project, store) = Build();
+        using var _ = project;
+        runtime.Armed = false;
+        project.Write("src/Loja/Frete/Tabela.cs", "namespace Loja.Frete;\n\npublic class Tabela\n{\n    public int Padrao => 1;\n}\n");
+        project.Write("src/Loja/Pedidos/Fechamento.cs",
+            "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => new Tabela().Padrao;\n}\n");
+        try
+        {
+            var input = new JsonObject { ["goal"] = "Fechamento Tabela", ["impact"] = true, ["requiresApproval"] = true };
+
+            var run = await service.StartAsync(projectId, input, CancellationToken.None);
+            for (var i = 0; i < 400 && run.State != RunStates.AwaitingApproval; i++) await Task.Delay(25);
+            Assert.Equal(RunStates.AwaitingApproval, run.State);
+
+            // Gravado antes da pausa: o diário já tem o que o mapa registrava, mesmo se o app fechar agora.
+            var journal = store.LoadJournal(projectId, run.RunId)!;
+            Assert.NotNull(journal.DependencyGraph);
+            var restored = StoredRunSnapshot.Of(journal, store.LoadEvents(projectId, run.RunId), null)["result"]!["dependencyGraph"]!;
+            var fechamento = restored["files"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Pedidos/Fechamento.cs")!;
+            Assert.Equal("read", fechamento["state"]!.GetValue<string>());
+            Assert.Equal("src/Loja/Frete/Tabela.cs", fechamento["dependencies"]!["items"]![0]!["file"]!.GetValue<string>());
+
+            await service.ResumeAsync(projectId, run.RunId);
+            await run.Completion!;
+            Assert.NotNull(run.Result!["dependencyGraph"]);
+            Assert.NotNull(store.LoadJournal(projectId, run.RunId)!.DependencyGraph);
+        }
+        finally
+        {
+            await runtime.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public void Diario_sem_o_campo_segue_funcionando_e_o_grafo_adulterado_no_disco_nao_volta()
+    {
+        using var project = new TempProject();
+        var store = new FileRunStore(project.DataDir);
+        var journal = Journal("run-aaaaaaaaaaaa", WorkflowService.Kind, RunStates.CompletedWithLimitations);
+        store.SaveJournal(journal);
+        var path = Path.Combine(project.DataDir, "projects", "p-0123456789ab", "runs", "run-aaaaaaaaaaaa", "journal.json");
+        Assert.DoesNotContain("dependencyGraph", File.ReadAllText(path));
+        var events = new List<JsonObject>
+        {
+            new() { ["seq"] = 0, ["type"] = "context.retrieved", ["data"] = new JsonObject
+            {
+                ["documentId"] = "src/A.cs", ["chunkId"] = "src/A.cs#1", ["filePath"] = "src/A.cs", ["hash"] = new string('a', 64), ["score"] = 1.0
+            } }
+        };
+
+        Assert.Null(StoredRunSnapshot.Of(store.LoadJournal("p-0123456789ab", "run-aaaaaaaaaaaa")!, events, null)["result"]!["dependencyGraph"]);
+
+        journal.DependencyGraph = new JsonObject
+        {
+            ["schema"] = "engineering.impact.graph.v1", ["source"] = "index", ["indexComplete"] = true, ["readAt"] = "2026-11-02T19:00:00.000+00:00",
+            ["files"] = new JsonArray(
+                Entry("src/A.cs", "read", "src/B.cs"),
+                Entry("../fora.cs", "read", "src/B.cs"),
+                Entry("src/NaoCitado.cs", "read", "src/B.cs"))
+        };
+        store.SaveJournal(journal);
+
+        var graph = StoredRunSnapshot.Of(store.LoadJournal("p-0123456789ab", "run-aaaaaaaaaaaa")!, events, null)["result"]!["dependencyGraph"]!;
+        Assert.Equal(["src/A.cs"], graph["files"]!.AsArray().Select(item => item!["file"]!.GetValue<string>()));
+    }
+
+    private static JsonObject Entry(string file, string state, string dependency) => new()
+    {
+        ["file"] = file, ["state"] = state, ["indexedAt"] = "2026-11-02T18:59:00.000+00:00",
+        ["dependents"] = new JsonObject { ["total"] = 0, ["cut"] = false, ["items"] = new JsonArray() },
+        ["dependencies"] = new JsonObject { ["total"] = 1, ["items"] = new JsonArray(new JsonObject { ["file"] = dependency, ["kind"] = "uses" }) }
+    };
+
+    [Fact]
     public async Task O_motor_diz_ao_python_quem_ele_e_para_o_python_nao_ficar_orfao()
     {
         using var project = new TempProject();

@@ -61,6 +61,7 @@ class State(TypedDict, total=False):
     failure: str
     plan: dict | None
     impact: dict | None
+    impact_graph: dict | None
     agents: list[dict]
     evaluation: dict | None
     judgment: dict | None
@@ -151,6 +152,7 @@ def initial_state(request: StartRequest) -> dict:
         "failure": "",
         "plan": None,
         "impact": None,
+        "impact_graph": None,
         "agents": [],
         "evaluation": None,
         "allowed_actions": list(request.allowed_actions),
@@ -170,7 +172,7 @@ def blank_state(project_id: str, run_id: str, execution_id: str) -> dict:
     return {
         "run_id": run_id, "project_id": project_id, "execution_id": execution_id, "started_at": now(), "stacks": [],
         "evidence": [], "retrieval_attempted": False, "limitations": [], "failure": "", "plan": None, "impact": None,
-        "agents": [], "evaluation": None, "valid": False, "summary": "",
+        "impact_graph": None, "agents": [], "evaluation": None, "valid": False, "summary": "",
     }
 
 

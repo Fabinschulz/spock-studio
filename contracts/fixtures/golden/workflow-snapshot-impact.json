@@ -1,0 +1,251 @@
+{
+  "runId": "run-000000000000",
+  "projectId": "p-000000000000",
+  "kind": "workflow",
+  "state": "completed_with_limitations",
+  "lastSeq": 10,
+  "firstSeq": 0,
+  "events": [
+    {
+      "seq": 0,
+      "type": "run.state",
+      "at": "2026-12-19T18:09:35.064Z",
+      "data": {
+        "state": "running",
+        "detail": "Iniciando a execução"
+      }
+    },
+    {
+      "seq": 1,
+      "type": "workflow.started",
+      "at": "2026-12-19T18:09:37.562Z",
+      "data": {
+        "workflowId": "engineering.request.v1",
+        "executionId": "ex-cc9418f4cbeb",
+        "status": "started",
+        "at": "2026-12-19T18:09:37.5625114+00:00"
+      }
+    },
+    {
+      "seq": 2,
+      "type": "context.retrieval.started",
+      "at": "2026-12-19T18:09:37.838Z",
+      "data": {
+        "at": "2026-12-19T18:09:37.8386399+00:00"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "context.retrieved",
+      "at": "2026-12-19T18:09:37.953Z",
+      "data": {
+        "documentId": "src/Loja/Frete/Tabela.cs",
+        "chunkId": "src/Loja/Frete/Tabela.cs#type:Tabela",
+        "filePath": "src/Loja/Frete/Tabela.cs",
+        "hash": "59e85dbaa098197238d5ffcb6ca500a963ce81b311fbf1fb75c0daf67537f3cd",
+        "score": 0.032366,
+        "at": "2026-12-19T18:09:37.9539877+00:00"
+      }
+    },
+    {
+      "seq": 4,
+      "type": "context.retrieved",
+      "at": "2026-12-19T18:09:37.955Z",
+      "data": {
+        "documentId": "src/Loja/Pedidos/Fechamento.cs",
+        "chunkId": "src/Loja/Pedidos/Fechamento.cs#sym:Fechamento.Total",
+        "filePath": "src/Loja/Pedidos/Fechamento.cs",
+        "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
+        "score": 0.016593,
+        "at": "2026-12-19T18:09:37.9553050+00:00"
+      }
+    },
+    {
+      "seq": 5,
+      "type": "context.retrieved",
+      "at": "2026-12-19T18:09:37.955Z",
+      "data": {
+        "documentId": "src/Loja/Pedidos/Fechamento.cs",
+        "chunkId": "src/Loja/Pedidos/Fechamento.cs#type:Fechamento",
+        "filePath": "src/Loja/Pedidos/Fechamento.cs",
+        "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
+        "score": 0.016229,
+        "at": "2026-12-19T18:09:37.9558386+00:00"
+      }
+    },
+    {
+      "seq": 6,
+      "type": "context.retrieved",
+      "at": "2026-12-19T18:09:37.956Z",
+      "data": {
+        "documentId": "@reference/architecture-reference-catalog/backend-net.md",
+        "chunkId": "@reference/architecture-reference-catalog/backend-net.md#h:6.6-persistencia",
+        "filePath": "@reference/architecture-reference-catalog/backend-net.md",
+        "hash": "0b713e983533199a36eb54d7fec827caf71484bad9fe7583cfd29cda16471d1e",
+        "score": 0.015485,
+        "at": "2026-12-19T18:09:37.9562636+00:00"
+      }
+    },
+    {
+      "seq": 7,
+      "type": "agent.started",
+      "at": "2026-12-19T18:09:37.958Z",
+      "data": {
+        "agentId": "architecture",
+        "agentVersion": "1",
+        "at": "2026-12-19T18:09:37.9584691+00:00"
+      }
+    },
+    {
+      "seq": 8,
+      "type": "agent.completed",
+      "at": "2026-12-19T18:09:37.959Z",
+      "data": {
+        "agentId": "architecture",
+        "at": "2026-12-19T18:09:37.9590793+00:00"
+      }
+    },
+    {
+      "seq": 9,
+      "type": "run.completed",
+      "at": "2026-12-19T18:09:38.044Z",
+      "data": {
+        "state": "completed_with_limitations",
+        "kind": "workflow"
+      }
+    },
+    {
+      "seq": 10,
+      "type": "workflow.completed",
+      "at": "2026-12-19T18:09:38.048Z",
+      "data": {
+        "workflowId": "engineering.request.v1",
+        "executionId": "ex-cc9418f4cbeb",
+        "status": "completed",
+        "at": "2026-12-19T18:09:38.0481263+00:00"
+      }
+    }
+  ],
+  "result": {
+    "kind": "workflow",
+    "workflowId": "engineering.request.v1",
+    "executionId": "ex-cc9418f4cbeb",
+    "summary": "4 etapa(s). Stacks detectadas: 1. Trechos: 4.",
+    "stacks": [
+      "dotnet"
+    ],
+    "evidence": [
+      {
+        "documentId": "src/Loja/Frete/Tabela.cs",
+        "chunkId": "src/Loja/Frete/Tabela.cs#type:Tabela",
+        "filePath": "src/Loja/Frete/Tabela.cs",
+        "hash": "59e85dbaa098197238d5ffcb6ca500a963ce81b311fbf1fb75c0daf67537f3cd",
+        "score": 0.032366,
+        "excerpt": "public class Tabela\n{\n    public int Padrao => 1;\n}",
+        "freshness": "current"
+      },
+      {
+        "documentId": "src/Loja/Pedidos/Fechamento.cs",
+        "chunkId": "src/Loja/Pedidos/Fechamento.cs#sym:Fechamento.Total",
+        "filePath": "src/Loja/Pedidos/Fechamento.cs",
+        "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
+        "score": 0.016593,
+        "excerpt": "    public int Total() => new Tabela().Padrao;\n}",
+        "freshness": "current"
+      },
+      {
+        "documentId": "src/Loja/Pedidos/Fechamento.cs",
+        "chunkId": "src/Loja/Pedidos/Fechamento.cs#type:Fechamento",
+        "filePath": "src/Loja/Pedidos/Fechamento.cs",
+        "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
+        "score": 0.016229,
+        "excerpt": "public class Fechamento\n{",
+        "freshness": "current"
+      },
+      {
+        "documentId": "@reference/architecture-reference-catalog/backend-net.md",
+        "chunkId": "@reference/architecture-reference-catalog/backend-net.md#h:6.6-persistencia",
+        "filePath": "@reference/architecture-reference-catalog/backend-net.md",
+        "hash": "0b713e983533199a36eb54d7fec827caf71484bad9fe7583cfd29cda16471d1e",
+        "score": 0.015485,
+        "excerpt": "…contexto delimitado, cada um com tabela de histórico de migração própria (NET…",
+        "freshness": "unknown"
+      }
+    ],
+    "limitations": [
+      {
+        "code": "EMBEDDINGS_NOT_READY",
+        "message": "A busca é híbrida (texto e símbolos). Embeddings ficam para quando a avaliação mostrar ganho."
+      },
+      {
+        "code": "JUDGE_NOT_RUN",
+        "message": "O juiz por modelo não é o veredito desta fase."
+      }
+    ],
+    "impact": {
+      "schema": "engineering.impact.v1",
+      "areas": [
+        "servico"
+      ],
+      "risks": [],
+      "evidence": [
+        "src/Loja/Frete/Tabela.cs#type:Tabela",
+        "src/Loja/Pedidos/Fechamento.cs#sym:Fechamento.Total",
+        "src/Loja/Pedidos/Fechamento.cs#type:Fechamento",
+        "@reference/architecture-reference-catalog/backend-net.md#h:6.6-persistencia"
+      ]
+    },
+    "dependencyGraph": {
+      "schema": "engineering.impact.graph.v1",
+      "source": "index",
+      "indexComplete": true,
+      "readAt": "2026-01-01T00:00:00.000+00:00",
+      "files": [
+        {
+          "file": "src/Loja/Frete/Tabela.cs",
+          "state": "read",
+          "indexedAt": "2026-01-01T00:00:00.000+00:00",
+          "dependents": {
+            "total": 1,
+            "cut": false,
+            "items": [
+              {
+                "file": "src/Loja/Pedidos/Fechamento.cs",
+                "kind": "uses"
+              }
+            ]
+          },
+          "dependencies": {
+            "total": 0,
+            "items": []
+          }
+        },
+        {
+          "file": "src/Loja/Pedidos/Fechamento.cs",
+          "state": "read",
+          "indexedAt": "2026-01-01T00:00:00.000+00:00",
+          "dependents": {
+            "total": 0,
+            "cut": false,
+            "items": []
+          },
+          "dependencies": {
+            "total": 1,
+            "items": [
+              {
+                "file": "src/Loja/Frete/Tabela.cs",
+                "kind": "uses"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "evaluation": {
+      "schema": "engineering.evaluation.v1",
+      "verdict": "deterministic",
+      "judge": "not_run",
+      "tokens": 0
+    }
+  }
+}
