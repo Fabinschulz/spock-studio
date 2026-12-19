@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 
 import { readPlan } from '../../service/cycle-api';
 import styles from '../engineering-cycle.module.scss';
-import { StepRows } from '../step-rows';
+import { StepRows } from './step-rows';
 import type { StageContentProps } from './types';
 
 const BASIS_TEXT = {

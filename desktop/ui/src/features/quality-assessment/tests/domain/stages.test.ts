@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextStep, stageTab } from '../../domain/stages';
+import { environmentReady, nextStep, stageTab } from '../../domain/stages';
 
 const NAMES = ['environment', 'understanding', 'planning', 'approval', 'data', 'execution', 'judgment', 'report'];
 
@@ -52,5 +52,13 @@ describe('Qualidade · próximo passo da avaliação', () => {
   it('cada etapa do motor leva a uma aba, e uma etapa desconhecida cai no resumo', () => {
     expect(NAMES.map(stageTab)).toEqual(['summary', 'map', 'plan', 'plan', 'data', 'execution', 'execution', 'report']);
     expect(stageTab('algo-novo')).toBe('summary');
+  });
+});
+
+describe('Qualidade · ambiente pronto', () => {
+  it('só vale quando a etapa do ambiente terminou', () => {
+    expect(environmentReady(stagesWith({ environment: 'done' }))).toBe(true);
+    expect(environmentReady(stagesWith({ environment: 'failed', planning: 'done' }))).toBe(false);
+    expect(environmentReady([])).toBe(false);
   });
 });

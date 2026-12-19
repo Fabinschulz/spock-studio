@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router';
 
 import { ReviewGlance } from './components/review-glance';
 import { ReviewGroup } from './components/review-group';
-import { reviewDetails } from './domain/review-journey';
+import { reviewDetails } from './components/review-journey';
 import { glanceFromSources } from './domain/review-readings';
 import { summarize } from './domain/review-summary';
 import { useReviewCenter } from './hooks/use-review-center';

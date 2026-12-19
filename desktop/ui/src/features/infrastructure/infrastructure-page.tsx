@@ -18,14 +18,14 @@ import type { IacEngine, IacRuntimeOffer, IacRuntimeSource } from '@/shared/sche
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 
-import { CloudProviders } from './components/cloud-providers';
-import { GeneratePanel } from './components/generate-panel';
-import { IacOperations } from './components/iac-operations';
-import { LifecycleStrip } from './components/lifecycle-strip';
-import { OverviewMetrics } from './components/overview-metrics';
-import { StatePanel } from './components/state-panel';
-import { ProjectRuntime } from './components/project-runtime';
-import { RuntimePanel } from './components/runtime-panel';
+import { CloudProviders } from './components/runtime/cloud-providers';
+import { GeneratePanel } from './components/generate/generate-panel';
+import { IacOperations } from './components/iac/iac-operations';
+import { LifecycleStrip } from './components/runtime/lifecycle-strip';
+import { OverviewMetrics } from './components/runtime/overview-metrics';
+import { StatePanel } from './components/iac/state-panel';
+import { ProjectRuntime } from './components/runtime/project-runtime';
+import { RuntimePanel } from './components/runtime/runtime-panel';
 import { INFRA_TABS_ID, WorkspaceTabs, type InfrastructureWorkspace } from './components/workspace-tabs';
 import styles from './infrastructure-page.module.scss';
 import { ENGINE_NAME } from './domain/labels';

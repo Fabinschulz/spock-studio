@@ -6,9 +6,9 @@ import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { ConnectionsSection } from './components/connections-section';
+import { ConnectionsSection } from './components/connections/connections-section';
 import { IntegrationsOverview } from './components/integrations-overview';
-import { ProjectIntegrationsSection, type ManageRequest } from './components/project-integrations-section';
+import { ProjectIntegrationsSection, type ManageRequest } from './components/project/project-integrations-section';
 import { needsAttention, viewCatalog } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
 import { createIntegrationApi } from './service/integration-api';

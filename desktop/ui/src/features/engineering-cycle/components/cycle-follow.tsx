@@ -7,7 +7,7 @@ import { useId } from 'react';
 
 import { activeBlocker, type FollowedCycle } from '../domain/followed-cycle';
 import { useCycle } from '../hooks/use-cycle';
-import { CycleView } from './cycle-detail';
+import { CycleView } from './detail/cycle-detail';
 import styles from './engineering-cycle.module.scss';
 
 interface CycleFollowProps {

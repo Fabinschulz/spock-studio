@@ -16,11 +16,11 @@ import { paths } from '@/shared/routing';
 
 import { useMemo, useState } from 'react';
 
-import { BudgetsSection } from './components/budgets-section';
-import { LocalModelsSection } from './components/local-models-section';
-import { ProvidersSection } from './components/providers-section';
+import { BudgetsSection } from './components/budgets/budgets-section';
+import { LocalModelsSection } from './components/local-models/local-models-section';
+import { ProvidersSection } from './components/providers/providers-section';
 import { RestartEngine } from './components/restart-engine';
-import { PurposesSection } from './components/purposes-section';
+import { PurposesSection } from './components/providers/purposes-section';
 import { formatProvidersMeta } from './domain/provider-labels';
 import { useModelSettings } from './hooks/use-model-settings';
 import { createModelApi } from './service/model-api';

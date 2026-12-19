@@ -3,7 +3,7 @@ import type { EngineClient } from '@/shared/api';
 import { Page } from '@/shared/components/ui';
 import { Fragment } from 'react';
 
-import { CycleDetail } from './components/cycle-detail';
+import { CycleDetail } from './components/detail/cycle-detail';
 import { CycleOverview } from './components/cycle-overview';
 
 /** A tela única do ciclo: sem chave, a visão geral das tarefas; com a chave de uma tarefa, o detalhe dela. */

@@ -9,7 +9,7 @@ import { ContextPanel } from './context-panel';
 import { JourneyFrame } from './journey-frame';
 import { useJourneyStore } from '../context/journey-store';
 import { countApprovals, specificationSkipped } from '../domain/approvals';
-import { configureJourneyDetails } from '../domain/configure-journey-details';
+import { configureJourneyDetails } from './configure-journey-details';
 import { glanceFromJourney } from '../domain/configure-readings';
 import { namingOf } from '../domain/harness-engineer-prompt';
 import { hasComponentRequest, type ComponentRequest } from '../domain/component-request';
