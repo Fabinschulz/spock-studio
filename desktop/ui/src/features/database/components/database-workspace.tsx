@@ -13,11 +13,9 @@ import {
   WorkspaceStatusLine
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
-import { pathTo } from '@/shared/routing';
 import type { DatabaseOverview, DatabaseSchemaResult } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { MAX_DECLARED_DATABASES } from '../domain/connection-form';
 import { previewSql } from '../domain/database-sql';
@@ -58,7 +56,6 @@ const STRIP_ID = 'banco';
  */
 export function DatabaseWorkspace({ client, project }: { client: EngineClient; project: SelectedProject }) {
   const { projectId } = project;
-  const navigate = useNavigate();
   const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
   const overviewResource = useAsyncResource<DatabaseOverview>(load, { keepPrevious: true });
   const { reload } = overviewResource;
@@ -221,7 +218,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
       {...workspaceProps}
       status={<WorkspaceStatusLine state="ready">{connectionsStatusText(databases.length)}</WorkspaceStatusLine>}
       actions={
-        overview.stableId !== null ? (
+        databases.length > 0 ? (
           <Button
             type="button"
             variant="contained"
@@ -231,11 +228,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
           >
             Novo banco
           </Button>
-        ) : (
-          <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
-            Configurar projeto
-          </Button>
-        )
+        ) : undefined
       }
       sidebar={
         <ConnectionExplorer

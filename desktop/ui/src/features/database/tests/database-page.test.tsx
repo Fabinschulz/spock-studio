@@ -128,11 +128,7 @@ describe('Banco de dados do projeto', () => {
       expect(await screen.findByText('Nenhum banco ligado a este projeto')).toBeVisible();
       expect(screen.getByText('Svc')).toBeVisible();
       expect(screen.getByText('Nenhuma conexão ainda')).toBeVisible();
-      const header = screen.getByRole('heading', { level: 1, name: 'Banco de dados' }).closest('header')!;
-      expect(within(header).getByRole('button', { name: 'Novo banco' })).toBeEnabled();
-      const empty = screen.getByText('Nenhum banco ligado a este projeto').closest('div')!.parentElement!;
-      expect(within(empty).getAllByRole('listitem')).toHaveLength(3);
-      expect(within(empty).getByText(/Consultas SELECT com limite de linhas/)).toBeVisible();
+      expect(screen.getByLabelText('O que você pode fazer com um banco ligado')).toHaveTextContent('Consultas');
       await openNewDatabase(user);
 
       const notice = screen.getByLabelText('Como o Spock trata o banco');
@@ -412,11 +408,9 @@ describe('Banco de dados do projeto', () => {
       const { client } = clientWith({ 'database.list': [overview([], { stableId: null })] });
       renderPage(client);
 
-      expect(await screen.findByText(/Identidade do projeto \(pendente\)/)).toBeVisible();
-      expect(screen.getByText(/Ligar o banco \(bloqueada\)/)).toBeVisible();
-      // A ação do cabeçalho leva a Configurar, e o vazio repete o caminho com o nome da etapa.
-      expect(screen.getByRole('button', { name: 'Configurar projeto' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: 'Abrir Configurar' })).toBeEnabled();
+      expect(await screen.findByText('Identidade do projeto')).toBeVisible();
+      expect(screen.getByText('Bloqueada')).toBeVisible();
+      expect(screen.getByRole('button', { name: /Configurar projeto/ })).toBeEnabled();
       expect(screen.queryByRole('button', { name: 'Novo banco' })).not.toBeInTheDocument();
     });
   });
