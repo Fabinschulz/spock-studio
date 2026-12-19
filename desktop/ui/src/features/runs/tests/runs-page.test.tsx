@@ -612,7 +612,7 @@ describe('Execuções · tabela e filtros', () => {
 
   const kinds = (table: HTMLElement) => rowsOf(table).map((row) => within(row).getByRole('button').textContent);
 
-  it('uma linha por execução, com estado, o quê, quando, duração, efeito e tokens', async () => {
+  it('uma linha por execução, com estado, o quê, quando, duração, efeito, tokens e veredito', async () => {
     renderPage(withRuns(sample).client);
     const table = await findTable();
 
@@ -620,7 +620,7 @@ describe('Execuções · tabela e filtros', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent?.replace(/[▲▼]/g, ''))
-    ).toEqual(['Estado', 'O quê', 'Quando', 'Duração', 'Efeito', 'Tokens']);
+    ).toEqual(['Estado', 'O quê', 'Quando', 'Duração', 'Efeito', 'Tokens', 'Veredito']);
     const [live, limits, fail, old] = rowsOf(table);
     // Em andamento primeiro, o resto da mais nova para a mais antiga.
     expect(live).toHaveTextContent('Em execução');
@@ -642,6 +642,64 @@ describe('Execuções · tabela e filtros', () => {
     // Estado, Quando, Duração, Efeito, Tokens (o "O quê" é o cabeçalho da linha).
     expect(cells[3]).toHaveTextContent('Sem dado');
     expect(cells[4]).toHaveTextContent('Sem dado');
+  });
+
+  describe('veredito por linha', () => {
+    const reviewed = item({
+      runId: 'r-reviewed',
+      kind: 'apply',
+      state: 'completed',
+      startedAt: ago(10 * MIN),
+      finishedAt: ago(9 * MIN),
+      verdict: { source: 'code_review', status: 'approved_with_warnings', reviewId: 'rv-antigo' }
+    });
+    const judged = item({
+      runId: 'r-judged',
+      kind: 'workflow',
+      state: 'completed_with_limitations',
+      startedAt: ago(20 * MIN),
+      finishedAt: ago(19 * MIN),
+      verdict: { source: 'judge', status: 'below_minimum' }
+    });
+    const none = item({
+      runId: 'r-none',
+      kind: 'apply',
+      state: 'failed',
+      startedAt: ago(30 * MIN),
+      finishedAt: ago(29 * MIN),
+      verdict: { source: 'code_review', status: 'none' }
+    });
+    const notApplicable = item({
+      runId: 'r-na',
+      kind: 'assistant',
+      state: 'completed',
+      startedAt: ago(40 * MIN),
+      finishedAt: ago(39 * MIN),
+      verdict: null
+    });
+    // Motor anterior ao campo: a chave nem existe, o que é diferente de nulo.
+    const oldEngine = item({ runId: 'r-old', kind: 'apply', startedAt: ago(50 * MIN), finishedAt: ago(49 * MIN) });
+    delete oldEngine.verdict;
+
+    it('diz a fonte em cada chip e separa "sem veredito" de "não se aplica"', async () => {
+      renderPage(withRuns([reviewed, judged, none, notApplicable]).client);
+      const [first, second, third, fourth] = rowsOf(await findTable());
+
+      expect(first).toHaveTextContent('Revisão de código: Aprovada com ressalvas');
+      expect(second).toHaveTextContent('Avaliação por modelo: Abaixo do mínimo');
+      expect(third).toHaveTextContent('Revisão de código: Sem veredito');
+      expect(fourth).toHaveTextContent('Não se aplica');
+      expect(fourth).not.toHaveTextContent('Sem veredito');
+    });
+
+    it('motor sem o campo não ganha texto de veredito, e a legenda diz o que a coluna cobre', async () => {
+      renderPage(withRuns([oldEngine]).client);
+      const [row] = rowsOf(await findTable());
+
+      expect(row).not.toHaveTextContent(/Sem veredito|Não se aplica|Revisão de código|Avaliação por modelo/);
+      expect(screen.getByText(/O veredito cobre só execuções de aplicar mudanças/)).toBeInTheDocument();
+      expect(screen.getByText(/pela IDE ou pelo MCP não aparece/)).toBeInTheDocument();
+    });
   });
 
   describe('tempo típico de execuções parecidas', () => {

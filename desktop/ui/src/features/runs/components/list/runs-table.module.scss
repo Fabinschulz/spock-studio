@@ -127,6 +127,15 @@
   white-space: normal;
 }
 
+.verdict {
+  display: inline-flex;
+}
+
+.verdictNone {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .nowrap {
   white-space: nowrap;
 }

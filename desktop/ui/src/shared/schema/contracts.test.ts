@@ -138,6 +138,7 @@ import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
 import runList from '@contracts/fixtures/runs/run-list.json';
 import runListEstimate from '@contracts/fixtures/runs/run-list-estimate.json';
+import runListVerdict from '@contracts/fixtures/runs/run-list-verdict.json';
 import runUsage from '@contracts/fixtures/runs/run-usage.json';
 import evalCompleted from '@contracts/fixtures/valid/event.eval.completed.json';
 import evalStarted from '@contracts/fixtures/valid/event.eval.started.json';
@@ -820,6 +821,34 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
       durations: [{ projectId: 'p', kind: 'apply', samples: 2, status: 'novo' }]
     });
     expect(parsed.durations?.[0]?.status).toBe('novo');
+  });
+
+  it('lista traz o veredito de cada fonte, e "não se aplica" (nulo) não é "sem veredito" (status none)', () => {
+    const verdicts = Object.fromEntries(
+      runListSchema.parse(runListVerdict).runs.map((run) => [run.runId, run.verdict])
+    );
+    expect(verdicts['run-1']).toEqual({
+      source: 'code_review',
+      status: 'approved_with_warnings',
+      reviewId: 'rv-1',
+      blocking: 0
+    });
+    expect(verdicts['run-2']).toEqual({ source: 'judge', status: 'passed' });
+    expect(verdicts['run-3']).toEqual({ source: 'judge', status: 'not_run' });
+    expect(verdicts['run-4']).toEqual({ source: 'code_review', status: 'none' });
+    expect(verdicts['run-5']).toBeNull();
+  });
+
+  it('lista de um motor sem veredito continua valendo, e uma fonte ou status novo não derruba a lista', () => {
+    const older = runList.runs.map(({ verdict: _verdict, ...rest }) => rest);
+    const parsed = runListSchema.parse({ ...runList, runs: older });
+    expect(parsed.runs.every((run) => run.verdict === undefined)).toBe(true);
+
+    const novel = runListSchema.parse({
+      ...runList,
+      runs: [{ ...runList.runs[0], verdict: { source: 'outra_fonte', status: 'novo' } }]
+    });
+    expect(novel.runs[0]?.verdict).toEqual({ source: 'outra_fonte', status: 'novo' });
   });
 
   it('detalhe com operações, passos e verificações, sem conteúdo gravável', () => {

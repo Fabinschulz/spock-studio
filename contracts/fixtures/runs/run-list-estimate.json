@@ -22,7 +22,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     },
     {
       "runId": "run-6",
@@ -46,7 +50,8 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": null
     },
     {
       "runId": "run-5",
@@ -70,7 +75,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     },
     {
       "runId": "run-4",
@@ -94,7 +103,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     },
     {
       "runId": "run-3",
@@ -118,7 +131,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     },
     {
       "runId": "run-2",
@@ -142,7 +159,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     },
     {
       "runId": "run-1",
@@ -166,7 +187,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     }
   ],
   "nextCursor": null,
