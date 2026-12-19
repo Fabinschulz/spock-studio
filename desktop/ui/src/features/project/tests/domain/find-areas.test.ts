@@ -10,7 +10,8 @@ import {
   findCountsNote,
   findCountText,
   findHitTitle,
-  findResultsNote
+  findResultsNote,
+  findWithheldNote
 } from '../../domain/find-areas';
 
 const counts = (...areas: [string, number, boolean?][]): KnowledgeSearchCounts => ({
@@ -101,6 +102,27 @@ describe('áreas da busca no conhecimento', () => {
     expect(findResultsNote({ ...base, area: 'work', areas: 2 })).toBe('Nada em Trabalho do Spock tem esse texto.');
     expect(findResultsNote({ ...base, area: null, areas: 0 })).toBe('Nada no índice tem esse texto.');
     expect(findResultsNote({ ...base, area: null, areas: 1 })).toContain('Escolha uma área');
+  });
+
+  it('a nota dos trechos retidos some sem retido, concorda em número e lista todos os motivos possíveis sem afirmar um', () => {
+    expect(findWithheldNote(0)).toBe('');
+    expect(findWithheldNote(-1)).toBe('');
+
+    const one = findWithheldNote(1);
+    expect(one).toMatch(/^1 trecho entre os melhores resultados não aparece na lista/);
+    expect(one).toMatch(/Os números das áreas podem incluí-lo\.$/);
+
+    const many = findWithheldNote(4);
+    expect(many).toMatch(/^4 trechos entre os melhores resultados não aparecem na lista/);
+    expect(many).toMatch(/Os números das áreas podem incluí-los\.$/);
+
+    for (const text of [one, many]) {
+      expect(text).toContain('por um destes motivos');
+      expect(text).toContain('saiu das regras do projeto');
+      expect(text).toContain('não existe mais');
+      expect(text).toContain('possível segredo');
+      expect(text).toContain('fonte externa');
+    }
   });
 
   it('o título é o caminho nos arquivos e o título do trecho nas outras áreas, com o caminho de reserva', () => {

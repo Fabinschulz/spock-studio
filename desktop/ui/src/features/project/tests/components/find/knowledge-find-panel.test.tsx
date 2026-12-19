@@ -102,7 +102,38 @@ describe('Buscar no conhecimento', () => {
     expect(within(results).getByText('src/Loja/Pedidos/Fechamento.cs')).toBeVisible();
     expect(within(results).getByText('mudou depois de indexado')).toBeVisible();
     expect(within(results).getByText('Decisão registrada: Fechar o romaneio 1')).toBeVisible();
-    expect(screen.getByText(/3 trechos com esse texto\. 1 trecho ficou de fora/)).toBeVisible();
+    expect(
+      screen.getByText(/3 trechos com esse texto\. 1 trecho entre os melhores resultados não aparece na lista/)
+    ).toBeVisible();
+  });
+
+  it('com um trecho retido, a nota lista os motivos possíveis no singular e avisa dos números das áreas', async () => {
+    setup();
+    await type('romaneio');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+
+    expect(screen.getByText(/1 trecho entre os melhores resultados/)).toHaveTextContent(
+      '1 trecho entre os melhores resultados não aparece na lista por um destes motivos: o item saiu das regras do projeto, não existe mais, passou a ter um possível segredo ou vem de uma fonte externa que a busca não mostra. Os números das áreas podem incluí-lo.'
+    );
+  });
+
+  it('com vários trechos retidos, a nota vai para o plural', async () => {
+    setup({ everything: { ...ready, withheld: 3 } });
+    await type('romaneio');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+
+    expect(screen.getByText(/3 trechos entre os melhores resultados não aparecem na lista/)).toBeVisible();
+    expect(screen.getByText(/Os números das áreas podem incluí-los\./)).toBeVisible();
+  });
+
+  it('sem trecho retido, não há nota nenhuma sobre o que ficou de fora', async () => {
+    setup({ everything: { ...ready, withheld: 0 } });
+    await type('romaneio');
+    await screen.findByRole('list', { name: 'Resultados da busca' });
+
+    expect(screen.queryByText(/não aparece/)).toBeNull();
+    expect(screen.queryByText(/não aparecem/)).toBeNull();
+    expect(screen.queryByText(/de fora/)).toBeNull();
   });
 
   it('os chips mostram as contagens do índice, e não as dos trechos recebidos', async () => {

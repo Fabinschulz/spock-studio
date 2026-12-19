@@ -12,10 +12,10 @@ import {
   findCountsNote,
   findCountText,
   findHitTitle,
-  findResultsNote
+  findResultsNote,
+  findWithheldNote
 } from '../../domain/find-areas';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
-import { count } from '../../domain/knowledge-text';
 import {
   CONTENT_HIT_LIMIT,
   CONTENT_MIN_LENGTH,
@@ -190,9 +190,7 @@ function AreaHits({
     <>
       <p className={styles.note} role="status">
         {findResultsNote({ shown: search.hits.length, limit: CONTENT_HIT_LIMIT, area, areas: areaCount, hasHistory })}
-        {search.withheld > 0
-          ? ` ${count(search.withheld, 'trecho ficou', 'trechos ficaram')} de fora: a fonte saiu das regras de conhecimento ou não existe mais.`
-          : ''}
+        {search.withheld > 0 ? ` ${findWithheldNote(search.withheld)}` : ''}
       </p>
       {search.hits.length > 0 ? (
         <ul className={styles.hits} aria-label="Resultados da busca">
