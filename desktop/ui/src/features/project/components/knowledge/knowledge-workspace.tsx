@@ -1,9 +1,20 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { LoadingState, labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import {
+  AppIcon,
+  LoadingState,
+  labelOfItem,
+  PROJECT_WORKSPACE_PANEL,
+  Workspace,
+  WorkspaceList,
+  WorkspacePanel,
+  WorkspaceStatusLine
+} from '@/shared/components';
+import { Button } from '@mariliz/ui-kit';
 import { lazy, Suspense, useState } from 'react';
 
 import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../../domain/knowledge-areas';
+import { knowledgeStatusText } from '../../domain/workspace-status';
 import { useKnowledgeIndex } from '../../hooks/use-knowledge-index';
 import { ContextDeliveriesSection } from './context-deliveries-section';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
@@ -15,6 +26,9 @@ import { SharedLibrarySection } from '../shared-library/shared-library-section';
 const SearchIntelligenceSection = lazy(() =>
   import('../search/search-intelligence-section').then((module) => ({ default: module.SearchIntelligenceSection }))
 );
+
+// As áreas que leem o índice: só nelas "Atualizar agora" faz sentido, as de curadoria não dependem dele.
+const INDEX_AREAS: readonly KnowledgeAreaId[] = ['overview', 'files', 'map', 'external', 'decisions'];
 
 interface KnowledgeWorkspaceProps {
   client: EngineClient;
@@ -35,9 +49,27 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
     <Workspace
       title="Conhecimento"
       section={labelOfItem(groups, area)}
-      meta={`Inteligência (${project.displayName})`}
+      meta={project.displayName}
+      actions={
+        INDEX_AREAS.includes(area) && index.knowledge.status !== 'loading' ? (
+          <Button
+            type="button"
+            variant="contained"
+            startIcon={<AppIcon name="refresh" />}
+            disabled={index.refreshing}
+            onClick={index.refresh}
+          >
+            {index.refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
+          </Button>
+        ) : undefined
+      }
+      status={
+        <WorkspaceStatusLine state={index.knowledge.status}>
+          {knowledge ? knowledgeStatusText(knowledge) : null}
+        </WorkspaceStatusLine>
+      }
       sidebarLabel="Áreas do conhecimento"
-      panelKey="knowledge"
+      panelKey={PROJECT_WORKSPACE_PANEL}
       sidebar={
         <WorkspaceList
           label="Áreas do conhecimento"

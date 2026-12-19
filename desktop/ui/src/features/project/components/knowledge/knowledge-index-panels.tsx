@@ -1,7 +1,8 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  AppIcon,
   DetailsDrawer,
-  EmptyState,
+  EmptyPanel,
   MetricGrid,
   MetricItem,
   ProviderLogo,
@@ -169,8 +170,15 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
   return (
     <KnowledgeBlock>
       {sources.length === 0 ? (
-        <EmptyState
-          action={
+        <EmptyPanel
+          icon={<AppIcon name="service" size="inherit" />}
+          title="Nenhuma ferramenta vinculada"
+          steps={[
+            'Vincule o GitHub ou o Jira a este projeto em Conexões › Serviços.',
+            'Autorize cada vínculo como contexto: sincronizar sozinho não alimenta o conhecimento.',
+            'Os itens autorizados passam a aparecer aqui, no índice.'
+          ]}
+          actions={
             <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
               Vincular em Conexões › Serviços
             </Button>
@@ -178,7 +186,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
         >
           Nenhuma ferramenta vinculada a este projeto. Itens do GitHub ou do Jira só entram aqui se você vincular a
           ferramenta e autorizar.
-        </EmptyState>
+        </EmptyPanel>
       ) : (
         <>
           <ul className={styles.rows} aria-label="Fontes externas">
@@ -241,8 +249,15 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
   return (
     <KnowledgeBlock>
       {memory.documents === 0 ? (
-        <EmptyState
-          action={
+        <EmptyPanel
+          icon={<AppIcon name="knowledge" size="inherit" />}
+          title="Nenhuma decisão registrada"
+          steps={[
+            'Abra o Andamento do projeto.',
+            'Registre a decisão por lá.',
+            'Ela entra no índice e passa a servir de memória para os agentes.'
+          ]}
+          actions={
             <Button type="button" variant="contained" onClick={() => navigate(pathTo('management'))}>
               Ir ao Andamento
             </Button>
@@ -250,7 +265,7 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
         >
           Nenhuma decisão registrada neste projeto. As decisões que você registrar no Andamento passam a servir de
           memória para os agentes.
-        </EmptyState>
+        </EmptyPanel>
       ) : (
         <>
           <MetricGrid aria-label="Decisões no índice" density="compact">

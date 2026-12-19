@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { EXAMPLE_DATA_PLAN, operationSentence } from '../../domain/data-labels';
 import { shortHash } from '../../domain/labels';
 import { clearDataPlan, readTestSchema, saveDataPlan } from '../../service/data-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface DataPlanCardProps {
   client: EngineClient;

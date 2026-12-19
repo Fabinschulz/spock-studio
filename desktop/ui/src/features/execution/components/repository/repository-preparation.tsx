@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import type { PreparedWorkspace, ProjectHarness } from '@/shared/schema';
+import type { ReactNode } from 'react';
 
 import { useExecutionIntelligence } from '../../hooks/use-execution-intelligence';
 import { useRepositoryPreparation } from '../../hooks/use-repository-preparation';
@@ -20,9 +21,13 @@ interface RepositoryPreparationProps {
   /** Relê o harness do projeto: o cartão pede quando a pessoa quer conferir de novo o que está na base. */
   onRecheckHarness?: () => void;
   onReady?: (workspace: PreparedWorkspace) => void;
+  /** Só lê o projeto quando verdadeiro: a conferência "Antes de começar" libera a leitura. */
+  enabled?: boolean;
+  /** A conferência prévia, mostrada dentro do mesmo cartão para o ambiente e o que falta nele ficarem num bloco só. */
+  preflight?: ReactNode;
 }
 
-/** Liga o cartão ao motor. Montado só quando a pessoa abre a entrega, então ler o projeto não custa nada antes disso. */
+/** Liga o cartão ao motor. Montado só quando a pessoa abre a entrega; ler o projeto só começa quando `enabled`. */
 export function RepositoryPreparation({
   client,
   projectId,
@@ -32,9 +37,11 @@ export function RepositoryPreparation({
   environment,
   harness,
   onRecheckHarness,
-  onReady
+  onReady,
+  enabled = true,
+  preflight
 }: RepositoryPreparationProps) {
-  const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled: true, briefFor, onReady });
+  const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled, briefFor, onReady });
   // Só há o que ler quando o ambiente existe; retomar a tarefa mostra o que o agente criou nela.
   const execution = useExecutionIntelligence(client, projectId, branch, environment?.status === 'ready');
 
@@ -53,6 +60,7 @@ export function RepositoryPreparation({
       onDecide={(decision, value, options) => void preparation.decide(decision, value, options)}
       onChooseRepository={preparation.chooseRepository}
       onSearchGitHub={(query) => void preparation.searchGitHub(query)}
+      preflight={preflight}
     />
   );
 }

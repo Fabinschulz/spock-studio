@@ -70,7 +70,7 @@ export function CycleDetail({ client, projectId, projectName, taskKey }: CycleDe
   return (
     <Page
       title={`Ciclo de ${taskKey}`}
-      meta={`Engenharia (${projectName})`}
+      meta={`Projetos (${projectName})`}
       width="wide"
       description="Da demanda à entrega, na ordem em que o Spock enxerga a tarefa."
       details={cycleTaskDetails()}

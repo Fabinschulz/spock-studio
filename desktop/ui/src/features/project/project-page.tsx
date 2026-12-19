@@ -25,7 +25,7 @@ const TABS: readonly TabStripItem<ProjectTab>[] = PROJECT_TABS.map((id) => ({ id
 /** O Harness aplicado e o conhecimento têm tela própria, para esta não virar um relatório sem fim. */
 export function ProjectPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Resumo do projeto" meta="Engenharia">
+    <ProjectPageFrame project={project} title="Resumo do projeto" meta="Projetos">
       {(selected) => <ProjectOverview client={client} project={selected} />}
     </ProjectPageFrame>
   );
@@ -42,7 +42,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
   return (
     <Page
       title={project.displayName}
-      meta={`Engenharia (${project.displayName})`}
+      meta={`Projetos (${project.displayName})`}
       description={<span className={styles.path}>{project.displayPath}</span>}
       details="Resumo do projeto aberto: o que pede atenção, o que já existe, as integrações, as execuções e a governança."
       width="wide"

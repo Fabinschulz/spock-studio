@@ -8,24 +8,6 @@ export interface ExecutionGlanceCounts {
   tokens: number | null;
 }
 
-export function executionGlanceSummary(counts: ExecutionGlanceCounts): string {
-  const parts = [
-    plural(counts.stages, 'etapa no acompanhamento', 'etapas no acompanhamento'),
-    plural(counts.timeline, 'evento na linha do tempo', 'eventos na linha do tempo'),
-    plural(counts.evidence, 'evidencia', 'evidencias')
-  ];
-  if (counts.modelCalls === null) {
-    parts.push('uso do modelo ainda sem contagem');
-  } else {
-    parts.push(
-      `${plural(counts.modelCalls, 'chamada ao modelo', 'chamadas ao modelo')}${
-        counts.tokens === null ? '' : ` (${counts.tokens} tokens)`
-      }`
-    );
-  }
-  return `${parts.join('; ')}.`;
-}
-
 export function stagesHint(count: number): string {
   return count === 0 ? 'Nenhuma ainda' : 'No acompanhamento';
 }

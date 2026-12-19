@@ -11,6 +11,18 @@
   font-weight: 600;
 }
 
+.embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.embeddedTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .lead {
   margin: 0;
 }

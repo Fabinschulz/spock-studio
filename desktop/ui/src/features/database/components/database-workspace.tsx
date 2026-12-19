@@ -1,14 +1,27 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
-import { AppIcon, ErrorState, LoadingState, tabId, tabPanelId, TabStrip, Workspace } from '@/shared/components';
+import {
+  AppIcon,
+  ErrorState,
+  LoadingState,
+  PROJECT_WORKSPACE_PANEL,
+  tabId,
+  tabPanelId,
+  TabStrip,
+  Workspace,
+  WorkspaceStatusLine
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
+import { pathTo } from '@/shared/routing';
 import type { DatabaseOverview, DatabaseSchemaResult } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { MAX_DECLARED_DATABASES } from '../domain/connection-form';
 import { previewSql } from '../domain/database-sql';
+import { connectionsStatusText } from '../domain/workspace-status';
 import { useConnectionForm } from '../hooks/use-connection-form';
 import { useDatabaseActions } from '../hooks/use-database-actions';
 import { useQuerySession } from '../hooks/use-query-session';
@@ -45,6 +58,7 @@ const STRIP_ID = 'banco';
  */
 export function DatabaseWorkspace({ client, project }: { client: EngineClient; project: SelectedProject }) {
   const { projectId } = project;
+  const navigate = useNavigate();
   const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
   const overviewResource = useAsyncResource<DatabaseOverview>(load, { keepPrevious: true });
   const { reload } = overviewResource;
@@ -162,13 +176,17 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
 
   const workspaceProps = {
     title: 'Banco de dados',
-    panelKey: 'database.sidebar',
+    panelKey: PROJECT_WORKSPACE_PANEL,
+    meta: project.displayName,
     sidebarLabel: 'Conexões'
   } as const;
 
   if (!overview) {
     return (
-      <Workspace {...workspaceProps} meta={`Engenharia (${project.displayName})`}>
+      <Workspace
+        {...workspaceProps}
+        status={<WorkspaceStatusLine state={overviewResource.status === 'error' ? 'error' : 'loading'} />}
+      >
         <div className={styles.state}>
           {overviewResource.status === 'error' ? (
             <ErrorState onRetry={reload}>
@@ -201,20 +219,23 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
   return (
     <Workspace
       {...workspaceProps}
-      meta={`Engenharia (${project.displayName})`}
+      status={<WorkspaceStatusLine state="ready">{connectionsStatusText(databases.length)}</WorkspaceStatusLine>}
       actions={
-        databases.length > 0 ? (
+        overview.stableId !== null ? (
           <Button
             type="button"
             variant="contained"
-            size="small"
             startIcon={<AppIcon name="add" />}
             disabled={!canCreate}
             onClick={openCreate}
           >
             Novo banco
           </Button>
-        ) : undefined
+        ) : (
+          <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
+            Configurar projeto
+          </Button>
+        )
       }
       sidebar={
         <ConnectionExplorer

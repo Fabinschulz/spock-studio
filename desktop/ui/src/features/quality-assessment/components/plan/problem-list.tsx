@@ -1,7 +1,7 @@
 import type { PlanProblem } from '@/shared/schema';
 import { plural } from '@/shared/utils';
 
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 export function ProblemList({ problems }: { problems: PlanProblem[] }) {
   return (

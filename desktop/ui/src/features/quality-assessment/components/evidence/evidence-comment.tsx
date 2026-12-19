@@ -7,7 +7,8 @@ import { useState } from 'react';
 
 import { COMMENT_MAX_LENGTH } from '../../domain/package';
 import { saveEvidenceComment } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './evidence.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface EvidenceCommentBoxProps {
   client: EngineClient;
@@ -74,7 +75,7 @@ export function EvidenceCommentBox({
         }
         onChange={(event) => setDraft(event.target.value)}
       />
-      <div className={styles.actions}>
+      <div className={commonStyles.actions}>
         <Button
           type="button"
           size="small"

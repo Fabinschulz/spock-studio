@@ -1,8 +1,9 @@
 import { RefreshButton } from '@/shared/components/ui/molecules';
 import {
   AgentPrompt,
+  AppIcon,
   Disclosure,
-  EmptyState,
+  EmptyPanel,
   InlineNotice,
   MetricGrid,
   MetricItem,
@@ -61,9 +62,17 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
             </>
           ) : (
             <>
-              <EmptyState title="Ainda não há avaliação gravada">
+              <EmptyPanel
+                icon={<AppIcon name="architecture" size="inherit" />}
+                title="Ainda não há avaliação gravada"
+                steps={[
+                  'Cole no seu agente o pedido que está em "Como pedir a avaliação", logo abaixo.',
+                  'O agente grava a avaliação e confere com o Spock.',
+                  'Use "Ler de novo" para ver o resultado aqui.'
+                ]}
+              >
                 Peça a avaliação ao seu agente. Ela aparece aqui assim que for gravada.
-              </EmptyState>
+              </EmptyPanel>
               <Disclosure summary="Como pedir a avaliação">
                 <RequestSteps path={value.assessmentPath} />
               </Disclosure>

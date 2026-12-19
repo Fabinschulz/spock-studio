@@ -19,7 +19,25 @@
 }
 
 .header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
+}
+
+// Com ação ou sem ela, a linha do título tem a altura de um botão: o cabeçalho não muda de altura entre as telas.
+.header > header {
+  align-content: center;
+  min-height: var(--target-min);
+}
+
+.withTabs {
+  border-bottom: none;
+}
+
+.tabs {
+  flex: none;
+  padding: 0 var(--space-4);
 }
 
 .withToggle .header {

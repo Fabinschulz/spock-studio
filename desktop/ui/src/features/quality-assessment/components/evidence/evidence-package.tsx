@@ -9,7 +9,7 @@ import { useCallback, useState } from 'react';
 import { omissionReason, packageSize } from '../../domain/package';
 import { shortHash } from '../../domain/labels';
 import { exportPackage, previewPackage } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface EvidencePackageProps {
   client: EngineClient;

@@ -21,16 +21,16 @@ describe('buildCommands', () => {
       id: 'screen:harness',
       group: 'Telas',
       label: 'Regras e assistentes',
-      hint: 'Inteligência',
+      hint: 'Projetos',
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
-      keywords: 'Harness padrões do projeto engenharia conexões',
+      keywords: 'Harness padrões do projeto engenharia inteligência preparar ia conexões',
       action: { kind: 'go', to: '/projeto/harness' }
     });
     expect(commands.find((command) => command.id === 'screen:settings-diagnostics')?.hint).toBe('Configurações');
     expect(commands.find((command) => command.id === 'screen:models')?.hint).toBe('Inteligência');
     expect(commands.find((command) => command.id === 'screen:runs')?.hint).toBe('Projetos');
     expect(commands.find((command) => command.id === 'screen:review')?.hint).toBe('Qualidade');
-    expect(commands.find((command) => command.id === 'screen:database')?.hint).toBe('Conexões');
+    expect(commands.find((command) => command.id === 'screen:database')?.hint).toBe('Projetos');
     expect(commands.find((command) => command.id === 'screen:home')?.hint).toBe('Aplicativo');
   });
 
@@ -43,9 +43,34 @@ describe('buildCommands', () => {
   it('as abas e as telas fora do menu também são achadas', () => {
     const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
 
-    expect(byId.get('screen:catalog')?.hint).toBe('Inteligência, Regras e assistentes');
+    expect(byId.get('screen:catalog')?.hint).toBe('Projetos, Regras e assistentes');
     expect(byId.get('screen:architecture')?.action).toEqual({ kind: 'go', to: '/projeto/arquitetura' });
     expect(byId.get('screen:idea')).toMatchObject({ hint: 'Projetos', action: { kind: 'go', to: '/ideia' } });
+  });
+
+  it('Banco de dados e Regras e assistentes são achados pelo nome técnico e pelos novos locais, e só por quem os vê no menu', () => {
+    const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
+
+    expect(byId.get('screen:database')).toMatchObject({
+      hint: 'Projetos',
+      action: { kind: 'go', to: '/projeto/banco' }
+    });
+    expect(byId.get('screen:database')?.keywords).toContain('SQL DBA ER');
+    expect(byId.get('screen:harness')).toMatchObject({
+      hint: 'Projetos',
+      action: { kind: 'go', to: '/projeto/harness' }
+    });
+    expect(byId.get('screen:harness')?.keywords).toContain('Harness');
+    expect(byId.get('screen:configure')?.hint).toBe('Projetos, Regras e assistentes');
+
+    for (const profile of ['management', 'quality'] as const) {
+      const ids = buildCommands([], { areas: navigationFor([profile]).work }).map((command) => command.id);
+      expect(ids, profile).not.toContain('screen:database');
+      expect(ids, profile).not.toContain('screen:harness');
+      expect(ids, profile).not.toContain('screen:catalog');
+    }
+    const engineering = buildCommands([], { areas: navigationFor(['engineering']).work }).map((command) => command.id);
+    expect(engineering).toEqual(expect.arrayContaining(['screen:database', 'screen:harness', 'screen:catalog']));
   });
 
   it('o pedido de engenharia saiu do menu, mas a busca ainda o acha, para quem já o via', () => {
@@ -74,7 +99,8 @@ describe('buildCommands', () => {
       ['operações', ['review', 'runs', 'routines']],
       ['gestão', ['portfolio', 'management', 'assistant', 'report', 'usage']],
       ['engenharia', ['project', 'architecture', 'database', 'security', 'infrastructure', 'history']],
-      ['inteligência', ['knowledge', 'connections-hub', 'integrations', 'cloud']]
+      ['inteligência', ['knowledge', 'harness', 'connections-hub', 'integrations', 'cloud']],
+      ['conexões', ['database']]
     ];
 
     for (const [old, screens] of cases) {

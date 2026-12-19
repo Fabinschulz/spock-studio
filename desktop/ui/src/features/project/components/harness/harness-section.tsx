@@ -1,5 +1,13 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
-import { Disclosure, EmptyState, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import {
+  AppIcon,
+  Disclosure,
+  EmptyPanel,
+  InlineNotice,
+  PageSection,
+  ResourceView,
+  StatusChip
+} from '@/shared/components';
 import { RefreshButton } from '@/shared/components/ui/molecules';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
@@ -43,8 +51,15 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
 
   if (!harness.applied) {
     return (
-      <EmptyState
-        action={
+      <EmptyPanel
+        icon={<AppIcon name="harness" size="inherit" />}
+        title="Harness ainda não aplicado"
+        steps={[
+          'Abra o Configurar e escolha o que aplicar neste projeto.',
+          'Confira o plano e a diferença que o Spock mostra.',
+          'Aprove: só então os arquivos mudam, e dá para reverter.'
+        ]}
+        actions={
           <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
             Abrir Configurar
           </Button>
@@ -52,7 +67,7 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
       >
         O Harness ainda não foi aplicado neste projeto. Aplique pela jornada Configurar, com plano, diferença e
         aprovação.
-      </EmptyState>
+      </EmptyPanel>
     );
   }
   if (!harness.lockReadable) {

@@ -23,7 +23,8 @@ import { useExecution } from '../../hooks/use-assessments';
 import { useLiveFrames } from '../../hooks/use-live-frame';
 import { failureCounts, timelineRows } from '../../domain/timeline';
 import { setRunPaused, stopRun } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './execution.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { ExecutionGlance } from './execution-glance';
 import { ExecutionMetrics } from './execution-metrics';
 import { EvidenceCenter } from '../evidence/evidence-center';
@@ -91,7 +92,7 @@ export function ExecutionPanel({
   }, [runId, running, reload]);
 
   return (
-    <div className={styles.stack}>
+    <div className={commonStyles.stack}>
       <ResourceView resource={resource} loading="Lendo a execução…" fallbackError="Não foi possível ler a execução.">
         {({ execution }) => {
           // Pausar só precisa da avaliação; parar pede o id da execução, que uma avaliação reaberta no meio dela não tem.
@@ -129,7 +130,7 @@ export function ExecutionPanel({
           return execution ? (
             <>
               <LiveBrowser frames={frames} requested={liveView} running={running} paused={paused} controls={controls} />
-              {!showsBrowser && controls ? <div className={styles.actions}>{controls}</div> : null}
+              {!showsBrowser && controls ? <div className={commonStyles.actions}>{controls}</div> : null}
               {paused ? (
                 <InlineNotice tone="warning">
                   A execução está pausada. O passo que estava rodando terminou e o seguinte espera; o tempo parado não
@@ -148,7 +149,7 @@ export function ExecutionPanel({
               )}
             </>
           ) : (
-            <p className={styles.muted}>
+            <p className={commonStyles.muted}>
               Esta avaliação ainda não foi executada. Aprove um plano na aba Plano para começar.
             </p>
           );
@@ -168,12 +169,12 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
       <PageSection
         title="Resultado"
         action={
-          <span className={styles.muted}>
+          <span className={commonStyles.muted}>
             {`Começou ${formatEngineDate(execution.startedAt)}${execution.finishedAt ? ` · terminou ${formatEngineDate(execution.finishedAt)}` : ''}`}
           </span>
         }
       >
-        <div className={styles.counts}>
+        <div className={commonStyles.counts}>
           <StatusChip tone={executionTone(execution.state)}>{executionStateLabel(execution.state)}</StatusChip>
           <StatusChip tone="success">{plural(totals.passed, 'passou', 'passaram')}</StatusChip>
           {totals.failed > 0 ? (
@@ -188,11 +189,11 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
           {totals.notRun > 0 ? <StatusChip>{plural(totals.notRun, 'não rodou', 'não rodaram')}</StatusChip> : null}
         </div>
         {byClass.length > 0 ? (
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             {`Por tipo de problema: ${byClass.map((item) => `${failureClassLabel(item.failureClass).toLowerCase()} ${item.count}`).join(', ')}.`}
           </p>
         ) : null}
-        <p className={styles.muted}>{`Plano de impressão ${shortHash(execution.planHash)}.`}</p>
+        <p className={commonStyles.muted}>{`Plano de impressão ${shortHash(execution.planHash)}.`}</p>
         {execution.state === 'interrupted' ? (
           <InlineNotice tone="warning">
             O Spock foi fechado no meio da execução. O que já tinha terminado está abaixo; o resto não rodou.
@@ -217,18 +218,18 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
             <span className={styles.scenarioTitle}>{scenario.title}</span>
             <StatusChip tone={scenarioTone(scenario.state)}>{scenarioStateLabel(scenario.state)}</StatusChip>
             {scenario.failureClass ? <StatusChip>{failureClassLabel(scenario.failureClass)}</StatusChip> : null}
-            <span className={styles.muted}>{plural(scenario.steps.length, 'passo', 'passos')}</span>
+            <span className={commonStyles.muted}>{plural(scenario.steps.length, 'passo', 'passos')}</span>
           </summary>
           <div className={styles.scenarioBody}>
-            {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
+            {scenario.reason ? <p className={commonStyles.muted}>{scenario.reason}</p> : null}
             {scenario.failureClass ? (
               <p
-                className={styles.muted}
+                className={commonStyles.muted}
               >{`${failureClassLabel(scenario.failureClass)}: ${failureClassHint(scenario.failureClass)}`}</p>
             ) : null}
             {scenario.steps.length > 0 ? (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
+              <div className={commonStyles.tableWrap}>
+                <table className={commonStyles.table}>
                   <thead>
                     <tr>
                       <th scope="col">#</th>
@@ -243,7 +244,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
                         <td>{step.index + 1}</td>
                         <td>{STEP_KIND_LABELS[step.kind] ?? step.kind}</td>
                         <td>{stepStateLabel(step.state)}</td>
-                        <td className={styles.mono}>{step.detail ?? step.code ?? ''}</td>
+                        <td className={commonStyles.mono}>{step.detail ?? step.code ?? ''}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -255,10 +256,10 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
               .map((step) => (
                 <section key={step.index} aria-label={`Acessibilidade do passo ${step.index + 1}`}>
                   <p
-                    className={styles.muted}
+                    className={commonStyles.muted}
                   >{`Acessibilidade, passo ${step.index + 1}: regras decididas pelo Spock sobre o retrato de acessibilidade da página.`}</p>
-                  <div className={styles.tableWrap}>
-                    <table className={styles.table}>
+                  <div className={commonStyles.tableWrap}>
+                    <table className={commonStyles.table}>
                       <thead>
                         <tr>
                           <th scope="col">Regra</th>
@@ -279,10 +280,10 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
                       </tbody>
                     </table>
                   </div>
-                  <ul className={styles.list}>
+                  <ul className={commonStyles.list}>
                     {step.accessibility?.flatMap((rule) =>
                       rule.findings.map((finding) => (
-                        <li key={`${rule.rule}:${finding}`} className={styles.muted}>
+                        <li key={`${rule.rule}:${finding}`} className={commonStyles.muted}>
                           {`${a11yRuleLabel(rule.rule)}: ${finding}`}
                         </li>
                       ))
@@ -291,14 +292,14 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
                 </section>
               ))}
             {scenario.evidence.length > 0 ? (
-              <p className={styles.muted}>
+              <p className={commonStyles.muted}>
                 {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste${scenario.evidence.some((item) => item.kind === 'screenshot') ? ' (as imagens estão em Evidências, abaixo)' : ''}.`}
               </p>
             ) : null}
             {scenario.notes.length > 0 ? (
-              <ul className={styles.list}>
+              <ul className={commonStyles.list}>
                 {scenario.notes.map((note) => (
-                  <li key={note} className={styles.muted}>
+                  <li key={note} className={commonStyles.muted}>
                     {note}
                   </li>
                 ))}
@@ -310,7 +311,7 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
 
       {timeline.length > 0 ? (
         <Disclosure summary="Linha do tempo">
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             O que aconteceu na execução, com o horário em que o Spock viu cada coisa. Os passos que deram certo ficam só
             na tabela de cada cenário.
           </p>
@@ -329,9 +330,9 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
 
       {execution.limitations.length > 0 ? (
         <Disclosure summary="Limites desta execução">
-          <ul className={styles.list}>
+          <ul className={commonStyles.list}>
             {execution.limitations.map((limit) => (
-              <li key={limit} className={styles.muted}>
+              <li key={limit} className={commonStyles.muted}>
                 {limit}
               </li>
             ))}

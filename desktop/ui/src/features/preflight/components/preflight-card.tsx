@@ -24,6 +24,8 @@ interface PreflightCardProps {
   onRechecked?: () => void;
   /** Leva a pessoa à tela onde se resolve a falta. */
   onFix: (target: PreflightTarget) => void;
+  /** Sem cartão próprio e com título de seção: para quem já mostra a conferência dentro de outro cartão. */
+  embedded?: boolean;
 }
 
 /**
@@ -38,7 +40,8 @@ export function PreflightCard({
   taskKey,
   onProceedChange,
   onRechecked,
-  onFix
+  onFix,
+  embedded = false
 }: PreflightCardProps) {
   const titleId = useId();
   const resource = usePreflight(client, projectId, purposes, taskKey);
@@ -50,11 +53,12 @@ export function PreflightCard({
     onProceedChange(proceed);
   }, [proceed, onProceedChange]);
 
-  return (
-    <SurfaceCard as="section" aria-labelledby={titleId} className={styles.card}>
-      <h2 id={titleId} className={styles.title}>
+  const Heading = embedded ? 'h3' : 'h2';
+  const content = (
+    <>
+      <Heading id={titleId} className={embedded ? styles.embeddedTitle : styles.title}>
         Antes de começar
-      </h2>
+      </Heading>
       {resource.status === 'loading' ? <SkeletonList label="Conferindo as integrações e permissões…" rows={3} /> : null}
       {resource.status === 'error' ? (
         <ErrorState onRetry={resource.reload}>
@@ -74,6 +78,16 @@ export function PreflightCard({
           onFix={onFix}
         />
       ) : null}
+    </>
+  );
+
+  return embedded ? (
+    <section aria-labelledby={titleId} className={styles.embedded}>
+      {content}
+    </section>
+  ) : (
+    <SurfaceCard as="section" aria-labelledby={titleId} className={styles.card}>
+      {content}
     </SurfaceCard>
   );
 }

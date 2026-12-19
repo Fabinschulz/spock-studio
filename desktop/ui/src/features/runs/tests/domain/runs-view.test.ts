@@ -9,6 +9,7 @@ import {
   kindsToRead,
   nextSort,
   readRunsView,
+  runsPathForProject,
   withConsistentKind,
   writeRunsView
 } from '../../domain/runs-view';
@@ -86,5 +87,13 @@ describe('filtros em vigor', () => {
     const base = filterSignature(DEFAULT_VIEW);
     expect(filterSignature({ ...DEFAULT_VIEW, sort: 'tokens', direction: 'asc', layout: 'board' })).toBe(base);
     expect(filterSignature({ ...DEFAULT_VIEW, state: 'failed' })).not.toBe(base);
+  });
+});
+
+describe('o caminho da Central filtrado no projeto', () => {
+  it('é aceito pela própria lista: ida e volta liga só o filtro do projeto', () => {
+    const [path, query] = runsPathForProject().split('?');
+    expect(path).toBe('/execucoes');
+    expect(readRunsView(new URLSearchParams(query))).toEqual({ ...DEFAULT_VIEW, onlyProject: true });
   });
 });

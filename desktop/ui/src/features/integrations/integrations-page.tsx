@@ -57,7 +57,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
       meta={
         hub.value ? (
           <>
-            Inteligência · {formatConnectionsMeta(hub.value.connections)}
+            Conexões · {formatConnectionsMeta(hub.value.connections)}
             {hub.value.connections.length > 0 ? (
               <>
                 {' · '}
@@ -70,7 +70,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
             ) : null}
           </>
         ) : (
-          'Inteligência'
+          'Conexões'
         )
       }
       description="Serviços externos e vínculos com o projeto aberto."

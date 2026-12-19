@@ -45,7 +45,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Visão geral"
-      meta={hub.value ? `Inteligência · ${formatHubMeta(entries.length, statusCounts.attention)}` : 'Inteligência'}
+      meta={hub.value ? `Conexões · ${formatHubMeta(entries.length, statusCounts.attention)}` : 'Conexões'}
       description="Serviços, nuvem e modelos deste computador."
       details="Conferir só lê do provedor e registra o resultado. Credenciais ficam protegidas aqui e não aparecem na tela. Conectar, vincular e remover continuam em Serviços, Nuvem e Modelos de IA."
       actions={

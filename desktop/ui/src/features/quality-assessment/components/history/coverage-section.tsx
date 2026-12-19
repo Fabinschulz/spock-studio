@@ -4,7 +4,8 @@ import { formatEngineDate, plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import { coverageResultLabel, coverageResultTone, rateLabel, surfaceKindLabel } from '../../domain/labels';
-import styles from '../assessment.module.scss';
+import styles from './history.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface CoverageSectionProps {
   coverage: HistoryCoverage | null;
@@ -23,7 +24,7 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
   if (coverage === null) {
     return (
       <PageSection title="Cobertura e risco">
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           Nenhuma avaliação deste projeto tem o mapa de rotas lido ainda. Sem o mapa não há cobertura. Leia o mapa na
           etapa “Conhecer o sistema”.
         </p>
@@ -33,7 +34,7 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
   const { summary } = coverage;
   return (
     <PageSection title="Cobertura e risco">
-      <p className={styles.muted}>
+      <p className={commonStyles.muted}>
         {`Calculado sobre o mapa lido em ${formatEngineDate(coverage.mapScannedAt)}. `}
         <Button
           type="button"
@@ -63,7 +64,7 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
 
       {coverage.formula || coverage.limitations.length > 0 ? (
         <Disclosure summary="Fórmula e limites desta cobertura">
-          {coverage.formula ? <p className={styles.muted}>{coverage.formula}</p> : null}
+          {coverage.formula ? <p className={commonStyles.muted}>{coverage.formula}</p> : null}
           {coverage.limitations.length > 0 ? (
             <ul className={styles.limits} aria-label="Limites desta cobertura">
               {coverage.limitations.map((limit) => (
@@ -81,19 +82,19 @@ export function CoverageSection({ coverage, onOpen }: CoverageSectionProps) {
 
 function RiskTable({ coverage }: { coverage: HistoryCoverage }) {
   if (coverage.items.length === 0) {
-    return <p className={styles.muted}>O mapa não tem tela nem endpoint com caminho conhecido.</p>;
+    return <p className={commonStyles.muted}>O mapa não tem tela nem endpoint com caminho conhecido.</p>;
   }
   return (
     <>
-      <p className={styles.muted}>
+      <p className={commonStyles.muted}>
         {`Três sinais por item, sem nota: mudanças no git, cenário e pior resultado. Ordem: falhas, sem cenário, mais mudaram. ${
           coverage.itemsShown < coverage.summary.total
             ? `Mostrando ${coverage.itemsShown} de ${plural(coverage.summary.total, 'item', 'itens')}.`
             : ''
         }`}
       </p>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <div className={commonStyles.tableWrap}>
+        <table className={commonStyles.table}>
           <caption className="visually-hidden">Telas e endpoints do mapa com os três sinais de risco.</caption>
           <thead>
             <tr>
@@ -110,14 +111,14 @@ function RiskTable({ coverage }: { coverage: HistoryCoverage }) {
                 key={`${entry.item.kind}:${entry.item.method ?? ''}:${entry.item.path ?? ''}:${entry.item.file}:${entry.item.line}`}
               >
                 <td>
-                  <span className={styles.muted}>{surfaceKindLabel(entry.item.kind)}</span>
+                  <span className={commonStyles.muted}>{surfaceKindLabel(entry.item.kind)}</span>
                   <br />
-                  <span className={styles.mono}>{where(entry.item)}</span>
+                  <span className={commonStyles.mono}>{where(entry.item)}</span>
                 </td>
                 <td>
-                  <span className={styles.mono}>{`${entry.item.file}:${entry.item.line}`}</span>
+                  <span className={commonStyles.mono}>{`${entry.item.file}:${entry.item.line}`}</span>
                 </td>
-                <td>{entry.changes === null ? <span className={styles.muted}>não lido</span> : entry.changes}</td>
+                <td>{entry.changes === null ? <span className={commonStyles.muted}>não lido</span> : entry.changes}</td>
                 <td>{entry.hasScenario ? 'Tem' : 'Não tem'}</td>
                 <td>
                   <StatusChip tone={coverageResultTone(entry.lastResult)}>

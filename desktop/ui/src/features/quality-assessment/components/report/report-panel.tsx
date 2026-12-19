@@ -6,7 +6,8 @@ import { Button } from '@mariliz/ui-kit';
 
 import { executionStateLabel, executionTone, shortHash } from '../../domain/labels';
 import { useReport } from '../../hooks/use-assessments';
-import styles from '../assessment.module.scss';
+import styles from './report.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { PublicationPanel } from './publication-panel';
 
 interface ReportPanelProps {
@@ -24,7 +25,7 @@ export function ReportPanel({ client, projectId, assessmentId }: ReportPanelProp
   const clipboard = useCopyToClipboard({ resetAfterMs: 4000 });
 
   return (
-    <div className={styles.stack}>
+    <div className={commonStyles.stack}>
       <ResourceView resource={resource} loading="Lendo o relatório…" fallbackError="Não foi possível ler o relatório.">
         {(report) =>
           report ? (
@@ -42,14 +43,14 @@ export function ReportPanel({ client, projectId, assessmentId }: ReportPanelProp
                   </Button>
                 }
               >
-                <div className={styles.counts}>
+                <div className={commonStyles.counts}>
                   <StatusChip tone={executionTone(report.state)}>{executionStateLabel(report.state)}</StatusChip>
                   <StatusChip>{`Plano ${shortHash(report.planHash)}`}</StatusChip>
                   {report.finishedAt ? (
                     <StatusChip>{`Terminou ${formatEngineDate(report.finishedAt)}`}</StatusChip>
                   ) : null}
                 </div>
-                <p className={styles.muted} role="status">
+                <p className={commonStyles.muted} role="status">
                   {clipboard.state === 'copied'
                     ? 'Relatório copiado.'
                     : clipboard.state === 'failed'

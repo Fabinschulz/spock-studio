@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 
 import { itemKindLabel, originLabel } from '../../domain/labels';
 import { observeMap, readMap, scanMap } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface MapPanelProps {
   client: EngineClient;

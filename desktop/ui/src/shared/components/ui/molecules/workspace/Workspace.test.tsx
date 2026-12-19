@@ -7,6 +7,8 @@ import { AppProviders } from '@/shared/components/providers';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { PageTrailProvider } from '../page-header';
+import { PageTabsProvider } from '../page-tabs';
+import { WorkspaceStatusLine } from '../workspace-status-line';
 import { Workspace } from './Workspace';
 
 beforeEach(() => window.localStorage.clear());
@@ -123,6 +125,74 @@ describe('Workspace · área escolhida', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
     expect(screen.getByText('Busca')).toBeVisible();
+  });
+});
+
+describe('Workspace · estado e abas do item de menu', () => {
+  it('mostra a linha de estado sob o título, dentro do cabeçalho', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <Workspace
+            title="Conhecimento"
+            status={<WorkspaceStatusLine state="ready">12 arquivos no índice</WorkspaceStatusLine>}
+            panelKey="estado"
+          >
+            <p>Área central</p>
+          </Workspace>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Conhecimento' });
+    expect(title.closest('header')).toHaveTextContent('Conhecimento');
+    expect(screen.getByText('12 arquivos no índice').compareDocumentPosition(title)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING
+    );
+  });
+
+  it('mostra no cabeçalho as telas que o item do menu reúne, como as telas de página', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={['/projeto/harness']}>
+          <PageTabsProvider
+            value={{
+              label: 'Regras e assistentes',
+              tabs: [
+                { label: 'Estado e revisões', to: '/projeto/harness' },
+                { label: 'Configurar', to: '/configurar' }
+              ]
+            }}
+          >
+            <Workspace title="Regras e assistentes" panelKey="abas">
+              <p>Área central</p>
+            </Workspace>
+          </PageTabsProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
+    expect(within(tabs).getByRole('link', { name: 'Estado e revisões' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
+  });
+
+  it('item de menu com uma tela só não ganha faixa de abas', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PageTabsProvider
+            value={{ label: 'Conhecimento', tabs: [{ label: 'Conhecimento', to: '/projeto/conhecimento' }] }}
+          >
+            <Workspace title="Conhecimento" panelKey="sem-abas">
+              <p>Área central</p>
+            </Workspace>
+          </PageTabsProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(screen.queryByRole('navigation', { name: /Seções de/ })).not.toBeInTheDocument();
   });
 });
 

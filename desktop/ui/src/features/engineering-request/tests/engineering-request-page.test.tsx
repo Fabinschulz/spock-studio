@@ -433,7 +433,7 @@ describe('Pedido de engenharia', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Pedido de engenharia' })).toBeInTheDocument();
-    expect(screen.getByText('Engenharia')).toBeVisible();
+    expect(screen.getByText('Projetos')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Abrir um projeto' })).toBeInTheDocument();
     expect(client.calls).toHaveLength(0);
   });

@@ -2,7 +2,7 @@ import type { PlanDocument } from '@/shared/schema';
 import { Checkbox } from '@mariliz/ui-kit';
 
 import { writesOf } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface WriteConfirmationsProps {
   plan: PlanDocument;

@@ -18,7 +18,7 @@ describe('trailOf', () => {
 
   it('uma aba mostra o item do menu que a contém e o nome da aba', () => {
     expect(trailOf('/projeto/catalogo')).toEqual([
-      { label: 'Inteligência', to: '/conexoes/modelos' },
+      { label: 'Projetos', to: '/projeto' },
       { label: 'Regras e assistentes', to: '/projeto/harness' },
       { label: 'Biblioteca de capacidades' }
     ]);
@@ -56,7 +56,12 @@ describe('trailOf', () => {
       { label: 'Segurança' }
     ]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
-    expect(trailOf('/projeto/banco')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Banco de dados' }]);
+    expect(trailOf('/projeto/banco')).toEqual([{ label: 'Projetos', to: '/projeto' }, { label: 'Banco de dados' }]);
+    expect(trailOf('/projeto/harness')).toEqual([
+      { label: 'Projetos', to: '/projeto' },
+      { label: 'Regras e assistentes', to: '/projeto/harness' },
+      { label: 'Estado e revisões' }
+    ]);
   });
 
   it('o pedido de engenharia saiu da lista do menu, e a trilha dele segue dizendo a área', () => {

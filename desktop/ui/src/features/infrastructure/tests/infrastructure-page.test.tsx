@@ -163,7 +163,7 @@ describe('Infraestrutura', () => {
     const { container } = renderPage(engine.client);
 
     expect(await screen.findByText(/Nenhuma instalação será realizada sem sua autorização/)).toBeInTheDocument();
-    expect(screen.getByText('Engenharia (loja-api)')).toBeVisible();
+    expect(screen.getByText('Projetos (loja-api)')).toBeVisible();
     expect(screen.getByText(/OpenTofu nesta máquina: ferramenta gratuita e de código aberto/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Autorizar instalação' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Não instalar agora' })).toBeInTheDocument();

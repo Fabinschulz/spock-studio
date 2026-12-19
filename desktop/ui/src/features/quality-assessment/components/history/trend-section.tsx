@@ -5,7 +5,8 @@ import { Disclosure } from '@mariliz/ui-kit';
 import { LineChart } from '@mui/x-charts/LineChart';
 
 import { rateLabel, verdictLabel } from '../../domain/labels';
-import styles from '../assessment.module.scss';
+import styles from './history.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface TrendSectionProps {
   trend: readonly TrendPoint[];
@@ -26,20 +27,22 @@ export function TrendSection({ trend, minimum, formula }: TrendSectionProps) {
   return (
     <PageSection title="Tendência">
       {trend.length === 0 ? (
-        <p className={styles.muted}>Nenhuma execução terminada neste projeto ainda: não há tendência para mostrar.</p>
+        <p className={commonStyles.muted}>
+          Nenhuma execução terminada neste projeto ainda: não há tendência para mostrar.
+        </p>
       ) : (
         <>
           {enough ? (
             <TrendChart trend={trend} />
           ) : (
-            <p className={styles.muted}>
+            <p className={commonStyles.muted}>
               {`O gráfico aparece a partir de ${plural(minimum, 'execução terminada', 'execuções terminadas')}; há ${trend.length}. Com menos que isso uma linha sugeriria uma tendência que os dados ainda não sustentam. A tabela mostra os números.`}
             </p>
           )}
           <TrendTable trend={trend} />
         </>
       )}
-      {formula ? <p className={styles.muted}>{formula}</p> : null}
+      {formula ? <p className={commonStyles.muted}>{formula}</p> : null}
     </PageSection>
   );
 }
@@ -81,8 +84,8 @@ function TrendChart({ trend }: { trend: readonly TrendPoint[] }) {
 function TrendTable({ trend }: { trend: readonly TrendPoint[] }) {
   return (
     <Disclosure summary="Ver em tabela">
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <div className={commonStyles.tableWrap}>
+        <table className={commonStyles.table}>
           <caption className="visually-hidden">
             Última execução terminada de cada avaliação, da mais antiga à mais nova.
           </caption>

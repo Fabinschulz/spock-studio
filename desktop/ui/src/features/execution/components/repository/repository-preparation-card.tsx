@@ -3,7 +3,7 @@ import { AttentionList, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { BaseBranchOptions, ExecutionIntelligence, PreparationDecision, ProjectHarness } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { environmentAttention } from '../../domain/environment-attention';
 import { harnessNotVersioned } from '../../domain/harness-versioning';
@@ -42,6 +42,8 @@ interface RepositoryPreparationCardProps {
   onDecide: (decision: PreparationDecision, value: string, options: PrepareOptions) => void;
   onChooseRepository: (url: string) => void;
   onSearchGitHub: (query: string) => void;
+  /** A conferência "Antes de começar", dentro deste cartão: o que falta e o ambiente são um bloco só. */
+  preflight?: ReactNode;
 }
 
 const STEP_MARK: Record<'done' | 'skipped' | 'warning' | 'failed', string> = {
@@ -78,7 +80,8 @@ export function RepositoryPreparationCard({
   onRecheckHarness,
   onDecide,
   onChooseRepository,
-  onSearchGitHub
+  onSearchGitHub,
+  preflight
 }: RepositoryPreparationCardProps) {
   const titleId = useId();
   const [confirming, setConfirming] = useState(false);
@@ -113,6 +116,13 @@ export function RepositoryPreparationCard({
         {view ? <StatusChip tone={view.tone}>{view.status}</StatusChip> : null}
       </div>
 
+      {preflight}
+
+      {state.status === 'idle' ? (
+        <p className={styles.hint}>
+          O Spock lê o projeto e prepara o ambiente depois que a conferência acima liberar a tarefa.
+        </p>
+      ) : null}
       {state.status === 'resolving' ? <p className={styles.hint}>Lendo o projeto…</p> : null}
       {state.status === 'preparing' ? (
         <p role="status" className={styles.hint}>

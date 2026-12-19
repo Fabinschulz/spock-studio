@@ -2,7 +2,7 @@ import type { EngineClient } from '@/shared/api';
 import { InlineNotice, ResourceView } from '@/shared/components';
 
 import { useTestData } from '../../hooks/use-data';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { DataInventoryCard } from './data-inventory-card';
 import { DataPlanCard } from './data-plan-card';
 import { DataTargetCard, WriteCredentialsCard } from './data-target-card';

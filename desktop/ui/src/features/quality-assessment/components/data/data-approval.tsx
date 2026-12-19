@@ -6,7 +6,7 @@ import { Checkbox } from '@mariliz/ui-kit';
 import type { DataApprovalState } from '../../domain/data-approval';
 import { isolationLabel } from '../../domain/data-labels';
 import { shortHash } from '../../domain/labels';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface DataApprovalProps {
   data: TestDataView;

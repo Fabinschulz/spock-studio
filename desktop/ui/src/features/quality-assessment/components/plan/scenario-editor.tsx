@@ -5,7 +5,8 @@ import { useState } from 'react';
 
 import { CRITICALITIES, criticalityLabel, criticalityTone } from '../../domain/labels';
 import { describeStep, isExpectation, type ScenarioMeta } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from './plan.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { StepForm } from './step-form';
 
 interface ScenarioEditorProps {
@@ -48,7 +49,7 @@ export function ScenarioEditor({
 
   return (
     <section className={styles.scenario} aria-label={`Cenário ${scenario.title}`}>
-      <div className={styles.row}>
+      <div className={commonStyles.row}>
         <InputField
           label="Título do cenário"
           size="small"
@@ -57,7 +58,7 @@ export function ScenarioEditor({
           onChange={(event) => onRetitle(event.target.value)}
           slotProps={{ htmlInput: { 'aria-label': `Título do cenário ${scenario.id}` } }}
         />
-        <span className={styles.mono}>{scenario.id}</span>
+        <span className={commonStyles.mono}>{scenario.id}</span>
         {scenario.criticality ? (
           <StatusChip tone={criticalityTone(scenario.criticality)}>
             {`Criticidade ${criticalityLabel(scenario.criticality).toLowerCase()}`}
@@ -65,9 +66,9 @@ export function ScenarioEditor({
         ) : null}
         {scenario.writes.length > 0 ? <StatusChip tone="warning">Escreve na aplicação</StatusChip> : null}
       </div>
-      {scenario.origin ? <p className={styles.muted}>{`Origem: ${scenario.origin}`}</p> : null}
+      {scenario.origin ? <p className={commonStyles.muted}>{`Origem: ${scenario.origin}`}</p> : null}
       {scenario.writes.length > 0 ? (
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           {`Declara: ${scenario.writes.map((write) => `${write.method} ${write.path}`).join(', ')}. Só roda se você confirmar o cenário na hora de executar.`}
         </p>
       ) : null}
@@ -78,7 +79,7 @@ export function ScenarioEditor({
             ? `Por que existe: objetivo, risco e critérios de ${scenario.title}`
             : `Dizer por que ${scenario.title} existe (objetivo, risco, critérios)`}
         </summary>
-        <div className={styles.stack}>
+        <div className={commonStyles.stack}>
           <SelectInput
             label={`Criticidade de ${scenario.title}`}
             size="small"
@@ -129,7 +130,7 @@ export function ScenarioEditor({
               {isExpectation(step.kind) ? <StatusChip tone="info">Afirma</StatusChip> : null} {describeStep(step)}
             </span>
             {readOnly ? null : (
-              <span className={styles.actions}>
+              <span className={commonStyles.actions}>
                 <Button
                   type="button"
                   variant="text"
@@ -175,7 +176,7 @@ export function ScenarioEditor({
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <div className={styles.actions}>
+        <div className={commonStyles.actions}>
           <Button type="button" variant="outlined" size="small" onClick={() => setAdding(true)}>
             {`Acrescentar passo em ${scenario.title}`}
           </Button>

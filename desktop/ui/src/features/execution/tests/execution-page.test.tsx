@@ -885,13 +885,18 @@ describe('Execução', () => {
       const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
 
       await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
-      const preflight = within(await screen.findByRole('region', { name: 'Antes de começar' }));
+      // A conferência vive dentro do cartão do ambiente: um bloco só, e o projeto só é lido depois que ela libera.
+      const environment = within(await screen.findByTestId('repository-preparation'));
+      const preflight = within(await environment.findByRole('region', { name: 'Antes de começar' }));
       await preflight.findByText('Falta algo essencial para esta tarefa');
+      expect(screen.getAllByRole('heading', { level: 2, name: 'Ambiente da tarefa' })).toHaveLength(1);
+      expect(environment.getByText(/depois que a conferência acima liberar a tarefa/)).toBeInTheDocument();
       expect(screen.queryByTestId('agent-handoff')).not.toBeInTheDocument();
 
       await user.click(preflight.getByRole('button', { name: 'Continuar mesmo assim' }));
 
       expect(await screen.findByTestId('agent-handoff')).toBeInTheDocument();
+      expect(environment.queryByText(/depois que a conferência acima liberar a tarefa/)).not.toBeInTheDocument();
       window.localStorage.clear();
     });
 

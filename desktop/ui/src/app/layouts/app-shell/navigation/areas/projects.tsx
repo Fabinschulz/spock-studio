@@ -14,7 +14,8 @@ export const PROJECTS: NavArea = {
   label: 'Projetos',
   icon: <AppIcon name="project" />,
   to: pathTo('project'),
-  description: 'O código do projeto aberto, o ciclo até a entrega e os prazos e riscos de todos os projetos.',
+  description:
+    'O código, as regras da IA e o banco de dados do projeto aberto, o ciclo até a entrega e os prazos e riscos de todos os projetos.',
   keywords: 'engenharia gestão operações projeto trabalho código',
   alsoOwns: [paths.idea, paths.engineeringRequest, EXECUTION_PREFIX],
   needsProjectNotice: 'Abra um projeto para liberar as telas que dependem dele.',
@@ -23,7 +24,7 @@ export const PROJECTS: NavArea = {
     {
       id: 'project',
       profiles: ['engineering'],
-      group: 'O código',
+      group: 'Entender o código',
       label: 'Resumo do projeto',
       needsProject: true,
       summary: 'Resumo do que há no projeto aberto',
@@ -36,7 +37,7 @@ export const PROJECTS: NavArea = {
     {
       id: 'architecture',
       profiles: ['engineering'],
-      group: 'O código',
+      group: 'Entender o código',
       label: 'Arquitetura',
       needsProject: true,
       summary: 'Avaliação e plano de modernização',
@@ -49,7 +50,7 @@ export const PROJECTS: NavArea = {
     {
       id: 'knowledge',
       profiles: ['engineering'],
-      group: 'O código',
+      group: 'Entender o código',
       label: 'Conhecimento',
       needsProject: true,
       summary: 'O que a IA pode ler do projeto',
@@ -60,6 +61,52 @@ export const PROJECTS: NavArea = {
       description: 'O que os assistentes podem ler do projeto e o que fica de fora.',
       to: pathTo('projectKnowledge'),
       layout: 'workspace'
+    },
+    {
+      id: 'database',
+      profiles: ['engineering'],
+      group: 'Entender o código',
+      label: 'Banco de dados',
+      needsProject: true,
+      summary: 'Consultas, diagrama e conexões',
+      technical: 'SQL DBA ER',
+      keywords:
+        'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas engenharia conexões',
+      icon: <AppIcon name="database" />,
+      description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
+      to: pathTo('projectDatabase'),
+      layout: 'workspace'
+    },
+    {
+      id: 'harness',
+      profiles: ['engineering'],
+      group: 'Preparar a IA',
+      label: 'Regras e assistentes',
+      needsProject: true,
+      summary: 'Prepare e confira as regras da IA',
+      technical: 'Harness',
+      keywords: 'padrões do projeto engenharia inteligência preparar ia conexões',
+      icon: <AppIcon name="harness" />,
+      iconTone: 'success',
+      description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
+      to: pathTo('projectHarness'),
+      layout: 'workspace',
+      tabs: [
+        { id: 'harness-state', label: 'Estado e revisões', to: pathTo('projectHarness') },
+        {
+          id: 'configure',
+          label: 'Configurar',
+          to: pathTo('configure'),
+          layout: 'page',
+          keywords: 'preparar ler a pasta do projeto regras assistentes de IA'
+        },
+        {
+          id: 'catalog',
+          label: 'Biblioteca de capacidades',
+          to: pathTo('projectCatalog'),
+          keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
+        }
+      ]
     },
     {
       id: 'cycle',

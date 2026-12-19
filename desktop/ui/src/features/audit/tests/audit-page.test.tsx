@@ -241,7 +241,7 @@ describe('Auditoria', () => {
     const { client, request } = clientWith(() => full);
     renderPage(client, null);
 
-    expect(screen.getByText('Engenharia')).toBeVisible();
+    expect(screen.getByText('Projetos')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });

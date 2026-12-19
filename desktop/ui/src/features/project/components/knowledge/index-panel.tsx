@@ -1,6 +1,5 @@
-import { AppIcon, InlineNotice, PageSection, RefreshButton, ResourceView } from '@/shared/components';
+import { InlineNotice, PageSection, RefreshButton, ResourceView } from '@/shared/components';
 import type { ProjectKnowledge } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import { large } from '../../domain/knowledge-text';
@@ -18,38 +17,26 @@ export interface IndexPanelProps {
 }
 
 /**
- * O que as áreas do índice têm em comum: o título, o "Ler de novo" e o "Atualizar agora", o resultado da última ação, o
+ * O que as áreas do índice têm em comum: o título, o "Ler de novo", o resultado da última ação, o
  * andamento da atualização em segundo plano e a leitura do conhecimento. Só caminhos e tamanhos: o conteúdo dos arquivos
  * não sai do motor.
  */
 export function IndexPanel({ index, title, description, onReload, children }: IndexPanelProps) {
-  const { knowledge, action, progress, refreshing, reload, refresh } = index;
+  const { knowledge, action, progress, reload } = index;
   return (
     <PageSection
       title={title}
       description={description}
       action={
         knowledge.status !== 'loading' ? (
-          <span className={styles.rowActions}>
-            <RefreshButton
-              label="Ler de novo"
-              disabled={action.busy}
-              onClick={() => {
-                reload();
-                onReload?.();
-              }}
-            />
-            <Button
-              type="button"
-              variant="contained"
-              size="small"
-              startIcon={<AppIcon name="refresh" />}
-              disabled={refreshing}
-              onClick={refresh}
-            >
-              {refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
-            </Button>
-          </span>
+          <RefreshButton
+            label="Ler de novo"
+            disabled={action.busy}
+            onClick={() => {
+              reload();
+              onReload?.();
+            }}
+          />
         ) : null
       }
     >

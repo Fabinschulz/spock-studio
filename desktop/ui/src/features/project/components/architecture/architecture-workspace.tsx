@@ -1,6 +1,13 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import {
+  labelOfItem,
+  PROJECT_WORKSPACE_PANEL,
+  Workspace,
+  WorkspaceList,
+  WorkspacePanel,
+  WorkspaceStatusLine
+} from '@/shared/components';
 import { useState } from 'react';
 
 import {
@@ -8,6 +15,7 @@ import {
   DEFAULT_ARCHITECTURE_AREA,
   type ArchitectureAreaId
 } from '../../domain/architecture-areas';
+import { architectureStatusText } from '../../domain/workspace-status';
 import { useArchitecture, useModernization } from '../../hooks/use-architecture';
 import { ModernizationSection } from '../modernization/modernization-section';
 import { AnalysisSection } from './architecture-analysis-section';
@@ -35,9 +43,14 @@ export function ArchitectureWorkspace({ client, project }: ArchitectureWorkspace
     <Workspace
       title="Arquitetura"
       section={labelOfItem(groups, area)}
-      meta={`Engenharia (${project.displayName})`}
+      meta={project.displayName}
+      status={
+        <WorkspaceStatusLine state={architecture.status}>
+          {architecture.status === 'ready' ? architectureStatusText(architecture.value) : null}
+        </WorkspaceStatusLine>
+      }
       sidebarLabel="Áreas de arquitetura"
-      panelKey="architecture"
+      panelKey={PROJECT_WORKSPACE_PANEL}
       sidebar={
         <WorkspaceList
           label="Áreas de arquitetura"

@@ -57,3 +57,4 @@ export * from './wizard-steps';
 export * from './workspace';
 export * from './workspace-list';
 export * from './workspace-panel';
+export * from './workspace-status-line';

@@ -26,7 +26,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
     <Page
       width="wide"
       title="Gestão de uso"
-      meta={`Gestão · ${formatUsageMeta(period, scoped, project?.displayName ?? null)}`}
+      meta={`Inteligência · ${formatUsageMeta(period, scoped, project?.displayName ?? null)}`}
       description={
         scoped
           ? `${project.displayName} · tokens dos modelos de IA ${periodPhrase(period)}.`

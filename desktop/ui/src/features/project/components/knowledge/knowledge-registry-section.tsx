@@ -1,6 +1,6 @@
 import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { AppIcon, EmptyPanel, InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { KnowledgeView, RepositoryFile } from '@/shared/schema';
 import { useCallback, type ReactNode } from 'react';
@@ -125,10 +125,18 @@ function Registry({
 
   if (entries.length === 0) {
     return (
-      <EmptyState>
+      <EmptyPanel
+        icon={<AppIcon name="knowledge" size="inherit" />}
+        title="Nenhum conhecimento registrado"
+        steps={[
+          'Registre um candidato no botão acima, ou espere o seu agente propor um.',
+          'Revise o candidato: aprove, recuse ou invalide.',
+          'Só o aprovado entra no contexto dos agentes.'
+        ]}
+      >
         Nenhum conhecimento registrado ainda. Registre um candidato acima, ou revise os que seu agente propuser: nada
         entra no contexto sem a sua aprovação.
-      </EmptyState>
+      </EmptyPanel>
     );
   }
 

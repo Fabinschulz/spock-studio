@@ -22,7 +22,7 @@ export function EngineeringRequestPage({ client }: EngineeringRequestPageProps) 
 
   if (!selected) {
     return (
-      <EngineeringRequestLayout description={DESCRIPTION_WITHOUT_PROJECT} meta="Engenharia">
+      <EngineeringRequestLayout description={DESCRIPTION_WITHOUT_PROJECT} meta="Projetos">
         <NoProjectState />
       </EngineeringRequestLayout>
     );
@@ -52,7 +52,7 @@ function EngineeringRequestPageWithProject({
   const context = useContextReview(client, projectId);
 
   return (
-    <EngineeringRequestLayout description={DESCRIPTION_WITH_PROJECT} meta={`Engenharia (${project.displayName})`}>
+    <EngineeringRequestLayout description={DESCRIPTION_WITH_PROJECT} meta={`Projetos (${project.displayName})`}>
       <EngineeringRequestForm
         project={project}
         busy={busy}

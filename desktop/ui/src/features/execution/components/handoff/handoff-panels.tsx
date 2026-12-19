@@ -27,7 +27,7 @@ interface HandoffPanelsProps {
   harness: ProjectHarness | null;
   agents: readonly AiTool[] | null;
   launcher: ReturnType<typeof useAgentLauncher>;
-  /** O cartão "Antes de começar" libera a entrega quando nada essencial falta (ou a pessoa escolhe seguir). */
+  /** A conferência "Antes de começar" libera a leitura do projeto e a entrega quando nada essencial falta (ou a pessoa escolhe seguir). */
   preflightClear: boolean;
   onPreflightChange: (clear: boolean) => void;
   onRecheckHarness: () => void;
@@ -36,7 +36,7 @@ interface HandoffPanelsProps {
   leaveAndReturn: (to: string) => void;
 }
 
-/** Os passos da entrega ao agente: conferir o que falta, preparar o repositório e levar o pedido. */
+/** Os passos da entrega ao agente: o bloco do ambiente (conferir o que falta e preparar o repositório) e o pedido ao agente. */
 export function HandoffPanels({
   client,
   projectId,
@@ -59,34 +59,38 @@ export function HandoffPanels({
 }: HandoffPanelsProps) {
   return (
     <>
-      <PreflightCard
+      <RepositoryPreparation
         client={client}
         projectId={projectId}
-        purposes={PREFLIGHT_PURPOSES}
-        taskKey={taskKey}
-        onProceedChange={onPreflightChange}
-        onRechecked={onRecheckHarness}
-        onFix={(target) => leaveAndReturn(PREFLIGHT_FIX_PATH[target])}
+        hint={goal}
+        branch={branch}
+        briefFor={(path, baseBranch) =>
+          buildAgentPrompt({
+            ...handoffInput,
+            workspacePath: path,
+            baseBranch: baseBranch ?? pullRequestBase ?? null
+          })
+        }
+        environment={environment}
+        harness={harness}
+        onRecheckHarness={onRecheckHarness}
+        onReady={onReloadEnvironment}
+        enabled={preflightClear}
+        preflight={
+          <PreflightCard
+            embedded
+            client={client}
+            projectId={projectId}
+            purposes={PREFLIGHT_PURPOSES}
+            taskKey={taskKey}
+            onProceedChange={onPreflightChange}
+            onRechecked={onRecheckHarness}
+            onFix={(target) => leaveAndReturn(PREFLIGHT_FIX_PATH[target])}
+          />
+        }
       />
       {preflightClear ? (
         <>
-          <RepositoryPreparation
-            client={client}
-            projectId={projectId}
-            hint={goal}
-            branch={branch}
-            briefFor={(path, baseBranch) =>
-              buildAgentPrompt({
-                ...handoffInput,
-                workspacePath: path,
-                baseBranch: baseBranch ?? pullRequestBase ?? null
-              })
-            }
-            environment={environment}
-            harness={harness}
-            onRecheckHarness={onRecheckHarness}
-            onReady={onReloadEnvironment}
-          />
           <AgentHandoffCard
             prompt={buildAgentPrompt({ ...handoffInput, workspacePath, baseBranch: pullRequestBase ?? null })}
             branch={branch}

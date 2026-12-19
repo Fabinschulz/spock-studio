@@ -30,7 +30,7 @@ export const en: MessageTree = {
   },
   routines: {
     title: 'Routines',
-    meta: 'Operations ({name})',
+    meta: 'Intelligence ({name})',
     description: 'Reusable reads for {name}, saved and run when you ask.',
     details:
       'Read or preparation only. Intervals and events fire only while the app is open; manual runs always work. Project changes still use their own screens, with approval.',
