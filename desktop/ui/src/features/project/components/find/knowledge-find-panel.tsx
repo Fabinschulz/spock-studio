@@ -189,7 +189,14 @@ function AreaHits({
   return (
     <>
       <p className={styles.note} role="status">
-        {findResultsNote({ shown: search.hits.length, limit: CONTENT_HIT_LIMIT, area, areas: areaCount, hasHistory })}
+        {findResultsNote({
+          shown: search.hits.length,
+          limit: CONTENT_HIT_LIMIT,
+          area,
+          areas: areaCount,
+          hasHistory,
+          withheld: search.withheld
+        })}
         {search.withheld > 0 ? ` ${findWithheldNote(search.withheld)}` : ''}
       </p>
       {search.hits.length > 0 ? (

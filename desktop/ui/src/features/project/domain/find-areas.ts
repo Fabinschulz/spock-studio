@@ -72,10 +72,12 @@ interface FindNoteInput {
   areas: number;
   /** A área de histórico do git tem trechos: ela só entra na lista quando é escolhida. */
   hasHistory: boolean;
+  /** Trechos que o motor reteve: cada um ocupou uma das vagas, então a lista pode vir menor que o teto sem ter acabado o que casa. */
+  withheld?: number;
 }
 
 /** O que a lista mostra e por quê, sem prometer o que o índice não calculou. */
-export function findResultsNote({ shown, limit, area, areas, hasHistory }: FindNoteInput): string {
+export function findResultsNote({ shown, limit, area, areas, hasHistory, withheld = 0 }: FindNoteInput): string {
   const label = area === null ? null : findAreaLabel(area);
   if (shown === 0) {
     if (label !== null) return `Nada em ${label} tem esse texto.`;
@@ -83,13 +85,14 @@ export function findResultsNote({ shown, limit, area, areas, hasHistory }: FindN
       ? 'Nenhum trecho do topo tem esse texto. Escolha uma área para ver o que o índice achou nela.'
       : 'Nada no índice tem esse texto.';
   }
-  if (shown < limit)
-    return `${plural(shown, 'trecho', 'trechos')}${label === null ? '' : ` em ${label}`} com esse texto.`;
-  if (label !== null)
-    return `Mostrando os ${limit} melhores trechos de ${label}. Um texto mais específico mostra outros.`;
+  // O trecho retido ocupou uma vaga: com ele a busca chegou ao teto, e dizer só "N trechos com esse texto" esconderia que há mais.
+  const full = shown + Math.max(withheld, 0) >= limit;
+  if (!full) return `${plural(shown, 'trecho', 'trechos')}${label === null ? '' : ` em ${label}`} com esse texto.`;
+  const best = shown < limit ? `${shown} dos ${limit} melhores trechos` : `os ${limit} melhores trechos`;
+  if (label !== null) return `Mostrando ${best} de ${label}. Um texto mais específico mostra outros.`;
   const choose = areas > 1 ? ` Escolha uma área para ver os ${limit} melhores só dela.` : '';
   const history = hasHistory ? ' O histórico do git só aparece quando a área dele é escolhida.' : '';
-  return `Mostrando os ${limit} melhores trechos de todas as áreas juntas.${choose}${history}`;
+  return `Mostrando ${best} de todas as áreas juntas.${choose}${history}`;
 }
 
 /**
