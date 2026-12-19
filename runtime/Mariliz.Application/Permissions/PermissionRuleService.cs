@@ -13,15 +13,33 @@ namespace Mariliz.Application.Permissions;
 // A pessoa cria e revoga as regras "sempre permitir" de um projeto. Só o que a política deixa permitir (PermissionPolicy) vira regra,
 // e só a partir de uma aprovação que ela está vendo.
 public sealed class PermissionRuleService(
-    WorkspaceAuthorizer workspace, IPermissionRuleStore store, IClock clock, WorkflowService workflows, IAuditLog? audit = null)
+    WorkspaceAuthorizer workspace, IPermissionRuleStore store, IClock clock, WorkflowService workflows, IAuditLog? audit = null, IAuditReader? auditReader = null)
 {
     public const string ApprovalNotPending = "PERMISSION_APPROVAL_NOT_PENDING";
 
-    // Só as que valem agora: revogadas e linhas fora da política não aparecem.
-    public IReadOnlyList<PermissionRule> List(string projectId)
+    // Só as que valem agora: revogadas e linhas fora da política não aparecem. O uso vem da auditoria; sem ela, ou se a leitura falhar,
+    // a lista segue e o uso fica sem dado em vez de virar zero.
+    public PermissionRuleListing List(string projectId)
     {
         EnsureAuthorized(projectId);
-        return [.. store.List(projectId).Where(PermissionPolicy.Applies).OrderBy(rule => rule.CreatedAt)];
+        var rules = store.List(projectId).Where(PermissionPolicy.Applies).OrderBy(rule => rule.CreatedAt).ToList();
+        var report = ReadUsage(projectId, rules);
+        return new PermissionRuleListing(
+            [.. rules.Select(rule => new PermissionRuleView(rule, report?.ByRule.GetValueOrDefault(rule.Id)))],
+            report?.Since, report?.Complete ?? true);
+    }
+
+    private PermissionRuleUsageReport? ReadUsage(string projectId, List<PermissionRule> rules)
+    {
+        if (auditReader is null) return null;
+        try
+        {
+            return PermissionRuleUsageCounter.Count(auditReader.ReadAll(), projectId, [.. rules.Select(rule => rule.Id)]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     // Idempotente: o mesmo tipo já permitido neste projeto devolve a regra que existe.

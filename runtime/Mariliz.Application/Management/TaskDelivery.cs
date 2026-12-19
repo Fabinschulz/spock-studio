@@ -8,11 +8,24 @@ public sealed record DeliveryChecks(bool Read, int Total, int Passed, int Failed
 
 public sealed record DeliveryReviews(int Approved, int ChangesRequested, int Pending);
 
+/// <summary>
+/// A revisão de código da Qualidade que olhou exatamente a ponta atual do pull request. O motor só devolve uma revisão que casa: quando a
+/// última revisão é de outro commit, ou foi feita só na pasta de trabalho, <see cref="TaskPullRequest.Review"/> vem nulo, porque a revisão
+/// não diz de qual pull request ela é (o nome da branch gravado nela é o do checkout, não o do que foi revisado).
+/// </summary>
+/// <param name="HeadCommit">O commit de 40 caracteres que a revisão leu.</param>
+/// <param name="MatchesHead">Sempre verdadeiro quando a revisão vem: fica no contrato para a tela nunca precisar presumir.</param>
+/// <param name="DeliveryDecision">A decisão da pessoa sobre a entrega desta revisão (approved ou rejected); nulo se ela ainda não decidiu.</param>
+public sealed record TaskPullRequestReview(string ReviewId, string Verdict, string HeadCommit, DateTimeOffset CreatedAt, bool MatchesHead, string? DeliveryDecision);
+
 /// <param name="State">draft, open, merged ou closed.</param>
 /// <param name="MatchedBy">branch (a cabeça é a branch combinada com o agente) ou key (a chave da tarefa aparece na branch ou no título).</param>
 /// <param name="Checks">Nulo quando o Spock não leu o detalhe deste pull request (só os abertos mais recentes têm).</param>
+/// <param name="HeadSha">Os primeiros caracteres do commit da ponta, lidos junto com os checks; nulo sem o detalhe do pull request.</param>
+/// <param name="Review">Revisão da Qualidade da ponta atual (ver <see cref="TaskPullRequestReview"/>); nulo quando não há como provar que casa.</param>
 public sealed record TaskPullRequest(string Source, string Number, string Title, string State, string Url, string? HeadBranch, string? BaseBranch,
-    DateTimeOffset UpdatedAt, string MatchedBy, string? MergeableState, int? ChangedFiles, DeliveryChecks? Checks, DeliveryReviews? Reviews);
+    DateTimeOffset UpdatedAt, string MatchedBy, string? MergeableState, int? ChangedFiles, DeliveryChecks? Checks, DeliveryReviews? Reviews,
+    string? HeadSha = null, TaskPullRequestReview? Review = null);
 
 /// <param name="HasPullRequestSource">Há ao menos uma fonte com pull requests vinculada ao projeto; sem ela, não achar nada não quer dizer que o agente não abriu o PR.</param>
 /// <param name="Complete">Falso quando alguma fonte não terminou a última sincronização: o PR pode existir e ainda não ter chegado.</param>
@@ -72,6 +85,27 @@ public static class TaskDeliveryMatcher
         var running = detail.Checks.Count(check => check.Status != "completed");
         var failed = detail.Checks.Count - passed - running;
         return new DeliveryChecks(true, Math.Max(detail.ChecksTotal, detail.Checks.Count), passed, failed, running, detail.CombinedStatus);
+    }
+
+    /// <summary>Abaixo disto um sha abreviado casaria com commits demais.</summary>
+    public const int MinShaPrefix = 7;
+
+    /// <summary>
+    /// A revisão mais recente (data, depois id) em modo branch cujo commit começa com a ponta do pull request. Só a revisão de branch
+    /// prova a ponta do PR: pasta de trabalho e commit avulso leem outra coisa. Nunca se casa por nome de branch.
+    /// </summary>
+    public static TaskPullRequestReview? ReviewOf(string? headSha, IReadOnlyList<Quality.ReviewRecord> reviews, Quality.DecisionLog decisions)
+    {
+        if (headSha is null || headSha.Length < MinShaPrefix) return null;
+        var match = reviews
+            .Where(review => review.Mode == Quality.ReviewModes.Branch && review.HeadCommit is { } commit && commit.StartsWith(headSha, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(review => review.CreatedAt)
+            .ThenByDescending(review => review.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (match is null) return null;
+
+        var decision = decisions.Deliveries.LastOrDefault(item => item.ReviewId == match.Id);
+        return new TaskPullRequestReview(match.Id, match.Verdict, match.HeadCommit!, match.CreatedAt, true, decision?.Decision);
     }
 
     public static DeliveryReviews? ReviewsOf(PullRequestDetail? detail) => detail is null

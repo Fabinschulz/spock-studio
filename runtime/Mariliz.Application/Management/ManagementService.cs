@@ -200,12 +200,31 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             limitations.Add($"A branch só é lida nos {SyncService.MaxPullRequestDetails} pull requests abertos atualizados mais recentemente; os outros só são achados pela chave no título.");
         if (found.Count > ProjectTaskDelivery.MaxPullRequests) limitations.Add($"Só os {ProjectTaskDelivery.MaxPullRequests} mais prováveis de {found.Count} aparecem.");
 
-        var pullRequests = found.Take(ProjectTaskDelivery.MaxPullRequests).Select(entry => new TaskPullRequest(
+        var shown = found.Take(ProjectTaskDelivery.MaxPullRequests).ToList();
+        var (projectReviews, decisions) = shown.Any(entry => entry.Item.PullRequest is not null) ? ReadReviews(projectId) : NoReviews;
+        var pullRequests = shown.Select(entry => new TaskPullRequest(
             entry.Integration.Provider, entry.Item.ExternalId, entry.Item.Title, TaskDeliveryMatcher.State(entry.Item), entry.Item.Url,
             entry.Item.PullRequest?.HeadBranch, entry.Item.PullRequest?.BaseBranch, entry.Item.UpdatedAt, entry.By!,
             entry.Item.PullRequest?.MergeableState, entry.Item.PullRequest?.ChangedFiles,
-            TaskDeliveryMatcher.ChecksOf(entry.Item.PullRequest), TaskDeliveryMatcher.ReviewsOf(entry.Item.PullRequest))).ToList();
+            TaskDeliveryMatcher.ChecksOf(entry.Item.PullRequest), TaskDeliveryMatcher.ReviewsOf(entry.Item.PullRequest),
+            entry.Item.PullRequest?.HeadSha, TaskDeliveryMatcher.ReviewOf(entry.Item.PullRequest?.HeadSha, projectReviews, decisions))).ToList();
         return new ProjectTaskDelivery(projectId, clock.UtcNow, complete, sources.Count > 0, pullRequests, limitations);
+    }
+
+    // A entrega não depende da Qualidade: se a leitura das revisões falhar, o pull request aparece, só sem revisão casada.
+    private static readonly (IReadOnlyList<ReviewRecord> Reviews, DecisionLog Decisions) NoReviews = ([], DecisionLog.Empty);
+
+    private (IReadOnlyList<ReviewRecord> Reviews, DecisionLog Decisions) ReadReviews(string projectId)
+    {
+        if (reviews is null) return NoReviews;
+        try
+        {
+            return (reviews.List(projectId), reviews.LoadDecisions(projectId));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            return NoReviews;
+        }
     }
 
     public ProjectRisks Risks(string projectId)

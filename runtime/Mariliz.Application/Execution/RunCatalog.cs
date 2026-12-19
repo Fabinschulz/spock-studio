@@ -29,9 +29,9 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
 
         var projects = Scope(projectId);
 
-        var all = new List<(RunJournal Journal, string ProjectName)>();
+        var all = new List<(RunJournal Journal, string ProjectName, string ProjectId)>();
         foreach (var project in projects)
-            all.AddRange(store.ListJournals(project.ProjectId).Select(journal => (journal, project.DisplayName)));
+            all.AddRange(store.ListJournals(project.ProjectId).Select(journal => (journal, project.DisplayName, project.ProjectId)));
 
         var ordered = all
             .OrderByDescending(entry => entry.Journal.StartedAt)
@@ -47,7 +47,7 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
         var items = window.Take(page).Select(entry => Item(entry.Journal, entry.ProjectName)).ToArray();
         var next = window.Count > page ? CursorOf(window[page - 1].Journal) : null;
 
-        return new JsonObject
+        var result = new JsonObject
         {
             ["runs"] = new JsonArray(items),
             ["nextCursor"] = next,
@@ -60,6 +60,10 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
                 ["failed"] = all.Count(entry => entry.Journal.State == RunStates.Failed)
             }
         };
+        // Como o summary, vale para todo o recorte de projeto e não muda com os filtros; só a primeira página o leva, as seguintes só repetiriam.
+        if (cursor is null)
+            result["durations"] = RunDurationEstimate.Summarize(all.Select(entry => (entry.ProjectId, entry.Journal)));
+        return result;
     }
 
     // O diário de uma execução que só existe em disco, procurado nos projetos autorizados: o id da execução é único, e quem

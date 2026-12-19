@@ -134,6 +134,7 @@ import runDetail from '@contracts/fixtures/runs/run-detail.json';
 import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
 import runList from '@contracts/fixtures/runs/run-list.json';
+import runListEstimate from '@contracts/fixtures/runs/run-list-estimate.json';
 import runUsage from '@contracts/fixtures/runs/run-usage.json';
 import evalCompleted from '@contracts/fixtures/valid/event.eval.completed.json';
 import evalStarted from '@contracts/fixtures/valid/event.eval.started.json';
@@ -294,6 +295,23 @@ describe('contrato do motor (fixtures golden)', () => {
     expect(parsed.events.map((event) => event.type)).toContain('workflow.completed');
     expect(parsed.result?.kind).toBe('workflow');
     expect(parsed.result?.limitations.length).toBeGreaterThan(0);
+    // O frescor sai do motor na leitura do retrato; as referências da Organização não são arquivos do projeto e ficam sem conferir.
+    expect(parsed.result?.evidence.length).toBeGreaterThan(0);
+    expect(parsed.result?.evidence.every((item) => item.freshness === 'unknown')).toBe(true);
+  });
+
+  it('frescor da evidência: aceita os quatro estados, dispensa o campo e trata valor novo do motor como não conferido', () => {
+    const read = (freshness?: unknown) => {
+      const snapshot = structuredClone(workflowSnapshot) as { result: { evidence: Record<string, unknown>[] } };
+      const item = snapshot.result.evidence[0]!;
+      if (freshness === undefined) delete item.freshness;
+      else item.freshness = freshness;
+      return workflowSnapshotSchema.parse(snapshot).result?.evidence[0]?.freshness;
+    };
+
+    for (const state of ['current', 'changed', 'missing', 'unknown'] as const) expect(read(state)).toBe(state);
+    expect(read()).toBeUndefined();
+    expect(read('stale-v2')).toBe('unknown');
   });
 
   it('plano, com comando planejado e conflito com diff', () => {
@@ -700,6 +718,39 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     expect(parsed.nextCursor).toBeNull();
   });
 
+  it('lista com poucas amostras traz só a contagem do grupo, sem número de duração', () => {
+    const parsed = runListSchema.parse(runList);
+    expect(parsed.durations).toEqual([
+      { projectId: 'p-000000000001', kind: 'apply', samples: 1, status: 'insufficient' }
+    ]);
+  });
+
+  it('lista com cinco execuções parecidas traz o tempo típico (mediana e quartis), e não o do grupo sem amostra', () => {
+    const parsed = runListSchema.parse(runListEstimate);
+    expect(parsed.durations).toEqual([
+      {
+        projectId: 'p-000000000001',
+        kind: 'apply',
+        samples: 5,
+        status: 'ok',
+        medianMs: 30_000,
+        p25Ms: 20_000,
+        p75Ms: 40_000
+      },
+      { projectId: 'p-000000000001', kind: 'validate', samples: 1, status: 'insufficient' }
+    ]);
+  });
+
+  it('lista de um motor sem o campo continua valendo, e um status novo não derruba a lista', () => {
+    const older = { runs: runList.runs, nextCursor: runList.nextCursor, summary: runList.summary };
+    expect(runListSchema.parse(older).durations).toBeUndefined();
+    const parsed = runListSchema.parse({
+      ...runList,
+      durations: [{ projectId: 'p', kind: 'apply', samples: 2, status: 'novo' }]
+    });
+    expect(parsed.durations?.[0]?.status).toBe('novo');
+  });
+
   it('detalhe com operações, passos e verificações, sem conteúdo gravável', () => {
     const parsed = runDetailSchema.parse(runDetail);
     expect(parsed.operations[0]).toMatchObject({ path: 'CLAUDE.md', status: 'applied' });
@@ -860,6 +911,41 @@ describe('contrato da entrega da tarefa (fixture do motor)', () => {
       checks: { read: true, total: 2, passed: 1, failed: 0, running: 1 },
       reviews: { approved: 1, changesRequested: 0, pending: 0 }
     });
+  });
+
+  it('traz a ponta do PR e a revisão da Qualidade que leu exatamente essa ponta', () => {
+    const [pr] = projectTaskDeliverySchema.parse(managementTaskDelivery).pullRequests;
+
+    expect(pr).toMatchObject({
+      headSha: 'abc1234',
+      review: {
+        reviewId: 'rev-00000000000a',
+        verdict: 'approved_with_warnings',
+        matchesHead: true,
+        deliveryDecision: null
+      }
+    });
+    expect(pr?.review?.headCommit.startsWith(pr.headSha ?? '?')).toBe(true);
+  });
+
+  it('aceita a resposta de um motor antigo, sem headSha nem revisão', () => {
+    const old: Record<string, unknown> = { ...managementTaskDelivery.pullRequests[0] };
+    delete old.headSha;
+    delete old.review;
+    const parsed = projectTaskDeliverySchema.parse({ ...managementTaskDelivery, pullRequests: [old] });
+
+    expect(parsed.pullRequests[0]?.headSha).toBeUndefined();
+    expect(parsed.pullRequests[0]?.review).toBeUndefined();
+  });
+
+  it('recusa um veredito que o motor não conhece', () => {
+    const [pr] = managementTaskDelivery.pullRequests;
+    const broken = {
+      ...managementTaskDelivery,
+      pullRequests: [{ ...pr, review: { ...pr!.review, verdict: 'aprovado' } }]
+    };
+
+    expect(projectTaskDeliverySchema.safeParse(broken).success).toBe(false);
   });
 });
 
@@ -1922,16 +2008,44 @@ describe('contrato das rotinas (fixture do motor)', () => {
 });
 
 describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
-  it('lista só as regras ativas, sem o projeto nem a versão da política', () => {
+  const ruleWithoutUses = () => {
+    const { id, kind, scope, createdAt } = permissionRuleList.rules[0]!;
+    return { id, kind, scope, createdAt };
+  };
+
+  it('lista só as regras ativas, sem o projeto nem a versão da política, com o uso contado na auditoria', () => {
     const parsed = permissionRuleListSchema.parse(permissionRuleList);
 
     expect(parsed.rules).toHaveLength(1);
     expect(parsed.rules[0]).toMatchObject({ kind: 'file.write', scope: 'decision-record' });
-    expect(Object.keys(permissionRuleList.rules[0] ?? {}).sort()).toEqual(['createdAt', 'id', 'kind', 'scope']);
+    expect(Object.keys(permissionRuleList.rules[0] ?? {}).sort()).toEqual(['createdAt', 'id', 'kind', 'scope', 'uses']);
+    expect(parsed.rules[0]?.uses).toEqual({
+      approvals: 1,
+      actions: 1,
+      lastUsedAt: '2026-12-01T09:30:00.0000000+00:00',
+      skipped: 1
+    });
+    expect(parsed.usesSince).toBe('2026-12-01T09:00:00.0000000+00:00');
+    expect(parsed.usesComplete).toBe(true);
   });
 
-  it('criar devolve a regra no mesmo formato da lista e revogar confirma', () => {
-    expect(permissionRuleAddResultSchema.parse(permissionRuleAdd).rule).toEqual(permissionRuleList.rules[0]);
+  it('motor anterior à contagem, sem uses nem cobertura, ainda lê: uso sem dado e cobertura desconhecida', () => {
+    const rule = ruleWithoutUses();
+    const parsed = permissionRuleListSchema.parse({ rules: [rule] });
+
+    expect(parsed.rules[0]?.uses).toBeNull();
+    expect(parsed.usesSince).toBeNull();
+    expect(parsed.usesComplete).toBe(true);
+    expect(
+      permissionRuleListSchema.parse({ rules: [{ ...rule, uses: null }], usesSince: null }).rules[0]?.uses
+    ).toBeNull();
+  });
+
+  it('criar devolve a regra no formato da lista, sem uso (a regra pode já existir), e revogar confirma', () => {
+    const listed = ruleWithoutUses();
+
+    expect(Object.keys(permissionRuleAdd.rule)).toEqual(Object.keys(listed));
+    expect(permissionRuleAddResultSchema.parse(permissionRuleAdd).rule).toEqual({ ...listed, uses: null });
     expect(permissionRuleRevokeResultSchema.parse(permissionRuleRevoke)).toEqual({ revoked: true });
   });
 

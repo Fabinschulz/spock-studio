@@ -1,5 +1,6 @@
 import { plural } from '@/shared/utils';
 
+import { freshnessLabel } from '../../domain/evidence-freshness';
 import {
   evidenceCaption,
   overviewOfEvidence,
@@ -21,6 +22,27 @@ export function EvidenceList({ items }: { items: readonly EvidenceView[] }) {
         <p className={styles.note}>
           A relevância é a ordem em que a busca classificou os trechos nesta execução. Não é porcentagem de acerto.
         </p>
+      ) : null}
+      {overview.toReview.length > 0 ? (
+        <section
+          className={styles.review}
+          aria-label={`Pedem conferência (${overview.toReview.length})`}
+          data-testid="evidence-review"
+        >
+          <h3 className={styles.groupTitle}>Pedem conferência ({overview.toReview.length})</h3>
+          <p className={styles.note}>
+            Estes arquivos mudaram ou sumiram depois de indexados. O trecho citado pode já não bater com o que está no
+            projeto.
+          </p>
+          <ul className={styles.reviewList}>
+            {overview.toReview.map((entry) => (
+              <li key={entry.filePath}>
+                <span className={styles.path}>{entry.filePath}</span>
+                {` · ${entry.label}`}
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {overview.groups.map((group) => (
         <section key={group.origin} className={styles.group} aria-label={`${group.label} (${group.items.length})`}>
@@ -51,9 +73,14 @@ function summaryOf(overview: ReturnType<typeof overviewOfEvidence>): string {
 }
 
 function EvidenceRow({ item, total }: { item: RankedEvidence; total: number }) {
+  const freshness = freshnessLabel(item.freshness, item.filePath);
+  const needsReview = item.freshness === 'changed' || item.freshness === 'missing';
   return (
     <li className={styles.row}>
       <span className={styles.path}>{item.filePath}</span>
+      {freshness ? (
+        <p className={needsReview ? `${styles.freshness} ${styles.alert}` : styles.freshness}>{freshness}</p>
+      ) : null}
       <p className={styles.meta}>
         {evidenceCaption(item.chunkId)}
         {item.hash ? (

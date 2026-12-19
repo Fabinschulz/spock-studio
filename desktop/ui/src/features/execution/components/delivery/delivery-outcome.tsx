@@ -10,6 +10,7 @@ import { Link } from 'react-router';
 
 import { returnToExecution } from '../../domain/execution-return';
 import styles from './delivery-outcome.module.scss';
+import { ProofSeal } from './proof-seal';
 
 interface DeliveryOutcomeProps {
   client: EngineClient;
@@ -87,6 +88,7 @@ export function DeliveryOutcome({
           Não consegui procurar o PR agora. O que o Spock já tinha guardado continua valendo.
         </ErrorState>
       ) : null}
+      <ProofSeal pullRequest={pullRequest} />
       <PipelineTaskSummary state={cycle.state} refreshing={cycle.refreshing} onRefresh={() => void cycle.refresh()} />
       {taskKey && cycle.state.status === 'ready' ? (
         <p>

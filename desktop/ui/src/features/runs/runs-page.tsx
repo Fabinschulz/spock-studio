@@ -126,6 +126,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
                 sort={view.sort}
                 direction={view.direction}
                 now={now}
+                durations={list.durations}
                 onSort={onSort}
                 onOpen={setOpened}
               />

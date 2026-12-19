@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import { usePagedRead } from '@/shared/hooks';
-import type { RunItem, RunList } from '@/shared/schema';
-import { useCallback, useMemo } from 'react';
+import type { RunDuration, RunItem, RunList } from '@/shared/schema';
+import { useCallback, useMemo, useRef } from 'react';
 
 import { listRuns, type RunFilters } from '../service/runs-api';
 
@@ -12,6 +12,8 @@ export type RunListState =
       status: 'ready';
       runs: RunItem[];
       summary: RunList['summary'];
+      /** Tempo típico por projeto e tipo; vazio num motor sem o campo. */
+      durations: RunDuration[];
       nextCursor: string | null;
       loadingMore: boolean;
       moreError: string | null;
@@ -32,6 +34,8 @@ export function useRunList(client: EngineClient, filters: RunFilters) {
   const { projectId, kinds, state } = filters;
   // A lista de tipos é nova a cada render; a chave a torna estável para o `useCallback`.
   const kindsKey = kinds.join(',');
+  // Só a primeira página traz o tempo típico; as seguintes o herdam daqui para o retrato do conjunto não se perder.
+  const durationsRef = useRef<RunDuration[]>([]);
   const read = useCallback(
     async (before: string | null) => {
       const page = await listRuns(
@@ -39,7 +43,12 @@ export function useRunList(client: EngineClient, filters: RunFilters) {
         { projectId, kinds: kindsKey === '' ? [] : kindsKey.split(','), state },
         before
       );
-      return { items: page.runs, next: page.nextCursor, extra: page.summary };
+      if (before === null) durationsRef.current = page.durations ?? [];
+      return {
+        items: page.runs,
+        next: page.nextCursor,
+        extra: { summary: page.summary, durations: durationsRef.current }
+      };
     },
     [client, projectId, kindsKey, state]
   );
@@ -51,7 +60,8 @@ export function useRunList(client: EngineClient, filters: RunFilters) {
     return {
       status: 'ready',
       runs: current.items,
-      summary: current.extra,
+      summary: current.extra.summary,
+      durations: current.extra.durations,
       nextCursor: current.next,
       loadingMore: current.loadingMore,
       moreError: current.moreError

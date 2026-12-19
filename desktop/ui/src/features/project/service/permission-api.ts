@@ -1,10 +1,13 @@
 import type { EngineClient } from '@/shared/api';
-import { permissionRuleListSchema, permissionRuleRevokeResultSchema, type PermissionRule } from '@/shared/schema';
+import {
+  permissionRuleListSchema,
+  permissionRuleRevokeResultSchema,
+  type PermissionRuleListing
+} from '@/shared/schema';
 
-/** Só as regras ativas: o motor não lista as revogadas nem as que saíram da política. */
-export async function readPermissionRules(client: EngineClient, projectId: string): Promise<PermissionRule[]> {
-  const { rules } = await client.request('permission.rule.list', { projectId }, permissionRuleListSchema);
-  return rules;
+/** Só as regras ativas: o motor não lista as revogadas nem as que saíram da política. Cada uma traz o uso contado na auditoria. */
+export async function readPermissionRules(client: EngineClient, projectId: string): Promise<PermissionRuleListing> {
+  return client.request('permission.rule.list', { projectId }, permissionRuleListSchema);
 }
 
 /** Vale para as próximas pausas e também para a que a regra já aprovou e ainda não executou. */

@@ -146,7 +146,8 @@ integrations.Sync.Finished += (integration, run) =>
     if (run.Status is SyncStatus.Succeeded) management.CaptureRisks(integration.ProjectId);
 };
 var runs = new RunQueries(engine.Tracker, engine.Store,
-    new RunCatalog(engine.Store, engine.Workspace, engine.Tracker, new RunLinkService(engine.Store, engine.Store, integrations, engine.Workspace, engine.Clock)));
+    new RunCatalog(engine.Store, engine.Workspace, engine.Tracker, new RunLinkService(engine.Store, engine.Store, integrations, engine.Workspace, engine.Clock)),
+    engine.Files, engine.Workspace);
 var assistant = new ManagementAssistant(management, integrations, engine.Workspace, models, engine.Clock, engine.Store, localePrefs);
 var decisions = new DecisionService(engine.Workspace, decisionStore, engine.Store, assistant.Evidence, integrations.Audit, engine.Clock);
 var knowledgeRegistry = new KnowledgeRegistryService(engine.Workspace, knowledgeStore, engine.Files, integrations.Audit, engine.Clock);
@@ -401,7 +402,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     databases: databaseService,
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
         projectId => contextEngine.VersionOf(projectId)),
-    permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
+    permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit, integrations.AuditReader),
     routines: routines,
     workspaceSessions: workspaceSessions,
     conversation: conversation,

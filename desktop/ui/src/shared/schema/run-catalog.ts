@@ -75,6 +75,21 @@ export const runItemSchema = z.object({
   routineName: z.string().nullable().optional()
 });
 
+/**
+ * Tempo típico de execuções parecidas (mesmo projeto e tipo), nunca previsão de uma execução. Com poucas amostras vem só a
+ * contagem (`insufficient`) e os números ficam de fora: ausência não é zero.
+ */
+export const runDurationSchema = z.object({
+  projectId: z.string(),
+  kind: z.string(),
+  samples: z.number(),
+  /** `ok` ou `insufficient`; texto, para um valor novo do motor não derrubar a lista. */
+  status: z.string(),
+  medianMs: z.number().optional(),
+  p25Ms: z.number().optional(),
+  p75Ms: z.number().optional()
+});
+
 export const runListSchema = z.object({
   runs: z.array(runItemSchema),
   nextCursor: z.string().nullable(),
@@ -84,7 +99,9 @@ export const runListSchema = z.object({
     awaitingApproval: z.number(),
     completed: z.number(),
     failed: z.number()
-  })
+  }),
+  /** Só a primeira página traz; ausente também num motor anterior a este campo. */
+  durations: z.array(runDurationSchema).optional()
 });
 
 /** Contagens do diário, sem interpretação: a interface as transforma em frases. */
@@ -187,4 +204,5 @@ export type LinkedItem = z.infer<typeof linkedItemSchema>;
 export type RunLink = z.infer<typeof runLinkSchema>;
 export type RunItem = z.infer<typeof runItemSchema>;
 export type RunList = z.infer<typeof runListSchema>;
+export type RunDuration = z.infer<typeof runDurationSchema>;
 export type RunDetail = z.infer<typeof runDetailSchema>;

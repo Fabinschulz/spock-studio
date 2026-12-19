@@ -25,12 +25,21 @@ export const workflowStartResultSchema = runStartedSchema;
 
 export type WorkflowStartInput = z.infer<typeof workflowStartInputSchema>;
 
+/**
+ * Como o arquivo do projeto está agora em relação ao que o índice leu (o hash da evidência é o da indexação, não o da execução). O motor
+ * calcula na leitura do retrato; um valor que esta versão não conhece vira `unknown`, nunca `current`.
+ */
+export const evidenceFreshnessSchema = z.enum(['current', 'changed', 'missing', 'unknown']);
+
+export type EvidenceFreshness = z.infer<typeof evidenceFreshnessSchema>;
+
 const evidenceSchema = z.object({
   filePath: z.string(),
   excerpt: z.string(),
   chunkId: z.string(),
   hash: z.string().optional(),
-  score: z.number().optional()
+  score: z.number().optional(),
+  freshness: evidenceFreshnessSchema.optional().catch('unknown')
 });
 
 const failureSchema = z.object({ code: z.string(), message: z.string() });

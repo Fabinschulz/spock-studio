@@ -635,6 +635,75 @@ describe('Execuções · tabela e filtros', () => {
     expect(cells[4]).toHaveTextContent('Sem dado');
   });
 
+  describe('tempo típico de execuções parecidas', () => {
+    const live = sample[2]!;
+    const group = (overrides: Record<string, unknown>) => ({
+      projectId: live.projectId,
+      kind: live.kind,
+      samples: 8,
+      status: 'ok',
+      p25Ms: 60_000,
+      medianMs: 120_000,
+      p75Ms: 185_000,
+      ...overrides
+    });
+    const TEXT = 'Execuções parecidas costumam levar de 1 min 00 s a 3 min 05 s (mediana 2 min 00 s, 8 execuções)';
+
+    it('a linha em andamento mostra a faixa típica ao lado do tempo decorrido', async () => {
+      renderPage(withRuns([live, sample[1]!], { durations: [group({})] }).client);
+      const [row, other] = rowsOf(await findTable());
+
+      expect(within(row!).getAllByRole('cell')[2]).toHaveTextContent('5 min 00 s');
+      expect(within(row!).getAllByRole('cell')[2]).toHaveTextContent(TEXT);
+      expect(other).not.toHaveTextContent('Execuções parecidas');
+    });
+
+    it('com poucas amostras, ou sem o campo do motor, a linha não ganha nada', async () => {
+      const few = withRuns([live], {
+        durations: [
+          group({ samples: 3, status: 'insufficient', p25Ms: undefined, medianMs: undefined, p75Ms: undefined })
+        ]
+      });
+      const { unmount } = renderPage(few.client);
+      expect(await findTable()).not.toHaveTextContent('Execuções parecidas');
+      unmount();
+
+      const older = withRuns([live], { durations: undefined });
+      renderPage(older.client);
+      expect(await findTable()).not.toHaveTextContent('Execuções parecidas');
+    });
+
+    it('o tempo típico de outro tipo ou outro projeto não vale para a linha', async () => {
+      renderPage(withRuns([live], { durations: [group({ kind: 'apply' }), group({ projectId: 'p-outro' })] }).client);
+
+      expect(await findTable()).not.toHaveTextContent('Execuções parecidas');
+    });
+
+    it('as páginas seguintes mantêm o tempo típico da primeira', async () => {
+      const harness = engine({
+        list: (params) =>
+          params.cursor
+            ? { ...runListFixture, runs: [sample[3]!], nextCursor: null }
+            : { ...runListFixture, runs: [live], nextCursor: 'mais', durations: [group({})] }
+      });
+      renderPage(harness.client);
+      await findTable();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
+
+      await waitFor(() => expect(rowsOf(screen.getByRole('table', TABLE))).toHaveLength(2));
+      expect(rowsOf(screen.getByRole('table', TABLE))[0]).toHaveTextContent(TEXT);
+    });
+
+    it('a tabela com a estimativa não tem violações de acessibilidade', async () => {
+      renderPage(withRuns(sample, { durations: [group({})] }).client);
+      await findTable();
+      await clickChip('Período', 'Últimos 30 dias');
+
+      await expectNoA11yViolations();
+    });
+  });
+
   it('o horário completo fica no title do "quando"', async () => {
     renderPage(withRuns([sample[1]!]).client);
     const [row] = rowsOf(await findTable());

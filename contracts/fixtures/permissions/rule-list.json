@@ -4,7 +4,15 @@
       "id": "rul-000000000001",
       "kind": "file.write",
       "scope": "decision-record",
-      "createdAt": "2026-12-01T09:00:00.0000000+00:00"
+      "createdAt": "2026-12-01T09:00:00.0000000+00:00",
+      "uses": {
+        "approvals": 1,
+        "actions": 1,
+        "lastUsedAt": "2026-12-01T09:30:00.0000000+00:00",
+        "skipped": 1
+      }
     }
-  ]
+  ],
+  "usesSince": "2026-12-01T09:00:00.0000000+00:00",
+  "usesComplete": true
 }

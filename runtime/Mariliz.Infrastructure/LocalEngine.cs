@@ -34,7 +34,7 @@ public sealed class LocalEngine
         Configure = new ConfigureProjectService(Workspace, Files, Runner, Store, Clock, Tracker, Settings,
             projectId => Workspace.StableIdOf(projectId) is { } stable ? Application.Databases.DatabaseConnectionService.PendingDeclarations(connections.Read(stable)) : [],
             new ContextProbe(Workspace, () => _context.Value, tokenizers), new ApplyReviewer(reviews));
-        Runs = new RunQueries(Tracker, Store, new RunCatalog(Store, Workspace, Tracker));
+        Runs = new RunQueries(Tracker, Store, new RunCatalog(Store, Workspace, Tracker), Files, Workspace);
     }
 
     private readonly Lazy<ContextEngine> _context;

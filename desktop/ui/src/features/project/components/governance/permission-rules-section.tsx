@@ -7,7 +7,12 @@ import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
-import { permissionRuleLabel } from '../../domain/permission-labels';
+import {
+  permissionRuleCoverageLabel,
+  permissionRuleLabel,
+  permissionRuleSkippedLabel,
+  permissionRuleUsesLabel
+} from '../../domain/permission-labels';
 import styles from '../../project-page.module.scss';
 import { readPermissionRules, revokePermissionRule } from '../../service/permission-api';
 
@@ -44,32 +49,43 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
         fallbackError="Não foi possível ler as regras deste projeto."
       >
         {(value) =>
-          value.length === 0 ? (
+          value.rules.length === 0 ? (
             <EmptyPanel compact icon={<AppIcon name="safe" size="lg" />} title="Nenhuma regra ainda">
               Toda ação proposta espera a sua aprovação. Para liberar um tipo de ação neste projeto, marque “Sempre
               permitir este tipo de ação neste projeto” ao aprovar uma.
             </EmptyPanel>
           ) : (
-            <ul className={styles.rows} aria-label="Regras sempre permitir">
-              {value.map((rule) => (
-                <li key={rule.id} className={styles.row}>
-                  <span>
-                    <span className={styles.rowTitle}>{permissionRuleLabel(rule)}</span>
-                    <span className={styles.meta}> · criada {formatEngineDate(rule.createdAt)}</span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="text"
-                    size="small"
-                    disabled={busy}
-                    aria-label={`Revogar a regra: ${permissionRuleLabel(rule)}`}
-                    onClick={() => setRevoking(rule)}
-                  >
-                    {runningOn(running, rule.id) === 'revoke' ? 'Revogando…' : 'Revogar'}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={styles.rows} aria-label="Regras sempre permitir">
+                {value.rules.map((rule) => (
+                  <li key={rule.id} className={styles.row}>
+                    <div>
+                      <span>
+                        <span className={styles.rowTitle}>{permissionRuleLabel(rule)}</span>
+                        <span className={styles.meta}> · criada {formatEngineDate(rule.createdAt)}</span>
+                      </span>
+                      <span className={styles.rowDetail}>{permissionRuleUsesLabel(rule.uses)}</span>
+                      {permissionRuleSkippedLabel(rule.uses) ? (
+                        <span className={styles.rowDetail}>{permissionRuleSkippedLabel(rule.uses)}</span>
+                      ) : null}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="text"
+                      size="small"
+                      disabled={busy}
+                      aria-label={`Revogar a regra: ${permissionRuleLabel(rule)}`}
+                      onClick={() => setRevoking(rule)}
+                    >
+                      {runningOn(running, rule.id) === 'revoke' ? 'Revogando…' : 'Revogar'}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              {permissionRuleCoverageLabel(value.usesSince, value.usesComplete) ? (
+                <p className={styles.meta}>{permissionRuleCoverageLabel(value.usesSince, value.usesComplete)}</p>
+              ) : null}
+            </>
           )
         }
       </ResourceView>

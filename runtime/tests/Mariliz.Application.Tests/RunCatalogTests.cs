@@ -402,6 +402,45 @@ public class RunCatalogTests : IDisposable
         Golden("run-detail.json", Call("run.detail", new JsonObject { ["projectId"] = One, ["runId"] = "run-1" })["result"]!);
     }
 
+    // Cinco execuções do mesmo projeto e tipo, para o caso "ok"; uma de outro tipo (poucas amostras) e uma falha (não conta).
+    private void SaveEstimateRuns()
+    {
+        foreach (var (seconds, index) in new[] { 10, 20, 30, 40, 50 }.Select((seconds, index) => (seconds, index)))
+            Save(One, $"run-{index + 1}", index + 1, RunKinds.Apply, shape: journal => journal.FinishedAt = journal.StartedAt.AddSeconds(seconds));
+        Save(One, "run-6", 6, RunKinds.Validate);
+        Save(Two, "run-7", 7, RunKinds.Apply, RunStates.Failed);
+    }
+
+    [Fact]
+    public void Fixture_de_contrato_da_lista_com_o_tempo_tipico_de_execucoes_parecidas()
+    {
+        SaveEstimateRuns();
+
+        Golden("run-list-estimate.json", Call("run.list", new JsonObject { ["limit"] = 10 })["result"]!);
+    }
+
+    [Fact]
+    public void O_tempo_tipico_vale_para_todo_o_recorte_do_projeto_e_so_a_primeira_pagina_o_leva()
+    {
+        SaveEstimateRuns();
+
+        var first = List(new JsonObject { ["limit"] = 2, ["kinds"] = new JsonArray("validate") });
+        var durations = first["durations"]!.AsArray().Select(item => item!.AsObject()).ToArray();
+
+        // Os filtros da lista não mudam a amostra: o filtro "validate" ainda traz o grupo "apply" do projeto.
+        var apply = Assert.Single(durations, item => item["kind"]!.GetValue<string>() == "apply");
+        Assert.Equal(One, apply["projectId"]!.GetValue<string>());
+        Assert.Equal("ok", apply["status"]!.GetValue<string>());
+        Assert.Equal(30_000, apply["medianMs"]!.GetValue<long>());
+        var validate = Assert.Single(durations, item => item["kind"]!.GetValue<string>() == "validate");
+        Assert.Equal("insufficient", validate["status"]!.GetValue<string>());
+        Assert.False(validate.ContainsKey("medianMs"));
+
+        var paged = List(new JsonObject { ["limit"] = 2 });
+        var second = List(new JsonObject { ["limit"] = 2, ["cursor"] = paged["nextCursor"]!.GetValue<string>() });
+        Assert.False(second.ContainsKey("durations"));
+    }
+
     private void Golden(string file, JsonNode result)
     {
         var text = result.ToJsonString(new System.Text.Json.JsonSerializerOptions
