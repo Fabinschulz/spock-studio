@@ -1,0 +1,144 @@
+# 9. Implementation Roadmap
+
+> Data: 2026-12-19. Proposta; **nada aqui está aprovado**. Convenções no [README](README.md). Complexidade: **P** (pequena, uma
+> entrega), **M** (média, mais de uma entrega), **G** (grande, várias entregas e medição), **MG** (muito grande, frente própria).
+> Ordem por dependência e por valor; a fase 2 decide o que as fases 3 e 4 constroem.
+
+Regra que atravessa o roteiro: **ganho medido antes de custo permanente** (a mesma que fechou o canal vetorial em PB-8). Cada
+fase termina com números publicados e com a decisão do dono sobre a seguinte.
+
+## Fase 1: Diagnóstico
+
+- **Objetivo:** estado confiável do que existe e medidores que não mentem.
+- **Escopo:** este conjunto de documentos (feito); regerar e ampliar o gabarito de relações (hoje defasado, precisão atual
+  desconhecida); gabarito de relações em C# com injeção, `partial`, `extension`, `global using`; corrigir as divergências de
+  documentação do documento 1, seção 11; transformar o medidor de relações em teste de regressão com limite por linguagem.
+- **Componentes:** `intelligence/evaluations/`, `docs/project-brain/`.
+- **Dependências:** nenhuma.
+- **Aceite:** gabarito regerado com pelo menos 3 linguagens e 100 casos, medida reprodutível e registrada; documentação sem as 5
+  divergências.
+- **Riscos:** o gabarito escrito por quem escreveu o extrator favorece o extrator; mitigação: casos tirados de PRs reais e de um
+  segundo projeto do dono.
+- **Complexidade:** P a M. **Benefício:** sem isto nenhuma comparação vale.
+
+## Fase 2: Prova de conceito
+
+- **Objetivo:** decidir com números entre extrator atual, tree-sitter próprio, camada semântica, Graphify e (se houver razão)
+  armazenamento em grafo.
+- **Escopo:** sobre 3 projetos (Spock, um serviço .NET real do dono, um projeto TypeScript) e o gabarito da fase 1:
+  1. extrator atual (linha de base);
+  2. tree-sitter com extração de declarações, herança, imports e chamadas sintáticas, em C#, TypeScript e Python;
+  3. camada semântica para C# (Roslyn ou indexador SCIP) e para TypeScript, medindo também o **custo de ambiente** (restore, build,
+     tempo, falhas);
+  4. Graphify rodado **fora do produto**, em pasta temporária, sobre os mesmos projetos, só como oráculo de comparação;
+  5. impacto transitivo por CTE recursiva em SQLite e algoritmos em memória (PageRank, betweenness aproximado, Tarjan, Leiden) com
+     tempo e memória em 10.000 arquivos **densos** (o corpus sintético atual não os tem);
+  6. recall do impacto contra PRs passados (documento 6, seção 7).
+- **Componentes:** pasta de medição fora do pacote, scripts em `evaluations/`, nada no instalador.
+- **Dependências:** fase 1.
+- **Aceite (limiares **propostos**, o dono confirma):** relatório com precisão e recall por linguagem e classe de confiança; ganho
+  em recall de relações de pelo menos 0,10 absoluto sobre a linha de base **sem** perder precisão para considerar a troca de
+  extrator; ganho do impacto transitivo sobre 1 salto medido nos PRs; custo de ambiente e de peso (MiB de gramáticas) declarado;
+  licenças das dependências inventariadas.
+- **Riscos:** projetos de medição pouco representativos; gramática com licença ou peso inaceitável; Roslyn exigir build que
+  falha em projetos reais (a camada semântica pode ficar só como opcional).
+- **Complexidade:** G. **Benefício:** evita construir a alternativa errada e fixa as metas de qualidade.
+
+## Fase 3: Nova arquitetura cognitiva
+
+- **Objetivo:** esquema 6, extratores em camadas, evidência e confiança por aresta, revisão do grafo.
+- **Escopo:** interface de extrator e o primeiro extrator novo (o que a fase 2 mostrar melhor, começando por C# e TypeScript);
+  tabelas `nodes`, `graph_edges`, `edge_evidence`, `graph_revisions`, `edge_events`; módulo vindo de `.csproj`, `package.json` e
+  workspaces; sinais de corte em vez de corte silencioso; coexistência com `edges` e visão de compatibilidade; atualização por
+  linguagem quando a versão do extrator muda.
+- **Componentes:** `intelligence/knowledge/` (novo pacote `extract/`), `store.py` (esquema 6), contratos em `contracts/`.
+- **Dependências:** fase 2 e decisões DD-PBI-1 a 3.
+- **Aceite:** os testes e gabaritos atuais passam sem regressão pela visão de compatibilidade; toda aresta nova tem extrator,
+  confiança, revisão e evidência; reextração de uma linguagem não toca as outras; reconciliação por amostragem implementada.
+- **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
+  regressão de desempenho no JOIN de arestas.
+- **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
+
+## Fase 4: Inteligência arquitetural
+
+- **Objetivo:** impacto transitivo, centralidade, ciclos, comunidades, dívida e saúde, calculados e persistidos por revisão.
+- **Escopo:** pacote `knowledge/analysis/`; `spock_impact` ampliada; relatório de arquitetura persistido e versionado (hoje
+  recalculado); camada de qualidade (smells, complexidade, sem teste, dependência desatualizada); ligação do relatório de
+  arquitetura .NET e React com o grafo de módulos; juiz `DependencyImpact` e seção da revisão usando a travessia.
+- **Componentes:** `intelligence/knowledge/analysis/`, `APP/Analysis`, `APP/Context/ProjectImpact.cs`, `APP/Quality`.
+- **Dependências:** fase 3 (e o gabarito de impacto da fase 2).
+- **Aceite:** recall e precisão do impacto publicados contra PRs passados e melhores que o 1 salto; saída sem campo numérico de
+  probabilidade, com pontos cegos em 100% das respostas; tempos dentro do orçamento fixado.
+- **Riscos:** hubs inflando o alcance; análise lenta em projeto denso (cálculo por revisão e cache).
+- **Complexidade:** G. **Benefício:** primeira entrega visível ao assistente e à revisão.
+
+## Fase 5: Modernização e paridade
+
+- **Objetivo:** capacidade como unidade comparável, casamento por evidência, GAP Analysis.
+- **Escopo:** extração de pontos de entrada e fechos; espaço de comparação `parity`; casamento por contrato, dados e estrutura
+  (determinístico) e candidatos por modelo; estados do GAP; geração de testes de caracterização como tarefa; relatório; integração
+  com `ModernizationService` (plano por fatias com portões); registro de decisão do destino.
+- **Componentes:** fluxos novos (Python, LangGraph para candidatos), `APP/Analysis/ModernizationService.cs`, Registro de conhecimento,
+  contratos novos.
+- **Dependências:** fase 4; teste real em um par legado e moderno do dono.
+- **Aceite:** em um par real, concordância entre o casamento e a revisão humana medida (kappa); nenhum estado "validado" sem teste
+  verde; relatório com distribuição por estado e classe de evidência.
+- **Riscos:** falso casamento; falta de testes de caracterização no legado; esforço.
+- **Complexidade:** MG. **Benefício:** o diferencial de produto (documento 10).
+
+## Fase 6: Integração com agentes
+
+- **Objetivo:** o conhecimento chega a quem decide e implementa.
+- **Escopo:** ferramentas MCP do documento 8; intenção `architecture` do `ContextEngine` com subgrafo e impacto; Harness
+  planejando com impacto (testes a rodar, pontos cegos); juízes e revisão com o resumo de impacto; fluxos LangGraph de engenharia
+  reversa e de impacto de mudança grande; a tela passa a pedir foco ao motor (fim do texto de 1.200 caracteres).
+- **Componentes:** `APP/Mcp`, `APP/Context`, `APP/Harness`, `APP/Quality`, `intelligence/workflows`.
+- **Dependências:** fases 3 e 4 (5 para `parity`).
+- **Aceite:** contratos e fixtures; compatibilidade de `spock_impact`; rodada real com uma IDE de verdade chamando as ferramentas
+  (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
+- **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
+- **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+
+## Fase 7: Experiência visual 2.0
+
+- **Objetivo:** painel de saúde, lentes, hierarquia macro para micro, comparação, acessibilidade.
+- **Escopo:** documento 7; correções de acessibilidade do mapa atual (podem entrar **antes**, são independentes); teste de uso
+  com roteiro para decidir entre grafo de força, mapa hierárquico e DSM.
+- **Componentes:** `desktop/ui/src/features/project`.
+- **Dependências:** fases 4 e 5 para as lentes de qualidade, impacto e comparação; as correções de acessibilidade não dependem.
+- **Aceite:** documento 7, seção 10.
+- **Riscos:** desempenho de desenho no teto; escopo de design.
+- **Complexidade:** G. **Benefício:** compreensão sem ler centenas de nós.
+
+## Fase 8: Validação e produção
+
+- **Objetivo:** provar precisão, desempenho, escala, segurança e qualidade em projetos reais antes de chamar de pronto.
+- **Escopo:** rodada no aplicativo instalado com projeto real; 10.000 arquivos densos; segurança (nenhum conteúdo de arquivo ou
+  segredo em respostas, política por vínculo); licenças e SBOM das dependências novas; migração de índices existentes; métricas de
+  qualidade do conhecimento (documento 4, seção 8) no painel e na CI; documentação de limites.
+- **Dependências:** fases 3 a 7.
+- **Aceite:** metas do documento 4 atingidas ou justificadas; auditoria de licenças verde; rodada real registrada.
+- **Riscos:** o que só aparece em projeto real; reconstrução de índices em máquinas lentas.
+- **Complexidade:** G. **Benefício:** confiança para publicar.
+
+## Decisões que esperam o dono (numeração própria desta frente)
+
+| Id | Decisão | Recomendação |
+| --- | --- | --- |
+| DD-PBI-1 | Fonte de verdade do grafo | SQLite do Brain, sem banco de grafos no produto |
+| DD-PBI-2 | Extrator | tree-sitter próprio, camada semântica opcional, Graphify só como oráculo da fase 2 |
+| DD-PBI-3 | Dependências nativas novas (gramáticas) | aceitar sob inventário de licenças e teto de pacotes, ou baixar sob demanda como no PB-8 |
+| DD-PBI-4 | Linha do tempo do grafo | guardar só diferenças de arestas com retenção limitada |
+| DD-PBI-5 | Camada semântica para C# (Roslyn ou SCIP) | medir na fase 2; opcional, nunca pré-requisito |
+| DD-PBI-6 | Limiares de aceite da fase 2 | os propostos acima, ajustáveis |
+| DD-PBI-7 | Neo4j | adaptador opcional, só com caso medido e compliance de licença |
+| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação |
+| DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono |
+| DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto |
+
+## Riscos transversais
+
+- Cada extrator é um compromisso de manutenção; uma linguagem por vez.
+- Dependência nativa aumenta peso, superfície de licenças e matriz de plataformas (Windows, Linux, macOS).
+- A frente de paridade é a mais valiosa e a mais incerta; ela só começa depois que o modelo e o impacto estiverem provados.
+- O checkout principal é compartilhado com outras sessões: cada fase em worktree e PR próprios, como no arranjo do Project Brain.

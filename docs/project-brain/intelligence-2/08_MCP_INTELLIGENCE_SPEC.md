@@ -1,0 +1,86 @@
+# 8. MCP Intelligence Specification
+
+> Data: 2026-12-19. Proposta; nada implementado. Convenções no [README](README.md). Parte do catálogo existente
+> (`runtime/Mariliz.Application/Mcp/McpCatalog.cs:7-34`).
+
+## 1. Regras
+
+1. **Nomes seguem o padrão atual**: `spock_<assunto>_<ação>` em minúsculas com sublinhado (`spock_search_project`, `spock_impact`,
+   `spock_architecture_state`). Os nomes do pedido (`get_project_architecture` etc.) viram os da tabela abaixo.
+2. **Reaproveitar antes de criar.** `spock_impact` e `spock_architecture_state` **crescem**; não nascem ferramentas paralelas.
+3. **Somente leitura**, com uma exceção que já existe: `spock_knowledge_propose` (cria candidato, passa por aprovação). Nenhuma
+   ferramenta nova grava fato nem aprova nada.
+4. **Todo retorno** traz `graphRevision`, `generatedAt`, `evidence[]`, `confidence` (classe, não número), `blindSpots[]`,
+   `cut` (o que foi cortado) e `stale` (arquivos alterados depois do índice). O cliente nunca recebe afirmação sem origem.
+5. **Contexto mínimo**: caminhos, nomes, posições e contagens; trechos só como o `spock_impact` faz hoje (linhas lidas do disco,
+   no máximo 3 por arquivo), sem conteúdo bruto de arquivo, e sem segredo (mesma varredura do `ProjectIndexSearch`).
+6. **Política por vínculo**: valem as regras do `ContextConsumer.Ide` e a conferência do índice antes de buscar
+   (`IdeIndexRefresh`). Projeto sem índice recebe o estado, não um erro.
+7. Contratos com schema de saída versionado em `contracts/`, fixture gerada pelo motor e teste de contrato na interface e no motor,
+   como as ferramentas atuais.
+
+## 2. Ferramentas
+
+| Ferramenta proposta | Equivalente pedido | Estado | Entrada principal | Retorno |
+| --- | --- | --- | --- | --- |
+| `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
+| `spock_brain_dependencies` | `get_component_dependencies` | nova | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
+| `spock_impact` | `analyze_change_impact` | **existente, ampliada** | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
+| `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
+| `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
+| `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
+| `spock_brain_debt` | `identify_technical_debt` | nova | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
+| `spock_brain_critical` | `find_critical_components` | nova | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
+| `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
+| `spock_brain_explain` | `explain_component_relationships` | nova | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
+| `spock_brain_revision` | (novo) | nova | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
+
+Ferramentas atuais que continuam como estão: `spock_search_project`, `spock_context_bootstrap`, `spock_project_briefing`,
+`spock_decisions` (aponta para `spock_brain_knowledge` quando houver), `spock_architecture_reference`, `spock_review_changes`.
+`spock_architecture_state` passa a ler o relatório persistido por revisão em vez de recalcular a cada chamada.
+
+## 3. Envelope comum
+
+```json
+{
+  "graphRevision": 412,
+  "generatedAt": "2026-12-19T13:20:00Z",
+  "indexState": "Current",
+  "confidence": "extracted",
+  "evidence": [{ "file": "src/Orders/OrderService.cs", "startLine": 88, "endLine": 91, "stale": false }],
+  "blindSpots": [{ "kind": "reflection", "detail": "injeção por varredura de assembly não é vista" }],
+  "cut": { "byDepth": 0, "byTotal": 14 },
+  "stale": { "filesChangedSinceIndex": ["src/Orders/Tax.cs"] },
+  "result": {}
+}
+```
+
+`confidence` no nível raiz é a **menor classe** usada no resultado. Campos ausentes por falta de dado vêm como "Sem dado", não
+omitidos nem preenchidos com padrão.
+
+## 4. Fluxo recomendado para o agente (documentado no bootstrap)
+
+1. `spock_context_bootstrap` (já existe) traz estado do índice e da revisão.
+2. Antes de implementar: `spock_brain_overview` do módulo, `spock_impact` das sementes da tarefa, `spock_brain_find_rule` para as
+   regras mencionadas.
+3. Durante: `spock_brain_dependencies` e `spock_brain_explain` para decisões locais.
+4. Depois: `spock_review_changes` (já existe) com o impacto do diff incluído.
+5. O que aprendeu volta como `spock_knowledge_propose`, ancorado em nó.
+
+## 5. Segurança e limites
+
+- Teto de resposta por ferramenta (caracteres e itens) e `cut` sempre informado; orçamento por canal do `ContextBudgets`.
+- Nenhuma ferramenta aceita consulta em linguagem de banco; entradas são tipadas e validadas.
+- Auditoria da entrega no registro de entregas (`spock_context_deliveries`), como as demais.
+- Projeto compartilhado entre clientes: a política de vínculo decide o que cada cliente enxerga (regra existente).
+- **Servidor Neo4j opcional**: se um dia existir, o servidor MCP oficial do Neo4j (somente leitura) **não** é exposto aos
+  clientes; todo acesso passa pelas ferramentas acima, que conhecem confiança, evidência e política. Consulta Cypher livre por
+  agente não respeita essas regras.
+
+## 6. Critérios de aceite
+
+- Fixture e schema de saída por ferramenta; teste de contrato no motor e na interface.
+- Compatibilidade: `spock_impact` sem os campos novos devolve o mesmo resultado de hoje (teste de regressão).
+- Toda resposta com evidência, classe de confiança, pontos cegos e revisão (teste que falha se faltar).
+- Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3; fixado na
+  fase 4 depois da medição.
