@@ -19,6 +19,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Ideas;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Security;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Registry;
@@ -357,6 +358,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,
         executions: composition.SearchExecutions()),
     security: new SecurityService(engine.Workspace, engine.Files, engine.Store, engine.Clock, engine.Tracker),
+    gitIgnore: new GitIgnoreService(engine.Workspace, engine.Files, engine.Store, engine.Clock, engine.Tracker, engine.Runner),
     ideas: new IdeaArchitectService(engine.Workspace, models, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     cloud: cloud,
     terraform: iacRuntimes,

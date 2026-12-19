@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Mariliz.Application.Design;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Scaffold;
@@ -30,6 +31,7 @@ public static partial class ScaffoldChecks
             if (plan.Steps.Any(step => step.File == ScaffoldLayout.LayoutFile)) checks.AddRange(ShellLayer(files, plan));
             if (plan.Steps.Any(step => step.File == ScaffoldStructure.ArchitectureTestFile)) checks.AddRange(StructureLayer(files, plan));
         }
+        checks.Add(GitIgnoreCheck(files, plan));
         checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
         return checks;
@@ -110,15 +112,23 @@ public static partial class ScaffoldChecks
         yield return Check("docker-frontend", ScaffoldDocker.Part, $"{At("Dockerfile")} compila sobre a imagem {image}… e serve com o {At("nginx.conf.template")}",
             dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal) && nginx,
             dockerfile is null ? "arquivo ausente" : !nginx ? "nginx.conf.template ausente" : "a imagem do plano não aparece");
+    }
 
-        // O .gitignore do template pode não ter vindo se a raiz já tinha um: sem ele, node_modules e dist iriam para o repositório.
-        if (directory == ScaffoldPlans.RootDirectory)
-        {
-            var ignore = files.ReadText(".gitignore");
-            yield return Check("gitignore", ScaffoldPlans.Frontend, "O .gitignore da raiz ignora node_modules e dist",
-                ignore is not null && ignore.Contains("node_modules", StringComparison.Ordinal) && ignore.Contains("dist", StringComparison.Ordinal),
-                ignore is null ? "arquivo ausente" : "falta node_modules ou dist");
-        }
+    // O .gitignore do template do Vite não traz .env nem os de uma raiz que já tinha outro: sem a conferência, bin, obj, node_modules e
+    // dist iriam para o repositório. A regra é a mesma que gerou o passo do plano, então "ok" quer dizer que não falta nenhuma.
+    private static ScaffoldCheck GitIgnoreCheck(IProjectFiles files, ScaffoldPlan plan)
+    {
+        string[] stacks = [.. plan.Backend ? [GitIgnoreCatalog.DotNet] : (string[])[], .. plan.Frontend ? [GitIgnoreCatalog.Node] : (string[])[]];
+        var proposal = GitIgnorePlanner.Propose(files, stacks);
+        var what = string.Join(", ", new[] { plan.Backend ? "bin, obj" : null, plan.Frontend ? "node_modules, dist" : null, ".env" }.Where(item => item is not null));
+        return Check("gitignore", ScaffoldPlans.GitIgnorePart, $"O .gitignore da raiz ignora {what}",
+            proposal.State == GitIgnoreStates.Ok,
+            proposal.State switch
+            {
+                GitIgnoreStates.Create => "arquivo ausente",
+                GitIgnoreStates.Complement => $"falta {string.Join(", ", proposal.Added.Take(6))}{(proposal.Added.Count > 6 ? "…" : "")}",
+                _ => proposal.Message
+            });
     }
 
     // A camada HTTP do frontend: as três dependências em versão exata, os arquivos-chave, a autenticação do contrato, o alias @/ e o provider do TanStack Query.

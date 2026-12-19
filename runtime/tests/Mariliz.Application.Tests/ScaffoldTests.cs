@@ -106,7 +106,7 @@ public sealed class ScaffoldTests : IDisposable
                 ("vitest", "5.1.2"), ("jsdom", "31.3.0"), ("testing-library-react", "16.3.3"), ("testing-library-dom", "10.4.2"), ("testing-library-jest-dom", "8.0.0")],
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
-        Assert.Equal(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
+        Assert.Equal(["G1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
             "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T1", "T2", "T3", "T4", "T5", "S1", "F9", "F10", "F11", "D1", "R1"],
             plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
@@ -369,8 +369,8 @@ public sealed class ScaffoldTests : IDisposable
             Write(At("nginx.conf.template"), plan.Steps.Single(step => step.Id == "F10").Content!);
             foreach (var step in plan.Steps.Where(step => step.File is not null && (step.Part is ScaffoldFrontend.Part || step.Part is ScaffoldFrontend.TestPart && withTests || step.Part is ScaffoldKit.Part && kit)))
                 Write(At(step.File!), step.Content!);
-            if (plan.FrontendDirectory == ScaffoldPlans.RootDirectory) Write(".gitignore", "node_modules\ndist\n");
         }
+        if (plan.Steps.SingleOrDefault(step => step.Id == "G1") is { } gitignore) Write(".gitignore", gitignore.Content!);
         Write("docker-compose.yml", plan.Steps.Single(step => step.Id == "D1").Content!);
         // Outra indentação e outra quebra de linha: o registro é comparado pelo conteúdo.
         Write("spock-versions.json", JsonNode.Parse(plan.Record!)!.ToJsonString().Replace("\n", "\r\n"));
@@ -389,7 +389,7 @@ public sealed class ScaffoldTests : IDisposable
         var drifted = Read();
 
         Assert.Equal(["sdk", "api", "tests", "solution", "docker-backend", "node", "react", "vite", "scripts", "test-script", "lockfile", "docker-frontend",
-            "http-deps", "http-layer", "auth", "alias", "query-provider", "test-deps", "test-files", "structure-barrels", "structure-test", "compose", "record"], empty.Checks.Select(check => check.Id));
+            "http-deps", "http-layer", "auth", "alias", "query-provider", "test-deps", "test-files", "structure-barrels", "structure-test", "gitignore", "compose", "record"], empty.Checks.Select(check => check.Id));
         Assert.All(empty.Checks, check => Assert.False(check.Passed, check.Id));
         Assert.All(done.Checks, check => Assert.True(check.Passed, $"{check.Id}: {check.Detail}"));
         Assert.True(done.Done);
@@ -698,9 +698,9 @@ public sealed class ScaffoldTests : IDisposable
         Scaffolded(Read().Plan);
         var done = await Call(check);
 
-        Assert.Contains("0 de 23 verificações passando", nothing);
+        Assert.Contains("0 de 24 verificações passando", nothing);
         Assert.Contains("- frontend/.nvmrc fixa o Node 26.13.1 (arquivo ausente)", nothing);
-        Assert.Contains("passa nas 23 verificações", done);
+        Assert.Contains("passa nas 24 verificações", done);
         Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; frontend: npm run test; .: docker compose build)", done);
     }
 

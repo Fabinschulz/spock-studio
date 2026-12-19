@@ -169,6 +169,15 @@
       ],
       "steps": [
         {
+          "id": "G1",
+          "part": ".gitignore",
+          "title": "Gravar o .gitignore da raiz",
+          "directory": ".",
+          "command": null,
+          "file": ".gitignore",
+          "content": "# spock:begin gitignore (gerenciado pelo Spock Studio: ele reescreve só o que está entre estas duas marcas)\n# Segredos e arquivos locais\n.env\n.env.*\n!.env.example\n!.env.sample\n!.env.template\n!.env.*.example\n*.pem\n*.key\n*.p12\n*.pfx\nid_rsa\nid_ed25519\n*.log\n.DS_Store\nThumbs.db\nDesktop.ini\n.idea/\n.vscode/*\n!.vscode/extensions.json\n!.vscode/settings.json\n!.vscode/launch.json\n!.vscode/tasks.json\n*.swp\n.claude/settings.local.json\n.claude/worktrees/\n.spock/proposal.json\n.spock/iac-proposal.json\n.spock/architecture-assessment.json\n.spock/modernization-plan.json\n.spock/assessment-plan.json\n.mariliz/proposal.json\n.mariliz/iac-proposal.json\n.mariliz/architecture-assessment.json\n.mariliz/modernization-plan.json\n.mariliz/assessment-plan.json\n*.spock-backup\n.spock-*.tmp\n*.mariliz-tmp\n# Backend .NET\nbin/\nobj/\n.vs/\n*.user\n*.suo\n*.rsuser\nTestResults/\npublish/\ncoverage/\n*.coverage\n*.coveragexml\nBenchmarkDotNet.Artifacts/\n# Frontend Node e TypeScript\nnode_modules/\ndist/\nbuild/\n.vite/\n.turbo/\n.parcel-cache/\n.angular/\nstorybook-static/\n*.tsbuildinfo\n.eslintcache\n.pnpm-store/\nnpm-debug.log*\nyarn-debug.log*\nyarn-error.log*\npnpm-debug.log*\n# spock:end gitignore\n"
+        },
+        {
           "id": "B1",
           "part": "backend",
           "title": "Criar a solução",
@@ -891,6 +900,13 @@
         "id": "structure-test",
         "part": "estrutura",
         "label": "frontend/src/architecture.test.ts confere as importações entre features, o service e o shared",
+        "passed": false,
+        "detail": "arquivo ausente"
+      },
+      {
+        "id": "gitignore",
+        "part": ".gitignore",
+        "label": "O .gitignore da raiz ignora bin, obj, node_modules, dist, .env",
         "passed": false,
         "detail": "arquivo ausente"
       },

@@ -10,6 +10,7 @@ using Mariliz.Application.Cloud;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Context;
 using Mariliz.Application.Ideas;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Security;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
@@ -93,6 +94,7 @@ public sealed class EngineSession
         Context.SearchExecutionReader? searchExecutions = null,
         Context.SearchEvalService? searchEvals = null,
         SecurityService? security = null,
+        GitIgnoreService? gitIgnore = null,
         IdeaArchitectService? ideas = null,
         CloudHub? cloud = null,
         IacRuntimeService? terraform = null,
@@ -199,6 +201,7 @@ public sealed class EngineSession
             searchExecutions is null ? null : new SearchRequestHandler(searchExecutions),
             searchEvals is null ? null : new SearchEvalRequestHandler(searchEvals),
             security is null ? null : new SecurityRequestHandler(security),
+            gitIgnore is null ? null : new GitIgnoreRequestHandler(gitIgnore),
             ideas is null ? null : new IdeaRequestHandler(ideas),
             cloud is null ? null : new CloudRequestHandler(cloud),
             terraform is null || iacOperations is null || iacState is null || iacGeneration is null ? null
