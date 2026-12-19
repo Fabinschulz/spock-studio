@@ -17,6 +17,8 @@ import styles from './run-outcomes.module.scss';
 const localeText = { a11yNoValue: 'sem valor', noData: 'Sem dados para exibir' };
 const LEVEL_LABEL = [OUTCOME_LABEL.failed, 'Com ressalvas', 'Concluída'];
 const axisLevel = (value: number | null): string => (value === null ? '' : (LEVEL_LABEL[value] ?? ''));
+const shortDate = (iso: string): string =>
+  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /**
  * Como cada execução terminou, da mais antiga à mais nova, entre as já carregadas. O gráfico só aparece com {@link MIN_OUTCOME_RUNS} execuções
@@ -80,12 +82,17 @@ function Body({ reading }: { reading: OutcomeReading }) {
       <figure className={styles.chart} aria-label={summary}>
         <LineChart
           height={200}
+          margin={{ right: 40 }}
           localeText={localeText}
           xAxis={[
             {
               data: reading.points.map((_, index) => index),
               scaleType: 'point',
-              valueFormatter: (index: number) => formatEngineDate(reading.points[index]!.startedAt)
+              // No eixo cabe só dia e hora ("hoje às 00:17" corta e repete); a data completa fica na dica.
+              valueFormatter: (index: number, context: { location: string }) =>
+                context.location === 'tick'
+                  ? shortDate(reading.points[index]!.startedAt)
+                  : formatEngineDate(reading.points[index]!.startedAt)
             }
           ]}
           yAxis={[{ min: 0, max: 2, width: 132, tickInterval: [0, 1, 2], valueFormatter: axisLevel }]}

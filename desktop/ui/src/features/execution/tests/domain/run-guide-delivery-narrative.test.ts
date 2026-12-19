@@ -116,6 +116,15 @@ describe('deriveGuide · da análise ao PR', () => {
       );
     });
 
+    it('PR sem nenhum revisor diz de quem é a revisão, para não se confundir com a revisão de código do Spock', () => {
+      const guide = deriveGuide(
+        finishedAnalysis({ delivery: deliveryOf([pr({ reviews: { approved: 0, changesRequested: 0, pending: 0 } })]) })
+      );
+      expect(guide.chips).toEqual(
+        expect.arrayContaining([{ id: 'reviews', label: 'Ninguém revisou o PR ainda', tone: 'neutral' }])
+      );
+    });
+
     it('sem checks lidos, não afirma que passaram', () => {
       const guide = deriveGuide(finishedAnalysis({ delivery: deliveryOf([pr({ checks: null, reviews: null })]) }));
       expect(guide.chips.map((chip) => chip.id)).toEqual(['model', 'pr', 'changes']);
