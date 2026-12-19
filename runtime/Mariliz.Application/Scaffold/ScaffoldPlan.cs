@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Design;
 using Mariliz.Application.Discovery;
+using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Ports;
@@ -141,6 +142,8 @@ public static partial class ScaffoldPlans
         // O formato da interface (menu lateral ou barra superior, uma rota por destino) vira a casca do esqueleto quando o kit é o design system.
         var layout = kit ? ShellLayout(files) : null;
         if (frontend && InterfaceLayouts.Resolve(files) is { } resolved && (resolved.Stored || resolved.Layout.Signals.Resources > 0)) notes.Add(LayoutNote(resolved, layout is not null));
+        // O .gitignore vem antes de qualquer arquivo gerado: o primeiro commit já nasce sem bin, obj, node_modules, dist nem .env.
+        AddGitIgnore(steps, notes, files, backend, frontend);
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
         if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId, kit, layout);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
@@ -255,6 +258,23 @@ public static partial class ScaffoldPlans
     public static string ApiProject(string name) => name + ".Api";
 
     public static string TestProject(string name) => name + ".Api.Tests";
+
+    public const string GitIgnorePart = ".gitignore";
+
+    // Um arquivo só, na raiz, que vale para backend/ e frontend/: o padrão sem barra casa em qualquer pasta. Se a raiz já tem .gitignore,
+    // o conteúdo do passo é o arquivo dela com o bloco do Spock no fim (o que ela escreveu fica), e o agente o grava inteiro.
+    private static void AddGitIgnore(List<ScaffoldStep> steps, List<string> notes, IProjectFiles files, bool backend, bool frontend)
+    {
+        string[] stacks = [.. backend ? [GitIgnoreCatalog.DotNet] : (string[])[], .. frontend ? [GitIgnoreCatalog.Node] : (string[])[]];
+        var proposal = GitIgnorePlanner.Propose(files, stacks);
+        if (proposal.Text is null)
+        {
+            if (proposal.State == GitIgnoreStates.Blocked) notes.Add($".gitignore: {proposal.Message}");
+            return;
+        }
+        steps.Add(new("G1", GitIgnorePart, proposal.State == GitIgnoreStates.Create ? "Gravar o .gitignore da raiz" : "Complementar o .gitignore da raiz (o que já está nele fica)",
+            ".", null, GitIgnorePlanner.Path, proposal.Text.TrimStart('\uFEFF')));
+    }
 
     private static void AddBackend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, string name, ScaffoldTechnology dotnet)
     {

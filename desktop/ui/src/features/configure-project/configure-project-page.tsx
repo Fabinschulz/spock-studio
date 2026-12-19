@@ -1,5 +1,5 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
-import { tauriEngineClient } from '@/shared/api';
+import { tauriEngineClient, type EngineClient } from '@/shared/api';
 import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { JourneyFrame } from './components/journey-frame';
@@ -10,10 +10,11 @@ import { createHarnessApi, type HarnessApi } from './service';
 
 interface ConfigureProjectPageProps {
   api?: HarnessApi;
+  engineClient?: EngineClient;
   pollMs?: number;
 }
 
-export function ConfigureProjectPage({ api, pollMs }: ConfigureProjectPageProps) {
+export function ConfigureProjectPage({ api, engineClient, pollMs }: ConfigureProjectPageProps) {
   const { selected } = useProjectSelectionContext();
   const resolvedApi = useMemo(() => api ?? createHarnessApi(tauriEngineClient), [api]);
   const location = useLocation();
@@ -31,6 +32,7 @@ export function ConfigureProjectPage({ api, pollMs }: ConfigureProjectPageProps)
     <ConfigureJourney
       key={selected.projectId}
       api={resolvedApi}
+      engineClient={engineClient}
       projectId={selected.projectId}
       projectName={selected.displayName}
       projectPath={selected.displayPath}

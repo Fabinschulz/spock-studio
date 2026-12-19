@@ -173,7 +173,7 @@ public sealed partial class CodeReviewService(
 
         // O lock se compara com a pasta de trabalho: numa branch ou num commit ela não é o que foi revisado.
         var applied = changes.Mode == ReviewModes.WorkingTree ? HarnessAppliedFiles.Read(files) : null;
-        var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes, applied));
+        var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes, applied, files));
         // O juiz de interface só existe com a decisão de design system do projeto: sem ela, a revisão é a de sempre.
         // O formato (menu, gaveta, janela, lista e formulário) vale quando a análise foi gravada com o desenho; sem ela, só o design system é cobrado.
         var design = InterfaceDecision.Read(files);

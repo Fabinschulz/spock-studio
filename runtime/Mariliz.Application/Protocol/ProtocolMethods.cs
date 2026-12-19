@@ -157,6 +157,8 @@ public static class ProtocolMethods
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
     public const string SecurityFix = "security.fix";
+    public const string GitIgnorePlan = "gitignore.plan";
+    public const string GitIgnoreApply = "gitignore.apply";
     public const string IdeaDraft = "idea.draft";
     public const string IdeaPlan = "idea.plan";
     public const string IdeaSave = "idea.save";
@@ -391,7 +393,7 @@ public static class ProtocolMethods
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
         // Os três leem o projeto inteiro antes de responder.
-        SecurityScan, SecurityPlan, SecurityFix,
+        SecurityScan, SecurityPlan, SecurityFix, GitIgnorePlan,
         IdeaDraft,
         // Lê os arquivos do projeto e manda o texto ao runtime de IA para extrair as rotas.
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
@@ -501,6 +503,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> SearchEvals = [SearchEvalsDataset, SearchEvalsRun, SearchEvalsRunsList, SearchEvalsRunsGet, SearchEvalsClear];
 
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
+
+    public static readonly IReadOnlyList<string> GitIgnore = [GitIgnorePlan, GitIgnoreApply];
 
     public static readonly IReadOnlyList<string> Idea = [IdeaDraft, IdeaPlan, IdeaSave, ProjectDesign];
 

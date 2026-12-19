@@ -1,3 +1,5 @@
+import { GitIgnoreCard } from '@/features/gitignore';
+import { tauriEngineClient, type EngineClient } from '@/shared/api';
 import { useScrollToTop } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { useNavigate } from 'react-router';
@@ -27,6 +29,8 @@ const SHORTCUT_SKIPPED: readonly JourneyStepId[] = ['model', 'review', 'run'];
 
 interface ConfigureJourneyProps {
   api: HarnessApi;
+  /** O motor para as leituras que não são do plano (o .gitignore). */
+  engineClient?: EngineClient;
   projectId: string;
   projectName: string;
   projectPath: string;
@@ -36,6 +40,7 @@ interface ConfigureJourneyProps {
 
 export function ConfigureJourney({
   api,
+  engineClient = tauriEngineClient,
   projectId,
   projectName,
   projectPath,
@@ -133,6 +138,7 @@ export function ConfigureJourney({
           onBack={() => actions.goTo('model')}
           onCancel={() => leave('home')}
           onApply={() => void actions.apply()}
+          extras={<GitIgnoreCard client={engineClient} projectId={projectId} />}
         />
       ) : null}
 
