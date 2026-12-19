@@ -1,5 +1,5 @@
 import type { TimelineEvent } from '@/shared/schema';
-import type { RunEvalView, RunFeedItem, RunStepView, RunView } from '../types/run';
+import type { RunEvalView, RunFeedItem, RunStepView, RunView } from './run';
 
 const withFeed = (run: RunView, at: number, text: string): RunFeedItem[] => [...run.feed, { at, text }];
 

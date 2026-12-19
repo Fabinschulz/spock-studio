@@ -1,4 +1,4 @@
-import type { RunProgress, RunStepView, RunView } from '../types/run';
+import type { RunProgress, RunStepView, RunView } from './run';
 
 const isFinished = (step: RunStepView) => step.status !== 'pending' && step.status !== 'running';
 

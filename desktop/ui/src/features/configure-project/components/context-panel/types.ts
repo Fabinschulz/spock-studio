@@ -1,4 +1,4 @@
-import type { ParticipantsContext } from '../../types/participant';
-import type { SummaryInput } from '../../types/summary';
+import type { ParticipantsContext } from '../../domain/participant';
+import type { SummaryInput } from '../../domain/summary';
 
 export type ContextPanelProps = SummaryInput & ParticipantsContext;

@@ -1,7 +1,7 @@
 import { EmptyState } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 
-import { useProjectSelectionContext } from '../context/project-selection-context';
+import { useProjectSelectionContext } from '../hooks/project-selection-context';
 
 /** O que as telas do projeto mostram quando não há um aberto: diz o que falta e leva ao seletor de projetos. */
 export function NoProjectState() {

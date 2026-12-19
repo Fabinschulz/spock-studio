@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { discoverySchema, type ConfigurationPlan } from '@/shared/schema';
 
-import { initialJourneyState } from '../../constants/initial-journey-state';
+import { initialJourneyState } from '../../domain/initial-journey-state';
 import { configureGlanceSummary, glanceFromJourney, planFileCount } from '../../domain/configure-readings';
 
 const discovery = discoverySchema.parse(discoveryFixture);

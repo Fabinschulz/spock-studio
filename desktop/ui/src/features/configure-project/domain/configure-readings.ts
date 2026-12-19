@@ -1,6 +1,6 @@
 import type { ConfigurationPlan, Discovery, HarnessStatus } from '@/shared/schema';
 
-import type { JourneyState, JourneyStepId } from '../types/journey';
+import type { JourneyState, JourneyStepId } from './journey';
 import { stepProgress } from './run-progress';
 
 export interface ConfigureGlanceCounts {

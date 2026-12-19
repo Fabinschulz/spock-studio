@@ -1,6 +1,6 @@
 import { StatusGlyph } from '@/shared/components/ui';
 
-import { evalStatusGlyphs } from '../../constants/eval-status-glyphs';
+import { evalStatusGlyphs } from '../../domain/eval-status-glyphs';
 import { evalStatusLabel } from '../../domain/labels';
 import styles from './run-eval-list.module.scss';
 import type { RunEvalListProps } from './types';

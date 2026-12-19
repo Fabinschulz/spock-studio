@@ -4,7 +4,7 @@ import { formatRecentDateTime } from '@/shared/utils';
 
 import { useId } from 'react';
 
-import { useProjectSelectionContext } from '../context/project-selection-context';
+import { useProjectSelectionContext } from '../hooks/project-selection-context';
 import type { RecentProject } from '../domain/types';
 import styles from './recent-projects-list.module.scss';
 

@@ -1,0 +1,215 @@
+@use '@/shared/styles/abstracts/_index.scss' as *;
+
+// A tela inteira é a experiência: sem menu, uma etapa por vez, centrada sobre a rede do fundo.
+.root {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--space-6) var(--space-5);
+}
+
+.content {
+  width: min(100%, var(--conversation-width-wide));
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.eyebrow {
+  @include eyebrow;
+
+  margin: 0;
+  color: var(--color-primary-text);
+}
+
+.title {
+  max-width: 40rem;
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-display);
+  text-wrap: balance;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.lead {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  text-wrap: pretty;
+}
+
+// Boas-vindas: a marca num nó aceso, o convite e um botão.
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+}
+
+.emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: var(--border-width) solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle, var(--color-ambient-glow), transparent 70%);
+  box-shadow: 0 0 48px var(--color-ambient-glow);
+}
+
+.emblemLogo {
+  width: 3rem;
+  height: 3rem;
+}
+
+.welcomeActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.footerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+// Preparação: um painel sobre a rede, com o que foi conferido linha a linha.
+.narrow {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+
+.readiness {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  backdrop-filter: var(--backdrop-overlay);
+}
+
+.readinessHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.readinessTitle {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+}
+
+.readinessStatus {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-divider);
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.checkBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.checkLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.checkText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.check[data-state='checking'] .checkText {
+  color: var(--color-text-subtle);
+}
+
+@include down(sm) {
+  .root {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .stage {
+    gap: var(--space-5);
+  }
+}

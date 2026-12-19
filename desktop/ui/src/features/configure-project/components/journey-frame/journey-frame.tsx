@@ -2,10 +2,10 @@ import { AppIcon } from '@/shared/components';
 import { PageHeader, PageTabs, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
-import { journeySteps } from '../../constants/journey-steps';
+import { journeySteps } from '../../domain/journey-steps';
 import { usePanelOpen } from '../../hooks/use-panel-open';
 import styles from './journey-frame.module.scss';
-import type { JourneyStepId } from '../../types/journey';
+import type { JourneyStepId } from '../../domain/journey';
 import type { JourneyFrameProps } from './types';
 
 const DEFAULT_DETAILS =

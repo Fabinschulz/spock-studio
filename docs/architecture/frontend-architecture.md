@@ -90,6 +90,9 @@ features/<feature>/
   e helper de teste ficam em `tests/support/`. Nenhum `*.test.*` fora de `tests/` dentro de `features/`.
   Essa regra é cobrada por `src/test/features-structure.test.ts`.
 - `components/` com mais de uns doze arquivos se agrupa em subpastas por assunto (`components/brain/`, `components/search/`).
+- Não há `constants/`, `types/` nem `context/` na feature: constante e tipo dela moram em `domain/`, e um provedor de contexto
+  React (arquivo `.tsx` com estado) mora em `hooks/`. Uma feature grande também não vira minipastas na raiz (como `home/` foi um
+  dia): ela se agrupa por assunto dentro das camadas (`components/<assunto>/`, `hooks/`, `domain/`).
 
 ## Compartilhado
 

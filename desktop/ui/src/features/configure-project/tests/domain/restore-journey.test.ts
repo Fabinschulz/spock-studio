@@ -4,8 +4,8 @@ import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
 import planFixture from '@contracts/fixtures/golden/plan.json';
 import { discoverySchema, planSchema } from '@/shared/schema';
 
-import { initialJourneyState } from '../../constants/initial-journey-state';
-import type { JourneyState } from '../../types/journey';
+import { initialJourneyState } from '../../domain/initial-journey-state';
+import type { JourneyState } from '../../domain/journey';
 import { journeyReducer } from '../../domain/journey-reducer';
 import { restorableJourney } from '../../domain/restore-journey';
 

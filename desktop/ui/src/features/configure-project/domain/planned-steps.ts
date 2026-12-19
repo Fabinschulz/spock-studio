@@ -1,5 +1,5 @@
 import type { ConfigurationPlan } from '@/shared/schema';
-import type { PlannedStep } from '../types/run';
+import type { PlannedStep } from './run';
 
 /**
  * Ordem das etapas de ApplyExecution.cs. O motor ainda não declara a lista ao iniciar (evento proposto `run.plan`),

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/shared/components';
 import { EngineError } from '@/shared/api';
 
-import type { RunView } from '../../../types/run';
+import type { RunView } from '../../../domain/run';
 import { RunStep } from '../../../steps/run-step/run-step';
 
 const run: RunView = {

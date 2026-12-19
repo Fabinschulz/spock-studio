@@ -1,4 +1,4 @@
-import type { JourneyState, JourneyStepId } from '../types/journey';
+import type { JourneyState, JourneyStepId } from './journey';
 
 /**
  * O que da jornada guardada dá para retomar quando a pessoa volta ao Configurar. `null` quando nada pode ser retomado.

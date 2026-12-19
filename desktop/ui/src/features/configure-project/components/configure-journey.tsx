@@ -7,7 +7,7 @@ import { ComponentRequestNotice } from './component-request-notice';
 import { ConfigureGlance } from './configure-glance';
 import { ContextPanel } from './context-panel';
 import { JourneyFrame } from './journey-frame';
-import { useJourneyStore } from '../context/journey-store';
+import { useJourneyStore } from '../hooks/journey-store';
 import { countApprovals, specificationSkipped } from '../domain/approvals';
 import { configureJourneyDetails } from './configure-journey-details';
 import { glanceFromJourney } from '../domain/configure-readings';
@@ -23,7 +23,7 @@ import { ProjectStep } from '../steps/project-step';
 import { ResultStep } from '../steps/result-step';
 import { ReviewStep } from '../steps/review-step';
 import { RunStep } from '../steps/run-step';
-import type { JourneyStepId } from '../types/journey';
+import type { JourneyStepId } from '../domain/journey';
 
 const SHORTCUT_SKIPPED: readonly JourneyStepId[] = ['model', 'review', 'run'];
 

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
-import { ProjectSelectionProvider } from '../../context/project-selection-context';
+import { ProjectSelectionProvider } from '../../hooks/project-selection-context';
 import type { ProjectPickerPort, RecentProject, SelectedProject } from '../../domain/types';
 import { ProjectSwitcher } from '../../components/project-switcher';
 

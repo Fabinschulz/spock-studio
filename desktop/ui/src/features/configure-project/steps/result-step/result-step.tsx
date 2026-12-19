@@ -16,8 +16,8 @@ import {
 import styles from '../../components/panels.module.scss';
 import { PlanError } from '../../components/plan-error';
 import { StepHeader } from '../../components/step-header';
-import type { JourneyResults, Loadable } from '../../types/journey';
-import type { RunView } from '../../types/run';
+import type { JourneyResults, Loadable } from '../../domain/journey';
+import type { RunView } from '../../domain/run';
 import { runKindLabel } from '../../domain/labels';
 import { explainOutcome, outcomeTone, resultExit } from '../../domain/run-outcome';
 import { FilesSummary } from './files-summary';
