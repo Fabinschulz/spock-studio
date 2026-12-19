@@ -563,7 +563,8 @@ function lastSignalText(agent: AgentActivity): string {
   return agent.lastSignalAt ? `Último sinal ${formatEngineDate(agent.lastSignalAt)}.` : 'Ainda sem nenhum sinal.';
 }
 
-const AGENT_BLIND =
+/** A fronteira entre o Spock e a ferramenta externa, dita com as mesmas palavras onde quer que o agente apareça. */
+export const AGENT_BLIND =
   'O Spock não vê dentro do agente: ele mostra o que o git, o GitHub e os avisos do próprio agente registraram.';
 
 /** O agente que o motor viu, antes de existir PR: em andamento, parado, falhou, bloqueado ou concluído sem PR. */

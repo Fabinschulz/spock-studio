@@ -14,8 +14,8 @@ import {
   pageOf,
   withoutText,
   type ExecutionFilter
-} from '../../domain/search-execution-list';
-import { formatMs, originLabel, outcomeInfo, queryText } from '../../domain/search-executions';
+} from '../../domain/search/search-execution-list';
+import { formatMs, originLabel, outcomeInfo, queryText } from '../../domain/search/search-executions';
 import styles from './search.module.scss';
 
 interface SearchExecutionsTableProps {

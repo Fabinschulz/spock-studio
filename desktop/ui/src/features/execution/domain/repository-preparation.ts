@@ -1,6 +1,7 @@
 import type { PreparationDecision, PreparationOutcome, PreparedWorkspace, RepositoryResolution } from '@/shared/schema';
 
 import type { TaskEnvironmentState } from '../hooks/use-task-environment';
+import { indexStateText } from './environment-attention';
 import type { RepositoryChoices } from '../service/repository-api';
 
 export type PreparationTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -173,6 +174,7 @@ export function viewOfOutcome(outcome: PreparationOutcome, workBranch: string): 
       value: `${workspace.baseBranch}, ${BASE_FRESHNESS[workspace.baseFreshness]}`
     });
     rows.push({ label: 'Branch de trabalho', value: workspace.workBranch });
+    if (workspace.index) rows.push({ label: 'Índice do projeto', value: indexStateText(workspace.index) });
   } else {
     rows.push({ label: 'Ambiente', value: 'Não criado' });
     rows.push({ label: 'Branch de trabalho', value: workBranch });

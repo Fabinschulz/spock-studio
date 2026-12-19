@@ -18,7 +18,7 @@ import {
   sameDataset,
   shortHash,
   weightNote
-} from '../../domain/search-evals';
+} from '../../domain/search/search-evals';
 import {
   changeSince,
   hitRateReading,
@@ -27,8 +27,8 @@ import {
   previousComparable,
   recallReading,
   runGlanceSummary
-} from '../../domain/search-metric-reading';
-import { evalSeries } from '../../domain/search-charts';
+} from '../../domain/search/search-metric-reading';
+import { evalSeries } from '../../domain/search/search-charts';
 import pageStyles from '../../project-page.module.scss';
 import { EvalEvolutionChart } from './search-charts';
 import styles from './search.module.scss';

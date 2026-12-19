@@ -1,7 +1,7 @@
 import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 
-import { KnowledgeWorkspace } from './components/knowledge-workspace';
+import { KnowledgeWorkspace } from './components/knowledge/knowledge-workspace';
 
 export function KnowledgePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (

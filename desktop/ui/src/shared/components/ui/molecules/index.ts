@@ -19,6 +19,7 @@ export {
 export * from './action-menu';
 export * from './active-filters';
 export * from './anchored-popover';
+export * from './attention-list';
 export * from './agent-prompt';
 export * from './catalog-card';
 export * from './choice-tiles';

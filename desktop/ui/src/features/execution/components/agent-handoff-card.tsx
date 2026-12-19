@@ -1,12 +1,14 @@
 import { canOpenInTerminal } from '@/features/terminal';
-import { StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { ActorMark, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { AiTool, ProjectHarness } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useId, useState } from 'react';
 
+import { AGENT_BLIND } from '../domain/run-guide';
 import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import styles from './agent-handoff-card.module.scss';
+import { PromptSections } from './prompt-sections';
 
 interface AgentHandoffCardProps {
   /** O texto que a pessoa leva ao agente. */
@@ -15,7 +17,7 @@ interface AgentHandoffCardProps {
   branch: string;
   /** Os agentes que o Spock liga ao projeto e que estão instalados; `null` enquanto o motor não respondeu. */
   agents: readonly AiTool[] | null;
-  /** O ambiente isolado da tarefa, criado pelo cartão Preparação do projeto. */
+  /** O ambiente isolado da tarefa, criado pelo painel Ambiente da tarefa. */
   environment: TaskEnvironmentState;
   /** Abre o agente no terminal integrado, na pasta do ambiente. Ausente fora do aplicativo desktop. */
   onOpenAgent?: (agentId: string) => void;
@@ -71,6 +73,18 @@ export function AgentHandoffCard({
         Implementar com o agente
       </h2>
 
+      <ul className={styles.actors} aria-label="Quem faz o quê">
+        <li>
+          <ActorMark actor="spock" /> leu o projeto, prepara o ambiente e confere a entrega.
+        </li>
+        <li>
+          <ActorMark actor="agent" /> escreve o código, testa e abre o PR.
+        </li>
+        <li>
+          <ActorMark actor="person" /> decide o merge.
+        </li>
+      </ul>
+
       {harness ? (
         <div className={styles.step} data-testid="project-harness">
           {harness.state === 'configured' ? (
@@ -109,7 +123,9 @@ export function AgentHandoffCard({
 
       <ol className={styles.steps}>
         <li className={styles.step} data-testid="task-environment">
-          <p className={styles.stepTitle}>Ambiente isolado (opcional)</p>
+          <p className={styles.stepTitle}>
+            Ambiente isolado (opcional) <ActorMark actor="spock" />
+          </p>
           {worktree ? (
             <>
               <div className={styles.row}>
@@ -124,13 +140,15 @@ export function AgentHandoffCard({
           ) : (
             <p className={styles.hint}>
               Sem ambiente, o agente cria a branch na pasta do projeto. Para isolar o trabalho, prepare o ambiente no
-              cartão Preparação do projeto, acima.
+              painel Ambiente da tarefa, acima.
             </p>
           )}
         </li>
 
         <li className={styles.step}>
-          <p className={styles.stepTitle}>Copie o pedido</p>
+          <p className={styles.stepTitle}>
+            Copie o pedido <ActorMark actor="person" />
+          </p>
           <div className={styles.row}>
             <Button type="button" size="small" variant="contained" onClick={() => void clipboard.copy(prompt)}>
               {clipboard.state === 'copied' ? 'Copiado' : 'Copiar pedido ao agente'}
@@ -145,15 +163,13 @@ export function AgentHandoffCard({
               Não consegui copiar. Selecione o texto abaixo e copie à mão.
             </p>
           ) : null}
-          <details className={styles.preview} open={clipboard.state === 'failed'}>
-            <summary>Ver o texto</summary>
-            <pre className={styles.prompt}>{prompt}</pre>
-          </details>
+          <PromptSections prompt={prompt} open={clipboard.state === 'failed'} />
         </li>
 
         <li className={styles.step}>
           <p className={styles.stepTitle}>
-            {worktree ? 'Abra o agente na pasta do ambiente e cole' : 'Abra o agente na pasta do projeto e cole'}
+            {worktree ? 'Abra o agente na pasta do ambiente e cole' : 'Abra o agente na pasta do projeto e cole'}{' '}
+            <ActorMark actor="agent" />
           </p>
           {agents === null ? (
             <p className={styles.hint}>Conferindo os agentes instalados…</p>
@@ -213,7 +229,9 @@ export function AgentHandoffCard({
         </li>
 
         <li className={styles.step}>
-          <p className={styles.stepTitle}>Volte aqui quando ele terminar</p>
+          <p className={styles.stepTitle}>
+            Volte aqui quando ele terminar <ActorMark actor="spock" />
+          </p>
           <div className={styles.row}>
             <Button type="button" size="small" variant="outlined" onClick={onCheckDelivery}>
               Conferir a entrega
@@ -222,6 +240,7 @@ export function AgentHandoffCard({
           </div>
         </li>
       </ol>
+      <p className={styles.hint}>{AGENT_BLIND}</p>
     </SurfaceCard>
   );
 }

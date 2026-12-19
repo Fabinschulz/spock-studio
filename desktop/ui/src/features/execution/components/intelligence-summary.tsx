@@ -28,6 +28,8 @@ const ACTION_LABEL: Record<string, string> = {
 
 const ATTENTION_ACTIONS = new Set(['conflict', 'modified', 'blocked']);
 
+const DECISIVE = new Set(['attention', 'pending', 'born']);
+
 const KIND_LABEL: Record<string, string> = {
   knowledge: 'conhecimento',
   decision: 'decisão',
@@ -66,6 +68,9 @@ export function IntelligenceSummary({
   if (!carried && !inspected && !born) return null;
 
   const indicators = indicatorsOf(carried, inspected, born, fromRepository);
+  // Só três números mudam uma decisão; o resto da contagem e as listas ficam a um clique, em "Detalhes da inteligência".
+  const decisive = indicators.filter((indicator) => DECISIVE.has(indicator.id));
+  const rest = indicators.filter((indicator) => !DECISIVE.has(indicator.id));
   const attentionLines = inspected?.attention ?? [];
   const shown = carried?.items.filter((item) => item.action !== 'excluded') ?? [];
   const setup = inspected ? inspected.pending : (carried?.localSetup ?? []);
@@ -78,41 +83,10 @@ export function IntelligenceSummary({
       </div>
       {carried ? <p className={styles.hint}>{carried.message}</p> : null}
       <ul className={styles.counts} aria-label="Resumo">
-        {indicators.map((indicator) => (
-          <li key={indicator.id} className={indicator.attention ? styles.attention : undefined}>
-            <Tooltip title={indicator.help}>
-              <button type="button" className={styles.term}>
-                {indicator.text}
-              </button>
-            </Tooltip>
-          </li>
+        {decisive.map((indicator) => (
+          <Indicator key={indicator.id} indicator={indicator} />
         ))}
       </ul>
-
-      {shown.length > 0 ? (
-        <details className={styles.details}>
-          <summary>Ver os arquivos</summary>
-          <ul>
-            {shown.map((item) => (
-              <li
-                key={`${item.path}:${item.component}`}
-                className={ATTENTION_ACTIONS.has(item.action) ? styles.attention : undefined}
-              >
-                <code>{item.path}</code>: {ACTION_LABEL[item.action] ?? item.action}
-                {item.reason ? ` (${item.reason})` : ''}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
-      {born ? <BornList execution={born} /> : null}
-
-      {carried?.commit ? (
-        <p className={styles.hint}>
-          Vai no PR como um commit à parte ({carried.commit.slice(0, 10)}), separado do código da tarefa.
-        </p>
-      ) : null}
 
       {attentionLines.length > 0 ? (
         <details className={styles.details} open>
@@ -127,29 +101,65 @@ export function IntelligenceSummary({
         </details>
       ) : null}
 
-      {inspected && inspected.checks.length > 0 ? (
-        <details className={styles.details}>
-          <summary>O que o Spock conferiu</summary>
-          <ul>
-            {inspected.checks.map((check) => (
-              <li key={check.id} className={check.status === 'ok' ? undefined : styles.attention}>
-                {check.label} ({CHECK_LABEL[check.status]}): {check.detail}
-                {check.nextStep ? ` ${check.nextStep}` : ''}
-              </li>
+      <details className={styles.details}>
+        <summary>Detalhes da inteligência</summary>
+        {rest.length > 0 ? (
+          <ul className={styles.counts} aria-label="Contagem completa">
+            {rest.map((indicator) => (
+              <Indicator key={indicator.id} indicator={indicator} />
             ))}
           </ul>
-        </details>
-      ) : null}
+        ) : null}
 
-      {setup.length > 0 ? (
-        <details className={styles.details}>
-          <summary>Falta configurar nesta máquina</summary>
-          <ul>
-            {setup.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ul>
-        </details>
+        {shown.length > 0 ? (
+          <details className={styles.details}>
+            <summary>Ver os arquivos</summary>
+            <ul>
+              {shown.map((item) => (
+                <li
+                  key={`${item.path}:${item.component}`}
+                  className={ATTENTION_ACTIONS.has(item.action) ? styles.attention : undefined}
+                >
+                  <code>{item.path}</code>: {ACTION_LABEL[item.action] ?? item.action}
+                  {item.reason ? ` (${item.reason})` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+
+        {born ? <BornList execution={born} /> : null}
+
+        {inspected && inspected.checks.length > 0 ? (
+          <details className={styles.details}>
+            <summary>O que o Spock conferiu</summary>
+            <ul>
+              {inspected.checks.map((check) => (
+                <li key={check.id} className={check.status === 'ok' ? undefined : styles.attention}>
+                  {check.label} ({CHECK_LABEL[check.status]}): {check.detail}
+                  {check.nextStep ? ` ${check.nextStep}` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+
+        {setup.length > 0 ? (
+          <details className={styles.details}>
+            <summary>Falta configurar nesta máquina</summary>
+            <ul>
+              {setup.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </details>
+
+      {carried?.commit ? (
+        <p className={styles.hint}>
+          Vai no PR como um commit à parte ({carried.commit.slice(0, 10)}), separado do código da tarefa.
+        </p>
       ) : null}
 
       {inspected?.nextStep ? (
@@ -158,6 +168,18 @@ export function IntelligenceSummary({
         </p>
       ) : null}
     </section>
+  );
+}
+
+function Indicator({ indicator }: { indicator: IndicatorData }) {
+  return (
+    <li className={indicator.attention ? styles.attention : undefined}>
+      <Tooltip title={indicator.help}>
+        <button type="button" className={styles.term}>
+          {indicator.text}
+        </button>
+      </Tooltip>
+    </li>
   );
 }
 

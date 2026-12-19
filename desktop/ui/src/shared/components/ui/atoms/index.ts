@@ -15,6 +15,7 @@ export {
   type Tone
 } from '@mariliz/ui-kit';
 
+export * from './actor-mark';
 export * from './app-icon';
 export * from './container';
 export * from './icon-action';

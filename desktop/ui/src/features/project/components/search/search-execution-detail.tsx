@@ -23,7 +23,7 @@ import {
   roundLabel,
   scoreReading,
   tierLabel
-} from '../../domain/search-executions';
+} from '../../domain/search/search-executions';
 import { readSearchExecution } from '../../service/search-executions-api';
 import { ChannelCounts, CompositionChart, FunnelChart, ScoreCurveChart } from './search-charts';
 import styles from './search.module.scss';

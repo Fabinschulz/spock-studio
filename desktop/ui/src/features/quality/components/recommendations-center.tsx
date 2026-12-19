@@ -13,7 +13,7 @@ import { applyFilter, hasFilter, NO_FILTER, type FindingFilter } from '../domain
 import { blocksByProjectRule, findingMode } from '../domain/finding-mode';
 import { categoryCounts, categoryLabel, severityCounts } from '../domain/review-metrics';
 import styles from '../review-dashboard.module.scss';
-import { SECTION } from '../reveal-section';
+import { SECTION } from '../domain/reveal-section';
 import { FindingList, SEVERITY, type DecideFinding } from './finding-list';
 
 /**

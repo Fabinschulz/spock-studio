@@ -4,7 +4,7 @@ import { Button, Disclosure } from '@mariliz/ui-kit';
 
 import type { Dimension } from '../domain/review-metrics';
 import styles from '../review-dashboard.module.scss';
-import { VERDICT } from '../verdict';
+import { VERDICT } from '../domain/verdict';
 
 /**
  * Uma dimensão por juiz. O estado, os critérios e os achados são os do juiz: não há nota por dimensão, porque nada no motor

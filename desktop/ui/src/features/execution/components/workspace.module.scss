@@ -60,3 +60,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.limitations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

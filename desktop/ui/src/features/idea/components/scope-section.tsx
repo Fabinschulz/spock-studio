@@ -16,7 +16,7 @@ import {
   type ScopeForm,
   type ScopeValidation,
   type WhereChoice
-} from '../scope-form';
+} from '../domain/scope-form';
 
 const LOCATION_LABELS = {
   local: {

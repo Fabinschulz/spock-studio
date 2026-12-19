@@ -1,0 +1,110 @@
+@use '@/shared/styles/abstracts' as *;
+
+.deliveries {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+// Resumo da entrega sempre numa linha só: o que não cabe é cortado no nome da ferramenta, nunca quebrado em colunas estreitas.
+.line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.when,
+.indicator,
+.figure {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.intent {
+  flex-shrink: 0;
+}
+
+.budget {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.track {
+  display: block;
+  inline-size: 4rem;
+  block-size: 0.25rem;
+  overflow: hidden;
+  background: var(--color-divider);
+  border-radius: var(--radius-pill);
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-text-muted);
+  border-radius: inherit;
+}
+
+.toggle {
+  flex-shrink: 0;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-divider);
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}

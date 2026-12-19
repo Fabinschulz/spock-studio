@@ -1,0 +1,31 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.glyph {
+  flex: none;
+  line-height: 1;
+}
+
+// Só o Spock usa a cor da marca: é o que responde "quem fez" sem ler.
+.spock {
+  color: var(--color-primary);
+}
+
+.check {
+  color: var(--tone-info-fg);
+}
+
+.proven {
+  color: var(--tone-success-fg);
+}
+
+.person {
+  color: var(--color-text);
+}

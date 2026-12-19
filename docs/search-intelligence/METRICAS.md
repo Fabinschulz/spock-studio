@@ -369,7 +369,7 @@ que continua na tela, e deu tabela própria à composição da nota, aos resulta
 
 ### Como cada gráfico foi definido (fase 5)
 
-As contas estão em `desktop/ui/src/features/project/domain/search-charts.ts`. Quando o rastro não sustenta o desenho, a
+As contas estão em `desktop/ui/src/features/project/domain/search/search-charts.ts`. Quando o rastro não sustenta o desenho, a
 função devolve nada e a tela diz por quê, em vez de desenhar um número aproximado.
 
 - **Funil.** Cada barra é quantos candidatos ainda estavam no caminho depois da etapa: achados por cada canal, distintos

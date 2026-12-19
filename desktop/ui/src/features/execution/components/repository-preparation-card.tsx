@@ -1,10 +1,11 @@
 import { SelectInput } from '@/shared/components';
-import { StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { AttentionList, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { RefreshButton } from '@/shared/components/ui/molecules';
 import type { BaseBranchOptions, ExecutionIntelligence, PreparationDecision, ProjectHarness } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
+import { environmentAttention } from '../domain/environment-attention';
 import { harnessNotVersioned } from '../domain/harness-versioning';
 import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain/repository-preparation';
 import type { PrepareOptions } from '../service/repository-api';
@@ -62,7 +63,7 @@ function viewOf(
 }
 
 /**
- * "Preparação do projeto": qual projeto e repositório a tarefa usa, onde o agente vai trabalhar e a partir de qual base. Mostra
+ * "Ambiente da tarefa": qual projeto e repositório a tarefa usa, onde o agente vai trabalhar e a partir de qual base. Mostra
  * o que o Spock sabe antes de criar qualquer coisa, e o que ele fez depois. Quando falta uma decisão, pergunta; quando algo
  * impede, diz o motivo e o que fazer. A pasta original do projeto nunca é alterada por esta preparação.
  */
@@ -94,12 +95,20 @@ export function RepositoryPreparationCard({
   const ready = state.status === 'done' && state.outcome.state === 'ready';
   // Depois do preparo o aviso vem do próprio resultado (a lista de avisos, já com a base escolhida); antes, da leitura do projeto.
   const notVersioned = state.status === 'done' && state.outcome.workspace ? null : harnessNotVersioned(harness);
+  // Os avisos do preparo, o harness fora da base e o frescor do índice, em uma lista só.
+  const attention = view
+    ? environmentAttention({
+        warnings: view.warnings,
+        harnessNotVersioned: view.canPrepare ? notVersioned : null,
+        index: state.status === 'done' ? state.outcome.workspace?.index : null
+      })
+    : [];
 
   return (
     <SurfaceCard as="section" className={styles.root} aria-labelledby={titleId} data-testid="repository-preparation">
       <div className={styles.header}>
         <h2 id={titleId} className={styles.title}>
-          Preparação do projeto
+          Ambiente da tarefa
         </h2>
         {view ? <StatusChip tone={view.tone}>{view.status}</StatusChip> : null}
       </div>
@@ -142,22 +151,18 @@ export function RepositoryPreparationCard({
               {view.message}
             </p>
           ) : null}
-          {view.warnings.length > 0 ? (
-            <ul className={styles.warnings} aria-label="Avisos">
-              {view.warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-          ) : null}
-
-          {notVersioned && view.canPrepare ? (
-            <div className={styles.row}>
-              <p role="status" className={styles.warning} data-testid="harness-not-versioned">
-                <strong>O harness do Spock ainda não está na base.</strong> {notVersioned.message}
-              </p>
-              {onRecheckHarness ? <RefreshButton label="Conferir de novo" onClick={onRecheckHarness} /> : null}
-            </div>
-          ) : null}
+          <AttentionList
+            items={attention.map((item) => ({
+              id: item.id,
+              tone: item.tone,
+              text: item.text,
+              action:
+                item.action === 'recheck-harness' && onRecheckHarness ? (
+                  <RefreshButton label="Conferir de novo" onClick={onRecheckHarness} />
+                ) : undefined
+            }))}
+            emptyText={ready ? 'Nada pede atenção.' : undefined}
+          />
 
           {view.decision ? (
             <div role="group" aria-label={view.decision.question} className={styles.decision}>

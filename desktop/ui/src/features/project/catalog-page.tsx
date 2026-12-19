@@ -1,7 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 
-import { HarnessWorkspace } from './components/harness-workspace';
+import { HarnessWorkspace } from './components/harness/harness-workspace';
 
 /** A biblioteca é uma área de Regras e assistentes; esta rota a abre já escolhida. Sem projeto, é o catálogo geral. */
 export function CatalogPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
