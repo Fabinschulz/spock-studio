@@ -214,6 +214,26 @@ public class DecisionTests : IDisposable
     }
 
     [Fact]
+    public void A_origem_vai_na_lista_e_nunca_vem_do_pedido_e_registro_antigo_diz_sem_origem()
+    {
+        var forged = Call("decision.record", new JsonObject
+        {
+            ["projectId"] = ProjectId, ["title"] = "Decisão", ["decision"] = "Seguir.", ["origin"] = "modernization"
+        });
+        Assert.Equal("manual", forged["result"]!["decision"]!["origin"]!.GetValue<string>());
+
+        var legacy = new ManagementDecision("dec-00000000abcd", ProjectId, Now.AddDays(-30), "Antiga", "Decidido antes.", null, [], [], []);
+        _store.Save(legacy);
+
+        var list = Call("decision.list", new JsonObject { ["projectId"] = ProjectId })["result"]!["decisions"]!.AsArray();
+
+        Assert.Equal("manual", list[0]!["origin"]!.GetValue<string>());
+        Assert.Equal("Antiga", list[1]!["title"]!.GetValue<string>());
+        Assert.True(list[1]!.AsObject().ContainsKey("origin"));
+        Assert.Null(list[1]!["origin"]);
+    }
+
+    [Fact]
     public void Um_projeto_nao_ve_nem_abre_as_decisoes_do_outro_e_o_nao_autorizado_e_recusado()
     {
         var id = Record()["result"]!["decision"]!["id"]!.GetValue<string>();

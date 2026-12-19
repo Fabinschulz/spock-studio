@@ -85,6 +85,15 @@ describe('Execuções', () => {
     expect(within(summary).getByText('1 aguardando aprovação')).toBeTruthy();
   });
 
+  it('a evolução do resultado diz quantas execuções terminadas faltam em vez de desenhar uma linha', async () => {
+    const { client } = engine();
+    renderPage(client);
+    await findTable();
+
+    expect(screen.getByText(/há 2, faltam 8/)).toBeVisible();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
   it('pede a primeira página sem projeto e sem filtros', async () => {
     const { client, calls } = engine();
     renderPage(client);

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { RunDetailPanel } from './components/detail/run-detail-panel';
+import { RunOutcomes } from './components/list/run-outcomes';
 import { RunStatsRow } from './components/list/run-stats-row';
 import { RunsBoardView } from './components/list/runs-board-view';
 import { RunsFilters } from './components/list/runs-filters';
@@ -69,6 +70,9 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
       actions={<RefreshButton onClick={() => void reload()} busy={list.status === 'loading'} />}
     >
       {list.status === 'ready' ? <RunStatsRow summary={list.summary} /> : null}
+      {list.status === 'ready' ? (
+        <RunOutcomes runs={loaded} byState={view.state !== ALL} hasMore={list.nextCursor !== null} />
+      ) : null}
       <PageSection title="Histórico">
         <RunsFilters
           view={view}

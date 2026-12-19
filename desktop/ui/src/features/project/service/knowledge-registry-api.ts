@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  contextDeliveryEffectSchema,
   contextDeliveryListSchema,
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
@@ -12,6 +13,7 @@ import {
   sharedEntryResultSchema,
   sharedListSchema,
   type ContextDelivery,
+  type ContextDeliveryEffect,
   type KnowledgeEntry,
   type KnowledgeView,
   type RepositoryImport,
@@ -87,6 +89,11 @@ export async function readContextDeliveries(client: EngineClient, projectId: str
     contextDeliveryListSchema
   );
   return deliveries;
+}
+
+/** Como terminaram as execuções que receberam contexto e as do mesmo tipo que não receberam: uma relação observada, não uma causa. */
+export async function readContextEffect(client: EngineClient, projectId: string): Promise<ContextDeliveryEffect> {
+  return client.request('context.deliveries.effect', { projectId }, contextDeliveryEffectSchema);
 }
 
 export async function readSharedLibrary(client: EngineClient): Promise<SharedView[]> {

@@ -2,7 +2,7 @@ import { intentLabel, sectionLabel } from '@/features/context';
 import { Disclosure, LinkButton, StatusChip } from '@/shared/components';
 import { executionPath } from '@/shared/routing';
 import type { ContextDelivery } from '@/shared/schema';
-import { formatEngineDate } from '@/shared/utils';
+import { formatEngineDate, runStateLabel } from '@/shared/utils';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -48,7 +48,14 @@ function Facts({ items }: { items: Fact[] }) {
  * o que ficou de fora e o impacto. O texto entregue não é guardado pelo motor, então o painel mostra origem, classificação,
  * atualidade e hash, nunca o conteúdo. Quem usa deve dar `key` por entrega: o "Ver todas" volta ao fechado.
  */
-export function DeliveryDetail({ delivery }: { delivery: ContextDelivery }) {
+export function DeliveryDetail({
+  delivery,
+  runState
+}: {
+  delivery: ContextDelivery;
+  /** Como a execução relacionada terminou; nulo quando o registro de execuções não a tem e indefinido quando ainda não foi lida. */
+  runState?: string | null;
+}) {
   const navigate = useNavigate();
   const [allItems, setAllItems] = useState(false);
   const groups = itemsByClassification(delivery.sources);
@@ -68,7 +75,10 @@ export function DeliveryDetail({ delivery }: { delivery: ContextDelivery }) {
             ['Canal', channelLabel(delivery.channel)],
             ['Papel', roleLabel(delivery.role)],
             ['Quando', formatEngineDate(delivery.deliveredAt)],
-            ...(delivery.taskKey ? ([['Tarefa', delivery.taskKey]] as Fact[]) : [])
+            ...(delivery.taskKey ? ([['Tarefa', delivery.taskKey]] as Fact[]) : []),
+            ...(delivery.runId && runState !== undefined
+              ? ([['Resultado da execução', runState === null ? 'Sem dado' : runStateLabel(runState)]] as Fact[])
+              : [])
           ]}
         />
         {delivery.runId ? (

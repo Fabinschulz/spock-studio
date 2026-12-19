@@ -82,7 +82,7 @@ describe('Conhecimento · área de trabalho', () => {
     const header = screen.getByRole('heading', { level: 1, name: 'Conhecimento' }).closest('header')!;
     expect(await within(header).findByRole('button', { name: 'Atualizar agora' })).toBeVisible();
     const groups: Record<string, string[]> = {
-      'O que o Spock sabe': ['Visão geral', 'Arquivos e índice', 'Mapa do projeto'],
+      'O que o Spock sabe': ['Visão geral', 'Buscar no conhecimento', 'Arquivos e índice', 'Mapa do projeto'],
       'Fontes e decisões': ['Fontes externas', 'Decisões registradas'],
       Curadoria: ['Conhecimento aprovado', 'Biblioteca compartilhada'],
       'Uso e rastreio': ['Contexto entregue', 'Histórico de buscas']

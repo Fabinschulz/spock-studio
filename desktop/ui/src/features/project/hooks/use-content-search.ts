@@ -1,7 +1,8 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { useEffect, useState } from 'react';
 
-import type { ContentHit } from '../domain/brain/brain-content';
+import type { KnowledgeSearchHit } from '@/shared/schema';
+
 import { searchKnowledge } from '../service/project-api';
 
 /** O texto mínimo para ir ao motor: duas letras casam com o projeto inteiro. */
@@ -13,7 +14,7 @@ const DEBOUNCE_MS = 400;
 export type ContentSearchState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; hits: readonly ContentHit[]; withheld: number; languageNote: string | null }
+  | { status: 'ready'; hits: readonly KnowledgeSearchHit[]; withheld: number; languageNote: string | null }
   | { status: 'unavailable' }
   | { status: 'notIndexed' }
   | { status: 'error'; message: string };
@@ -23,14 +24,16 @@ const IDLE: ContentSearchState = { status: 'idle' };
 /**
  * A busca por conteúdo do mapa: só pergunta ao motor quando está ligada e o texto tem o mínimo, depois de a pessoa parar de
  * digitar. Cada pergunta nova descarta a resposta da anterior; ligar de novo ou mudar o texto nunca mostra o resultado de outro texto.
- * `token` é a chave do índice: quando ele muda, a resposta de antes não vale mais.
+ * `token` é a chave do índice: quando ele muda, a resposta de antes não vale mais. `areas` (um valor fixo, nunca criado a cada
+ * render) pede também trechos que não são arquivo; sem ele, só arquivos.
  */
 export function useContentSearch(
   client: EngineClient,
   projectId: string,
   query: string,
   enabled: boolean,
-  token: string
+  token: string,
+  areas?: readonly string[]
 ): ContentSearchState {
   const text = query.trim();
   const active = enabled && text.length >= CONTENT_MIN_LENGTH;
@@ -41,7 +44,7 @@ export function useContentSearch(
     if (!active) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      searchKnowledge(client, projectId, text)
+      searchKnowledge(client, projectId, text, areas)
         .then((result) => {
           if (cancelled) return;
           const state: ContentSearchState =
@@ -59,7 +62,7 @@ export function useContentSearch(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [active, client, projectId, text, key]);
+  }, [active, areas, client, projectId, text, key]);
 
   if (!active) return IDLE;
   return answer?.key === key ? answer.state : { status: 'loading' };

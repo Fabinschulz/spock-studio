@@ -1,3 +1,4 @@
+import deliveriesEffect from '@contracts/fixtures/engineering/context-deliveries-effect.json';
 import deliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,12 +14,16 @@ import { NOW } from '../../support/delivery-data';
 
 const PROJECT = 'p-000000000001';
 
-function clientFor(deliveries: unknown[] = deliveriesList.deliveries) {
+function clientFor(deliveries: unknown[] = deliveriesList.deliveries, effect: unknown = deliveriesEffect) {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
   const client: EngineClient = {
     async request(method, params, schema) {
       calls.push({ method, params });
       if (method === 'context.deliveries.list') return schema.parse({ deliveries });
+      if (method === 'context.deliveries.effect') {
+        if (effect instanceof Error) throw effect;
+        return schema.parse(effect);
+      }
       throw new Error(method);
     },
     async onEvent() {
@@ -72,7 +77,10 @@ describe('Projeto · contexto entregue · lista', () => {
     // Peças, itens e hashes ficam no painel de detalhe: a linha não vira uma coluna de texto.
     expect(screen.queryByText('Referência de outro projeto')).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    expect(calls).toEqual([{ method: 'context.deliveries.list', params: { projectId: PROJECT, limit: 20 } }]);
+    expect(calls).toEqual([
+      { method: 'context.deliveries.list', params: { projectId: PROJECT, limit: 20 } },
+      { method: 'context.deliveries.effect', params: { projectId: PROJECT } }
+    ]);
     await expectNoA11yViolations(container);
   });
 
@@ -230,6 +238,73 @@ describe('Projeto · contexto entregue · detalhe', () => {
 
     expect(within(detail()).queryByRole('button', { name: 'Execução relacionada' })).not.toBeInTheDocument();
     expect(within(detail()).queryByText('Tarefa')).not.toBeInTheDocument();
+  });
+});
+
+describe('Projeto · contexto entregue · efeito no resultado', () => {
+  const group = (completed: number, failed: number, open = 0) => ({
+    runs: completed + failed + open,
+    completed,
+    completedWithLimitations: 0,
+    failed,
+    open
+  });
+
+  it('com poucas execuções terminadas mostra as contagens e diz que a proporção ainda não aparece', async () => {
+    renderSection(clientFor().client);
+
+    const effect = await screen.findByRole('list', { name: 'Resultado das execuções, com e sem contexto entregue' });
+    expect(within(effect).getByText('Com contexto entregue').parentElement).toHaveTextContent('1 de 2 terminadas');
+    expect(within(effect).getByText('Sem contexto entregue').parentElement).toHaveTextContent('1 de 1 terminada');
+    const note = screen.getByText(/Poucas execuções para comparar/);
+    expect(note).toHaveTextContent('pelo menos 5 terminadas em cada grupo');
+    expect(note).toHaveTextContent('não prova que o contexto causou o resultado');
+    expect(screen.queryByText('%', { exact: false, selector: 'dd' })).not.toBeInTheDocument();
+  });
+
+  it('com execuções o bastante nos dois grupos mostra a proporção sem falha', async () => {
+    renderSection(
+      clientFor(deliveriesList.deliveries, {
+        ...deliveriesEffect,
+        withContext: group(4, 1, 2),
+        withoutContext: group(3, 2)
+      }).client
+    );
+
+    const effect = await screen.findByRole('list', { name: 'Resultado das execuções, com e sem contexto entregue' });
+    expect(within(effect).getByText('Com contexto entregue').parentElement).toHaveTextContent('80%');
+    expect(within(effect).getByText('Sem contexto entregue').parentElement).toHaveTextContent('60%');
+    expect(screen.getByText(/Proporção das execuções terminadas sem falha/)).toBeVisible();
+  });
+
+  it('sem execução que tenha recebido contexto diz que não há o que comparar', async () => {
+    renderSection(
+      clientFor(deliveriesList.deliveries, { ...deliveriesEffect, withContext: group(0, 0), runs: [] }).client
+    );
+
+    expect(await screen.findByText(/nenhuma execução do Spock recebeu contexto neste registro ainda/)).toBeVisible();
+  });
+
+  it('se o efeito não puder ser lido, a lista de entregas continua inteira', async () => {
+    renderSection(clientFor(deliveriesList.deliveries, new Error('falhou')).client);
+
+    expect(await screen.findByText(/Não foi possível ler como terminaram as execuções/)).toBeVisible();
+    expect(await row(CURSOR_ROW)).toBeVisible();
+  });
+
+  it('o detalhe da entrega diz como a execução relacionada terminou, ou que não há dado', async () => {
+    const user = userEvent.setup();
+    const finished = { ...deliveriesList.deliveries[1], runId: 'run-000000000002' };
+    const missing = { ...deliveriesList.deliveries[0], runId: 'run-ffffffffffff' };
+    renderSection(clientFor([finished, missing]).client);
+
+    await user.click(await row(CURSOR_ROW));
+    expect(within(detail()).getByText('Resultado da execução').nextSibling).toHaveTextContent('Falhou');
+
+    await user.click(
+      within(screen.getByRole('region', { name: 'Entregas de Hoje' })).getByRole('button', { name: /Fluxo interno/ })
+    );
+    expect(screen.getByRole('complementary').textContent).toContain('Sem dado');
   });
 });
 

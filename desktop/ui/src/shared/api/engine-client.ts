@@ -184,6 +184,7 @@ export const ENGINE_METHODS = [
   'context.promptBrief',
   'context.deliveries.list',
   'context.deliveries.get',
+  'context.deliveries.effect',
   'context.taskContext',
   'search.executions.list',
   'search.executions.get',

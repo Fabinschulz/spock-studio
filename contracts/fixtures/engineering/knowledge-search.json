@@ -8,7 +8,8 @@
       "path": "src/Loja/Pedidos/Fechamento.cs",
       "startLine": 5,
       "heading": "Fechamento.ConsolidaRomaneio",
-      "stale": false
+      "stale": false,
+      "kind": "file"
     }
   ],
   "languageNote": null

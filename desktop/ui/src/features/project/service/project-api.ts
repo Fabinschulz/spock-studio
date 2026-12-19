@@ -84,9 +84,21 @@ export async function readDecisions(client: EngineClient, projectId: string): Pr
   return decisions;
 }
 
-/** Os melhores trechos de arquivo do índice para o texto (até dez), sem o corpo. Como o mapa, só lê: com a inteligência local desligada responde `unavailable`. */
-export function searchKnowledge(client: EngineClient, projectId: string, query: string): Promise<KnowledgeSearch> {
-  return client.request('engineering.knowledge.search', { projectId, query }, knowledgeSearchSchema);
+/**
+ * Os melhores trechos do índice para o texto (até dez), sem o corpo. Sem `areas`, só arquivos do projeto, o que o mapa marca; com elas, também
+ * as outras áreas pedidas (decisões, conhecimento aprovado...). Como o mapa, só lê: com a inteligência local desligada responde `unavailable`.
+ */
+export function searchKnowledge(
+  client: EngineClient,
+  projectId: string,
+  query: string,
+  areas?: readonly string[]
+): Promise<KnowledgeSearch> {
+  return client.request(
+    'engineering.knowledge.search',
+    areas && areas.length > 0 ? { projectId, query, areas } : { projectId, query },
+    knowledgeSearchSchema
+  );
 }
 
 /** Só lê o índice: com a inteligência local desligada, o motor responde `unavailable` sem ligá-la. */

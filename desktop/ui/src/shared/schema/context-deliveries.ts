@@ -62,5 +62,30 @@ export const contextDeliverySchema = z.object({
 export const contextDeliveryListSchema = z.object({ deliveries: z.array(contextDeliverySchema) });
 export const contextDeliveryResultSchema = z.object({ delivery: contextDeliverySchema });
 
+const effectGroupSchema = z.object({
+  runs: z.number(),
+  completed: z.number(),
+  completedWithLimitations: z.number(),
+  failed: z.number(),
+  /** Em andamento, esperando a pessoa ou canceladas: ainda não são, ou nunca foram, um resultado. */
+  open: z.number()
+});
+
+/**
+ * Como terminaram as execuções que receberam contexto e as outras do mesmo tipo (`context.deliveries.effect`). Relação observada, nunca causa:
+ * `since` é o começo do registro de entregas e `kinds` os tipos de execução que receberam contexto; só entram na comparação execuções destes tipos
+ * e a partir dali. `runs` traz o estado da execução de cada entrega.
+ */
+export const contextDeliveryEffectSchema = z.object({
+  projectId: z.string(),
+  since: z.string().nullable(),
+  minimumClosedRuns: z.number(),
+  kinds: z.array(z.string()),
+  withContext: effectGroupSchema,
+  withoutContext: effectGroupSchema,
+  runs: z.array(z.object({ runId: z.string(), kind: z.string(), state: z.string() }))
+});
+
 export type ContextDelivery = z.infer<typeof contextDeliverySchema>;
+export type ContextDeliveryEffect = z.infer<typeof contextDeliveryEffectSchema>;
 export type ContextDeliveryOmission = z.infer<typeof contextDeliveryOmissionSchema>;

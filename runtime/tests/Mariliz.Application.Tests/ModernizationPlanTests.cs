@@ -265,6 +265,7 @@ public sealed class ModernizationPlanTests : IDisposable
         Assert.StartsWith("Aprovado o passo S1", recorded[0].Decision);
         Assert.Equal("Teste antes de mexer.", recorded[0].Rationale);
         Assert.StartsWith("Recusado o passo S2", recorded[1].Decision);
+        Assert.All(recorded, decision => Assert.Equal(DecisionOrigins.Modernization, decision.Origin));
     }
 
     [Fact]

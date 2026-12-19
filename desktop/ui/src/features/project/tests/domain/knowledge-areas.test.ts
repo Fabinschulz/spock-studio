@@ -11,7 +11,7 @@ describe('knowledgeAreaGroups', () => {
     const groups = knowledgeAreaGroups(null);
 
     expect(groups.map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
-      ['O que o Spock sabe', ['overview', 'files', 'map']],
+      ['O que o Spock sabe', ['overview', 'find', 'files', 'map']],
       ['Fontes e decisões', ['external', 'decisions']],
       ['Curadoria', ['approved', 'library']],
       ['Uso e rastreio', ['deliveries', 'search']]

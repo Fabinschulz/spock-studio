@@ -79,7 +79,7 @@ public sealed class ModernizationService(
 
         var verb = approve ? "Aprovado" : "Recusado";
         var (record, _) = decisions.Record(projectId, Limit($"Modernização {step.Id}: {step.Title}", DecisionService.MaxTitle),
-            Limit($"{verb} o passo {step.Id} do plano de modernização: {step.Change}", DecisionService.MaxDecision), rationale, []);
+            Limit($"{verb} o passo {step.Id} do plano de modernização: {step.Change}", DecisionService.MaxDecision), rationale, [], DecisionOrigins.Modernization);
         approvals.Save(projectId, new ModernizationApproval(step.Id, step.Fingerprint,
             approve ? ModernizationDecisions.Approved : ModernizationDecisions.Rejected, record.Id, record.RecordedAt));
         return Read(projectId);

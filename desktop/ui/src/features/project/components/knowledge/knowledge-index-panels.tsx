@@ -10,16 +10,19 @@ import {
   StatusChip
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
+import { useAsyncResource } from '@/shared/hooks';
 import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { count, externalDetail } from '../../domain/knowledge-text';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import type { KnowledgeIndex } from '../../hooks/use-knowledge-index';
 import styles from '../../project-page.module.scss';
+import { readDecisions } from '../../service/project-api';
 import { BrainExplorer } from '../brain/brain-explorer';
+import { DecisionList } from '../decisions/decision-list';
 import { DecisionIndexBar } from './decision-index-bar';
 import { IndexPanel } from './index-panel';
 import { FilesOverview } from './knowledge-files-overview';
@@ -94,14 +97,45 @@ export function ExternalPanel({ index }: { index: KnowledgeIndex }) {
   );
 }
 
-export function DecisionsPanel({ index }: { index: KnowledgeIndex }) {
+export function DecisionsPanel({
+  index,
+  client,
+  projectId
+}: {
+  index: KnowledgeIndex;
+  client: EngineClient;
+  projectId: string;
+}) {
+  const decisions = useAsyncResource(
+    useCallback(() => readDecisions(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+  // O instante de referência dos filtros de período: renova quando a pessoa lê de novo.
+  const [now, setNow] = useState(() => Date.now());
   return (
     <IndexPanel
       index={index}
       title="Decisões registradas"
       description="O que você decidiu e registrou; os agentes podem consultar."
+      onReload={() => {
+        setNow(Date.now());
+        decisions.reload();
+      }}
     >
-      {(knowledge) => <DecisionMemory memory={knowledge.memory} />}
+      {(knowledge) => (
+        <DecisionMemory
+          memory={knowledge.memory}
+          list={
+            <ResourceView
+              resource={decisions}
+              loading="Lendo as decisões…"
+              fallbackError="Não foi possível ler a lista de decisões."
+            >
+              {(items) => <DecisionList decisions={items} now={now} />}
+            </ResourceView>
+          }
+        />
+      )}
     </IndexPanel>
   );
 }
@@ -244,7 +278,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
 }
 
 /** É texto que você escreveu, então não depende da política de uma integração. */
-function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
+function DecisionMemory({ memory, list }: { memory: KnowledgeMemory; list: ReactNode }) {
   const navigate = useNavigate();
   return (
     <KnowledgeBlock>
@@ -279,10 +313,7 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
             <MetricItem label="Pendentes" value={memory.pending} tone={memory.pending > 0 ? 'info' : 'neutral'} />
           </MetricGrid>
           <DecisionIndexBar memory={memory} />
-          <p className={styles.meta}>
-            Por enquanto a tela mostra só as contagens: o Spock ainda não lê o texto de cada decisão para listá-las
-            aqui.
-          </p>
+          {list}
           <div className={styles.rowActions}>
             <DetailsDrawer
               trigger="O que vai de cada decisão e o que não vai"

@@ -1,4 +1,5 @@
 import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
+import decisionList from '@contracts/fixtures/management/decision-list.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import { render, screen, within } from '@testing-library/react';
@@ -19,12 +20,14 @@ interface EngineOptions {
   knowledge?: unknown;
   registry?: unknown;
   registryFails?: boolean;
+  decisions?: unknown;
 }
 
 function fakeEngine({
   knowledge = knowledgeFixture,
   registry = registryList,
-  registryFails = false
+  registryFails = false,
+  decisions = { decisions: [] }
 }: EngineOptions = {}) {
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
     switch (method) {
@@ -34,6 +37,8 @@ function fakeEngine({
         return schema.parse(knowledgeMapFixture);
       case 'engineering.knowledge.refresh.status':
         return schema.parse({ projectId: project.projectId, progress: null, last: knowledgeFixture.lastRefresh });
+      case 'decision.list':
+        return schema.parse(decisions);
       case 'knowledge.registry.list':
         if (registryFails) throw new Error('registro fora do ar');
         return schema.parse(registry);
@@ -160,9 +165,9 @@ describe('Conhecimento · Decisões registradas', () => {
     memory: { documents: 5, indexed: 3, pending: 1, outdated: 0 }
   };
 
-  it('com decisões, mostra as contagens, a barra por estado e a gaveta do que vai de cada uma', async () => {
+  it('com decisões, mostra as contagens, a barra por estado, a tabela e a gaveta do que vai de cada uma', async () => {
     const user = userEvent.setup();
-    renderPage(fakeEngine({ knowledge: withDecisions }).client);
+    renderPage(fakeEngine({ knowledge: withDecisions, decisions: decisionList }).client);
     await user.click(await within(areas()).findByRole('button', { name: /^Decisões registradas/ }));
 
     const legend = await screen.findByRole('list', { name: 'Decisões por estado no índice' });
@@ -171,7 +176,10 @@ describe('Conhecimento · Decisões registradas', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent)
     ).toEqual(['Indexadas: 3', 'Pendentes: 1', 'Sem leitura do índice: 1']);
-    expect(screen.getByText(/ainda não lê o texto de cada decisão/)).toBeVisible();
+    const table = await screen.findByRole('table', { name: /Decisões registradas/ });
+    expect(within(table).getByRole('button', { name: 'Adiar a release' })).toBeVisible();
+    expect(within(table).getByText('Registrada por uma pessoa')).toBeVisible();
+    expect(screen.queryByText(/ainda não lê o texto de cada decisão/)).toBeNull();
     expect(screen.getByRole('button', { name: 'O que vai de cada decisão e o que não vai' })).toBeVisible();
   });
 

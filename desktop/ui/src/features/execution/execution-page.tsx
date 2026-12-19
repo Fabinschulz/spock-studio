@@ -20,11 +20,13 @@ import { EvidenceTab } from './components/evidence/evidence-tab';
 import { ExecutionDetails } from './components/guide/execution-details';
 import { RunGuide } from './components/guide/run-guide';
 import { HandoffPanels } from './components/handoff/handoff-panels';
+import { ImpactDependencies } from './components/impact/impact-dependencies';
 import { ResultPanels } from './components/result/result-panels';
 import { ExecutionTabPanel, TABS_ID } from './components/tabs/execution-tab-panel';
 import { buildEventTimeline } from './domain/event-timeline';
 import { deriveExecutionLayout, deriveGlanceCounts } from './domain/execution-layout';
 import { returnToExecution } from './domain/execution-return';
+import { impactFilePaths } from './domain/impact-dependencies';
 import { executionStateBadge } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
 import { deriveGuide } from './domain/run-guide';
@@ -215,6 +217,9 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       error={error}
       onRetry={retry}
       affectingLimitations={layout.affectingLimitations}
+      impactDependencies={
+        <ImpactDependencies client={client} projectId={snapshot.projectId} paths={impactFilePaths(evidence)} />
+      }
       hasEvidenceTab={layout.hasEvidenceTab}
       onOpenEvidence={() => setTab('evidence')}
       glance={deriveGlanceCounts(layout, result, counts)}

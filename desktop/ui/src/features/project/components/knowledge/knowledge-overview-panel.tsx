@@ -85,7 +85,7 @@ function Overview({
           hint={
             knowledge.memory.documents === 0
               ? 'Nenhuma decisão registrada neste projeto.'
-              : 'Hoje só as contagens: o texto das decisões não é listado.'
+              : 'A lista, com origem e período, está em Decisões registradas.'
           }
         >
           <Figures

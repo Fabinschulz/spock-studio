@@ -62,6 +62,7 @@ import engineeringKnowledgeSeries from '@contracts/fixtures/engineering/knowledg
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
+import contextDeliveriesEffect from '@contracts/fixtures/engineering/context-deliveries-effect.json';
 import contextDeliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import contextDelivery from '@contracts/fixtures/engineering/context-delivery.json';
 import searchEvalsDataset from '@contracts/fixtures/engineering/search-evals-dataset.json';
@@ -230,6 +231,7 @@ import {
   projectModernizationSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
+  contextDeliveryEffectSchema,
   contextDeliveryListSchema,
   contextDeliveryResultSchema,
   searchEvalDatasetResultSchema,
@@ -586,7 +588,13 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
     const parsed = knowledgeSearchSchema.parse(engineeringKnowledgeSearch);
     expect(parsed.state).toBe('read');
     expect(parsed.hits).toEqual([
-      { path: 'src/Loja/Pedidos/Fechamento.cs', startLine: 5, heading: 'Fechamento.ConsolidaRomaneio', stale: false }
+      {
+        path: 'src/Loja/Pedidos/Fechamento.cs',
+        startLine: 5,
+        heading: 'Fechamento.ConsolidaRomaneio',
+        stale: false,
+        kind: 'file'
+      }
     ]);
     expect(parsed.found).toBe(parsed.hits.length);
     expect(parsed.languageNote).toBeNull();
@@ -2059,6 +2067,15 @@ describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
 });
 
 describe('registro de entregas de contexto', () => {
+  it('o efeito no resultado traz as contagens de cada grupo e o estado da execução de cada entrega', () => {
+    const effect = contextDeliveryEffectSchema.parse(contextDeliveriesEffect);
+    expect(effect.kinds).toEqual(['workflow']);
+    expect(effect.withContext).toEqual({ runs: 2, completed: 1, completedWithLimitations: 0, failed: 1, open: 0 });
+    expect(effect.withoutContext.runs).toBe(1);
+    expect(effect.runs.map((run) => run.state)).toEqual(['failed', 'completed']);
+    expect(effect.minimumClosedRuns).toBeGreaterThan(0);
+  });
+
   it('a lista traz canal, foco, classificação e atualidade de cada item, da entrega mais nova para a mais antiga', () => {
     const { deliveries } = contextDeliveryListSchema.parse(contextDeliveriesList);
     expect(deliveries.map((delivery) => delivery.channel)).toEqual(['internal', 'ide.mcp', 'ide.hook']);

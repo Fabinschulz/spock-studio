@@ -5,7 +5,7 @@ import { count } from './knowledge-text';
 
 /** As áreas da tela Conhecimento: cada uma é um painel na área central. */
 export type KnowledgeAreaId =
-  'overview' | 'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries' | 'search';
+  'overview' | 'find' | 'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries' | 'search';
 
 export const DEFAULT_AREA: KnowledgeAreaId = 'overview';
 
@@ -21,6 +21,7 @@ export function knowledgeAreaGroups(knowledge: ProjectKnowledge | null): Workspa
       label: 'O que o Spock sabe',
       items: [
         { id: 'overview', label: 'Visão geral' },
+        { id: 'find', label: 'Buscar no conhecimento' },
         {
           id: 'files',
           label: 'Arquivos e índice',

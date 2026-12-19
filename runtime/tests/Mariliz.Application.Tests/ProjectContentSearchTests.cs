@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Management;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workflows;
@@ -25,6 +26,7 @@ public class ProjectContentSearchTests
         public TempProject Project { get; } = new();
         public LoopbackAiRuntime Runtime { get; } = new();
         public string ProjectId { get; }
+        public FileDecisionStore Decisions { get; }
         public KnowledgeRefreshService Refresh { get; }
         public EngineSession Session { get; }
 
@@ -36,7 +38,9 @@ public class ProjectContentSearchTests
             var engine = LocalEngine.Create(Project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
             ProjectId = engine.Workspace.Authorize(Project.Root).Project!.ProjectId;
             var store = new FileKnowledgeRefreshStore(Project.DataDir);
-            Refresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files), Runtime, Runtime, store, Project.DataDir, new FakeClock { UtcNow = Now }, store);
+            var decisions = new FileDecisionStore(Project.DataDir);
+            Decisions = decisions;
+            Refresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, memory: new DecisionMemory(engine.Workspace, decisions)), Runtime, Runtime, store, Project.DataDir, new FakeClock { UtcNow = Now }, store);
             var search = new ProjectIndexSearch(engine.Files, new FileDecisionStore(Project.DataDir), Runtime, Project.DataDir);
             var profiles = new TechnologyProfileService(engine.Configure, null!, engine.Workspace, null!, new FakeClock());
             Session = new EngineSession("test", profiles: profiles, knowledgeSearch: new ProjectContentSearchService(engine.Workspace, Runtime, search));
@@ -46,12 +50,15 @@ public class ProjectContentSearchTests
 
         public JsonObject Search(string query) => SearchResponse(query)["result"]!.AsObject();
 
-        public JsonObject SearchResponse(string query) =>
-            Session.Handle(new JsonObject
+        public JsonObject SearchResponse(string query, params string[] areas)
+        {
+            var parameters = new JsonObject { ["projectId"] = ProjectId, ["query"] = query };
+            if (areas.Length > 0) parameters["areas"] = new JsonArray(areas.Select(area => (JsonNode)JsonValue.Create(area)!).ToArray());
+            return Session.Handle(new JsonObject
             {
-                ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeSearch,
-                ["params"] = new JsonObject { ["projectId"] = ProjectId, ["query"] = query }
+                ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeSearch, ["params"] = parameters
             }.ToJsonString()).Response;
+        }
 
         public void Dispose()
         {
@@ -77,6 +84,36 @@ public class ProjectContentSearchTests
         Assert.Null(hit["body"]);
         Assert.Equal(result["hits"]!.AsArray().Count, result["found"]!.GetValue<int>());
         Golden("knowledge-search.json", result, s.ProjectId);
+    }
+
+    [Fact]
+    public async Task Sem_pedir_areas_so_voltam_arquivos_e_pedindo_a_decisao_ela_chega_com_a_area_no_kind()
+    {
+        using var s = new Setup();
+        s.Decisions.Save(new ManagementDecision("dec-00000000a001", s.ProjectId, Now, "Fechar o romaneio de despacho", "Consolidar o romaneio de despacho antes de fechar o pedido.",
+            null, [], [], [], DecisionOrigins.Manual));
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        await s.Index();
+
+        var files = s.Search("romaneio de despacho");
+        var both = s.SearchResponse("romaneio de despacho", "file", "decision")["result"]!.AsObject();
+
+        Assert.All(files["hits"]!.AsArray(), item => Assert.Equal("file", item!["kind"]!.GetValue<string>()));
+        Assert.DoesNotContain(files["hits"]!.AsArray(), item => item!["path"]!.GetValue<string>().StartsWith("@decision/"));
+        var kinds = both["hits"]!.AsArray().Select(item => item!["kind"]!.GetValue<string>()).ToList();
+        Assert.Contains("decision", kinds);
+        Assert.Contains("file", kinds);
+        Assert.Contains(both["hits"]!.AsArray(), item => item!["path"]!.GetValue<string>() == "@decision/dec-00000000a001.md");
+        // O corpo do trecho não sai do motor, nem o de uma decisão.
+        Assert.All(both["hits"]!.AsArray(), item => Assert.Null(item!["body"]));
+    }
+
+    [Fact]
+    public void Area_que_nao_existe_e_recusada_em_vez_de_ignorada()
+    {
+        using var s = new Setup();
+
+        Assert.Equal("INVALID_ARGUMENT", s.SearchResponse("romaneio", "arquivos", "inventada")["error"]!["code"]!.GetValue<string>());
     }
 
     [Fact]

@@ -350,6 +350,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
+    contextDeliveryEffect: new ContextDeliveryEffect(engine.Workspace, contextDeliveries, engine.Store),
     // O recorte da tarefa para o pedido ao agente: o mesmo pacote que a IDE recebe, com o mapa de dependentes de spock_impact. As buscas do mapa não entram
     // no histórico de buscas (ProjectIndexSearch sem o registro), como na medição do gabarito.
     taskContext: new TaskContextService(engine.Workspace, contextEngine,

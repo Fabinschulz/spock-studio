@@ -16,6 +16,7 @@ import { lazy, Suspense, useState } from 'react';
 import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { knowledgeStatusText } from '../../domain/workspace-status';
 import { useKnowledgeIndex } from '../../hooks/use-knowledge-index';
+import { KnowledgeFindPanel } from '../find/knowledge-find-panel';
 import { ContextDeliveriesSection } from './context-deliveries-section';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
 import { OverviewPanel } from './knowledge-overview-panel';
@@ -111,6 +112,8 @@ function AreaPanel({
   switch (area) {
     case 'overview':
       return <OverviewPanel index={index} client={client} projectId={projectId} onOpenArea={onOpenArea} />;
+    case 'find':
+      return <KnowledgeFindPanel client={client} projectId={projectId} onOpenArea={onOpenArea} />;
     case 'files':
       return <FilesPanel index={index} />;
     case 'map':
@@ -126,7 +129,7 @@ function AreaPanel({
     case 'external':
       return <ExternalPanel index={index} />;
     case 'decisions':
-      return <DecisionsPanel index={index} />;
+      return <DecisionsPanel index={index} client={client} projectId={projectId} />;
     case 'approved':
       return <KnowledgeRegistrySection client={client} projectId={projectId} />;
     case 'library':

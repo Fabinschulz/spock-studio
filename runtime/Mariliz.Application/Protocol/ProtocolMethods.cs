@@ -142,6 +142,7 @@ public static class ProtocolMethods
     public const string ContextPromptBrief = "context.promptBrief";
     public const string ContextDeliveriesList = "context.deliveries.list";
     public const string ContextDeliveriesGet = "context.deliveries.get";
+    public const string ContextDeliveriesEffect = "context.deliveries.effect";
     public const string ContextTaskContext = "context.taskContext";
     public const string SearchExecutionsList = "search.executions.list";
     public const string SearchExecutionsGet = "search.executions.get";
@@ -495,7 +496,7 @@ public static class ProtocolMethods
     // Só a interface chama: registrar o Spock numa ferramenta é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> IdeSetup = [IdeConfigure];
 
-    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet, ContextTaskContext];
+    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet, ContextDeliveriesEffect, ContextTaskContext];
 
     public static readonly IReadOnlyList<string> Search =
         [SearchExecutionsList, SearchExecutionsGet, SearchExecutionsSummary, SearchExecutionsClear, SearchPreferencesGet, SearchPreferencesSet];
