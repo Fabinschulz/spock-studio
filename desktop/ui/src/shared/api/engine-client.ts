@@ -34,6 +34,7 @@ export const ENGINE_METHODS = [
   'run.list',
   'run.detail',
   'run.usage',
+  'run.outcomes',
   'run.link',
   'run.unlink',
   'run.linked',

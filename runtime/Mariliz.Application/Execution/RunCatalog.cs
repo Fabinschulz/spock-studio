@@ -211,6 +211,10 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
     public JsonObject Usage(string? projectId, DateTimeOffset? from, DateTimeOffset? to, IReadOnlyList<string> kinds) =>
         new RunUsageSummary(store).Summarize(Scope(projectId), from, to, kinds);
 
+    // Mesmos recortes de run.list e run.usage (projeto, tipos) mais o período pelo início da execução; só conta o que terminou.
+    public JsonObject Outcomes(string? projectId, DateTimeOffset? from, DateTimeOffset? to, IReadOnlyList<string> kinds, int utcOffsetMinutes) =>
+        new RunOutcomeSeries(store).Summarize(Scope(projectId), from, to, kinds, utcOffsetMinutes);
+
     private IReadOnlyList<AuthorizedProject> Scope(string? projectId) =>
         projectId is null ? workspace.Projects() : [Require(projectId)];
 
