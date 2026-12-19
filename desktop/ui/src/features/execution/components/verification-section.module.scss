@@ -1,0 +1,123 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rule,
+.tokens {
+  margin: 0;
+}
+
+.tokens {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.name {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.state {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.criteria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criterion {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(6rem, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.criterionName {
+  min-width: 0;
+}
+
+.criterionScore {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  position: relative;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.fill,
+.fillLow {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: inherit;
+}
+
+.fill {
+  background: var(--tone-success-fg);
+}
+
+.fillLow {
+  background: var(--tone-warning-fg);
+}
+
+/* A marca da nota mínima: sem ela a barra cheia e a barra no limite pareceriam iguais. */
+.minimum {
+  position: absolute;
+  inset-block: -0.2rem;
+  width: 2px;
+  background: var(--color-text-muted);
+}
+
+.rationale {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .criterion {
+    grid-template-columns: 1fr auto;
+  }
+
+  .meter {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

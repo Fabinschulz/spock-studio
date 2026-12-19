@@ -16,18 +16,28 @@ import { useModelConfigured } from '@/features/settings';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { Disclosure } from '@/shared/components';
-import { EmptyState, ErrorState, LoadingState, Page, StatusChip } from '@/shared/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Page,
+  PageSection,
+  StatusChip,
+  TabStrip,
+  tabId,
+  tabPanelId,
+  type TabStripItem
+} from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isSucceededRun, isTerminalState, type PreflightPurpose } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { AgentHandoffCard } from './components/agent-handoff-card';
 import { ApproveButton } from './components/approve-button';
 import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
-import { EvaluationSection } from './components/evaluation-section';
 import { EvidenceList } from './components/evidence-list';
 import { ExecutionGlance } from './components/execution-glance';
 import { ProposedActions } from './components/proposed-actions';
@@ -42,6 +52,7 @@ import {
 } from './components/result-sections';
 import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
+import { VerificationSection } from './components/verification-section';
 import { branchFor, buildAgentPrompt, searchKey, taskOf } from './domain/agent-handoff';
 import { executionDetails } from './domain/execution-details';
 import { executionStateBadge } from './domain/labels';
@@ -64,6 +75,9 @@ export { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
 const APPROVAL_ANCHOR = 'aprovacao';
 const RESULT_ANCHOR = 'resultado';
 const HANDOFF_ANCHOR = 'implementacao';
+
+type ExecutionTab = 'summary' | 'evidence' | 'details';
+const TABS_ID = 'execucao';
 
 /** Levar a tarefa ao agente é implementar e entregar o PR: a conferência prévia pede o que as duas coisas exigem. */
 const PREFLIGHT_PURPOSES: readonly PreflightPurpose[] = ['implement', 'deliver_pr'];
@@ -94,12 +108,20 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const [preflightClear, setPreflightClear] = useState(false);
   const [pullRequestOpen, setPullRequestOpen] = useState(false);
   const [handedNow, setHandedNow] = useState<string | null>(null);
+  const [tab, setTab] = useState<ExecutionTab>('summary');
+  // Os destinos do painel de cima moram no Resumo: quem pede um deles de outra aba troca de aba e só então rola até lá.
+  const pendingAnchor = useRef<string | null>(null);
   // Só pergunta quais agentes existem quando a pessoa abre a entrega.
   const agents = usableAgents(useAiToolList(client, handoffOpen));
   const launcher = useAgentLauncher();
   useEffect(() => {
     if (handoffOpen) goToSection(HANDOFF_ANCHOR);
   }, [handoffOpen]);
+  useEffect(() => {
+    if (tab !== 'summary' || pendingAnchor.current === null) return;
+    goToSection(pendingAnchor.current);
+    pendingAnchor.current = null;
+  }, [tab]);
 
   const request = recallRunRequest(runId);
   const goal = request?.goal ?? NO_GOAL;
@@ -241,11 +263,19 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const leaveAndReturn = (to: string) =>
     navigate(to, { state: returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) }) });
 
+  const goToSummary = (anchor: string) => {
+    if (tab === 'summary') return goToSection(anchor);
+    pendingAnchor.current = anchor;
+    setTab('summary');
+  };
+
   const onGuideAction = (action: GuideActionId) => {
+    // Tudo o que o painel de cima oferece acontece no Resumo; quem está em outra aba volta para ver o efeito.
+    setTab('summary');
     switch (action) {
       case 'implement':
       case 'show-handoff':
-        return handoffOpen ? goToSection(HANDOFF_ANCHOR) : setHandoffOpen(true);
+        return handoffOpen ? goToSummary(HANDOFF_ANCHOR) : setHandoffOpen(true);
       case 'check-delivery':
         return leaveAndReturn(pathTo('quality'));
       case 'find-pr':
@@ -257,9 +287,9 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       case 'see-pr':
         return setPullRequestOpen(true);
       case 'jump-approval':
-        return goToSection(APPROVAL_ANCHOR);
+        return goToSummary(APPROVAL_ANCHOR);
       case 'see-result':
-        return goToSection(RESULT_ANCHOR);
+        return goToSummary(RESULT_ANCHOR);
       case 'configure-model':
         // Configurar um modelo não pode custar o lugar: a barra de retorno leva de volta a esta execução.
         return leaveAndReturn(pathTo('connectionsModels'));
@@ -270,13 +300,47 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         return navigate(pathTo('engineeringRequest'), request ? { state: handoffState(request.goal) } : undefined);
     }
   };
-  const showEvaluation = Boolean(result?.evaluation?.judgment);
+  const evaluation = result?.evaluation;
   const showUsage = Boolean(result?.usage);
   const showLimitations = Boolean(result && result.limitations.length > 0);
-  const showObservability =
-    stages.length > 0 || timeline.length > 0 || showEvidence || showEvaluation || showUsage || showLimitations;
+  const showVerification = evaluation !== undefined || showLimitations;
+  const showObservability = stages.length > 0 || timeline.length > 0 || showEvidence || showVerification || showUsage;
   const ledgerPhase: LedgerPhase =
     livePhase === 'waiting' ? 'waiting' : livePhase === 'working' ? 'working' : stages.length > 0 ? 'done' : 'idle';
+  // Enquanto a execução anda, as etapas são o que se acompanha e ficam no Resumo; depois de pronta, viram detalhe técnico.
+  const liveLedger = ledgerPhase === 'working' || ledgerPhase === 'waiting';
+  const hasEvidenceTab = showEvidence || showVerification;
+  const hasDetailsTab = (stages.length > 0 && !liveLedger) || timeline.length > 0 || showUsage;
+  const tabs: TabStripItem<ExecutionTab>[] = [
+    { id: 'summary', label: 'Resumo' },
+    ...(hasEvidenceTab
+      ? [
+          {
+            id: 'evidence' as const,
+            label: 'Evidências e avaliação',
+            badge: evidence.length > 0 ? evidence.length : undefined
+          }
+        ]
+      : []),
+    ...(hasDetailsTab ? [{ id: 'details' as const, label: 'Detalhes técnicos' }] : [])
+  ];
+  // Uma aba que deixou de existir (a execução mudou de estado) devolve a pessoa ao Resumo em vez de mostrar uma tela vazia.
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : 'summary';
+  // Os painéis ficam montados e os inativos escondidos: o ambiente da tarefa e o cartão do agente guardam estado.
+  const panel = (id: ExecutionTab, children: ReactNode) =>
+    tabs.length > 1 ? (
+      <div
+        role="tabpanel"
+        id={tabPanelId(TABS_ID, id)}
+        aria-labelledby={tabId(TABS_ID, id)}
+        hidden={activeTab !== id}
+        className={styles.tabPanel}
+      >
+        {children}
+      </div>
+    ) : (
+      children
+    );
 
   // A fase ativa vem primeiro: com a análise pronta e a tarefa a caminho do agente, é a entrega; antes disso, o resultado e a aprovação.
   // As duas ficam numa lista com chave, então trocar de lugar move o bloco sem desmontá-lo (o ambiente e o cartão do agente guardam estado).
@@ -411,6 +475,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const resultPanels = (
     <>
       {result?.summary ? <p>{result.summary}</p> : null}
+      {affectingLimitations > 0 && hasEvidenceTab ? (
+        <p className={styles.limitationsPointer}>
+          {affectingLimitations === 1
+            ? '1 limitação afeta o resultado.'
+            : `${affectingLimitations} limitações afetam o resultado.`}{' '}
+          <Button type="button" variant="text" size="small" onClick={() => setTab('evidence')}>
+            Ver em Evidências e avaliação
+          </Button>
+        </p>
+      ) : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
       {showObservability ? (
@@ -495,53 +569,84 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       }
     >
       <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
-      {panels.map((panel) => (
-        <Fragment key={panel.key}>{panel.node}</Fragment>
-      ))}
-
-      {stages.length > 0 ? (
-        <DetailSection
-          title={`Etapas (${stages.length})`}
-          defaultOpen={ledgerPhase !== 'done' && ledgerPhase !== 'idle'}
-        >
-          <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
-        </DetailSection>
+      {tabs.length > 1 ? (
+        <TabStrip
+          id={TABS_ID}
+          aria-label="Seções da execução"
+          tabs={tabs}
+          value={activeTab}
+          onChange={setTab}
+          className={styles.tabs}
+        />
       ) : null}
 
-      {timeline.length > 0 ? (
-        <DetailSection title={`O que aconteceu (${timeline.length})`}>
-          <Timeline items={timeline} />
-        </DetailSection>
-      ) : null}
+      {panel(
+        'summary',
+        <>
+          {panels.map((item) => (
+            <Fragment key={item.key}>{item.node}</Fragment>
+          ))}
+          {liveLedger ? (
+            <DetailSection title={`Etapas (${stages.length})`} defaultOpen>
+              <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
+            </DetailSection>
+          ) : null}
+        </>
+      )}
 
-      {showEvidence ? (
-        <DetailSection title={`Evidências (${evidence.length})`}>
-          {evidence.length > 0 ? (
+      {hasEvidenceTab
+        ? panel(
+            'evidence',
             <>
-              {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
-              <EvidenceList items={evidence} />
+              {showEvidence ? (
+                <PageSection title={`Evidências (${evidence.length})`}>
+                  {evidence.length > 0 ? (
+                    <>
+                      {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
+                      <EvidenceList items={evidence} />
+                    </>
+                  ) : (
+                    <EmptyState>Nenhuma evidência nesta execução.</EmptyState>
+                  )}
+                </PageSection>
+              ) : null}
+              {showVerification ? (
+                <PageSection title="Como isto foi verificado">
+                  <VerificationSection evaluation={evaluation} limitations={result?.limitations ?? []} />
+                  {showLimitations ? (
+                    <>
+                      <h3 className={styles.limitationsTitle}>Limitações ({result!.limitations.length})</h3>
+                      <LimitationsSection limitations={result!.limitations} />
+                    </>
+                  ) : null}
+                </PageSection>
+              ) : null}
             </>
-          ) : (
-            <EmptyState>Nenhuma evidência nesta execução.</EmptyState>
-          )}
-        </DetailSection>
-      ) : null}
+          )
+        : null}
 
-      {showEvaluation ? (
-        <DetailSection title="Avaliação por modelo">
-          <EvaluationSection evaluation={result!.evaluation!} />
-        </DetailSection>
-      ) : null}
-      {showUsage ? (
-        <DetailSection title="Uso do modelo">
-          <UsageSection usage={result!.usage!} />
-        </DetailSection>
-      ) : null}
-      {showLimitations ? (
-        <DetailSection title={`Limitações (${result!.limitations.length})`} defaultOpen={affectingLimitations > 0}>
-          <LimitationsSection limitations={result!.limitations} />
-        </DetailSection>
-      ) : null}
+      {hasDetailsTab
+        ? panel(
+            'details',
+            <>
+              {stages.length > 0 && !liveLedger ? (
+                <PageSection title={`Etapas (${stages.length})`}>
+                  <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
+                </PageSection>
+              ) : null}
+              {timeline.length > 0 ? (
+                <PageSection title={`O que aconteceu (${timeline.length})`}>
+                  <Timeline items={timeline} />
+                </PageSection>
+              ) : null}
+              {showUsage ? (
+                <PageSection title="Uso do modelo">
+                  <UsageSection usage={result!.usage!} />
+                </PageSection>
+              ) : null}
+            </>
+          )
+        : null}
     </Page>
   );
 }
