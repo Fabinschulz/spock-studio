@@ -15,6 +15,9 @@ const overlaySurface = {
 // Fonte de verdade: --control-height e --control-height-sm em _tokens.scss.
 export const CONTROL_HEIGHT = { small: 28, medium: 34 } as const;
 
+/** Medidas do interruptor pequeno, em px: o trilho, a bolinha desligada (menor) e a ligada (maior), e a folga de cada uma. */
+const SWITCH = { width: 38, height: 22, offThumb: 12, onThumb: 16, offOffset: 5, onOffset: 3 } as const;
+
 const controlTransition = [
   'background-color var(--duration-fast) var(--ease)',
   'border-color var(--duration-fast) var(--ease)',
@@ -112,8 +115,43 @@ export const components: ThemeOptions['components'] = {
       })
     }
   },
-  // O interruptor segue o botão: pequeno em todo lugar, sem cada tela repetir `size`.
-  MuiSwitch: { defaultProps: { size: 'small' } },
+  // O interruptor segue o botão: pequeno em todo lugar, sem cada tela repetir `size`. O do kit tem 52x32 fixos e nenhuma
+  // variante pequena: esta refaz a geometria dele (trilho, bolinha e deslocamento) em 38x22, a mesma proporção.
+  MuiSwitch: {
+    defaultProps: { size: 'small' },
+    styleOverrides: {
+      sizeSmall: {
+        width: SWITCH.width,
+        height: SWITCH.height,
+        '& .MuiSwitch-switchBase': {
+          marginTop: SWITCH.offOffset,
+          marginLeft: SWITCH.offOffset,
+          '&.Mui-checked': {
+            transform: `translateX(${SWITCH.width - SWITCH.onThumb - SWITCH.onOffset * 2}px)`,
+            marginTop: SWITCH.onOffset,
+            marginLeft: SWITCH.onOffset,
+            '& .MuiSwitch-thumb': { width: SWITCH.onThumb, height: SWITCH.onThumb }
+          }
+        },
+        '& .MuiSwitch-thumb': { width: SWITCH.offThumb, height: SWITCH.offThumb },
+        '& .MuiSwitch-track': { borderRadius: SWITCH.height / 2 }
+      }
+    }
+  },
+  // O TextField do kit põe o texto de ajuda em 16px e na cor da marca, maior que o rótulo do próprio campo, e o faz dentro
+  // dele (`& .MuiFormHelperText-root`): o `&&` ganha na especificidade. Aqui a ajuda é apoio, não destaque.
+  MuiTextField: {
+    styleOverrides: {
+      root: {
+        '&& .MuiFormHelperText-root': {
+          margin: '4px 0 0',
+          fontSize: 'var(--font-size-xs)',
+          lineHeight: 'var(--line-height-caption)',
+          '&:not(.Mui-error)': { color: 'var(--color-text-muted)' }
+        }
+      }
+    }
+  },
   // O TextField/Autocomplete do ui-kit usa OutlinedInput: a notchedOutline já é o foco.
   // Sem isto, o outline global do input competia com a borda do campo (anel duplo).
   MuiOutlinedInput: {
