@@ -96,6 +96,22 @@ describe('áreas da busca no conhecimento', () => {
     expect(findResultsNote({ ...base, shown: 1, area: 'decision' })).toBe('1 trecho em Decisões com esse texto.');
   });
 
+  it('com trecho retido a busca chegou ao teto, então a lista diz que mostra parte dos melhores em vez de contar o que casa', () => {
+    const base = { limit: 10, areas: 3, hasHistory: false };
+
+    expect(findResultsNote({ ...base, shown: 8, area: null, withheld: 2 })).toBe(
+      'Mostrando 8 dos 10 melhores trechos de todas as áreas juntas. Escolha uma área para ver os 10 melhores só dela.'
+    );
+    expect(findResultsNote({ ...base, shown: 8, area: 'file', withheld: 2 })).toBe(
+      'Mostrando 8 dos 10 melhores trechos de Arquivos. Um texto mais específico mostra outros.'
+    );
+    expect(findResultsNote({ ...base, shown: 6, area: 'file', withheld: 2 })).toBe(
+      '6 trechos em Arquivos com esse texto.'
+    );
+    expect(findResultsNote({ ...base, shown: 4, area: null, withheld: 2 })).toBe('4 trechos com esse texto.');
+    expect(findResultsNote({ ...base, shown: 10, area: null, withheld: 0 })).toContain('Mostrando os 10 melhores');
+  });
+
   it('sem trecho, diz se é a área ou o índice que não tem o texto, e manda para as áreas que têm', () => {
     const base = { limit: 10, shown: 0, hasHistory: false };
 

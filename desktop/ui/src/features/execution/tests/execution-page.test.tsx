@@ -1653,6 +1653,7 @@ describe('Execução', () => {
       show({ ...done.result!, impact: undefined, dependencyGraph: recorded });
 
       expect(await screen.findByRole('list', { name: 'Dependências gravadas na execução' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Impacto técnico' })).toBeInTheDocument();
     });
   });
 

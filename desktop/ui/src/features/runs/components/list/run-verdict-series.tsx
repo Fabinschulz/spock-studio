@@ -140,7 +140,7 @@ function Legend({ counts, source }: { counts: VerdictCounts; source: VerdictSour
     `${counts.withVerdict} com veredito`,
     `${counts.notRun} em que a fonte não rodou`,
     `${counts.none} sem veredito`,
-    `${counts.notApplicable} de tipos em que não se aplica`,
+    `${counts.notApplicable} em tipos de execução em que o veredito não se aplica`,
     `${counts.otherSource} com veredito só de ${other}`
   ];
   if (counts.noData > 0) parts.push(`${counts.noData} sem dado (o motor não informou)`);
