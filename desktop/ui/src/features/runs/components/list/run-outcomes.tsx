@@ -51,13 +51,19 @@ export function RunOutcomes({
           a evolução.
         </p>
       ) : (
-        <ResourceView
-          resource={resource}
-          loading="Lendo o resultado das execuções…"
-          fallbackError="Não foi possível ler o resultado das execuções."
-        >
-          {(data) => (data === null ? null : <Body reading={readOutcomes(data)} ignoredFilters={ignoredFilters} />)}
-        </ResourceView>
+        <>
+          <ResourceView
+            resource={resource}
+            loading="Lendo o resultado das execuções…"
+            fallbackError="Não foi possível ler o resultado das execuções."
+          >
+            {(data) => (data === null ? null : <Body reading={readOutcomes(data)} ignoredFilters={ignoredFilters} />)}
+          </ResourceView>
+          <p className={styles.muted}>
+            Todo workflow concluído aparece como "Concluída com ressalvas", por desenho do motor, qualquer que seja o
+            resultado da avaliação por modelo. O veredito dela fica em "Veredito por execução", mais abaixo.
+          </p>
+        </>
       )}
     </PageSection>
   );

@@ -410,6 +410,19 @@ describe('Execuções · investigar uma falha', () => {
     expect(copied).not.toContain('Loja');
   });
 
+  it('sem uso de modelo, o indicador "Modelo" diz "Sem dado" (singular), e não "Sem dados"', async () => {
+    const harness = engine();
+    renderPage(harness.client);
+    const rows = rowsOf(await findTable());
+    await userEvent.click(rows[2]!);
+    const panel = await screen.findByRole('dialog');
+    await within(panel).findByText('CLAUDE.md');
+
+    const model = within(panel).getByText('Modelo').closest('li')!;
+    expect(model).toHaveTextContent('Sem dado');
+    expect(model).not.toHaveTextContent('Sem dados');
+  });
+
   it('uma execução que terminou bem não oferece tentar de novo nem relatório', async () => {
     const harness = engine();
     renderPage(harness.client);
@@ -722,7 +735,7 @@ describe('Execuções · tabela e filtros', () => {
 
   const kinds = (table: HTMLElement) => rowsOf(table).map((row) => within(row).getByRole('button').textContent);
 
-  it('uma linha por execução, com estado, o quê, quando, duração, efeito e tokens', async () => {
+  it('uma linha por execução, com estado, o quê, quando, duração, efeito, tokens e veredito', async () => {
     renderPage(withRuns(sample).client);
     const table = await findTable();
 
@@ -730,7 +743,7 @@ describe('Execuções · tabela e filtros', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent?.replace(/[▲▼]/g, ''))
-    ).toEqual(['Estado', 'O quê', 'Quando', 'Duração', 'Efeito', 'Tokens']);
+    ).toEqual(['Estado', 'O quê', 'Quando', 'Duração', 'Efeito', 'Tokens', 'Veredito']);
     const [live, limits, fail, old] = rowsOf(table);
     // Em andamento primeiro, o resto da mais nova para a mais antiga.
     expect(live).toHaveTextContent('Em execução');
@@ -752,6 +765,136 @@ describe('Execuções · tabela e filtros', () => {
     // Estado, Quando, Duração, Efeito, Tokens (o "O quê" é o cabeçalho da linha).
     expect(cells[3]).toHaveTextContent('Sem dado');
     expect(cells[4]).toHaveTextContent('Sem dado');
+  });
+
+  describe('veredito por linha', () => {
+    const reviewed = item({
+      runId: 'r-reviewed',
+      kind: 'apply',
+      state: 'completed',
+      startedAt: ago(10 * MIN),
+      finishedAt: ago(9 * MIN),
+      verdict: { source: 'code_review', status: 'approved_with_warnings', reviewId: 'rv-antigo' }
+    });
+    const judged = item({
+      runId: 'r-judged',
+      kind: 'workflow',
+      state: 'completed_with_limitations',
+      startedAt: ago(20 * MIN),
+      finishedAt: ago(19 * MIN),
+      verdict: { source: 'judge', status: 'below_minimum' }
+    });
+    const none = item({
+      runId: 'r-none',
+      kind: 'apply',
+      state: 'failed',
+      startedAt: ago(30 * MIN),
+      finishedAt: ago(29 * MIN),
+      verdict: { source: 'code_review', status: 'none' }
+    });
+    const notApplicable = item({
+      runId: 'r-na',
+      kind: 'assistant',
+      state: 'completed',
+      startedAt: ago(40 * MIN),
+      finishedAt: ago(39 * MIN),
+      verdict: null
+    });
+    // Motor anterior ao campo: a chave nem existe, o que é diferente de nulo.
+    const oldEngine = item({ runId: 'r-old', kind: 'apply', startedAt: ago(50 * MIN), finishedAt: ago(49 * MIN) });
+    delete oldEngine.verdict;
+
+    it('diz a fonte em cada chip e separa "sem veredito" de "não se aplica"', async () => {
+      renderPage(withRuns([reviewed, judged, none, notApplicable]).client);
+      const [first, second, third, fourth] = rowsOf(await findTable());
+
+      expect(first).toHaveTextContent('Revisão de código: Aprovada com ressalvas');
+      expect(second).toHaveTextContent('Avaliação por modelo: Abaixo do mínimo');
+      expect(third).toHaveTextContent('Revisão de código: Sem veredito');
+      expect(fourth).toHaveTextContent('Não se aplica');
+      expect(fourth).not.toHaveTextContent('Sem veredito');
+    });
+
+    it('motor sem o campo não ganha texto de veredito, e a legenda diz o que a coluna cobre', async () => {
+      renderPage(withRuns([oldEngine]).client);
+      const [row] = rowsOf(await findTable());
+
+      expect(row).not.toHaveTextContent(/Sem veredito|Não se aplica|Revisão de código|Avaliação por modelo/);
+      expect(screen.getByText(/O veredito cobre só execuções de aplicar mudanças/)).toBeInTheDocument();
+      expect(screen.getAllByText(/pela IDE ou pelo MCP não aparece/).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('veredito por execução (série de uma fonte por vez)', () => {
+    const reviews = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        item({
+          runId: `rv-${index}`,
+          kind: 'apply',
+          state: 'completed',
+          startedAt: ago((index + 1) * MIN),
+          finishedAt: ago(index * MIN),
+          verdict: { source: 'code_review', status: index % 2 === 0 ? 'approved' : 'rejected' }
+        })
+      );
+    const judged = item({
+      runId: 'jd-1',
+      kind: 'workflow',
+      state: 'completed_with_limitations',
+      startedAt: ago(90 * MIN),
+      finishedAt: ago(80 * MIN),
+      verdict: { source: 'judge', status: 'passed' }
+    });
+    const notApplicable = item({ runId: 'na-1', kind: 'assistant', startedAt: ago(95 * MIN), verdict: null });
+    const noVerdict = item({
+      runId: 'nv-1',
+      kind: 'apply',
+      startedAt: ago(96 * MIN),
+      verdict: { source: 'code_review', status: 'none' }
+    });
+
+    const section = async () =>
+      (await screen.findByRole('heading', { name: 'Veredito por execução' })).closest('section')!;
+
+    it('diz que considera as execuções já carregadas e o que a fonte cobre, e abaixo do mínimo só conta', async () => {
+      renderPage(withRuns([...reviews(3), judged, notApplicable, noVerdict]).client);
+      const panel = await section();
+
+      expect(panel).toHaveTextContent('Considera as 6 execuções já carregadas');
+      expect(panel).toHaveTextContent('Cobre só execuções de aplicar mudanças');
+      expect(panel).toHaveTextContent('pela IDE ou pelo MCP');
+      expect(panel).toHaveTextContent('há 3, faltam 7');
+      expect(panel).toHaveTextContent(
+        '3 com veredito; 0 em que a fonte não rodou; 1 sem veredito; 1 de tipos em que não se aplica; 1 com veredito só de avaliação por modelo'
+      );
+    });
+
+    it('com 10 execuções com veredito vira gráfico, e o mínimo ignora as sem veredito', async () => {
+      renderPage(withRuns([...reviews(10), noVerdict, notApplicable]).client);
+      const panel = await section();
+
+      expect(panel).toHaveTextContent(
+        'Da pior para a melhor: Reprovada, Inconclusiva, Aprovada com ressalvas, Aprovada'
+      );
+      expect(panel).toHaveTextContent('a distância entre eles não mede nada');
+      expect(panel).not.toHaveTextContent('faltam');
+      expect(within(panel).getByRole('figure')).toBeInTheDocument();
+    });
+
+    it('escolher a avaliação por modelo troca a régua e a contagem, sem somar as fontes', async () => {
+      const user = userEvent.setup();
+      renderPage(withRuns([...reviews(3), judged]).client);
+      const panel = await section();
+
+      await user.click(within(panel).getByRole('combobox', { name: 'Fonte do veredito' }));
+      await user.click(await screen.findByRole('option', { name: 'Avaliação por modelo' }));
+
+      expect(panel).toHaveTextContent('Cobre só execuções de workflow');
+      expect(panel).toHaveTextContent(
+        '1 com veredito; 0 em que a fonte não rodou; 0 sem veredito; 0 de tipos em que não se aplica; 3 com veredito só de revisão de código'
+      );
+      expect(panel).toHaveTextContent('há 1, faltam 9');
+    });
   });
 
   describe('tempo típico de execuções parecidas', () => {

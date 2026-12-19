@@ -16,6 +16,7 @@ import {
   runDurationMs
 } from '../../domain/run-time';
 import type { RunSortColumn, SortDirection } from '../../domain/runs-view';
+import { RunVerdictChip } from './run-verdict-chip';
 import styles from './runs-table.module.scss';
 
 /** Teto de linhas na tela; o resto entra de `ROW_STEP` em `ROW_STEP` por "Ver mais". */
@@ -87,6 +88,7 @@ export function RunsTable({ runs, showProject, sort, direction, now, durations, 
                   </th>
                 );
               })}
+              <th scope="col">Veredito</th>
             </tr>
           </thead>
           <tbody>
@@ -103,6 +105,10 @@ export function RunsTable({ runs, showProject, sort, direction, now, durations, 
           </tbody>
         </table>
       </ScrollRegion>
+      <p className={styles.note}>
+        O veredito cobre só execuções de aplicar mudanças (revisão de código) e de workflow (avaliação por modelo).
+        Trabalho feito por um agente pela IDE ou pelo MCP não aparece aqui.
+      </p>
       {remaining > 0 ? (
         <div className={styles.more}>
           <span className={styles.note}>
@@ -183,6 +189,9 @@ function RunRow({
       </td>
       <td>{effect === null ? NO_DATA : EFFECT_LABEL[effect]}</td>
       <td className={styles.numeric}>{formatTokens(run.tokens)}</td>
+      <td>
+        <RunVerdictChip run={run} />
+      </td>
     </tr>
   );
 }

@@ -22,7 +22,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "judge",
+        "status": "none"
+      }
     },
     {
       "runId": "run-2",
@@ -46,7 +50,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "judge",
+        "status": "none"
+      }
     },
     {
       "runId": "run-1",
@@ -70,7 +78,11 @@
       "trigger": null,
       "triggerDetail": null,
       "routineId": null,
-      "routineName": null
+      "routineName": null,
+      "verdict": {
+        "source": "code_review",
+        "status": "none"
+      }
     }
   ],
   "nextCursor": null,

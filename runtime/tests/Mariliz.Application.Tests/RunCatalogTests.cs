@@ -402,6 +402,79 @@ public class RunCatalogTests : IDisposable
         Golden("run-detail.json", Call("run.detail", new JsonObject { ["projectId"] = One, ["runId"] = "run-1" })["result"]!);
     }
 
+    // Fixture própria: run-list.json é consumida por muitas telas e não deve crescer com execuções só para este campo.
+    [Fact]
+    public void Fixture_de_contrato_da_lista_com_o_veredito_de_cada_fonte()
+    {
+        Save(One, "run-1", 1, RunKinds.Apply, shape: journal =>
+            journal.Review = new JournalReview { Verdict = "approved_with_warnings", ReviewId = "rv-1", Summary = "Dois pontos a conferir.", Blocking = 0 });
+        Save(One, "run-2", 2, RunKinds.Workflow, RunStates.CompletedWithLimitations, journal =>
+            journal.Judgment = new JournalJudgment { Outcome = "passed", CriteriaVersion = "1" });
+        Save(One, "run-3", 3, RunKinds.Workflow, RunStates.CompletedWithLimitations, journal =>
+            journal.Evals.Add(new EvalSummary { Id = "JUDGE_NOT_RUN", Status = "not_run", Required = false }));
+        Save(One, "run-4", 4, RunKinds.Apply);
+        Save(One, "run-5", 5, RunKinds.Revert);
+
+        Golden("run-list-verdict.json", Call("run.list", new JsonObject { ["limit"] = 10 })["result"]!);
+    }
+
+    private JsonNode? VerdictOf(string runId) =>
+        List(new JsonObject())["runs"]!.AsArray().Single(run => run!["runId"]!.GetValue<string>() == runId)!["verdict"];
+
+    [Fact]
+    public void O_veredito_do_apply_copia_o_da_revisao_e_sem_revisao_e_none()
+    {
+        Save(One, "run-a", 1, shape: journal =>
+            journal.Review = new JournalReview { Verdict = "rejected", ReviewId = "rv-9", Blocking = 2, Summary = "x" });
+        Save(One, "run-b", 2);
+
+        var reviewed = VerdictOf("run-a")!.AsObject();
+        Assert.Equal("code_review", reviewed["source"]!.GetValue<string>());
+        Assert.Equal("rejected", reviewed["status"]!.GetValue<string>());
+        Assert.Equal("rv-9", reviewed["reviewId"]!.GetValue<string>());
+        Assert.Equal(2, reviewed["blocking"]!.GetValue<int>());
+        Assert.Equal("none", VerdictOf("run-b")!["status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void O_veredito_do_workflow_prefere_o_juiz_e_depois_o_juiz_que_nao_rodou()
+    {
+        Save(One, "run-a", 1, RunKinds.Workflow, RunStates.CompletedWithLimitations, journal =>
+            journal.Judgment = new JournalJudgment { Outcome = "failed" });
+        Save(One, "run-b", 2, RunKinds.Workflow, RunStates.CompletedWithLimitations, journal =>
+        {
+            journal.Judgment = new JournalJudgment { Outcome = "passed" };
+            journal.Evals.Add(new EvalSummary { Id = "JUDGE_NOT_RUN", Status = "not_run", Required = false });
+        });
+        Save(One, "run-c", 3, RunKinds.Workflow, RunStates.CompletedWithLimitations);
+
+        Assert.Equal("below_minimum", VerdictOf("run-a")!["status"]!.GetValue<string>());
+        Assert.Equal("judge", VerdictOf("run-a")!["source"]!.GetValue<string>());
+        Assert.Equal("passed", VerdictOf("run-b")!["status"]!.GetValue<string>());
+        Assert.Equal("none", VerdictOf("run-c")!["status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Execucao_que_nao_terminou_bem_nunca_tem_veredito_mesmo_com_revisao_no_diario()
+    {
+        foreach (var (state, index) in new[] { RunStates.Failed, RunStates.Cancelled, RunStates.AwaitingApproval, RunStates.Running }.Select((state, index) => (state, index)))
+            Save(One, $"run-{index}", index + 1, RunKinds.Apply, state, journal =>
+                journal.Review = new JournalReview { Verdict = "approved" });
+
+        for (var index = 0; index < 4; index++)
+            Assert.Equal("none", VerdictOf($"run-{index}")!["status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Tipo_sem_veredito_vai_null_e_nao_e_confundido_com_sem_veredito()
+    {
+        foreach (var (kind, index) in new[] { RunKinds.Revert, RunKinds.Assistant, RunKinds.Validate, RunKinds.Agent }.Select((kind, index) => (kind, index)))
+            Save(One, $"run-{index}", index + 1, kind, shape: journal => journal.Review = new JournalReview { Verdict = "approved" });
+
+        for (var index = 0; index < 4; index++)
+            Assert.Null(VerdictOf($"run-{index}"));
+    }
+
     // Cinco execuções do mesmo projeto e tipo, para o caso "ok"; uma de outro tipo (poucas amostras) e uma falha (não conta).
     private void SaveEstimateRuns()
     {

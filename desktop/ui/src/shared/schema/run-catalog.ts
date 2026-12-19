@@ -48,6 +48,18 @@ export const isSucceededRun = (state: string): boolean =>
 
 export type RunKind = (typeof RUN_KINDS)[number];
 
+/**
+ * O veredito que o diário guardou, de UMA fonte (`code_review` em apply, `judge` em workflow). Texto, não enum, como `kind`:
+ * uma fonte ou um status novo do motor aparece como veio. `status: "none"` é "aplica, mas esta execução não tem".
+ */
+export const runVerdictSchema = z.object({
+  source: z.string(),
+  status: z.string(),
+  /** Só `code_review`. A revisão antiga pode ter sido podada: o id não garante que ainda abre. */
+  reviewId: z.string().nullable().optional(),
+  blocking: z.number().nullable().optional()
+});
+
 export const runItemSchema = z.object({
   runId: z.string(),
   projectId: z.string(),
@@ -72,8 +84,15 @@ export const runItemSchema = z.object({
   trigger: z.string().nullable().optional(),
   triggerDetail: z.string().nullable().optional(),
   routineId: z.string().nullable().optional(),
-  routineName: z.string().nullable().optional()
+  routineName: z.string().nullable().optional(),
+  /**
+   * Nulo: o tipo não tem veredito ("não se aplica"). Ausente: motor anterior a este campo, sem dado. Os dois são diferentes de
+   * `status: "none"`, que é "aplica, mas esta execução não tem".
+   */
+  verdict: runVerdictSchema.nullable().optional()
 });
+
+export type RunVerdict = z.infer<typeof runVerdictSchema>;
 
 /**
  * Tempo típico de execuções parecidas (mesmo projeto e tipo), nunca previsão de uma execução. Com poucas amostras vem só a

@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router';
 
 import { RunDetailPanel } from './components/detail/run-detail-panel';
 import { RunOutcomes } from './components/list/run-outcomes';
+import { RunVerdictSeries } from './components/list/run-verdict-series';
 import { RunStatsRow } from './components/list/run-stats-row';
 import { RunsBoardView } from './components/list/runs-board-view';
 import { RunsFilters } from './components/list/runs-filters';
@@ -91,6 +92,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
           ignoredFilters={view.effect !== ALL || view.query.trim() !== ''}
         />
       ) : null}
+      {list.status === 'ready' ? <RunVerdictSeries runs={shown} hasMore={list.nextCursor !== null} /> : null}
       <PageSection title="Histórico">
         <RunsFilters
           view={view}

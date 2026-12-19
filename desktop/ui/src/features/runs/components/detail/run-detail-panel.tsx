@@ -117,7 +117,7 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
         />
         <MetricCard
           label="Modelo"
-          value={detail.model ? tokens : 'Sem dados'}
+          value={detail.model ? tokens : 'Sem dado'}
           hint={detail.model ? `${detail.model.calls} ${detail.model.calls === 1 ? 'chamada' : 'chamadas'}` : 'Sem uso'}
         />
       </ul>

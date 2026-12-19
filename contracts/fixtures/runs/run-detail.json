@@ -29,6 +29,10 @@
   "triggerDetail": null,
   "routineId": null,
   "routineName": null,
+  "verdict": {
+    "source": "code_review",
+    "status": "none"
+  },
   "steps": [
     {
       "id": "apply",
