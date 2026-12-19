@@ -31,7 +31,10 @@ fn is_aws_device_page(host: &str) -> bool {
     else {
         return false;
     };
-    !region.is_empty() && region.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    !region.is_empty()
+        && region
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 fn host_allowed(host: &str) -> bool {
@@ -100,12 +103,18 @@ mod tests {
         assert!(is_allowed(
             "https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3Aexemplo&identitystore_id=d-0000000000"
         ));
-        assert!(is_allowed("https://device.sso.sa-east-1.amazonaws.com/?user_code=ABCD-EFGH"));
+        assert!(is_allowed(
+            "https://device.sso.sa-east-1.amazonaws.com/?user_code=ABCD-EFGH"
+        ));
         assert!(is_allowed("https://empresa.awsapps.com/start/#/device"));
         // O `az login --use-device-code` e o login do Google.
         assert!(is_allowed("https://microsoft.com/devicelogin"));
-        assert!(is_allowed("https://login.microsoftonline.com/common/oauth2/deviceauth"));
-        assert!(is_allowed("https://accounts.google.com/o/oauth2/auth?client_id=x"));
+        assert!(is_allowed(
+            "https://login.microsoftonline.com/common/oauth2/deviceauth"
+        ));
+        assert!(is_allowed(
+            "https://accounts.google.com/o/oauth2/auth?client_id=x"
+        ));
     }
 
     #[test]
@@ -115,10 +124,14 @@ mod tests {
         assert!(!is_allowed("https://awsapps.com/start"));
         assert!(!is_allowed("https://evil.awsapps.com.evil.example/start"));
         assert!(!is_allowed("https://device.sso..amazonaws.com/"));
-        assert!(!is_allowed("https://device.sso.sa-east-1.amazonaws.com.evil.example/"));
+        assert!(!is_allowed(
+            "https://device.sso.sa-east-1.amazonaws.com.evil.example/"
+        ));
         assert!(!is_allowed("https://device.sso.sa_east_1.amazonaws.com/"));
         assert!(!is_allowed("https://sso.sa-east-1.amazonaws.com/"));
-        assert!(!is_allowed("https://microsoft.com.evil.example/devicelogin"));
+        assert!(!is_allowed(
+            "https://microsoft.com.evil.example/devicelogin"
+        ));
         assert!(!is_allowed("http://microsoft.com/devicelogin"));
         assert!(!is_allowed("https://accounts.google.com@evil.example/"));
     }

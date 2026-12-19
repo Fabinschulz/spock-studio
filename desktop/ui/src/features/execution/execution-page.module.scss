@@ -58,3 +58,32 @@
 .detailSection {
   margin-top: var(--space-3);
 }
+
+// A faixa de abas do kit traz o recuo de uma moldura de painel; aqui ela alinha com o conteúdo da página.
+.tabs {
+  padding: 0;
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  // `display: flex` venceria o atributo hidden do navegador.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.limitationsPointer {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.limitationsTitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}

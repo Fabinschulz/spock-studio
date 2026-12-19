@@ -309,6 +309,8 @@ describe('Execução', () => {
     act(() => emit(event(4, 'run.completed', { state: 'completed_with_limitations' })));
     expect(await screen.findByText('trecho visível')).toBeInTheDocument();
     expect(screen.getByText('Concluído com limitações')).toBeInTheDocument();
+    // A linha do tempo é detalhe técnico: mora na aba própria.
+    await userEvent.click(screen.getByRole('tab', { name: 'Detalhes técnicos' }));
     expect(screen.getByRole('list', { name: 'O que aconteceu' }).querySelectorAll('li')).toHaveLength(4);
   });
 
@@ -410,18 +412,26 @@ describe('Execução', () => {
       </AppProviders>
     );
 
-    expect(await screen.findByText('Avaliação por modelo')).toBeInTheDocument();
-    expect(screen.getByText(/Ela não decide o resultado da execução/)).toBeInTheDocument();
-    expect(screen.getByText('Algum critério ficou abaixo da nota mínima.')).toBeInTheDocument();
-    expect(screen.getByText('Qualidade do plano: 2 de 5 (abaixo do mínimo)')).toBeInTheDocument();
-    expect(screen.getByText('Atendimento ao pedido: 5 de 5')).toBeInTheDocument();
-    expect(screen.getByText('O plano é genérico demais.')).toBeInTheDocument();
-    expect(screen.getByText(/gpt-4o-mini-2024-07-18/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Evidências e avaliação/ }));
+    expect(screen.getByRole('heading', { name: 'Como isto foi verificado' })).toBeVisible();
+    expect(screen.getByText('Avaliação por modelo')).toBeVisible();
+    expect(screen.getByText(/Quem decide: regras que o Spock confere/)).toBeVisible();
+    expect(screen.getByText(/Ela não decide o resultado da execução/)).toBeVisible();
+    expect(screen.getByText('Algum critério ficou abaixo da nota mínima.')).toBeVisible();
+    expect(screen.getByText('Qualidade do plano')).toBeVisible();
+    expect(screen.getByText('2 de 5 (abaixo do mínimo)')).toBeVisible();
+    expect(screen.getByText('5 de 5')).toBeVisible();
+    expect(screen.getByText('Tokens da avaliação: 790')).toBeVisible();
+    // A justificativa vem recolhida: é leitura de quem quer entender a nota.
+    expect(screen.getByText('O plano é genérico demais.')).not.toBeVisible();
+    await userEvent.click(screen.getByText('Ver a justificativa'));
+    expect(screen.getByText('O plano é genérico demais.')).toBeVisible();
+    expect(screen.getByText(/gpt-4o-mini-2024-07-18/)).toBeVisible();
     // O estado da execução continua o do veredito determinístico.
     expect(screen.getByText('Concluído com limitações')).toBeInTheDocument();
   });
 
-  it('sem opinião do juiz não há seção de avaliação, e os eventos de avaliação ganham frases', async () => {
+  it('sem opinião do juiz a avaliação aparece como não executada, e os eventos de avaliação ganham frases', async () => {
     const client = clientFor({
       ...done,
       result: {
@@ -444,7 +454,11 @@ describe('Execução', () => {
 
     expect(await screen.findByText('Avaliando o resultado com o juiz por modelo')).toBeInTheDocument();
     expect(screen.getByText('O juiz por modelo não rodou')).toBeInTheDocument();
-    expect(screen.queryByText('Avaliação por modelo')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: /^Evidências e avaliação/ }));
+    expect(screen.getByText('Avaliação por modelo')).toBeVisible();
+    expect(screen.getByText('Não executada')).toBeVisible();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
   });
 
   const proposing: WorkflowSnapshot = {
@@ -1590,6 +1604,81 @@ describe('Execução', () => {
 
     expect(await screen.findByText('Planejamento começou')).toBeInTheDocument();
     expect(screen.getByText('Planejamento concluiu')).toBeInTheDocument();
+  });
+});
+
+describe('Execução · abas', () => {
+  const renderPage = (snapshot: WorkflowSnapshot) =>
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={clientFor(snapshot)} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+  it('abre no Resumo e guarda evidências, avaliação e detalhes técnicos nas outras abas', async () => {
+    renderPage(done);
+
+    const tablist = await screen.findByRole('tablist', { name: 'Seções da execução' });
+    const tabs = within(tablist).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Resumo', 'Evidências e avaliação1', 'Detalhes técnicos']);
+    expect(screen.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('1 etapa(s). Stacks detectadas: 1. Trechos: 1.')).toBeVisible();
+    expect(screen.getByText('docs/nota.md')).not.toBeVisible();
+
+    await userEvent.click(screen.getByRole('tab', { name: /^Evidências e avaliação/ }));
+    expect(screen.getByText('docs/nota.md')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Como isto foi verificado' })).toBeVisible();
+    expect(screen.getByText('1 etapa(s). Stacks detectadas: 1. Trechos: 1.')).not.toBeVisible();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Detalhes técnicos' }));
+    expect(screen.getByRole('list', { name: 'O que aconteceu' })).toBeVisible();
+    expect(screen.getByText('docs/nota.md')).not.toBeVisible();
+  });
+
+  it('o painel de cima traz de volta ao Resumo quem está em outra aba', async () => {
+    renderPage(done);
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Detalhes técnicos' }));
+    expect(screen.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'false');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o resultado' }));
+
+    expect(screen.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('1 etapa(s). Stacks detectadas: 1. Trechos: 1.')).toBeVisible();
+    // O destino do botão só existe à vista depois da troca de aba: o foco precisa chegar nele.
+    expect(document.getElementById('resultado')).toHaveFocus();
+  });
+
+  it('uma limitação que afeta o resultado é avisada no Resumo e leva à aba das evidências', async () => {
+    renderPage({
+      ...done,
+      result: {
+        ...done.result!,
+        limitations: [{ code: 'MODEL_UNAVAILABLE', message: 'O modelo configurado não respondeu.' }]
+      }
+    });
+
+    expect(await screen.findByText(/1 limitação afeta o resultado\./)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver em Evidências e avaliação' }));
+
+    expect(screen.getByRole('tab', { name: /^Evidências e avaliação/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('O modelo configurado não respondeu.')).toBeVisible();
+  });
+
+  it('sem nada além do resumo não desenha abas', async () => {
+    renderPage({ ...paused, state: 'running', events: [], result: null });
+
+    expect(await screen.findByRole('region', { name: 'Onde estamos' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('as abas passam no axe', async () => {
+    const { container } = renderPage(done);
+
+    await screen.findByRole('tablist', { name: 'Seções da execução' });
+    await expectNoA11yViolations(container);
   });
 });
 

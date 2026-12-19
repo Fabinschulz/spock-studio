@@ -657,6 +657,13 @@ Auditoria contra o kit atual (`shared/components/ui`). O objetivo é **criar o m
 - **Selo "Comprovado":** o `ActorMark` já o define, mas nenhuma tela o usa, porque `review.verdict` por execução ainda não foi conferido em `run.ts`.
 - **Não feito:** remover a frase "N etapas no acompanhamento" do resumo da Execução.
 
+**P1-2 e P1-9 (2026-12-18, branch `feat/ux-estrategico-p1-abas`, empilhada no P0):**
+
+- **P1-2:** a Execução tem três abas (`TabStrip`): Resumo, Evidências e avaliação, Detalhes técnicos. O painel "Onde estamos" fica acima das abas e leva de volta ao Resumo quando a ação é dele. Os painéis ficam montados e os inativos escondidos, para o ambiente da tarefa e o cartão do agente não perderem estado. Enquanto a execução anda, as etapas ficam no Resumo; depois de pronta, vão para Detalhes técnicos. A aba some quando não há o que mostrar nela.
+- **P1-9:** "Como isto foi verificado" (aba Evidências e avaliação) tem uma linha por juiz, hoje só o de modelo, com estado "Passou", "Abaixo do mínimo" ou "Não executada" (com o motivo do motor), notas em barra de 0 a 5 com a marca do mínimo, justificativa recolhida e os tokens da avaliação. As limitações vão junto, na mesma aba.
+- **`evaluation.verdict` não é aprovação:** no contrato do workflow ele vale só `'deterministic'` (quem decide é uma regra que se confere, não o modelo). A tela diz isso em uma frase e não inventa veredito. O veredito de aprovação (`approved`, `approved_with_warnings`, `rejected`) existe na Revisão de código e na decisão de entrega, não no retrato da execução. Por isso o selo "Comprovado" segue sem uso: ligá-lo pede ler essas duas fontes, o que é outra entrega.
+- Só existe um juiz no contrato; o teste de "vários juízes" prova o layout com `deriveVerifications` simulado, não um contrato real.
+
 ### P1: melhorias estruturais
 
 | # | Mudança | Dado |
