@@ -15,12 +15,13 @@ import { PullRequestPanel } from '@/features/pull-request';
 import { useModelConfigured } from '@/features/settings';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components/ui';
+import { Disclosure } from '@/shared/components';
+import { EmptyState, ErrorState, LoadingState, Page, StatusChip } from '@/shared/components/ui';
 import { cyclePath, executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isSucceededRun, isTerminalState, type PreflightPurpose } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { AgentHandoffCard } from './components/agent-handoff-card';
@@ -43,9 +44,9 @@ import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
 import { branchFor, buildAgentPrompt, searchKey, taskOf } from './domain/agent-handoff';
 import { executionDetails } from './domain/execution-details';
-import { STATE_TONE } from './domain/labels';
+import { executionStateBadge } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
-import { deriveGuide, type GuideActionId } from './domain/run-guide';
+import { deriveGuide, weakLimitations, type GuideActionId } from './domain/run-guide';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
 import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
@@ -184,6 +185,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const { snapshot } = view;
   const result = snapshot.result;
   const stateLabel = runStateLabel(snapshot.state);
+  const stateBadge = executionStateBadge(snapshot.state, result?.limitations ?? []);
   const awaitingApproval = snapshot.state === 'awaiting_approval';
   const pending = awaitingApproval ? pendingApproval(view.events) : null;
   const timeline = view.events.flatMap((event) => {
@@ -276,31 +278,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const ledgerPhase: LedgerPhase =
     livePhase === 'waiting' ? 'waiting' : livePhase === 'working' ? 'working' : stages.length > 0 ? 'done' : 'idle';
 
-  return (
-    <Page
-      title="Execução"
-      meta={
-        <>
-          Operações · <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
-        </>
-      }
-      width="wide"
-      description="Aprovação, entrega e o que esta execução registrou."
-      details={executionDetails()}
-      actions={
-        <Button
-          type="button"
-          variant="outlined"
-          color="inherit"
-          size="small"
-          startIcon={<AppIcon name="back" size="sm" />}
-          onClick={() => navigate(pathTo('runs'))}
-        >
-          Todas as execuções
-        </Button>
-      }
-    >
-      <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
+  // A fase ativa vem primeiro: com a análise pronta e a tarefa a caminho do agente, é a entrega; antes disso, o resultado e a aprovação.
+  // As duas ficam numa lista com chave, então trocar de lugar move o bloco sem desmontá-lo (o ambiente e o cartão do agente guardam estado).
+  const deliveryFirst = analysisFinished && (handoffOpen || handedOff);
+  const affectingLimitations = weakLimitations(result?.limitations ?? []).length;
+
+  const deliveryPanels = (
+    <>
       {pullRequestOpen && pullRequest ? (
         <PullRequestPanel
           client={client}
@@ -421,6 +405,11 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           <QaHandoffCard client={client} projectId={snapshot.projectId} branch={branch} onOpenQa={openQa} />
         )
       ) : null}
+    </>
+  );
+
+  const resultPanels = (
+    <>
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
@@ -468,21 +457,65 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           onApprove={() => void approve()}
         />
       ) : null}
+    </>
+  );
+
+  const panels = deliveryFirst
+    ? [
+        { key: 'delivery', node: deliveryPanels },
+        { key: 'result', node: resultPanels }
+      ]
+    : [
+        { key: 'result', node: resultPanels },
+        { key: 'delivery', node: deliveryPanels }
+      ];
+
+  return (
+    <Page
+      title="Execução"
+      meta={
+        <>
+          Operações · <StatusChip tone={stateBadge.tone}>{stateBadge.label}</StatusChip>
+        </>
+      }
+      width="wide"
+      description="Aprovação, entrega e o que esta execução registrou."
+      details={executionDetails()}
+      actions={
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          size="small"
+          startIcon={<AppIcon name="back" size="sm" />}
+          onClick={() => navigate(pathTo('runs'))}
+        >
+          Todas as execuções
+        </Button>
+      }
+    >
+      <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
+      {panels.map((panel) => (
+        <Fragment key={panel.key}>{panel.node}</Fragment>
+      ))}
 
       {stages.length > 0 ? (
-        <PageSection title={`Etapas (${stages.length})`}>
+        <DetailSection
+          title={`Etapas (${stages.length})`}
+          defaultOpen={ledgerPhase !== 'done' && ledgerPhase !== 'idle'}
+        >
           <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
-        </PageSection>
+        </DetailSection>
       ) : null}
 
       {timeline.length > 0 ? (
-        <PageSection title="O que aconteceu">
+        <DetailSection title={`O que aconteceu (${timeline.length})`}>
           <Timeline items={timeline} />
-        </PageSection>
+        </DetailSection>
       ) : null}
 
       {showEvidence ? (
-        <PageSection title="Evidências">
+        <DetailSection title={`Evidências (${evidence.length})`}>
           {evidence.length > 0 ? (
             <>
               {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
@@ -491,24 +524,41 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           ) : (
             <EmptyState>Nenhuma evidência nesta execução.</EmptyState>
           )}
-        </PageSection>
+        </DetailSection>
       ) : null}
 
       {showEvaluation ? (
-        <PageSection title="Avaliação por modelo">
+        <DetailSection title="Avaliação por modelo">
           <EvaluationSection evaluation={result!.evaluation!} />
-        </PageSection>
+        </DetailSection>
       ) : null}
       {showUsage ? (
-        <PageSection title="Uso do modelo">
+        <DetailSection title="Uso do modelo">
           <UsageSection usage={result!.usage!} />
-        </PageSection>
+        </DetailSection>
       ) : null}
       {showLimitations ? (
-        <PageSection title="Limitações">
+        <DetailSection title={`Limitações (${result!.limitations.length})`} defaultOpen={affectingLimitations > 0}>
           <LimitationsSection limitations={result!.limitations} />
-        </PageSection>
+        </DetailSection>
       ) : null}
     </Page>
+  );
+}
+
+/** O que a pessoa consulta quando quer: recolhido, com o número no título, e aberto só onde há o que decidir ou o que está acontecendo. */
+function DetailSection({
+  title,
+  defaultOpen = false,
+  children
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Disclosure summary={title} defaultOpen={defaultOpen} className={styles.detailSection}>
+      {children}
+    </Disclosure>
   );
 }

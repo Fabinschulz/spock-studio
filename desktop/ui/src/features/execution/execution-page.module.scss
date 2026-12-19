@@ -53,3 +53,8 @@
     margin: var(--space-1) 0 0;
   }
 }
+
+// Os detalhes recolhidos pedem um respiro entre si; o título é o resumo do <details>.
+.detailSection {
+  margin-top: var(--space-3);
+}

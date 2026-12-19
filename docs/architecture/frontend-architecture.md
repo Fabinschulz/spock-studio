@@ -76,12 +76,20 @@ features/<feature>/
   hooks/            Efeitos e estado que ligam o domínio ao service
   components/       UI da feature (sem regra de negócio)
   steps/<step>/     Uma etapa por pasta; cada parte da tela é um componente próprio
+  tests/            Todos os testes da feature, espelhando as pastas acima; dublês e dados de teste em tests/support/
 ```
 
 - **`service/`** é a única camada que fala com o motor. Componentes e hooks recebem o `HarnessApi` por prop, o que permite
   injetar um dublê nos testes.
 - **`domain/`** não importa React nem `service/`. Rótulos e tons ficam em tabelas (`Record`) em vez de ternários aninhados.
 - Um componente faz **uma** parcela da tela. Passou de uma responsabilidade, vira outro arquivo na mesma pasta.
+- **Na raiz da feature** ficam só `index.ts`, as páginas (`*-page.tsx` e o `.module.scss` delas) e as pastas acima. Um arquivo solto
+  que não é página vai para a camada dele: regra pura em `domain/`, efeito em `hooks/`, UI em `components/`, motor em `service/`.
+- **`tests/`** é a única pasta de testes da feature. Um teste de `components/foo.tsx` mora em `tests/components/foo.test.tsx`,
+  um de `domain/bar.ts` em `tests/domain/bar.test.ts`, e o da página em `tests/<feature>-page.test.tsx`. Dublê de motor, fixture
+  e helper de teste ficam em `tests/support/`. Nenhum `*.test.*` fora de `tests/` dentro de `features/`.
+  Essa regra é cobrada por `src/test/features-structure.test.ts`.
+- `components/` com mais de uns doze arquivos se agrupa em subpastas por assunto (`components/brain/`, `components/search/`).
 
 ## Compartilhado
 

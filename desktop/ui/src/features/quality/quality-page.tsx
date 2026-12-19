@@ -43,9 +43,9 @@ import {
 } from './domain/review-metrics';
 import styles from './quality-page.module.scss';
 import dashboard from './review-dashboard.module.scss';
-import { revealSection, SECTION } from './reveal-section';
+import { revealSection, SECTION } from './domain/reveal-section';
 import { createQualityApi, SIMPLE_REVIEW, type QualityApi, type ReviewRequest } from './service/quality-api';
-import { VERDICT } from './verdict';
+import { VERDICT } from './domain/verdict';
 
 const SKIPPED: Record<string, string> = {
   binary: 'binário',

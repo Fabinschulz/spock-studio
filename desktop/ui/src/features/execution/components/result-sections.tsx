@@ -1,7 +1,9 @@
+import { Disclosure } from '@/shared/components';
 import { InlineNotice, PageSection } from '@/shared/components/ui';
 import { actionStatusLabel } from '@/shared/utils';
 
 import { AREA_LABEL } from '../domain/labels';
+import { splitLimitations } from '../domain/limitations';
 import { failureHint, riskLabel } from '../domain/run-workspace';
 import type { WorkflowSnapshot } from '@/shared/schema';
 import styles from './workspace.module.scss';
@@ -65,12 +67,31 @@ export function UsageSection({ usage }: { usage: NonNullable<Result['usage']> })
 }
 
 export function LimitationsSection({ limitations }: { limitations: Result['limitations'] }) {
+  const { affecting, informative } = splitLimitations(limitations);
   return (
-    <ul className={styles.list} aria-label="Limitações">
-      {limitations.map((item) => (
-        <li key={item.code}>{item.message}</li>
-      ))}
-    </ul>
+    <div className={styles.limitations}>
+      {affecting.length > 0 ? (
+        <>
+          <h3 className={styles.subtitle}>Afetam o resultado ({affecting.length})</h3>
+          <ul className={styles.list} aria-label="Limitações que afetam o resultado">
+            {affecting.map((item) => (
+              <li key={item.code}>{item.message}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {informative.length > 0 ? (
+        <Disclosure
+          summary={`Informativas (${informative.length}): dizem o que ficou de fora, não que algo deu errado`}
+        >
+          <ul className={styles.list} aria-label="Limitações informativas">
+            {informative.map((item) => (
+              <li key={item.code}>{item.message}</li>
+            ))}
+          </ul>
+        </Disclosure>
+      ) : null}
+    </div>
   );
 }
 

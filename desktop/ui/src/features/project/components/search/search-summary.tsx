@@ -10,7 +10,7 @@ import {
   originLabel,
   OUTCOME_ORDER,
   outcomeInfo
-} from '../../domain/search-executions';
+} from '../../domain/search/search-executions';
 import { DailyCharts } from './search-charts';
 import styles from './search.module.scss';
 

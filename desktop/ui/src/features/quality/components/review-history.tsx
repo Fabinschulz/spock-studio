@@ -12,7 +12,7 @@ import {
   type Trend
 } from '../domain/review-metrics';
 import styles from '../review-dashboard.module.scss';
-import { VERDICT } from '../verdict';
+import { VERDICT } from '../domain/verdict';
 import { EvolutionChart } from './review-charts';
 
 const shortHash = (hash: string | null) => (hash ?? '?').slice(0, 7);

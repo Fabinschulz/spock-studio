@@ -1,23 +1,11 @@
 import { StatusChip, type Tone } from '@/shared/components';
 import type { ContextDelivery, ContextDeliveryOmission } from '@/shared/schema';
 
+import { pieceInfo } from '../domain/context-labels';
 import { codeFromReason, omissionLabel, summarizeOmissionCodes } from '../domain/omission-codes';
 import styles from './context-selection-summary.module.scss';
 
 type SelectionEntry = ContextDelivery['selection'][number];
-
-const PIECE_LABEL: Record<string, string> = {
-  identity: 'Identidade',
-  harness: 'Harness',
-  connectors: 'Conectores',
-  lexical: 'Léxico',
-  brain: 'Brain',
-  structural: 'Estrutural',
-  decisions: 'Decisões',
-  management: 'Gestão',
-  infrastructure: 'Infraestrutura',
-  delivery: 'Entrega'
-};
 
 const STATE_LABEL: Record<string, string> = {
   used: 'usou',
@@ -53,11 +41,14 @@ function entryDetail(entry: SelectionEntry, hasOmittedCodes: boolean): string | 
 export function ContextSelectionSummary({
   selection,
   omitted = [],
-  label = 'Como o Spock amplificou o contexto'
+  label = 'Como o Spock amplificou o contexto',
+  explainPieces = false
 }: {
   selection: readonly SelectionEntry[];
   omitted?: readonly ContextDeliveryOmission[];
   label?: string;
+  /** Diz, ao lado da peça, o que o nome técnico (Léxico, Brain, Estrutural) quer dizer. */
+  explainPieces?: boolean;
 }) {
   if (selection.length === 0 && omitted.length === 0) return null;
 
@@ -69,10 +60,13 @@ export function ContextSelectionSummary({
       {selection.length > 0 ? (
         <ul className={styles.list}>
           {selection.map((entry) => {
-            const piece = PIECE_LABEL[entry.piece] ?? entry.piece;
+            const info = pieceInfo(entry.piece);
+            const piece = info.label;
             const state = STATE_LABEL[entry.state] ?? entry.state;
             const tone = STATE_TONE[entry.state] ?? 'neutral';
-            const detail = entryDetail(entry, codes !== null);
+            const detail = [explainPieces ? info.plain : null, entryDetail(entry, codes !== null)]
+              .filter(Boolean)
+              .join(' · ');
             return (
               <li key={`${entry.piece}-${entry.state}`} className={styles.item}>
                 <StatusChip tone={tone}>

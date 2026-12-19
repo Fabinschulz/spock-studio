@@ -3,7 +3,7 @@ import type { SearchEvalDataset, SearchEvalRunSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
-import { formatUnit, headlineAt, sameDataset, shortHash } from '../../domain/search-evals';
+import { formatUnit, headlineAt, sameDataset, shortHash } from '../../domain/search/search-evals';
 import styles from './search.module.scss';
 
 interface RunHistoryProps {

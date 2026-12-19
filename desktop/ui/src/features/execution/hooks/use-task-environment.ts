@@ -13,7 +13,7 @@ const NEVER = () => new Promise<TaskEnvironment>(() => undefined);
 
 /**
  * O ambiente isolado da tarefa, só para ler. Só pergunta se ele já existe quando a pessoa abre a entrega (`enabled`); quem o
- * cria é o cartão Preparação do projeto (`repo.prepare`), que depois pede `reload`. Falhar ao perguntar vale como "ainda não
+ * cria é o painel Ambiente da tarefa (`repo.prepare`), que depois pede `reload`. Falhar ao perguntar vale como "ainda não
  * há": o cartão oferece preparar, e o motor recusa o que não puder.
  */
 export function useTaskEnvironment(

@@ -15,8 +15,8 @@ import {
   type NodeTone
 } from '../../domain/brain/brain-scene';
 import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
-import { readPalette } from '../../render/brain-palette';
-import type { BrainRenderer } from '../../render/brain-renderer';
+import { readPalette } from './render/brain-palette';
+import type { BrainRenderer } from './render/brain-renderer';
 import styles from './brain.module.scss';
 
 interface CanvasProps {
@@ -241,7 +241,7 @@ export function BrainCanvas({
     if (!element) return;
     let cancelled = false;
     let created: BrainRenderer | null = null;
-    import('../../render/canvas-renderer')
+    import('./render/canvas-renderer')
       .then(({ createCanvasRenderer }) => {
         if (cancelled) return;
         created = createCanvasRenderer({

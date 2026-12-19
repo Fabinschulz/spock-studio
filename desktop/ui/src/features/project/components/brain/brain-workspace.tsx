@@ -28,7 +28,7 @@ import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { count } from '../../domain/knowledge-text';
 import type { BrainSourcesState } from '../../hooks/use-brain-sources';
 import { useContentSearch } from '../../hooks/use-content-search';
-import { canvasSupported } from '../../render/canvas-support';
+import { canvasSupported } from './render/canvas-support';
 import type { BrainContext } from '../../service/brain-api';
 import styles from './brain.module.scss';
 import { BrainCanvas } from './brain-canvas';

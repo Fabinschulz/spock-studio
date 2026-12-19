@@ -38,7 +38,7 @@ Por isso a entrega tem duas metades, e a primeira não é visual:
 | Biblioteca compartilhada | `Registry/SharedKnowledge*.cs` | `knowledge.shared.*`: promovido entre projetos, por stack |
 | Leitura única do contexto | `Context/ContextEngine*.cs` | Sete intenções, foco por arquivo ou módulo, proveniência, atualidade |
 | Arquitetura | `Analysis/DotnetArchitecture.cs`, `FrontendArchitecture.cs`; `project.architecture` | Projetos .NET com camada e referências; features do front e dependências; achados |
-| Tela | `desktop/ui/src/features/project/` (`knowledge-workspace.tsx`, `knowledge-index-panels.tsx`) | Áreas: arquivos e índice, **mapa do projeto (só números)**, fontes externas, decisões, aprovado, biblioteca, contexto entregue |
+| Tela | `desktop/ui/src/features/project/` (`components/knowledge/knowledge-workspace.tsx`, `components/knowledge/knowledge-index-panels.tsx`) | Áreas: arquivos e índice, **mapa do projeto (só números)**, fontes externas, decisões, aprovado, biblioteca, contexto entregue |
 
 ### 2.2 O que o grafo guarda de verdade
 
@@ -357,7 +357,7 @@ impacto, busca, filtro, falha de uma leitura extra, falha do mapa e axe sem viol
 
 ### 8.3 Estado da B3D-3
 
-O mapa desenhado vive em `desktop/ui/src/features/project/render/` e em `components/brain/brain-canvas.tsx`. O layout é `domain/brain/brain-layout.ts`
+O mapa desenhado vive em `desktop/ui/src/features/project/components/brain/render/` e em `components/brain/brain-canvas.tsx`. O layout é `domain/brain/brain-layout.ts`
 (`d3-force-3d` em **três dimensões**, semeado por direções em esferas, até 300 iterações em fatias de **10 ms por quadro** (com 950 itens uma iteração custa
 cerca de 9 ms; uma fatia fixa de 30 iterações travava a janela por 260 ms), congela; mantém as posições anteriores, então abrir um módulo não embaralha o
 resto; uma atração fraca ao centro segura o que quase não tem relação). A cena precisa de volume porque ela gira: um disco plano visto de lado vira uma

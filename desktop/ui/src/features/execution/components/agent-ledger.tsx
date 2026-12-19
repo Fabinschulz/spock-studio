@@ -1,4 +1,4 @@
-import { StatusGlyph, ThinkingIndicator } from '@/shared/components/ui';
+import { ActorMark, StatusGlyph, ThinkingIndicator } from '@/shared/components/ui';
 import { cn } from '@/shared/utils';
 
 import type { StageView } from '../domain/run-workspace';
@@ -23,8 +23,9 @@ interface AgentLedgerProps {
 }
 
 /**
- * Ledger vivo estilo Cursor/Claude Code: etapas nomeadas, passo corrente em destaque,
- * trilha que preenche conforme o agente avança. Não é spinner de fetch.
+ * Ledger vivo: etapas nomeadas, passo corrente em destaque, trilha que preenche conforme a execução avança. Não é spinner de fetch.
+ * As etapas são do Spock (e a avaliação, de uma verificação): "agente" é só a ferramenta externa que escreve o código, e ela
+ * não aparece aqui porque o Spock não vê dentro dela.
  */
 export function AgentLedger({ stages, outcome, phase }: AgentLedgerProps) {
   if (stages.length === 0) return null;
@@ -35,7 +36,7 @@ export function AgentLedger({ stages, outcome, phase }: AgentLedgerProps) {
   return (
     <div className={styles.root} data-phase={phase}>
       <div className={styles.head}>
-        <p className={styles.headTitle}>{live ? 'O que o agente está fazendo' : 'O que o agente fez'}</p>
+        <p className={styles.headTitle}>{live ? 'O que o Spock está fazendo' : 'O que o Spock fez'}</p>
         <p className={styles.headMeta}>
           {doneCount} de {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'}
         </p>
@@ -72,6 +73,7 @@ export function AgentLedger({ stages, outcome, phase }: AgentLedgerProps) {
               <div className={styles.body}>
                 <div className={styles.rowHead}>
                   <p className={styles.stageName}>{stage.label}</p>
+                  <ActorMark actor={stage.actor} className={styles.actor} />
                   {running ? (
                     <ThinkingIndicator
                       density="compact"

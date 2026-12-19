@@ -4,12 +4,12 @@ import { ErrorState, Page, PageSection, SkeletonList } from '@/shared/components
 import { pathTo } from '@/shared/routing';
 import { Link } from 'react-router';
 
-import { InventorySection } from './components/inventory-section';
-import { OverviewMetrics } from './components/overview-metrics';
-import { OverviewNextStepBanner } from './components/overview-next-step';
-import { PermissionRulesSection } from './components/permission-rules-section';
-import { ProfileSection } from './components/profile-section';
-import { RunsSection } from './components/runs-section';
+import { InventorySection } from './components/inventory/inventory-section';
+import { OverviewMetrics } from './components/overview/overview-metrics';
+import { OverviewNextStepBanner } from './components/overview/overview-next-step';
+import { PermissionRulesSection } from './components/overview/permission-rules-section';
+import { ProfileSection } from './components/overview/profile-section';
+import { RunsSection } from './components/overview/runs-section';
 import { overviewNextStep } from './domain/next-step';
 import { countManaged } from './domain/overview-summary';
 import { useProjectOverview } from './hooks/use-project-overview';

@@ -6,7 +6,7 @@ import { plural } from '@/shared/utils';
 import { Button, Disclosure } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { DATASET_EXAMPLE, DATASET_SCHEMA, shortHash } from '../../domain/search-evals';
+import { DATASET_EXAMPLE, DATASET_SCHEMA, shortHash } from '../../domain/search/search-evals';
 import {
   clearSearchEvals,
   measureSearchEvals,

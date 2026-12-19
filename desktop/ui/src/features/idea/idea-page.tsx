@@ -15,8 +15,8 @@ import { SessionPanel } from './components/session-panel';
 import { STAGE_LABELS, StageCard } from './components/stage-card';
 import { nextStage, useIdeaFlow } from './hooks/use-idea-flow';
 import styles from './idea-page.module.scss';
-import { IDEA_STEPS, type IdeaStepId, type IntroStepId } from './idea-steps';
-import { EMPTY_SCOPE_FORM, validateScope, type ScopeForm } from './scope-form';
+import { IDEA_STEPS, type IdeaStepId, type IntroStepId } from './domain/idea-steps';
+import { EMPTY_SCOPE_FORM, validateScope, type ScopeForm } from './domain/scope-form';
 import { createIdeaApi, type IdeaApi } from './service/idea-api';
 
 export const MIN_IDEA = 20;

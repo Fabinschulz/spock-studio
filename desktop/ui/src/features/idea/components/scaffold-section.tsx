@@ -6,7 +6,7 @@ import { Button } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import styles from '../idea-page.module.scss';
-import { describeScope } from '../scope-form';
+import { describeScope } from '../domain/scope-form';
 import type { IdeaApi } from '../service/idea-api';
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o plano completo vem da ferramenta. */

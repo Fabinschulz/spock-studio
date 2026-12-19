@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { JourneyFrame } from './components/journey-frame';
 import { ProjectChoice } from './components/project-choice';
-import { ConfigureJourney } from './configure-journey';
+import { ConfigureJourney } from './components/configure-journey';
 import { readComponentRequest } from './domain/component-request';
 import { createHarnessApi, type HarnessApi } from './service';
 

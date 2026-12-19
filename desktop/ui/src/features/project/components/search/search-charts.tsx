@@ -27,9 +27,9 @@ import {
   scorePartLabel,
   volumeSummary,
   type EvalSeries
-} from '../../domain/search-charts';
-import { formatUnit } from '../../domain/search-evals';
-import { formatDay, formatMs, formatScore, type ChannelKey } from '../../domain/search-executions';
+} from '../../domain/search/search-charts';
+import { formatUnit } from '../../domain/search/search-evals';
+import { formatDay, formatMs, formatScore, type ChannelKey } from '../../domain/search/search-executions';
 import styles from './search.module.scss';
 
 /**

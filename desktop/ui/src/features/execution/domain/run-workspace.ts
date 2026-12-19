@@ -1,4 +1,4 @@
-import type { StatusGlyphState } from '@/shared/components/ui';
+import type { Actor, StatusGlyphState } from '@/shared/components/ui';
 import { isTerminalState, type TimelineEvent } from '@/shared/schema';
 
 /**
@@ -11,6 +11,8 @@ export type StageView = {
   id: string;
   label: string;
   glyph: StatusGlyphState;
+  /** Quem conduz a etapa: o Spock (leitura, planejamento), a verificação (avaliação) ou a pessoa (aprovação). */
+  actor: Actor;
   /** Frase curta sobre o que aconteceu nesta etapa; `null` quando os eventos não dizem mais que o próprio estado. */
   detail: string | null;
 };
@@ -46,6 +48,7 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     stages.push({
       id: 'context',
       label: 'Contexto do projeto',
+      actor: 'spock',
       glyph: agentStarted || isTerminalState(state) ? 'done' : 'running',
       detail: retrieved.length > 0 ? `${retrieved.length} trecho(s) recuperado(s)` : 'Busca iniciada'
     });
@@ -62,8 +65,10 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     stages.push({
       id: `agent-${id}`,
       label: agentLabel(id),
+      actor: 'spock',
       glyph: completed ? 'done' : unfinished(state),
-      detail: version ? `Agente, versão ${version}` : 'Agente'
+      // São papéis internos do Spock; "agente" fica para a ferramenta externa que escreve o código.
+      detail: version ? `Versão ${version}` : null
     });
   }
 
@@ -74,6 +79,7 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     stages.push({
       id: 'evaluation',
       label: 'Avaliação',
+      actor: 'check',
       glyph: !completed
         ? unfinished(state)
         : outcome === 'passed'
@@ -95,6 +101,7 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     stages.push({
       id: 'approval',
       label: 'Aprovação',
+      actor: byRule ? 'spock' : 'person',
       glyph: waiting ? 'running' : 'done',
       detail: byRule
         ? 'Aprovada pela regra "sempre permitir"'
@@ -108,6 +115,7 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     stages.push({
       id: 'outcome',
       label: 'Resultado',
+      actor: 'spock',
       glyph: OUTCOME_GLYPH[state] ?? 'skipped',
       detail: OUTCOME_DETAIL[state] ?? null
     });
@@ -203,6 +211,66 @@ export function deriveEvidence(
       }
     ];
   });
+}
+
+export type EvidenceOrigin = 'project' | 'reference';
+
+/** Uma evidência com o lugar dela na ordem de relevância desta execução. `rank` e `share` só existem com pontuação e mais de um trecho. */
+export type RankedEvidence = EvidenceView & {
+  /** 1 é o trecho que a busca pôs primeiro; empates dividem a posição. */
+  rank: number | null;
+  /** O quanto da pontuação do primeiro trecho este tem, de 0 a 1: só para a barra, nunca um percentual de acerto. */
+  share: number | null;
+};
+
+export type EvidenceGroup = { origin: EvidenceOrigin; label: string; items: RankedEvidence[] };
+
+export type EvidenceOverview = {
+  total: number;
+  project: number;
+  reference: number;
+  cited: number;
+  /** Os trechos têm posição de relevância: mais de um e todos com pontuação. */
+  ranked: boolean;
+  groups: EvidenceGroup[];
+};
+
+const ORIGIN_LABEL: Record<EvidenceOrigin, string> = { project: 'Do projeto', reference: 'Referências' };
+
+/** `@reference/...` é documento da organização, não código do projeto: a pessoa confere cada um de um jeito. */
+export function evidenceOrigin(filePath: string): EvidenceOrigin {
+  return filePath.startsWith('@reference/') ? 'reference' : 'project';
+}
+
+/**
+ * A pontuação do motor é uma ordem de busca, não um percentual (com duas casas quase todas viram 0,02), então a tela mostra a
+ * posição de cada trecho entre os desta execução e agrupa por origem.
+ */
+export function overviewOfEvidence(items: readonly EvidenceView[]): EvidenceOverview {
+  const scored = items.flatMap((item) => (item.score === null ? [] : [item.score]));
+  const ranked = items.length > 1 && scored.length === items.length;
+  const top = ranked ? Math.max(...scored) : 0;
+  const rows: RankedEvidence[] = items.map((item) => ({
+    ...item,
+    rank: ranked && item.score !== null ? 1 + scored.filter((score) => score > item.score!).length : null,
+    share: ranked && item.score !== null && top > 0 ? Math.max(0, Math.min(1, item.score / top)) : null
+  }));
+  const groups = (['project', 'reference'] as const)
+    .map((origin) => ({
+      origin,
+      label: ORIGIN_LABEL[origin],
+      items: rows.filter((row) => evidenceOrigin(row.filePath) === origin).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+    }))
+    .filter((group) => group.items.length > 0);
+  const count = (origin: EvidenceOrigin) => groups.find((group) => group.origin === origin)?.items.length ?? 0;
+  return {
+    total: items.length,
+    project: count('project'),
+    reference: count('reference'),
+    cited: items.filter((item) => item.citedByImpact).length,
+    ranked,
+    groups
+  };
 }
 
 /** O texto do motor continua sendo mostrado junto. */

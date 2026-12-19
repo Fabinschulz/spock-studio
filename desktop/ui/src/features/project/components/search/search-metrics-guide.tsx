@@ -2,7 +2,12 @@ import { StatusChip } from '@/shared/components';
 import { Disclosure } from '@mariliz/ui-kit';
 import { Fragment, useId } from 'react';
 
-import { availabilityInfo, METRIC_TOPICS, SEARCH_GLOSSARY, type MetricTopic } from '../../domain/search-glossary';
+import {
+  availabilityInfo,
+  METRIC_TOPICS,
+  SEARCH_GLOSSARY,
+  type MetricTopic
+} from '../../domain/search/search-glossary';
 import styles from './search.module.scss';
 
 /**

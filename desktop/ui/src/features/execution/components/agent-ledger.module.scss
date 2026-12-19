@@ -72,7 +72,12 @@
   }
 }
 
-.rowFailed .stageName {
+.rowFailed // Fica ao lado do nome da etapa; o indicador de "agora" é que vai para a ponta.
+.actor {
+  margin-right: auto;
+}
+
+.stageName {
   color: var(--tone-danger-fg);
 }
 
