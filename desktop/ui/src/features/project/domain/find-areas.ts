@@ -92,6 +92,20 @@ export function findResultsNote({ shown, limit, area, areas, hasHistory }: FindN
   return `Mostrando os ${limit} melhores trechos de todas as áreas juntas.${choose}${history}`;
 }
 
+/**
+ * O aviso dos trechos que casaram e o motor não entregou. O motor devolve só o total (`withheld`), sem dizer o motivo de cada um, então a frase
+ * lista os motivos possíveis em vez de afirmar um. Esses trechos já estão fora da lista, mas os números dos chips vêm do índice, antes da
+ * conferência, e podem contá-los. Vazio quando nada foi retido.
+ */
+export function findWithheldNote(withheld: number): string {
+  if (withheld <= 0) return '';
+  const subject =
+    withheld === 1
+      ? '1 trecho entre os melhores resultados não aparece'
+      : `${withheld} trechos entre os melhores resultados não aparecem`;
+  return `${subject} na lista por um destes motivos: o item saiu das regras do projeto, não existe mais, passou a ter um possível segredo ou vem de uma fonte externa que a busca não mostra. Os números das áreas podem ${withheld === 1 ? 'incluí-lo' : 'incluí-los'}.`;
+}
+
 /** O que identifica o trecho para a pessoa: o título dele nas áreas que não são arquivo, o caminho nos arquivos. */
 export function findHitTitle(hit: KnowledgeSearchHit): string {
   if (hit.kind === 'file') return hit.path;
