@@ -5,7 +5,7 @@ import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
 import planFixture from '@contracts/fixtures/golden/plan.json';
 import { discoverySchema, planSchema } from '@/shared/schema';
 
-import { createJourneyStore, type JourneyStore } from '../../context/journey-store';
+import { createJourneyStore, type JourneyStore } from '../../hooks/journey-store';
 import type { HarnessApi } from '../../service';
 import { useConfigureJourney } from '../../hooks/use-configure-journey';
 

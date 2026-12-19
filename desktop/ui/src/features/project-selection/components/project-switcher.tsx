@@ -5,7 +5,7 @@ import { cn, formatRecentDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { useProjectSelectionContext } from '../context/project-selection-context';
+import { useProjectSelectionContext } from '../hooks/project-selection-context';
 import { RecentProjectButton } from './recent-project-button';
 import styles from './project-switcher.module.scss';
 

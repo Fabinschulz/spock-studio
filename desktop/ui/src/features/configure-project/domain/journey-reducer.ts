@@ -1,4 +1,4 @@
-import type { JourneyAction, JourneyState } from '../types/journey';
+import type { JourneyAction, JourneyState } from './journey';
 import { initialEnvironments, toggleEnvironment } from './ai-environments';
 import { defaultApprovals, toggleId } from './approvals';
 import { applyRunEvent } from './run-events';

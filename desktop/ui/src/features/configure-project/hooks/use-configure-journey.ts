@@ -1,16 +1,16 @@
 import { EngineError, errorMessage } from '@/shared/api';
 import type { ConflictResolution } from '@/shared/schema';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
-import { initialJourneyState } from '../constants/initial-journey-state';
-import type { JourneyStore } from '../context/journey-store';
+import { initialJourneyState } from '../domain/initial-journey-state';
+import type { JourneyStore } from './journey-store';
 import { EMPTY_COMPONENT_REQUEST, hasComponentRequest, type ComponentRequest } from '../domain/component-request';
 import { buildApplyInput } from '../domain/approvals';
 import { journeyReducer } from '../domain/journey-reducer';
 import { restorableJourney } from '../domain/restore-journey';
 import { plannedApplySteps } from '../domain/planned-steps';
 import { waitForRun, type HarnessApi } from '../service';
-import { type JourneyState, type JourneyStepId } from '../types/journey';
-import { type RunKind } from '../types/run';
+import { type JourneyState, type JourneyStepId } from '../domain/journey';
+import { type RunKind } from '../domain/run';
 
 const messageOf = (error: unknown) => errorMessage(error, 'Algo inesperado aconteceu. Tente de novo.');
 

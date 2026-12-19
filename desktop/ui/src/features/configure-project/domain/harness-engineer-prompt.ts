@@ -1,6 +1,6 @@
 import type { Discovery, HarnessNames } from '@/shared/schema';
 
-import type { Loadable } from '../types/journey';
+import type { Loadable } from './journey';
 
 /** Código da limitação que o motor devolve enquanto o plano usa só as regras-base (ainda não há proposta). */
 export const HARNESS_ENGINEER_NOT_INVOKED = 'HARNESS_ENGINEER_NOT_INVOKED';

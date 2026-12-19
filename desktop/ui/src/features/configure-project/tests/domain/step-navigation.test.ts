@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { JourneyStepId } from '../../types/journey';
+import type { JourneyStepId } from '../../domain/journey';
 import { canReopenEarlierSteps } from '../../domain/step-navigation';
 
 describe('jornada Configurar · voltar pelo stepper', () => {

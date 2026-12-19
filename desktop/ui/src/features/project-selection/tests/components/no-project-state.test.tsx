@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { expectNoA11yViolations } from '@/test/a11y';
 
-import { ProjectSelectionProvider, useProjectSelectionContext } from '../../context/project-selection-context';
+import { ProjectSelectionProvider, useProjectSelectionContext } from '../../hooks/project-selection-context';
 import { NoProjectState } from '../../components/no-project-state';
 
 function SwitcherProbe() {

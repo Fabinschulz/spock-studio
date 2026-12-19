@@ -1,4 +1,4 @@
-import type { SummaryFact } from '../../types/summary';
+import type { SummaryFact } from '../../domain/summary';
 
 export interface SummarySectionProps {
   facts: readonly SummaryFact[];

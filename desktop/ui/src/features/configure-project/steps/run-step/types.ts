@@ -1,4 +1,4 @@
-import type { RunView } from '../../types/run';
+import type { RunView } from '../../domain/run';
 
 export interface RunStepProps {
   run: RunView;

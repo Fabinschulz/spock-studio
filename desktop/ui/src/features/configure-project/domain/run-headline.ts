@@ -1,6 +1,6 @@
 import type { StatusGlyphState } from '@/shared/components/ui';
-import { stepStatusGlyphs } from '../constants/step-status-glyphs';
-import type { RunView } from '../types/run';
+import { stepStatusGlyphs } from './step-status-glyphs';
+import type { RunView } from './run';
 import { runningStep, stepProgress } from './run-progress';
 
 export const glyphOfStatus = (status: string): StatusGlyphState => stepStatusGlyphs[status] ?? 'warning';

@@ -1,4 +1,4 @@
-import type { JourneyStepId } from '../types/journey';
+import type { JourneyStepId } from './journey';
 
 /**
  * Se a pessoa pode voltar a uma etapa anterior pelo stepper. Só antes de aplicar: durante e depois da aplicação o plano

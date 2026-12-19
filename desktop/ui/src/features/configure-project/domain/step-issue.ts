@@ -1,4 +1,4 @@
-import type { JourneyState, StepIssue } from '../types/journey';
+import type { JourneyState, StepIssue } from './journey';
 
 export function stepIssue(state: JourneyState): StepIssue | undefined {
   switch (state.step) {

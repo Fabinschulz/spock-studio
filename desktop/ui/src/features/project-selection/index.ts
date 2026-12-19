@@ -2,7 +2,7 @@ export {
   ProjectSelectionProvider,
   useProjectSelectionContext,
   type ProjectSelectionValue
-} from './context/project-selection-context';
+} from './hooks/project-selection-context';
 export {
   ProjectPickError,
   type ProjectPickerPort,

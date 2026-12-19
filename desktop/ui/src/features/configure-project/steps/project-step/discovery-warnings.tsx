@@ -1,7 +1,7 @@
 import { EvidenceDisclosure, InlineNotice } from '@/shared/components/ui';
 import type { Discovery } from '@/shared/schema';
 
-import { journeySteps } from '../../constants/journey-steps';
+import { journeySteps } from '../../domain/journey-steps';
 
 const NOT_A_GIT_REPOSITORY = 'NOT_A_GIT_REPOSITORY';
 const NO_AI_ENVIRONMENT_DETECTED = 'NO_AI_ENVIRONMENT_DETECTED';

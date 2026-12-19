@@ -1,0 +1,126 @@
+@use '@/shared/styles/abstracts/_index.scss' as *;
+
+button.trigger {
+  @include plain-button;
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 22rem;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background: var(--veil-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+.name {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--tone-neutral-fg);
+
+  &[data-tone='ok'] {
+    background: var(--tone-success-fg);
+  }
+
+  &[data-tone='warn'] {
+    background: var(--tone-warning-fg);
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+
+  &[data-tone='ok'] {
+    color: var(--tone-success-fg);
+  }
+
+  &[data-tone='warn'] {
+    color: var(--tone-warning-fg);
+  }
+}
+
+.brain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--veil-hover);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+
+  &[data-tone='warn'] .brainValue {
+    color: var(--tone-warning-fg);
+  }
+
+  &[data-tone='ok'] .brainValue {
+    color: var(--tone-success-fg);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+.brainLabel {
+  font-weight: var(--font-weight-medium);
+}
+
+.brainValue {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

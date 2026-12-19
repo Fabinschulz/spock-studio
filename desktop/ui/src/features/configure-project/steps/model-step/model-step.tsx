@@ -8,7 +8,7 @@ import styles from '../../components/panels.module.scss';
 import { PlanError } from '../../components/plan-error';
 import { StepHeader } from '../../components/step-header';
 import { isSupportedEnvironment } from '../../domain/ai-environments';
-import type { Loadable } from '../../types/journey';
+import type { Loadable } from '../../domain/journey';
 import { AiEnvironmentSection } from './ai-environment-section';
 import { SpecificationSection } from './specification-section';
 

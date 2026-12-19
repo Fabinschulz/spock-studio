@@ -8,7 +8,7 @@ import type { HarnessNames } from '@/shared/schema';
 import styles from '../../components/panels.module.scss';
 import { PlanError } from '../../components/plan-error';
 import { harnessEngineerPrompt } from '../../domain/harness-engineer-prompt';
-import type { Loadable } from '../../types/journey';
+import type { Loadable } from '../../domain/journey';
 
 interface ProposalGuideProps {
   onReplan: () => void;

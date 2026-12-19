@@ -1,6 +1,6 @@
 import type { ConfigurationPlan } from '@/shared/schema';
 
-import type { JourneyState } from '../types/journey';
+import type { JourneyState } from './journey';
 
 // Ids estáveis do motor (PlanBuilder) para o instalador oficial da estrutura de especificação.
 const SPECIFICATION_COMMANDS = new Set(['specification-install', 'specification-update']);

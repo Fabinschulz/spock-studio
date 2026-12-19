@@ -1,6 +1,6 @@
 import { plural } from '@/shared/utils';
 
-import type { SummaryFact, SummaryInput } from '../types/summary';
+import type { SummaryFact, SummaryInput } from './summary';
 import { aiEnvironmentNames } from './ai-environments';
 
 const STEPS_WITH_APPROVALS = ['review', 'run', 'result'];

@@ -1,6 +1,6 @@
 import { isSucceededRun, type EvalResult } from '@/shared/schema';
-import { ENGINE_NOTE, harnessEngineerNote, judgeStates } from '../constants/judge-states';
-import type { Participant, ParticipantsContext } from '../types/participant';
+import { ENGINE_NOTE, harnessEngineerNote, judgeStates } from './judge-states';
+import type { Participant, ParticipantsContext } from './participant';
 import { HARNESS_ENGINEER_NOT_INVOKED } from './harness-engineer-prompt';
 import { runningStep } from './run-progress';
 

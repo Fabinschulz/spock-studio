@@ -1,4 +1,4 @@
-import type { RunStepView } from '../../types/run';
+import type { RunStepView } from '../../domain/run';
 
 export interface RunStepRowProps {
   step: RunStepView;

@@ -6,8 +6,8 @@ import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
 import planFixture from '@contracts/fixtures/golden/plan.json';
 import { discoverySchema, planSchema, runResultSchema, type RunEvent } from '@/shared/schema';
 
-import { initialJourneyState } from '../../constants/initial-journey-state';
-import type { JourneyState } from '../../types/journey';
+import { initialJourneyState } from '../../domain/initial-journey-state';
+import type { JourneyState } from '../../domain/journey';
 import { buildApplyInput, countApprovals, defaultApprovals, specificationSkipped } from '../../domain/approvals';
 import { journeyReducer } from '../../domain/journey-reducer';
 import { applyRunEvent } from '../../domain/run-events';

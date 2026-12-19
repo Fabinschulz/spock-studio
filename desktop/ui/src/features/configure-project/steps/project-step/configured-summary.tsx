@@ -9,7 +9,7 @@ import styles from '../../components/panels.module.scss';
 import { aiEnvironmentNames } from '../../domain/ai-environments';
 import { componentsSummary, type ConfiguredProject } from '../../domain/configured-project';
 import { runKindLabel } from '../../domain/labels';
-import type { RunView } from '../../types/run';
+import type { RunView } from '../../domain/run';
 
 interface ConfiguredSummaryProps {
   configured: ConfiguredProject;
