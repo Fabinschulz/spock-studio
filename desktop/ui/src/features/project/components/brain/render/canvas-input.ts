@@ -1,8 +1,6 @@
 import { orbit, zoomAt, type BrainCamera } from './brain-camera';
 import { VIEW } from './canvas-view';
 
-const WALK_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
-
 interface InputActions {
   canvas: HTMLCanvasElement;
   camera: BrainCamera;
@@ -16,13 +14,9 @@ interface InputActions {
   onActivate?: (id: string) => void;
   /** Voa a câmera até o nó. */
   flyToNode: (id: string) => void;
-  home: () => void;
-  zoomAtCenter: (factor: number) => void;
 }
 
 export interface CanvasInput {
-  /** As teclas de caminhada seguradas agora, em minúsculas. */
-  walking: ReadonlySet<string>;
   dragging: () => boolean;
   /** O nó sob o cursor, ou nulo. */
   hovered: () => string | null;
@@ -37,12 +31,14 @@ interface Drag {
   moved: boolean;
 }
 
-/** Os ouvintes do canvas: arrastar gira, a roda aproxima, o clique escolhe, o duplo clique voa e as teclas andam e aproximam. */
+/**
+ * Os ouvintes do canvas, todos de ponteiro: arrastar gira, a roda aproxima, o clique escolhe e o duplo clique voa. O canvas não recebe
+ * foco, então teclado e leitor de tela usam a lista, a tabela e os botões da câmera.
+ */
 export function attachCanvasInput(actions: InputActions): CanvasInput {
   const { canvas, camera, pick, invalidate, onSelect, onActivate } = actions;
   let hovered: string | null = null;
   let drag: Drag | null = null;
-  const keys = new Set<string>();
 
   const local = (event: { clientX: number; clientY: number }) => {
     const box = canvas.getBoundingClientRect();
@@ -57,7 +53,6 @@ export function attachCanvasInput(actions: InputActions): CanvasInput {
     invalidate();
   };
   const onPointerDown = (event: PointerEvent) => {
-    canvas.focus();
     drag = { x: event.clientX, y: event.clientY, rot: camera.rot, tilt: camera.tilt, moved: false };
     canvas.setPointerCapture(event.pointerId);
   };
@@ -102,27 +97,6 @@ export function attachCanvasInput(actions: InputActions): CanvasInput {
     actions.flyToNode(hit);
     onActivate?.(hit);
   };
-  const onKeyDown = (event: KeyboardEvent) => {
-    const key = event.key.toLowerCase();
-    if (WALK_KEYS.has(key)) {
-      keys.add(key);
-      event.preventDefault();
-      invalidate();
-    } else if (key === 'escape') {
-      actions.home();
-      event.preventDefault();
-    } else if (key === '+' || key === '=') {
-      actions.zoomAtCenter(0.8);
-      event.preventDefault();
-    } else if (key === '-') {
-      actions.zoomAtCenter(1.25);
-      event.preventDefault();
-    }
-  };
-  const onKeyUp = (event: KeyboardEvent) => {
-    keys.delete(event.key.toLowerCase());
-  };
-  const onBlur = () => keys.clear();
   const onVisibility = () => invalidate();
 
   canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -131,13 +105,9 @@ export function attachCanvasInput(actions: InputActions): CanvasInput {
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('dblclick', onDoubleClick);
-  canvas.addEventListener('keydown', onKeyDown);
-  canvas.addEventListener('keyup', onKeyUp);
-  canvas.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVisibility);
 
   return {
-    walking: keys,
     dragging: () => drag !== null,
     hovered: () => hovered,
     dispose() {
@@ -147,9 +117,6 @@ export function attachCanvasInput(actions: InputActions): CanvasInput {
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('dblclick', onDoubleClick);
-      canvas.removeEventListener('keydown', onKeyDown);
-      canvas.removeEventListener('keyup', onKeyUp);
-      canvas.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
     }
   };

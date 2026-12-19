@@ -15,6 +15,8 @@ export interface DrawFrame {
   k: number;
   selectedId: string | null;
   hoveredId: string | null;
+  /** A opacidade mínima do que está ativo: o piso de contraste, ou 1 com `prefers-contrast: more` e cores forçadas. */
+  floor: number;
 }
 
 export interface DepthItem {

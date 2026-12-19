@@ -103,6 +103,18 @@ export function nodeTone(node: BrainNode, selected: boolean): NodeTone {
   return 'neutral';
 }
 
+/**
+ * A marca que acompanha o estado além da cor (WCAG 1.4.1), no desenho e na legenda: violação é um disco com exclamação, desatualizado
+ * é um relógio. Selecionado, fonte externa (hexágono) e sem alerta já se distinguem pelo anel e pela forma.
+ */
+export type NodeMark = 'alert' | 'clock';
+
+/** A marca do estado do nó, mesmo quando ele está escolhido (a seleção troca a cor, não o que o Spock sabe dele). */
+export function nodeMark(node: BrainNode): NodeMark | null {
+  const tone = nodeTone(node, false);
+  return tone === 'danger' ? 'alert' : tone === 'warning' ? 'clock' : null;
+}
+
 /** O traço de uma ligação diz como o Spock sabe dela: pasta (fino), detectada (cheio), declarada (tracejado) ou rompida (pontilhado). */
 export type LineStyle = 'structure' | 'detected' | 'declared' | 'broken';
 
@@ -137,4 +149,16 @@ export function legendCounts(graph: BrainGraph, visible: ReadonlySet<string>, se
     lines[lineStyle(edge)] += 1;
   }
   return { tones, lines, nodes, edges };
+}
+
+/** Quantos nós têm violação e quantos estão desatualizados no grafo inteiro, para o resumo em texto de quem não vê o desenho. */
+export function alertCounts(graph: BrainGraph): { violations: number; outdated: number } {
+  let violations = 0;
+  let outdated = 0;
+  for (const node of graph.nodes) {
+    const tone = nodeTone(node, false);
+    if (tone === 'danger') violations += 1;
+    else if (tone === 'warning') outdated += 1;
+  }
+  return { violations, outdated };
 }

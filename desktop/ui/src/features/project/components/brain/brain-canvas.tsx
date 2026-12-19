@@ -1,20 +1,12 @@
+import { useMediaQuery } from '@/shared/hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { startLayout, type Position } from '../../domain/brain/brain-layout';
 import type { BrainIndex } from '../../domain/brain/brain-graph';
-import { BRAIN_CATEGORIES, type BrainCategory, type BrainGraph } from '../../domain/brain/brain-model';
-import {
-  categoryCounts,
-  legendCounts,
-  LINE_STYLES,
-  NODE_SHAPE,
-  NODE_TONES,
-  sceneDepths,
-  type LineStyle,
-  type NodeShape,
-  type NodeTone
-} from '../../domain/brain/brain-scene';
-import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
+import type { BrainCategory, BrainGraph } from '../../domain/brain/brain-model';
+import { sceneDepths } from '../../domain/brain/brain-scene';
+import { BrainCameraControls } from './brain-camera-controls';
+import { Legend } from './brain-legend';
 import { readPalette } from './render/brain-palette';
 import type { BrainRenderer } from './render/brain-renderer';
 import styles from './brain.module.scss';
@@ -28,6 +20,7 @@ interface CanvasProps {
   onSelect: (id: string) => void;
   /** Duplo clique num item do desenho. */
   onActivate?: (id: string) => void;
+  /** `prefers-reduced-motion`: muda em tempo de execução e o desenho acompanha sem perder a câmera. */
   reducedMotion: boolean;
   /** Quando o desenho não sobe, quem usa volta para a lista. */
   onFailure: (reason: string) => void;
@@ -45,46 +38,19 @@ const NO_CATEGORIES: ReadonlySet<BrainCategory> = new Set();
 /** Quanto de cada quadro o layout pode ocupar: o custo de uma iteração cresce com o mapa (≈9 ms com 950 itens), então a fatia é de tempo, não de iterações. */
 const SLICE_MS = 10;
 
-// O Vite exporta só os nomes em camelCase (`localsConvention`), então a classe não se monta por texto: cada uma é lida pelo nome.
-const classes = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ');
+const HIGH_CONTRAST = '(prefers-contrast: more)';
+const FORCED_COLORS = '(forced-colors: active)';
 
-const SHAPE_CLASS: Record<NodeShape, string | undefined> = {
-  circle: styles.shapeCircle,
-  square: styles.shapeSquare,
-  diamond: styles.shapeDiamond,
-  hexagon: styles.shapeHexagon,
-  triangle: styles.shapeTriangle
-};
-
-const TONE_CLASS: Record<NodeTone, string | undefined> = {
-  selected: styles.toneSelected,
-  danger: styles.toneDanger,
-  warning: styles.toneWarning,
-  info: styles.toneInfo,
-  neutral: styles.toneNeutral
-};
-
-const LINE_CLASS: Record<LineStyle, string | undefined> = {
-  structure: styles.lineStructure,
-  detected: undefined,
-  declared: styles.lineDeclared,
-  broken: styles.lineBroken
-};
-
-const TONE_LABEL: Record<NodeTone, string> = {
-  selected: 'Selecionado',
-  danger: 'Com violação',
-  warning: 'Desatualizado',
-  info: 'Fonte externa',
-  neutral: 'Sem alerta'
-};
-
-const LINE_LABEL: Record<LineStyle, string> = {
-  structure: 'Pasta',
-  detected: 'Detectada no código',
-  declared: 'Declarada por uma pessoa',
-  broken: 'Quebrada: o arquivo mudou ou sumiu'
-};
+/** O tema muda no `data-theme` da raiz: o desenho relê as cores quando ele muda, sem esperar uma cena nova. */
+function useThemeVersion() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setVersion((value) => value + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+  return version;
+}
 
 /** O layout fatiado em quadros: devolve as posições só quando termina, para a cena não "andar" enquanto converge. */
 function useLayout(graph: BrainGraph) {
@@ -113,96 +79,6 @@ function useLayout(graph: BrainGraph) {
   return done?.graph === graph ? done.positions : null;
 }
 
-function Legend({
-  graph,
-  visible,
-  selectedId,
-  shown,
-  onToggleCategory
-}: {
-  graph: BrainGraph;
-  visible: ReadonlySet<string>;
-  selectedId: string | null;
-  /** As categorias que o filtro deixa ver; vazio quer dizer todas. */
-  shown: ReadonlySet<BrainCategory>;
-  onToggleCategory?: (category: BrainCategory) => void;
-}) {
-  const counts = useMemo(() => legendCounts(graph, visible, selectedId), [graph, visible, selectedId]);
-  const perCategory = useMemo(() => categoryCounts(graph), [graph]);
-  // Fechada por padrão: aberta ela cobre metade do mapa numa janela de laptop, e a contagem já fica à vista.
-  const [open, setOpen] = useState(false);
-  return (
-    <aside className={styles.legend} aria-label="Legenda do mapa" data-open={open}>
-      <button
-        type="button"
-        className={styles.legendToggle}
-        aria-expanded={open}
-        aria-controls="brain-legend-body"
-        onClick={() => setOpen(!open)}
-      >
-        <span className={styles.legendHead}>
-          {counts.nodes} itens · {counts.edges} ligações
-        </span>
-        <span className={styles.chevron} aria-hidden="true" />
-        <span className="visually-hidden">{open ? 'Recolher a legenda' : 'Abrir a legenda'}</span>
-      </button>
-      <div id="brain-legend-body" hidden={!open}>
-        {onToggleCategory ? (
-          <section>
-            <h4 className={styles.legendTitle}>Categorias</h4>
-            <ul className={styles.legendList}>
-              {BRAIN_CATEGORIES.filter((category) => category !== 'project' && perCategory.has(category)).map(
-                (category) => {
-                  const on = shown.size === 0 || shown.has(category);
-                  return (
-                    <li key={category}>
-                      <button
-                        type="button"
-                        className={styles.legendCategory}
-                        aria-pressed={on}
-                        title={on ? `Esconder ${CATEGORY_PLURAL[category]}` : `Mostrar ${CATEGORY_PLURAL[category]}`}
-                        onClick={() => onToggleCategory(category)}
-                      >
-                        <span className={classes(styles.glyph, SHAPE_CLASS[NODE_SHAPE[category]])} aria-hidden="true" />
-                        <span className={styles.legendLabel}>{CATEGORY_PLURAL[category]}</span>
-                        <em>{perCategory.get(category)}</em>
-                      </button>
-                    </li>
-                  );
-                }
-              )}
-            </ul>
-          </section>
-        ) : null}
-        <section>
-          <h4 className={styles.legendTitle}>Estado</h4>
-          <ul className={styles.legendList}>
-            {NODE_TONES.filter((tone) => tone !== 'selected' || counts.tones.selected > 0).map((tone) => (
-              <li key={tone}>
-                <span className={classes(styles.dot, TONE_CLASS[tone])} aria-hidden="true" />
-                <span className={styles.legendLabel}>{TONE_LABEL[tone]}</span>
-                <em>{counts.tones[tone]}</em>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h4 className={styles.legendTitle}>Ligação</h4>
-          <ul className={styles.legendList}>
-            {LINE_STYLES.map((line) => (
-              <li key={line}>
-                <span className={classes(styles.stroke, LINE_CLASS[line])} aria-hidden="true" />
-                <span className={styles.legendLabel}>{LINE_LABEL[line]}</span>
-                <em>{counts.lines[line]}</em>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </aside>
-  );
-}
-
 /**
  * O mapa desenhado. Calcula o layout em fatias de quadro, desenha em canvas 2D sob demanda e solta tudo ao sair. É uma vista do
  * mesmo `BrainGraph` da lista: não decide nada sozinha, e a legenda conta o mesmo que o desenho mostra.
@@ -226,14 +102,25 @@ export function BrainCanvas({
   const [renderer, setRenderer] = useState<BrainRenderer | null>(null);
   const positions = useLayout(index.graph);
   const depths = useMemo(() => sceneDepths(index, selectedId), [index, selectedId]);
+  const forcedColors = useMediaQuery(FORCED_COLORS);
+  const highContrast = useMediaQuery(HIGH_CONTRAST) || forcedColors;
+  const theme = useThemeVersion();
   // O giro começa ligado, como numa rede em atividade, e a pessoa o pausa quando quer ler; quem pede menos movimento começa parado.
   const [chosenRotation, setChosenRotation] = useState<boolean | null>(null);
+  const [seenMotion, setSeenMotion] = useState(reducedMotion);
+  if (seenMotion !== reducedMotion) {
+    // A preferência mudou com o mapa aberto: vale o que o sistema pede agora, não a escolha feita com a preferência anterior.
+    setSeenMotion(reducedMotion);
+    setChosenRotation(null);
+  }
   const rotating = chosenRotation ?? !reducedMotion;
 
-  // O mais recente dos ouvintes sem refazer o renderizador a cada render da tela.
+  // O mais recente dos ouvintes e da aparência sem refazer o renderizador a cada render da tela.
   const handlers = useRef({ onSelect, onActivate, onFailure });
+  const appearance = useRef({ reducedMotion, highContrast, forcedColors });
   useEffect(() => {
     handlers.current = { onSelect, onActivate, onFailure };
+    appearance.current = { reducedMotion, highContrast, forcedColors };
   });
 
   useEffect(() => {
@@ -246,8 +133,8 @@ export function BrainCanvas({
         if (cancelled) return;
         created = createCanvasRenderer({
           container: element,
-          reducedMotion,
-          palette: () => readPalette(element),
+          appearance: appearance.current,
+          palette: () => readPalette(element, appearance.current.forcedColors),
           onSelect: (id) => id !== null && handlers.current.onSelect(id),
           onActivate: (id) => handlers.current.onActivate?.(id)
         });
@@ -261,7 +148,12 @@ export function BrainCanvas({
       created?.dispose();
       setRenderer(null);
     };
-  }, [reducedMotion]);
+  }, []);
+
+  // Movimento, contraste e tema mudam em tempo de execução: o desenho se ajusta, e a câmera fica onde está.
+  useEffect(() => {
+    renderer?.setAppearance({ reducedMotion, highContrast });
+  }, [renderer, reducedMotion, highContrast, forcedColors, theme]);
 
   useEffect(() => {
     if (renderer && positions)
@@ -300,72 +192,43 @@ export function BrainCanvas({
           {renderer ? 'Calculando o mapa…' : 'Carregando o desenho…'}
         </p>
       )}
-      <div className={styles.controls}>
-        <button
-          type="button"
-          className={styles.rotation}
-          aria-pressed={rotating}
-          disabled={!renderer}
-          onClick={() => setChosenRotation(!rotating)}
-        >
-          {rotating ? 'Pausar rotação' : 'Retomar rotação'}
-        </button>
-        <button
-          type="button"
-          className={styles.rotation}
-          aria-pressed={labels}
-          title="Os rótulos de módulos e arquivos; o item escolhido e o que está sob o cursor sempre têm rótulo"
-          disabled={!renderer}
-          onClick={() => setLabels(!labels)}
-        >
-          {labels ? 'Esconder rótulos' : 'Mostrar rótulos'}
-        </button>
-        <div className={styles.zoom} role="group" aria-label="Câmera do mapa">
-          <button type="button" aria-label="Aproximar" disabled={!renderer} onClick={() => renderer?.zoom(0.7)}>
-            +
-          </button>
-          <button type="button" aria-label="Afastar" disabled={!renderer} onClick={() => renderer?.zoom(1.4)}>
-            −
-          </button>
-          <button
-            type="button"
-            aria-label="Restaurar a visão"
-            title="Ajustar à tela e restaurar a visão (Esc)"
-            disabled={!renderer}
-            onClick={() => renderer?.resetCamera()}
-          >
-            <svg
-              viewBox="0 0 16 16"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              aria-hidden="true"
-            >
-              <circle cx="8" cy="8" r="2.4" />
-              <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <p className={styles.hint} aria-hidden="true">
-        <span>
-          <kbd>clique</kbd>escolhe
-        </span>
-        <span>
-          <kbd>arrastar</kbd>gira
-        </span>
-        <span>
-          <kbd>roda</kbd>aproxima
-        </span>
-        <span>
-          <kbd>duplo clique</kbd>vai até o item
-        </span>
-        <span>
-          <kbd>Esc</kbd>restaura
-        </span>
-      </p>
+      <BrainCameraControls
+        renderer={renderer}
+        rotating={rotating}
+        onToggleRotation={() => setChosenRotation(!rotating)}
+        labels={labels}
+        onToggleLabels={() => setLabels(!labels)}
+      />
+      <ul className={styles.hint} aria-label="Atalhos do mapa">
+        <li>
+          <kbd>clique</kbd>
+          escolhe
+        </li>
+        <li>
+          <kbd>arrastar</kbd>
+          gira
+        </li>
+        <li>
+          <kbd>roda</kbd>
+          aproxima
+        </li>
+        <li>
+          <kbd>duplo clique</kbd>
+          vai até o item
+        </li>
+        <li>
+          <kbd>/</kbd>
+          busca
+        </li>
+        <li>
+          <kbd>Esc</kbd>
+          limpa a escolha
+        </li>
+        <li className="visually-hidden">
+          Pelo teclado, escolha os itens na Lista ou na Tabela, que fazem tudo o que o mapa faz, e use os botões da
+          câmera para girar, deslocar e aproximar.
+        </li>
+      </ul>
     </div>
   );
 }

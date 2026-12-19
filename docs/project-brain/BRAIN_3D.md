@@ -177,9 +177,11 @@ que por regra nem entra em contexto), terá estilo próprio e rótulo "inferido"
 
 ## 5. Interação
 
-- **Navegação:** girar (arrastar), aproximar (roda), deslocar (arrastar com botão direito ou Shift), centralizar (duplo clique
-  no fundo), restaurar. Teclado: setas movem o foco entre vizinhos, Enter seleciona, `+`/`-` expandem e recolhem, `Esc` limpa,
-  `/` vai à busca. O alvo de foco visível usa `--color-focus`.
+- **Navegação:** girar (arrastar), aproximar (roda), centralizar (duplo clique no item), restaurar. O desenho é **apresentação**:
+  não recebe foco do teclado e não é lido item a item (ver 8.9). Pelo teclado e pelo leitor de tela, a escolha de itens, abrir e
+  recolher módulo, isolar a vizinhança, perguntar ao Spock e ver o impacto são da lista (`BrainOutline`), da tabela e do painel; a
+  câmera tem botões de aproximar, afastar, restaurar, **girar e deslocar** em passos de clique único. `/` vai à busca e `Esc`
+  limpa a escolha, de qualquer lugar da tela. O foco visível dos botões usa `--color-primary`.
 - **Painel contextual** (à direita, do tamanho do `DetailsDrawer`): só o que existe para aquele nó.
 
 | Campo | Fonte | Quando some |
@@ -930,6 +932,40 @@ um contrato `offset` testado nos dois lados, com a ordem estável do índice, e 
 
 Fica de fora, de propósito: a largura do painel quando aberto à força no mapa estreito continua 22 rem (quem abre sabe que cobre o mapa, e o botão de recolher está no
 topo).
+
+### 8.9 Acessibilidade do mapa (2026-12-19, DD-PBI-10)
+
+Fecha as lacunas de acessibilidade que a auditoria de 2026-12-19 achou no mapa (`intelligence-2/01_CURRENT_STATE_AUDIT.md`, seção 8, e
+`07_UX_UI_2_0.md`, seção 8). Só interface: o contrato do motor e o layout não mudaram.
+
+**Decisão: o canvas é apresentação, a lista e a tabela são a interface acessível.** O canvas era focável (`tabIndex=0`) e ao mesmo
+tempo `aria-hidden` e sem anel de foco (WCAG 4.1.2, 1.3.1, 2.4.7, 2.4.11). Em vez de dar papel, nome e foco desenhado a um canvas que
+teria de expor até 1.500 nós, ele deixou de receber foco: o contêiner leva `role="img"` com o resumo em texto (agora com as contagens
+de itens com violação e desatualizados, que o desenho só mostra por marca), e o canvas fica escondido. Cada ação do desenho tem o
+equivalente completo na lista e no painel, coberto por teste de teclado (`brain-explorer.test.tsx`). Isso também desfaz a promessa
+antiga de "setas entre vizinhos" no canvas, que nunca existiu: as setas só moviam a câmera.
+
+| Requisito | O que mudou |
+| --- | --- |
+| 4.1.2, 1.3.1 | Canvas sem `tabIndex`; nada focável dentro do desenho; todos os controles do palco com nome |
+| 2.1.1 | Botões da câmera (aproximar, afastar, restaurar, girar, deslocar) acionáveis com Enter e Espaço; a dica de atalhos é uma lista nomeada, legível por leitor de tela, e não promete mais o que o desenho não faz |
+| 2.5.7 | Girar e deslocar em quatro direções, cada uma com um clique (passo de cerca de 11 graus no giro; no deslocamento, 12% da distância da câmera) |
+| 1.4.1 | Violação (disco com exclamação) e desatualizado (relógio) têm marca própria no nó, também no item escolhido, e a legenda mostra a mesma marca com rótulo em texto; fonte externa já é hexágono |
+| 1.4.3, 1.4.11 | Contraste medido por cálculo, nos dois temas, em `render/brain-contrast.ts`; piso de opacidade do que está ativo (`VIEW.graphicFloor`, 0,7); anel do cursor e do item escolhido mais fortes; item escolhido sempre opaco; cor de reserva da paleta alinhada aos tokens |
+| `prefers-contrast` | CSS: bordas firmes e sem vidro translúcido; desenho: nada translúcido (`graphicFloorStrong`) |
+| `forced-colors` | Paleta do desenho só com cores de sistema (`Canvas`, `CanvasText`, `Highlight`), formas e marcas carregam o estado; legenda e foco por contorno, já que a sombra de foco some |
+| `prefers-reduced-motion` | O hook `useMediaQuery` agora ouve o `change` da consulta (antes só `resize`); o desenho troca movimento sem ser refeito e sem perder a câmera; quem passa a pedir menos movimento sai do mapa para a lista; a escolha de pausar ou retomar o giro vale só até a preferência mudar |
+| Tema | O desenho relê as cores quando o `data-theme` muda com o mapa aberto |
+
+**O que o contraste mede.** O teste `brain-contrast.test.ts` lê os tokens de `_tokens.scss` nos dois temas, compõe cada cor translúcida sobre o ponto mais
+claro do clarão do palco e exige 3:1 para o gráfico e 4,5:1 para o texto. Antes, a maior parte do desenho ficava abaixo de 3:1: ligação de pasta 1,60:1
+no escuro e 1,49:1 no claro, detectada 2,88:1 e 2,53:1 (e 1,74:1 e 1,60:1 quando recuada), nó neutro mais ao fundo 1,92:1 e 1,74:1, anel do cursor 2,74:1 no claro.
+
+**Fica de fora, de propósito ou por falta de conferência:**
+- O que o filtro esconde (`VIEW.dimmed`, 0,14) e o que o período esmaece (`VIEW.faded`, 0,3) continua abaixo de 3:1: são estados inativos, ditos em texto na lista ("Sem commit no período escolhido") e no contador de filtros.
+- Alvos de clique menores que 24 px no desenho (WCAG 2.5.8): valem a exceção da alternativa equivalente, a lista.
+- A vista Evolução (gráfico em SVG), o mapa de calor e as lentes de qualidade e comparação da seção 8 de `07_UX_UI_2_0.md` não foram tocados.
+- Nada disso foi conferido com leitor de tela nem com temas de alto contraste do sistema, e o desenho não foi visto no aplicativo real: o piso de 0,7 deixa a rede mais densa do que antes, e só o olho diz se o equilíbrio serve.
 
 ## 9. Decisões do dono
 

@@ -35,13 +35,13 @@ function pill(frame: DrawFrame, label: string, x: number, y: number, color: Rgb,
   ctx.fill();
   ctx.restore();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = rgba(lit ? color : text, lit ? 0.7 : 0.14);
+  ctx.strokeStyle = rgba(lit ? color : text, lit ? 0.9 : 0.3);
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(left + 13, top + h / 2, 3.5, 0, Math.PI * 2);
   ctx.fillStyle = rgba(color, 1);
   ctx.fill();
-  ctx.fillStyle = rgba(text, 0.95);
+  ctx.fillStyle = rgba(text, 1);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, left + 23, top + h / 2 + 0.5);

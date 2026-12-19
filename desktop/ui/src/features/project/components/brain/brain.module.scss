@@ -490,7 +490,7 @@
 .legend {
   top: var(--space-3);
   left: var(--space-3);
-  width: 13.5rem;
+  width: 15rem;
   max-width: calc(100% - var(--space-5));
   max-height: calc(100% - var(--space-5));
   padding: var(--space-1) var(--space-2);
@@ -550,8 +550,9 @@
   min-height: 1.5rem;
   cursor: pointer;
 
+  // Escondida: riscada e na cor de apoio. Sem `opacity`, que levaria o texto abaixo de 4,5:1 (WCAG 1.4.3).
   &[aria-pressed='false'] {
-    opacity: 0.45;
+    color: var(--color-text-muted);
     text-decoration: line-through;
   }
 
@@ -644,36 +645,35 @@
 .legendLabel {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.dot {
+.toneMark {
   flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
 }
 
-.tone_selected {
-  background: var(--color-primary);
+.markInk {
+  stroke: var(--color-surface);
 }
 
-.tone_danger {
-  background: var(--tone-danger-fg);
+.toneSelected {
+  color: var(--color-primary);
 }
 
-.tone_warning {
-  background: var(--tone-warning-fg);
+.toneDanger {
+  color: var(--tone-danger-fg);
 }
 
-.tone_info {
-  background: var(--tone-info-fg);
+.toneWarning {
+  color: var(--tone-warning-fg);
 }
 
-.tone_neutral {
-  background: var(--color-text-muted);
+.toneInfo {
+  color: var(--tone-info-fg);
+}
+
+.toneNeutral {
+  color: var(--color-text-muted);
 }
 
 .stroke {
@@ -685,7 +685,6 @@
 
 .line_structure {
   border-top-width: 1px;
-  opacity: 0.45;
 }
 
 .line_declared {
@@ -694,7 +693,6 @@
 
 .line_broken {
   border-top-style: dotted;
-  opacity: 0.8;
 }
 
 .stageStatus {
@@ -792,8 +790,14 @@
   padding: var(--space-1) var(--space-3);
   overflow: hidden;
   border-radius: var(--radius-pill);
+  list-style: none;
   white-space: nowrap;
   pointer-events: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+  }
 
   kbd {
     margin-right: var(--space-1);
@@ -805,8 +809,68 @@
     color: var(--color-text);
   }
 
+  // Em palco estreito a dica sai da vista, mas continua para o leitor de tela: `display: none` a esconderia dele também.
   @media (max-width: 79.99rem) {
-    display: none;
+    @include visually-hidden;
+  }
+}
+
+// `prefers-contrast: more`: sem vidro translúcido e com borda firme; o desenho também troca a opacidade por traço pleno (`graphicFloorStrong`).
+@media (prefers-contrast: more) {
+  .stage,
+  .legend,
+  .zoom,
+  .rotation,
+  .hint,
+  .stageStatus {
+    border-color: var(--color-border-strong);
+  }
+
+  .legend,
+  .zoom,
+  .rotation,
+  .hint,
+  .stageStatus {
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+
+  .hint kbd {
+    border-color: var(--color-border-strong);
+  }
+}
+
+// Cores forçadas: o fundo e a sombra de foco somem, então a forma ganha cor de sistema e o foco vira contorno.
+@media (forced-colors: active) {
+  .glyph {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .markInk {
+    stroke: Canvas;
+  }
+
+  .legendToggle:focus-visible,
+  .legendCategory:focus-visible,
+  .hitButton:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .zoom button:focus-visible,
+  .rotation:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+// Movimento reduzido: sem transições nos controles do mapa; o desenho em si acompanha a preferência pelo renderizador.
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .rotation,
+  .zoom button {
+    transition: none;
   }
 }
 
