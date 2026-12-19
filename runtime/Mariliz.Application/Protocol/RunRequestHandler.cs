@@ -25,12 +25,27 @@ internal sealed class RunRequestHandler(RunQueries runs) : IRequestHandler
             p.OptionalMoment("from"),
             p.OptionalMoment("to"),
             Known(p.StringList("kinds"), RunCatalog.Kinds, "kinds")),
+        ProtocolMethods.RunOutcomes => runs.Catalog.Outcomes(
+            p.OptionalStr("projectId"),
+            p.OptionalMoment("from"),
+            p.OptionalMoment("to"),
+            Known(p.StringList("kinds"), RunCatalog.Kinds, "kinds"),
+            Offset(p)),
         ProtocolMethods.RunLinked =>runs.Catalog.Linked(p.Str("projectId")),
         ProtocolMethods.RunLink => runs.Catalog.Link(p.Str("projectId"), p.Str("runId"), p.Str("externalId"), p.OptionalStr("integrationId")),
         ProtocolMethods.RunUnlink => runs.Catalog.Unlink(
             p.Str("projectId"), p.Str("runId"), p.Str("integrationId"), p.Str("kind"), p.Str("externalId")),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    // O fuso pode ser negativo, e OptionalInt só aceita a partir de -1.
+    private static int Offset(RequestParams p)
+    {
+        if (p.Values?["utcOffsetMinutes"] is not { } node) return 0;
+        return node is JsonValue value && value.TryGetValue<int>(out var minutes)
+            ? minutes
+            : throw new ParamException("'utcOffsetMinutes' precisa ser um inteiro.");
+    }
 
     private static IReadOnlyList<string> Known(IReadOnlyList<string> values, IReadOnlyList<string> allowed, string name)
     {

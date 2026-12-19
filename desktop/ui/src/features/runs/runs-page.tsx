@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router';
 
 import { RunDetailPanel } from './components/detail/run-detail-panel';
 import { RunOutcomes } from './components/list/run-outcomes';
+import { RunVerdictSeries } from './components/list/run-verdict-series';
 import { RunStatsRow } from './components/list/run-stats-row';
 import { RunsBoardView } from './components/list/runs-board-view';
 import { RunsFilters } from './components/list/runs-filters';
@@ -28,6 +29,7 @@ import {
 } from './domain/runs-view';
 import { useNow } from './hooks/use-now';
 import { useRunList } from './hooks/use-run-list';
+import { useRunOutcomes } from './hooks/use-run-outcomes';
 import { useRunsView } from './hooks/use-runs-view';
 import styles from './runs-page.module.scss';
 
@@ -41,15 +43,28 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
   const now = useNow();
 
   const scoped = view.onlyProject && project !== null;
+  const kinds = kindsToRead(view);
   const {
     state: list,
     loadMore,
     reload
   } = useRunList(client, {
     projectId: scoped ? project.projectId : null,
-    kinds: kindsToRead(view),
+    kinds,
     state: view.state === ALL ? null : view.state
   });
+
+  // O gráfico lê a agregação do motor para o mesmo projeto, tipo e período; com um estado escolhido não há o que comparar e nada é lido.
+  const outcomes = useRunOutcomes(client, {
+    projectId: scoped ? project.projectId : null,
+    kinds,
+    period: view.period,
+    enabled: view.state === ALL
+  });
+  const refresh = () => {
+    void reload();
+    outcomes.reload();
+  };
 
   // Tipo e estado perguntam ao motor; período, efeito e busca valem só sobre o que já veio (e quem ainda não veio não entra).
   const loaded = list.status === 'ready' ? list.runs : NONE;
@@ -67,12 +82,17 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
       meta={list.status === 'ready' ? `Projetos · ${formatListSummaryMeta(list.summary)}` : 'Projetos'}
       description={scoped ? `Histórico de ${project.displayName}.` : 'Histórico nos projetos autorizados.'}
       details="Abrir uma execução nunca dispara, reverte nem valida nada: aqui é só leitura."
-      actions={<RefreshButton onClick={() => void reload()} busy={list.status === 'loading'} />}
+      actions={<RefreshButton onClick={refresh} busy={list.status === 'loading'} />}
     >
       {list.status === 'ready' ? <RunStatsRow summary={list.summary} /> : null}
       {list.status === 'ready' ? (
-        <RunOutcomes runs={loaded} byState={view.state !== ALL} hasMore={list.nextCursor !== null} />
+        <RunOutcomes
+          resource={outcomes}
+          byState={view.state !== ALL}
+          ignoredFilters={view.effect !== ALL || view.query.trim() !== ''}
+        />
       ) : null}
+      {list.status === 'ready' ? <RunVerdictSeries runs={shown} hasMore={list.nextCursor !== null} /> : null}
       <PageSection title="Histórico">
         <RunsFilters
           view={view}

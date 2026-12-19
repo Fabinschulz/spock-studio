@@ -3,10 +3,12 @@ import {
   runDetailSchema,
   runLinksResultSchema,
   runListSchema,
+  runOutcomesSchema,
   type RunDetail,
   type RunItem,
   type RunLink,
-  type RunList
+  type RunList,
+  type RunOutcomeSeries
 } from '@/shared/schema';
 
 export const PAGE_SIZE = 25;
@@ -31,6 +33,36 @@ export function listRuns(client: EngineClient, filters: RunFilters, cursor: stri
       ...(cursor ? { cursor } : {})
     },
     runListSchema
+  );
+}
+
+export interface OutcomeFilters {
+  /** Sem projeto, valem todos os autorizados. */
+  projectId: string | null;
+  /** Vazio, todos os tipos. */
+  kinds: readonly string[];
+  /** Só execuções que começaram a partir daqui (ISO); nulo, sem limite. */
+  from: string | null;
+}
+
+/** Minutos a leste de UTC no fuso de quem usa a tela: é por ele que o motor decide em que dia cada execução cai. */
+export const localUtcOffsetMinutes = (now: Date = new Date()): number => -now.getTimezoneOffset();
+
+/** Quantas execuções terminaram de cada jeito por dia ou semana, contado pelo motor sobre todo o recorte. */
+export function readRunOutcomes(
+  client: EngineClient,
+  filters: OutcomeFilters,
+  utcOffsetMinutes: number = localUtcOffsetMinutes()
+): Promise<RunOutcomeSeries> {
+  return client.request(
+    'run.outcomes',
+    {
+      ...(filters.projectId ? { projectId: filters.projectId } : {}),
+      ...(filters.kinds.length > 0 ? { kinds: [...filters.kinds] } : {}),
+      ...(filters.from ? { from: filters.from } : {}),
+      utcOffsetMinutes
+    },
+    runOutcomesSchema
   );
 }
 

@@ -30,7 +30,7 @@ public static class MethodRoles
         Set(Open,
             ProtocolMethods.Hello, ProtocolMethods.Shutdown, ProtocolMethods.RuntimeHealth,
             ProtocolMethods.Discover, ProtocolMethods.ProjectArchitecture, ProtocolMethods.Plan, ProtocolMethods.Validate, ProtocolMethods.Runs,
-            ProtocolMethods.Snapshot, ProtocolMethods.RunList, ProtocolMethods.RunDetail, ProtocolMethods.RunUsage, ProtocolMethods.RunLinked,
+            ProtocolMethods.Snapshot, ProtocolMethods.RunList, ProtocolMethods.RunDetail, ProtocolMethods.RunUsage, ProtocolMethods.RunOutcomes, ProtocolMethods.RunLinked,
             ProtocolMethods.ModelStatus, ProtocolMethods.ModelConnection, ProtocolMethods.LocalModelStatus,
             ProtocolMethods.IntegrationCatalog, ProtocolMethods.ConnectionList, ProtocolMethods.IntegrationList, ProtocolMethods.IntegrationHistory,
             ProtocolMethods.ManagementPortfolio, ProtocolMethods.ManagementMetrics, ProtocolMethods.ManagementForecast, ProtocolMethods.ManagementRisks,

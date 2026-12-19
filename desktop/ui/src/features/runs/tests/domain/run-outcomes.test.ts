@@ -1,75 +1,139 @@
-import runListFixture from '@contracts/fixtures/runs/run-list.json';
+import runOutcomesFixture from '@contracts/fixtures/runs/run-outcomes.json';
 import { describe, expect, it } from 'vitest';
 
-import type { RunItem } from '@/shared/schema';
+import { runOutcomesSchema, type RunOutcomeSeries } from '@/shared/schema';
 
-import { MAX_OUTCOME_POINTS, MIN_OUTCOME_RUNS, readOutcomes } from '../../domain/run-outcomes';
+import {
+  addDays,
+  axisStep,
+  bucketEnd,
+  formatDay,
+  MIN_OUTCOME_RUNS,
+  readOutcomes,
+  shortDay,
+  unitOf
+} from '../../domain/run-outcomes';
 
-const base = runListFixture.runs[0] as RunItem;
+type Bucket = RunOutcomeSeries['buckets'][number];
 
-const run = (index: number, state: string, extra: Partial<RunItem> = {}): RunItem => ({
-  ...base,
-  runId: `run-${String(index).padStart(3, '0')}`,
-  state,
-  interrupted: false,
-  startedAt: new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString(),
-  ...extra
+const bucket = (start: string, completed = 0, completedWithLimitations = 0, failed = 0): Bucket => ({
+  start,
+  completed,
+  completedWithLimitations,
+  failed
 });
 
-const many = (count: number, state = 'completed') => Array.from({ length: count }, (_, index) => run(index, state));
+/** O que o motor devolveria: os totais saem dos baldes, mais o que o teto deixou de fora. */
+function series(buckets: Bucket[], extra: Partial<RunOutcomeSeries> = {}): RunOutcomeSeries {
+  const sum = (key: 'completed' | 'completedWithLimitations' | 'failed') =>
+    buckets.reduce((total, item) => total + item[key], 0);
+  const outside = extra.outsideBuckets ?? 0;
+  return {
+    granularity: 'day',
+    utcOffsetMinutes: -180,
+    totals: {
+      finished: sum('completed') + sum('completedWithLimitations') + sum('failed') + outside,
+      completed: sum('completed'),
+      completedWithLimitations: sum('completedWithLimitations'),
+      failed: sum('failed')
+    },
+    buckets,
+    outsideBuckets: outside,
+    ...extra
+  };
+}
 
 describe('readOutcomes', () => {
-  it('sem execução terminada não há o que mostrar', () => {
-    expect(readOutcomes([])).toEqual({ kind: 'none' });
-    expect(
-      readOutcomes([
-        run(1, 'running'),
-        run(2, 'awaiting_approval'),
-        run(3, 'cancelled'),
-        run(4, 'requires_intervention')
-      ])
-    ).toEqual({ kind: 'none' });
+  it('sem execução terminada no recorte não há o que mostrar', () => {
+    expect(readOutcomes(series([]))).toEqual({ kind: 'none' });
   });
 
-  it('abaixo do mínimo diz quantas faltam e não vira gráfico', () => {
-    const reading = readOutcomes(many(MIN_OUTCOME_RUNS - 3));
+  it('abaixo do mínimo diz quantas faltam e entrega as barras para a tabela', () => {
+    const reading = readOutcomes(series([bucket('2026-12-01', 4), bucket('2026-12-02', 0, 1, 1)]));
 
-    expect(reading).toMatchObject({ kind: 'few', closed: MIN_OUTCOME_RUNS - 3, missing: 3 });
+    expect(reading).toMatchObject({ kind: 'few', closed: 6, missing: MIN_OUTCOME_RUNS - 6, unit: 'day' });
+    expect(reading.kind === 'few' && reading.bars).toHaveLength(2);
   });
 
-  it('com o mínimo vira gráfico, da mais antiga à mais nova, contando cada resultado', () => {
-    const runs = [
-      ...many(7),
-      run(7, 'completed_with_limitations'),
-      run(8, 'failed'),
-      run(9, 'failed'),
-      run(10, 'running')
-    ].reverse();
-
-    const reading = readOutcomes(runs);
-
-    expect(reading.kind).toBe('chart');
-    if (reading.kind !== 'chart') return;
-    expect(reading.closed).toBe(10);
-    expect(reading.counts).toEqual({ completed: 7, limited: 1, failed: 2 });
-    expect(reading.points[0]?.runId).toBe('run-000');
-    expect(reading.points.at(-1)?.runId).toBe('run-009');
+  it('nove terminadas ainda não viram gráfico e dez viram, desde que haja dois dias', () => {
+    expect(readOutcomes(series([bucket('2026-12-01', 5), bucket('2026-12-02', 4)])).kind).toBe('few');
+    expect(readOutcomes(series([bucket('2026-12-01', 5), bucket('2026-12-02', 5)])).kind).toBe('chart');
   });
 
-  it('uma execução interrompida ou sem data legível não é resultado', () => {
-    const runs = [
-      ...many(MIN_OUTCOME_RUNS - 1),
-      run(50, 'failed', { interrupted: true }),
-      run(51, 'failed', { startedAt: 'ontem' })
-    ];
+  it('com dez ou mais mas um dia só não há evolução: é um aviso, não um gráfico de uma barra', () => {
+    const reading = readOutcomes(series([bucket('2026-12-01', 12, 0, 3)]));
 
-    expect(readOutcomes(runs)).toMatchObject({ kind: 'few', closed: MIN_OUTCOME_RUNS - 1 });
+    expect(reading).toMatchObject({ kind: 'single', closed: 15, unit: 'day' });
   });
 
-  it('mostra só as mais recentes e diz quantas ficaram de fora', () => {
-    const reading = readOutcomes(many(MAX_OUTCOME_POINTS + 5));
+  it('o gráfico soma as barras, diz de quando a quando elas vão e não calcula taxa nenhuma', () => {
+    const reading = readOutcomes(
+      series([bucket('2026-12-01', 3, 1), bucket('2026-12-02'), bucket('2026-12-03', 5, 0, 3)])
+    );
 
-    expect(reading).toMatchObject({ kind: 'chart', closed: MAX_OUTCOME_POINTS, cut: 5 });
-    if (reading.kind === 'chart') expect(reading.points[0]?.runId).toBe('run-005');
+    expect(reading).toMatchObject({
+      kind: 'chart',
+      closed: 12,
+      unit: 'day',
+      counts: { completed: 8, limited: 1, failed: 3 },
+      outside: 0,
+      from: '01/12/2026',
+      to: '03/12/2026'
+    });
+    expect(reading.kind === 'chart' && Object.keys(reading).sort()).toEqual(
+      ['bars', 'closed', 'counts', 'from', 'kind', 'outside', 'to', 'unit'].sort()
+    );
+    // O dia sem execução segue como uma barra de zeros: o eixo do tempo não encolhe.
+    expect(reading.kind === 'chart' && reading.bars[1]).toMatchObject({ completed: 0, limited: 0, failed: 0 });
+  });
+
+  it('semana: a barra vai de segunda a domingo e o gráfico termina no domingo da última', () => {
+    const reading = readOutcomes(
+      series([bucket('2026-11-30', 6, 0, 2), bucket('2026-12-07', 4)], { granularity: 'week' })
+    );
+
+    expect(reading).toMatchObject({ kind: 'chart', unit: 'week', from: '30/11/2026', to: '13/12/2026' });
+    expect(reading.kind === 'chart' && reading.bars[0]).toMatchObject({
+      short: '30/11',
+      full: 'Semana de 30/11/2026 a 06/12/2026'
+    });
+  });
+
+  it('o que o teto deixou fora das barras segue contado à parte e não entra na soma desenhada', () => {
+    const reading = readOutcomes(
+      series([bucket('2026-01-05', 5), bucket('2026-01-12', 5)], { granularity: 'week', outsideBuckets: 7 })
+    );
+
+    expect(reading).toMatchObject({ kind: 'chart', closed: 10, outside: 7, counts: { completed: 10 } });
+  });
+
+  it('o contrato do motor passa direto pela leitura', () => {
+    const reading = readOutcomes(runOutcomesSchema.parse(runOutcomesFixture));
+
+    expect(reading).toMatchObject({ kind: 'few', closed: 5, missing: 5, unit: 'day' });
+  });
+});
+
+describe('datas de calendário', () => {
+  it('formata sem passar por fuso e devolve o que não é data como veio', () => {
+    expect(formatDay('2026-12-09')).toBe('09/12/2026');
+    expect(shortDay('2026-12-09')).toBe('09/12');
+    expect(formatDay('ontem')).toBe('ontem');
+    expect(shortDay('ontem')).toBe('ontem');
+  });
+
+  it('soma dias atravessando mês e ano', () => {
+    expect(addDays('2026-12-30', 6)).toBe('2027-01-05');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    expect(bucketEnd('2026-12-07', 'week')).toBe('2026-12-13');
+    expect(bucketEnd('2026-12-07', 'day')).toBe('2026-12-07');
+  });
+
+  it('uma granularidade nova do motor cai em dia, e o eixo mostra no máximo oito marcas', () => {
+    expect(unitOf('week')).toBe('week');
+    expect(unitOf('hour')).toBe('day');
+    expect(axisStep(5)).toBe(1);
+    expect(axisStep(8)).toBe(1);
+    expect(axisStep(60)).toBe(8);
   });
 });

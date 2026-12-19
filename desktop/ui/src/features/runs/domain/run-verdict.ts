@@ -29,7 +29,7 @@ const SOURCE_LABEL: Record<string, string> = {
   judge: 'Avaliação por modelo'
 };
 
-const SOURCE_HELP: Record<string, string> = {
+export const VERDICT_SOURCE_HELP: Record<string, string> = {
   code_review:
     'Veredito da revisão ao fim da execução. A revisão lê a pasta de trabalho inteira, não só o que esta execução escreveu.',
   judge: 'A avaliação por modelo julga o plano e a resposta, não o código, e não decide o resultado da execução.'
@@ -86,7 +86,7 @@ export function describeVerdict(run: Pick<RunItem, 'verdict'>): VerdictView | nu
   }
 
   const sourceLabel = SOURCE_LABEL[verdict.source] ?? verdict.source;
-  const sourceHelp = SOURCE_HELP[verdict.source] ?? '';
+  const sourceHelp = VERDICT_SOURCE_HELP[verdict.source] ?? '';
 
   if (verdict.status === 'none') {
     return {

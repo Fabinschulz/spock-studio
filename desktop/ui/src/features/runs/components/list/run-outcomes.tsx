@@ -1,144 +1,199 @@
-import { PageSection } from '@/shared/components';
-import { formatEngineDate, plural, runKindLabel, themeColor } from '@/shared/utils';
+import type { Resource } from '@/shared/hooks';
+import { PageSection, ResourceView } from '@/shared/components';
+import type { RunOutcomeSeries } from '@/shared/schema';
+import { plural, themeColor } from '@/shared/utils';
 import { Disclosure } from '@mariliz/ui-kit';
-import { LineChart } from '@mui/x-charts/LineChart';
+import { BarChart, barClasses } from '@mui/x-charts/BarChart';
 
 import {
+  axisStep,
   MIN_OUTCOME_RUNS,
   OUTCOME_LABEL,
-  OUTCOME_LEVEL,
   readOutcomes,
-  type OutcomePoint,
-  type OutcomeReading
+  type OutcomeBar,
+  type OutcomeReading,
+  type OutcomeUnit
 } from '../../domain/run-outcomes';
-import type { RunItem } from '@/shared/schema';
 import styles from './run-outcomes.module.scss';
 
 const localeText = { a11yNoValue: 'sem valor', noData: 'Sem dados para exibir' };
-const LEVEL_LABEL = [OUTCOME_LABEL.failed, 'Com ressalvas', 'Concluída'];
-const axisLevel = (value: number | null): string => (value === null ? '' : (LEVEL_LABEL[value] ?? ''));
-const shortDate = (iso: string): string =>
-  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const axisCount = (value: number | null): string => (value === null ? '' : value.toLocaleString('pt-BR'));
+// Um fio da cor da superfície separa os segmentos empilhados, para a divisa não depender só da troca de cor.
+const SEGMENT_GAP = { [`& .${barClasses.element}`]: { stroke: 'var(--color-surface)', strokeWidth: 2 } };
+
+const UNIT_NAME: Record<OutcomeUnit, { by: string; one: string; two: string }> = {
+  day: { by: 'dia', one: 'um dia só', two: 'dois dias' },
+  week: { by: 'semana', one: 'uma semana só', two: 'duas semanas' }
+};
 
 /**
- * Como cada execução terminou, da mais antiga à mais nova, entre as já carregadas. O gráfico só aparece com {@link MIN_OUTCOME_RUNS} execuções
- * terminadas; abaixo disso a tela diz quantas faltam e mostra o que há em tabela. `As execuções vêm do que a tela já carregou, não de uma leitura própria.
+ * Como as execuções terminaram, por dia ou semana, contado pelo motor sobre todo o recorte da tela (projeto, tipo e período
+ * dos filtros), e não só sobre o que a lista já carregou. O gráfico só aparece com {@link MIN_OUTCOME_RUNS} execuções
+ * terminadas e dois dias (ou semanas) com resultado; abaixo disso a tela diz quantas faltam e mostra o que há em tabela.
  */
 export function RunOutcomes({
-  runs,
+  resource,
   byState,
-  hasMore
+  ignoredFilters
 }: {
-  runs: readonly RunItem[];
+  /** Nulo com um estado escolhido: a leitura nem é pedida. */
+  resource: Resource<RunOutcomeSeries | null>;
   /** Com um estado escolhido nos filtros todas as execuções lidas têm o mesmo resultado: não há o que comparar. */
   byState: boolean;
-  /** Há páginas mais antigas ainda não carregadas. */
-  hasMore: boolean;
+  /** Filtros que só a lista usa (efeito e busca): o gráfico não os aplica, e a tela diz isso. */
+  ignoredFilters: boolean;
 }) {
   return (
     <PageSection title="Evolução do resultado">
       {byState ? (
         <p className={styles.muted}>
-          Com um estado escolhido nos filtros todas as execuções lidas têm o mesmo resultado: tire o filtro de estado
-          para ver a evolução.
+          Com um estado escolhido nos filtros todas as execuções têm o mesmo resultado: tire o filtro de estado para ver
+          a evolução.
         </p>
       ) : (
         <>
-          <Body reading={readOutcomes(runs)} />
-          {hasMore ? (
-            <p className={styles.muted}>
-              Considera só as execuções já carregadas; carregue mais no histórico para incluir as mais antigas.
-            </p>
-          ) : null}
+          <ResourceView
+            resource={resource}
+            loading="Lendo o resultado das execuções…"
+            fallbackError="Não foi possível ler o resultado das execuções."
+          >
+            {(data) => (data === null ? null : <Body reading={readOutcomes(data)} ignoredFilters={ignoredFilters} />)}
+          </ResourceView>
+          <p className={styles.muted}>
+            Todo workflow concluído aparece como "Concluída com ressalvas", por desenho do motor, qualquer que seja o
+            resultado da avaliação por modelo. O veredito dela fica em "Veredito por execução", mais abaixo.
+          </p>
         </>
       )}
     </PageSection>
   );
 }
 
-function Body({ reading }: { reading: OutcomeReading }) {
+function Body({ reading, ignoredFilters }: { reading: OutcomeReading; ignoredFilters: boolean }) {
+  const filters = ignoredFilters ? (
+    <p className={styles.muted}>
+      Os filtros de efeito e de busca valem só para o histórico abaixo; este gráfico não os usa.
+    </p>
+  ) : null;
+
   if (reading.kind === 'none') {
     return (
-      <p className={styles.muted}>
-        Nenhuma execução terminada nas já carregadas: ainda não há resultado para acompanhar ao longo do tempo.
-      </p>
+      <>
+        <p className={styles.muted}>
+          Nenhuma execução terminada neste recorte: ainda não há resultado para acompanhar ao longo do tempo.
+        </p>
+        {filters}
+      </>
     );
   }
   if (reading.kind === 'few') {
     return (
       <>
         <p className={styles.muted}>
-          {`O gráfico aparece a partir de ${plural(MIN_OUTCOME_RUNS, 'execução terminada', 'execuções terminadas')}; há ${reading.closed}, faltam ${reading.missing}. Com menos que isso uma linha sugeriria uma tendência que os dados ainda não sustentam. A tabela mostra o que há.`}
+          {`O gráfico aparece a partir de ${plural(MIN_OUTCOME_RUNS, 'execução terminada', 'execuções terminadas')}; há ${reading.closed}, faltam ${reading.missing}. Com menos que isso as barras sugeririam uma tendência que os dados ainda não sustentam. A tabela mostra o que há.`}
         </p>
-        <OutcomeTable points={reading.points} />
+        <OutsideNote outside={reading.outside} />
+        <OutcomeTable bars={reading.bars} unit={reading.unit} />
+        {filters}
       </>
     );
   }
-  const first = reading.points[0]!;
-  const last = reading.points[reading.points.length - 1]!;
-  const summary = `Resultado de ${reading.closed} execuções terminadas, de ${formatEngineDate(first.startedAt)} a ${formatEngineDate(last.startedAt)}: ${reading.counts.completed} concluídas, ${reading.counts.limited} com ressalvas e ${reading.counts.failed} com falha.`;
+  if (reading.kind === 'single') {
+    const unit = UNIT_NAME[reading.unit];
+    return (
+      <>
+        <p className={styles.muted}>
+          {`As ${plural(reading.closed, 'execução terminada', 'execuções terminadas')} deste recorte são de ${unit.one}: a evolução aparece a partir de ${unit.two} com resultado. Amplie o período para ver.`}
+        </p>
+        <OutcomeTable bars={reading.bars} unit={reading.unit} />
+        {filters}
+      </>
+    );
+  }
+
+  const unit = UNIT_NAME[reading.unit];
+  const { counts } = reading;
+  const summary = `Resultado de ${plural(reading.closed, 'execução terminada', 'execuções terminadas')} por ${unit.by}, de ${reading.from} a ${reading.to}: ${plural(counts.completed, 'concluída', 'concluídas')}, ${counts.limited} com ressalvas e ${counts.failed} com falha.`;
+  const byStart = new Map(reading.bars.map((bar) => [bar.start, bar]));
+  const step = axisStep(reading.bars.length);
+  const series = [
+    { id: 'completed', label: 'Concluídas', key: 'completed', token: '--tone-success-fg', fallback: '#5fd08a' },
+    { id: 'limited', label: 'Com ressalvas', key: 'limited', token: '--tone-warning-fg', fallback: '#e9b44c' },
+    { id: 'failed', label: 'Com falha', key: 'failed', token: '--tone-danger-fg', fallback: '#f2766e' }
+  ] as const;
   return (
     <>
       <figure className={styles.chart} aria-label={summary}>
-        <LineChart
-          height={200}
-          margin={{ right: 40 }}
+        <BarChart
+          height={220}
           localeText={localeText}
           xAxis={[
             {
-              data: reading.points.map((_, index) => index),
-              scaleType: 'point',
-              // No eixo cabe só dia e hora ("hoje às 00:17" corta e repete); a data completa fica na dica.
-              valueFormatter: (index: number, context: { location: string }) =>
-                context.location === 'tick'
-                  ? shortDate(reading.points[index]!.startedAt)
-                  : formatEngineDate(reading.points[index]!.startedAt)
+              data: reading.bars.map((bar) => bar.start),
+              scaleType: 'band',
+              categoryGapRatio: 0.3,
+              // No eixo cabe só dia e mês; o período inteiro fica na dica.
+              tickLabelInterval: (_value: string, index: number) => index % step === 0,
+              valueFormatter: (start: string, context: { location: string }) =>
+                context.location === 'tick' ? (byStart.get(start)?.short ?? start) : (byStart.get(start)?.full ?? start)
             }
           ]}
-          yAxis={[{ min: 0, max: 2, width: 132, tickInterval: [0, 1, 2], valueFormatter: axisLevel }]}
-          series={[
-            {
-              id: 'outcome',
-              label: 'Resultado da execução',
-              data: reading.points.map((point) => OUTCOME_LEVEL[point.outcome]),
-              color: themeColor('--tone-info-fg', '#8cc8f0'),
-              curve: 'linear',
-              showMark: true,
-              valueFormatter: (level: number | null) => axisLevel(level)
-            }
-          ]}
+          yAxis={[{ min: 0, tickMinStep: 1, width: 40, valueFormatter: axisCount }]}
+          series={series.map((item) => ({
+            id: item.id,
+            label: item.label,
+            data: reading.bars.map((bar) => bar[item.key]),
+            stack: 'outcome',
+            color: themeColor(item.token, item.fallback),
+            valueFormatter: (value: number | null) => axisCount(value)
+          }))}
           grid={{ horizontal: true }}
+          sx={SEGMENT_GAP}
         />
       </figure>
       <p className={styles.muted}>
-        {`${summary} ${reading.cut > 0 ? `As ${reading.cut} mais antigas ficaram de fora do gráfico. ` : ''}Cada ponto é uma execução, na ordem em que começou.`}
+        {`${summary} Cada barra é um ${unit.by}, no fuso deste computador; ${reading.unit === 'week' ? 'a semana começa na segunda-feira; ' : ''}sem execução terminada no ${unit.by}, sem barra. A contagem vale para todas as execuções do recorte, não só as já carregadas no histórico.`}
       </p>
-      <OutcomeTable points={reading.points} />
+      <OutsideNote outside={reading.outside} />
+      <OutcomeTable bars={reading.bars} unit={reading.unit} />
+      {filters}
     </>
   );
 }
 
-function OutcomeTable({ points }: { points: readonly OutcomePoint[] }) {
+function OutsideNote({ outside }: { outside: number }) {
+  if (outside === 0) return null;
+  return (
+    <p className={styles.muted}>
+      {`${plural(outside, 'execução terminada', 'execuções terminadas')} de semanas mais antigas contam no recorte, mas ficaram fora das barras.`}
+    </p>
+  );
+}
+
+function OutcomeTable({ bars, unit }: { bars: readonly OutcomeBar[]; unit: OutcomeUnit }) {
+  const withResults = bars.filter((bar) => bar.completed + bar.limited + bar.failed > 0);
   return (
     <Disclosure summary="Ver em tabela">
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <caption className="visually-hidden">
-            Resultado de cada execução terminada, da mais antiga à mais nova.
+            {`Quantas execuções terminaram de cada jeito, por ${UNIT_NAME[unit].by}. Os períodos sem execução terminada não aparecem.`}
           </caption>
           <thead>
             <tr>
-              <th scope="col">Começou em</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Resultado</th>
+              <th scope="col">{unit === 'week' ? 'Semana' : 'Dia'}</th>
+              <th scope="col">{OUTCOME_LABEL.completed}</th>
+              <th scope="col">{OUTCOME_LABEL.limited}</th>
+              <th scope="col">{OUTCOME_LABEL.failed}</th>
             </tr>
           </thead>
           <tbody>
-            {points.map((point) => (
-              <tr key={point.runId}>
-                <td>{formatEngineDate(point.startedAt)}</td>
-                <td>{runKindLabel(point.kind)}</td>
-                <td>{OUTCOME_LABEL[point.outcome]}</td>
+            {withResults.map((bar) => (
+              <tr key={bar.start}>
+                <th scope="row">{bar.full}</th>
+                <td>{bar.completed}</td>
+                <td>{bar.limited}</td>
+                <td>{bar.failed}</td>
               </tr>
             ))}
           </tbody>

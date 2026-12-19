@@ -19,7 +19,7 @@ export function ExecutionGlance({ counts }: { counts: ExecutionGlanceCounts }) {
         <MetricItem label="Evidências" value={counts.evidence} hint={evidenceHint(counts.evidence)} />
         <MetricItem
           label="Modelo"
-          value={counts.modelCalls === null ? 'Sem dados' : counts.modelCalls}
+          value={counts.modelCalls === null ? 'Sem dado' : counts.modelCalls}
           hint={modelHint(counts.modelCalls, counts.tokens)}
         />
       </MetricGrid>
@@ -40,7 +40,7 @@ export function ExecutionGlance({ counts }: { counts: ExecutionGlanceCounts }) {
           <div>
             <dt>Modelo</dt>
             <dd>
-              Chamadas e tokens so aparecem quando o motor contou uso. &quot;Sem dados&quot; nao e zero chamadas: e
+              Chamadas e tokens so aparecem quando o motor contou uso. &quot;Sem dado&quot; nao e zero chamadas: e
               contagem ausente.
             </dd>
           </div>
