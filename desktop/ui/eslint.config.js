@@ -10,6 +10,15 @@ const BANNED_PATHS = [
   { name: '@/shared', message: 'Não use o mega-barrel: importe @/shared/components, @/shared/utils etc.' }
 ];
 
+/**
+ * Componentes vêm do @mariliz/ui-kit (direto ou pelos barrels de @/shared/components). O MUI fica por conta do kit e do tema:
+ * só `shared/` o toca, nos invólucros que o kit ainda não cobre (menu, popover). Gráficos (@mui/x-charts) não estão no kit.
+ */
+const MUI_OUTSIDE_THE_KIT = {
+  group: ['@mui/material', '@mui/material/*', '@mui/icons-material', '@mui/icons-material/*', '@mui/lab', '@mui/lab/*'],
+  message: 'Use o componente do @mariliz/ui-kit (ou o invólucro em @/shared/components); o MUI direto fica em shared/.'
+};
+
 const BANNED_IMPORTS = [
   {
     group: ['@/features/*/*', '!@/features/*/index'],
@@ -47,7 +56,7 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'react-hooks/exhaustive-deps': 'error',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
-      'no-restricted-imports': ['error', { paths: BANNED_PATHS, patterns: BANNED_IMPORTS }]
+      'no-restricted-imports': ['error', { paths: BANNED_PATHS, patterns: [...BANNED_IMPORTS, MUI_OUTSIDE_THE_KIT] }]
     }
   },
   // Camadas: app → features → shared. Nada aponta para cima.
@@ -76,7 +85,11 @@ export default tseslint.config(
         'error',
         {
           paths: BANNED_PATHS,
-          patterns: [...BANNED_IMPORTS, { group: ['@/app', '@/app/*'], message: 'features não dependem de app.' }]
+          patterns: [
+            ...BANNED_IMPORTS,
+            MUI_OUTSIDE_THE_KIT,
+            { group: ['@/app', '@/app/*'], message: 'features não dependem de app.' }
+          ]
         }
       ],
       'no-restricted-syntax': [

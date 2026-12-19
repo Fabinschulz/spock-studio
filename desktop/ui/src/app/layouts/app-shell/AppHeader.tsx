@@ -38,7 +38,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.search}
-        startIcon={<AppIcon name="search" size="sm" />}
+        startIcon={<AppIcon name="search" />}
         onClick={onSearch}
       >
         <span className={styles.searchText}>Ir para tela, pedido ou comando…</span>
@@ -49,7 +49,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.helpButton}
-        startIcon={<AppIcon name="help" size="sm" />}
+        startIcon={<AppIcon name="help" />}
         aria-haspopup="dialog"
         onClick={onHelp}
       >
@@ -61,7 +61,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         color="inherit"
         size="small"
         className={styles.activityToggle}
-        startIcon={<AppIcon name="sidePanel" size="sm" />}
+        startIcon={<AppIcon name="sidePanel" />}
         title="O que espera você e o que está rodando"
         aria-expanded={activity.open}
         aria-controls={activity.open ? ACTIVITY_PANEL_ID : undefined}

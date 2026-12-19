@@ -405,7 +405,7 @@ function narrativeOf(
             live: null,
             headline: 'Análise concluída',
             detail:
-              '“Com limitações” aqui é um aviso do que ficou de fora (veja Limitações no fim da página), não uma falha: a análise terminou.',
+              '“Com limitações” aqui é um aviso do que ficou de fora (veja Limitações na aba Evidências e avaliação), não uma falha: a análise terminou.',
             next: reviewResult
           }
         : {
@@ -413,7 +413,7 @@ function narrativeOf(
             live: null,
             headline: 'Análise concluída, mas parte dela ficou fraca',
             detail: weakMessages.join(' '),
-            next: `${reviewResult} Confira as limitações no fim da página antes de confiar no resultado.`
+            next: `${reviewResult} Confira as limitações na aba Evidências e avaliação antes de confiar no resultado.`
           };
     case 'failed':
       return {

@@ -84,7 +84,7 @@ export function ModelStep({
           variant="contained"
           onClick={onPlan}
           disabled={aiEnvironments.length === 0 || generating}
-          endIcon={<AppIcon name="forward" size="sm" />}
+          endIcon={<AppIcon name="forward" />}
         >
           {generating ? 'Gerando plano…' : 'Gerar plano'}
         </Button>

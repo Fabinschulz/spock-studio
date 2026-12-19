@@ -46,7 +46,7 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
       type="button"
       variant="outlined"
       size="small"
-      startIcon={<AppIcon name="refresh" size="sm" />}
+      startIcon={<AppIcon name="refresh" />}
       disabled={busy}
       onClick={() => {
         setUsed(false);

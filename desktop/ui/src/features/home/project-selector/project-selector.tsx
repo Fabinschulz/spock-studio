@@ -101,7 +101,7 @@ export function ProjectSelector({
 
   if (!projectId || !projectName) {
     return (
-      <Button variant="outlined" size="small" startIcon={<AppIcon name="projectOpen" size="sm" />} onClick={onOpen}>
+      <Button variant="outlined" size="small" startIcon={<AppIcon name="projectOpen" />} onClick={onOpen}>
         Abrir projeto
       </Button>
     );
@@ -149,7 +149,7 @@ export function ProjectSelector({
           <Button
             variant="outlined"
             size="small"
-            startIcon={<AppIcon name="projectOpen" size="sm" />}
+            startIcon={<AppIcon name="projectOpen" />}
             onClick={() => {
               setAnchor(null);
               onSwitch();

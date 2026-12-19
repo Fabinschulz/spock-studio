@@ -43,6 +43,13 @@ export function RunsFilters({ view, onChange, project, count }: RunsFiltersProps
   const kinds = [{ label: 'Todos os tipos', value: ALL }, ...kindOptions(view.group === ALL ? null : view.group)];
   return (
     <FilterToolbar
+      layout="inline"
+      trailing={
+        <FilterChipRow aria-label="Modo de visualização">
+          <FilterChip label="Lista" selected={view.layout === 'list'} onClick={() => onChange({ layout: 'list' })} />
+          <FilterChip label="Quadro" selected={view.layout === 'board'} onClick={() => onChange({ layout: 'board' })} />
+        </FilterChipRow>
+      }
       search={
         <SearchField
           id={SEARCH_ID}
@@ -66,10 +73,6 @@ export function RunsFilters({ view, onChange, project, count }: RunsFiltersProps
         />
       }
     >
-      <FilterChipRow aria-label="Modo de visualização">
-        <FilterChip label="Lista" selected={view.layout === 'list'} onClick={() => onChange({ layout: 'list' })} />
-        <FilterChip label="Quadro" selected={view.layout === 'board'} onClick={() => onChange({ layout: 'board' })} />
-      </FilterChipRow>
       <FilterChipRow aria-label="Período">
         {PERIODS.map((period) => (
           <FilterChip

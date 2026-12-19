@@ -78,7 +78,7 @@ function GenerateFlowView({
             <Button
               type="button"
               variant="outlined"
-              startIcon={<AppIcon name="draw" size="sm" />}
+              startIcon={<AppIcon name="draw" />}
               onClick={() => flow.dispatch({ type: 'restart' })}
             >
               Voltar ao desenho
@@ -194,7 +194,7 @@ function DesignForm({ flow, api, projectId, providers, connection, linked }: Des
         <Button
           type="button"
           variant="contained"
-          endIcon={<AppIcon name="forward" size="sm" />}
+          endIcon={<AppIcon name="forward" />}
           disabled={busy}
           onClick={() => void flow.review()}
         >

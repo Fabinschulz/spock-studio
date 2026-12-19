@@ -43,13 +43,7 @@ export function ReturnBar() {
 
   return (
     <aside className={styles.bar} aria-label="Voltar para onde você estava">
-      <Button
-        type="button"
-        variant="contained"
-        size="small"
-        startIcon={<AppIcon name="back" size="sm" />}
-        onClick={back}
-      >
+      <Button type="button" variant="contained" size="small" startIcon={<AppIcon name="back" />} onClick={back}>
         Voltar para {target.label}
       </Button>
       <Button type="button" variant="text" color="inherit" size="small" onClick={() => setKept(null)}>

@@ -27,7 +27,7 @@ export function RefreshButton({
       variant="outlined"
       size="small"
       color={color}
-      startIcon={<AppIcon name="refresh" size="sm" />}
+      startIcon={<AppIcon name="refresh" />}
       disabled={disabled || busy}
       {...rest}
     >

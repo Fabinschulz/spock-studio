@@ -133,7 +133,7 @@ const EVAL_OUTCOME: Record<string, string> = {
 /** O triângulo de "com limitações" sozinho parece falha: a etapa diz o que ele quer dizer. */
 const OUTCOME_DETAIL: Record<string, string> = {
   completed: 'Análise concluída',
-  completed_with_limitations: 'Concluída; veja as limitações no fim da página',
+  completed_with_limitations: 'Concluída; veja as limitações na aba Evidências e avaliação',
   failed: 'Parou por uma falha',
   requires_intervention: 'Parou e precisa de você',
   cancelled: 'Cancelada antes do fim'

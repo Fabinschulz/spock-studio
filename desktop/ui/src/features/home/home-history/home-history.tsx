@@ -14,7 +14,7 @@ interface HomeHistoryProps {
 export function HomeHistory({ open, onOpen, onClose, children }: HomeHistoryProps) {
   return (
     <>
-      <IconAction label="Conversas" size="medium" aria-haspopup="dialog" onClick={onOpen}>
+      <IconAction label="Conversas" aria-haspopup="dialog" onClick={onOpen}>
         <AppIcon name="history" />
       </IconAction>
       <Drawer

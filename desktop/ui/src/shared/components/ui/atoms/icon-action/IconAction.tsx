@@ -9,31 +9,22 @@ export interface IconActionProps extends Omit<ButtonProps, 'aria-label' | 'child
   label: string;
   /** Atalho de teclado mostrado na dica (ex.: "Esc"). */
   shortcut?: string;
-  size?: 'small' | 'medium';
   /** O ícone. Decorativo: o nome vem de `label`. */
   children: ReactNode;
 }
 
 /** Ação compacta só com ícone, sempre com nome acessível e dica. */
-export function IconAction({
-  label,
-  shortcut,
-  size = 'small',
-  className,
-  disabled,
-  children,
-  ...rest
-}: IconActionProps) {
+export function IconAction({ label, shortcut, className, disabled, children, ...rest }: IconActionProps) {
   const button = (
     <Button
       {...rest}
       type="button"
       variant="text"
       color="inherit"
-      size={size}
+      size="small"
       disabled={disabled}
       aria-label={label}
-      className={cn(styles.icon, size === 'medium' && styles.medium, className)}
+      className={cn(styles.icon, className)}
     >
       {children}
     </Button>

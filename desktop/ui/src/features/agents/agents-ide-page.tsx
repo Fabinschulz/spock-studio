@@ -49,7 +49,7 @@ export function AgentsIdePage({ client, project }: { client: EngineClient; proje
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<AppIcon name="back" size="sm" />}
+            startIcon={<AppIcon name="back" />}
             onClick={returnTo.go}
           >
             Voltar para {returnTo.label}

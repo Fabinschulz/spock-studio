@@ -95,12 +95,7 @@ export function ProjectStep({
       {project ? <EngineeringRequestShortcut /> : null}
 
       <PrimaryActionFooter hint={continueHint(project, discovery.status)}>
-        <Button
-          variant="contained"
-          onClick={onContinue}
-          disabled={!ready}
-          endIcon={<AppIcon name="forward" size="sm" />}
-        >
+        <Button variant="contained" onClick={onContinue} disabled={!ready} endIcon={<AppIcon name="forward" />}>
           Próximo
         </Button>
       </PrimaryActionFooter>

@@ -166,7 +166,7 @@ export function AiConnections({
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<AppIcon name="settings" size="sm" />}
+            startIcon={<AppIcon name="settings" />}
             onClick={configureMcp}
           >
             {mcp.state === 'configured' ? 'Ver configuração do MCP' : 'Configurar MCP'}
@@ -188,7 +188,7 @@ export function AiConnections({
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<AppIcon name="settings" size="sm" />}
+            startIcon={<AppIcon name="settings" />}
             onClick={configureModel}
           >
             {modelConfigured ? 'Gerenciar modelos' : 'Configurar modelo'}

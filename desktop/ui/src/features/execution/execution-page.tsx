@@ -186,7 +186,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
             variant="outlined"
             color="inherit"
             size="small"
-            startIcon={<AppIcon name="back" size="sm" />}
+            startIcon={<AppIcon name="back" />}
             onClick={() => navigate(pathTo('runs'))}
           >
             Voltar para Execuções
@@ -559,7 +559,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           variant="outlined"
           color="inherit"
           size="small"
-          startIcon={<AppIcon name="back" size="sm" />}
+          startIcon={<AppIcon name="back" />}
           onClick={() => navigate(pathTo('runs'))}
         >
           Todas as execuções
