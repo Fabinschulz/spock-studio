@@ -1608,6 +1608,54 @@ describe('Execução', () => {
     await expectNoA11yViolations(container);
   });
 
+  describe('dependências do impacto', () => {
+    const recorded = {
+      schema: 'engineering.impact.graph.v1' as const,
+      source: 'index' as const,
+      indexComplete: true,
+      readAt: '2026-11-02T19:00:00.000+00:00',
+      files: [
+        {
+          file: 'docs/nota.md',
+          state: 'read' as const,
+          indexedAt: '2026-11-02T18:59:00.000+00:00',
+          dependents: { total: 1, cut: false, items: [{ file: 'tests/NotaTests.cs', kind: 'tests' as const }] },
+          dependencies: { total: 0, items: [] }
+        }
+      ]
+    };
+    const show = (result: WorkflowSnapshot['result']) =>
+      render(
+        <AppProviders>
+          <MemoryRouter>
+            <ExecutionPage runId="run-1" client={clientFor({ ...done, events: [], result })} />
+          </MemoryRouter>
+        </AppProviders>
+      );
+
+    it('com o grafo gravado mostra o que valia na execução e deixa o mapa de agora à parte', async () => {
+      show({ ...done.result!, dependencyGraph: recorded });
+
+      const list = await screen.findByRole('list', { name: 'Dependências gravadas na execução' });
+      expect(within(list).getByText('tests/NotaTests.cs')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ver também o mapa de agora' })).toBeInTheDocument();
+      expect(screen.queryByText(/feita antes de o motor gravar/)).not.toBeInTheDocument();
+    });
+
+    it('sem o grafo, a execução antiga diz que as dependências não foram gravadas e o botão lê o mapa de agora', async () => {
+      show(done.result);
+
+      expect(await screen.findByText(/feita antes de o motor gravar as dependências/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ver as dependências dos arquivos citados' })).toBeInTheDocument();
+    });
+
+    it('depois de reiniciar o app o retrato volta sem impacto, e o grafo gravado ainda aparece', async () => {
+      show({ ...done.result!, impact: undefined, dependencyGraph: recorded });
+
+      expect(await screen.findByRole('list', { name: 'Dependências gravadas na execução' })).toBeInTheDocument();
+    });
+  });
+
   it('a âncora interna do índice não aparece na tela da execução', async () => {
     const finished = clientFor({
       ...done,

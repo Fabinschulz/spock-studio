@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from typing import Callable
 
 from knowledge import index, store
 from knowledge.chunking import is_test_path
-from knowledge.structure import IMPORTS, TESTS, UNMAPPED_EXTENSIONS, USES
+from knowledge.structure import IMPORTS, MAPPED_LANGUAGES, TESTS, UNMAPPED_EXTENSIONS, USES
 
 OUT = "out"
 IN = "in"
@@ -95,6 +96,63 @@ def users(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict]
             items = [_neighbor(source, path, kind, IN) for source, kind in sorted(_incoming(conn, path).items())]
             found[path] = {"dependents": [{"path": item["path"], "kind": item["kind"]} for item in items], "cut": _incoming_cut(conn, path)}
     return found
+
+
+MAX_FILE_NEIGHBORS = 20
+READ, UNMAPPED, NO_EXTRACTOR, NOT_INDEXED, NOT_READ = "read", "unmapped", "noExtractor", "notIndexed", "notRead"
+
+
+def of_files(index_root: str, project_id: str, paths: list[str], limit: int = MAX_FILE_NEIGHBORS,
+             stop: Callable[[], bool] | None = None) -> list[dict]:
+    """
+    O que o mapa registra de cada arquivo, na ordem pedida e com o estado que explica o que a lista vazia quer dizer. ``read`` com
+    listas vazias é "nenhuma relação registrada": o mapa só registra o que consegue provar. Os dois lados saem com testes primeiro,
+    depois por tipo e caminho, até ``limit``; ``total`` é a contagem que o índice trouxe e ``cut`` diz que o índice cortou os
+    dependentes antes disso (``MAX_INCOMING``). Quando ``stop`` responde verdadeiro os arquivos que faltam saem ``notRead``.
+    """
+    wanted = list(dict.fromkeys(paths))
+    file = store.index_file(index_root, project_id)
+    if not file.exists():
+        return [_file_entry(path, NOT_INDEXED, None) for path in wanted]
+    entries: list[dict] = []
+    with store.session(file) as conn:
+        for path in wanted:
+            if stop is not None and stop():
+                entries.append(_file_entry(path, NOT_READ, None))
+                continue
+            row = conn.execute("SELECT language, indexed_at FROM documents WHERE path = ?", (path,)).fetchone()
+            if row is None:
+                entries.append(_file_entry(path, NOT_INDEXED, None))
+            elif _unmapped_name(path, row[0]):
+                entries.append(_file_entry(path, UNMAPPED, row[1]))
+            elif row[0] not in MAPPED_LANGUAGES:
+                entries.append(_file_entry(path, NO_EXTRACTOR, row[1]))
+            else:
+                incoming = [_neighbor(source, path, kind, IN) for source, kind in _incoming(conn, path).items()]
+                outgoing = [_neighbor(path, target, kind, OUT) for target, kind in _outgoing(conn, [path]).get(path, {}).items()]
+                entries.append({
+                    **_file_entry(path, READ, row[1]),
+                    "dependents": _side(incoming, limit, _incoming_cut(conn, path)),
+                    "dependencies": _side(outgoing, limit, None),
+                })
+    return entries
+
+
+def not_read(paths: list[str]) -> list[dict]:
+    """Quando a leitura inteira falhou: nada se sabe dos arquivos, e a lista vazia não pode passar por "sem relação"."""
+    return [_file_entry(path, NOT_READ, None) for path in dict.fromkeys(paths)]
+
+
+def _file_entry(path: str, state: str, indexed_at: str | None) -> dict:
+    return {"file": path, "state": state, "indexedAt": indexed_at, "dependents": _side([], 0, False), "dependencies": _side([], 0, None)}
+
+
+def _side(neighbors: list[dict], limit: int, cut: bool | None) -> dict:
+    ordered = sorted(neighbors, key=lambda item: (item["kind"] != TESTS, item["kind"], item["path"]))
+    side = {"total": len(ordered), "items": [{"file": item["path"], "kind": item["kind"]} for item in ordered[:limit]]}
+    if cut is not None:
+        side["cut"] = cut
+    return side
 
 
 def pairs(index_root: str, project_id: str, path: str) -> list[str]:
@@ -585,5 +643,5 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
 
 
 __all__ = [
-    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "definitions", "dependents", "depends", "neighbors", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "definitions", "dependents", "depends", "neighbors", "not_read", "of_files", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
 ]

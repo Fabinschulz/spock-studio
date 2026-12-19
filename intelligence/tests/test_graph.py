@@ -276,3 +276,124 @@ class RagFailureTests(unittest.TestCase):
         self.assertIn("RAG_NOT_READY", _codes(ack))
         self.assertIn("índice indisponível na recuperação: OperationalError", stderr.getvalue())
         self.assertNotIn("segredo", stderr.getvalue())
+
+
+_CODE = [
+    {"path": "src/Loja/Frete/Tabela.cs", "hash": "1" * 64, "text": "namespace Loja.Frete;\n\npublic class Tabela\n{\n    public int Padrao => 1;\n}\n"},
+    {"path": "src/Loja/Pedidos/Fechamento.cs", "hash": "2" * 64,
+     "text": "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => new Tabela().Padrao;\n}\n"},
+    {"path": "legado/relatorio.go", "hash": "3" * 64, "text": "package main\n\nfunc Fechamento() {}\n"},
+    {"path": "docs/fechamento.md", "hash": "4" * 64, "text": "O Fechamento do pedido usa a Tabela de frete.\n"},
+]
+
+
+def _impact_run(root: str, sources: list[dict] | None = None, clock=None, **start) -> dict:
+    payload = _start(impact=True, **start)
+    payload["context"]["knowledgeRoot"] = root
+    payload["context"]["sources"] = _CODE if sources is None else sources
+    payload["input"]["goal"] = "Fechamento Tabela"
+    return _run(graph.run_start(payload, clock=clock))[1]
+
+
+class ImpactGraphTests(unittest.TestCase):
+    def test_grava_as_dependencias_dos_arquivos_citados_no_impacto(self) -> None:
+        with TemporaryDirectory() as tmp:
+            ack = _impact_run(tmp)
+
+        found = ack["output"]["dependencyGraph"]
+        self.assertEqual("engineering.impact.graph.v1", found["schema"])
+        self.assertEqual("index", found["source"])
+        self.assertTrue(found["indexComplete"])
+        by_file = {item["file"]: item for item in found["files"]}
+        self.assertEqual({"src/Loja/Frete/Tabela.cs", "src/Loja/Pedidos/Fechamento.cs", "legado/relatorio.go", "docs/fechamento.md"}, set(by_file))
+        self.assertEqual("read", by_file["src/Loja/Pedidos/Fechamento.cs"]["state"])
+        self.assertEqual([{"file": "src/Loja/Frete/Tabela.cs", "kind": "uses"}], by_file["src/Loja/Pedidos/Fechamento.cs"]["dependencies"]["items"])
+        self.assertEqual({"total": 1, "cut": False, "items": [{"file": "src/Loja/Pedidos/Fechamento.cs", "kind": "uses"}]},
+                         by_file["src/Loja/Frete/Tabela.cs"]["dependents"])
+        self.assertEqual("unmapped", by_file["legado/relatorio.go"]["state"])
+        self.assertEqual("noExtractor", by_file["docs/fechamento.md"]["state"])
+        self.assertNotIn("IMPACT_GRAPH_NOT_READ", _codes(ack))
+        self.assertNotIn('"path"', json.dumps(found))
+
+    def test_sem_impacto_ou_sem_arquivo_citado_o_campo_nao_existe(self) -> None:
+        with TemporaryDirectory() as tmp:
+            payload = _start()
+            payload["context"]["knowledgeRoot"] = tmp
+            payload["context"]["sources"] = _CODE
+            _, without_impact = _run(graph.run_start(payload))
+            empty = _impact_run(tmp, sources=[])
+        self.assertNotIn("dependencyGraph", without_impact["output"])
+        self.assertNotIn("dependencyGraph", empty["output"])
+
+    def test_indice_incompleto_marca_o_grafo_como_incompleto(self) -> None:
+        real = nodes.sync
+
+        def pending(*args, **kwargs) -> dict:
+            return {**real(*args, **kwargs), "pending": 3}
+
+        with TemporaryDirectory() as tmp:
+            with mock.patch.object(nodes, "sync", pending):
+                ack = _impact_run(tmp)
+        self.assertIn("INDEX_PENDING", _codes(ack))
+        self.assertFalse(ack["output"]["dependencyGraph"]["indexComplete"])
+
+    def test_leitura_que_falha_vira_nao_lido_e_nunca_derruba_a_execucao(self) -> None:
+        def falha(*_args, **_kwargs):
+            try:
+                raise sqlite3.OperationalError("database is locked")
+            except sqlite3.OperationalError as ex:
+                raise KnowledgeError("índice indisponível") from ex
+
+        with TemporaryDirectory() as tmp:
+            with mock.patch("workflows.engineering.dependencies.knowledge_graph.of_files", falha), redirect_stderr(io.StringIO()):
+                ack = _impact_run(tmp)
+
+        self.assertEqual("completed", ack["status"])
+        self.assertIn("IMPACT_GRAPH_NOT_READ", _codes(ack))
+        files = ack["output"]["dependencyGraph"]["files"]
+        self.assertTrue(files)
+        self.assertEqual({"notRead"}, {item["state"] for item in files})
+        self.assertTrue(all(item["dependents"]["items"] == [] and item["dependencies"]["items"] == [] for item in files))
+
+    def test_tempo_perto_do_limite_deixa_os_arquivos_como_nao_lidos(self) -> None:
+        ticks = {"n": 0}
+
+        def clock() -> float:
+            # O relógio só anda quando o nó do mapa pergunta: o resto do fluxo não gasta tempo.
+            return ticks["n"] * 9.5
+
+        original = nodes.impact_eval
+
+        def impact_eval(state: dict) -> dict:
+            ticks["n"] = 1
+            return original(state)
+
+        with TemporaryDirectory() as tmp:
+            with mock.patch.object(graph, "impact_eval", impact_eval):
+                ack = _impact_run(tmp, clock=clock)
+
+        self.assertEqual("completed", ack["status"])
+        self.assertIn("IMPACT_GRAPH_NOT_READ", _codes(ack))
+        self.assertEqual({"notRead"}, {item["state"] for item in ack["output"]["dependencyGraph"]["files"]})
+
+    def test_checkpoint_antigo_sem_o_campo_retoma_sem_grafo(self) -> None:
+        with TemporaryDirectory() as tmp:
+            payload = _start(tmp, impact=True, requiresApproval=True)
+            paused = _run(graph.run_start(payload))[1]
+            self.assertEqual("interrupted", paused["status"])
+            self.assertNotIn("dependencyGraph", paused["output"])
+            done = _run(graph.run_resume(_resume(tmp, paused["approval"]["interruptId"])))[1]
+        self.assertEqual("completed", done["status"])
+        self.assertNotIn("dependencyGraph", done["output"])
+
+    def test_o_grafo_gravado_sobrevive_a_pausa_e_sai_na_retomada(self) -> None:
+        with TemporaryDirectory() as tmp:
+            payload = _start(tmp, impact=True, requiresApproval=True)
+            payload["context"]["knowledgeRoot"] = tmp
+            payload["context"]["sources"] = _CODE
+            payload["input"]["goal"] = "Fechamento Tabela"
+            paused = _run(graph.run_start(payload))[1]
+            done = _run(graph.run_resume(_resume(tmp, paused["approval"]["interruptId"])))[1]
+        self.assertEqual("interrupted", paused["status"])
+        self.assertIn("dependencyGraph", paused["output"])
+        self.assertEqual(paused["output"]["dependencyGraph"], done["output"]["dependencyGraph"])

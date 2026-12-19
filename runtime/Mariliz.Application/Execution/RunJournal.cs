@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Mariliz.Application.Execution;
@@ -69,6 +70,11 @@ public sealed class RunJournal
     // Não decide o resultado.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JournalJudgment? Judgment { get; set; }
+
+    // As dependências dos arquivos citados no impacto, como o mapa as registrava quando a execução rodou (já conferidas, ver
+    // WorkflowResult.TryDependencyGraph). Nulo em diário de antes deste campo ou de execução sem impacto.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonObject? DependencyGraph { get; set; }
 
     public List<JournalAction> Actions { get; set; } = [];
 

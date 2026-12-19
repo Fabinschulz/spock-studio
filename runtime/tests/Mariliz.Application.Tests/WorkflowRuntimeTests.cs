@@ -542,8 +542,65 @@ public class WorkflowRuntimeTests
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "engineering.impact.v1.schema.json"), ack["output"]!["impact"]));
     }
 
+    [Fact]
+    public async Task Ack_real_com_dependencias_do_impacto_respeita_o_schema_v3()
+    {
+        using var project = TempProject.Dotnet();
+        var sources = new JsonArray(
+            Source("src/Loja/Frete/Tabela.cs", "1", "namespace Loja.Frete;\n\npublic class Tabela\n{\n    public int Padrao => 1;\n}\n"),
+            Source("src/Loja/Pedidos/Fechamento.cs", "2", "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => new Tabela().Padrao;\n}\n"));
+
+        var ack = (await RawWorkflowLinesAsync(project.DataDir, sources, "Fechamento Tabela"))[^1];
+
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.ack.v3.schema.json"), ack), ack.ToJsonString());
+        var graph = ack["output"]!["dependencyGraph"]!;
+        Assert.Equal("engineering.impact.graph.v1", graph["schema"]!.GetValue<string>());
+        var fechamento = graph["files"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Pedidos/Fechamento.cs")!;
+        Assert.Equal("read", fechamento["state"]!.GetValue<string>());
+        Assert.Equal("src/Loja/Frete/Tabela.cs", fechamento["dependencies"]!["items"]![0]!["file"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Pedido_de_impacto_grava_as_dependencias_dos_arquivos_citados_e_o_retrato_vira_a_fixture_golden()
+    {
+        using var project = TempProject.Dotnet();
+        project.Write("src/Loja/Frete/Tabela.cs", "namespace Loja.Frete;\n\npublic class Tabela\n{\n    public int Padrao => 1;\n}\n");
+        project.Write("src/Loja/Pedidos/Fechamento.cs",
+            "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => new Tabela().Padrao;\n}\n");
+        var before = project.Fingerprint();
+        var runtime = new LoopbackAiRuntime();
+        var wire = Start(project, runtime);
+        try
+        {
+            var projectId = wire.Request("workspace.authorize", new JsonObject { ["path"] = project.Root })["result"]!["projectId"]!.GetValue<string>();
+            var runId = wire.Request("workflow.start", new JsonObject
+            {
+                ["projectId"] = projectId,
+                ["input"] = new JsonObject { ["goal"] = "Fechamento Tabela", ["impact"] = true }
+            })["result"]!["runId"]!.GetValue<string>();
+
+            wire.Wait(m => m["type"]?.GetValue<string>() == "workflow.completed" && m["runId"]?.GetValue<string>() == runId);
+            var snapshot = wire.Request("run.snapshot", new JsonObject { ["runId"] = runId })["result"]!;
+
+            var graph = snapshot["result"]!["dependencyGraph"]!;
+            var fechamento = graph["files"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Pedidos/Fechamento.cs")!;
+            Assert.Equal("read", fechamento["state"]!.GetValue<string>());
+            Assert.Equal("uses", fechamento["dependencies"]!["items"]![0]!["kind"]!.GetValue<string>());
+            Assert.DoesNotContain(project.Root.Replace('\\', '/'), snapshot.ToJsonString());
+            Assert.Equal(before, project.Fingerprint());
+            // O retrato com impacto é a fixture que o Zod da página de execução lê; o sem impacto continua em workflow-snapshot.
+            GoldenFixtures.Check("workflow-snapshot-impact", GoldenFixtures.Normalize(snapshot, projectId, Path.GetFileName(project.Root)));
+        }
+        finally
+        {
+            await Stop(wire, runtime);
+        }
+    }
+
+    private static JsonObject Source(string path, string digit, string text) => new() { ["path"] = path, ["hash"] = new string(digit[0], 64), ["text"] = text };
+
     // Sem o adaptador, para conferir as linhas como saem.
-    private static async Task<List<JsonObject>> RawWorkflowLinesAsync(string dataDir)
+    private static async Task<List<JsonObject>> RawWorkflowLinesAsync(string dataDir, JsonArray? sources = null, string goal = "descrever")
     {
         var script = Path.Combine(ContractFiles.Root, "intelligence", "server.py");
         var python = Mariliz.Infrastructure.PythonRuntimeLayout.Candidates(
@@ -570,11 +627,17 @@ public class WorkflowRuntimeTests
             {
                 ["schema"] = "ai.workflow.start.v2", ["workflowId"] = "engineering.request", ["workflowVersion"] = "1",
                 ["runId"] = "run-0123456789ab", ["executionId"] = "ex-0123456789ab", ["projectId"] = "p-0123456789ab",
-                ["input"] = new JsonObject { ["goal"] = "descrever", ["impact"] = true },
+                ["input"] = new JsonObject { ["goal"] = goal, ["impact"] = true },
                 ["context"] = new JsonObject { ["available"] = true, ["stacks"] = new JsonArray("dotnet"), ["executionRoot"] = dataDir },
                 ["limits"] = new JsonObject { ["maxIterations"] = 8, ["maxMilliseconds"] = 10_000, ["maxTokens"] = 0, ["maxCostUsd"] = 0 },
                 ["policy"] = new JsonObject { ["allowedActions"] = new JsonArray(), ["modelAllowed"] = false }
             };
+            if (sources is not null)
+            {
+                var context = body["context"]!.AsObject();
+                context["knowledgeRoot"] = dataDir;
+                context["sources"] = sources;
+            }
             using var response = await http.PostAsync("v1/workflows", new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"));
             Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
             var text = await response.Content.ReadAsStringAsync();
