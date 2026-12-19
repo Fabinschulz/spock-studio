@@ -1,5 +1,6 @@
 import { isSucceededRun } from '@/shared/schema';
 
+import { failedChecksOf } from './run-guide-delivery-narrative';
 import type { Delivery, Facts, GuideActionId, RunResult } from './run-guide-types';
 
 function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] {
@@ -10,7 +11,11 @@ function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] 
   }
   if (pr) {
     if (pr.state === 'merged') return ['open-pr', 'see-pr'];
-    return pr.state === 'closed' ? ['open-pr', 'show-handoff', 'see-pr'] : ['check-delivery', 'open-pr', 'see-pr'];
+    if (pr.state === 'closed') return ['open-pr', 'show-handoff', 'see-pr'];
+    // Com check falhando, o que explica a falha está no PR: abri-lo vem antes de conferir a entrega.
+    return pr.state === 'open' && failedChecksOf(pr) > 0
+      ? ['open-pr', 'check-delivery', 'see-pr']
+      : ['check-delivery', 'open-pr', 'see-pr'];
   }
   // Com o agente já trabalhando (ou o PR achado pela branch), oferecer "Implementar com o agente" seria mandar fazer de novo o que está feito.
   return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];

@@ -1,3 +1,4 @@
+import type { TaskPullRequest } from '@/shared/schema';
 import { describe, expect, it } from 'vitest';
 
 import { deriveGuide } from '../../domain/run-guide';
@@ -114,6 +115,57 @@ describe('deriveGuide · da análise ao PR', () => {
           { id: 'reviews', label: 'Mudanças pedidas', tone: 'warning' }
         ])
       );
+    });
+
+    describe('manchete com os checks', () => {
+      const withChecks = (checks: TaskPullRequest['checks'], state = 'open') =>
+        deriveGuide(finishedAnalysis({ delivery: deliveryOf([pr({ state, checks })]) }));
+
+      it('com check falhando, não sugere que basta conferir e mesclar', () => {
+        const guide = withChecks({ read: true, total: 3, passed: 2, failed: 1, running: 0, combinedStatus: null });
+        expect(guide.headline).toBe('PR #11 aberto: um check falhou');
+        expect(guide.headline).not.toMatch(/mesclar/);
+        expect(guide.tone).toBe('warning');
+        expect(guide.detail).toMatch(/não sabe a causa/);
+        expect(guide.next).toMatch(/veja o que falhou/);
+      });
+
+      it('com mais de um check falhando, diz quantos', () => {
+        const guide = withChecks({ read: true, total: 4, passed: 1, failed: 3, running: 0, combinedStatus: null });
+        expect(guide.headline).toBe('PR #11 aberto: 3 checks falharam');
+      });
+
+      it('a ação principal passa a ser abrir o PR, nunca mesclar', () => {
+        const guide = withChecks({ read: true, total: 3, passed: 2, failed: 1, running: 0, combinedStatus: null });
+        expect(guide.actions.slice(0, 3)).toEqual(['open-pr', 'check-delivery', 'see-pr']);
+      });
+
+      it('com check falhando e outros rodando, diz que há outros rodando', () => {
+        const guide = withChecks({ read: true, total: 3, passed: 0, failed: 1, running: 2, combinedStatus: null });
+        expect(guide.headline).toBe('PR #11 aberto: um check falhou');
+        expect(guide.detail).toMatch(/2 outros ainda estão rodando/);
+      });
+
+      it.each([
+        ['rodando', { read: true, total: 3, passed: 2, failed: 0, running: 1, combinedStatus: null }],
+        ['todos passaram', { read: true, total: 2, passed: 2, failed: 0, running: 0, combinedStatus: 'success' }],
+        ['sem checks lidos', null],
+        [
+          'credencial sem alcance aos checks',
+          { read: false, total: 0, passed: 0, failed: 2, running: 0, combinedStatus: null }
+        ]
+      ])('com checks %s, mantém a manchete de sempre', (_name, checks) => {
+        const guide = withChecks(checks);
+        expect(guide.headline).toBe('PR #11 aberto: falta conferir e mesclar');
+        expect(guide.tone).toBe('info');
+        expect(guide.actions.slice(0, 3)).toEqual(['check-delivery', 'open-pr', 'see-pr']);
+      });
+
+      it('check falhando num PR fechado ou mesclado não muda a manchete deles', () => {
+        const failing = { read: true, total: 2, passed: 1, failed: 1, running: 0, combinedStatus: null };
+        expect(withChecks(failing, 'merged').headline).toBe('PR #11 mesclado: tarefa entregue');
+        expect(withChecks(failing, 'closed').headline).toBe('PR #11 foi fechado sem merge');
+      });
     });
 
     it('PR sem nenhum revisor diz de quem é a revisão, para não se confundir com a revisão de código do Spock', () => {

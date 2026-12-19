@@ -36,7 +36,7 @@ export function OverviewMetrics({ runtime, connected, connectionsTotal, projectN
       />
       <MetricItem
         label="Conexões cloud"
-        value={connectionsTotal === null ? 'Sem dados' : `${connected}/${connectionsTotal}`}
+        value={connectionsTotal === null ? 'Sem dado' : `${connected}/${connectionsTotal}`}
         hint="Ligadas / cadastradas"
       />
       <MetricItem label="Etapas do ciclo" value={`${available}/${LIFECYCLE.length}`} hint="Disponíveis" />

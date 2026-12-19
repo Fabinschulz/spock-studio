@@ -10,6 +10,12 @@ export function permissionRuleLabel(rule: { kind: string; scope: string }): stri
   return RULE_LABEL[`${rule.kind}:${rule.scope}`] ?? `${rule.kind} (${rule.scope})`;
 }
 
+/** Linha própria sob o título: sem data não há linha, e não há separador à frente de um trecho que abre a linha. */
+export function permissionRuleCreatedLabel(createdAt: string | null | undefined): string | null {
+  const value = createdAt?.trim();
+  return value ? `Criada ${formatEngineDate(value)}` : null;
+}
+
 /** `null` é auditoria que não pôde ser lida: "Sem dado", nunca zero. */
 export function permissionRuleUsesLabel(uses: PermissionRuleUses | null): string {
   if (uses === null) return 'Sem dado';

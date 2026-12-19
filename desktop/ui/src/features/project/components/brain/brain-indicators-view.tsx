@@ -56,14 +56,14 @@ export function BrainIndicatorsView({
         <MetricItem
           icon={<AppIcon name="file" size="inherit" />}
           label="Cobertura do índice"
-          value={coverage ? `${number(coverage.indexed)} de ${number(coverage.allowed)}` : 'Sem dados'}
+          value={coverage ? `${number(coverage.indexed)} de ${number(coverage.allowed)}` : 'Sem dado'}
           hint="Dos arquivos que a IA pode ler, quantos estão no índice."
         />
         <MetricItem
           icon={<AppIcon name="warning" size="inherit" />}
           tone={stale > 0 ? 'warning' : 'neutral'}
           label="Desatualizados e pendentes"
-          value={freshness ? `${number(freshness.outdated)} e ${number(freshness.pending)}` : 'Sem dados'}
+          value={freshness ? `${number(freshness.outdated)} e ${number(freshness.pending)}` : 'Sem dado'}
           hint="Arquivos que mudaram depois de indexados e os que ainda não entraram."
           onSelect={freshness && freshness.outdated > 0 ? onShowOutdated : undefined}
           selected={outdatedSelected}
@@ -72,7 +72,7 @@ export function BrainIndicatorsView({
         <MetricItem
           icon={<AppIcon name="graph" size="inherit" />}
           label="Relações mapeadas"
-          value={relations ? number(relations.total) : 'Sem dados'}
+          value={relations ? number(relations.total) : 'Sem dado'}
           hint={
             relations
               ? `${number(relations.imports)} importam · ${number(relations.uses)} usam · ${number(relations.tests)} testes. Só as que um detector provou.`

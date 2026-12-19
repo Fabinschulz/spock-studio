@@ -25,7 +25,7 @@ export function DeliverySummaryBar({ deliveries }: { deliveries: readonly Contex
       />
       <MetricItem
         label="Orçamento usado"
-        value={percent === null ? 'Sem dados' : `${percent}%`}
+        value={percent === null ? 'Sem dado' : `${percent}%`}
         hint={
           percent === null ? (
             'Nenhuma entrega com orçamento'

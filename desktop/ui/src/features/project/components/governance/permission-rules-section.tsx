@@ -3,12 +3,12 @@ import { AppIcon, EmptyPanel, PageSection, ResourceView } from '@/shared/compone
 import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { PermissionRule } from '@/shared/schema';
-import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import {
   permissionRuleCoverageLabel,
+  permissionRuleCreatedLabel,
   permissionRuleLabel,
   permissionRuleSkippedLabel,
   permissionRuleUsesLabel
@@ -60,10 +60,10 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
                 {value.rules.map((rule) => (
                   <li key={rule.id} className={styles.row}>
                     <div>
-                      <span>
-                        <span className={styles.rowTitle}>{permissionRuleLabel(rule)}</span>
-                        <span className={styles.meta}> · criada {formatEngineDate(rule.createdAt)}</span>
-                      </span>
+                      <span className={styles.rowTitle}>{permissionRuleLabel(rule)}</span>
+                      {permissionRuleCreatedLabel(rule.createdAt) ? (
+                        <span className={styles.rowDetail}>{permissionRuleCreatedLabel(rule.createdAt)}</span>
+                      ) : null}
                       <span className={styles.rowDetail}>{permissionRuleUsesLabel(rule.uses)}</span>
                       {permissionRuleSkippedLabel(rule.uses) ? (
                         <span className={styles.rowDetail}>{permissionRuleSkippedLabel(rule.uses)}</span>
