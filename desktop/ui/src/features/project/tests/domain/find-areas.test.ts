@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import type { KnowledgeSearchHit } from '@/shared/schema';
+import type { KnowledgeSearchCounts, KnowledgeSearchHit } from '@/shared/schema';
 
 import {
-  filterByFindArea,
   FIND_AREA_KINDS,
   findAreaCounts,
   findAreaLabel,
   findAreaOpensIn,
-  findHitTitle
+  findCountsNote,
+  findCountText,
+  findHitTitle,
+  findResultsNote
 } from '../../domain/find-areas';
+
+const counts = (...areas: [string, number, boolean?][]): KnowledgeSearchCounts => ({
+  window: 50,
+  areas: areas.map(([area, count, atLeast = false]) => ({ area, count, atLeast }))
+});
 
 const hit = (kind: string, path: string, heading = ''): KnowledgeSearchHit => ({
   kind,
@@ -42,23 +49,58 @@ describe('áreas da busca no conhecimento', () => {
     expect(findAreaOpensIn('file')).toBeNull();
   });
 
-  it('uma área que a interface ainda não conhece aparece com o próprio nome, nunca escondida', () => {
+  it('uma área que a interface ainda não conhece aparece com o próprio nome, depois das outras, nunca escondida', () => {
     expect(findAreaLabel('futura')).toBe('futura');
-    expect(findAreaCounts([hit('futura', 'x'), hit('file', 'a.cs')]).map((item) => item.kind)).toEqual([
-      'file',
-      'futura'
+    expect(findAreaCounts(counts(['futura', 2], ['file', 4])).map((item) => item.kind)).toEqual(['file', 'futura']);
+  });
+
+  it('os números dos chips são os que o índice contou, na ordem das áreas, só as que têm trecho', () => {
+    const found = findAreaCounts(
+      counts(['decision', 2], ['file', 50, true], ['reference', 0], ['work', 1], ['knowledge', 3])
+    );
+
+    expect(found.map((item) => [item.kind, item.label, item.count, item.atLeast])).toEqual([
+      ['file', 'Arquivos', 50, true],
+      ['decision', 'Decisões', 2, false],
+      ['knowledge', 'Conhecimento aprovado', 3, false],
+      ['work', 'Trabalho do Spock', 1, false]
     ]);
   });
 
-  it('conta por área na ordem das áreas, só as que têm trecho, e filtra sem mudar a ordem recebida', () => {
-    const hits = [hit('decision', '@decision/a.md', 'Fechar'), hit('file', 'a.cs'), hit('file', 'b.cs')];
+  it('sem contagem do motor, não há chips: nada é calculado sobre os dez trechos recebidos', () => {
+    expect(findAreaCounts(undefined)).toEqual([]);
+  });
 
-    expect(findAreaCounts(hits).map((item) => [item.kind, item.count])).toEqual([
-      ['file', 2],
-      ['decision', 1]
-    ]);
-    expect(filterByFindArea(hits, null)).toHaveLength(3);
-    expect(filterByFindArea(hits, 'file').map((item) => item.path)).toEqual(['a.cs', 'b.cs']);
+  it('a contagem que parou na janela ganha o sinal de mais e a nota diz até onde o índice contou', () => {
+    expect(findCountText({ count: 50, atLeast: true })).toBe('50+');
+    expect(findCountText({ count: 7, atLeast: false })).toBe('7');
+    expect(findCountsNote(50)).toContain('até 50');
+    expect(findCountsNote(50)).toContain('sinal de mais');
+  });
+
+  it('diz o que a lista mostra: o teto vale para a área escolhida, e todas juntas dividem os dez', () => {
+    const base = { limit: 10, area: null, areas: 3, hasHistory: false };
+
+    expect(findResultsNote({ ...base, shown: 10 })).toBe(
+      'Mostrando os 10 melhores trechos de todas as áreas juntas. Escolha uma área para ver os 10 melhores só dela.'
+    );
+    expect(findResultsNote({ ...base, shown: 10, hasHistory: true })).toContain('histórico do git só aparece');
+    expect(findResultsNote({ ...base, shown: 10, areas: 1 })).toBe(
+      'Mostrando os 10 melhores trechos de todas as áreas juntas.'
+    );
+    expect(findResultsNote({ ...base, shown: 10, area: 'decision' })).toBe(
+      'Mostrando os 10 melhores trechos de Decisões. Um texto mais específico mostra outros.'
+    );
+    expect(findResultsNote({ ...base, shown: 4 })).toBe('4 trechos com esse texto.');
+    expect(findResultsNote({ ...base, shown: 1, area: 'decision' })).toBe('1 trecho em Decisões com esse texto.');
+  });
+
+  it('sem trecho, diz se é a área ou o índice que não tem o texto, e manda para as áreas que têm', () => {
+    const base = { limit: 10, shown: 0, hasHistory: false };
+
+    expect(findResultsNote({ ...base, area: 'work', areas: 2 })).toBe('Nada em Trabalho do Spock tem esse texto.');
+    expect(findResultsNote({ ...base, area: null, areas: 0 })).toBe('Nada no índice tem esse texto.');
+    expect(findResultsNote({ ...base, area: null, areas: 1 })).toContain('Escolha uma área');
   });
 
   it('o título é o caminho nos arquivos e o título do trecho nas outras áreas, com o caminho de reserva', () => {

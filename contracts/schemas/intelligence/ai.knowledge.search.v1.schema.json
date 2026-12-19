@@ -36,6 +36,32 @@
       "additionalProperties": false
     },
     "around": { "type": "string", "maxLength": 500, "description": "Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto do projeto (quem depende dele e do que ele depende, pelo mapa estrutural do índice), em vez de buscar pelo texto de query." },
+    "scope": {
+      "type": "object",
+      "description": "As áreas do índice que o motor conhece pelo prefixo do caminho (@decision/, @reference/...). areas dá os prefixos de cada área que não é arquivo; file é o que nenhum prefixo reclama e não entra na lista. only são as áreas em que a busca procura, e o corte dos melhores vale dentro delas, não sobre o índice inteiro (vazio ou ausente: a busca de sempre, sem restrição; cada nome tem de estar em areas ou ser file). Com scope a resposta traz também areaCounts: por área, quantos trechos a busca de texto do índice casa naquela área, contados até 50 (a pergunta inteira, com os sinônimos do glossário; o que só a segunda rodada de nomes ou o canal de símbolos acharia não entra); abaixo de 50 o número é exato, e com 50 vem atLeast verdadeiro porque o índice parou de contar. Sem scope a busca e a resposta são as de antes.",
+      "required": ["areas"],
+      "properties": {
+        "areas": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "propertyNames": { "pattern": "^[a-z]{2,20}$", "not": { "const": "file" } },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "type": "string", "pattern": "^@[a-z-]{1,20}/$" }
+          }
+        },
+        "only": {
+          "type": "array",
+          "maxItems": 17,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z]{2,20}$" }
+        }
+      },
+      "additionalProperties": false
+    },
     "filters": {
       "type": "object",
       "properties": {

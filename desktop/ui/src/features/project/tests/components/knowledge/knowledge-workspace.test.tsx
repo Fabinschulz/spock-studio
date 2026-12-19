@@ -4,6 +4,7 @@ import searchList from '@contracts/fixtures/engineering/search-executions-list.j
 import searchSummary from '@contracts/fixtures/engineering/search-executions-summary.json';
 import searchPreferences from '@contracts/fixtures/engineering/search-preferences.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
+import searchAreas from '@contracts/fixtures/engineering/knowledge-search-areas.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
@@ -25,8 +26,20 @@ import { KnowledgePage } from '../../../knowledge-page';
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
 function fakeEngine(knowledge: unknown = knowledgeFixture) {
-  const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
+  const request = vi.fn(async (method: string, params: unknown, schema: { parse(value: unknown): unknown }) => {
     switch (method) {
+      case 'engineering.knowledge.search': {
+        // A fixture do motor é a busca só nas decisões; a de todas as áreas traz o topo do índice inteiro, que é de arquivo.
+        const asked = (params as { areas?: string[] }).areas ?? [];
+        const file = {
+          path: 'src/Loja/Pedidos/Fechamento.cs',
+          startLine: 5,
+          heading: 'Fechamento',
+          stale: false,
+          kind: 'file'
+        };
+        return schema.parse(asked.length === 1 ? searchAreas : { ...searchAreas, found: 1, hits: [file] });
+      }
       case 'engineering.knowledge':
         return schema.parse(knowledge);
       case 'engineering.knowledge.map':
@@ -165,6 +178,28 @@ describe('Conhecimento · área de trabalho', () => {
     await user.click(within(areas()).getByRole('button', { name: /^Biblioteca compartilhada/ }));
     await screen.findByRole('heading', { level: 2, name: 'Biblioteca compartilhada' });
     expect(screen.queryByRole('button', { name: 'Atualizar agora' })).toBeNull();
+  });
+
+  it('a busca no conhecimento mostra as contagens do índice e escolher uma área busca só nela', async () => {
+    const user = userEvent.setup();
+    const { client, request } = fakeEngine();
+    renderPage(client);
+    await screen.findByRole('heading', { level: 2, name: 'Visão geral do conhecimento' });
+
+    await user.click(within(areas()).getByRole('button', { name: /^Buscar no conhecimento/ }));
+    await user.type(await screen.findByRole('searchbox', { name: /Buscar no conhecimento/ }), 'romaneio');
+
+    const chips = await screen.findByRole('group', { name: 'Filtrar resultados por área' });
+    // O topo recebido é um arquivo só; o índice contou 43 em arquivos e 1 em decisões (a decisão não cabia nos dez melhores do índice inteiro).
+    expect(within(chips).getByRole('button', { name: /Arquivos 43/ })).toBeVisible();
+    expect(within(chips).getByRole('button', { name: /Decisões 1/ })).toBeVisible();
+    expect(screen.queryByText('Decisão registrada: Prazo de entrega')).toBeNull();
+
+    await user.click(within(chips).getByRole('button', { name: /Decisões 1/ }));
+
+    expect(await screen.findByText('Decisão registrada: Prazo de entrega')).toBeVisible();
+    const searches = request.mock.calls.filter(([method]) => method === 'engineering.knowledge.search');
+    expect(searches.map(([, params]) => (params as { areas: string[] }).areas.length)).toEqual([8, 1]);
   });
 
   it('não tem violações de acessibilidade', async () => {

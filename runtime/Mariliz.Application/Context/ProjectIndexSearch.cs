@@ -29,7 +29,23 @@ public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine,
 /// <param name="Found">Quantos trechos casaram, antes de conferir cada um contra as regras de agora.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
 /// <param name="Language">O idioma do código e o da pergunta, quando o índice os estimou; nulo sem índice. Nunca muda o que a busca devolve.</param>
-public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld, SearchLanguage? Language = null);
+/// <param name="Counts">Os candidatos por área, só quando a busca pediu áreas (<see cref="IndexAreaScope"/>) e o índice os contou.</param>
+public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld, SearchLanguage? Language = null,
+    IndexAreaCounts? Counts = null);
+
+/// <summary>
+/// As áreas em que a busca procura. O índice aplica o filtro antes do corte dos melhores: cada área pedida recebe os melhores dela, não o que
+/// sobrou do topo do índice inteiro. Pedir as áreas também faz o índice contar os candidatos de cada uma (<see cref="IndexAreaCounts"/>).
+/// </summary>
+/// <param name="Only">As áreas em que procurar; vazio: o índice inteiro, como na busca de sempre, mas com a contagem por área.</param>
+public sealed record IndexAreaScope(IReadOnlyList<IndexedHitKind> Only);
+
+/// <param name="Count">Quantos trechos a busca de texto do índice casa na área, contados até o teto (<see cref="IndexAreaCounts.Window"/>). Exato quando <paramref name="AtLeast"/> é falso.</param>
+/// <param name="AtLeast">O teto foi alcançado: há ao menos <paramref name="Count"/> trechos, e o índice parou de contar aí.</param>
+public sealed record IndexAreaCount(IndexedHitKind Area, int Count, bool AtLeast);
+
+/// <param name="Window">Até onde o índice conta em cada área; é o teto de <see cref="IndexAreaCount.Count"/>.</param>
+public sealed record IndexAreaCounts(int Window, IReadOnlyList<IndexAreaCount> Areas);
 
 /// <param name="Direction"><c>in</c>: o vizinho depende do foco. <c>out</c>: o foco depende do vizinho.</param>
 /// <param name="Via">Quantos arquivos do módulo falam com este vizinho.</param>
@@ -63,13 +79,14 @@ public sealed class ProjectIndexSearch(
     /// <param name="stacks">As stacks do perfil: uma referência da Organização marcada para outra stack não chega à IDE. Vazio: nada é filtrado.</param>
     /// <param name="touching">Um arquivo do projeto: em vez de buscar pelo texto, devolve os commits indexados que o tocaram (o mais recente primeiro). O índice é o único lido; o git não.</param>
     /// <param name="origin">Quem pediu, para o registro das buscas.</param>
+    /// <param name="areas">As áreas em que procurar, com a contagem de candidatos por área na resposta. Nulo: a busca de sempre, sem contagem.</param>
     public async Task<IndexSearchResult> SearchAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        CancellationToken ct, string? touching = null, SearchOrigin? origin = null)
+        CancellationToken ct, string? touching = null, SearchOrigin? origin = null, IndexAreaScope? areas = null)
     {
         // Os commits que tocaram um arquivo não são busca por texto: não há canal, posição nem nota para registrar. E um projeto que não foi
         // autorizado não ganha pasta de registro: a recusa sai sem deixar nada no disco.
         if (executions is null || touching is not null || !workspace.IsAuthorized(projectId))
-            return (await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct)).Result;
+            return (await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct, areas)).Result;
 
         var started = Stopwatch.GetTimestamp();
         SearchExecutionDraft Draft(string outcome, string? error, SearchRun? run) => new(projectId, origin ?? SearchOrigin.Unspecified, query, limit, stacks,
@@ -77,7 +94,7 @@ public sealed class ProjectIndexSearch(
         SearchRun done;
         try
         {
-            done = await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct);
+            done = await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct, areas);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -105,7 +122,7 @@ public sealed class ProjectIndexSearch(
     private sealed record SearchRun(IndexSearchResult Result, IReadOnlyList<SearchExecutionResult> Results, JsonObject? Trace, TimeSpan Runtime);
 
     private async Task<SearchRun> RunAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        string? touching, bool delivers, CancellationToken ct)
+        string? touching, bool delivers, CancellationToken ct, IndexAreaScope? areas = null)
     {
         var root = workspace.RequireRoot(projectId);
         var request = new JsonObject
@@ -119,6 +136,7 @@ public sealed class ProjectIndexSearch(
         if (touching is not null) request["touching"] = touching;
         if (stacks.Count > 0)
             request["filters"] = new JsonObject { ["technologies"] = new JsonArray(stacks.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()) };
+        if (areas is not null) request["scope"] = ScopeOf(areas);
         var asked = Stopwatch.GetTimestamp();
         var reply = await runtime.SearchKnowledgeAsync(request, ct);
         var runtimeTime = Stopwatch.GetElapsedTime(asked);
@@ -130,7 +148,8 @@ public sealed class ProjectIndexSearch(
         var indexed = reply["indexed"]?.GetValue<bool>() is true;
         var trace = reply["trace"] as JsonObject;
         var language = SearchLanguage.From(reply["language"]);
-        if (hits.Count == 0) return new SearchRun(new IndexSearchResult(indexed, 0, [], 0, language), [], trace, runtimeTime);
+        var counts = areas is null ? null : AreaCounts(reply["areaCounts"]);
+        if (hits.Count == 0) return new SearchRun(new IndexSearchResult(indexed, 0, [], 0, language, counts), [], trace, runtimeTime);
 
         // Decisões, referências da Organização e a análise de arquitetura não são arquivos do projeto: valem pelo documento que o
         // motor monta hoje. A análise lê o projeto inteiro, então só roda quando um trecho dela veio na busca.
@@ -176,7 +195,7 @@ public sealed class ProjectIndexSearch(
         var final = await WithStaleDependenciesAsync(projectId, root, delivered, ct);
         results.AddRange(final.Select((hit, at) =>
             new SearchExecutionResult(positions[at], hit.Kind, true, hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.StaleVia?.Count ?? 0)));
-        return new SearchRun(new IndexSearchResult(indexed, hits.Count, final, withheld, language), [.. results.OrderBy(result => result.Position)], trace, runtimeTime);
+        return new SearchRun(new IndexSearchResult(indexed, hits.Count, final, withheld, language, counts), [.. results.OrderBy(result => result.Position)], trace, runtimeTime);
     }
 
     // Mudou um arquivo: quem depende dele (pelo mapa) fica marcado como possivelmente defasado na resposta. Só olha os dependentes diretos dos
@@ -277,15 +296,47 @@ public sealed class ProjectIndexSearch(
         || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
         || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) || SpockWorkMemory.IsWork(path);
 
-    private static IndexedHitKind KindOf(string path) =>
-        path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Decision
-        : path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Reference
-        : path.StartsWith(ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Knowledge
-        : path.StartsWith(SharedKnowledgeMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Shared
-        : path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Analysis
-        : path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Activity
-        : SpockWorkMemory.IsWork(path) ? IndexedHitKind.Work
-        : IndexedHitKind.File;
+    // O prefixo de caminho de cada área que não é arquivo: o que decide a área de um trecho (KindOf) e o que o índice recebe para filtrar antes do corte.
+    private static readonly (IndexedHitKind Kind, string[] Prefixes)[] AreaPrefixes =
+    [
+        (IndexedHitKind.Decision, [DecisionMemory.Prefix]),
+        (IndexedHitKind.Reference, [OrganizationReferences.Prefix]),
+        (IndexedHitKind.Knowledge, [ApprovedKnowledgeMemory.Prefix]),
+        (IndexedHitKind.Shared, [SharedKnowledgeMemory.Prefix]),
+        (IndexedHitKind.Analysis, [ArchitectureAnalysisDocuments.Prefix]),
+        (IndexedHitKind.Activity, [ActivityDocuments.Prefix]),
+        (IndexedHitKind.Work, [SpockWorkMemory.RunPrefix, SpockWorkMemory.ReviewPrefix, ReleaseDocuments.Prefix])
+    ];
+
+    private static IndexedHitKind KindOf(string path)
+    {
+        foreach (var (kind, prefixes) in AreaPrefixes)
+            if (prefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal))) return kind;
+        return IndexedHitKind.File;
+    }
+
+    private static string AreaName(IndexedHitKind kind) => kind.ToString().ToLowerInvariant();
+
+    // Arquivo é o que nenhum prefixo reclama: não tem prefixo para mandar, e o índice o conhece pelo nome.
+    private static JsonObject ScopeOf(IndexAreaScope scope) => new()
+    {
+        ["areas"] = new JsonObject(AreaPrefixes.Select(area =>
+            KeyValuePair.Create(AreaName(area.Kind), (JsonNode?)new JsonArray(area.Prefixes.Select(prefix => (JsonNode)JsonValue.Create(prefix)!).ToArray())))),
+        ["only"] = new JsonArray(scope.Only.Select(kind => (JsonNode)JsonValue.Create(AreaName(kind))!).ToArray())
+    };
+
+    private static IndexAreaCounts? AreaCounts(JsonNode? raw)
+    {
+        if (raw is not JsonObject counts || counts["window"] is not JsonValue window || !window.TryGetValue<int>(out var size) || counts["areas"] is not JsonObject byArea)
+            return null;
+        var found = new List<IndexAreaCount>();
+        foreach (var kind in Enum.GetValues<IndexedHitKind>())
+        {
+            if (byArea[AreaName(kind)] is not JsonObject item || item["count"] is not JsonValue count || !count.TryGetValue<int>(out var number)) continue;
+            found.Add(new IndexAreaCount(kind, number, item["atLeast"]?.GetValue<bool>() is true));
+        }
+        return new IndexAreaCounts(size, found);
+    }
 
     private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt, int Position, double? Score = null, string? Channel = null)
     {

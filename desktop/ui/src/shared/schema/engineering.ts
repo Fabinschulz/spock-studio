@@ -250,8 +250,9 @@ export const knowledgeSeriesSchema = z.object({
   modulesCut: z.number()
 });
 /**
- * A busca por conteúdo do mapa (`engineering.knowledge.search`): os melhores trechos de arquivo do índice que casam com o texto, até dez. Só caminho, linha e título do
+ * A busca por conteúdo do mapa (`engineering.knowledge.search`): os melhores trechos do índice que casam com o texto, até dez. Só caminho, linha e título do
  * trecho; o corpo não sai do motor. `withheld` conta o que casou e ficou de fora por o arquivo ter saído das regras de conhecimento ou não existir mais.
+ * Com `areas` no pedido, o motor filtra antes do corte dos dez (cada área recebe os melhores dela) e responde também `counts`.
  */
 export const knowledgeSearchSchema = z.object({
   projectId: z.string(),
@@ -273,7 +274,24 @@ export const knowledgeSearchSchema = z.object({
    * A pergunta parece estar num idioma e o código do projeto em outro (a busca casa palavras e não traduz). Texto pronto, do motor; nulo
    * quando não há o que avisar. Não muda o que a busca devolve.
    */
-  languageNote: z.string().nullable()
+  languageNote: z.string().nullable(),
+  /**
+   * Quantos trechos a busca de texto do índice casa em cada área, contados até `window` (o que ele calculou de fato, não o total da área). Ausente quando o pedido não trouxe `areas`. A contagem não passa pela conferência de cada trecho contra as
+   * regras de agora, então pode passar do que a lista entrega.
+   */
+  counts: z
+    .object({
+      window: z.number(),
+      areas: z.array(
+        z.object({
+          area: z.string(),
+          count: z.number(),
+          /** O teto foi alcançado: há ao menos `count` trechos na área, e o índice parou de contar aí. */
+          atLeast: z.boolean()
+        })
+      )
+    })
+    .optional()
 });
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
@@ -456,6 +474,7 @@ export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
 export type KnowledgeSeries = z.infer<typeof knowledgeSeriesSchema>;
 export type KnowledgeSearch = z.infer<typeof knowledgeSearchSchema>;
 export type KnowledgeSearchHit = KnowledgeSearch['hits'][number];
+export type KnowledgeSearchCounts = NonNullable<KnowledgeSearch['counts']>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

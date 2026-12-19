@@ -43,7 +43,9 @@ def lookup(request: SearchRequest) -> dict:
             "hits": [],
             **graph.around(request.knowledge_root, request.project_id, request.around),
         }
-    hits, trace = retrieval.search_traced(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies)
+    scope = request.scope
+    pool = retrieval.pool_for(scope.areas, scope.only) if scope else None
+    hits, trace = retrieval.search_traced(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies, pool=pool)
     bodies = index.chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in hits])
     stamps = index.indexed_at(request.knowledge_root, request.project_id, [hit["filePath"] for hit in hits])
     reply = {
@@ -56,6 +58,11 @@ def lookup(request: SearchRequest) -> dict:
         # não houve busca para explicar.
         reply["trace"] = trace
         reply["language"] = _language(request)
+        if scope:
+            reply["areaCounts"] = {
+                "window": retrieval.COUNT_WINDOW,
+                "areas": retrieval.area_counts(request.knowledge_root, request.project_id, request.query, scope.areas, request.technologies),
+            }
     return reply
 
 

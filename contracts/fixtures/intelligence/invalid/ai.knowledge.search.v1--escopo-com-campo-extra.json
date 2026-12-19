@@ -1,0 +1,25 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estorno do boleto",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 10,
+  "scope": {
+    "areas": {
+      "decision": [
+        "@decision/"
+      ],
+      "reference": [
+        "@reference/"
+      ],
+      "work": [
+        "@run/",
+        "@review/",
+        "@release/"
+      ]
+    },
+    "caminhos": [
+      "src/a.cs"
+    ]
+  }
+}

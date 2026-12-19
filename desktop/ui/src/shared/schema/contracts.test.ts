@@ -58,6 +58,7 @@ import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json
 import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import engineeringKnowledgeSearch from '@contracts/fixtures/engineering/knowledge-search.json';
+import engineeringKnowledgeSearchAreas from '@contracts/fixtures/engineering/knowledge-search-areas.json';
 import engineeringKnowledgeSeries from '@contracts/fixtures/engineering/knowledge-series.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
@@ -606,6 +607,40 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
     const without: Record<string, unknown> = { ...engineeringKnowledgeSearch };
     delete without.languageNote;
     expect(knowledgeSearchSchema.safeParse(without).success).toBe(false);
+  });
+
+  it('a resposta de antes, sem áreas pedidas, não traz contagem', () => {
+    expect(knowledgeSearchSchema.parse(engineeringKnowledgeSearch).counts).toBeUndefined();
+  });
+
+  it('com áreas pedidas traz a contagem do índice por área, com a janela e o "pelo menos"', () => {
+    const parsed = knowledgeSearchSchema.parse(engineeringKnowledgeSearchAreas);
+    expect(parsed.hits.map((hit) => hit.kind)).toEqual(['decision']);
+    expect(parsed.counts?.window).toBe(50);
+    expect(parsed.counts?.areas.map((item) => item.area)).toEqual([
+      'file',
+      'decision',
+      'reference',
+      'analysis',
+      'activity',
+      'knowledge',
+      'shared',
+      'work'
+    ]);
+    expect(parsed.counts?.areas.find((item) => item.area === 'decision')).toEqual({
+      area: 'decision',
+      count: 1,
+      atLeast: false
+    });
+    for (const item of parsed.counts?.areas ?? []) {
+      expect(item.count).toBeLessThanOrEqual(parsed.counts?.window ?? 0);
+      expect(item.atLeast).toBe(item.count === parsed.counts?.window);
+    }
+  });
+
+  it('recusa uma contagem sem o campo atLeast', () => {
+    const counts = { window: 50, areas: [{ area: 'file', count: 3 }] };
+    expect(knowledgeSearchSchema.safeParse({ ...engineeringKnowledgeSearchAreas, counts }).success).toBe(false);
   });
 
   it('recusa um estado que o motor não diz e aceita a resposta sem índice, sem trechos', () => {
