@@ -1,7 +1,7 @@
 import type { Tone } from '@/shared/components/ui';
 import { runStateLabel } from '@/shared/utils';
 
-import { weakLimitations } from './run-guide';
+import { weakLimitations } from './run-guide-facts';
 
 export const AREA_LABEL: Record<string, string> = {
   servico: 'Serviço',

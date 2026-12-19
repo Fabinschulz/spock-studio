@@ -1,0 +1,34 @@
+import { isSucceededRun } from '@/shared/schema';
+
+import type { Delivery, Facts, GuideActionId, RunResult } from './run-guide-types';
+
+function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] {
+  // O PR que o motor achou pela branch ainda não foi sincronizado: "Procurar o PR" o traz para o Spock (checks e revisões) e libera "Ver o PR".
+  if (!pr && agentPr) {
+    const open: GuideActionId[] = agentPr.url ? ['open-pr'] : [];
+    return agentPr.state === 'merged' ? [...open, 'find-pr'] : ['find-pr', 'check-delivery', ...open];
+  }
+  if (pr) {
+    if (pr.state === 'merged') return ['open-pr', 'see-pr'];
+    return pr.state === 'closed' ? ['open-pr', 'show-handoff', 'see-pr'] : ['check-delivery', 'open-pr', 'see-pr'];
+  }
+  // Com o agente já trabalhando (ou o PR achado pela branch), oferecer "Implementar com o agente" seria mandar fazer de novo o que está feito.
+  return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];
+}
+
+export function actionsOf(
+  facts: Facts,
+  result: RunResult,
+  modelConfigured: boolean | null,
+  delivery: Delivery
+): GuideActionId[] {
+  if (!facts.terminal) return facts.awaiting ? ['jump-approval'] : [];
+  if (!isSucceededRun(facts.state)) return ['retry', 'new-request'];
+  // O gesto principal depois da análise é levar a tarefa ao agente; depois de levada, é achar o PR e conferir a entrega.
+  const actions = deliveryActions(delivery);
+  if (result?.impact) actions.push('see-result');
+  if (!facts.modelSeen && modelConfigured !== null)
+    actions.push(modelConfigured ? 'retry-with-model' : 'configure-model');
+  actions.push('new-request');
+  return actions;
+}

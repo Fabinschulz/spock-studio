@@ -1,0 +1,10 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  // `display: flex` venceria o atributo hidden do navegador.
+  &[hidden] {
+    display: none;
+  }
+}

@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import { gitMetric, stackMetric } from '../../domain/overview-summary';
+import type { Discovery } from '@/shared/schema';
+
+import { capabilityTotals, countManaged, gitMetric, stackMetric } from '../../domain/overview-summary';
+
+const entry = (name: string, managed: boolean) => ({ name, path: `.claude/${name}`, managed, issue: null });
+const withInventory = (inventory: Partial<Discovery['inventory']>) =>
+  ({
+    inventory: { agents: [], skills: [], hooks: [], rules: [], mcpServers: [], evals: [], ...inventory }
+  }) as Discovery;
+
+describe('capabilityTotals', () => {
+  it('soma os seis tipos: gerenciadas sobre o total', () => {
+    const discovery = withInventory({
+      agents: [entry('a', true), entry('b', false)],
+      skills: [entry('c', true)],
+      evals: [entry('d', true), entry('e', false), entry('f', false)]
+    });
+    expect(capabilityTotals(discovery)).toEqual({ managed: 3, total: 6 });
+    expect(countManaged(discovery)).toBe(3);
+  });
+
+  it('sem nada nos seis tipos, é zero de zero', () => {
+    expect(capabilityTotals(withInventory({}))).toEqual({ managed: 0, total: 0 });
+  });
+});
 
 const git = (over: Partial<Parameters<typeof gitMetric>[0]>) => ({
   isRepository: true,

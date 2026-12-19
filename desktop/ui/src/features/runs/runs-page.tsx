@@ -8,11 +8,11 @@ import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { RunDetailPanel } from './components/run-detail-panel';
-import { RunStatsRow } from './components/run-stats-row';
-import { RunsBoardView } from './components/runs-board-view';
-import { RunsFilters } from './components/runs-filters';
-import { RunsTable } from './components/runs-table';
+import { RunDetailPanel } from './components/detail/run-detail-panel';
+import { RunStatsRow } from './components/list/run-stats-row';
+import { RunsBoardView } from './components/list/runs-board-view';
+import { RunsFilters } from './components/list/runs-filters';
+import { RunsTable } from './components/list/runs-table';
 import { formatListSummaryMeta } from './domain/list-summary';
 import { filterRuns, hasLocalFilter } from './domain/run-filter';
 import { sortRuns } from './domain/run-sort';

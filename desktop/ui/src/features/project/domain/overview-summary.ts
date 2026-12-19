@@ -10,14 +10,19 @@ export const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory'], str
 ];
 
 export function countManaged(discovery: Discovery): number {
-  return INVENTORY_ROWS.reduce(
-    (total, [, key]) => total + discovery.inventory[key].filter((item) => item.managed).length,
-    0
-  );
+  return capabilityTotals(discovery).managed;
 }
 
-export function countCapabilities(discovery: Discovery): number {
-  return INVENTORY_ROWS.reduce((sum, [, key]) => sum + discovery.inventory[key].length, 0);
+/** Os seis tipos somados: "9 de 14" só faz sentido com o tipo de cada item ainda à vista no inventário. */
+export function capabilityTotals(discovery: Discovery): { managed: number; total: number } {
+  let managed = 0;
+  let total = 0;
+  for (const [, key] of INVENTORY_ROWS) {
+    const items = discovery.inventory[key];
+    total += items.length;
+    managed += items.filter((item) => item.managed).length;
+  }
+  return { managed, total };
 }
 
 export interface MetricText {

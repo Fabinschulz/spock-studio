@@ -1,0 +1,43 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A linha quebra sozinha: o mesmo componente vive na coluna estreita da visão geral e na aba inteira, e colunas fixas
+// esmagariam o nome do pedido no cartão estreito.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-divider);
+  font-size: var(--font-size-sm);
+}
+
+.state {
+  display: inline-flex;
+  flex: 0 0 11rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kind {
+  flex: 1 1 9rem;
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.effect,
+.when {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.when {
+  font-variant-numeric: tabular-nums;
+}

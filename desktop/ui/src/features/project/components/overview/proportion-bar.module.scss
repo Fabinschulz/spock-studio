@@ -1,0 +1,39 @@
+.track {
+  display: flex;
+  inline-size: 100%;
+  block-size: 0.375rem;
+  overflow: hidden;
+  background: var(--color-divider);
+  border-radius: var(--radius-pill);
+}
+
+// Uma réstia de fundo entre os segmentos separa os estados sem depender só da cor.
+.segment {
+  display: block;
+  block-size: 100%;
+  border-inline-end: 1px solid var(--color-surface);
+
+  &:last-child {
+    border-inline-end: 0;
+  }
+}
+
+.success {
+  background: var(--tone-success-fg);
+}
+
+.warning {
+  background: var(--tone-warning-fg);
+}
+
+.danger {
+  background: var(--tone-danger-fg);
+}
+
+.info {
+  background: var(--tone-info-fg);
+}
+
+.neutral {
+  background: var(--tone-neutral-fg);
+}

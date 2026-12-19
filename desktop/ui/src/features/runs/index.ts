@@ -1,6 +1,6 @@
-export { ACTIVITY_PANEL_ID, ActivityPanel } from './components/activity-panel';
-export { ActivityList } from './components/activity-list';
-export { RunDetailPanel } from './components/run-detail-panel';
+export { ACTIVITY_PANEL_ID, ActivityPanel } from './components/activity/activity-panel';
+export { ActivityList } from './components/activity/activity-list';
+export { RunDetailPanel } from './components/detail/run-detail-panel';
 export { countOpenActivity, type ActivityCounts } from './domain/activity-counts';
 export { displayState } from './domain/run-labels';
 export { useActivityFeed } from './hooks/use-activity-feed';
