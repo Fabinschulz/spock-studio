@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
@@ -17,7 +18,17 @@ public sealed record ContentSearchHit(string Path, int StartLine, string Heading
 /// <param name="Found">Quantos trechos de arquivo casaram e foram entregues.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou é de fonte externa.</param>
 /// <param name="LanguageNote">Aviso de que a pergunta parece estar num idioma e o código do projeto em outro; nulo quando não há o que avisar. Não muda o que a busca devolve.</param>
-public sealed record ProjectContentSearch(string ProjectId, string State, int Found, int Withheld, IReadOnlyList<ContentSearchHit> Hits, string? LanguageNote = null);
+/// <param name="Counts">Os candidatos de cada área; só vai na resposta de uma busca que pediu áreas e que o índice conseguiu contar.</param>
+public sealed record ProjectContentSearch(string ProjectId, string State, int Found, int Withheld, IReadOnlyList<ContentSearchHit> Hits, string? LanguageNote = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ContentSearchCounts? Counts = null);
+
+/// <param name="Area">A área, pelo nome que cada trecho leva em <c>kind</c>.</param>
+/// <param name="Count">Quantos trechos a busca de texto do índice casa na área, contados até <see cref="ContentSearchCounts.Window"/>. É o que o índice contou, sem a conferência de cada trecho contra as regras de agora (<c>withheld</c>).</param>
+/// <param name="AtLeast">O teto foi alcançado: há ao menos <paramref name="Count"/> trechos na área, e o índice parou de contar aí.</param>
+public sealed record ContentAreaCount(string Area, int Count, bool AtLeast);
+
+/// <param name="Window">O teto da contagem de cada área: o índice conta até <c>Window</c> trechos em cada uma.</param>
+public sealed record ContentSearchCounts(int Window, IReadOnlyList<ContentAreaCount> Areas);
 
 /// <param name="Kind">De onde o trecho vem: <c>file</c>, <c>decision</c>, <c>reference</c>, <c>analysis</c>, <c>activity</c>, <c>knowledge</c>, <c>shared</c> ou <c>work</c>.</param>
 /// <param name="EndLine">Última linha do trecho no arquivo; nulo no que não é arquivo do projeto.</param>
@@ -44,8 +55,10 @@ public sealed class ProjectContentSearchService(WorkspaceAuthorizer workspace, I
     public const int MaxExcerptChars = 800;
 
     /// <summary>
-    /// Áreas que a busca aceita, pelo nome que cada trecho leva em <c>kind</c>. Sem <paramref name="areas"/>, só arquivos do projeto (o que o mapa marca).
-    /// A busca do índice é uma só: o teto de <see cref="Limit"/> trechos vale para todas as áreas juntas, e as áreas pedidas só escolhem o que aparece dos melhores.
+    /// Áreas que a busca aceita, pelo nome que cada trecho leva em <c>kind</c>. Sem <paramref name="areas"/>, só arquivos do projeto (o que o mapa marca), escolhidos
+    /// entre os <see cref="Limit"/> melhores do índice inteiro. Com elas, o índice filtra antes do corte: cada área pedida recebe os <see cref="Limit"/> melhores dela,
+    /// e a resposta traz a contagem de cada área (<see cref="ProjectContentSearch.Counts"/>). Pedir todas as áreas é não filtrar: o topo do índice inteiro,
+    /// sem os commits, que só aparecem quando a área de histórico é pedida sem as outras ou junto de alguma delas.
     /// </summary>
     public static readonly IReadOnlyList<string> Areas = [.. Enum.GetNames<IndexedHitKind>().Select(name => name.ToLowerInvariant())];
 
@@ -60,12 +73,18 @@ public sealed class ProjectContentSearchService(WorkspaceAuthorizer workspace, I
             throw new EngineException("INVALID_ARGUMENT", $"A área '{unknown}' não existe na busca.");
         if (runtime.Probe() != "ready") return Empty(projectId, KnowledgeMapStates.Unavailable);
 
-        var found = await search.SearchAsync(workspace, projectId, text, Limit, [], ct, origin: new SearchOrigin(SearchOrigins.AppSearch));
+        var scope = areas is { Count: > 0 } ? new IndexAreaScope(wanted.Count == Areas.Count ? [] : [.. Enum.GetValues<IndexedHitKind>().Where(kind => wanted.Contains(AreaName(kind)))]) : null;
+        var found = await search.SearchAsync(workspace, projectId, text, Limit, [], ct, origin: new SearchOrigin(SearchOrigins.AppSearch), areas: scope);
         if (!found.Indexed) return Empty(projectId, KnowledgeMapStates.NotIndexed);
-        var hits = found.Delivered.Where(hit => wanted.Contains(hit.Kind.ToString().ToLowerInvariant()))
-            .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.Kind.ToString().ToLowerInvariant())).ToList();
-        return new ProjectContentSearch(projectId, KnowledgeMapStates.Read, hits.Count, found.Withheld, hits, CodeLanguages.MismatchNote(found.Language));
+        var hits = found.Delivered.Where(hit => wanted.Contains(AreaName(hit.Kind)))
+            .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale, AreaName(hit.Kind))).ToList();
+        var counts = found.Counts is { } window
+            ? new ContentSearchCounts(window.Window, [.. window.Areas.Select(item => new ContentAreaCount(AreaName(item.Area), item.Count, item.AtLeast))])
+            : null;
+        return new ProjectContentSearch(projectId, KnowledgeMapStates.Read, hits.Count, found.Withheld, hits, CodeLanguages.MismatchNote(found.Language), counts);
     }
+
+    private static string AreaName(IndexedHitKind kind) => kind.ToString().ToLowerInvariant();
 
     /// <summary>
     /// A mesma busca, com o corpo dos trechos: é o que a conversa da Home lê para responder sobre o código, a documentação e as decisões.

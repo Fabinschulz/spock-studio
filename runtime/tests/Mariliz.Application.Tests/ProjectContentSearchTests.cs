@@ -48,6 +48,19 @@ public class ProjectContentSearchTests
 
         public Task Index() => Refresh.RefreshAsync(ProjectId, CancellationToken.None);
 
+        // Arquivos que falam muito do assunto: sozinhos, ocupam o topo do índice inteiro.
+        public void AddDominantFiles(int count)
+        {
+            for (var n = 0; n < count; n++)
+                Project.Write($"src/Loja/Despacho/Romaneio{n:00}.cs",
+                    $"namespace Loja.Despacho;\n\npublic class Romaneio{n:00}\n{{\n    // Romaneio de despacho {n}: o romaneio de despacho consolida o despacho.\n    public int Consolida() => {n};\n}}\n");
+        }
+
+        // Uma decisão que fala do assunto uma vez só, no meio de muito outro texto: não chega ao topo do índice inteiro.
+        public void AddWeakDecision() => Decisions.Save(new ManagementDecision("dec-00000000b001", ProjectId, Now, "Prazo de entrega",
+            string.Concat(Enumerable.Repeat("O prazo de entrega depende da praça e do tipo de carga transportada. ", 12)) + "O romaneio de despacho segue o mesmo prazo.",
+            null, [], [], [], DecisionOrigins.Manual));
+
         public JsonObject Search(string query) => SearchResponse(query)["result"]!.AsObject();
 
         public JsonObject SearchResponse(string query, params string[] areas)
@@ -109,6 +122,97 @@ public class ProjectContentSearchTests
     }
 
     [Fact]
+    public async Task O_filtro_por_area_vale_antes_do_corte_e_a_area_dominada_recebe_os_melhores_dela_com_a_contagem_do_indice()
+    {
+        using var s = new Setup();
+        s.AddDominantFiles(14);
+        s.AddWeakDecision();
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        await s.Index();
+
+        var everything = s.SearchResponse("romaneio de despacho", Every)["result"]!.AsObject();
+        var onlyDecisions = s.SearchResponse("romaneio de despacho", "decision")["result"]!.AsObject();
+
+        // Sem restringir, o topo é todo de arquivo: a decisão não cabe nos dez melhores do índice inteiro.
+        var topKinds = everything["hits"]!.AsArray().Select(item => item!["kind"]!.GetValue<string>()).ToList();
+        Assert.Equal(ProjectContentSearchService.Limit, topKinds.Count);
+        Assert.All(topKinds, kind => Assert.Equal("file", kind));
+        // Pedindo só a decisão, ela vem: o filtro agiu antes do corte, e não sobre os dez do topo.
+        Assert.Equal(["@decision/dec-00000000b001.md"], onlyDecisions["hits"]!.AsArray().Select(item => item!["path"]!.GetValue<string>()).ToList());
+        Assert.Equal(1, onlyDecisions["found"]!.GetValue<int>());
+        // A contagem do índice não depende da área escolhida: a decisão aparece contada mesmo na visão de todas as áreas.
+        Assert.Equal(CountsOf(everything), CountsOf(onlyDecisions));
+        Assert.Equal((1, false), CountsOf(everything)["decision"]);
+        Assert.True(CountsOf(everything)["file"].Count >= 14);
+        Assert.Equal((0, false), CountsOf(everything)["reference"]);
+        Golden("knowledge-search-areas.json", onlyDecisions, s.ProjectId);
+    }
+
+    [Fact]
+    public async Task A_contagem_diz_a_janela_do_indice_e_cobre_todas_as_areas_na_ordem_do_motor()
+    {
+        using var s = new Setup();
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        await s.Index();
+
+        var counts = s.SearchResponse("romaneio de despacho", Every)["result"]!["counts"]!.AsObject();
+
+        Assert.True(counts["window"]!.GetValue<int>() > 0);
+        Assert.Equal(ProjectContentSearchService.Areas, counts["areas"]!.AsArray().Select(item => item!["area"]!.GetValue<string>()).ToList());
+        Assert.All(counts["areas"]!.AsArray(), item =>
+        {
+            var count = item!["count"]!.GetValue<int>();
+            Assert.InRange(count, 0, counts["window"]!.GetValue<int>());
+            Assert.Equal(count == counts["window"]!.GetValue<int>(), item["atLeast"]!.GetValue<bool>());
+        });
+    }
+
+    [Fact]
+    public async Task Pedir_todas_as_areas_e_nao_filtrar_e_pedir_so_arquivo_exclui_o_resto_antes_do_corte()
+    {
+        using var s = new Setup();
+        s.AddWeakDecision();
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        await s.Index();
+
+        var everything = s.SearchResponse("romaneio de despacho", Every)["result"]!.AsObject();
+        var files = s.SearchResponse("romaneio de despacho", "file")["result"]!.AsObject();
+
+        Assert.Contains(everything["hits"]!.AsArray(), item => item!["kind"]!.GetValue<string>() == "decision");
+        Assert.All(files["hits"]!.AsArray(), item => Assert.Equal("file", item!["kind"]!.GetValue<string>()));
+        Assert.NotEmpty(files["hits"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Sem_pedir_areas_a_resposta_e_a_de_antes_e_nao_leva_contagem()
+    {
+        using var s = new Setup();
+        s.AddDominantFiles(14);
+        s.AddWeakDecision();
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        await s.Index();
+
+        var result = s.Search("romaneio de despacho");
+
+        Assert.False(result.ContainsKey("counts"));
+        // O corte de sempre: os dez melhores do índice inteiro, e o filtro de arquivo só escolhe entre eles.
+        Assert.Equal(ProjectContentSearchService.Limit, result["hits"]!.AsArray().Count);
+        Assert.All(result["hits"]!.AsArray(), item => Assert.Equal("file", item!["kind"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Sem_indice_a_busca_com_areas_diz_notIndexed_sem_contagem()
+    {
+        using var s = new Setup();
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+
+        var result = s.SearchResponse("romaneio", Every)["result"]!.AsObject();
+
+        Assert.Equal("notIndexed", result["state"]!.GetValue<string>());
+        Assert.False(result.ContainsKey("counts"));
+    }
+
+    [Fact]
     public void Area_que_nao_existe_e_recusada_em_vez_de_ignorada()
     {
         using var s = new Setup();
@@ -164,6 +268,11 @@ public class ProjectContentSearchTests
 
         Assert.Equal("INVALID_ARGUMENT", s.SearchResponse(new string('a', ProjectContentSearchService.MaxQueryLength + 1))["error"]!["code"]!.GetValue<string>());
     }
+
+    private static readonly string[] Every = [.. ProjectContentSearchService.Areas];
+
+    private static Dictionary<string, (int Count, bool AtLeast)> CountsOf(JsonObject result) =>
+        result["counts"]!["areas"]!.AsArray().ToDictionary(item => item!["area"]!.GetValue<string>(), item => (item!["count"]!.GetValue<int>(), item["atLeast"]!.GetValue<bool>()));
 
     private static void Golden(string name, JsonObject result, string projectId)
     {

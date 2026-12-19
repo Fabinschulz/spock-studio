@@ -2,19 +2,26 @@ import type { EngineClient } from '@/shared/api';
 import { FilterChip, FilterChipRow, PageSection, SearchField } from '@/shared/components';
 import type { KnowledgeSearchHit } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
-  filterByFindArea,
   FIND_AREA_KINDS,
   findAreaCounts,
   findAreaLabel,
   findAreaOpensIn,
-  findHitTitle
+  findCountsNote,
+  findCountText,
+  findHitTitle,
+  findResultsNote
 } from '../../domain/find-areas';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { count } from '../../domain/knowledge-text';
-import { CONTENT_HIT_LIMIT, CONTENT_MIN_LENGTH, useContentSearch } from '../../hooks/use-content-search';
+import {
+  CONTENT_HIT_LIMIT,
+  CONTENT_MIN_LENGTH,
+  useContentSearch,
+  type ContentSearchState
+} from '../../hooks/use-content-search';
 import styles from './knowledge-find-panel.module.scss';
 
 interface KnowledgeFindPanelProps {
@@ -23,15 +30,20 @@ interface KnowledgeFindPanelProps {
   onOpenArea: (area: KnowledgeAreaId) => void;
 }
 
+type ReadySearch = Extract<ContentSearchState, { status: 'ready' }>;
+
 /**
  * A busca no índice por todas as áreas de uma vez: arquivos, decisões, conhecimento aprovado e o resto. É a mesma busca do mapa e da IDE,
  * com a mesma conferência de cada trecho contra as regras de agora; cada resultado diz de que área veio e, quando há tela dela, leva até lá.
- * Só caminho, título e linha: o texto do trecho não sai do motor.
+ * Os números dos chips vêm do índice. Escolher uma área refaz a busca só nela, antes do corte dos melhores: ela recebe os melhores dela, não o que
+ * sobrou do topo das outras. Só caminho, título e linha: o texto do trecho não sai do motor.
  */
 export function KnowledgeFindPanel({ client, projectId, onOpenArea }: KnowledgeFindPanelProps) {
   const [query, setQuery] = useState('');
   const [area, setArea] = useState<string | null>(null);
+  const chosenAreas = useMemo(() => (area === null ? FIND_AREA_KINDS : [area]), [area]);
   const search = useContentSearch(client, projectId, query, true, projectId, FIND_AREA_KINDS);
+  const inArea = useContentSearch(client, projectId, query, area !== null, projectId, chosenAreas);
 
   return (
     <PageSection
@@ -74,9 +86,8 @@ export function KnowledgeFindPanel({ client, projectId, onOpenArea }: KnowledgeF
       ) : null}
       {search.status === 'ready' ? (
         <FindResults
-          hits={search.hits}
-          withheld={search.withheld}
-          languageNote={search.languageNote}
+          overview={search}
+          inArea={area === null ? null : inArea}
           area={area}
           onArea={setArea}
           onOpenArea={onOpenArea}
@@ -87,52 +98,105 @@ export function KnowledgeFindPanel({ client, projectId, onOpenArea }: KnowledgeF
 }
 
 function FindResults({
-  hits,
-  withheld,
-  languageNote,
+  overview,
+  inArea,
   area,
   onArea,
   onOpenArea
 }: {
-  hits: readonly KnowledgeSearchHit[];
-  withheld: number;
-  languageNote: string | null;
+  /** A busca em todas as áreas: de onde vêm os números dos chips. */
+  overview: ReadySearch;
+  /** A busca só na área escolhida; nula na visão de todas. */
+  inArea: ContentSearchState | null;
   area: string | null;
   onArea: (kind: string | null) => void;
   onOpenArea: (area: KnowledgeAreaId) => void;
 }) {
-  const areas = findAreaCounts(hits);
-  const shown = filterByFindArea(hits, area);
+  const areas = findAreaCounts(overview.counts ?? undefined);
+  const shown = inArea ?? overview;
+
+  return (
+    <>
+      {areas.length > 0 ? (
+        <>
+          <FilterChipRow aria-label="Filtrar resultados por área">
+            {areas.map((item) =>
+              item.atLeast ? (
+                <FilterChip
+                  key={item.kind}
+                  label={`${item.label} ${findCountText(item)}`}
+                  selected={area === item.kind}
+                  onClick={() => onArea(area === item.kind ? null : item.kind)}
+                />
+              ) : (
+                <FilterChip
+                  key={item.kind}
+                  label={item.label}
+                  count={item.count}
+                  selected={area === item.kind}
+                  onClick={() => onArea(area === item.kind ? null : item.kind)}
+                />
+              )
+            )}
+          </FilterChipRow>
+          {overview.counts ? <p className={styles.note}>{findCountsNote(overview.counts.window)}</p> : null}
+        </>
+      ) : null}
+      {overview.languageNote ? <p className={styles.note}>{overview.languageNote}</p> : null}
+      <AreaHits
+        search={shown}
+        area={area}
+        areaCount={areas.length}
+        hasHistory={areas.some((item) => item.kind === 'activity')}
+        onOpenArea={onOpenArea}
+      />
+    </>
+  );
+}
+
+function AreaHits({
+  search,
+  area,
+  areaCount,
+  hasHistory,
+  onOpenArea
+}: {
+  search: ContentSearchState;
+  area: string | null;
+  areaCount: number;
+  hasHistory: boolean;
+  onOpenArea: (area: KnowledgeAreaId) => void;
+}) {
+  if (search.status === 'loading' || search.status === 'idle')
+    return (
+      <p className={styles.note} role="status">
+        Buscando nesta área…
+      </p>
+    );
+  if (search.status === 'error')
+    return (
+      <p className={styles.note} role="alert">
+        {search.message}
+      </p>
+    );
+  if (search.status !== 'ready')
+    return (
+      <p className={styles.note} role="status">
+        A busca nesta área não rodou: o índice não está disponível agora.
+      </p>
+    );
 
   return (
     <>
       <p className={styles.note} role="status">
-        {hits.length === 0
-          ? 'Nada no índice tem esse texto.'
-          : hits.length >= CONTENT_HIT_LIMIT
-            ? `Mostrando os ${CONTENT_HIT_LIMIT} melhores trechos de todas as áreas; pode haver mais. Um texto mais específico mostra outros.`
-            : `${count(hits.length, 'trecho', 'trechos')} com esse texto.`}
-        {withheld > 0
-          ? ` ${count(withheld, 'trecho ficou', 'trechos ficaram')} de fora: a fonte saiu das regras de conhecimento ou não existe mais.`
+        {findResultsNote({ shown: search.hits.length, limit: CONTENT_HIT_LIMIT, area, areas: areaCount, hasHistory })}
+        {search.withheld > 0
+          ? ` ${count(search.withheld, 'trecho ficou', 'trechos ficaram')} de fora: a fonte saiu das regras de conhecimento ou não existe mais.`
           : ''}
       </p>
-      {languageNote ? <p className={styles.note}>{languageNote}</p> : null}
-      {areas.length > 1 ? (
-        <FilterChipRow aria-label="Filtrar resultados por área">
-          {areas.map((item) => (
-            <FilterChip
-              key={item.kind}
-              label={item.label}
-              count={item.count}
-              selected={area === item.kind}
-              onClick={() => onArea(area === item.kind ? null : item.kind)}
-            />
-          ))}
-        </FilterChipRow>
-      ) : null}
-      {shown.length > 0 ? (
+      {search.hits.length > 0 ? (
         <ul className={styles.hits} aria-label="Resultados da busca">
-          {shown.map((hit) => (
+          {search.hits.map((hit: KnowledgeSearchHit) => (
             <HitRow key={`${hit.path}:${hit.startLine}`} hit={hit} onOpenArea={onOpenArea} />
           ))}
         </ul>
