@@ -1,4 +1,4 @@
-import { weakLimitations } from './run-guide';
+import { weakLimitations } from './run-guide-facts';
 
 type Limitation = { code: string; message: string };
 

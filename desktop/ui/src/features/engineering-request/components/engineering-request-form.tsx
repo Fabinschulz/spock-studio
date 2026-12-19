@@ -15,12 +15,12 @@ import {
 } from '../domain/form-schema';
 import type { ContextReviewState } from '../hooks/use-context-review';
 import styles from '../engineering-request-page.module.scss';
-import { AiPlanningSection } from './ai-planning-section';
-import { ContextReviewDrawer } from './context-review-drawer';
-import { GoalSection } from './goal-section';
-import { RequestSummary } from './request-summary';
-import { StartActions } from './start-actions';
-import { WorkOptionsSection } from './work-options-section';
+import { AiPlanningSection } from './ai/ai-planning-section';
+import { ContextReviewDrawer } from './context/context-review-drawer';
+import { GoalSection } from './goal/goal-section';
+import { RequestSummary } from './summary/request-summary';
+import { StartActions } from './summary/start-actions';
+import { WorkOptionsSection } from './options/work-options-section';
 
 interface EngineeringRequestFormProps {
   project: SelectedProject;

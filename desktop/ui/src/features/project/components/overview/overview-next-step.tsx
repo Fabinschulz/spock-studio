@@ -5,7 +5,10 @@ import { useId } from 'react';
 import type { OverviewNextStep } from '../../domain/next-step';
 import styles from '../../project-page.module.scss';
 
-/** Uma sugestão só, com um botão: o resumo diz o que há e o que fazer com isso. É o único card com a assinatura da marca. */
+/**
+ * Uma sugestão só, com um botão: o resumo diz o que há e o que fazer com isso. Sem o que fazer, diz "Nada pendente". É o
+ * único card com a assinatura da marca.
+ */
 export function OverviewNextStepBanner({ step }: { step: OverviewNextStep }) {
   const titleId = useId();
 
@@ -18,9 +21,11 @@ export function OverviewNextStepBanner({ step }: { step: OverviewNextStep }) {
         </h2>
         <p className={styles.nextStepHint}>{step.text}</p>
       </div>
-      <Button variant="contained" href={step.to}>
-        {step.action}
-      </Button>
+      {step.action && step.to ? (
+        <Button variant="contained" href={step.to}>
+          {step.action}
+        </Button>
+      ) : null}
     </SurfaceCard>
   );
 }

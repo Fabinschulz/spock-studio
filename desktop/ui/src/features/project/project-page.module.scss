@@ -43,56 +43,18 @@
   overflow-wrap: anywhere;
 }
 
-// Execuções e aprovações têm o mesmo peso: lado a lado enquanto couberem, uma sobre a outra quando a janela estreita.
+// Os painéis lado a lado têm o mesmo peso: duas colunas enquanto couberem, uma sobre a outra quando a janela estreita.
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   gap: var(--space-5);
 }
 
-.moreNav {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.moreCard {
+// O conteúdo da aba aberta: os blocos um sobre o outro, com o mesmo respiro da página.
+.tabPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  height: 100%;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
-
-  @include hover {
-    border-color: var(--color-primary-text);
-    color: var(--color-primary-text);
-  }
-
-  &:focus-visible {
-    @include focus-ring(2px);
-  }
-}
-
-.moreTitle {
-  font-weight: var(--font-weight-semibold);
-}
-
-.moreBlurb {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
+  gap: var(--space-5);
 }
 
 // O cartão é o SurfaceCard da marca; aqui só a linha: texto à esquerda, o botão à direita e embaixo quando falta largura.
@@ -145,6 +107,10 @@
   color: var(--color-text-subtle);
   font-family: var(--font-mono);
   font-weight: var(--font-weight-regular);
+}
+
+.techSupport {
+  margin-left: var(--space-1);
 }
 
 // O "+N" abre o detalhe: é botão de verdade, com a mesma forma do chip ao lado.

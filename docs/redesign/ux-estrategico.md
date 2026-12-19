@@ -664,6 +664,8 @@ Auditoria contra o kit atual (`shared/components/ui`). O objetivo é **criar o m
 - **`evaluation.verdict` não é aprovação:** no contrato do workflow ele vale só `'deterministic'` (quem decide é uma regra que se confere, não o modelo). A tela diz isso em uma frase e não inventa veredito. O veredito de aprovação (`approved`, `approved_with_warnings`, `rejected`) existe na Revisão de código e na decisão de entrega, não no retrato da execução. Por isso o selo "Comprovado" segue sem uso: ligá-lo pede ler essas duas fontes, o que é outra entrega.
 - Só existe um juiz no contrato; o teste de "vários juízes" prova o layout com `deriveVerifications` simulado, não um contrato real.
 
+**Onda 3 (2026-12-19, branch `feat/ux-estrategico-p1-4-e-estrutura-execucao`):** P1-4 e a estrutura que faltava. O Resumo do projeto ganha cinco abas na URL (`/projeto?aba=capacidades|integracoes|execucoes|governanca`; sem parâmetro é a visão geral), com próximo passo sempre presente, KPIs com barra, "Pontos de atenção" (no máximo 5, cada um com a origem do dado), execuções recentes e tecnologias com o estado de compatibilidade. Os dados que estavam ocultos aparecem: caminho e problema de cada capacidade, `aiEnvironments`, `ide.diagnostics`, estado da especificação. A aba Execuções lista as 20 mais recentes do projeto e leva à Central com `?projeto=1`; a tabela com filtros continua só na Central. Estrutura: `execution`, `engineering-request` e `runs` agrupam `components/` por assunto, `run-guide.ts` (714 linhas) e `execution-page.tsx` (667) foram fatiados, e o JSX saiu de `domain/`. Com isso o `features-structure.test.ts` perdeu as duas listas de dívida e as regras valem para todas as features. Pendência: exportar de `features/runs` o nome do parâmetro `projeto` para o link não repetir a constante.
+
 **Onda 2 do P1 (2026-12-19, branch `feat/ux-estrategico-p1-onda2`):** P1-1, P1-3, P1-5, P1-7 e P1-8, só interface; nada visto no app real.
 
 - **P1-1:** `/pedido` em duas colunas (a direita fixa a partir de 80 rem; em janela estreita, uma coluna com as ações no rodapé fixo). As duas opções são cartões de alternância sempre visíveis, com a consequência escrita em cada estado, e a garantia "Nada é gravado no repositório sem a sua aprovação" é fixa, sem interruptor. "O que sai do computador" muda com o modelo marcado. A prévia abre numa gaveta. Saíram "Como funciona" e a dica da IA no planejamento. Não feito: chips por stack e bloco Projeto com stack/Git/regras (a tela não lê o `Discovery`), o número do teto de tokens (só existe depois da prévia) e a prévia atualizando ao editar o objetivo.
@@ -681,7 +683,7 @@ Auditoria contra o kit atual (`shared/components/ui`). O objetivo é **criar o m
 | P1-1 | `/pedido` em duas colunas, opções visíveis, bloco "O que será enviado" | front |
 | P1-2 | Abas da Execução (Resumo, Evidências e avaliação, Detalhes técnicos) | front |
 | P1-3 | `EventTimeline` com hora e duração entre fases (`events[].at`), agrupando trechos | front (se `at` vier; senão só ordem) |
-| P1-4 | Resumo do projeto em abas, "Pontos de atenção" e KPIs com barra | front |
+| P1-4 | Resumo do projeto em abas, "Pontos de atenção" e KPIs com barra | front (feito na onda 3) |
 | P1-5 | `DataTable` única de execuções com filtros, duração e tokens (`RunItem`) | front |
 | P1-6 | Navegação: "global × projeto", `meta` coerente, moldura e vazios comuns | front (dados de `navigation.tsx`) |
 | P1-7 | Contexto entregue: painel de detalhe, `DeliveryFlow`, filtros e resumo | front |

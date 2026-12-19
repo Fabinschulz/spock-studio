@@ -12,7 +12,10 @@ describe('overviewNextStep', () => {
     expect(overviewNextStep(3, 0)).toMatchObject({ action: 'Fazer um pedido', to: '/pedido' });
   });
 
-  it('preparado e com execuções, não há o que sugerir', () => {
-    expect(overviewNextStep(3, 2)).toBeNull();
+  it('preparado e com execuções, diz que nada está pendente, sem botão', () => {
+    const step = overviewNextStep(3, 2);
+    expect(step.title).toBe('Nada pendente');
+    expect(step.action).toBeUndefined();
+    expect(step.to).toBeUndefined();
   });
 });

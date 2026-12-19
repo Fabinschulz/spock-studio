@@ -6,6 +6,7 @@ import {
   harnessCatalogSchema,
   harnessRevisionsSchema,
   harnessStatusSchema,
+  ideDiagnosticsResponseSchema,
   knowledgeGraphSchema,
   knowledgeMapSchema,
   knowledgeRefreshSchema,
@@ -24,6 +25,7 @@ import {
   type HarnessCatalog,
   type HarnessRevisions,
   type HarnessStatus,
+  type IdeDiagnostics,
   type KnowledgeGraph,
   type KnowledgeMap,
   type KnowledgeRefresh,
@@ -139,6 +141,12 @@ export function readPolicy(client: EngineClient): Promise<AgentPolicy> {
 
 export function readMcp(client: EngineClient, projectId: string): Promise<McpInventory> {
   return client.request('engineering.mcp', { projectId }, mcpInventorySchema);
+}
+
+/** O que cada ferramenta de IA fez com o Spock neste projeto, lido do registro de auditoria. */
+export async function readIdeDiagnostics(client: EngineClient, projectId: string): Promise<IdeDiagnostics> {
+  const { diagnostics } = await client.request('ide.diagnostics', { projectId }, ideDiagnosticsResponseSchema);
+  return diagnostics;
 }
 
 export function readCatalog(client: EngineClient, projectId: string | null): Promise<HarnessCatalog> {

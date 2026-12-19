@@ -1,0 +1,14 @@
+// Destino dos botões do painel de cima: recebe o foco sem desenhar nada.
+.anchor {
+  scroll-margin-top: var(--space-4);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.limitationsPointer {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

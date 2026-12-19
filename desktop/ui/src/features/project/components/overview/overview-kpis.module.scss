@@ -1,0 +1,7 @@
+// A barra fica sobre o texto que a explica, na largura do indicador.
+.hint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: 100%;
+}
