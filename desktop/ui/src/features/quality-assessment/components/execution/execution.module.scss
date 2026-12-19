@@ -1,0 +1,60 @@
+.scenarioDetails {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scenarioSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.scenarioTitle {
+  min-width: 0;
+  flex: 1 1 12rem;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.scenarioBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+// A linha do tempo da execução: uma lista ordenada, o horário e o fato. A cor só reforça: o texto de cada linha já diz o que houve.
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-border);
+
+  &[data-tone='danger'] {
+    border-left-color: var(--color-error);
+  }
+
+  &[data-tone='warning'] {
+    border-left-color: var(--color-text-muted);
+  }
+}
+
+.timelineAt {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -5,7 +5,7 @@ import { KnowledgeWorkspace } from './components/knowledge/knowledge-workspace';
 
 export function KnowledgePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Conhecimento" meta="Inteligência">
+    <ProjectPageFrame project={project} title="Conhecimento" meta="Projetos">
       {(selected) => <KnowledgeWorkspace key={selected.projectId} client={client} project={selected} />}
     </ProjectPageFrame>
   );

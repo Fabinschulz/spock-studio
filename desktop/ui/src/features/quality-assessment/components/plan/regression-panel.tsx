@@ -15,7 +15,8 @@ import {
 } from '../../domain/labels';
 import { canOpenPath } from '../../domain/plan-draft';
 import { readRegression } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './plan.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface RegressionPanelProps {
   client: EngineClient;
@@ -62,7 +63,7 @@ export function RegressionPanel({
         slotProps={{ htmlInput: { spellCheck: false } }}
       />
       {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
-      <div className={styles.actions}>
+      <div className={commonStyles.actions}>
         <Button type="button" variant="outlined" disabled={action.busy} onClick={() => void analyze()}>
           {action.busy ? 'Lendo as alterações…' : 'Sugerir o que rodar de novo'}
         </Button>
@@ -86,8 +87,8 @@ function Suggestion({
 }) {
   const source = suggestion.base ? `contra ${suggestion.base}` : 'nas alterações locais';
   return (
-    <div className={styles.stack}>
-      <div className={styles.counts}>
+    <div className={commonStyles.stack}>
+      <div className={commonStyles.counts}>
         <StatusChip>{`${plural(suggestion.changedFiles, 'arquivo alterado', 'arquivos alterados')} ${source}`}</StatusChip>
         <StatusChip tone={suggestion.rerun.length > 0 ? 'warning' : 'success'}>
           {plural(suggestion.rerun.length, 'cenário a rodar', 'cenários a rodar')}
@@ -102,7 +103,7 @@ function Suggestion({
       <section aria-label="Cenários a rodar de novo">
         <h3>Cenários a rodar de novo</h3>
         {suggestion.rerun.length === 0 ? (
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             {suggestion.planHash === null
               ? 'Esta avaliação não tem plano de testes: não há cenário a sugerir.'
               : 'Nenhum cenário do plano passa pelo que mudou.'}
@@ -115,7 +116,7 @@ function Suggestion({
                   {scenario.strength === 'direct' ? 'Direto' : 'Relacionado'}
                 </StatusChip>{' '}
                 <strong>{scenario.title}</strong>
-                <ul className={styles.problems}>
+                <ul className={commonStyles.problems}>
                   {scenario.because.map((entry) => (
                     <li
                       key={`${entry.item.file}:${entry.item.line}:${entry.item.method ?? ''}:${entry.item.path ?? ''}`}
@@ -129,7 +130,7 @@ function Suggestion({
           </ul>
         )}
         {suggestion.untouched.length > 0 ? (
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             {`${plural(suggestion.untouched.length, 'cenário sem relação com a mudança', 'cenários sem relação com a mudança')}: ${suggestion.untouched.join(', ')}.`}
           </p>
         ) : null}
@@ -138,13 +139,15 @@ function Suggestion({
       <section aria-label="Itens afetados">
         <h3>Itens afetados</h3>
         {suggestion.impact.length === 0 ? (
-          <p className={styles.muted}>Nenhuma tela ou endpoint do mapa foi tocado pelo que mudou.</p>
+          <p className={commonStyles.muted}>Nenhuma tela ou endpoint do mapa foi tocado pelo que mudou.</p>
         ) : (
           <>
             {suggestion.uncovered.length === 0 ? (
-              <p className={styles.muted}>Toda tela ou endpoint que mudou no próprio código tem cenário no plano.</p>
+              <p className={commonStyles.muted}>
+                Toda tela ou endpoint que mudou no próprio código tem cenário no plano.
+              </p>
             ) : null}
-            <ul className={styles.problems} aria-label="Itens afetados pela mudança">
+            <ul className={commonStyles.problems} aria-label="Itens afetados pela mudança">
               {suggestion.impact.map((entry) => (
                 <ImpactEntry
                   key={`${itemKey(entry.item)}:${entry.reason}`}
@@ -161,11 +164,11 @@ function Suggestion({
       {suggestion.unknown.length > 0 ? (
         <section aria-label="Perguntas em aberto">
           <h3>Perguntas em aberto</h3>
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             O caminho destes itens é montado em tempo de execução: o motor não sabe se a mudança os afeta, e por isso
             não sugere cenário. Quem conhece o código decide.
           </p>
-          <ul className={styles.problems}>
+          <ul className={commonStyles.problems}>
             {suggestion.unknown.map((item) => (
               <li
                 key={itemKey(item)}
@@ -175,8 +178,8 @@ function Suggestion({
         </section>
       ) : null}
 
-      <p className={styles.muted}>{`Mapa lido em ${formatEngineDate(suggestion.mapScannedAt)}.`}</p>
-      <ul className={styles.problems}>
+      <p className={commonStyles.muted}>{`Mapa lido em ${formatEngineDate(suggestion.mapScannedAt)}.`}</p>
+      <ul className={commonStyles.problems}>
         {suggestion.limitations.map((limit) => (
           <li key={limit}>{limit}</li>
         ))}
@@ -208,7 +211,7 @@ function ImpactEntry({
         </StatusChip>{' '}
         <StatusChip>{impactConfidenceLabel(entry.confidence)}</StatusChip>
       </span>
-      <span className={styles.muted}>
+      <span className={commonStyles.muted}>
         {`${regressionReasonLabel(entry.reason)}. Fonte: ${impactSourcesLabel(entry.sources)}.`}
         {entry.nature === 'inference' ? ' Dedução: o motor não sabe se a mudança afeta este item.' : ''}
       </span>
@@ -229,7 +232,7 @@ function ImpactEntry({
           ) : null}
         </span>
       ) : (
-        <span className={styles.muted}>{`Cenários: ${linked.join(', ')}.`}</span>
+        <span className={commonStyles.muted}>{`Cenários: ${linked.join(', ')}.`}</span>
       )}
     </li>
   );

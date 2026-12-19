@@ -3,15 +3,14 @@ import { AppIcon } from '@/shared/components';
 
 import type { NavArea } from '../types';
 
-/** O que o aplicativo alcança fora dele: as ferramentas da equipe, as contas de nuvem e o banco do projeto. */
+/** O que o aplicativo alcança fora dele: as ferramentas da equipe e as contas de nuvem. */
 export const CONNECTIONS: NavArea = {
   id: 'connections',
   label: 'Conexões',
   icon: <AppIcon name="connections" />,
   to: pathTo('connections'),
-  description: 'As ferramentas, as contas de nuvem e o banco de dados que o Spock Studio pode consultar.',
-  keywords: 'integrações serviços nuvem banco inteligência',
-  needsProjectNotice: 'Abra um projeto para liberar o Banco de dados.',
+  description: 'As ferramentas da equipe e as contas de nuvem que o Spock Studio pode consultar.',
+  keywords: 'integrações serviços nuvem inteligência',
   items: [
     {
       id: 'connections-hub',
@@ -42,20 +41,6 @@ export const CONNECTIONS: NavArea = {
       technical: 'Conexões cloud AWS Azure Google',
       keywords: 'conexões inteligência',
       to: pathTo('cloud')
-    },
-    {
-      id: 'database',
-      profiles: ['engineering'],
-      label: 'Banco de dados',
-      needsProject: true,
-      summary: 'Consultas, diagrama e conexões',
-      technical: 'SQL DBA ER',
-      keywords:
-        'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas engenharia',
-      icon: <AppIcon name="database" />,
-      description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
-      to: pathTo('projectDatabase'),
-      layout: 'workspace'
     }
   ]
 };

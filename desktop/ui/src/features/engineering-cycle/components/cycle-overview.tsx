@@ -41,7 +41,7 @@ export function CycleOverview({
   return (
     <Page
       title="Ciclo de engenharia"
-      meta={`Engenharia (${projectName})`}
+      meta={`Projetos (${projectName})`}
       width="wide"
       description="As tarefas do ciclo, da demanda à entrega."
       details={cycleOverviewDetails()}

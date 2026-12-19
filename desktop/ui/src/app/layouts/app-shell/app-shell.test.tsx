@@ -151,6 +151,8 @@ describe('AppShell · áreas', () => {
       'Resumo do projeto',
       'Arquitetura',
       'Conhecimento',
+      'Banco de dados',
+      'Regras e assistentes',
       'Ciclo de engenharia',
       'Execuções',
       'Infraestrutura',
@@ -160,7 +162,7 @@ describe('AppShell · áreas', () => {
       'Assistente',
       'Relatório'
     ]);
-    for (const group of ['O código', 'Entregar', 'Operar e acompanhar', 'Gestão']) {
+    for (const group of ['Entender o código', 'Preparar a IA', 'Entregar', 'Operar e acompanhar', 'Gestão']) {
       expect(within(panel).getByText(group)).toBeInTheDocument();
     }
     // O painel diz de qual projeto são as telas, sob o título da área.
@@ -223,7 +225,7 @@ describe('AppShell · áreas', () => {
 
       await act(async () => finish(project));
       expect(notice()).not.toBeInTheDocument();
-      await waitFor(() => expect(within(areaPanel('Projetos')).getAllByRole('link')).toHaveLength(11));
+      await waitFor(() => expect(within(areaPanel('Projetos')).getAllByRole('link')).toHaveLength(13));
     });
 
     it.each([
@@ -274,6 +276,8 @@ describe('AppShell · áreas', () => {
       'Resumo do projeto',
       'Arquitetura',
       'Conhecimento',
+      'Banco de dados',
+      'Regras e assistentes',
       'Histórico do projeto',
       'Andamento',
       'Relatório'
@@ -294,7 +298,7 @@ describe('AppShell · áreas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
 
     const panel = areaPanel('Projetos');
-    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(11));
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(13));
     expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
   });
 
@@ -333,10 +337,11 @@ describe('AppShell · áreas', () => {
   it('numa tela interna a área segue marcada, como conjunto, e a tela em que a área abre não', () => {
     renderShell('/projeto/harness');
 
-    expect(within(areas()).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('aria-current', 'true');
-    const panel = areaPanel('Inteligência');
+    expect(within(areas()).getByRole('link', { name: 'Projetos' })).toHaveAttribute('aria-current', 'true');
+    expect(within(areas()).getByRole('link', { name: 'Inteligência' })).not.toHaveAttribute('aria-current');
+    const panel = areaPanel('Projetos');
     expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(panel).getByRole('link', { name: 'Modelos de IA' })).not.toHaveAttribute('aria-current');
+    expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).not.toHaveAttribute('aria-current');
   });
 
   it('Projetos, Qualidade, Inteligência, Conexões e Configurações têm cada uma o seu painel', () => {
@@ -345,6 +350,8 @@ describe('AppShell · áreas', () => {
       'Resumo do projeto',
       'Arquitetura',
       'Conhecimento',
+      'Banco de dados',
+      'Regras e assistentes',
       'Histórico do projeto',
       'Andamento',
       'Relatório'
@@ -391,7 +398,7 @@ describe('AppShell · áreas', () => {
   it('um item com abas fica marcado em qualquer uma delas, e a página mostra as abas', () => {
     renderShell('/projeto/catalogo', <Page title="Catálogo" />);
 
-    expect(within(areaPanel('Inteligência')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+    expect(within(areaPanel('Projetos')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -408,11 +415,22 @@ describe('AppShell · áreas', () => {
 
     const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
     expect(within(tabs).getByRole('link', { name: 'Configurar' })).toHaveAttribute('aria-current', 'page');
-    expect(within(areaPanel('Inteligência')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+    expect(within(areaPanel('Projetos')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    expect(within(areas()).getByRole('link', { name: 'Inteligência' })).toHaveAttribute('aria-current', 'true');
+    expect(within(areas()).getByRole('link', { name: 'Projetos' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('Banco de dados é uma tela de Projetos: a área e o item ficam marcados, e Conexões não', () => {
+    renderShell('/projeto/banco');
+
+    expect(within(areas()).getByRole('link', { name: 'Projetos' })).toHaveAttribute('aria-current', 'true');
+    expect(within(areas()).getByRole('link', { name: 'Conexões' })).not.toHaveAttribute('aria-current');
+    expect(within(areaPanel('Projetos')).getByRole('link', { name: 'Banco de dados' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
   });
 
   it('Agentes de IA é um item de Inteligência e divide Pedir / Usar na IDE', () => {
@@ -580,7 +598,7 @@ describe('AppShell · ajuda', () => {
     const help = screen.getByRole('dialog', { name: 'Ajuda' });
     expect(
       within(help).getByText(
-        'O código do projeto aberto, o ciclo até a entrega e os prazos e riscos de todos os projetos.'
+        'O código, as regras da IA e o banco de dados do projeto aberto, o ciclo até a entrega e os prazos e riscos de todos os projetos.'
       )
     ).toBeInTheDocument();
     expect(

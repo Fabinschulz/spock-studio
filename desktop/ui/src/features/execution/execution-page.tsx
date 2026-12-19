@@ -92,7 +92,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     return (
       <Page
         title="Execução"
-        meta="Operações"
+        meta="Projetos"
         description="Tente de novo ou volte à lista de execuções."
         actions={<BackButton label="Voltar para Execuções" onClick={() => navigate(pathTo('runs'))} />}
       >
@@ -102,7 +102,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   }
   if (!view) {
     return (
-      <Page title="Execução" meta="Operações" description="Lendo o que o motor registrou desta execução.">
+      <Page title="Execução" meta="Projetos" description="Lendo o que o motor registrou desta execução.">
         <LoadingState>Lendo a execução…</LoadingState>
       </Page>
     );
@@ -244,7 +244,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       title="Execução"
       meta={
         <>
-          Operações · <StatusChip tone={stateBadge.tone}>{stateBadge.label}</StatusChip>
+          Projetos · <StatusChip tone={stateBadge.tone}>{stateBadge.label}</StatusChip>
         </>
       }
       width="wide"

@@ -19,6 +19,8 @@ import {
 } from '../service/repository-api';
 
 export type RepositoryPreparationState =
+  /** Ainda não é hora de ler: a conferência "Antes de começar" não liberou a tarefa. */
+  | { status: 'idle' }
   | { status: 'resolving' }
   | { status: 'resolved'; resolution: RepositoryResolution; bases: BaseBranchOptions | null }
   | { status: 'preparing' }
@@ -37,7 +39,7 @@ interface Options {
   /** O texto da tarefa, para o motor achar o projeto entre os que o Spock já conhece. */
   hint: string;
   branch: string;
-  /** Só pergunta ao motor quando a pessoa abre a entrega. */
+  /** Só pergunta ao motor quando a pessoa abre a entrega e a conferência prévia libera a tarefa. */
   enabled: boolean;
   /**
    * O pedido ao agente. Com o caminho do ambiente, passa a mandar trabalhar nele; com a base escolhida, a abrir o PR contra
@@ -56,7 +58,7 @@ interface Options {
 export function useRepositoryPreparation(client: EngineClient, options: Options) {
   const { projectId, hint, branch, enabled, briefFor, onReady } = options;
   const [choices, setChoices] = useState<RepositoryChoices>({});
-  const [state, setState] = useState<RepositoryPreparationState>({ status: 'resolving' });
+  const [state, setState] = useState<RepositoryPreparationState>({ status: enabled ? 'resolving' : 'idle' });
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'idle' });
   const latest = useRef({ briefFor, onReady });
   const phase = useRef(state.status);

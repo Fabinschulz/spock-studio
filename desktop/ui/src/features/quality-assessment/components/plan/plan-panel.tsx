@@ -17,7 +17,7 @@ import { usePlanDraft } from '../../hooks/use-plan-draft';
 import { useProposal, useStoredPlan } from '../../hooks/use-assessments';
 import { useTestData } from '../../hooks/use-data';
 import { savePlan, startRun } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { ApprovalForm } from './approval-form';
 import { ApprovalStrip } from './approval-strip';
 import { PlanEditor } from './plan-editor';

@@ -1,3 +1,4 @@
+import { pathTo } from '@/shared/routing';
 import { RUN_KINDS, RUN_STATES } from '@/shared/schema';
 import { runKindLabel, runStateLabel } from '@/shared/utils';
 
@@ -120,6 +121,10 @@ export function writeRunsView(view: RunsView): URLSearchParams {
   }
   return params;
 }
+
+/** O caminho da Central já filtrado no projeto aberto; escrito pelo mesmo `writeRunsView` que `readRunsView` lê. */
+export const runsPathForProject = (): string =>
+  `${pathTo('runs')}?${writeRunsView({ ...DEFAULT_VIEW, onlyProject: true }).toString()}`;
 
 /** Os tipos que o motor deve devolver: o escolhido, ou os do grupo, ou todos (lista vazia). */
 export function kindsToRead(view: Pick<RunsView, 'kind' | 'group'>): string[] {

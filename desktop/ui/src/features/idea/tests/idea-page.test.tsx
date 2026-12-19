@@ -131,7 +131,7 @@ describe('Da ideia ao projeto', () => {
     const { container } = renderPage(engine.client);
 
     await describeIdea();
-    expect(screen.getByText('Engenharia (Loja)')).toBeVisible();
+    expect(screen.getByText('Projetos (Loja)')).toBeVisible();
     const spec = await screen.findByRole('region', { name: '1. Especificação' });
     expect(within(spec).getByText('Passou nas verificações')).toBeInTheDocument();
     const requirement = within(within(spec).getByRole('list', { name: 'Requisitos' })).getAllByRole('listitem')[1]!;

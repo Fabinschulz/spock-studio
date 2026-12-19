@@ -4,6 +4,7 @@ import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
 import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
@@ -39,7 +40,8 @@ function setup(
   onReady = vi.fn(),
   harness: ProjectHarness | null = null,
   environment?: TaskEnvironmentState,
-  onRecheckHarness?: () => void
+  onRecheckHarness?: () => void,
+  gate: { enabled?: boolean; preflight?: ReactNode } = {}
 ) {
   const engine = fakeEngine({ 'repo.resolve': () => resolveFixture, ...handlers });
   const briefFor = vi.fn((path: string | null, _baseBranch: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
@@ -55,6 +57,8 @@ function setup(
         environment={environment}
         onRecheckHarness={onRecheckHarness}
         onReady={onReady}
+        enabled={gate.enabled}
+        preflight={gate.preflight}
       />
     </AppProviders>
   );
@@ -72,6 +76,35 @@ async function createEnvironment(user: ReturnType<typeof userEvent.setup>, secti
 afterEach(cleanup);
 
 describe('Ambiente da tarefa', () => {
+  it('com a conferência prévia dentro do cartão, não lê o projeto até ela liberar e depois segue como sempre', async () => {
+    const preflight = <section aria-label="Antes de começar">Conferência</section>;
+    const view = setup({}, vi.fn(), null, undefined, undefined, { enabled: false, preflight });
+
+    const section = await card();
+    expect(section.getByRole('region', { name: 'Antes de começar' })).toBeInTheDocument();
+    expect(section.getByText(/depois que a conferência acima liberar a tarefa/)).toBeInTheDocument();
+    expect(section.queryByText('Lendo o projeto…')).not.toBeInTheDocument();
+    expect(view.of('repo.resolve')).toHaveLength(0);
+
+    view.view.rerender(
+      <AppProviders>
+        <RepositoryPreparation
+          client={view.client}
+          projectId="p-000000000000"
+          hint="Atuar na tarefa APP-1: corrigir o frete"
+          branch={BRANCH}
+          briefFor={view.briefFor}
+          enabled
+          preflight={preflight}
+        />
+      </AppProviders>
+    );
+
+    expect(await section.findByText('Pronto para preparar')).toBeInTheDocument();
+    expect(section.getByRole('region', { name: 'Antes de começar' })).toBeInTheDocument();
+    expect(view.of('repo.resolve')).toHaveLength(1);
+  });
+
   it('antes de qualquer gesto só lê: mostra o projeto e não cria nada', async () => {
     const { of } = setup({});
 

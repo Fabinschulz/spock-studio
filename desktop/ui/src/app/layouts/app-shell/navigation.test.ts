@@ -28,11 +28,11 @@ describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
     [paths.project, 'projects'],
-    [paths.projectHarness, 'intelligence'],
-    [paths.projectCatalog, 'intelligence'],
+    [paths.projectHarness, 'projects'],
+    [paths.projectCatalog, 'projects'],
     [paths.projectArchitecture, 'projects'],
-    [paths.projectDatabase, 'connections'],
-    [paths.configure, 'intelligence'],
+    [paths.projectDatabase, 'projects'],
+    [paths.configure, 'projects'],
     [paths.projectKnowledge, 'projects'],
     [paths.security, 'quality'],
     [paths.quality, 'quality'],
@@ -97,11 +97,13 @@ describe('áreas · a que área uma tela pertence', () => {
   it('são seis áreas, e cada uma lista as suas telas nesta ordem', () => {
     expect(Object.fromEntries(AREAS.map((area) => [area.id, area.items.map((item) => item.id)]))).toEqual({
       home: [],
-      intelligence: ['models', 'agents', 'harness', 'routines', 'usage'],
+      intelligence: ['models', 'agents', 'routines', 'usage'],
       projects: [
         'project',
         'architecture',
         'knowledge',
+        'database',
+        'harness',
         'cycle',
         'runs',
         'infrastructure',
@@ -112,7 +114,7 @@ describe('áreas · a que área uma tela pertence', () => {
         'report'
       ],
       quality: ['review', 'quality', 'assessments', 'security'],
-      connections: ['connections-hub', 'integrations', 'cloud', 'database'],
+      connections: ['connections-hub', 'integrations', 'cloud'],
       settings: [
         'settings-general',
         'settings-language',
@@ -180,15 +182,64 @@ describe('áreas · a que área uma tela pertence', () => {
     expect(groups).toEqual(['Aplicativo', 'Aplicativo', 'Aplicativo', 'Aplicativo', 'Suporte', 'Suporte']);
   });
 
-  it('Banco de dados é uma tela das Conexões, e não mais uma aba de Regras e assistentes', () => {
-    const connections = AREAS.find((area) => area.id === 'connections')!;
-    const harness = AREAS.find((area) => area.id === 'intelligence')!.items.find((item) => item.id === 'harness')!;
+  it('Banco de dados e Regras e assistentes são telas de Projetos, e não mais de Conexões e Inteligência', () => {
+    const projects = AREAS.find((area) => area.id === 'projects')!;
+    const harness = projects.items.find((item) => item.id === 'harness')!;
 
-    expect(connections.items.find((item) => item.id === 'database')).toMatchObject({
+    expect(projects.items.find((item) => item.id === 'database')).toMatchObject({
       to: paths.projectDatabase,
       needsProject: true
     });
-    expect(harness.tabs?.map((tab) => tab.id)).not.toContain('database');
+    expect(harness).toMatchObject({ to: paths.projectHarness, needsProject: true });
+    expect(harness.tabs?.map((tab) => tab.id)).toEqual(['harness-state', 'configure', 'catalog']);
+    for (const id of ['connections', 'intelligence']) {
+      const area = AREAS.find((entry) => entry.id === id)!;
+      expect(area.items.map((item) => item.id)).not.toContain('database');
+      expect(area.items.map((item) => item.id)).not.toContain('harness');
+    }
+  });
+
+  it('Projetos se divide em grupos contínuos: Entender o código, Preparar a IA, Entregar, Operar e Gestão', () => {
+    const projects = AREAS.find((area) => area.id === 'projects')!;
+    const groups = projects.items.map((item) => [item.group, item.id]);
+
+    expect(groups).toEqual([
+      ['Entender o código', 'project'],
+      ['Entender o código', 'architecture'],
+      ['Entender o código', 'knowledge'],
+      ['Entender o código', 'database'],
+      ['Preparar a IA', 'harness'],
+      ['Entregar', 'cycle'],
+      ['Entregar', 'runs'],
+      ['Operar e acompanhar', 'infrastructure'],
+      ['Operar e acompanhar', 'history'],
+      ['Gestão', 'portfolio'],
+      ['Gestão', 'management'],
+      ['Gestão', 'assistant'],
+      ['Gestão', 'report']
+    ]);
+  });
+
+  it('Inteligência guarda só o que não depende do projeto aberto, e Conexões só serviços e nuvem', () => {
+    const items = (id: string) => AREAS.find((area) => area.id === id)!.items.map((item) => item.id);
+
+    expect(items('intelligence')).toEqual(['models', 'agents', 'routines', 'usage']);
+    expect(items('connections')).toEqual(['connections-hub', 'integrations', 'cloud']);
+    expect(AREAS.find((area) => area.id === 'intelligence')!.items.find((item) => item.id === 'agents')!.tabs).toEqual([
+      expect.objectContaining({ label: 'Pedir', to: paths.agents }),
+      expect.objectContaining({ label: 'Usar na IDE', to: paths.agentsIde })
+    ]);
+  });
+
+  it('Banco de dados e Regras e assistentes exigem projeto aberto, e nenhuma tela de Inteligência ou Conexões o exige', () => {
+    const needing = AREAS.flatMap((area) =>
+      area.items.filter((item) => item.needsProject).map((item) => [area.id, item.id])
+    );
+
+    expect(needing.filter(([area]) => area === 'intelligence' || area === 'connections')).toEqual([]);
+    expect(needing.map(([, item]) => item)).toEqual(
+      expect.arrayContaining(['database', 'harness', 'architecture', 'knowledge'])
+    );
   });
 });
 
@@ -212,10 +263,12 @@ describe('aviso do que espera revisão', () => {
   it('o ciclo fica em Projetos, junto do código', () => {
     const projects = AREAS.find((area) => area.id === 'projects')!;
 
-    expect(projects.items.slice(0, 4).map((item) => item.id)).toEqual([
+    expect(projects.items.slice(0, 6).map((item) => item.id)).toEqual([
       'project',
       'architecture',
       'knowledge',
+      'database',
+      'harness',
       'cycle'
     ]);
     expect(projects.to).toBe(paths.project);
@@ -333,11 +386,15 @@ describe('menu por perfil', () => {
     }
   });
 
-  it('modelos e conexões ficam à mão de qualquer perfil; Harness, agentes e Conhecimento, da Engenharia', () => {
+  it('modelos e conexões ficam à mão de qualquer perfil; agentes, Regras, Banco de dados e Conhecimento, da Engenharia', () => {
     expect(itemIds(['management'], 'intelligence')).toEqual(['models', 'usage']);
     expect(itemIds(['management'], 'connections')).toEqual(['connections-hub', 'integrations', 'cloud']);
-    expect(itemIds(['engineering'], 'intelligence')).toEqual(expect.arrayContaining(['agents', 'harness']));
-    expect(itemIds(['engineering'], 'projects')).toContain('knowledge');
+    expect(itemIds(['engineering'], 'intelligence')).toContain('agents');
+    expect(itemIds(['engineering'], 'projects')).toEqual(expect.arrayContaining(['knowledge', 'database', 'harness']));
+    for (const profile of [['management'], ['quality']] as const) {
+      expect(itemIds(profile, 'projects')).not.toContain('database');
+      expect(itemIds(profile, 'projects')).not.toContain('harness');
+    }
   });
 
   it('cada perfil vê as telas que já via antes da reorganização, e o uso de modelos passa a ser de todos', () => {
@@ -349,10 +406,20 @@ describe('menu por perfil', () => {
       );
 
     expect(shown('engineering')).toEqual({
-      intelligence: ['models', 'agents', 'harness', 'routines', 'usage'],
-      projects: ['project', 'architecture', 'knowledge', 'cycle', 'runs', 'infrastructure', 'history'],
+      intelligence: ['models', 'agents', 'routines', 'usage'],
+      projects: [
+        'project',
+        'architecture',
+        'knowledge',
+        'database',
+        'harness',
+        'cycle',
+        'runs',
+        'infrastructure',
+        'history'
+      ],
       quality: ['review', 'quality', 'security'],
-      connections: ['connections-hub', 'integrations', 'cloud', 'database']
+      connections: ['connections-hub', 'integrations', 'cloud']
     });
     expect(shown('quality')).toEqual({
       intelligence: ['models', 'routines', 'usage'],

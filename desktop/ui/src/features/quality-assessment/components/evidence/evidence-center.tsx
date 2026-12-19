@@ -10,7 +10,9 @@ import { formatDuration } from '../../domain/metrics';
 import { shortHash } from '../../domain/labels';
 import { commentAt } from '../../domain/package';
 import { readEvidenceComments, readEvidenceImage } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './evidence.module.scss';
+import stageStyles from '../common/browser-stage.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { EvidenceCommentBox } from './evidence-comment';
 import { EvidencePackage } from './evidence-package';
 
@@ -65,7 +67,7 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
         ) : null}
         <div className={styles.evidenceGrid}>
           <div className={styles.evidenceShot}>
-            <div className={styles.actions}>
+            <div className={commonStyles.actions}>
               <Button
                 type="button"
                 variant="outlined"
@@ -84,7 +86,7 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
               >
                 Próximo passo
               </Button>
-              <span className={styles.muted}>{`Passo ${step + 1} de ${scenario.steps.length}`}</span>
+              <span className={commonStyles.muted}>{`Passo ${step + 1} de ${scenario.steps.length}`}</span>
             </div>
             {shown ? (
               <ShotImage
@@ -136,13 +138,13 @@ export function EvidenceCenter({ client, projectId, assessmentId, execution }: E
                       <span>{`${row.index + 1}. ${row.kind}`}</span>
                       <StatusChip tone={row.tone}>{row.stateLabel}</StatusChip>
                     </span>
-                    <span className={styles.muted}>{formatDuration(row.durationMs)}</span>
-                    {row.detail ? <span className={styles.mono}>{row.detail}</span> : null}
+                    <span className={commonStyles.muted}>{formatDuration(row.durationMs)}</span>
+                    {row.detail ? <span className={commonStyles.mono}>{row.detail}</span> : null}
                   </button>
                 </li>
               ))}
             </ol>
-            {scenario.reason ? <p className={styles.muted}>{scenario.reason}</p> : null}
+            {scenario.reason ? <p className={commonStyles.muted}>{scenario.reason}</p> : null}
           </aside>
         </div>
       </PageSection>
@@ -171,7 +173,7 @@ function ShotImage({ client, projectId, assessmentId, file, alt, caption }: Shot
     [client, projectId, assessmentId, file]
   );
   const resource = useAsyncResource(load);
-  if (resource.status === 'loading') return <p className={styles.muted}>Lendo a imagem…</p>;
+  if (resource.status === 'loading') return <p className={commonStyles.muted}>Lendo a imagem…</p>;
   if (resource.status === 'error') {
     return (
       <InlineNotice tone="warning">
@@ -181,9 +183,9 @@ function ShotImage({ client, projectId, assessmentId, file, alt, caption }: Shot
     );
   }
   return (
-    <figure className={styles.frameFigure}>
-      <img className={styles.frame} src={`data:${resource.value.mime};base64,${resource.value.data}`} alt={alt} />
-      <figcaption className={styles.stageCaption}>{caption}</figcaption>
+    <figure className={stageStyles.frameFigure}>
+      <img className={stageStyles.frame} src={`data:${resource.value.mime};base64,${resource.value.data}`} alt={alt} />
+      <figcaption className={stageStyles.stageCaption}>{caption}</figcaption>
     </figure>
   );
 }

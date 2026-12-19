@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import { DEFAULT_ISOLATION, ISOLATION_OPTIONS, isWritableEngine, isolationLabel } from '../../domain/data-labels';
 import { useConnections } from '../../hooks/use-data';
 import { discardWriteCredentials, markTarget, setWriteCredentials, unmarkTarget } from '../../service/data-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface DataTargetCardProps {
   client: EngineClient;

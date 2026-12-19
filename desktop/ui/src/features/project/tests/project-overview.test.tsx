@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runsPathForProject } from '@/features/runs';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -48,7 +49,7 @@ describe('Projeto · visão geral', () => {
         .map((tab) => tab.textContent)
     ).toEqual(['Visão geral', 'Capacidades', 'Integrações', 'Execuções', 'Governança']);
     expect(within(tabs).getByRole('tab', { name: 'Visão geral' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Engenharia (Loja)')).toBeVisible();
+    expect(screen.getByText('Projetos (Loja)')).toBeVisible();
     expect(await screen.findByRole('heading', { name: 'Prepare o projeto para a IA' })).toBeTruthy();
 
     const summary = screen.getByRole('list', { name: 'Resumo rápido' });
@@ -266,7 +267,7 @@ describe('Projeto · visão geral', () => {
 
   it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null);
-    expect(screen.getByText('Engenharia')).toBeVisible();
+    expect(screen.getByText('Projetos')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 
@@ -436,10 +437,7 @@ describe('Projeto · aba Execuções', () => {
     const list = await screen.findByRole('list', { name: 'Execuções do projeto' });
     expect(list).toHaveTextContent('Falhou');
     expect(list).toHaveTextContent('Nada alterado');
-    expect(screen.getByRole('link', { name: 'Ver todas as execuções' })).toHaveAttribute(
-      'href',
-      '/execucoes?projeto=1'
-    );
+    expect(screen.getByRole('link', { name: 'Ver todas as execuções' })).toHaveAttribute('href', runsPathForProject());
   });
 
   it('com mais de vinte, mostra as vinte mais novas e diz quantas existem', async () => {

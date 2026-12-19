@@ -1,0 +1,12 @@
+// A altura da linha é fixa, com ou sem texto: o cabeçalho não pula quando a leitura chega.
+.line {
+  min-height: calc(var(--font-size-sm) * var(--line-height-normal));
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+
+  &[data-state='error'] {
+    color: var(--tone-danger-fg);
+  }
+}

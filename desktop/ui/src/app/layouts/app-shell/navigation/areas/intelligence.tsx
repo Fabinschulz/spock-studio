@@ -3,15 +3,14 @@ import { AppIcon } from '@/shared/components';
 
 import type { NavArea } from '../types';
 
-/** Modelos, agentes, regras, rotinas e consumo: a IA que amplifica o que a pessoa já usa. */
+/** Modelos, agentes, rotinas e consumo: a IA do computador, que não depende do projeto aberto. */
 export const INTELLIGENCE: NavArea = {
   id: 'intelligence',
   label: 'Inteligência',
   icon: <AppIcon name="brain" />,
   to: pathTo('connectionsModels'),
-  description: 'Modelos, agentes, regras e rotinas de IA, e quanto de modelo cada projeto consumiu.',
-  keywords: 'preparar ia',
-  needsProjectNotice: 'Abra um projeto para preparar as regras da IA.',
+  description: 'Modelos, agentes e rotinas de IA, e quanto de modelo cada projeto consumiu.',
+  keywords: 'ia',
   items: [
     {
       id: 'models',
@@ -48,37 +47,6 @@ export const INTELLIGENCE: NavArea = {
           label: 'Usar na IDE',
           to: pathTo('agentsIde'),
           keywords: 'MCP Cursor Claude Codex Gemini configurar diagnóstico'
-        }
-      ]
-    },
-    {
-      id: 'harness',
-      profiles: ['engineering'],
-      group: 'Preparar a IA',
-      label: 'Regras e assistentes',
-      needsProject: true,
-      summary: 'Prepare e confira as regras da IA',
-      technical: 'Harness',
-      keywords: 'padrões do projeto engenharia conexões',
-      icon: <AppIcon name="harness" />,
-      iconTone: 'success',
-      description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
-      to: pathTo('projectHarness'),
-      layout: 'workspace',
-      tabs: [
-        { id: 'harness-state', label: 'Estado e revisões', to: pathTo('projectHarness') },
-        {
-          id: 'configure',
-          label: 'Configurar',
-          to: pathTo('configure'),
-          layout: 'page',
-          keywords: 'preparar ler a pasta do projeto regras assistentes de IA'
-        },
-        {
-          id: 'catalog',
-          label: 'Biblioteca de capacidades',
-          to: pathTo('projectCatalog'),
-          keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
         }
       ]
     },

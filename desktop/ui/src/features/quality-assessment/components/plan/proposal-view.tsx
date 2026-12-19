@@ -4,7 +4,7 @@ import { plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
 import { stepsOf } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { ProblemList } from './problem-list';
 
 interface ProposalViewProps {

@@ -19,7 +19,8 @@ import {
 } from '../../domain/publication';
 import { useExecution, usePublicationTargets, usePublications } from '../../hooks/use-assessments';
 import { confirmPublication, previewPublication } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './report.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { PublicationView } from './publication-view';
 
 interface PublicationPanelProps {
@@ -49,7 +50,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
   const shots = scenarios.flatMap((scenario) => screenshotsOf(scenario).map((shot) => ({ scenario, shot })));
 
   return (
-    <div className={styles.fields}>
+    <div className={commonStyles.fields}>
       {targets.length > 1 ? (
         <SelectInput
           label="Jira onde publicar"
@@ -62,7 +63,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
           }))}
         />
       ) : target ? (
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           {`Destino: ${target.connectionName}, ${target.site}, projeto ${target.projectKey} (${target.projectName}).`}
         </p>
       ) : null}
@@ -74,7 +75,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
         </InlineNotice>
       ) : null}
       {target && writable ? (
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           {`O Spock só descobre se o token pode escrever quando você confirma o envio. Para publicar, o token precisa do escopo ${target.requiredScopes.join(' e ')}.`}
         </p>
       ) : null}
@@ -99,7 +100,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
       <fieldset className={styles.publicationGroup}>
         <legend>Abrir um item no Jira para cada cenário que não passou</legend>
         {defects.length === 0 ? (
-          <p className={styles.muted}>Todos os cenários passaram: não há defeito a reportar.</p>
+          <p className={commonStyles.muted}>Todos os cenários passaram: não há defeito a reportar.</p>
         ) : (
           defects.map((scenario) => (
             <Checkbox
@@ -128,7 +129,7 @@ function PublicationForm({ targets, scenarios, draft, onChange }: FormProps) {
       {shots.length > 0 ? (
         <fieldset className={styles.publicationGroup}>
           <legend>Anexar imagens da tela</legend>
-          <p className={styles.muted}>
+          <p className={commonStyles.muted}>
             Nenhuma imagem é enviada sem você marcar. A imagem mostra a tela como estava no teste, inclusive valores que
             a aplicação exibia: confira antes de anexar. Ela vai para o item do cenário, ou para o comentário do resumo.
           </p>
@@ -214,7 +215,7 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
       title="Publicar no Jira"
       description="Nada é enviado antes de você ver a prévia e confirmar. O texto passa por um filtro que omite chaves e senhas, e a senha de teste nunca é enviada."
     >
-      <div className={styles.stack}>
+      <div className={commonStyles.stack}>
         <ResourceView resource={targets} loading="Lendo os destinos…" fallbackError="Não foi possível ler os destinos.">
           {(list) =>
             list.length === 0 ? (
@@ -231,9 +232,9 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
             ) : (
               <>
                 <PublicationForm targets={list} scenarios={scenarios} draft={effective} onChange={change} />
-                {problem ? <p className={styles.muted}>{problem}</p> : null}
+                {problem ? <p className={commonStyles.muted}>{problem}</p> : null}
                 {previewing.error ? <InlineNotice tone="danger">{previewing.error}</InlineNotice> : null}
-                <div className={styles.actions}>
+                <div className={commonStyles.actions}>
                   <Button
                     type="button"
                     variant="outlined"
@@ -256,7 +257,7 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
               heading={isPreview(current) ? 'Prévia do que será enviado' : 'Resultado da publicação'}
             />
             {isPreview(current) ? (
-              <div className={styles.actions}>
+              <div className={commonStyles.actions}>
                 <Button
                   type="button"
                   variant="contained"
@@ -281,10 +282,10 @@ export function PublicationPanel({ client, projectId, assessmentId }: Publicatio
           {(records) => {
             const past = records.filter((record) => record.id !== current?.id && !isPreview(record)).reverse();
             return (
-              <section className={styles.stack} aria-label="Histórico de publicações">
+              <section className={commonStyles.stack} aria-label="Histórico de publicações">
                 <h3 className={styles.publicationHeading}>Histórico de publicações</h3>
                 {past.length === 0 ? (
-                  <p className={styles.muted}>Nenhuma publicação anterior desta avaliação.</p>
+                  <p className={commonStyles.muted}>Nenhuma publicação anterior desta avaliação.</p>
                 ) : (
                   past.map((record) => (
                     <PublicationView key={record.id} publication={record} heading={`Publicação ${record.id}`} />

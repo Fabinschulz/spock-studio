@@ -76,7 +76,11 @@ describe('Conhecimento · área de trabalho', () => {
     renderPage(fakeEngine().client);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
-    expect(screen.getByText(/Inteligência \(Loja\)/)).toBeVisible();
+    expect(screen.getByText('Visão geral · Loja')).toBeVisible();
+    expect(screen.getByText('Conferindo…')).toBeVisible();
+    expect(await screen.findByText(/arquivos? no índice/)).toBeVisible();
+    const header = screen.getByRole('heading', { level: 1, name: 'Conhecimento' }).closest('header')!;
+    expect(await within(header).findByRole('button', { name: 'Atualizar agora' })).toBeVisible();
     const groups: Record<string, string[]> = {
       'O que o Spock sabe': ['Visão geral', 'Arquivos e índice', 'Mapa do projeto'],
       'Fontes e decisões': ['Fontes externas', 'Decisões registradas'],

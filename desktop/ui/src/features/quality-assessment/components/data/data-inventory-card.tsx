@@ -7,7 +7,7 @@ import { Button } from '@mariliz/ui-kit';
 
 import { dataReason, entryStateLabel, entryTone } from '../../domain/data-labels';
 import { cleanUp } from '../../service/data-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface DataInventoryCardProps {
   client: EngineClient;

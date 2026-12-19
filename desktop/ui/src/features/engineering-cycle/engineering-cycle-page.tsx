@@ -18,7 +18,7 @@ export function EngineeringCyclePage({
 }) {
   if (!project) {
     return (
-      <Page title="Ciclo de engenharia" meta="Engenharia">
+      <Page title="Ciclo de engenharia" meta="Projetos">
         <NoProjectState />
       </Page>
     );

@@ -7,7 +7,7 @@ import { dataReady, type DataApprovalState } from '../../domain/data-approval';
 import { shortHash } from '../../domain/labels';
 import { stepsOf, usesSecrets } from '../../domain/plan-draft';
 import { BROWSER_VIEWPORTS, viewportLabel } from '../../domain/viewports';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { DataApproval } from '../data/data-approval';
 import { WriteConfirmations } from './write-confirmations';
 

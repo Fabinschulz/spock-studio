@@ -7,7 +7,8 @@ import { useState, type FormEvent } from 'react';
 
 import { DEFAULT_KIND, ENVIRONMENT_KINDS, splitLines } from '../../domain/labels';
 import { createAssessment } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from './workspace.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface NewAssessmentFormProps {
   client: EngineClient;
@@ -50,15 +51,15 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
   };
 
   return (
-    <form className={styles.stack} onSubmit={(event) => void submit(event)} aria-label="Nova avaliação">
+    <form className={commonStyles.stack} onSubmit={(event) => void submit(event)} aria-label="Nova avaliação">
       <div className={styles.form}>
         <h2 className={styles.header}>Nova avaliação</h2>
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           Informe onde a aplicação está rodando. O Spock confere o endereço antes de guardar e só avalia o que você
           autorizar aqui. Produção não é um ambiente aceito.
         </p>
 
-        <div className={styles.fields}>
+        <div className={commonStyles.fields}>
           <SelectInput
             label="Onde a aplicação roda"
             fullWidth
@@ -108,7 +109,7 @@ export function NewAssessmentForm({ client, projectId, onCreated }: NewAssessmen
 
         {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
 
-        <div className={styles.actions}>
+        <div className={commonStyles.actions}>
           <Button type="submit" variant="contained" disabled={action.busy}>
             {action.busy ? 'Conferindo o endereço…' : 'Criar avaliação'}
           </Button>

@@ -50,7 +50,7 @@ function fakeEngine(respond: () => unknown) {
   return { client, calls };
 }
 
-function setup(respond: () => unknown) {
+function setup(respond: () => unknown, embedded = false) {
   const engine = fakeEngine(respond);
   const onProceedChange = vi.fn();
   const onRechecked = vi.fn();
@@ -65,6 +65,7 @@ function setup(respond: () => unknown) {
         onProceedChange={onProceedChange}
         onRechecked={onRechecked}
         onFix={onFix}
+        embedded={embedded}
       />
     </AppProviders>
   );
@@ -159,6 +160,17 @@ describe('PreflightCard', () => {
     await screen.findByText('Falta algo essencial para esta tarefa');
     expect(calls).toHaveLength(2);
     await waitFor(() => expect(onProceedChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it('embutido em outro cartão, mostra a mesma conferência como seção com título de nível 3, sem cartão próprio', async () => {
+    const { view, onProceedChange } = setup(() => ({ preflight: blockedReport }), true);
+    const section = await loaded();
+
+    expect(within(section).getByRole('heading', { level: 3, name: 'Antes de começar' })).toBeInTheDocument();
+    expect(view.container.querySelector('h2')).toBeNull();
+    expect(within(section).getByRole('button', { name: 'Continuar mesmo assim' })).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: 'Conferir de novo' })).toBeInTheDocument();
+    expect(onProceedChange).toHaveBeenLastCalledWith(false);
   });
 
   it('não tem violações de acessibilidade e não expõe segredo nem endereço do provedor', async () => {

@@ -16,7 +16,7 @@ import {
   stageTone
 } from '../../domain/labels';
 import { discardCredentials, recheckAssessment, removeAssessment, setCredentials } from '../../service/assessment-api';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 interface SummaryPanelProps {
   client: EngineClient;

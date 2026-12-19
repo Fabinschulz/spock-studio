@@ -1,6 +1,13 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import {
+  labelOfItem,
+  PROJECT_WORKSPACE_PANEL,
+  Workspace,
+  WorkspaceList,
+  WorkspacePanel,
+  WorkspaceStatusLine
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -12,6 +19,7 @@ import {
   harnessAreaGroups,
   type HarnessAreaId
 } from '../../domain/harness-areas';
+import { harnessStatusText } from '../../domain/workspace-status';
 import { useHarnessStatus, type HarnessStatusResource } from '../../hooks/use-harness-status';
 import { CatalogLibrary } from '../catalog/catalog-library';
 import { HarnessSection } from './harness-section';
@@ -56,10 +64,13 @@ function ProjectHarness({
     <Workspace
       title="Regras e assistentes"
       section={labelOfItem(groups, area)}
-      meta={`Inteligência (${project.displayName})`}
+      meta={project.displayName}
       actions={<ConfigureButton />}
+      status={
+        <WorkspaceStatusLine state={harness.status}>{status ? harnessStatusText(status) : null}</WorkspaceStatusLine>
+      }
       sidebarLabel="Áreas de regras e assistentes"
-      panelKey="harness"
+      panelKey={PROJECT_WORKSPACE_PANEL}
       sidebar={
         <WorkspaceList
           label="Áreas de regras e assistentes"
@@ -82,9 +93,10 @@ function GeneralCatalog({ client }: { client: EngineClient }) {
   return (
     <Workspace
       title="Regras e assistentes"
-      meta="Inteligência"
+      meta="Projetos"
+      status={<WorkspaceStatusLine state="ready">Catálogo geral, sem projeto aberto</WorkspaceStatusLine>}
       sidebarLabel="Áreas de regras e assistentes"
-      panelKey="harness"
+      panelKey={PROJECT_WORKSPACE_PANEL}
       sidebar={
         <WorkspaceList
           label="Áreas de regras e assistentes"
@@ -104,7 +116,7 @@ function GeneralCatalog({ client }: { client: EngineClient }) {
 function ConfigureButton() {
   const navigate = useNavigate();
   return (
-    <Button type="button" variant="outlined" size="small" onClick={() => void navigate(pathTo('configure'))}>
+    <Button type="button" variant="contained" onClick={() => void navigate(pathTo('configure'))}>
       Configurar
     </Button>
   );

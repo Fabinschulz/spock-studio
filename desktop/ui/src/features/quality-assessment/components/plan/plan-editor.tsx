@@ -12,7 +12,7 @@ import {
   setScenarioMeta,
   stepsOf
 } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { ProblemList } from './problem-list';
 import { ScenarioEditor } from './scenario-editor';
 

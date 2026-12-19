@@ -2,7 +2,8 @@ import { Button } from '@mariliz/ui-kit';
 
 import { stageLabel, stageStateLabel } from '../../domain/labels';
 import { nextStep, type AssessmentTab } from '../../domain/stages';
-import styles from '../assessment.module.scss';
+import styles from './stage-rail.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface StageRailProps {
   stages: { name: string; state: string; reason: string | null }[];
@@ -45,7 +46,7 @@ export function StageRail({ stages, cancelled, onGo }: StageRailProps) {
           </Button>
         </div>
       ) : (
-        <p className={styles.muted}>Esta avaliação foi cancelada: não há próximo passo.</p>
+        <p className={commonStyles.muted}>Esta avaliação foi cancelada: não há próximo passo.</p>
       )}
     </nav>
   );

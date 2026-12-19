@@ -3,6 +3,7 @@ import {
   AppIcon,
   CountBadge,
   Disclosure,
+  EmptyPanel,
   EmptyState,
   FilterChip,
   FilterChipRow,
@@ -69,9 +70,9 @@ function AnalysisBody({ report }: { report: Report }) {
 
   if (analysedProjects(report) === 0 && report.findings.length === 0) {
     return (
-      <EmptyState title="Nada para analisar">
+      <EmptyPanel icon={<AppIcon name="architecture" size="inherit" />} title="Nada para analisar">
         Nenhum projeto .NET nem frontend reconhecido: a análise de arquitetura não se aplica a este projeto.
-      </EmptyState>
+      </EmptyPanel>
     );
   }
 

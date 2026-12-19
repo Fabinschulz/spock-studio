@@ -17,7 +17,8 @@ import {
   stepFromDraft,
   type StepDraft
 } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from './plan.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface StepFormProps {
   /** Para o nome acessível dos campos dizer a que cenário o passo vai. */
@@ -143,7 +144,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         />
       ) : null}
       {draft.kind === 'request' ? (
-        <p className={styles.muted}>
+        <p className={commonStyles.muted}>
           Chamadas que alteram dados (POST, PUT, PATCH, DELETE) vêm do plano do agente, com a escrita declarada.
         </p>
       ) : null}
@@ -180,7 +181,7 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
           slotProps={{ htmlInput: { ...noSpell, inputMode: 'numeric' } }}
         />
       ) : null}
-      <div className={styles.actions}>
+      <div className={commonStyles.actions}>
         <Button type="button" variant="outlined" size="small" onClick={onCancel}>
           Desistir
         </Button>

@@ -31,7 +31,7 @@ export const ptBR: MessageTree = {
   },
   routines: {
     title: 'Rotinas',
-    meta: 'Operações ({name})',
+    meta: 'Inteligência ({name})',
     description: 'Leituras reutilizáveis em {name}, salvas e executadas quando você pedir.',
     details:
       'Só leitura ou preparação. Intervalos e eventos só disparam com o app aberto; manual sempre funciona. Mudanças no projeto ficam nas telas próprias, com aprovação.',

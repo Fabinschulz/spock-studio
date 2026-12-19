@@ -2,7 +2,6 @@ import { Disclosure, MetricGrid, MetricItem } from '@/shared/components';
 
 import {
   evidenceHint,
-  executionGlanceSummary,
   modelHint,
   stagesHint,
   timelineHint,
@@ -14,9 +13,6 @@ import styles from './execution-glance.module.scss';
 export function ExecutionGlance({ counts }: { counts: ExecutionGlanceCounts }) {
   return (
     <div className={styles.glance}>
-      <p className={styles.glanceStatus} role="status">
-        {executionGlanceSummary(counts)}
-      </p>
       <MetricGrid aria-label="Resumo da execução" density="compact">
         <MetricItem label="Etapas" value={counts.stages} hint={stagesHint(counts.stages)} />
         <MetricItem label="Linha do tempo" value={counts.timeline} hint={timelineHint(counts.timeline)} />

@@ -1,3 +1,4 @@
+import { runsPathForProject } from '@/features/runs';
 import { AppIcon, EmptyPanel, PageSection } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { RunSummary } from '@/shared/schema';
@@ -6,8 +7,6 @@ import { Button } from '@mariliz/ui-kit';
 import { newestRuns } from '../../domain/run-mix';
 import { RunRows } from './run-rows';
 
-/** Na Central de execuções, só as deste projeto: o parâmetro é o `projeto=1` que a lista de lá lê do endereço. */
-const CENTRAL_FOR_PROJECT = `${pathTo('runs')}?projeto=1`;
 const RECENT = 5;
 const TAB_LIMIT = 20;
 
@@ -63,7 +62,7 @@ export function ProjectRunsPanel({ runs }: { runs: readonly RunSummary[] }) {
           : 'Pedidos e configurações deste projeto.'
       }
       action={
-        <Button type="button" variant="outlined" href={CENTRAL_FOR_PROJECT}>
+        <Button type="button" variant="outlined" href={runsPathForProject()}>
           Ver todas as execuções
         </Button>
       }

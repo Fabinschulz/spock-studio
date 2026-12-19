@@ -51,7 +51,7 @@ export function ManagementWorkspace({ api, management, project }: ManagementWork
     <Workspace
       title="Andamento"
       section={labelOfItem(groups, area)}
-      meta={`Gestão · ${project.displayName}`}
+      meta={`Projetos · ${project.displayName}`}
       description="O andamento do projeto aberto a partir do que o motor sincronizou e registrou. Não é texto de modelo."
       details={andamentoDetails()}
       actions={<PeriodField weeks={weeks} onChange={setWeeks} />}

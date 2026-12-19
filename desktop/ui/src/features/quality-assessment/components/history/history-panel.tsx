@@ -30,7 +30,7 @@ import {
   verdictTone
 } from '../../domain/labels';
 import { useHistory } from '../../hooks/use-assessments';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 import { CoverageSection } from './coverage-section';
 import { TrendSection } from './trend-section';
 

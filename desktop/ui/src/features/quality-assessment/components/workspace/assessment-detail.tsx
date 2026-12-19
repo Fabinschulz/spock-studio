@@ -5,7 +5,8 @@ import { useCallback, useState } from 'react';
 import { assessmentStateLabel, kindLabel } from '../../domain/labels';
 import type { AssessmentTab } from '../../domain/stages';
 import { useAssessment } from '../../hooks/use-assessments';
-import styles from '../assessment.module.scss';
+import styles from './workspace.module.scss';
+import commonStyles from '../common/common.module.scss';
 import { DataPanel } from '../data/data-panel';
 import { ExecutionPanel } from '../execution/execution-panel';
 import { MapPanel } from '../overview/map-panel';
@@ -56,7 +57,7 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
     <ResourceView resource={resource} loading="Lendo a avaliação…" fallbackError="Não foi possível ler a avaliação.">
       {(view) => (
         <>
-          <div className={styles.stack}>
+          <div className={commonStyles.stack}>
             <div className={styles.header}>
               <h2 className={styles.title} title={view.assessment.environment.baseUrl}>
                 {view.assessment.environment.baseUrl}

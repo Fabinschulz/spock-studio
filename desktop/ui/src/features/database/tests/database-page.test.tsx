@@ -124,8 +124,10 @@ describe('Banco de dados do projeto', () => {
       const { client } = clientWith({ 'database.list': [overview()] });
       renderPage(client);
 
+      expect(screen.getByText('Conferindo…')).toBeVisible();
       expect(await screen.findByText('Nenhum banco ligado a este projeto')).toBeVisible();
-      expect(screen.getByText('Engenharia (Svc)')).toBeVisible();
+      expect(screen.getByText('Svc')).toBeVisible();
+      expect(screen.getByText('Nenhuma conexão ainda')).toBeVisible();
       expect(screen.getByLabelText('O que você pode fazer com um banco ligado')).toHaveTextContent('Consultas');
       await openNewDatabase(user);
 
@@ -532,6 +534,7 @@ describe('Banco de dados do projeto', () => {
       renderPage(client);
 
       const header = await screen.findByLabelText('Conexão local');
+      expect(screen.getByText('1 conexão')).toBeVisible();
       expect(header).toHaveTextContent('db/dev.sqlite');
       expect(header).not.toHaveTextContent('Senha');
       expect(header).toHaveTextContent('Configurado aqui');

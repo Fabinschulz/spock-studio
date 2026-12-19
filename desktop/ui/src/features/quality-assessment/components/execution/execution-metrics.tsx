@@ -4,7 +4,7 @@ import type { AssessmentExecution } from '@/shared/schema';
 import { executionMetrics, formatDuration } from '../../domain/metrics';
 import { scenarioStateLabel, scenarioTone } from '../../domain/labels';
 import { STEP_KIND_LABELS } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 /** Os tempos que o motor mediu em cada passo, somados por cenário. Sem passo que rodou, não há o que medir. */
 export function ExecutionMetrics({ execution }: { execution: AssessmentExecution }) {

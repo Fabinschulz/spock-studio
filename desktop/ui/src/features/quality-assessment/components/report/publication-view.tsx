@@ -13,7 +13,8 @@ import {
   publicationStateLabel,
   publicationTone
 } from '../../domain/publication';
-import styles from '../assessment.module.scss';
+import styles from './report.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 /** O texto que o Jira recebe, bloco a bloco: a tela mostra o conteúdo exato, e não um resumo dele. */
 function Body({ blocks }: { blocks: PublicationBlock[] }) {
@@ -40,17 +41,17 @@ function ItemView({ item, sent }: { item: PublicationItem; sent: boolean }) {
   const result = item.result;
   return (
     <li className={styles.publicationItem}>
-      <div className={styles.row}>
+      <div className={commonStyles.row}>
         <strong>{item.title}</strong>
         <StatusChip tone={itemTone(item.state)}>{itemStateLabel(item.state)}</StatusChip>
       </div>
-      <p className={styles.muted}>
+      <p className={commonStyles.muted}>
         {itemKindLabel(item)}
         {item.issueType ? `, tipo ${item.issueType}` : ''}
         {item.labels.length > 0 ? `, etiqueta ${item.labels.join(', ')}` : ''}
       </p>
       {result?.key && result.url ? (
-        <div className={styles.row}>
+        <div className={commonStyles.row}>
           <span>{result.key}</span>
           <Button
             type="button"
@@ -75,11 +76,11 @@ function ItemView({ item, sent }: { item: PublicationItem; sent: boolean }) {
       ) : null}
       <Body blocks={item.body} />
       {item.images.length > 0 ? (
-        <ul className={styles.list} aria-label={`Imagens de ${item.title}`}>
+        <ul className={commonStyles.list} aria-label={`Imagens de ${item.title}`}>
           {item.images.map((image) => (
-            <li key={image.file} className={styles.row}>
-              <span className={styles.mono}>{image.fileName}</span>
-              <span className={styles.muted}>{formatBytes(image.bytes)}</span>
+            <li key={image.file} className={commonStyles.row}>
+              <span className={commonStyles.mono}>{image.fileName}</span>
+              <span className={commonStyles.muted}>{formatBytes(image.bytes)}</span>
               <StatusChip tone={image.state === 'sent' ? 'success' : image.state === 'failed' ? 'danger' : 'neutral'}>
                 {sent || image.state !== 'pending' ? imageStateLabel(image.state) : 'Vai anexar'}
               </StatusChip>
@@ -101,11 +102,11 @@ export function PublicationView({ publication, heading }: PublicationViewProps) 
   const sentAt = publication.finishedAt ?? publication.confirmedAt;
   return (
     <section className={styles.publication} aria-label={heading}>
-      <div className={styles.row}>
+      <div className={commonStyles.row}>
         <h3 className={styles.publicationHeading}>{heading}</h3>
         <StatusChip tone={publicationTone(publication.state)}>{publicationStateLabel(publication.state)}</StatusChip>
       </div>
-      <p className={styles.muted}>
+      <p className={commonStyles.muted}>
         {`${publication.destination.site}, projeto ${publication.destination.projectKey}`}
         {publication.destination.taskKey ? `, tarefa ${publication.destination.taskKey}` : ''}
         {`. ${sentAt ? formatEngineDate(sentAt) : `Criada ${formatEngineDate(publication.createdAt)}`}.`}

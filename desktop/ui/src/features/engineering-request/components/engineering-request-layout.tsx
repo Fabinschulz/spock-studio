@@ -9,11 +9,7 @@ interface EngineeringRequestLayoutProps {
 }
 
 /** Larga de propósito: o pedido tem duas colunas e só cabe em coluna de leitura na janela estreita. */
-export function EngineeringRequestLayout({
-  description,
-  meta = 'Engenharia',
-  children
-}: EngineeringRequestLayoutProps) {
+export function EngineeringRequestLayout({ description, meta = 'Projetos', children }: EngineeringRequestLayoutProps) {
   return (
     <Page title="Pedido de engenharia" meta={meta} description={description} width="wide">
       {children}

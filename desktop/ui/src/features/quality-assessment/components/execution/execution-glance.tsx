@@ -5,7 +5,7 @@ import { plural } from '@/shared/utils';
 import { executionGlanceSummary, failureClassHintLine, stepsReading } from '../../domain/assessment-execution-readings';
 import { executionMetrics, formatDuration } from '../../domain/metrics';
 import { executionStateLabel, executionTone } from '../../domain/labels';
-import styles from '../assessment.module.scss';
+import styles from '../common/common.module.scss';
 
 /** Numeros reais da ultima corrida desta avaliacao: totais, tempos e falhas, sem inventar saude. */
 export function ExecutionGlance({ execution }: { execution: AssessmentExecution }) {

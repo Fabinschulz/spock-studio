@@ -1,1 +1,1 @@
-export { Workspace, type WorkspaceProps } from './Workspace';
+export { PROJECT_WORKSPACE_PANEL, Workspace, type WorkspaceProps } from './Workspace';

@@ -5,7 +5,8 @@ import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { STEP_KIND_LABELS } from '../../domain/plan-draft';
-import styles from '../assessment.module.scss';
+import styles from '../common/browser-stage.module.scss';
+import commonStyles from '../common/common.module.scss';
 
 interface LiveBrowserProps {
   /** Do mais antigo ao mais novo. */
@@ -138,7 +139,7 @@ export function LiveBrowser({ frames, requested, running, paused, controls }: Li
           </span>
         ) : null}
         {controls}
-        <span className={styles.stageSpacer} />
+        <span className={commonStyles.stageSpacer} />
         <Button
           type="button"
           variant="text"

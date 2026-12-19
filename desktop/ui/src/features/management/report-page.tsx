@@ -33,7 +33,7 @@ export function ReportPage({ client, project }: { client: EngineClient; project:
     return (
       <Page
         title="Relatório"
-        meta="Gestão"
+        meta="Projetos"
         description="O que aconteceu no período, a partir do que o motor leu e registrou."
         details="Uma seção sem dado diz o que falta, e não some. Nenhuma frase é escrita por modelo."
       >
@@ -67,7 +67,7 @@ function ProjectReportView({
   return (
     <Page
       title="Relatório"
-      meta="Gestão"
+      meta="Projetos"
       description={`${project.displayName} · o que aconteceu no período.`}
       details="Montado a partir do que o motor leu e registrou. Uma seção sem dado diz o que falta, e não some."
       actions={

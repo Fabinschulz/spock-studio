@@ -167,7 +167,7 @@ describe('Projeto · conhecimento', () => {
       const reads = () => vi.mocked(client.request).mock.calls.filter(([method]) => method === 'engineering.knowledge');
       const before = reads().length;
 
-      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Atualizar agora' }));
 
       expect(await within(section).findByText('Índice atualizado: 2 documentos gravados, 1 removido.')).toBeTruthy();
       expect(client.request).toHaveBeenCalledWith(
@@ -189,7 +189,7 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(client);
       await within(section).findByText(/Última conferência do índice/);
 
-      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Atualizar agora' }));
 
       expect(await within(section).findByText('A inteligência local não está disponível nesta máquina.')).toBeTruthy();
       expect(within(section).getByText(/3 arquivos podem alimentar o contexto dos agentes/)).toBeTruthy();
@@ -231,7 +231,7 @@ describe('Projeto · conhecimento', () => {
         'Atualizando o índice em segundo plano: lendo os arquivos do projeto…'
       );
       expect(line).toHaveAttribute('role', 'status');
-      expect(within(section).getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
     });
 
     it('enquanto grava, conta quantas fontes já estão no índice', async () => {
@@ -257,7 +257,7 @@ describe('Projeto · conhecimento', () => {
       await waitFor(() => expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull());
       expect(calls(client, 'engineering.knowledge.refresh.status')).toBe(2);
       await waitFor(() => expect(calls(client, 'engineering.knowledge')).toBe(reads + 1));
-      expect(within(section).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(6000);
@@ -277,7 +277,7 @@ describe('Projeto · conhecimento', () => {
       await within(section).findByText(/Última conferência do índice/);
       expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull();
 
-      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Atualizar agora' }));
 
       expect(
         await within(section).findByText(
@@ -287,7 +287,7 @@ describe('Projeto · conhecimento', () => {
       expect(
         await within(section).findByText('Atualizando o índice em segundo plano: 5.321 de 20.017 fontes no índice.')
       ).toBeTruthy();
-      expect(within(section).getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
     });
 
     it('a falha ao ler o andamento não vira erro: a tela segue com o que tem', async () => {
@@ -297,7 +297,7 @@ describe('Projeto · conhecimento', () => {
       expect(await within(section).findByText(/Última conferência do índice/)).toBeTruthy();
       expect(within(section).queryByText('O motor não respondeu.')).toBeNull();
       expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull();
-      expect(within(section).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
       expect(calls(client, 'engineering.knowledge.refresh.status')).toBe(1);
     });
   });
@@ -472,7 +472,13 @@ describe('Projeto · Harness', () => {
     const client = clientWith([]);
     renderPage(client, project, HarnessPage);
 
-    expect(screen.getByText(/Inteligência \(Loja\)/)).toBeVisible();
+    expect(screen.getByText('Componentes aplicados · Loja')).toBeVisible();
+    // Enquanto a leitura não chega, a linha de estado não afirma nada.
+    expect(screen.getByText('Conferindo…')).toBeVisible();
+    expect(await screen.findByText(/componentes íntegros, 1 pede atenção/)).toBeVisible();
+    // A ação principal fica no cabeçalho, à direita, como nas outras telas do projeto.
+    const header = screen.getByRole('heading', { level: 1, name: 'Regras e assistentes' }).closest('header')!;
+    expect(within(header).getByRole('button', { name: 'Configurar' })).toBeVisible();
     const nav = await screen.findByRole('navigation', { name: 'Áreas de regras e assistentes' });
     const components = within(nav).getByRole('button', { name: /Componentes aplicados/ });
     expect(await within(nav).findByText('12 componentes · 1 pede atenção')).toBeTruthy();
@@ -529,7 +535,7 @@ describe('Projeto · Harness', () => {
 
   it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, HarnessPage);
-    expect(screen.getByText('Inteligência')).toBeVisible();
+    expect(screen.getByText('Projetos')).toBeVisible();
     expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
