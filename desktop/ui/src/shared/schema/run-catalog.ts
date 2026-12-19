@@ -104,6 +104,35 @@ export const runListSchema = z.object({
   durations: z.array(runDurationSchema).optional()
 });
 
+/**
+ * Quantas execuções terminaram de cada jeito por dia ou semana (`run.outcomes`), contado pelo motor sobre todo o recorte. Só terminadas
+ * (concluída, com ressalvas, com falha); contagem, nunca taxa. Conferido contra `contracts/fixtures/runs/run-outcomes.json`.
+ */
+export const runOutcomeBucketSchema = z.object({
+  /** O primeiro dia do balde (`yyyy-MM-dd`, no fuso enviado); numa semana, a segunda-feira. */
+  start: z.string(),
+  completed: z.number(),
+  completedWithLimitations: z.number(),
+  failed: z.number()
+});
+
+export const runOutcomesSchema = z.object({
+  /** `day` ou `week`; texto, para um valor novo do motor não derrubar a tela. */
+  granularity: z.string(),
+  utcOffsetMinutes: z.number(),
+  /** Do recorte inteiro, inclusive o que ficou fora dos baldes por causa do teto. */
+  totals: z.object({
+    finished: z.number(),
+    completed: z.number(),
+    completedWithLimitations: z.number(),
+    failed: z.number()
+  }),
+  /** Do mais antigo ao mais novo, sem buracos: um dia sem execução vem com zeros. */
+  buckets: z.array(runOutcomeBucketSchema),
+  /** Terminadas de semanas mais antigas que o teto de baldes: contam nos totais, não nos baldes. */
+  outsideBuckets: z.number()
+});
+
 /** Contagens do diário, sem interpretação: a interface as transforma em frases. */
 export const deliverySummarySchema = z.object({
   done: z.object({
@@ -205,4 +234,6 @@ export type RunLink = z.infer<typeof runLinkSchema>;
 export type RunItem = z.infer<typeof runItemSchema>;
 export type RunList = z.infer<typeof runListSchema>;
 export type RunDuration = z.infer<typeof runDurationSchema>;
+export type RunOutcomeSeries = z.infer<typeof runOutcomesSchema>;
+export type RunOutcomeBucket = z.infer<typeof runOutcomeBucketSchema>;
 export type RunDetail = z.infer<typeof runDetailSchema>;

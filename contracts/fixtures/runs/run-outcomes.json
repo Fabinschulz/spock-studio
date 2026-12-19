@@ -1,0 +1,37 @@
+{
+  "granularity": "day",
+  "utcOffsetMinutes": -180,
+  "totals": {
+    "finished": 5,
+    "completed": 3,
+    "completedWithLimitations": 1,
+    "failed": 1
+  },
+  "buckets": [
+    {
+      "start": "2026-11-10",
+      "completed": 1,
+      "completedWithLimitations": 1,
+      "failed": 1
+    },
+    {
+      "start": "2026-11-11",
+      "completed": 1,
+      "completedWithLimitations": 0,
+      "failed": 0
+    },
+    {
+      "start": "2026-11-12",
+      "completed": 0,
+      "completedWithLimitations": 0,
+      "failed": 0
+    },
+    {
+      "start": "2026-11-13",
+      "completed": 1,
+      "completedWithLimitations": 0,
+      "failed": 0
+    }
+  ],
+  "outsideBuckets": 0
+}

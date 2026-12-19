@@ -138,6 +138,7 @@ import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
 import runList from '@contracts/fixtures/runs/run-list.json';
 import runListEstimate from '@contracts/fixtures/runs/run-list-estimate.json';
+import runOutcomes from '@contracts/fixtures/runs/run-outcomes.json';
 import runUsage from '@contracts/fixtures/runs/run-usage.json';
 import evalCompleted from '@contracts/fixtures/valid/event.eval.completed.json';
 import evalStarted from '@contracts/fixtures/valid/event.eval.started.json';
@@ -268,6 +269,7 @@ import {
   runEventSchema,
   runLinksResultSchema,
   runListSchema,
+  runOutcomesSchema,
   runResultSchema,
   runSnapshotSchema,
   runUsageSchema,
@@ -810,6 +812,20 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
       },
       { projectId: 'p-000000000001', kind: 'validate', samples: 1, status: 'insufficient' }
     ]);
+  });
+
+  it('resultados por dia contam só terminadas, com dia sem execução em zeros e totais do recorte', () => {
+    const parsed = runOutcomesSchema.parse(runOutcomes);
+    expect(parsed).toMatchObject({ granularity: 'day', utcOffsetMinutes: -180, outsideBuckets: 0 });
+    expect(parsed.totals).toEqual({ finished: 5, completed: 3, completedWithLimitations: 1, failed: 1 });
+    expect(parsed.buckets.map((bucket) => bucket.start)).toEqual([
+      '2026-11-10',
+      '2026-11-11',
+      '2026-11-12',
+      '2026-11-13'
+    ]);
+    expect(parsed.buckets[2]).toEqual({ start: '2026-11-12', completed: 0, completedWithLimitations: 0, failed: 0 });
+    expect(parsed.buckets.reduce((sum, bucket) => sum + bucket.failed, 0)).toBe(parsed.totals.failed);
   });
 
   it('lista de um motor sem o campo continua valendo, e um status novo não derruba a lista', () => {

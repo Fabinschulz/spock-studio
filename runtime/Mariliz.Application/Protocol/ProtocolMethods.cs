@@ -18,6 +18,7 @@ public static class ProtocolMethods
     public const string RunList = "run.list";
     public const string RunDetail = "run.detail";
     public const string RunUsage = "run.usage";
+    public const string RunOutcomes = "run.outcomes";
     public const string RunLink = "run.link";
     public const string RunUnlink = "run.unlink";
     public const string RunLinked = "run.linked";
@@ -346,7 +347,7 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
 
-    public static readonly IReadOnlyList<string> RunControl = [Snapshot, Cancel, RunList, RunDetail, RunUsage, RunLink, RunUnlink, RunLinked];
+    public static readonly IReadOnlyList<string> RunControl = [Snapshot, Cancel, RunList, RunDetail, RunUsage, RunOutcomes, RunLink, RunUnlink, RunLinked];
 
     public static readonly IReadOnlyList<string> Workflow = [WorkflowStart, WorkflowResume];
 

@@ -1,6 +1,7 @@
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
 import runLinkFixture from '@contracts/fixtures/runs/run-link.json';
 import runListFixture from '@contracts/fixtures/runs/run-list.json';
+import runOutcomesFixture from '@contracts/fixtures/runs/run-outcomes.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
@@ -24,11 +25,12 @@ const item = (overrides: Partial<RunItem>): RunItem => ({ ...(runListFixture.run
 
 type Call = { method: string; params: Record<string, unknown> };
 
-/** Um motor que responde só `run.list` e `run.detail`, e guarda tudo o que foi pedido. */
+/** Um motor que responde só `run.list`, `run.detail`, `run.outcomes` e as ligações, e guarda tudo o que foi pedido. */
 function engine(
   handlers: {
     list?: (params: Record<string, unknown>) => unknown;
     detail?: () => unknown;
+    outcomes?: (params: Record<string, unknown>) => unknown;
     link?: (params: Record<string, unknown>) => unknown;
     unlink?: (params: Record<string, unknown>) => unknown;
   } = {}
@@ -39,6 +41,9 @@ function engine(
       async (method: string, params: Record<string, unknown>, schema: { parse(value: unknown): unknown }) => {
         calls.push({ method, params });
         if (method === 'run.list') return schema.parse(handlers.list ? handlers.list(params) : runListFixture);
+        if (method === 'run.outcomes') {
+          return schema.parse(handlers.outcomes ? handlers.outcomes(params) : runOutcomesFixture);
+        }
         if (method === 'run.detail') return schema.parse(handlers.detail ? handlers.detail() : runDetailFixture);
         if (method === 'run.link') return schema.parse(handlers.link ? handlers.link(params) : runLinkFixture);
         if (method === 'run.unlink') return schema.parse(handlers.unlink ? handlers.unlink(params) : { links: [] });
@@ -85,13 +90,118 @@ describe('Execuções', () => {
     expect(within(summary).getByText('1 aguardando aprovação')).toBeTruthy();
   });
 
-  it('a evolução do resultado diz quantas execuções terminadas faltam em vez de desenhar uma linha', async () => {
-    const { client } = engine();
-    renderPage(client);
-    await findTable();
+  describe('evolução do resultado', () => {
+    const outcomesCalls = (calls: Call[]) => calls.filter((call) => call.method === 'run.outcomes');
 
-    expect(screen.getByText(/há 2, faltam 8/)).toBeVisible();
-    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    const day = (start: string, completed: number, completedWithLimitations = 0, failed = 0) => ({
+      start,
+      completed,
+      completedWithLimitations,
+      failed
+    });
+
+    const twelve = {
+      ...runOutcomesFixture,
+      totals: { finished: 12, completed: 9, completedWithLimitations: 1, failed: 2 },
+      buckets: [day('2026-12-01', 3, 1), day('2026-12-02', 0), day('2026-12-03', 4, 0, 1), day('2026-12-04', 2, 0, 1)]
+    };
+
+    it('diz quantas execuções terminadas faltam em vez de desenhar barras, com a contagem do motor', async () => {
+      const { client } = engine();
+      renderPage(client);
+      await findTable();
+
+      expect(await screen.findByText(/há 5, faltam 5/)).toBeVisible();
+      expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    });
+
+    it('com dez ou mais terminadas em dois dias desenha o gráfico, mesmo que a lista tenha só três execuções', async () => {
+      const { client } = engine({ outcomes: () => twelve });
+      renderPage(client);
+      await findTable();
+
+      expect(await screen.findByRole('figure')).toHaveAccessibleName(/Resultado de 12 execuções terminadas por dia/);
+      expect(screen.queryByText(/Considera só as execuções já carregadas/)).not.toBeInTheDocument();
+    });
+
+    it('pede ao motor sem projeto e sem tipo, só com o fuso de quem usa a tela', async () => {
+      const { client, calls } = engine();
+      renderPage(client);
+      await findTable();
+
+      await waitFor(() => expect(outcomesCalls(calls)).toHaveLength(1));
+      expect(outcomesCalls(calls)[0]?.params).toEqual({ utcOffsetMinutes: -new Date().getTimezoneOffset() });
+    });
+
+    it('usa o mesmo projeto, tipo e período da lista', async () => {
+      const { client, calls } = engine();
+      renderPage(client);
+      await findTable();
+
+      await clickChip('Filtrar por projeto', /^Só /);
+      await chooseOption('Tipo', 'Pedido de engenharia');
+      await clickChip('Período', 'Últimos 7 dias');
+
+      await waitFor(() =>
+        expect(outcomesCalls(calls).at(-1)?.params).toMatchObject({
+          projectId: project.projectId,
+          kinds: ['workflow'],
+          from: expect.any(String)
+        })
+      );
+      const from = Date.parse(String(outcomesCalls(calls).at(-1)?.params.from));
+      expect(Date.now() - from).toBeGreaterThan(6.9 * 86_400_000);
+      expect(Date.now() - from).toBeLessThan(7.1 * 86_400_000);
+    });
+
+    it('com um estado escolhido não pergunta nada ao motor e explica', async () => {
+      const { client, calls } = engine();
+      renderPage(client);
+      await findTable();
+      await waitFor(() => expect(outcomesCalls(calls)).toHaveLength(1));
+
+      await chooseOption('Estado', 'Falhou');
+
+      expect(await screen.findByText(/tire o filtro de estado/)).toBeVisible();
+      expect(outcomesCalls(calls)).toHaveLength(1);
+    });
+
+    it('uma falha na leitura do resultado não derruba a lista e deixa tentar de novo', async () => {
+      let attempts = 0;
+      const { client } = engine({
+        outcomes: () => {
+          attempts += 1;
+          if (attempts === 1) throw new EngineError('INTERNAL', 'O motor não respondeu.');
+          return twelve;
+        }
+      });
+      renderPage(client);
+
+      expect(await findTable()).toBeVisible();
+      const section = screen.getByRole('region', { name: 'Evolução do resultado' });
+      await userEvent.click(await within(section).findByRole('button', { name: /Tentar de novo/ }));
+
+      expect(await screen.findByRole('figure')).toBeVisible();
+    });
+
+    it('Atualizar lê a lista e o resultado de novo', async () => {
+      const { client, calls } = engine();
+      renderPage(client);
+      await findTable();
+      await waitFor(() => expect(outcomesCalls(calls)).toHaveLength(1));
+
+      await userEvent.click(screen.getByRole('button', { name: /Atualizar/ }));
+
+      await waitFor(() => expect(outcomesCalls(calls)).toHaveLength(2));
+    });
+
+    it('avisa que efeito e busca valem só para o histórico', async () => {
+      const { client } = engine();
+      renderPage(client, project, '/execucoes?busca=runtime');
+      await findTable();
+
+      expect(await screen.findByText(/valem só para o histórico abaixo/)).toBeVisible();
+    });
   });
 
   it('pede a primeira página sem projeto e sem filtros', async () => {
@@ -127,7 +237,7 @@ describe('Execuções', () => {
     await chooseOption('Tipo', 'Validação');
 
     expect(await screen.findByText('Nenhuma execução combina com esses filtros.')).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('table', TABLE)).toBeNull();
   });
 
   it('na primeira vez, sem filtro, explica de onde as execuções vêm', async () => {
@@ -377,7 +487,7 @@ describe('Execuções · detalhe', () => {
     const { calls } = await openFirstApplied();
     await screen.findByRole('dialog');
 
-    expect(new Set(calls.map((call) => call.method))).toEqual(new Set(['run.list', 'run.detail']));
+    expect(new Set(calls.map((call) => call.method))).toEqual(new Set(['run.list', 'run.outcomes', 'run.detail']));
   });
 
   it('o Esc fecha o painel e o foco volta para a linha que o abriu', async () => {
