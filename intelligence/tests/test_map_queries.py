@@ -148,6 +148,59 @@ class MapQueryTests(_MapIndex):
         self.assertTrue(found["cut"])
         self.assertLessEqual(len(found["dependents"]), graph.MAX_INCOMING)
 
+    def test_of_files_diz_o_estado_de_cada_arquivo_e_o_que_o_mapa_registra(self) -> None:
+        found = {item["file"]: item for item in graph.of_files(
+            self.root, PROJECT,
+            ["src/Loja/Pedidos/Fechamento.cs", "src/Loja/Frete/Tabela.cs", "legado/relatorio.go", "docs/leia.txt", "sumiu.cs"],
+        )}
+
+        fechamento = found["src/Loja/Pedidos/Fechamento.cs"]
+        self.assertEqual("read", fechamento["state"])
+        self.assertTrue(fechamento["indexedAt"])
+        self.assertEqual({"total": 1, "items": [{"file": "src/Loja/Frete/Tabela.cs", "kind": "uses"}]}, fechamento["dependencies"])
+        self.assertEqual({"total": 1, "cut": False, "items": [{"file": "tests/Loja.Tests/FechamentoTests.cs", "kind": "tests"}]}, fechamento["dependents"])
+        self.assertEqual("unmapped", found["legado/relatorio.go"]["state"])
+        self.assertEqual("noExtractor", found["docs/leia.txt"]["state"])
+        self.assertEqual(("notIndexed", None), (found["sumiu.cs"]["state"], found["sumiu.cs"]["indexedAt"]))
+        for name in ("legado/relatorio.go", "docs/leia.txt", "sumiu.cs"):
+            self.assertEqual({"total": 0, "cut": False, "items": []}, found[name]["dependents"])
+            self.assertEqual({"total": 0, "items": []}, found[name]["dependencies"])
+
+    def test_of_files_le_arquivo_sem_relacao_como_lido_com_listas_vazias(self) -> None:
+        entry = graph.of_files(self.root, PROJECT, ["web/src/pedido/tela.ts"])[0]
+
+        self.assertEqual("read", entry["state"])
+        self.assertEqual([], entry["dependents"]["items"])
+        self.assertEqual("imports", entry["dependencies"]["items"][0]["kind"])
+
+    def test_of_files_poe_testes_primeiro_e_corta_com_o_total_verdadeiro(self) -> None:
+        many = [_source(f"web/src/p{n:02d}.ts", "import { frete } from './servico/frete';\n", "f") for n in range(30)]
+        many.append(_source("web/src/servico/frete.test.ts", "import { frete } from './frete';\n", "e"))
+        for n, item in enumerate(many):
+            item["hash"] = f"{n + 100:064x}"
+        rag.sync(self.root, PROJECT, [*self.SOURCES, *many])
+
+        side = graph.of_files(self.root, PROJECT, ["web/src/servico/frete.ts"], limit=20)[0]["dependents"]
+
+        self.assertEqual(32, side["total"])
+        self.assertEqual(20, len(side["items"]))
+        self.assertEqual({"file": "web/src/servico/frete.test.ts", "kind": "tests"}, side["items"][0])
+        self.assertEqual(["imports"] * 19, [item["kind"] for item in side["items"][1:]])
+        self.assertEqual(sorted(item["file"] for item in side["items"][1:]), [item["file"] for item in side["items"][1:]])
+        self.assertFalse(side["cut"])
+
+    def test_of_files_para_de_ler_quando_pedem_e_os_que_faltam_saem_nao_lidos(self) -> None:
+        calls = iter([False, True, True])
+
+        found = graph.of_files(self.root, PROJECT, ["src/Loja/Frete/Tabela.cs", "web/src/pedido/tela.ts", "docs/leia.txt"], stop=lambda: next(calls))
+
+        self.assertEqual(["read", "notRead", "notRead"], [item["state"] for item in found])
+
+    def test_of_files_sem_indice_diz_que_nada_esta_indexado(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            found = graph.of_files(empty, PROJECT, ["a.ts"])
+        self.assertEqual(["notIndexed"], [item["state"] for item in found])
+
     def test_projeto_sem_indice_responde_vazio(self) -> None:
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(0, graph.summary(empty, PROJECT)["files"])

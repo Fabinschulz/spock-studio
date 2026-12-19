@@ -9,10 +9,12 @@ import {
   RELATION_VERB,
   type DependencyNeighbor,
   type DependencyStatus,
-  type FileDependencies
+  type FileDependencies,
+  type RecordedDependencies
 } from '../../domain/impact-dependencies';
 import { readDependencies } from '../../service/dependency-api';
 import styles from './impact-dependencies.module.scss';
+import { RecordedDiagram } from './recorded-dependencies';
 
 /** Quantos vizinhos cada coluna mostra antes de dizer quantos ficaram de fora. */
 const NEIGHBOR_CAP = 6;
@@ -29,26 +31,56 @@ interface ImpactDependenciesProps {
   projectId: string;
   /** Os arquivos do projeto que o impacto técnico cita. */
   paths: readonly string[];
+  /** O que o motor gravou no momento da execução; `null` em execução de antes dessa gravação. */
+  recorded: RecordedDependencies | null;
 }
 
 /**
- * De quem os arquivos citados no impacto dependem e quem depende deles, lido do mapa do projeto. Só é lido quando a pessoa pede, porque
- * cada módulo é uma consulta ao índice. O que o mapa não sabe aparece dito, nunca como ausência de dependências.
+ * De quem os arquivos citados no impacto dependem e quem depende deles. O principal é o que o motor gravou quando a execução rodou; o
+ * mapa de agora fica como leitura à parte, só quando a pessoa pede, porque cada módulo é uma consulta ao índice. O que o mapa não sabe
+ * aparece dito, nunca como ausência de dependências.
  */
-export function ImpactDependencies({ client, projectId, paths }: ImpactDependenciesProps) {
+export function ImpactDependencies({ client, projectId, paths, recorded }: ImpactDependenciesProps) {
+  const mapPaths = recorded ? recorded.files.map((file) => file.path) : paths;
+  if (!recorded && paths.length === 0) return null;
+  return (
+    <div className={styles.dependencies}>
+      {recorded ? (
+        <RecordedDiagram recorded={recorded} />
+      ) : (
+        <p className={styles.note}>
+          Esta execução foi feita antes de o motor gravar as dependências, então o que valia quando ela rodou não ficou
+          guardado.
+        </p>
+      )}
+      <CurrentMap client={client} projectId={projectId} paths={mapPaths} alongside={recorded !== null} />
+    </div>
+  );
+}
+
+function CurrentMap({
+  client,
+  projectId,
+  paths,
+  alongside
+}: Pick<ImpactDependenciesProps, 'client' | 'projectId'> & { paths: readonly string[]; alongside: boolean }) {
   const [open, setOpen] = useState(false);
-  if (paths.length === 0) return null;
+  const label = alongside ? 'o mapa de agora' : 'as dependências dos arquivos citados';
   return (
     <div>
       <Button type="button" variant="outlined" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'Esconder as dependências' : 'Ver as dependências dos arquivos citados'}
+        {open ? `Esconder ${label}` : `Ver ${alongside ? 'também ' : ''}${label}`}
       </Button>
       {open ? <DependencyDiagram client={client} projectId={projectId} paths={paths} /> : null}
     </div>
   );
 }
 
-function DependencyDiagram({ client, projectId, paths }: ImpactDependenciesProps) {
+function DependencyDiagram({
+  client,
+  projectId,
+  paths
+}: Pick<ImpactDependenciesProps, 'client' | 'projectId'> & { paths: readonly string[] }) {
   // A lista chega nova a cada render da tela; a chave é o que decide se é preciso ler de novo.
   const key = paths.join('\n');
   const reading = useAsyncResource(

@@ -24,6 +24,8 @@ internal static class GoldenFixtures
         // A duração de um passo é o relógio de verdade: 0 ms com a JIT quente e 10 ms com ela fria. O desenho é o que o golden guarda.
         text = System.Text.RegularExpressions.Regex.Replace(text, "\"durationMs\": \\d+", "\"durationMs\": 0");
         text = System.Text.RegularExpressions.Regex.Replace(text, "\\| \\d+ ms \\|", "| 0 ms |");
+        // Quando o mapa foi lido e indexado é o relógio da máquina; o desenho do grafo é o que o golden guarda.
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\"(readAt|indexedAt)\": \"[^\"]+\"", "\"$1\": \"2026-01-01T00:00:00.000+00:00\"");
         return JsonNode.Parse(text)!;
     }
 

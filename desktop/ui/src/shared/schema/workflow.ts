@@ -51,6 +51,38 @@ const impactSchema = z.object({
   evidence: z.array(z.string())
 });
 
+const graphNeighborSchema = z.object({ file: z.string(), kind: z.enum(['imports', 'uses', 'tests']) });
+
+/**
+ * - `read`: o mapa leu o arquivo; as listas são as relações que ele registrava (podem ser nenhuma, e isso não prova ausência);
+ * - `unmapped`: código de uma linguagem sem extrator, então o mapa não vê relação nenhuma dele;
+ * - `noExtractor`: não é código que o mapa leia;
+ * - `notIndexed`: o arquivo não estava mais no índice, e não se sabe das relações dele;
+ * - `notRead`: o tempo acabou ou o índice falhou na leitura. Um estado que esta versão não conhece vale como `notRead`.
+ */
+const graphStateSchema = z.enum(['read', 'unmapped', 'noExtractor', 'notIndexed', 'notRead']).catch('notRead');
+
+/** As dependências dos arquivos que o impacto cita, como o mapa as registrava quando a execução rodou (engineering.impact.graph.v1). */
+const dependencyGraphSchema = z.object({
+  schema: z.literal('engineering.impact.graph.v1'),
+  source: z.literal('index'),
+  /** Falso quando o índice da execução tinha parte do projeto por indexar, inválida ou cortada. */
+  indexComplete: z.boolean(),
+  readAt: z.string(),
+  files: z.array(
+    z.object({
+      file: z.string(),
+      state: graphStateSchema,
+      indexedAt: z.string().nullable(),
+      /** `total` é a contagem verdadeira; `cut` diz que o índice cortou os dependentes antes disso. */
+      dependents: z.object({ total: z.number(), cut: z.boolean(), items: z.array(graphNeighborSchema) }),
+      dependencies: z.object({ total: z.number(), items: z.array(graphNeighborSchema) })
+    })
+  )
+});
+
+export type DependencyGraph = z.infer<typeof dependencyGraphSchema>;
+
 /** A opinião do juiz por modelo (EV-JUDGE-001) não é veredito. */
 const judgmentSchema = z.object({
   criteriaVersion: z.string(),
@@ -77,6 +109,8 @@ export const workflowResultSchema = z.object({
   evidence: z.array(evidenceSchema).default([]),
   limitations: z.array(z.object({ code: z.string(), message: z.string() })).default([]),
   impact: impactSchema.optional(),
+  /** Só vem em execução feita depois de o motor gravar as dependências, e só com impacto. */
+  dependencyGraph: dependencyGraphSchema.optional(),
   evaluation: evaluationSchema.optional(),
   actions: z
     .array(

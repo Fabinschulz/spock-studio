@@ -1,3 +1,9 @@
+// O bloco gravado e o botão do mapa de agora ficam um sob o outro.
+.dependencies {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .files {
   display: grid;
   gap: var(--space-3);

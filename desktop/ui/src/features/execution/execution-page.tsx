@@ -26,7 +26,7 @@ import { ExecutionTabPanel, TABS_ID } from './components/tabs/execution-tab-pane
 import { buildEventTimeline } from './domain/event-timeline';
 import { deriveExecutionLayout, deriveGlanceCounts } from './domain/execution-layout';
 import { returnToExecution } from './domain/execution-return';
-import { impactFilePaths } from './domain/impact-dependencies';
+import { impactFilePaths, recordedDependencies } from './domain/impact-dependencies';
 import { executionStateBadge } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
 import { deriveGuide } from './domain/run-guide';
@@ -218,7 +218,12 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       onRetry={retry}
       affectingLimitations={layout.affectingLimitations}
       impactDependencies={
-        <ImpactDependencies client={client} projectId={snapshot.projectId} paths={impactFilePaths(evidence)} />
+        <ImpactDependencies
+          client={client}
+          projectId={snapshot.projectId}
+          paths={impactFilePaths(evidence)}
+          recorded={recordedDependencies(result?.dependencyGraph)}
+        />
       }
       hasEvidenceTab={layout.hasEvidenceTab}
       onOpenEvidence={() => setTab('evidence')}
