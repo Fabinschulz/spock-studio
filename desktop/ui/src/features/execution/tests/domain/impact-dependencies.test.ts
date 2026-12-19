@@ -11,6 +11,7 @@ const evidence = (filePath: string, citedByImpact: boolean): EvidenceView => ({
   excerpt: null,
   score: null,
   hash: null,
+  freshness: 'unknown',
   citedByImpact
 });
 
