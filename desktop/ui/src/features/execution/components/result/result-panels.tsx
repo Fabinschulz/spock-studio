@@ -1,6 +1,7 @@
 import { ErrorState } from '@/shared/components/ui';
 import type { WorkflowSnapshot } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
 
 import { APPROVAL_ANCHOR, RESULT_ANCHOR } from '../../domain/execution-anchors';
 import type { ExecutionGlanceCounts } from '../../domain/execution-readings';
@@ -23,6 +24,8 @@ interface ResultPanelsProps {
   onRetry: () => void;
   /** Quantas limitações afetam o resultado; o aviso só aparece quando há aba de Evidências para onde levar. */
   affectingLimitations: number;
+  /** As dependências dos arquivos que o impacto cita, já prontas para entrar abaixo do impacto; `null` quando não há o que mapear. */
+  impactDependencies: ReactNode;
   hasEvidenceTab: boolean;
   onOpenEvidence: () => void;
   /** Os números de relance; `null` quando a execução ainda não registrou nada que contar. */
@@ -40,6 +43,7 @@ export function ResultPanels({
   error,
   onRetry,
   affectingLimitations,
+  impactDependencies,
   hasEvidenceTab,
   onOpenEvidence,
   glance,
@@ -74,6 +78,7 @@ export function ResultPanels({
       {result?.impact ? (
         <div id={RESULT_ANCHOR} tabIndex={-1} className={styles.anchor}>
           <ImpactSection impact={result.impact} />
+          {impactDependencies}
         </div>
       ) : null}
 

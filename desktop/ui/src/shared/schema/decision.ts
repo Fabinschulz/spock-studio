@@ -22,7 +22,9 @@ export const managementDecisionSchema = z.object({
   runs: z.array(decisionRunSchema),
   facts: z.array(decisionFactSchema),
   /** O que ficou de fora do pacote de fatos de propósito. */
-  withheld: z.array(z.string())
+  withheld: z.array(z.string()),
+  /** `manual` ou `modernization`; ausente nos registros gravados antes de a origem existir. */
+  origin: z.string().nullish()
 });
 
 /** Sem os fatos, só quantos são; eles vêm em `decision.get`. */
@@ -33,6 +35,8 @@ export const decisionSummarySchema = z.object({
   decision: z.string(),
   rationale: z.string().nullable(),
   runs: z.array(decisionRunSchema),
+  /** Nulo nos registros gravados antes de a origem existir: o motor não adivinha. */
+  origin: z.string().nullable(),
   factCount: z.number()
 });
 

@@ -48,7 +48,7 @@ public static class MethodRoles
             ProtocolMethods.TimelineRead, ProtocolMethods.TimelineTraces, ProtocolMethods.AuditRead, ProtocolMethods.AiToolList,
             ProtocolMethods.AgentRuntimeDescribe,
             ProtocolMethods.IdeConnection, ProtocolMethods.IdeDiagnostics,
-            ProtocolMethods.ContextReview, ProtocolMethods.ContextPromptBrief, ProtocolMethods.ContextDeliveriesList, ProtocolMethods.ContextDeliveriesGet,
+            ProtocolMethods.ContextReview, ProtocolMethods.ContextPromptBrief, ProtocolMethods.ContextDeliveriesList, ProtocolMethods.ContextDeliveriesGet, ProtocolMethods.ContextDeliveriesEffect,
             ProtocolMethods.ContextTaskContext,
             ProtocolMethods.SearchExecutionsList, ProtocolMethods.SearchExecutionsGet, ProtocolMethods.SearchExecutionsSummary, ProtocolMethods.SearchPreferencesGet,
             ProtocolMethods.SearchEvalsDataset, ProtocolMethods.SearchEvalsRunsList, ProtocolMethods.SearchEvalsRunsGet,

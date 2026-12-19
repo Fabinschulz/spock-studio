@@ -264,7 +264,9 @@ export const knowledgeSearchSchema = z.object({
       startLine: z.number(),
       heading: z.string(),
       /** O arquivo mudou depois da indexação: o trecho pode já não existir como está. */
-      stale: z.boolean()
+      stale: z.boolean(),
+      /** A área de onde o trecho vem: `file` (arquivo do projeto), `decision`, `knowledge`, `shared`, `reference`, `analysis`, `activity` ou `work`. */
+      kind: z.string()
     })
   ),
   /**
@@ -453,6 +455,7 @@ export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
 export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
 export type KnowledgeSeries = z.infer<typeof knowledgeSeriesSchema>;
 export type KnowledgeSearch = z.infer<typeof knowledgeSearchSchema>;
+export type KnowledgeSearchHit = KnowledgeSearch['hits'][number];
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

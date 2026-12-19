@@ -675,10 +675,26 @@ Auditoria contra o kit atual (`shared/components/ui`). O objetivo é **criar o m
 - **P1-1:** `/pedido` em duas colunas (a direita fixa a partir de 80 rem; em janela estreita, uma coluna com as ações no rodapé fixo). As duas opções são cartões de alternância sempre visíveis, com a consequência escrita em cada estado, e a garantia "Nada é gravado no repositório sem a sua aprovação" é fixa, sem interruptor. "O que sai do computador" muda com o modelo marcado. A prévia abre numa gaveta. Saíram "Como funciona" e a dica da IA no planejamento. Não feito: chips por stack e bloco Projeto com stack/Git/regras (a tela não lê o `Discovery`), o número do teto de tokens (só existe depois da prévia) e a prévia atualizando ao editar o objetivo.
 - **P1-3:** a linha do tempo mostra a hora (`<time>`) e a duração até o evento anterior, e agrupa trechos recuperados em sequência ("N trechos recuperados", recolhido, sem perder texto). Hora e duração só aparecem quando todos os eventos têm `at`; sem `at` a tela mantém a ordem e diz "Este histórico não registrou a hora dos eventos.". Visto no app real com o motor de 17/12: ele já envia `at` e a tela mostra hora, duração e o grupo "5 trechos recuperados"; a nota só aparece em histórico antigo.
 - **P1-5:** `/execucoes` é uma tabela (Estado, O quê, Quando, Duração, Efeito, Tokens) com filtros de período, grupo, tipo, estado, efeito e busca, chips removíveis e estado na URL. Dado ausente mostra "Sem dado". Tipo e estado ainda filtram no motor; período, efeito e busca, só no que já foi carregado (a tela avisa). Não feito: primeira linha do pedido em "O quê" (o `RunItem` não tem o campo), agrupar por dia, aba Governança e contagem de usos por regra (P1-10, motor).
-- **P1-8:** a lateral do Conhecimento tem quatro grupos ("O que o Spock sabe", "Fontes e decisões", "Curadoria", "Uso e rastreio"); "Auditoria" deixou de ser grupo e "Busca" virou "Histórico de buscas". A tela abre na Visão geral (Aprovado, Decisões, Fontes, Índice), com estados honestos para registro vazio, com erro e índice não lido. "Decisões registradas" mostra só contagens e diz isso: a lista é o P2-1 (motor).
+- **P1-8:** a lateral do Conhecimento tem quatro grupos ("O que o Spock sabe", "Fontes e decisões", "Curadoria", "Uso e rastreio"); "Auditoria" deixou de ser grupo e "Busca" virou "Histórico de buscas". A tela abre na Visão geral (Aprovado, Decisões, Fontes, Índice), com estados honestos para registro vazio, com erro e índice não lido. "Decisões registradas" mostrava só contagens; a lista veio no P2-1 (onda 6).
 - **P1-7:** "Contexto entregue" tem resumo, filtros (ferramenta, intenção, período) com chips, lista por dia e painel de detalhe (gaveta quando falta largura), com `DeliveryFlow` de três passos e só os dados que o registro tem. Não feito: aprovar da fila da Visão geral, contador no menu, resultado da execução relacionada no Impacto e vocabulário único de estado de validação.
 - **Estrutura (sem mudar comportamento):** `components/` de `database`, `infrastructure`, `integrations`, `management`, `settings`, `boot`, `quality`, `quality-assessment` e `engineering-cycle` agrupado por assunto; `.tsx` saiu de `domain/` em seis features; `navigation.tsx`, `plan-panel.tsx`, `delivery-result-artifacts.ts`, `canvas-renderer.ts` e `search-charts.tsx` foram quebrados por responsabilidade. `features-structure.test.ts` passou a cobrar "sem JSX em `domain/`" e "no máximo doze arquivos diretos em `components/`". Dívida registrada no próprio teste: `execution` (24 arquivos e `execution-details.tsx`), `engineering-request` e `runs`.
 - **Regra de texto:** nada de travessão nem meia-risca em tela, código ou teste; dado ausente é "Sem dado".
+
+**Onda 6, itens do P2 que dependem do motor (2026-12-19, branch `claude/feat-ux-p2-motor-2194b5`):** P2-1, P2-2, P2-3, P2-6 e P2-7. Cada um mudou o mínimo no motor (ou nada) e tem teste de motor, fixture, Zod e tela. Nada visto no app real.
+
+- **P2-1, lista de decisões:** "Decisões registradas" tem tabela com filtros por origem e período, linha expansível (decisão, por quê, execuções relacionadas, fatos). O motor já tinha `decision.list`; só ganhou `origin` por decisão (`manual` ou `modernization`, gravada pelo próprio motor, nunca vinda do pedido). Decisões antigas não têm origem e aparecem como "Sem dado". A tabela mostra 30 linhas por vez.
+- **P2-2, busca por área:** nova área "Buscar no conhecimento" (antes de Decisões). `engineering.knowledge.search` ganhou o parâmetro opcional `areas` e cada trecho devolve `kind` (arquivo, decisão, conhecimento aprovado, biblioteca, referência, análise, histórico do git, trabalho do Spock). Sem `areas` o comportamento é o de antes (só arquivos); área desconhecida é recusada. O limite de 10 resultados é do índice inteiro, então o filtro por área escolhe entre os 10 melhores, e a tela diz isso.
+- **P2-3, dependências e arquivos afetados:** na Execução, depois do Impacto técnico, o botão "Ver as dependências dos arquivos citados" lê o mapa do projeto (`engineering.knowledge.graph`, sem mudança no motor) e desenha, por arquivo citado, quem depende dele e do que ele depende (arquivos no mesmo módulo, módulos de fora). "Arquivos afetados" são os que o Impacto cita como evidência. O que o mapa não sabe fica dito (módulo grande que só traz os arquivos de maior grau, linguagem sem extrator, arquivo fora de módulo, inteligência desligada, projeto sem índice), nunca como "sem dependências".
+- **P2-6, efeito da entrega de contexto:** novo método `context.deliveries.effect`. Cruza o registro de entregas com o diário de execuções e devolve, para as execuções que receberam contexto e para as do mesmo tipo que não receberam (iniciadas desde a primeira entrega registrada), quantas concluíram, concluíram com ressalvas, falharam ou ainda estão em aberto. A tela mostra a proporção sem falha só com 5 execuções terminadas em cada grupo; abaixo disso, as contagens e quantas faltam. O texto diz que é relação observada, não causa. O detalhe de cada entrega ganhou "Resultado da execução" (fechou o que o P1-7 deixou). O registro guarda 300 entregas por projeto.
+- **P2-7, evolução do resultado:** `/execucoes` ganhou "Evolução do resultado": um ponto por execução terminada (concluída, com ressalvas ou falha), da mais antiga à mais nova, entre as já carregadas, com tabela. Só vira gráfico com 10 execuções terminadas; abaixo disso diz quantas faltam. Com estado escolhido nos filtros o gráfico se recusa a comparar e diz como ver. A Avaliação de qualidade já tinha a mesma regra para a taxa de aprovação.
+
+Lacunas que o motor ainda tem para estes itens:
+
+- **Grafo no resultado do workflow:** o resultado não traz grafo de dependências; o P2-3 usa o mapa do projeto de agora, não o do momento da execução. Para isso o motor teria de gravar no resultado os arquivos afetados com suas relações.
+- **Busca:** sem filtro por área dentro do índice (o limite de 10 é global) e sem contagem por área; a tela só conta o que veio nos 10.
+- **Origem da decisão:** decisões anteriores à onda 6 ficam sem origem; só novas decisões e as do plano de modernização a trazem.
+- **Efeito do contexto:** o motor não guarda o que cada entrega continha em texto, não separa execuções por qualidade do contexto (itens omitidos, fontes velhas) nem pela dificuldade da tarefa, e só vê entregas dos últimos 300 registros. Com isso a comparação é observacional.
+- **Evolução do resultado:** o gráfico lê o que a Central já carregou (25 por página) e não tem leitura própria nem agregação por período no motor; o resultado é o estado da execução, não o veredito da revisão (outra frente).
 
 ### P1: melhorias estruturais
 
@@ -699,13 +715,13 @@ Auditoria contra o kit atual (`shared/components/ui`). O objetivo é **criar o m
 
 | # | Mudança | Depende de |
 | --- | --- | --- |
-| P2-1 | Lista de decisões (tabela, filtros por origem e período, projeto) | motor expor a lista |
-| P2-2 | Busca inteligente no Conhecimento | motor de busca por área |
-| P2-3 | Diagrama de dependências e arquivos afetados | grafo no resultado do workflow; `KnowledgeMap.relations` como base |
+| P2-1 | Lista de decisões (tabela, filtros por origem e período, projeto) | motor expor a lista (feito na onda 6) |
+| P2-2 | Busca inteligente no Conhecimento | motor de busca por área (feito na onda 6) |
+| P2-3 | Diagrama de dependências e arquivos afetados | grafo no resultado do workflow; `KnowledgeMap.relations` como base (feito na onda 6 só com o mapa; o grafo no resultado continua faltando) |
 | P2-4 | Frescor por evidência ("não verificada") | `freshness` na evidência da execução (feito na onda 5) |
 | P2-5 | Estimativa de duração e progresso | histórico de duração (feito na onda 5, como faixa típica; sem barra de progresso) |
-| P2-6 | Efeito da entrega de contexto no resultado | métrica nova no motor |
-| P2-7 | Gráfico de evolução do resultado por execução | pelo menos 10 execuções (decisão já registrada para QA) |
+| P2-6 | Efeito da entrega de contexto no resultado | métrica nova no motor (feito na onda 6) |
+| P2-7 | Gráfico de evolução do resultado por execução | pelo menos 10 execuções (decisão já registrada para QA; feito na onda 6) |
 
 **Não recomendado:** nota única de saúde do projeto; barra de progresso percentual; custo em dinheiro (o contrato não tem).
 

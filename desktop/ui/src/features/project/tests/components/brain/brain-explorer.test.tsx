@@ -267,7 +267,8 @@ describe('Mapa do projeto · exploração', () => {
       path: 'src/Loja/Pedidos/Fechamento.cs',
       startLine: line + 1,
       heading: `Trecho ${line + 1}`,
-      stale: false
+      stale: false,
+      kind: 'file'
     }));
     const { user } = await openMap([], { ...searchFixture, found: 10, hits });
     await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');

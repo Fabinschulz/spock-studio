@@ -1,15 +1,17 @@
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, PageSection, RefreshButton, ResourceView, SplitView } from '@/shared/components';
-import { useAsyncResource } from '@/shared/hooks';
-import type { ContextDelivery } from '@/shared/schema';
+import { useAsyncResource, type Resource } from '@/shared/hooks';
+import type { ContextDelivery, ContextDeliveryEffect } from '@/shared/schema';
 import { useCallback, useRef, useState } from 'react';
 
 import { filterDeliveries, hasFilters, NO_FILTERS, type DeliveryFilters } from '../../domain/delivery-filters';
 import { toolWithVia } from '../../domain/delivery-labels';
+import { runStates } from '../../domain/delivery-effect';
 import { groupByDay, timeOfDay } from '../../domain/delivery-summary';
-import { readContextDeliveries } from '../../service/knowledge-registry-api';
+import { readContextDeliveries, readContextEffect } from '../../service/knowledge-registry-api';
 import { DeliveriesEmpty } from '../deliveries/deliveries-empty';
 import { DeliveryDetail } from '../deliveries/delivery-detail';
+import { DeliveryEffect } from '../deliveries/delivery-effect';
 import { DeliveryList } from '../deliveries/delivery-list';
 import { DeliverySummaryBar } from '../deliveries/delivery-summary-bar';
 import { DeliveryToolbar } from '../deliveries/delivery-toolbar';
@@ -26,11 +28,16 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
     useCallback(() => readContextDeliveries(client, projectId), [client, projectId]),
     { keepPrevious: true }
   );
+  const effect = useAsyncResource(
+    useCallback(() => readContextEffect(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
   // O instante de referência dos filtros de período e dos rótulos "Hoje" e "Ontem": renova quando a pessoa lê de novo.
   const [now, setNow] = useState(() => Date.now());
   const reload = () => {
     setNow(Date.now());
     deliveries.reload();
+    effect.reload();
   };
 
   return (
@@ -44,13 +51,23 @@ export function ContextDeliveriesSection({ client, projectId }: { client: Engine
         loading="Lendo as entregas de contexto…"
         fallbackError="Não foi possível ler as entregas de contexto."
       >
-        {(items) => (items.length === 0 ? <DeliveriesEmpty /> : <DeliveriesBoard deliveries={items} now={now} />)}
+        {(items) =>
+          items.length === 0 ? <DeliveriesEmpty /> : <DeliveriesBoard deliveries={items} effect={effect} now={now} />
+        }
       </ResourceView>
     </PageSection>
   );
 }
 
-function DeliveriesBoard({ deliveries, now }: { deliveries: ContextDelivery[]; now: number }) {
+function DeliveriesBoard({
+  deliveries,
+  effect,
+  now
+}: {
+  deliveries: ContextDelivery[];
+  effect: Resource<ContextDeliveryEffect>;
+  now: number;
+}) {
   const [filters, setFilters] = useState<DeliveryFilters>(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -80,6 +97,7 @@ function DeliveriesBoard({ deliveries, now }: { deliveries: ContextDelivery[]; n
   return (
     <>
       <DeliverySummaryBar deliveries={deliveries} />
+      <DeliveryEffect effect={effect} />
       <DeliveryToolbar
         deliveries={deliveries}
         filters={filters}
@@ -102,7 +120,17 @@ function DeliveriesBoard({ deliveries, now }: { deliveries: ContextDelivery[]; n
               }
             : undefined
         }
-        detail={selected ? <DeliveryDetail key={selected.id} delivery={selected} /> : null}
+        detail={
+          selected ? (
+            <DeliveryDetail
+              key={selected.id}
+              delivery={selected}
+              runState={
+                effect.status === 'ready' ? (runStates(effect.value).get(selected.runId ?? '') ?? null) : undefined
+              }
+            />
+          ) : null
+        }
       >
         {matching.length === 0 ? (
           <EmptyState>

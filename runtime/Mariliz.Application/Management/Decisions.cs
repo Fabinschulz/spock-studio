@@ -27,7 +27,15 @@ public sealed record ManagementDecision(
     string? Rationale,
     IReadOnlyList<DecisionRun> Runs,
     IReadOnlyList<DecisionFact> Facts,
-    IReadOnlyList<string> Withheld);
+    IReadOnlyList<string> Withheld,
+    // Nulo nos registros gravados antes de a origem existir: nunca se adivinha de onde vieram.
+    string? Origin = null);
+
+public static class DecisionOrigins
+{
+    public const string Manual = "manual";
+    public const string Modernization = "modernization";
+}
 
 public interface IDecisionStore
 {
@@ -52,7 +60,7 @@ public sealed class DecisionService(
     public const int MaxPerProject = 500;
 
     public (ManagementDecision Decision, bool Redacted) Record(
-        string projectId, string title, string decision, string? rationale, IReadOnlyList<string> runIds)
+        string projectId, string title, string decision, string? rationale, IReadOnlyList<string> runIds, string origin = DecisionOrigins.Manual)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
 
@@ -73,7 +81,7 @@ public sealed class DecisionService(
         var pack = evidence(projectId);
         var record = new ManagementDecision(
             Ids.New("dec-"), projectId, clock.UtcNow, redactedTitle, redactedDecision, redactedRationale,
-            related, pack.Facts.Select(fact => new DecisionFact(fact.Id, fact.Group, fact.Text)).ToList(), pack.Withheld);
+            related, pack.Facts.Select(fact => new DecisionFact(fact.Id, fact.Group, fact.Text)).ToList(), pack.Withheld, origin);
         store.Save(record);
 
         // Na trilha vão os números e identificadores, nunca o texto da decisão.
@@ -100,6 +108,7 @@ public sealed class DecisionService(
                 ["decision"] = item.Decision,
                 ["rationale"] = item.Rationale,
                 ["runs"] = IntegrationJson.Node(item.Runs),
+                ["origin"] = item.Origin,
                 ["factCount"] = item.Facts.Count
             }).ToArray());
     }

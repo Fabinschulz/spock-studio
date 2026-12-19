@@ -10,7 +10,8 @@ namespace Mariliz.Application.Engineering;
 /// <param name="StartLine">Onde o trecho começa no arquivo.</param>
 /// <param name="Heading">O título do trecho (a função, a classe, a seção) quando o índice o guarda.</param>
 /// <param name="Stale">O arquivo mudou depois da indexação: o trecho pode já não existir como está.</param>
-public sealed record ContentSearchHit(string Path, int StartLine, string Heading, bool Stale);
+/// <param name="Kind">A área de onde o trecho vem, como em <see cref="ProjectExcerpt"/>; <c>file</c> quando a busca não pediu outras áreas.</param>
+public sealed record ContentSearchHit(string Path, int StartLine, string Heading, bool Stale, string Kind = "file");
 
 /// <param name="State"><c>read</c>, <c>unavailable</c> ou <c>notIndexed</c>, como em <see cref="ProjectKnowledgeMap"/>.</param>
 /// <param name="Found">Quantos trechos de arquivo casaram e foram entregues.</param>
@@ -42,18 +43,27 @@ public sealed class ProjectContentSearchService(WorkspaceAuthorizer workspace, I
     public const int MaxExcerpts = 5;
     public const int MaxExcerptChars = 800;
 
-    public async Task<ProjectContentSearch> SearchAsync(string projectId, string query, CancellationToken ct)
+    /// <summary>
+    /// Áreas que a busca aceita, pelo nome que cada trecho leva em <c>kind</c>. Sem <paramref name="areas"/>, só arquivos do projeto (o que o mapa marca).
+    /// A busca do índice é uma só: o teto de <see cref="Limit"/> trechos vale para todas as áreas juntas, e as áreas pedidas só escolhem o que aparece dos melhores.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Areas = [.. Enum.GetNames<IndexedHitKind>().Select(name => name.ToLowerInvariant())];
+
+    public async Task<ProjectContentSearch> SearchAsync(string projectId, string query, CancellationToken ct, IReadOnlyList<string>? areas = null)
     {
         workspace.RequireRoot(projectId);
         var text = query.Trim();
         if (text.Length is 0 or > MaxQueryLength)
             throw new EngineException("INVALID_ARGUMENT", $"A busca precisa ter de 1 a {MaxQueryLength} caracteres.");
+        var wanted = areas is { Count: > 0 } ? areas.Select(area => area.Trim().ToLowerInvariant()).ToHashSet(StringComparer.Ordinal) : ["file"];
+        if (wanted.FirstOrDefault(area => !Areas.Contains(area)) is { } unknown)
+            throw new EngineException("INVALID_ARGUMENT", $"A área '{unknown}' não existe na busca.");
         if (runtime.Probe() != "ready") return Empty(projectId, KnowledgeMapStates.Unavailable);
 
         var found = await search.SearchAsync(workspace, projectId, text, Limit, [], ct, origin: new SearchOrigin(SearchOrigins.AppSearch));
         if (!found.Indexed) return Empty(projectId, KnowledgeMapStates.NotIndexed);
-        var hits = found.Delivered.Where(hit => hit.Kind == IndexedHitKind.File)
-            .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale)).ToList();
+        var hits = found.Delivered.Where(hit => wanted.Contains(hit.Kind.ToString().ToLowerInvariant()))
+            .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.Kind.ToString().ToLowerInvariant())).ToList();
         return new ProjectContentSearch(projectId, KnowledgeMapStates.Read, hits.Count, found.Withheld, hits, CodeLanguages.MismatchNote(found.Language));
     }
 
