@@ -1,6 +1,8 @@
 import type { Actor, StatusGlyphState } from '@/shared/components/ui';
 import { isTerminalState, type TimelineEvent } from '@/shared/schema';
 
+import { entriesToReview, type EvidenceFreshness, type ReviewEntry } from './evidence-freshness';
+
 /**
  * O que a tela de execução mostra além da linha do tempo, derivado só do que o motor publicou: eventos e resultado.
  * Nada aqui supõe etapa, agente ou avaliação que não tenha um evento. A ordem das etapas é a do grafo
@@ -155,6 +157,8 @@ export type EvidenceView = {
   /** Primeiros caracteres do hash do conteúdo, para reconhecer a versão do arquivo. */
   hash: string | null;
   citedByImpact: boolean;
+  /** O arquivo agora contra o que o índice leu. Nulo na evidência que vem de evento em andamento e na de um motor sem esse dado. */
+  freshness: EvidenceFreshness | null;
 };
 
 type ResultEvidence = {
@@ -163,6 +167,7 @@ type ResultEvidence = {
   excerpt: string;
   score?: number | undefined;
   hash?: string | undefined;
+  freshness?: EvidenceFreshness | undefined;
 };
 
 /**
@@ -192,7 +197,8 @@ export function deriveEvidence(
       excerpt: item.excerpt.length > 0 ? item.excerpt : null,
       score: item.score ?? null,
       hash: item.hash ? item.hash.slice(0, 12) : null,
-      citedByImpact: cited.has(item.chunkId)
+      citedByImpact: cited.has(item.chunkId),
+      freshness: item.freshness ?? null
     }));
   }
   return ofType(events, 'context.retrieved').flatMap((event) => {
@@ -207,7 +213,8 @@ export function deriveEvidence(
         excerpt: null,
         score: typeof event.data.score === 'number' ? event.data.score : null,
         hash: hash ? hash.slice(0, 12) : null,
-        citedByImpact: false
+        citedByImpact: false,
+        freshness: null
       }
     ];
   });
@@ -233,6 +240,8 @@ export type EvidenceOverview = {
   /** Os trechos têm posição de relevância: mais de um e todos com pontuação. */
   ranked: boolean;
   groups: EvidenceGroup[];
+  /** Arquivos que mudaram ou sumiram depois de indexados; vazio quando não há nenhum (a tela então não mostra o aviso). */
+  toReview: ReviewEntry[];
 };
 
 const ORIGIN_LABEL: Record<EvidenceOrigin, string> = { project: 'Do projeto', reference: 'Referências' };
@@ -269,7 +278,8 @@ export function overviewOfEvidence(items: readonly EvidenceView[]): EvidenceOver
     reference: count('reference'),
     cited: items.filter((item) => item.citedByImpact).length,
     ranked,
-    groups
+    groups,
+    toReview: entriesToReview(items)
   };
 }
 

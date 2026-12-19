@@ -118,6 +118,15 @@
   display: inline;
 }
 
+.estimate {
+  display: block;
+  max-inline-size: 24rem;
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  white-space: normal;
+}
+
 .nowrap {
   white-space: nowrap;
 }

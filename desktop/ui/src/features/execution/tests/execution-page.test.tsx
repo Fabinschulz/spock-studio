@@ -1150,6 +1150,78 @@ describe('Execução', () => {
       window.localStorage.clear();
     });
 
+    describe('selo Comprovado na entrega', () => {
+      const headCommit = 'abc12340123456789abcdef0123456789abcdef0';
+      const approvedReview = {
+        reviewId: 'rev-00000000000a',
+        verdict: 'approved',
+        headCommit,
+        createdAt: '2026-12-10T11:00:00+00:00',
+        matchesHead: true,
+        deliveryDecision: null
+      };
+      const provenPullRequest = { ...pullRequest, headSha: 'abc1234', review: approvedReview };
+
+      function openDelivered(pull: unknown) {
+        open([claude], { 'management.taskdelivery': delivery([pull]) }, true);
+      }
+
+      it('com a revisão da ponta aprovada e as checagens passando, mostra Comprovado com os números e a ressalva', async () => {
+        openDelivered(provenPullRequest);
+
+        const seal = within(await screen.findByRole('region', { name: 'Comprovação da entrega' }));
+        expect(seal.getByText('Comprovado: 2 de 2 checagens')).toBeInTheDocument();
+        expect(seal.getByText(/Revisão de código da ponta abc1234: aprovada\./)).toBeInTheDocument();
+        expect(seal.getByText(/Conforme a última sincronização/)).toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it.each([
+        ['o motor não achou revisão da ponta', { ...provenPullRequest, review: null }],
+        ['a revisão é de outro commit', { ...provenPullRequest, review: { ...approvedReview, matchesHead: false } }],
+        ['a revisão foi rejeitada', { ...provenPullRequest, review: { ...approvedReview, verdict: 'rejected' } }],
+        [
+          'a revisão foi inconclusiva',
+          { ...provenPullRequest, review: { ...approvedReview, verdict: 'inconclusive' } }
+        ],
+        [
+          'a pessoa recusou a entrega',
+          { ...provenPullRequest, review: { ...approvedReview, deliveryDecision: 'rejected' } }
+        ],
+        ['as checagens não foram lidas', { ...provenPullRequest, checks: null }],
+        [
+          'há checagem rodando',
+          {
+            ...provenPullRequest,
+            checks: { read: true, total: 2, passed: 1, failed: 0, running: 1, combinedStatus: null }
+          }
+        ],
+        [
+          'há checagem falhando',
+          {
+            ...provenPullRequest,
+            checks: { read: true, total: 2, passed: 1, failed: 1, running: 0, combinedStatus: null }
+          }
+        ],
+        [
+          'não há checagem nenhuma',
+          {
+            ...provenPullRequest,
+            checks: { read: true, total: 0, passed: 0, failed: 0, running: 0, combinedStatus: null }
+          }
+        ],
+        ['o PR foi achado só pela chave', { ...provenPullRequest, matchedBy: 'key' }]
+      ])('não mostra o selo quando %s', async (_name, pull) => {
+        openDelivered(pull);
+
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+        expect(await guide.findByRole('button', { name: 'Ver o PR no Spock' })).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Comprovação da entrega' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Comprovado/)).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+    });
+
     describe('oferta de testes de interface depois do PR', () => {
       const OFFER = /O Pull Request #11 muda a interface\. Dá para validar com testes de interface \(Playwright\)/;
       const SUGGESTION = /O Pull Request #11 muda a interface\. O perfil Qualidade ajuda a testá-la/;

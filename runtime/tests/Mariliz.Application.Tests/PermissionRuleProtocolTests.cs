@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Integrations;
 using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
@@ -39,11 +40,11 @@ public class PermissionRuleProtocolTests
             Rules = new FilePermissionRuleStore(Project.DataDir, Audit);
         }
 
-        public (WorkflowService Service, EngineSession Session) NewEngine(ProposingRuntime runtime)
+        public (WorkflowService Service, EngineSession Session) NewEngine(ProposingRuntime runtime, bool withReader = true, IAuditReader? reader = null)
         {
             var service = new WorkflowService(Authorizer, runtime, new RunTracker(), new SystemClock(), Store, WorkflowContextBuilder.WithoutProject,
                 actions: new ProjectActionExecutor(Authorizer, new TestFilesFactory()), rules: Rules, audit: Audit);
-            var permissions = new PermissionRuleService(Authorizer, Rules, new SystemClock(), service, Audit);
+            var permissions = new PermissionRuleService(Authorizer, Rules, new SystemClock(), service, Audit, withReader ? reader ?? Audit : null);
             return (service, new EngineSession("test", workspace: Authorizer, workflows: service, permissions: permissions));
         }
 
@@ -268,6 +269,97 @@ public class PermissionRuleProtocolTests
         Assert.Empty(rig.Rules.List(rig.ProjectId));
     }
 
+    private static JsonObject List(EngineSession session, string projectId) =>
+        Call(session, ProtocolMethods.PermissionRuleList, new JsonObject { ["projectId"] = projectId })["result"]!.AsObject();
+
+    private sealed class BrokenReader : IAuditReader
+    {
+        public IReadOnlyList<AuditRecord> ReadAll() => throw new IOException("disco recusou");
+    }
+
+    [Fact]
+    public async Task A_lista_traz_quantas_vezes_cada_regra_ativa_foi_usada_so_neste_projeto()
+    {
+        using var rig = new Rig();
+        var (service, session) = rig.NewEngine(new ProposingRuntime(_ => [Intent()]));
+        var (first, approvalId) = await PauseAsync(service, rig.ProjectId);
+        var ruleId = Add(session, rig.ProjectId, first.RunId, approvalId)["result"]!["rule"]!["id"]!.GetValue<string>();
+        await (await service.ResumeAsync(rig.ProjectId, first.RunId, new ResumeDecision(approvalId, ["act-decisao-impacto"]))).Completion!;
+        Assert.Equal(0, List(session, rig.ProjectId)["rules"]![0]!["uses"]!["approvals"]!.GetValue<int>());
+
+        var second = await service.StartAsync(rig.ProjectId, new JsonObject { ["goal"] = "outra avaliação", ["impact"] = true, ["requiresApproval"] = true }, CancellationToken.None);
+        await second.Completion!;
+        // Um projeto vizinho com a mesma regra (o id é igual de propósito) e uma linha de outra ação não entram na conta.
+        rig.Audit.Record(AuditActions.PermissionRuleUsed, new JsonObject
+        {
+            ["projectId"] = rig.OtherId, ["runId"] = "run-ffffffffffff", ["ruleId"] = ruleId, ["actionIds"] = new JsonArray("act-x", "act-y")
+        });
+        rig.Audit.Record(AuditActions.PermissionRuleCreated, new JsonObject { ["projectId"] = rig.ProjectId, ["ruleId"] = ruleId });
+
+        var listed = List(session, rig.ProjectId);
+
+        var uses = Assert.Single(listed["rules"]!.AsArray())!["uses"]!.AsObject();
+        Assert.Equal((1, 1, 0), (uses["approvals"]!.GetValue<int>(), uses["actions"]!.GetValue<int>(), uses["skipped"]!.GetValue<int>()));
+        Assert.True(DateTimeOffset.TryParse(uses["lastUsedAt"]!.GetValue<string>(), out _));
+        Assert.True(listed["usesComplete"]!.GetValue<bool>());
+        Assert.NotNull(listed["usesSince"]);
+    }
+
+    [Fact]
+    public async Task Regra_ainda_nao_usada_traz_zero_e_sem_data_de_ultimo_uso()
+    {
+        using var rig = new Rig();
+        var (service, session) = rig.NewEngine(new ProposingRuntime(_ => [Intent()]));
+        var (run, approvalId) = await PauseAsync(service, rig.ProjectId);
+        Add(session, rig.ProjectId, run.RunId, approvalId);
+
+        var uses = List(session, rig.ProjectId)["rules"]![0]!["uses"]!.AsObject();
+
+        Assert.Equal((0, 0, 0), (uses["approvals"]!.GetValue<int>(), uses["actions"]!.GetValue<int>(), uses["skipped"]!.GetValue<int>()));
+        Assert.Null(uses["lastUsedAt"]);
+    }
+
+    [Fact]
+    public async Task Sem_leitor_de_auditoria_ou_com_a_leitura_falhando_a_lista_segue_e_o_uso_fica_sem_dado()
+    {
+        using var rig = new Rig();
+        var (service, session) = rig.NewEngine(new ProposingRuntime(_ => [Intent()]));
+        var (run, approvalId) = await PauseAsync(service, rig.ProjectId);
+        Add(session, rig.ProjectId, run.RunId, approvalId);
+
+        var withoutReader = rig.NewEngine(new ProposingRuntime(_ => []), withReader: false).Session;
+        var brokenReader = rig.NewEngine(new ProposingRuntime(_ => []), reader: new BrokenReader()).Session;
+
+        foreach (var other in new[] { withoutReader, brokenReader })
+        {
+            var listed = List(other, rig.ProjectId);
+
+            var rule = Assert.Single(listed["rules"]!.AsArray())!.AsObject();
+            Assert.Equal("file.write", rule["kind"]!.GetValue<string>());
+            Assert.True(rule.ContainsKey("uses"));
+            Assert.Null(rule["uses"]);
+            Assert.Null(listed["usesSince"]);
+            Assert.True(listed["usesComplete"]!.GetValue<bool>());
+        }
+    }
+
+    [Fact]
+    public async Task Regra_revogada_sai_da_lista_mesmo_com_usos_na_auditoria()
+    {
+        using var rig = new Rig();
+        var (service, session) = rig.NewEngine(new ProposingRuntime(_ => [Intent()]));
+        var (run, approvalId) = await PauseAsync(service, rig.ProjectId);
+        var ruleId = Add(session, rig.ProjectId, run.RunId, approvalId)["result"]!["rule"]!["id"]!.GetValue<string>();
+        rig.Audit.Record(AuditActions.PermissionRuleUsed, new JsonObject
+        {
+            ["projectId"] = rig.ProjectId, ["runId"] = "run-ffffffffffff", ["ruleId"] = ruleId, ["actionIds"] = new JsonArray("act-x")
+        });
+
+        Call(session, ProtocolMethods.PermissionRuleRevoke, new JsonObject { ["projectId"] = rig.ProjectId, ["ruleId"] = ruleId });
+
+        Assert.Empty(List(session, rig.ProjectId)["rules"]!.AsArray());
+    }
+
     // O Zod da interface é conferido contra estas fixtures. Para regenerar depois de uma mudança deliberada: MARILIZ_UPDATE_GOLDEN=1 dotnet test.
     [Fact]
     public async Task Fixtures_de_contrato_de_listar_criar_e_revogar()
@@ -278,6 +370,15 @@ public class PermissionRuleProtocolTests
 
         var added = Add(session, rig.ProjectId, run.RunId, approvalId)["result"]!;
         var ruleId = added["rule"]!["id"]!.GetValue<string>();
+        // Um uso e uma ação pulada na auditoria, para a fixture mostrar a contagem preenchida.
+        rig.Audit.Record(AuditActions.PermissionRuleUsed, new JsonObject
+        {
+            ["projectId"] = rig.ProjectId, ["runId"] = run.RunId, ["ruleId"] = ruleId, ["actionIds"] = new JsonArray("act-decisao-impacto")
+        });
+        rig.Audit.Record(AuditActions.PermissionRuleSkipped, new JsonObject
+        {
+            ["projectId"] = rig.ProjectId, ["runId"] = run.RunId, ["ruleId"] = ruleId, ["actionId"] = "act-decisao-impacto"
+        });
         var listed = Call(session, ProtocolMethods.PermissionRuleList, new JsonObject { ["projectId"] = rig.ProjectId })["result"]!;
         var revoked = Call(session, ProtocolMethods.PermissionRuleRevoke, new JsonObject { ["projectId"] = rig.ProjectId, ["ruleId"] = ruleId })["result"]!;
 
@@ -293,6 +394,8 @@ public class PermissionRuleProtocolTests
             WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         }).Replace(ruleId, "rul-000000000001").ReplaceLineEndings("\n");
         text = System.Text.RegularExpressions.Regex.Replace(text, "\"createdAt\": \"[^\"]*\"", "\"createdAt\": \"2026-12-01T09:00:00.0000000+00:00\"");
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\"usesSince\": \"[^\"]*\"", "\"usesSince\": \"2026-12-01T09:00:00.0000000+00:00\"");
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\"lastUsedAt\": \"[^\"]*\"", "\"lastUsedAt\": \"2026-12-01T09:30:00.0000000+00:00\"");
 
         var path = ContractFiles.Path_("fixtures", "permissions", file);
         if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))

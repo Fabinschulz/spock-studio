@@ -32,7 +32,7 @@ public class RunSnapshotFromDiskTests : IDisposable
         // Um motor novo: o rastreador começa vazio, como depois de um reinício.
         var tracker = new RunTracker();
         _session = new EngineSession("test", workspace: workspace, tracker: tracker,
-            runs: new RunQueries(tracker, _store, new RunCatalog(_store, workspace, tracker)));
+            runs: new RunQueries(tracker, _store, new RunCatalog(_store, workspace, tracker), new TestFilesFactory(), workspace));
     }
 
     public void Dispose()
@@ -121,6 +121,44 @@ public class RunSnapshotFromDiskTests : IDisposable
         Assert.All(evidence, e => Assert.Equal("", e!["excerpt"]!.GetValue<string>()));
         Assert.Null(result["error"]);
     }
+
+    [Fact]
+    public void Evidencia_do_disco_diz_se_o_arquivo_ainda_e_o_que_o_indice_leu()
+    {
+        const string guide = "# Guia\nTexto do guia.\n";
+        _project.Write("docs/guia.md", guide);
+        Save("run-historica11", RunStates.Completed);
+        Event("run-historica11", 0, "run.state", new JsonObject { ["state"] = "running" });
+        EvidenceOf("run-historica11", 1, "docs/guia.md", Mariliz.Core.Text.Hashing.Sha256(guide));
+        EvidenceOf("run-historica11", 2, "docs/editado.md", Hash);
+        EvidenceOf("run-historica11", 3, "docs/apagado.md", Hash);
+        EvidenceOf("run-historica11", 4, "@reference/guia.md", Hash);
+        _project.Write("docs/editado.md", "outro texto\n");
+
+        var states = Snapshot("run-historica11")["result"]!["evidence"]!.AsArray()
+            .ToDictionary(item => item!["filePath"]!.GetValue<string>(), item => item!["freshness"]!.GetValue<string>());
+
+        Assert.Equal("current", states["docs/guia.md"]);
+        Assert.Equal("changed", states["docs/editado.md"]);
+        Assert.Equal("missing", states["docs/apagado.md"]);
+        Assert.Equal("unknown", states["@reference/guia.md"]);
+    }
+
+    [Fact]
+    public void Execucao_sem_evidencia_ou_de_outro_tipo_nao_ganha_frescor()
+    {
+        Save("run-historica12", RunStates.Completed);
+        Save("run-historica13", RunStates.Completed, RunKinds.Apply);
+
+        Assert.Empty(Snapshot("run-historica12")["result"]!["evidence"]!.AsArray());
+        Assert.Null(Snapshot("run-historica13")["result"]);
+    }
+
+    private void EvidenceOf(string runId, int seq, string path, string hash) =>
+        Event(runId, seq, "context.retrieved", new JsonObject
+        {
+            ["documentId"] = path, ["chunkId"] = path + "#a", ["filePath"] = path, ["hash"] = hash, ["score"] = 0.03
+        });
 
     [Fact]
     public void Com_sinceSeq_traz_so_os_eventos_depois_dele()

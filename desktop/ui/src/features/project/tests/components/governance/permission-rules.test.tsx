@@ -17,7 +17,9 @@ const LABEL = 'Registrar a decisão de arquitetura em um arquivo novo do projeto
 type Calls = { method: string; params: Record<string, unknown> }[];
 
 /** A lista só muda quando a revogação passa: é o que o motor faria. */
-function clientFor(options: { listError?: Error; revokeError?: Error; rules?: unknown[] } = {}) {
+function clientFor(
+  options: { listError?: Error; revokeError?: Error; rules?: unknown[]; coverage?: Record<string, unknown> } = {}
+) {
   const calls: Calls = [];
   let rules = options.rules ?? permissionRuleList.rules;
   let listFailures = options.listError ? 1 : 0;
@@ -29,7 +31,12 @@ function clientFor(options: { listError?: Error; revokeError?: Error; rules?: un
           listFailures -= 1;
           throw options.listError;
         }
-        return schema.parse({ rules });
+        return schema.parse({
+          usesSince: permissionRuleList.usesSince,
+          usesComplete: permissionRuleList.usesComplete,
+          ...options.coverage,
+          rules
+        });
       }
       if (method === 'permission.rule.revoke') {
         if (options.revokeError) throw options.revokeError;
@@ -71,6 +78,82 @@ describe('Projeto · aprovações automáticas', () => {
     renderSection(client);
 
     expect(await screen.findByText('file.write (novo-escopo)')).toBeInTheDocument();
+  });
+
+  it('mostra quantos usos a regra teve e o último, com a nota de que a contagem é desde a primeira leitura', async () => {
+    const { client } = clientFor({
+      rules: [
+        {
+          ...permissionRuleList.rules[0],
+          uses: { approvals: 3, actions: 4, lastUsedAt: '2026-12-10T10:00:00+00:00', skipped: 0 }
+        }
+      ]
+    });
+    renderSection(client);
+
+    const list = await screen.findByRole('list', { name: 'Regras sempre permitir' });
+    expect(within(list).getByText(/^3 usos · último em /)).toBeInTheDocument();
+    expect(within(list).queryByText(/puladas?/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Usos contados desde .*\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/guarda só os registros mais recentes/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Cada uso fica na auditoria/)).toBeInTheDocument();
+  });
+
+  it('um uso fica no singular e as ações puladas por revogação aparecem só quando existem', async () => {
+    const { client } = clientFor({
+      rules: [
+        {
+          ...permissionRuleList.rules[0],
+          uses: { approvals: 1, actions: 1, lastUsedAt: '2026-12-10T10:00:00+00:00', skipped: 2 }
+        }
+      ]
+    });
+    renderSection(client);
+
+    expect(await screen.findByText(/^1 uso · último em /)).toBeInTheDocument();
+    expect(screen.getByText('2 ações puladas porque a regra foi revogada antes de executar')).toBeInTheDocument();
+  });
+
+  it('uma ação pulada fica no singular', async () => {
+    const { client } = clientFor({
+      rules: [{ ...permissionRuleList.rules[0], uses: { approvals: 2, actions: 2, lastUsedAt: null, skipped: 1 } }]
+    });
+    renderSection(client);
+
+    expect(await screen.findByText('1 ação pulada porque a regra foi revogada antes de executar')).toBeInTheDocument();
+  });
+
+  it('regra ainda não usada diz "Nenhum uso registrado", sem zero nem data', async () => {
+    const { client } = clientFor({
+      rules: [{ ...permissionRuleList.rules[0], uses: { approvals: 0, actions: 0, lastUsedAt: null, skipped: 0 } }]
+    });
+    renderSection(client);
+
+    expect(await screen.findByText('Nenhum uso registrado')).toBeInTheDocument();
+    expect(screen.queryByText(/último em/)).not.toBeInTheDocument();
+  });
+
+  it('auditoria que não pôde ser lida mostra "Sem dado" e nenhuma nota de cobertura', async () => {
+    const { client } = clientFor({
+      rules: [{ ...permissionRuleList.rules[0], uses: null }],
+      coverage: { usesSince: null, usesComplete: true }
+    });
+    renderSection(client);
+
+    expect(await screen.findByText('Sem dado')).toBeInTheDocument();
+    expect(screen.queryByText(/Usos contados desde/)).not.toBeInTheDocument();
+  });
+
+  it('com a auditoria cortada, diz que ela guarda só os registros mais recentes em vez de um total', async () => {
+    const { client } = clientFor({
+      coverage: { usesSince: '2026-12-05T08:00:00+00:00', usesComplete: false }
+    });
+    const { container } = renderSection(client);
+
+    expect(
+      await screen.findByText(/Usos contados desde .*: a auditoria guarda só os registros mais recentes\./)
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 
   it('sem regra explica onde ela nasce, em vez de uma lista vazia', async () => {

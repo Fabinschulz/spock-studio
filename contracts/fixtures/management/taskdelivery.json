@@ -28,6 +28,15 @@
         "approved": 1,
         "changesRequested": 0,
         "pending": 0
+      },
+      "headSha": "abc1234",
+      "review": {
+        "reviewId": "rev-00000000000a",
+        "verdict": "approved_with_warnings",
+        "headCommit": "abc12340123456789abcdef0123456789abcdef0",
+        "createdAt": "2026-12-10T11:30:00+00:00",
+        "matchesHead": true,
+        "deliveryDecision": null
       }
     }
   ],

@@ -1,10 +1,11 @@
 import { ScrollRegion, StatusGlyph } from '@/shared/components';
-import type { RunItem } from '@/shared/schema';
+import type { RunDuration, RunItem } from '@/shared/schema';
 import { formatEngineDate, runKindLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useState, type KeyboardEvent } from 'react';
 
 import { EFFECT_LABEL, runEffect } from '../../domain/run-effect';
+import { estimateFor, formatEstimate } from '../../domain/run-estimate';
 import { displayState, stateGlyph } from '../../domain/run-labels';
 import {
   formatDuration,
@@ -46,12 +47,14 @@ interface RunsTableProps {
   sort: RunSortColumn;
   direction: SortDirection;
   now: number;
+  /** Tempo típico por projeto e tipo, só para as linhas em andamento. */
+  durations: readonly RunDuration[];
   onSort: (column: RunSortColumn) => void;
   onOpen: (run: RunItem) => void;
 }
 
 /** A lista de execuções: uma linha por execução, com a ordem à escolha de quem olha. Abrir uma linha só lê. */
-export function RunsTable({ runs, showProject, sort, direction, now, onSort, onOpen }: RunsTableProps) {
+export function RunsTable({ runs, showProject, sort, direction, now, durations, onSort, onOpen }: RunsTableProps) {
   const [visible, setVisible] = useState(ROW_CAP);
   const shown = runs.slice(0, visible);
   const remaining = runs.length - shown.length;
@@ -88,7 +91,14 @@ export function RunsTable({ runs, showProject, sort, direction, now, onSort, onO
           </thead>
           <tbody>
             {shown.map((run) => (
-              <RunRow key={run.runId} run={run} showProject={showProject} now={now} onOpen={onOpen} />
+              <RunRow
+                key={run.runId}
+                run={run}
+                showProject={showProject}
+                now={now}
+                durations={durations}
+                onOpen={onOpen}
+              />
             ))}
           </tbody>
         </table>
@@ -123,15 +133,18 @@ function RunRow({
   run,
   showProject,
   now,
+  durations,
   onOpen
 }: {
   run: RunItem;
   showProject: boolean;
   now: number;
+  durations: readonly RunDuration[];
   onOpen: (run: RunItem) => void;
 }) {
   const left = run.state === 'completed_with_limitations' ? run.notApplied + run.pending : 0;
   const duration = runDurationMs(run, now);
+  const estimate = estimateFor(run, durations);
   const effect = runEffect(run);
   // O foco vai para o botão da linha antes de abrir: ao fechar o painel, é para ele que o foco volta.
   const open = (row: HTMLTableRowElement) => {
@@ -166,6 +179,7 @@ function RunRow({
       </td>
       <td className={styles.numeric} title={isRunningRun(run) ? 'Tempo decorrido; ainda em andamento' : undefined}>
         {duration === null ? NO_DATA : formatDuration(duration)}
+        {estimate === null ? null : <span className={styles.estimate}>{formatEstimate(estimate)}</span>}
       </td>
       <td>{effect === null ? NO_DATA : EFFECT_LABEL[effect]}</td>
       <td className={styles.numeric}>{formatTokens(run.tokens)}</td>

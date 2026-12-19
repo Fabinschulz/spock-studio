@@ -27,6 +27,32 @@
   font-weight: 600;
 }
 
+// Quem pede conferência fica antes dos grupos de origem; o texto diz o motivo, sem depender de cor.
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.reviewList {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.freshness {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.alert {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .list {
   margin: 0;
   padding: 0;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { syncExecutionSchema } from './integration';
+import { reviewVerdictSchema } from './quality';
 
 /** Indicador de contagem: ou há valor, ou há o motivo de não haver. */
 const countMetricSchema = z.object({ value: z.number().nullable(), unavailable: z.string().nullable() });
@@ -255,6 +256,20 @@ const deliveryChecksSchema = z.object({
   combinedStatus: z.string().nullable()
 });
 
+/**
+ * A revisão de código da Qualidade que leu exatamente a ponta atual do pull request. O motor só a envia quando o commit revisado
+ * (modo branch) casa com a ponta; revisão de pasta de trabalho, de outro commit ou casada só pelo nome da branch nunca vem aqui.
+ */
+export const taskPullRequestReviewSchema = z.object({
+  reviewId: z.string(),
+  verdict: reviewVerdictSchema,
+  headCommit: z.string(),
+  createdAt: z.string(),
+  matchesHead: z.boolean(),
+  /** A decisão da pessoa sobre a entrega desta revisão: approved, rejected, ou nulo se ainda não decidiu. */
+  deliveryDecision: z.string().nullish()
+});
+
 /** O pull request que o agente abriu para a tarefa. `state`: draft, open, merged ou closed. `matchedBy`: branch ou key. */
 export const taskPullRequestSchema = z.object({
   source: z.string(),
@@ -270,7 +285,11 @@ export const taskPullRequestSchema = z.object({
   changedFiles: z.number().nullable(),
   /** Nulo quando o Spock não leu o detalhe deste pull request (só os abertos mais recentes têm). */
   checks: deliveryChecksSchema.nullable(),
-  reviews: z.object({ approved: z.number(), changesRequested: z.number(), pending: z.number() }).nullable()
+  reviews: z.object({ approved: z.number(), changesRequested: z.number(), pending: z.number() }).nullable(),
+  /** Os primeiros caracteres do commit da ponta, lidos junto com os checks. Ausente em motor antigo. */
+  headSha: z.string().nullish(),
+  /** Revisão da Qualidade da ponta atual; nulo ou ausente quando nenhuma comprova esta ponta. */
+  review: taskPullRequestReviewSchema.nullish()
 });
 
 export const projectTaskDeliverySchema = z.object({
@@ -285,6 +304,7 @@ export const projectTaskDeliverySchema = z.object({
 });
 
 export type TaskPullRequest = z.infer<typeof taskPullRequestSchema>;
+export type TaskPullRequestReview = z.infer<typeof taskPullRequestReviewSchema>;
 export type ProjectTaskDelivery = z.infer<typeof projectTaskDeliverySchema>;
 export type OpenWorkItem = z.infer<typeof openWorkItemSchema>;
 export type ProjectOpenItems = z.infer<typeof projectOpenItemsSchema>;

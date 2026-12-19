@@ -28,6 +28,14 @@ public class WorkflowResultTests
     }
 
     [Fact]
+    public void Evidencia_nasce_sem_frescor_porque_ele_so_e_calculado_na_leitura_do_retrato()
+    {
+        var result = WorkflowResult.From(Ack(new JsonObject { ["evidence"] = new JsonArray(Evidence("docs/ok.md", "trecho")) }));
+
+        Assert.Null(result["evidence"]![0]!["freshness"]);
+    }
+
+    [Fact]
     public void Impacto_so_entra_inteiro_e_dentro_do_vocabulario()
     {
         var valid = WorkflowResult.From(Ack(new JsonObject { ["impact"] = Impact("servico") }));

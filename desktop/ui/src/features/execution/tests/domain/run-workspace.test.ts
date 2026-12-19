@@ -145,7 +145,14 @@ describe('etapas da execução', () => {
 describe('evidências', () => {
   const result = {
     evidence: [
-      { chunkId: 'a#1', filePath: 'a.md', excerpt: 'texto', score: 1.5, hash: 'abcdef0123456789'.repeat(4) },
+      {
+        chunkId: 'a#1',
+        filePath: 'a.md',
+        excerpt: 'texto',
+        score: 1.5,
+        hash: 'abcdef0123456789'.repeat(4),
+        freshness: 'changed' as const
+      },
       { chunkId: 'b#1', filePath: 'b.md', excerpt: '' }
     ],
     impact: { evidence: ['a#1'] }
@@ -153,8 +160,24 @@ describe('evidências', () => {
 
   it('com o resultado, mostra origem, pontuação, versão abreviada e se o impacto citou o trecho', () => {
     expect(deriveEvidence([], result)).toEqual([
-      { chunkId: 'a#1', filePath: 'a.md', excerpt: 'texto', score: 1.5, hash: 'abcdef012345', citedByImpact: true },
-      { chunkId: 'b#1', filePath: 'b.md', excerpt: null, score: null, hash: null, citedByImpact: false }
+      {
+        chunkId: 'a#1',
+        filePath: 'a.md',
+        excerpt: 'texto',
+        score: 1.5,
+        hash: 'abcdef012345',
+        citedByImpact: true,
+        freshness: 'changed'
+      },
+      {
+        chunkId: 'b#1',
+        filePath: 'b.md',
+        excerpt: null,
+        score: null,
+        hash: null,
+        citedByImpact: false,
+        freshness: null
+      }
     ]);
   });
 
@@ -164,7 +187,15 @@ describe('evidências', () => {
       null
     );
     expect(live).toEqual([
-      { chunkId: 'a#1', filePath: 'a.md', excerpt: null, score: 1.5, hash: 'ffffffffffff', citedByImpact: false }
+      {
+        chunkId: 'a#1',
+        filePath: 'a.md',
+        excerpt: null,
+        score: 1.5,
+        hash: 'ffffffffffff',
+        citedByImpact: false,
+        freshness: null
+      }
     ]);
   });
 
@@ -187,7 +218,8 @@ describe('visão geral das evidências', () => {
     excerpt: null,
     score,
     hash: null,
-    citedByImpact
+    citedByImpact,
+    freshness: null
   });
 
   it('separa o que é do projeto do que é referência documental e conta cada grupo', () => {
@@ -239,7 +271,30 @@ describe('visão geral das evidências', () => {
   });
 
   it('sem evidência não há grupo', () => {
-    expect(overviewOfEvidence([])).toMatchObject({ total: 0, ranked: false, groups: [] });
+    expect(overviewOfEvidence([])).toMatchObject({ total: 0, ranked: false, groups: [], toReview: [] });
+  });
+
+  it('só o que mudou ou sumiu pede conferência, uma linha por arquivo, e igual ou não conferido não entra', () => {
+    const withState = (chunkId: string, filePath: string, freshness: EvidenceView['freshness']): EvidenceView => ({
+      ...view(chunkId, filePath, 0.01),
+      freshness
+    });
+
+    const overview = overviewOfEvidence([
+      withState('a#1', 'src/a.ts', 'changed'),
+      withState('a#2', 'src/a.ts', 'changed'),
+      withState('b#1', 'src/b.ts', 'missing'),
+      withState('c#1', 'src/c.ts', 'current'),
+      withState('d#1', 'src/d.ts', 'unknown'),
+      withState('e#1', '@reference/x/e.md', 'unknown'),
+      withState('f#1', 'src/f.ts', null)
+    ]);
+
+    expect(overview.toReview.map((entry) => [entry.filePath, entry.freshness, entry.label])).toEqual([
+      ['src/a.ts', 'changed', 'Mudou depois de indexado'],
+      ['src/b.ts', 'missing', 'O arquivo não existe mais']
+    ]);
+    expect(overviewOfEvidence([withState('c#1', 'src/c.ts', 'current')]).toReview).toEqual([]);
   });
 });
 

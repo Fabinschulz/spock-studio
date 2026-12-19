@@ -80,5 +80,13 @@
     "awaitingApproval": 1,
     "completed": 1,
     "failed": 1
-  }
+  },
+  "durations": [
+    {
+      "projectId": "p-000000000001",
+      "kind": "apply",
+      "samples": 1,
+      "status": "insufficient"
+    }
+  ]
 }

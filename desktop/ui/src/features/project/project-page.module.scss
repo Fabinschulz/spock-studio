@@ -172,6 +172,13 @@
   font-weight: 500;
 }
 
+// Linha de apoio sob o título da linha (uso, pendência): uma por linha, em tom de apoio.
+.rowDetail {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
 // Título e estados da linha lado a lado, com respiro entre eles; quebra quando a coluna é estreita.
 .rowHead {
   display: inline-flex;
