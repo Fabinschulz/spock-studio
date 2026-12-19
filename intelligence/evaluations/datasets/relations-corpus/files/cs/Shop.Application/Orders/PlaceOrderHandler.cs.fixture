@@ -1,0 +1,14 @@
+using Shop.Domain;
+using Shop.Domain.Orders;
+
+namespace Shop.Application.UseCases;
+
+public class PlaceOrderHandler(IOrderRepository repository)
+{
+    public async Task<Order> HandleAsync(Money total)
+    {
+        var order = new Order { Id = Guid.NewGuid(), Total = MoneyMath.Round(total), Status = OrderStatus.Open };
+        await repository.SaveAsync(order);
+        return order;
+    }
+}

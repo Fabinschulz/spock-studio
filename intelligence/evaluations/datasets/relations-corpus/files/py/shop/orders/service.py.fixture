@@ -1,0 +1,10 @@
+from __future__ import annotations
+
+from shop.billing import tax
+from shop.orders.models import Order
+
+from .repository import OrderRepository
+
+
+def place(order: Order, repository: OrderRepository) -> Order:
+    return repository.save(order.with_tax(tax.rate()))

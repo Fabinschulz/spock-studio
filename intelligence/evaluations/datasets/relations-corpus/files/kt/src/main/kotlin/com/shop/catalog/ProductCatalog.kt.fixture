@@ -1,0 +1,7 @@
+package com.shop.catalog
+
+import com.shop.model.Product
+
+class ProductCatalog(private val items: List<Product>) {
+    fun first(): Product? = items.firstOrNull()
+}

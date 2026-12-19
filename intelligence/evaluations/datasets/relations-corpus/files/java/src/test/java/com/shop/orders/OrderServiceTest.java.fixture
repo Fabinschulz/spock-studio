@@ -1,0 +1,10 @@
+package com.shop.orders;
+
+import org.junit.jupiter.api.Test;
+
+public class OrderServiceTest {
+    @Test
+    void places() {
+        new OrderService().place(new Order());
+    }
+}

@@ -1,0 +1,8 @@
+import shop.billing.tax as tax
+from shop.billing import *
+from shop.orders import Order
+from shop.orders.service import place
+
+
+def handle(order: Order) -> float:
+    return place(order, None).total * tax.rate()

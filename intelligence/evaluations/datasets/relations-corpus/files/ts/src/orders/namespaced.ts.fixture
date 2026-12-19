@@ -1,0 +1,1 @@
+export * as placing from './place';

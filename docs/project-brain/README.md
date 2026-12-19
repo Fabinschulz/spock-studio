@@ -1,4 +1,4 @@
-# Project Brain e Spock Intelligence
+﻿# Project Brain e Spock Intelligence
 
 > **Data:** 2026-12-04 (estado atualizado em 2026-12-06). **Base do diagnóstico:** `master` `d6845c16` (#439). **Estado:** a proposta
 > está **em implementação**: PB-1 a PB-7 têm entregas mergeadas e a PB-8 teve a PoC medida, o canal de menção entregue e o canal vetorial deixado de fora por decisão (estado de cada
@@ -144,8 +144,9 @@ classificação.
   como o frescor das integrações.
 - **Conferência periódica.** "Atualizar o índice do projeto" virou uma capacidade do Boot (`engineering.knowledge_refresh`,
   preparação: grava só na pasta de dados) e há um modelo de rotina, "Índice de busca em dia", que a pessoa liga com o
-  gatilho de intervalo. Não há agendador novo: é o `RoutineScheduler` que já existia. Pelo MCP o Boot não executa
-  preparação, então a IDE não atualiza o índice por este caminho.
+  gatilho de intervalo. Não há agendador novo: é o `RoutineScheduler` que já existia. Pelo MCP o Boot executa só esta
+  preparação (`McpBootDispatcher` a monta como exceção, só grava na pasta de dados; as demais capacidades de preparação
+  seguem indisponíveis), então a IDE também atualiza o índice por este caminho.
 
 **O que a terceira parte mudou (DD-PB-8, dezembro de 2026).** O dono liberou a atualização do índice pelo processo que a
 IDE inicia. Antes de buscar, esse processo confere o índice do projeto com a mesma atualização do aplicativo: a mesma
@@ -162,9 +163,9 @@ evidência por foco do Context Engine, porque os três buscam pelo mesmo ponto.
   não pôde ser conferido, e a próxima tentativa só acontece depois de um minuto.
 - **Auditoria.** Cada conferência grava `ide.index_refreshed` com o projeto, o resultado e as contagens, sem caminho nem
   texto. A trilha do projeto mostra "Índice de busca conferido antes de uma busca da IDE".
-- **O que continua fora.** O processo da IDE não grava mais nada do conhecimento do projeto. O Boot pelo MCP continua sem
-  executar preparação. O `bootstrap` e o hook de sessão continuam só lendo o registro, para a abertura da sessão ficar
-  barata: quem atualiza é a busca.
+- **O que continua fora.** O processo da IDE não grava mais nada do conhecimento do projeto. O Boot pelo MCP executa uma única
+  preparação, `engineering.knowledge_refresh`; as outras seguem fora. O `bootstrap` e o hook de sessão continuam só lendo o
+  registro, para a abertura da sessão ficar barata: quem atualiza é a busca.
 
 **O que a primeira entrega da PB-2 mudou (dezembro de 2026).** O arquivo entra inteiro no índice e a atualização deixou de
 reler o projeto todo para descobrir que quase nada mudou.
@@ -403,6 +404,20 @@ O grafo de dependências entre itens de trabalho (BP-14 do Boot) usa as mesmas t
 
 Fora: grafo extraído por modelo, entidades de negócio inferidas e banco de grafos. Uma relação só entra se um detector
 determinístico a provar; o que um modelo sugerir é candidato da seção 4.8.
+
+**Como o mapa é medido (Project Brain Intelligence 2.0, fase 1).** `evaluations/relations.py` mede o detector em duas
+frentes, e `tests/test_relations_gate.py` trava o resultado por linguagem na suíte do Python:
+
+- **O repositório do Spock numa revisão fixa** (`datasets/spock-relations.json`, campo `revision`). A medição lê os objetos do
+  git dessa revisão, não a árvore de trabalho: o repositório muda a cada commit, e o primeiro gabarito (2026-12-04) deixou de
+  reproduzir os números do README porque media o "agora". `--live` mede a árvore atual e mostra a deriva. Num clone raso que
+  não tem a revisão, a parte do repositório é pulada.
+- **Um corpus de fixtures** (`datasets/relations-corpus/`): um projeto pequeno por linguagem (C#, TypeScript, JavaScript,
+  Python, Java, Kotlin), uma construção por arquivo (`using` global, alias, `partial`, barrel, `tsconfig.paths`, import
+  dinâmico, mesmo pacote sem import, homônimos). A verdade é a que a linguagem define, não a que o extrator enxerga. O que o
+  extrator não prova hoje fica em `gap` com o motivo; o que nenhuma análise estática prova, em `blind`; o erro que ele comete,
+  em `wrong`. O recall é dado de duas formas: sobre o que o gabarito exige e contando as lacunas (`recallWithGaps`, a
+  medida honesta). Uma lacuna que passa a ser achada, ou um erro que some, derruba o teste até o gabarito ser atualizado.
 
 ### 4.5 Histórico de engenharia
 
@@ -771,7 +786,7 @@ precisa ter a raiz acima de quem importa. Medido:
 
 | Medição | Resultado |
 |---|---|
-| Mapa contra o gabarito escrito à mão (`evaluations/relations.py`, 34 casos, 4 lacunas conhecidas) | recall 1,0; precisão 1,0; nenhuma armadilha; 2 das 4 lacunas já saem |
+| Mapa contra o gabarito escrito à mão (`evaluations/relations.py`, 34 casos, 4 lacunas conhecidas), no repositório de 2026-12-04 | recall 1,0; precisão 1,0; nenhuma armadilha; 2 das 4 lacunas já saem (número histórico: a rotina media a árvore de trabalho e não se reproduz; ver a seção 4.4) |
 | Recall@5 / MRR, 12 perguntas, teto de 2.000 arquivos: sem o mapa, com o par teste e arquivo testado | 0,75 / 0,475 nos dois |
 | Idem com o reforço de vizinhos em 0,1 / 0,25 / 0,5 | 0,75 / 0,482; 0,667 / 0,465; 0,667 / 0,465 |
 | Projeto inteiro (2.674 arquivos), reforço em 0 / 0,1 / 0,25 / 0,5 | 0,75 / 0,479; 0,75 / 0,465; 0,75 / 0,465; 0,667 / 0,444 |
@@ -803,7 +818,7 @@ Segunda entrega feita; o foco por módulo veio na segunda entrega da PB-5 (seç�
 
 Medido de novo depois da entrega, projeto inteiro (2.728 arquivos, 25.056 relações): Recall@5 0,75 e MRR 0,475, iguais à
 linha de base; `spock-relations.json` com recall 1,0 e precisão 0,9762, iguais à linha de base (nenhuma armadilha aceita; 2 das 4
-lacunas conhecidas já saem). A busca faz agora uma consulta `depends` a mais por pedido que devolve trechos, e o `summary` que a tela lê leva cerca de
+lacunas conhecidas já saem; número histórico, medido na árvore de trabalho da época). A busca faz agora uma consulta `depends` a mais por pedido que devolve trechos, e o `summary` que a tela lê leva cerca de
 180 ms nesse índice (três medições, 177 a 184 ms; só nesta máquina). Falta:
 
 - O foco por módulo está entregue (segunda entrega da PB-5, seção `relations` do pacote); só o foco numa pasta inteira de
@@ -984,7 +999,7 @@ MRR 0,643 para 0,6435). Medido na mesma máquina, antes e depois:
 | Busca no Shop (34), limite 5 | hit@5 0,853; Recall@5 0,605; MRR 0,643 | hit@5 0,853; Recall@5 0,605; MRR 0,6435; Recall@10 e hit@10 iguais |
 | Busca no Spock (8) | Recall@5 0,50; MRR 0,372 | igual |
 | Base antiga (`project_recall.py`, 12 perguntas no Spock) | Recall@5 0,75; MRR 0,4611 (era 0,475 com 2.728 arquivos; o repositório cresceu para 2.870 e a medida de hoje, sem a correção, já dava 0,4611) | igual |
-| Mapa contra o gabarito (`relations.py`) | recall 1,0; precisão 0,9535 | igual |
+| Mapa contra o gabarito (`relations.py`), número histórico da época | recall 1,0; precisão 0,9535 | igual |
 | Pacote, `ide.mcp` (34) | Recall 0,723; hit 0,882; 1.505 tokens; ruído 1 | Recall 0,8015; hit 0,971; 1.544 tokens; ruído 0 |
 | Pacote por canal | hook 1.534 e resource 1.533 tokens, recall 0,723 | hook 1.570 e resource 1.572 tokens, recall 0,8015; nenhum passa do teto |
 | Pacote, tipo versão (3) | recall 0 | recall 0,889 (`shop-ultima-versao` 2 de 3, `shop-versao-1-1` 4 de 4, `shop-versao-1-0` 2 de 2) |

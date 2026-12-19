@@ -20,6 +20,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Riscos:** o gabarito escrito por quem escreveu o extrator favorece o extrator; mitigação: casos tirados de PRs reais e de um
   segundo projeto do dono.
 - **Complexidade:** P a M. **Benefício:** sem isto nenhuma comparação vale.
+- **Estado (2026-12-19): feita.** Gabarito do repositório fixado numa revisão e corpus de fixtures com 131 casos em 6
+  linguagens (C#, TypeScript, JavaScript, Python, Java, Kotlin), medida com piso por linguagem em
+  `intelligence/tests/test_relations_gate.py`, divergências de documentação corrigidas. Duas ressalvas: o corpus foi escrito
+  por quem já conhecia o extrator pela auditoria, então a verdade vem da definição de cada linguagem e o que o extrator não prova ficou
+  registrado como lacuna (36 direções, recall 0,77 contando-as), em vez de omitido; e não entraram casos de PRs reais nem de
+  um segundo projeto, que dependem da DD-PBI-9 (a fase 2 faz isso).
 
 ## Fase 2: Prova de conceito
 

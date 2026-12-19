@@ -1,0 +1,14 @@
+using Microsoft.Extensions.DependencyInjection;
+using Shop.Domain.Orders;
+using Shop.Infrastructure.Persistence;
+
+namespace Shop.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddShopInfrastructure(this IServiceCollection services)
+    {
+        services.AddScoped<IOrderRepository, SqlOrderRepository>();
+        return services;
+    }
+}

@@ -1,0 +1,7 @@
+package com.shop.orders;
+
+public class OrderService {
+    public Order place(Order order) {
+        return order;
+    }
+}

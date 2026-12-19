@@ -1,0 +1,14 @@
+using Shop.Domain.Orders;
+
+namespace Shop.Infrastructure.Persistence;
+
+public class CachedOrderRepository : RepositoryBase<Order>, IOrderRepository
+{
+    public Task<Order?> FindAsync(Guid id) => Task.FromResult(Store.FirstOrDefault(order => order.Id == id));
+
+    public Task SaveAsync(Order order)
+    {
+        Store.Add(order);
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,7 @@
+import json
+
+from ..billing import tax
+
+
+def dump(value: object) -> str:
+    return json.dumps({"value": str(value), "rate": tax.rate()})

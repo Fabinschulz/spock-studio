@@ -1,0 +1,9 @@
+using Dto = Shop.Application.Dtos.OrderDto;
+using Shop.Domain.Orders;
+
+namespace Shop.Application.Mapping;
+
+public static class OrderMapper
+{
+    public static Dto ToDto(Order order) => new(order.Id, order.Total.Amount);
+}

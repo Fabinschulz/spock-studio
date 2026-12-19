@@ -1,0 +1,3 @@
+package com.shop.util
+
+fun slugify(value: String): String = value.lowercase().replace(' ', '-')
