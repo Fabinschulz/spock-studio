@@ -46,11 +46,13 @@ public sealed class ContextDeliveryEffect(WorkspaceAuthorizer workspace, IContex
                 ["runId"] = journal.RunId,
                 ["kind"] = journal.Kind,
                 ["state"] = journal.State
-            }).ToArray())
+            }).ToArray()),
+            // Campo aditivo: motor anterior não o traz, e a tela tolera.
+            ["breakdown"] = ContextDeliveryBreakdown.Build(records, received, without, kinds)
         };
     }
 
-    private static JsonObject Group(IReadOnlyList<RunJournal> journals) => new()
+    internal static JsonObject Group(IReadOnlyList<RunJournal> journals) => new()
     {
         ["runs"] = journals.Count,
         ["completed"] = journals.Count(journal => journal.State == RunStates.Completed),

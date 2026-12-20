@@ -4,6 +4,7 @@ export { RunDetailPanel } from './components/detail/run-detail-panel';
 export { countOpenActivity, type ActivityCounts } from './domain/activity-counts';
 export { displayState } from './domain/run-labels';
 export { runsPathForProject } from './domain/runs-view';
+export { VERDICT_SOURCE_HELP, verdictSourceLabel, verdictStatusLabel } from './domain/run-verdict';
 export { useActivityFeed } from './hooks/use-activity-feed';
 export { useRunActivity } from './hooks/use-run-activity';
 export type { ActivityFeed, RunActivity } from './service/runs-api';

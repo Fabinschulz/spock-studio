@@ -15,11 +15,18 @@ public static class RunVerdict
     public const string BelowMinimum = "below_minimum";
     public const string Passed = "passed";
 
+    // Nulo quando o veredito não se aplica ao tipo.
+    public static string? SourceOf(string kind) => kind switch
+    {
+        RunKinds.Apply => SourceCodeReview,
+        RunKinds.Workflow => SourceJudge,
+        _ => null
+    };
+
     public static JsonObject? Of(RunJournal journal)
     {
-        if (journal.Kind is not (RunKinds.Apply or RunKinds.Workflow)) return null;
+        if (SourceOf(journal.Kind) is not { } source) return null;
 
-        var source = journal.Kind == RunKinds.Apply ? SourceCodeReview : SourceJudge;
         // Falha, cancelamento, espera e queda não têm veredito: o que sobrou no diário dessas execuções não vale como resultado.
         if (journal.State is not (RunStates.Completed or RunStates.CompletedWithLimitations)) return Build(source, None);
 

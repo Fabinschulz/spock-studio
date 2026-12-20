@@ -64,6 +64,7 @@ import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-m
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import contextDeliveriesEffect from '@contracts/fixtures/engineering/context-deliveries-effect.json';
+import contextDeliveriesEffectBreakdown from '@contracts/fixtures/engineering/context-deliveries-effect-breakdown.json';
 import contextDeliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import contextDelivery from '@contracts/fixtures/engineering/context-delivery.json';
 import searchEvalsDataset from '@contracts/fixtures/engineering/search-evals-dataset.json';
@@ -2182,6 +2183,68 @@ describe('registro de entregas de contexto', () => {
     expect(effect.withoutContext.runs).toBe(1);
     expect(effect.runs.map((run) => run.state)).toEqual(['failed', 'completed']);
     expect(effect.minimumClosedRuns).toBeGreaterThan(0);
+  });
+
+  it('o efeito aberto por qualidade e tamanho traz uma fonte de veredito por tipo e células com contagens', () => {
+    const { breakdown } = contextDeliveryEffectSchema.parse(contextDeliveriesEffectBreakdown);
+    expect(breakdown?.retentionLimit).toBe(300);
+    expect(breakdown?.impactManyFilesFrom).toBe(4);
+    expect(breakdown?.kinds.map((kind) => [kind.kind, kind.verdictSource])).toEqual([
+      ['apply', 'code_review'],
+      ['workflow', 'judge']
+    ]);
+    const workflow = breakdown!.kinds.find((kind) => kind.kind === 'workflow')!;
+    expect(workflow.byQuality.map((row) => [row.quality, row.cell.runs])).toEqual([
+      ['complete', 2],
+      ['degraded', 3],
+      ['unknown', 1]
+    ]);
+    expect(workflow.byQuality[1]!.cell.verdicts).toEqual([
+      { status: 'passed', count: 1 },
+      { status: 'below_minimum', count: 1 },
+      { status: 'none', count: 1 }
+    ]);
+    expect(workflow.bySize.map((row) => row.size)).toEqual(['few', 'many', 'unknown']);
+    expect(workflow.byQualityAndSize).toHaveLength(4);
+  });
+
+  it('motor anterior ao detalhamento não o traz, e a leitura simples segue valendo', () => {
+    const effect = contextDeliveryEffectSchema.parse({ ...contextDeliveriesEffect, breakdown: undefined });
+    expect(effect.breakdown).toBeUndefined();
+    expect(effect.withContext.runs).toBe(2);
+  });
+
+  it('qualidade, faixa e status que a tela ainda não conhece passam como vieram', () => {
+    const parsed = contextDeliveryEffectSchema.parse({
+      ...contextDeliveriesEffectBreakdown,
+      breakdown: {
+        deliveriesRead: 0,
+        retentionLimit: 300,
+        impactManyFilesFrom: 4,
+        kinds: [
+          {
+            kind: 'novo',
+            verdictSource: 'outra_fonte',
+            byQuality: [
+              {
+                quality: 'parcial',
+                cell: {
+                  runs: 1,
+                  completed: 1,
+                  completedWithLimitations: 0,
+                  failed: 0,
+                  open: 0,
+                  verdicts: [{ status: 'x', count: 1 }]
+                }
+              }
+            ],
+            bySize: [],
+            byQualityAndSize: []
+          }
+        ]
+      }
+    });
+    expect(parsed.breakdown?.kinds[0]?.byQuality[0]?.quality).toBe('parcial');
   });
 
   it('a lista traz canal, foco, classificação e atualidade de cada item, da entrega mais nova para a mais antiga', () => {

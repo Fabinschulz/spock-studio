@@ -30,5 +30,175 @@
       "kind": "workflow",
       "state": "completed"
     }
-  ]
+  ],
+  "breakdown": {
+    "deliveriesRead": 2,
+    "retentionLimit": 300,
+    "impactManyFilesFrom": 4,
+    "kinds": [
+      {
+        "kind": "workflow",
+        "verdictSource": "judge",
+        "byQuality": [
+          {
+            "quality": "complete",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "unknown",
+            "cell": {
+              "runs": 2,
+              "completed": 1,
+              "completedWithLimitations": 0,
+              "failed": 1,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 2
+                }
+              ]
+            }
+          }
+        ],
+        "bySize": [
+          {
+            "size": "few",
+            "withContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            },
+            "withoutContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "size": "many",
+            "withContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            },
+            "withoutContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "size": "unknown",
+            "withContext": {
+              "runs": 2,
+              "completed": 1,
+              "completedWithLimitations": 0,
+              "failed": 1,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 2
+                }
+              ]
+            },
+            "withoutContext": {
+              "runs": 1,
+              "completed": 1,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 1
+                }
+              ]
+            }
+          }
+        ],
+        "byQualityAndSize": [
+          {
+            "quality": "complete",
+            "size": "few",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "complete",
+            "size": "many",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "few",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "many",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

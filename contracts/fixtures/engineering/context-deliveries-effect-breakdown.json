@@ -1,0 +1,444 @@
+{
+  "projectId": "p-000000000001",
+  "since": "2026-11-10T12:00:30.000Z",
+  "minimumClosedRuns": 5,
+  "kinds": [
+    "apply",
+    "workflow"
+  ],
+  "withContext": {
+    "runs": 7,
+    "completed": 1,
+    "completedWithLimitations": 5,
+    "failed": 1,
+    "open": 0
+  },
+  "withoutContext": {
+    "runs": 3,
+    "completed": 0,
+    "completedWithLimitations": 2,
+    "failed": 1,
+    "open": 0
+  },
+  "runs": [
+    {
+      "runId": "run-0000000000b1",
+      "kind": "apply",
+      "state": "completed"
+    },
+    {
+      "runId": "run-000000000006",
+      "kind": "workflow",
+      "state": "completed_with_limitations"
+    },
+    {
+      "runId": "run-000000000005",
+      "kind": "workflow",
+      "state": "completed_with_limitations"
+    },
+    {
+      "runId": "run-000000000004",
+      "kind": "workflow",
+      "state": "failed"
+    },
+    {
+      "runId": "run-000000000003",
+      "kind": "workflow",
+      "state": "completed_with_limitations"
+    },
+    {
+      "runId": "run-000000000002",
+      "kind": "workflow",
+      "state": "completed_with_limitations"
+    },
+    {
+      "runId": "run-000000000001",
+      "kind": "workflow",
+      "state": "completed_with_limitations"
+    }
+  ],
+  "breakdown": {
+    "deliveriesRead": 8,
+    "retentionLimit": 300,
+    "impactManyFilesFrom": 4,
+    "kinds": [
+      {
+        "kind": "apply",
+        "verdictSource": "code_review",
+        "byQuality": [
+          {
+            "quality": "complete",
+            "cell": {
+              "runs": 1,
+              "completed": 1,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "approved_with_warnings",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "quality": "degraded",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "unknown",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          }
+        ],
+        "bySize": [
+          {
+            "size": "few",
+            "withContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            },
+            "withoutContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "size": "many",
+            "withContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            },
+            "withoutContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "size": "unknown",
+            "withContext": {
+              "runs": 1,
+              "completed": 1,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "approved_with_warnings",
+                  "count": 1
+                }
+              ]
+            },
+            "withoutContext": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          }
+        ],
+        "byQualityAndSize": [
+          {
+            "quality": "complete",
+            "size": "few",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "complete",
+            "size": "many",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "few",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "many",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          }
+        ]
+      },
+      {
+        "kind": "workflow",
+        "verdictSource": "judge",
+        "byQuality": [
+          {
+            "quality": "complete",
+            "cell": {
+              "runs": 2,
+              "completed": 0,
+              "completedWithLimitations": 2,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 2
+                }
+              ]
+            }
+          },
+          {
+            "quality": "degraded",
+            "cell": {
+              "runs": 3,
+              "completed": 0,
+              "completedWithLimitations": 2,
+              "failed": 1,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 1
+                },
+                {
+                  "status": "below_minimum",
+                  "count": 1
+                },
+                {
+                  "status": "none",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "quality": "unknown",
+            "cell": {
+              "runs": 1,
+              "completed": 0,
+              "completedWithLimitations": 1,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 1
+                }
+              ]
+            }
+          }
+        ],
+        "bySize": [
+          {
+            "size": "few",
+            "withContext": {
+              "runs": 3,
+              "completed": 0,
+              "completedWithLimitations": 3,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 3
+                }
+              ]
+            },
+            "withoutContext": {
+              "runs": 1,
+              "completed": 0,
+              "completedWithLimitations": 1,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "size": "many",
+            "withContext": {
+              "runs": 2,
+              "completed": 0,
+              "completedWithLimitations": 2,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 1
+                },
+                {
+                  "status": "below_minimum",
+                  "count": 1
+                }
+              ]
+            },
+            "withoutContext": {
+              "runs": 1,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 1,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          {
+            "size": "unknown",
+            "withContext": {
+              "runs": 1,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 1,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 1
+                }
+              ]
+            },
+            "withoutContext": {
+              "runs": 1,
+              "completed": 0,
+              "completedWithLimitations": 1,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "none",
+                  "count": 1
+                }
+              ]
+            }
+          }
+        ],
+        "byQualityAndSize": [
+          {
+            "quality": "complete",
+            "size": "few",
+            "cell": {
+              "runs": 2,
+              "completed": 0,
+              "completedWithLimitations": 2,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 2
+                }
+              ]
+            }
+          },
+          {
+            "quality": "complete",
+            "size": "many",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "few",
+            "cell": {
+              "runs": 0,
+              "completed": 0,
+              "completedWithLimitations": 0,
+              "failed": 0,
+              "open": 0,
+              "verdicts": []
+            }
+          },
+          {
+            "quality": "degraded",
+            "size": "many",
+            "cell": {
+              "runs": 2,
+              "completed": 0,
+              "completedWithLimitations": 2,
+              "failed": 0,
+              "open": 0,
+              "verdicts": [
+                {
+                  "status": "passed",
+                  "count": 1
+                },
+                {
+                  "status": "below_minimum",
+                  "count": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
