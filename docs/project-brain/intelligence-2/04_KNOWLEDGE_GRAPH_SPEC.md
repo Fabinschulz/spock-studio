@@ -70,12 +70,12 @@ sintático ou semântico, **P** leitor de projeto ou configuração, **R** regra
 ## 5. Atributos obrigatórios de uma aresta
 
 ```
-id            texto estável (hash de tipo + origem + destino + extrator)
+id            texto estável (hash de tipo + origem + destino; o extrator fica fora, ver a entrega 3.6)
 kind          relação (tabela acima)
 source_id     nó de origem
 target_id     nó de destino (nulo se ambígua; ver edge_candidates)
 confidence    resolved | extracted | inferred | ambiguous | declared | approved | broken
-extractor     nome e versão (ex.: ts-syntax@1.4, csharp-roslyn@0.2)
+extractor     nome e versão (ex.: ts-syntax@1.4, csharp-roslyn@0.2); com mais de uma camada, os nomes em ordem alfabética unidos por `+`
 evidence      [{file, start_line, end_line, snippet_hash}]   (sem o trecho)
 first_revision, last_revision    revisões do grafo em que existiu
 weight        contagem de ocorrências (ex.: chamadas), nunca "importância"
@@ -134,7 +134,7 @@ namespace à vista de quem pergunta.
 | --- | --- | --- |
 | `nodes` | um nó `file` por documento; um nó `symbol` por tipo que o arquivo declara (`provides` com prefixo registrado em `SYMBOL_PREFIXES`: hoje `cs` e `jvm`) | o id é determinístico (`file:<caminho>`, `symbol:<caminho>#<chave>@<escopo>`): nenhuma gravação consulta outro arquivo, e uma aresta continua válida por valor quando o arquivo de destino é reindexado |
 | `graph_edges` | uma por `(tipo, chave bruta)` do arquivo, com `weight` igual às repetições | `target_key` é a chave bruta e é a fonte da visão de compatibilidade; `target_id` fica **nulo** nas arestas por chave, e preenchido (`file:<caminho>`, sem consulta) nas arestas cujo alvo já é um caminho (`touches`, `violates`, `changes`, `anchors`, `includes`) |
-| `edge_evidence` | nenhuma na 3.5 | a tabela existe e é apagada junto com a aresta; a evidência real é a 3.6 |
+| `edge_evidence` | nenhuma na 3.5; a 3.6 passa a gravar (próxima subseção) | a tabela existe e é apagada junto com a aresta |
 | `edge_candidates` | **não é criada** | a ambiguidade só existe depois da ligação, que continua na consulta; a tabela nasce na entrega que persistir a ligação |
 
 Alguns detalhes que mudam em relação ao esboço, todos decididos por medida (primeira versão: chave primária `id` em tabela
@@ -153,9 +153,9 @@ Alguns detalhes que mudam em relação ao esboço, todos decididos por medida (p
 - O id da aresta é um resumo curto (`kind`, `source_id`, `target_key`, extrator) e o `weight` conta as repetições do mesmo trio
   no arquivo (listas de `touches` e de links não são deduplicadas na origem).
 
-**Provisório até a 3.6.** `confidence` é sempre `extracted`, `extractor` é `provisional@0` e `first_revision` e `last_revision`
-são `0` (ainda não existe revisão do grafo, que é a 3.7). Os três valores moram em constantes únicas de `knowledge/graph_rows.py`
-e **não afirmam nada**: a classe `inferred` das arestas `tests` por nome e a `declared` dos links do motor só entram com a 3.6.
+**Provisório na 3.5, substituído na 3.6.** Na 3.5 `confidence` era sempre `extracted` e `extractor` era `provisional@0`, valores que
+não afirmavam nada. A 3.6 troca os dois por valores reais (subseção seguinte). `first_revision` e `last_revision` continuam `0`: ainda
+não existe revisão do grafo, que é a 3.7.
 
 **Visão de compatibilidade.** `edges_compat` reproduz `edges` (`source`, `kind`, `target`) a partir de `graph_edges`, repetindo
 cada linha `weight` vezes (um ramo para o peso 1 e outro, pequeno, para os repetidos, para o índice valer nos dois); `source` é o
@@ -176,6 +176,66 @@ e a entrega 3.9 troca a leitura e retira a tabela. Os custos medidos estão na d
 Quem acrescentar um prefixo (a 3.2) precisa de uma coisa só para a aresta funcionar na 3.5: emitir as linhas em `provides` e
 `edges` como já faz. Registrar o prefixo em `SYMBOL_PREFIXES` é opcional e só serve para ele aparecer como nó de símbolo.
 `tests/test_graph_rows.py` prova isso com um prefixo que nenhum extrator emite.
+
+### Entrega 3.6: extrator, confiança e evidência reais
+
+> Decisão técnica de 2026-12-20, dentro das DD-PBI-1 e 2. `SCHEMA_VERSION` 7 (o motor C# acompanha em `IndexSchema`): um índice de
+> versão 6 tem as linhas provisórias da 3.5 e é reconstruído.
+
+**Extrator.** `knowledge.extract.extract` anota, para cada aresta, as camadas que a produziram (`Relations.origins`, com o
+`nome@versão` de `describe()`), e `graph_edges.extractor` guarda isso. Quando duas camadas produzem a **mesma** aresta, ela continua
+sendo uma só (um `id`, um `weight`) e o campo lista as duas origens em ordem alfabética, como `dart@1+lexical@2`: não depende da ordem de
+`LAYERS`, que é só a ordem em que as camadas rodam. A posição da evidência é, nesse caso, a mais acima das duas. As arestas por caminho
+(`touches` e os links) não vêm de camada: o extrator delas é `engine-links@1` (os documentos que o motor monta). Uma `Relations`
+montada à mão, que não passou por `extract`, sai `unattributed@0`. O `id` da aresta **deixou de incluir o extrator**: a unidade é
+`(tipo, origem, chave)`, e subir a versão de um extrator não pode fazer a linha do tempo da 3.7 contar todas as arestas dele como
+removidas e acrescentadas. Para "o que um extrator produziu" a 3.7 e a 3.9 leem a coluna (`extractor LIKE '%nome@%'`), que não é
+indexada por não haver leitor ainda.
+
+**Classe de confiança na gravação.** Por tipo de aresta (`graph_rows.CONFIDENCE_BY_KIND`), porque a classe diz quão explícita a relação é
+no texto, e isso é do tipo. Um tipo não registrado sai `inferred`, a afirmação mais fraca que um extrator pode fazer.
+
+| Tipo | Classe | Por quê |
+| --- | --- | --- |
+| `imports` | `extracted` | a sintaxe escreve o caminho ou o pacote (TS, JS, Python, Java, Kotlin, Dart) |
+| `uses` | `inferred` | o tipo citado por nome em C#, com o namespace à vista: um nome em maiúscula parece um tipo, e quem liga é a consulta. Vale também para `using static`, para não haver duas classes na mesma chave |
+| `tests` | `inferred` | convenção de nome do arquivo de teste |
+| `touches` | `extracted` | o commit lista os arquivos que mudou |
+| `violates` | `broken` | a análise de arquitetura diz que o código contradiz a regra |
+| `changes`, `includes` | `declared` | o pull request e a execução afirmam; o índice não confere o diff |
+| `anchors` | `declared` | `approved` exige saber que uma pessoa aprovou, e o índice só vê o documento que aponta para o arquivo |
+
+**O que não é gravado e fica para a consulta (entrega 3.9).** `resolved` é de análise semântica (Roslyn, SCIP, verificador do TS): ligar
+um nome ao único arquivo que o oferece não é resolver, então a ligação por texto **não** promove uma aresta a `resolved`. `ambiguous`,
+sim, pode ser marcada sem custo na consulta: `graph._outgoing` já calcula `chosen`, os candidatos de cada `(origem, chave)`; quando
+`len(chosen) > 1`, a aresta lida sai `ambiguous` (todos os candidatos, nenhum afirmado) e, com um só, mantém a classe gravada. Isso
+toca a leitura, que a 3.9 troca e que a 3.3 altera em paralelo (alias do TypeScript), então **não entra na 3.6**: hoje a consulta
+devolve todos os candidatos como se fossem certos, e continua assim até a 3.9. `edge_candidates` nasce junto. Não há nota numérica.
+
+**Evidência (`edge_evidence`).** Uma linha por aresta cuja posição o extrator conhece: `file` (sempre o `owner_file`), `start_line`,
+`end_line` e `snippet_hash`. **Aresta sem linha quer dizer posição desconhecida**, nunca posição inventada, e nesse caso não há linha
+na tabela (o arquivo é o próprio `owner_file`). Havendo repetição da mesma aresta no arquivo, vale a ocorrência mais acima (o `weight`
+conta as outras).
+
+| Aresta | O que a posição cobre |
+| --- | --- |
+| `imports` de TS e JS | a linha da string do especificador (`from './b'`, `import './b'`, `require('./b')`); um import de várias linhas cita a do `from` |
+| `imports` de Python | da primeira à última linha do `import` ou do `from ... import (...)`, inclusive o que está dentro de função |
+| `imports` de Java e Kotlin | a linha do `import` |
+| `imports` de Dart | a linha da URI de `import`, `export` (inclusive a condicional) e `part`; `part of nome` não tem linha |
+| `uses` de C# | a primeira linha em que o tipo aparece solto no código (fora de comentário, string, `using` e `namespace`); o tipo que só aparece qualificado (`Pasta.Tipo.Membro`) cita a primeira ocorrência qualificada; `using static A.B.Tipo` cita a linha do `using` quando ela vem antes |
+| `tests` por convenção, `touches`, links do motor | sem linha: a relação não está em um trecho do arquivo |
+
+O `snippet_hash` é o `blake2b` de 8 bytes (16 caracteres hexadecimais) das linhas `start_line` a `end_line`, unidas por `\n`, com o `\r`
+final de cada uma removido (`graph_rows.text_lines` e `graph_rows.snippet_hash`: quem lê o disco usa as mesmas duas funções). O trecho
+não é gravado. O texto é o que o índice recebeu, que só difere do arquivo em Markdown (a linha `technologies:` do frontmatter sai, com as
+linhas preservadas), e Markdown não tem aresta com posição.
+
+**Obsolescência.** Nada disto é lido ainda. Como a 3.9 deve usar: o `documents.content_hash` diz se o arquivo mudou (é o que
+`staleVia` já usa para a busca); só para as arestas de um arquivo que mudou, a leitura relê do disco as linhas `start_line` a
+`end_line`, calcula o `snippet_hash` com as funções acima e compara. Igual, a aresta continua `fresh` (o arquivo mudou em outro ponto);
+diferente, ou com as linhas fora do arquivo, é `stale`; sem evidência, é `stale` sempre que o arquivo mudou. O teste
+`test_graph_evidence.py` prova que o hash do índice é o do disco, inclusive com fim de linha do Windows.
 
 ## 6. Versionamento do conhecimento
 
@@ -231,7 +291,7 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
   o que deve virar contagem exposta), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
 
-## 10. Custo medido do esquema 6 (entrega 3.5)
+## 10. Custo medido do esquema 6 (entregas 3.5 e 3.6)
 
 > Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
 > em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
@@ -265,3 +325,30 @@ versão do desenho (chave primária só no `id`, `ge_owner`, `ge_source`) **tinh
 à chave primária `(owner_file, id)`. A visão custa mais (25% e 80%): serve para provar a equivalência, e a 3.9 deve ler `graph_edges`
 direto. O que **não** foi medido: máquina de disco lento, projeto de 10.000 arquivos densos com o esquema 6 gravado, e a leitura por
 `target_id`, que só existirá quando a ligação deixar de ser feita na consulta.
+
+### Entrega 3.6: extrator, confiança e evidência reais
+
+> Medido em 2026-12-20 no repositório do Spock (5.310 arquivos de texto), antes (revisão da 3.5, `996bbb1c`) e depois, em rodadas
+> intercaladas, na mesma máquina Windows local **sob carga de outras sessões** (a mesma sincronização de um índice novo levou de 11 s,
+> quando a máquina estava quieta, a mais de 17 s): por isso o tempo vem como diferença entre rodadas vizinhas e como tempo de CPU,
+> e o tamanho, que não depende da carga, como número exato. Nada aqui é meta.
+
+| Medida | Antes (3.5) | Depois (3.6) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` | 200,2 MB | 206,6 MB | +6,4 MB (+3,2%) |
+| Linhas de `edge_evidence` | 0 | 48.100 de 49.142 arestas (97,9%) | `imports` 8.011 de 8.011, `uses` 40.089 de 40.089, `tests` 0 de 1.042 |
+| Tamanho de `edge_evidence` e de `ee_edge` | 0 | 5,3 MB e 1,3 MB | |
+| Sincronização inteira de um índice novo, CPU | 16,3 s (16,1 a 16,5) | 17,8 s (17,3 a 18,3) | +1,5 s (+9%), três pares intercalados |
+| Sincronização inteira, tempo de parede | 17,8 a 19,2 s | 20,7 a 22,9 s | +2,9 s nos mesmos três pares; mais ruidoso do que a CPU |
+| Sincronização sem mudança | 0,07 s | 0,07 s | nenhuma |
+| Sincronização de 132 arquivos alterados | 9,7 a 14,2 s | 9,6 a 13,4 s | nenhuma mensurável |
+| `graph_rows.write` somado (CPU, dois pares) | 1,8 a 2,2 s | 2,1 a 3,4 s | aproximadamente +0,5 a +1 s |
+
+Onde está o custo: quatro quintos do tamanho são as linhas de `edge_evidence` e um quinto é o índice `ee_edge`; o tempo extra vem da inserção das 48 mil linhas e do cálculo dos hashes, com a extração em si
+dentro da variação da máquina (a posição sai dos mesmos passos que já liam o texto: `ast` em Python, o número do literal em TS e JS,
+`str.find` em C#). A primeira versão da posição de C# fazia uma passada de máscara a mais e varria todos os nomes em maiúscula do arquivo:
+a extração de C# dobrou (1,9 s para 3,7 s no repositório inteiro); a forma final reaproveita o mascaramento que já existia (só anota as
+quebras de linha que ele engole) e procura cada tipo com `str.find`, e ficou dentro da variação. A leitura (`graph.related`,
+`graph.neighbors`) não foi tocada. O que **não** foi medido: máquina de disco lento e projeto de 10.000 arquivos densos com o esquema gravado.
+A regressão de tempo de sincronização inteira (+9% de CPU) é pequena e não exigiu parar; o ganho do `weight`, do `id` e do JOIN da
+3.5 continua valendo, porque o esquema das arestas não mudou.

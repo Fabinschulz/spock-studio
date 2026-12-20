@@ -143,21 +143,27 @@ class RowsBelongToTheFile(unittest.TestCase):
                 self.assertEqual(before, {row[0] for row in conn.execute("SELECT id FROM graph_edges WHERE owner_file = 'src/a.ts'")})
 
 
-class Provisional(unittest.TestCase):
-    def test_valores_fixos_nos_e_destinos(self) -> None:
+class Classes(unittest.TestCase):
+    def test_extrator_confianca_e_destinos(self) -> None:
         domain = "namespace Loja.Dominio;\npublic class Pedido {}\n"
         app = "using Loja.Dominio;\nnamespace Loja.App;\npublic class Fecha { Pedido p; }\n"
         jvm = "package loja.dominio;\npublic class Cliente {}\n"
-        sources = [_source("src/Pedido.cs", domain), _source("src/Fecha.cs", app), _source("src/Cliente.java", jvm), *_links()]
+        sources = [
+            _source("src/Pedido.cs", domain), _source("src/Fecha.cs", app), _source("src/Cliente.java", jvm),
+            _source("test/PedidoTests.cs", "public class PedidoTests {}\n"), *_links(),
+        ]
         with tempfile.TemporaryDirectory() as root:
             rag.sync(root, PROJECT, sources)
             rag.sync(root, PROJECT, sources, scope="activity")
             with _connect(root) as conn:
                 self.assertEqual(
-                    {(graph_rows.PROVISIONAL_CONFIDENCE, graph_rows.PROVISIONAL_EXTRACTOR, 0, 0)},
-                    set(conn.execute("SELECT confidence, extractor, first_revision, last_revision FROM graph_edges")),
+                    {("uses", "inferred", "lexical@1"), ("tests", "inferred", "lexical@1"),
+                     ("touches", "extracted", graph_rows.ENGINE_EXTRACTOR), ("violates", "broken", graph_rows.ENGINE_EXTRACTOR),
+                     ("anchors", "declared", graph_rows.ENGINE_EXTRACTOR), ("changes", "declared", graph_rows.ENGINE_EXTRACTOR),
+                     ("includes", "declared", graph_rows.ENGINE_EXTRACTOR)},
+                    set(conn.execute("SELECT kind, confidence, extractor FROM graph_edges")),
                 )
-                self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0])
+                self.assertEqual({(0, 0)}, set(conn.execute("SELECT first_revision, last_revision FROM graph_edges")))
                 missing = conn.execute(
                     "SELECT COUNT(*) FROM graph_edges g WHERE NOT EXISTS (SELECT 1 FROM nodes n WHERE n.id = g.source_id AND n.kind = 'file')"
                 ).fetchone()[0]
@@ -177,6 +183,16 @@ class Provisional(unittest.TestCase):
                 )
                 self.assertEqual(2, conn.execute("SELECT weight FROM graph_edges WHERE kind = 'touches' AND target_key = 'src/a.ts'").fetchone()[0])
                 self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'edge_candidates'").fetchone())
+
+    def test_todo_tipo_de_aresta_do_indice_tem_classe_registrada(self) -> None:
+        self.assertLessEqual({"imports", "uses", "tests", rag.TOUCHES, *rag.LINK_KINDS}, set(graph_rows.CONFIDENCE_BY_KIND))
+        # Só a gravação afirma estas; as outras dependem de análise semântica, da ligação ou de uma pessoa.
+        self.assertLessEqual(set(graph_rows.CONFIDENCE_BY_KIND.values()), {"extracted", "inferred", "declared", "broken"})
+        self.assertEqual("inferred", graph_rows.DEFAULT_CONFIDENCE)
+
+    def test_o_id_nao_depende_do_extrator(self) -> None:
+        self.assertEqual(graph_rows.edge_id("imports", "file:a.ts", "path:b"), graph_rows.edge_id("imports", "file:a.ts", "path:b"))
+        self.assertNotEqual(graph_rows.edge_id("imports", "file:a.ts", "path:b"), graph_rows.edge_id("uses", "file:a.ts", "path:b"))
 
     def test_nos_de_simbolo_dos_tipos_declarados(self) -> None:
         sources = [
@@ -231,6 +247,7 @@ class UnknownPrefixes(unittest.TestCase):
         found = Relations(provides=[("dart:pacote/a.dart", ""), ("dart:Widget", "pacote")], edges=[("imports", "dart:pacote/b.dart"), ("imports", "dart:pacote/b.dart")])
         graph_rows.write(conn, "lib/a.dart", "dart", "lib", found, [])
         self.assertEqual([("lib/a.dart", "imports", "dart:pacote/b.dart")] * 2, sorted(conn.execute("SELECT * FROM edges_compat")))
+        self.assertEqual([(graph_rows.UNATTRIBUTED_EXTRACTOR, "extracted")], list(conn.execute("SELECT extractor, confidence FROM graph_edges")))
         self.assertEqual([("file",)], list(conn.execute("SELECT kind FROM nodes")))
 
     def test_registrar_o_prefixo_so_acrescenta_o_no_de_simbolo(self) -> None:
@@ -266,16 +283,29 @@ class Migration(unittest.TestCase):
     def test_indice_da_versao_5_e_apagado_e_refeito(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             path = self._old_index(root)
-            self.assertEqual(6, store.SCHEMA_VERSION)
+            self.assertEqual(7, store.SCHEMA_VERSION)
             store.prepare_for_write(root, path)
             self.assertEqual([], rag.manifest(root, PROJECT))
             rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])
             with _connect(root) as conn:
-                self.assertEqual(6, conn.execute("PRAGMA user_version").fetchone()[0])
+                self.assertEqual(store.SCHEMA_VERSION, conn.execute("PRAGMA user_version").fetchone()[0])
                 self.assertEqual({"src/a.ts", "src/b.ts"}, {row[0] for row in conn.execute("SELECT path FROM documents")})
                 self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM edges WHERE target = 'path:velho'").fetchone()[0])
                 self.assertGreater(conn.execute("SELECT COUNT(*) FROM graph_edges").fetchone()[0], 0)
                 self.assertEqual(_table(conn), _compat(conn))
+
+    def test_indice_da_versao_6_com_valores_provisorios_tambem_e_refeito(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            path = self._old_index(root)
+            conn = sqlite3.connect(path)
+            conn.execute("PRAGMA user_version = 6")
+            conn.commit()
+            conn.close()
+            rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])
+            with _connect(root) as conn:
+                self.assertEqual(store.SCHEMA_VERSION, conn.execute("PRAGMA user_version").fetchone()[0])
+                self.assertEqual({("extracted", "lexical@1")}, set(conn.execute("SELECT confidence, extractor FROM graph_edges WHERE kind = 'imports'")))
+                self.assertEqual(1, conn.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0])
 
     def test_o_indice_legado_continua_sendo_removido(self) -> None:
         with tempfile.TemporaryDirectory() as root:

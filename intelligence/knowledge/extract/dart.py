@@ -53,14 +53,16 @@ class DartExtractor:
             if part == "lib":
                 relations.provides.append((f"dart:{'/'.join(parts[index + 1:])}", "/".join(parts[:index])))
 
-        code, literals = _mask(text.lstrip("\ufeff"))
+        text = text.lstrip("\ufeff")
+        code, literals, offsets = _mask(text)
+        line_at = structure.line_of(text)
         folder = posixpath.dirname(path)
         for match in _DIRECTIVE.finditer(code):
             for number in (match.group(1), *_CONFIGURED.findall(match.group(2))):
-                _link(folder, literals[int(number)], relations)
+                _link(folder, literals[int(number)], relations, line_at(offsets[int(number)]))
         for match in _PART_OF.finditer(code):
             if match.group(1) is not None:
-                _link(folder, literals[int(match.group(1))], relations)
+                _link(folder, literals[int(match.group(1))], relations, line_at(offsets[int(match.group(1))]))
             else:
                 relations.edges.append((IMPORTS, f"dartlib:{match.group(2)}"))
         relations.provides.extend((f"dartlib:{name}", "") for name in _LIBRARY.findall(code))
@@ -89,24 +91,28 @@ class DartPackageExtractor:
         return relations
 
 
-def _link(folder: str, uri: str, relations: Relations) -> None:
+def _link(folder: str, uri: str, relations: Relations, line: int) -> None:
     uri = uri.strip()
     if uri.startswith("package:"):
         package, _, rest = uri[len("package:"):].partition("/")
         rest = rest.removesuffix(_EXTENSION)
         if package and rest:
             relations.edges.append((IMPORTS, f"dart:{rest}"))
+            structure.mark(relations, IMPORTS, f"dart:{rest}", line)
             relations.scopes.append(f"package:{package}/{rest}")
     elif uri and not _SCHEME.match(uri) and not uri.startswith("/"):
         target = posixpath.normpath(posixpath.join(folder, uri))
         if not target.startswith(".."):
             relations.edges.append((IMPORTS, f"path:{target.removesuffix(_EXTENSION)}"))
+            structure.mark(relations, IMPORTS, f"path:{target.removesuffix(_EXTENSION)}", line)
 
 
-def _mask(text: str) -> tuple[str, list[str]]:
-    """O texto sem comentários e com cada string trocada por ``"<número>"``; o conteúdo das strings sai na lista."""
+def _mask(text: str) -> tuple[str, list[str], list[int]]:
+    """O texto sem comentários e com cada string trocada por ``"<número>"``; o conteúdo das strings sai na lista, e o deslocamento
+    em que cada uma começa no texto original, na outra (é de onde vem a linha da diretiva)."""
     out: list[str] = []
     literals: list[str] = []
+    offsets: list[int] = []
     size = len(text)
     i = 0
     while i < size:
@@ -120,13 +126,14 @@ def _mask(text: str) -> tuple[str, list[str]]:
             out.append(" ")
         elif char in "'\"" or (char == "r" and i + 1 < size and text[i + 1] in "'\"" and not _word_before(text, i)):
             raw = char == "r"
+            offsets.append(i)
             value, i = _read_string(text, i + 1 if raw else i, raw)
             literals.append(value)
             out.append(f'"{len(literals) - 1}"')
         else:
             out.append(char)
             i += 1
-    return "".join(out), literals
+    return "".join(out), literals, offsets
 
 
 def _word_before(text: str, index: int) -> bool:

@@ -5,7 +5,9 @@ arquivo apaga e regrava só as dele. Por isso a aresta guarda a chave bruta que 
 destino: a ligação depende dos outros arquivos e continua sendo feita na consulta (``knowledge.graph``). O desenho e as
 alternativas estão em ``docs/project-brain/intelligence-2/04_KNOWLEDGE_GRAPH_SPEC.md`` (seção 5).
 
-Nenhum leitor lê estas tabelas ainda: a visão ``edges_compat`` prova que elas reproduzem ``edges``, e a entrega 3.9 troca a leitura.
+Cada aresta grava o extrator que a produziu (``nome@versão``), a classe de confiança que a gravação pode afirmar e, onde o extrator sabe,
+a posição do trecho em ``edge_evidence`` (arquivo, linhas e hash do trecho, nunca o trecho). Nenhum leitor lê estas tabelas ainda: a visão
+``edges_compat`` prova que elas reproduzem ``edges``, e a entrega 3.9 troca a leitura.
 """
 
 from __future__ import annotations
@@ -21,9 +23,31 @@ SYMBOL = "symbol"
 # apelidos do arquivo e ficam só em ``provides``. Um prefixo novo funciona sem entrar aqui; entrar só o faz aparecer como nó.
 SYMBOL_PREFIXES = frozenset({"cs", "jvm"})
 
-# PROVISÓRIO até a entrega 3.6 (confiança e evidência por aresta) e a 3.7 (revisões): valores fixos que não afirmam nada sobre a aresta.
-PROVISIONAL_CONFIDENCE = "extracted"
-PROVISIONAL_EXTRACTOR = "provisional@0"
+# As classes que a gravação pode afirmar (documento 4, seção 2). ``resolved``, ``ambiguous`` e ``approved`` dependem de outra coisa que
+# não o texto do arquivo (análise semântica, a ligação entre arquivos, a decisão de uma pessoa) e não são gravadas aqui.
+EXTRACTED = "extracted"
+INFERRED = "inferred"
+DECLARED = "declared"
+BROKEN = "broken"
+# Por tipo de aresta, não por linguagem: a classe diz quão explícita é a relação no texto, e isso é do tipo. Um tipo que ninguém
+# registrou aqui sai ``inferred``, que é a afirmação mais fraca entre as que um extrator pode fazer.
+CONFIDENCE_BY_KIND = {
+    "imports": EXTRACTED,  # a sintaxe diz o caminho ou o pacote
+    "uses": INFERRED,  # o tipo citado por nome, com o namespace à vista: o nome parece um tipo, e quem liga é a consulta
+    "tests": INFERRED,  # a convenção de nome do arquivo de teste
+    "touches": EXTRACTED,  # o commit lista os arquivos que mudou
+    "violates": BROKEN,  # a análise de arquitetura diz que o código contradiz a regra
+    "changes": DECLARED,  # o pull request e a execução afirmam; o índice não confere o diff
+    "includes": DECLARED,
+    # ``approved`` exige saber que uma pessoa aprovou, e o índice só vê o documento que aponta para o arquivo.
+    "anchors": DECLARED,
+}
+DEFAULT_CONFIDENCE = INFERRED
+# As arestas por caminho (``touches`` e os links) vêm dos documentos que o motor monta, e não de um extrator de ``knowledge.extract``.
+ENGINE_EXTRACTOR = "engine-links@1"
+# Uma ``Relations`` montada à mão, sem passar por ``knowledge.extract``, não diz quem a produziu.
+UNATTRIBUTED_EXTRACTOR = "unattributed@0"
+# Ainda não existe revisão do grafo: é a entrega 3.7.
 NO_REVISION = 0
 LIVE = "live"
 
@@ -32,10 +56,25 @@ def file_id(path: str) -> str:
     return f"{FILE}:{path}"
 
 
-def edge_id(kind: str, source_id: str, target_key: str, extractor: str = PROVISIONAL_EXTRACTOR) -> str:
-    """Estável entre reindexações do mesmo arquivo: é o que a linha do tempo da 3.7 vai usar para dizer que a aresta é a mesma."""
-    text = "\0".join((kind, source_id, target_key, extractor))
+def edge_id(kind: str, source_id: str, target_key: str) -> str:
+    """
+    Estável entre reindexações do mesmo arquivo: é o que a linha do tempo da 3.7 vai usar para dizer que a aresta é a mesma. O extrator
+    não entra: a aresta é uma só por ``(tipo, origem, chave)`` mesmo quando duas camadas a produzem, e subir a versão de um extrator
+    não pode fazer todas as arestas dele parecerem removidas e acrescentadas.
+    """
+    text = "\0".join((kind, source_id, target_key))
     return hashlib.blake2b(text.encode("utf-8"), digest_size=8).hexdigest()
+
+
+def text_lines(text: str) -> list[str]:
+    """As linhas como a evidência as numera: só ``\\n`` separa (o ``\\r`` de um arquivo CRLF fica na linha e sai no hash). Quem lê o disco usa a mesma regra."""
+    return text.split("\n")
+
+
+def snippet_hash(lines: list[str], start: int, end: int) -> str:
+    """O hash das linhas ``start`` a ``end`` (a partir de 1, inclusive), sem o ``\\r`` final de cada uma. Mudou o hash, o trecho citado mudou."""
+    body = "\n".join(line.rstrip("\r") for line in lines[start - 1 : end])
+    return hashlib.blake2b(body.encode("utf-8"), digest_size=8).hexdigest()
 
 
 def write(
@@ -45,10 +84,12 @@ def write(
     module: str,
     relations: Relations,
     path_edges: list[tuple[str, str]],
+    text: str = "",
 ) -> None:
     """
     ``relations.edges`` são arestas por chave (``target_id`` nulo, ligadas na consulta); ``path_edges`` são as que já apontam para um
     caminho (commit para arquivo, links do motor), e o destino delas é o nó de arquivo, de id determinístico e sem consulta.
+    ``text`` é o mesmo texto de onde ``relations`` saiu: é dele que sai o hash do trecho da evidência.
     Chame depois de ``delete``: as linhas antigas do arquivo já saíram.
     """
     source_id = file_id(path)
@@ -71,15 +112,24 @@ def write(
     for kind, target in path_edges:
         key = (kind, target, file_id(target))
         weights[key] = weights.get(key, 0) + 1
+    rows = []
+    evidence = []
+    lines = text_lines(text) if relations.lines and text else []
+    for (kind, target, target_id), weight in weights.items():
+        identifier = edge_id(kind, source_id, target)
+        origins = relations.origins.get((kind, target)) if target_id is None else None
+        extractor = ENGINE_EXTRACTOR if target_id is not None else ("+".join(origins) if origins else UNATTRIBUTED_EXTRACTOR)
+        rows.append((identifier, kind, source_id, target_id, target, CONFIDENCE_BY_KIND.get(kind, DEFAULT_CONFIDENCE), extractor,
+                     weight, NO_REVISION, NO_REVISION, path))
+        span = relations.lines.get((kind, target)) if target_id is None else None
+        if span and 1 <= span[0] <= span[1] <= len(lines):
+            evidence.append((identifier, path, span[0], span[1], snippet_hash(lines, *span)))
     conn.executemany(
         "INSERT INTO graph_edges(id, kind, source_id, target_id, target_key, confidence, extractor, weight, first_revision, last_revision, owner_file) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            (edge_id(kind, source_id, target), kind, source_id, target_id, target, PROVISIONAL_CONFIDENCE, PROVISIONAL_EXTRACTOR,
-             weight, NO_REVISION, NO_REVISION, path)
-            for (kind, target, target_id), weight in weights.items()
-        ],
+        rows,
     )
+    conn.executemany("INSERT INTO edge_evidence(edge_id, file, start_line, end_line, snippet_hash) VALUES (?, ?, ?, ?, ?)", evidence)
 
 
 def delete(conn: sqlite3.Connection, path: str) -> None:

@@ -13,7 +13,8 @@ from pathlib import Path
 # 4: o arquivo entra inteiro. Um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito sem recriar as tabelas.
 # 5: o mapa estrutural (provides, edges, scopes) sai do texto na indexação, e um documento já indexado não teria as suas linhas.
 # 6: o esquema 6 do grafo (nodes, graph_edges, edge_evidence e a visão edges_compat) entra ao lado do mapa, e um índice já gravado não teria as linhas dele.
-SCHEMA_VERSION = 6
+# 7: as arestas do esquema 6 passam a gravar extrator, confiança e evidência reais; as linhas da versão 6 tinham valores provisórios.
+SCHEMA_VERSION = 7
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()

@@ -80,7 +80,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **Trilha B, esquema 6 (cadeia sequencial):**
     - **3.5 Esquema 6:** `SCHEMA_VERSION` 6 com `nodes`, `graph_edges` e `edge_evidence` ao lado de `edges`; gravação dupla e visão
       de compatibilidade; os leitores continuam lendo `edges`.
-    - **3.6 Confiança e evidência:** cada aresta com extrator, confiança e posição do trecho (sem o trecho).
+    - **3.6 Confiança e evidência (feita):** cada aresta com extrator, confiança e posição do trecho (sem o trecho).
     - **3.7 Revisões:** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
     - **3.8 Módulo e corte:** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
       de `MAX_EDGES`.
@@ -100,16 +100,23 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     `MAPPED_LANGUAGES`; o corpus ganhou 16 fixtures de Dart (29 relações esperadas, armadilhas de comentário, string e pacote
     homônimo) com piso de recall e precisão 1,0. Um índice já gravado só enxerga Dart depois de reconstruído (a versão do índice
     sobe com o esquema 6 da 3.5).
+  - 3.6: o extrator de cada aresta (`nome@versão`; duas camadas na mesma aresta guardam as duas origens em ordem alfabética), a classe de
+    confiança por tipo na gravação (`imports` e `touches` `extracted`, `uses` e `tests` `inferred`, `changes`, `includes` e `anchors`
+    `declared`, `violates` `broken`) e a evidência real (linha inicial e final e hash do trecho, sem o trecho) para `imports` de TS, JS,
+    Python, JVM e Dart e `uses` de C#. `Relations` ganhou `lines` e `origins` fora da igualdade; o id da aresta deixou de incluir o
+    extrator; `SCHEMA_VERSION` 7 (e `IndexSchema` 7 no motor). Fica para a 3.9: `ambiguous` na consulta (`len(chosen) > 1` em
+    `graph._outgoing`) e a leitura de `stale` pelo hash do trecho; `resolved` é só de análise semântica. Custo: +6,4 MB (+3,2%) e +9% de
+    CPU na sincronização inteira (seção 10 do documento 4).
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
 - **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
-  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913) e **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
+  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
-  ligação continua na consulta; confiança, extrator e revisão são valores provisórios; `SCHEMA_VERSION` 6). Desenho na seção 5 do
-  [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: +21,7 MB (+12,3%) no índice do próprio repositório, sincronização e
-  `graph.related` sem diferença mensurável, JOIN de arestas sem regressão. Faltam a 3.3, a 3.4, a
-  3.6 (confiança e evidência reais), a 3.7 (revisões e eventos), a 3.8 (módulo e corte) e a 3.9 (troca de leitura).
+  ligação continua na consulta; `SCHEMA_VERSION` 6) e **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7). Desenho na seção 5 do
+  [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira. Faltam a 3.3, a 3.4, a
+  3.7 (revisões e eventos), a 3.8 (módulo e corte) e a 3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural
 
