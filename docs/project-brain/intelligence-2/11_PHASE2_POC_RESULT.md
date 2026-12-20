@@ -34,7 +34,8 @@ alcança.
 
 **2.2 Frontend moderno.** O alias `@/` é resolvido contra a pasta `src` mais próxima **acima do arquivo que importa**
 (`structure.py`, `_specifier`). Um arquivo em `tests/`, ao lado de `src/`, não tem `src` acima e o import é descartado em
-silêncio. É uma lacuna conhecida e barata: ler o `paths` do `tsconfig.json` resolve.
+silêncio. É uma lacuna conhecida e barata: ler o `paths` do `tsconfig.json` resolve. *Fechada na entrega 3.3 (2026-12-20): o alias é ligado
+na consulta pelo `tsconfig.json` mais próximo, ver o documento 9.*
 
 **2.3 Defeito do medidor corrigido nesta fase.** `project_sources` decodificava com `utf-8` e deixava a marca de ordem de bytes
 no começo do arquivo, o que escondia o primeiro `using` de arquivos feitos no Visual Studio. O motor remove essa marca

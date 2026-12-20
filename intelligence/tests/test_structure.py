@@ -41,7 +41,8 @@ class ExtractionTests(unittest.TestCase):
             ("imports", "path:web/src/pedido/tipos"),
             ("imports", "path:web/src/servico/frete"),
             ("imports", "path:web/src/pedido/itens"),
-            ("imports", "path:web/src/shared/api"),
+            ("imports", "ts:@/shared/api"),
+            ("imports", "ts:react"),
             ("imports", "path:web/src/pedido/tardio"),
             ("imports", "path:web/src/legado/util"),
         }, edges)
@@ -51,8 +52,11 @@ class ExtractionTests(unittest.TestCase):
         self.assertIn(("path:web/src/shared/api/index", ""), _provides("web/src/shared/api/index.ts", "export const a = 1;\n"))
         self.assertIn(("name:frete", ""), _provides("web/src/servico/frete.ts", "export const a = 1;\n"))
 
-    def test_alias_sem_pasta_src_nao_vira_relacao(self) -> None:
-        self.assertEqual(set(), _edges("app/pedido/tela.tsx", "import { a } from '@/shared/api';\n"))
+    def test_import_que_nao_e_relativo_guarda_o_texto_para_a_consulta_ligar(self) -> None:
+        text = "import { a } from '@/shared/api';\nimport b from 'lodash/fp';\nimport 'node:fs';\nimport c from '@/icons/logo.svg?react';\n"
+        self.assertEqual({
+            ("imports", "ts:@/shared/api"), ("imports", "ts:lodash/fp"), ("imports", "ts:@/icons/logo.svg"),
+        }, _edges("app/pedido/tela.tsx", text))
 
     def test_python_resolve_absoluto_relativo_e_ignora_a_biblioteca_padrao(self) -> None:
         text = (

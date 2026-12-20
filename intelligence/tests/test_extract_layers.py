@@ -11,6 +11,7 @@ from knowledge import extract as layers
 from knowledge import graph, structure
 from knowledge import index as rag
 from knowledge.chunking import language_of
+from knowledge.extract import tsconfig
 from knowledge.structure import Relations
 
 
@@ -27,7 +28,7 @@ class SameResultsAsBefore(unittest.TestCase):
         sources = relations_eval.corpus_sources()
         self.assertGreater(len(sources), 80)
         for source in sources:
-            if language_of(source["path"]) not in structure.LEXICAL_LANGUAGES:
+            if language_of(source["path"]) not in structure.LEXICAL_LANGUAGES or tsconfig.is_config(source["path"]):
                 continue
             with self.subTest(path=source["path"]):
                 self.assertEqual(structure.extract(source["path"], source["text"]), layers.extract(source["path"], source["text"]))

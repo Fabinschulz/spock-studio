@@ -1,0 +1,7 @@
+import { format } from '@/lib/format';
+import { store } from '@app/store';
+import { config } from '@config';
+import { theme } from '@shared/theme';
+import _ from 'lodash';
+
+export const run = () => _.compact([format(1), store.items.length, config.currency, theme]);

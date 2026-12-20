@@ -1,0 +1,7 @@
+{
+  /* baseUrl sem paths: o import sem ponto vira caminho do projeto. */
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "jsx": "react-jsx", // virgula sobrando logo abaixo
+  }
+}

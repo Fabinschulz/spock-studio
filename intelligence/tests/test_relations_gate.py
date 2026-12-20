@@ -34,7 +34,7 @@ _CORPUS_FLOORS = {
     "javascript": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0},
     "kotlin": {"recall": 1.0, "recallWithGaps": 0.5, "precision": 1.0},
     "python": {"recall": 1.0, "recallWithGaps": 0.81, "precision": 0.93},
-    "typescript": {"recall": 1.0, "recallWithGaps": 0.80, "precision": 0.92},
+    "typescript": {"recall": 1.0, "recallWithGaps": 0.96, "precision": 0.96},
 }
 _REAL_FLOORS = {
     "csharp": {"recall": 0.99, "recallWithGaps": 0.97, "precision": 0.99},
