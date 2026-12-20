@@ -60,7 +60,9 @@ def project_sources(root: Path, max_files: int = _MAX_FILES, leave_out: tuple[st
     sources = []
     for path in paths:
         try:
-            text = blobs[path].decode("utf-8") if rev else (root / path).read_text(encoding="utf-8")
+            # utf-8-sig tira a marca de ordem de bytes, como o motor faz (LocalProjectFiles.ReadText): com ela, o primeiro ``using``
+            # do arquivo deixava de ser lido e a medição subestimava o mapa em projetos .NET com arquivos do Visual Studio.
+            text = blobs[path].decode("utf-8-sig") if rev else (root / path).read_text(encoding="utf-8-sig")
         except (UnicodeDecodeError, OSError, KeyError):
             continue
         if not text.strip():
