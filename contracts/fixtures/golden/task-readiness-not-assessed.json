@@ -1,0 +1,16 @@
+{
+  "projectId": "p-000000000000",
+  "taskKey": "ZZZ-1",
+  "title": null,
+  "summary": null,
+  "state": "not_assessed",
+  "reason": {
+    "code": "READINESS_NOT_EVALUATED",
+    "message": "A tarefa ainda não foi avaliada."
+  },
+  "blockingOpen": 0,
+  "optionalOpen": 0,
+  "round": null,
+  "history": [],
+  "modelConfigured": false
+}

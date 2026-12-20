@@ -116,6 +116,10 @@ public static class ProtocolMethods
     public const string EngineeringHarnessEvals = "engineering.harness_evals";
     public const string EngineeringWorkContext = "engineering.work_context";
     public const string EngineeringBlockers = "engineering.blockers";
+    public const string TaskReadinessGet = "task.readiness.get";
+    public const string TaskReadinessEvaluate = "task.readiness.evaluate";
+    public const string TaskReadinessAnswer = "task.readiness.answer";
+    public const string TaskReadinessDismiss = "task.readiness.dismiss";
     public const string EngineeringMcp = "engineering.mcp";
     public const string EngineeringPolicy = "engineering.policy";
     public const string EngineeringCatalog = "engineering.catalog";
@@ -388,6 +392,8 @@ public static class ProtocolMethods
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
         // Lê o ticket no provedor e baixa os anexos permitidos (até 20 arquivos de 10 MB).
         IntegrationWorkItemPrepare,
+        // Consulta o mapa do projeto e, a pedido, o modelo.
+        TaskReadinessEvaluate,
         // Leem e conferem pelo hash todas as evidências da avaliação; o segundo ainda compacta e grava o zip.
         QualityPackagePreview, QualityPackageExport,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
@@ -600,6 +606,9 @@ public static class ProtocolMethods
         [LearningLessonPropose, LearningLessonEvaluate, LearningLessonVersion, LearningLessonPromote, LearningLessonReject, LearningLessonGet, LearningLessonList];
 
     public static readonly IReadOnlyList<string> WorkContext = [EngineeringWorkContext, EngineeringBlockers];
+
+    // Tarefa impedida: perguntas por regra (e, se a pessoa pedir, por modelo) até a tarefa ficar implementável. Só a interface responde e dispensa.
+    public static readonly IReadOnlyList<string> TaskReadiness = [TaskReadinessGet, TaskReadinessEvaluate, TaskReadinessAnswer, TaskReadinessDismiss];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

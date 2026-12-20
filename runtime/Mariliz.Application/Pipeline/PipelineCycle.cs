@@ -86,7 +86,8 @@ public sealed class PipelineCycle(
 
     private static readonly IReadOnlySet<string> NotYet = new HashSet<string>(StringComparer.Ordinal)
     {
-        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, PipelineErrors.EvalNotRun, ProtocolErrorCodes.InvalidParams
+        PipelineErrors.SourceNotFound, PipelineErrors.SourceUnavailable, PipelineErrors.SourceMismatch, PipelineErrors.PlanMismatch, PipelineErrors.EvalNotRun, ProtocolErrorCodes.InvalidParams,
+        Mariliz.Application.Readiness.ReadinessErrors.TaskBlocked
     };
 
     // Fontes que leem a revisão da tarefa: sem o passo da revisão registrado, não há o que ler (e o motor não escolhe outra por ela).
@@ -327,6 +328,7 @@ public sealed class PipelineCycle(
     {
         var view = pipeline.Get(projectId, taskId, key);
         var task = view.Task;
+        pipeline.RequireReleased(task, "levá-la ao agente");
         var context = PipelineGuard.LatestOf(task, ArtifactKinds.ContextPackage);
         var hash = Hashing.Sha256($"{task.TaskId}\n{task.Branch}\n{task.WorktreePath}\n{context?.Hash}");
         var facts = new Dictionary<string, string> { ["agent"] = HandoffAgent(agent) };

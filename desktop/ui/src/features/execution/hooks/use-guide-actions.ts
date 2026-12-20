@@ -4,7 +4,7 @@ import type { AgentActivity, TaskPullRequest } from '@/shared/schema';
 import type { RememberedRequest } from '@/shared/utils';
 import { useNavigate } from 'react-router';
 
-import { APPROVAL_ANCHOR, HANDOFF_ANCHOR, RESULT_ANCHOR } from '../domain/execution-anchors';
+import { APPROVAL_ANCHOR, HANDOFF_ANCHOR, READINESS_ANCHOR, RESULT_ANCHOR } from '../domain/execution-anchors';
 import type { ExecutionTab } from '../domain/execution-layout';
 import type { GuideActionId } from '../domain/run-guide';
 
@@ -43,6 +43,8 @@ export function useGuideActions({
       case 'implement':
       case 'show-handoff':
         return handoffOpen ? goToSummary(HANDOFF_ANCHOR) : onOpenHandoff();
+      case 'answer-questions':
+        return goToSummary(READINESS_ANCHOR);
       case 'check-delivery':
         return leaveAndReturn(pathTo('quality'));
       case 'find-pr':

@@ -43,6 +43,28 @@ describe('deriveGuide · ações e resultado de relance', () => {
     expect(deriveGuide(used).actions).toEqual(['implement', 'see-result', 'new-request']);
   });
 
+  it('tarefa impedida troca "implementar" por responder as perguntas; já levada ao agente, a pendência não esconde a entrega', () => {
+    expect(deriveGuide(finishedWithEvidence({ modelConfigured: true, blockedQuestions: 2 })).actions).toEqual([
+      'answer-questions',
+      'see-result',
+      'retry-with-model',
+      'new-request'
+    ]);
+    expect(deriveGuide(finishedWithEvidence({ blockedQuestions: 2, handedOff: true })).actions).toContain(
+      'show-handoff'
+    );
+    expect(deriveGuide(finishedWithEvidence({ blockedQuestions: 0 })).actions).toContain('implement');
+  });
+
+  it('a orientação de uma tarefa impedida diz quantas perguntas faltam e que o Spock não a libera', () => {
+    const guide = deriveGuide(finishedWithEvidence({ blockedQuestions: 2 }));
+
+    expect(guide.tone).toBe('warning');
+    expect(guide.headline).toBe('Tarefa impedida: faltam respostas antes de implementar');
+    expect(guide.detail).toContain('2 perguntas obrigatórias');
+    expect(guide.next).not.toContain('Implementar com o agente');
+  });
+
   it('falha e cancelamento oferecem tentar de novo', () => {
     expect(deriveGuide(base({ state: 'failed' })).actions).toEqual(['retry', 'new-request']);
     expect(deriveGuide(base({ state: 'cancelled' })).actions).toEqual(['retry', 'new-request']);

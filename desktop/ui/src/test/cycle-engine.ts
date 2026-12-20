@@ -87,6 +87,20 @@ export function fakeCycleEngine({
       if (typeof iterations === 'function') return iterations();
       return { iterations };
     },
+    // A tarefa ainda não foi avaliada: a tela do ciclo mostra o convite para avaliar e não pergunta nada.
+    'task.readiness.get': () => ({
+      projectId: 'p-000000000001',
+      taskKey: task.key,
+      title: null,
+      summary: null,
+      state: 'not_assessed',
+      reason: { code: 'READINESS_NOT_EVALUATED', message: 'A tarefa ainda não foi avaliada.' },
+      blockingOpen: 0,
+      optionalOpen: 0,
+      round: null,
+      history: [],
+      modelConfigured: false
+    }),
     'timeline.traces': () => traces,
     ...handlers
   };

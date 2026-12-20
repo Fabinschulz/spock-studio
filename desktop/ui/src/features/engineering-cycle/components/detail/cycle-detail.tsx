@@ -11,6 +11,7 @@ import {
   type TimelineStage
 } from '@/shared/components/ui';
 import { DeliveryEndActions } from '@/features/delivery-decision';
+import { TaskReadinessPanel } from '@/features/task-readiness';
 import { pathTo } from '@/shared/routing';
 import { taskKindLabel, taskRiskLabel } from '@/features/timeline';
 import { Button } from '@mariliz/ui-kit';
@@ -209,6 +210,7 @@ function Ready({
     const end = deriveDeliveryEnd(stages);
     return (
       <>
+        <TaskReadinessPanel client={client} projectId={projectId} taskKey={task.key} onChanged={onChanged} />
         <DeliveryResult
           client={client}
           projectId={projectId}
@@ -239,6 +241,7 @@ function Ready({
 
   return (
     <>
+      <TaskReadinessPanel client={client} projectId={projectId} taskKey={task.key} onChanged={onChanged} />
       <CycleDetailGlance stages={stages} task={task} />
       <SurfaceCard as="section" aria-label="Resumo do ciclo" className={styles.summary}>
         <p className={styles.where} role="status">

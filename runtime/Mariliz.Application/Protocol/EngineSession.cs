@@ -118,6 +118,7 @@ public sealed class EngineSession
         Conversation.ConversationTurnService? conversation = null,
         Mariliz.Application.WorkContext.WorkContextService? workContext = null,
         Mariliz.Application.WorkContext.BlockerInvestigator? blockers = null,
+        Mariliz.Application.Readiness.TaskReadinessService? taskReadiness = null,
         Mariliz.Application.Settings.INotificationPreferenceStore? notifications = null,
         Mariliz.Application.Settings.ILocalePreferenceStore? locales = null,
         Mariliz.Application.Settings.IUpdatePreferenceStore? updatePrefs = null,
@@ -221,6 +222,7 @@ public sealed class EngineSession
             workspaceSessions is null ? null : new WorkspaceSessionRequestHandler(workspaceSessions),
             conversation is null ? null : new ConversationRequestHandler(conversation, relay),
             workContext is null || blockers is null ? null : new WorkContextRequestHandler(workContext, blockers),
+            taskReadiness is null ? null : new TaskReadinessRequestHandler(taskReadiness),
             notifications is null || locales is null || updatePrefs is null || updates is null
                 ? null
                 : new SettingsRequestHandler(notifications, locales, updatePrefs, updates, engineVersion)

@@ -1,0 +1,280 @@
+{
+  "projectId": "p-000000000000",
+  "taskKey": "APP-7",
+  "title": "Alterar o endpoint de pedidos e a migração das colunas",
+  "summary": "Alterar o endpoint de pedidos e criar a migração das colunas da tabela de pedidos, ponta a ponta, em todos os módulos, para guardar o canal de venda.",
+  "state": "blocked",
+  "reason": null,
+  "blockingOpen": 2,
+  "optionalOpen": 0,
+  "round": {
+    "contract": "task.readiness.round.v1",
+    "projectId": "p-000000000000",
+    "taskKey": "APP-7",
+    "round": 5,
+    "parent": 4,
+    "at": "2026-12-19T10:00:00+00:00",
+    "trigger": "dismiss",
+    "actor": "person",
+    "inputHash": "e731023d0f98fc80d27ba8c9de9ef808fcc6acb757d8db7522569a20310f6c26",
+    "ruleSet": "readiness-rules/1",
+    "state": "blocked",
+    "impact": {
+      "hasImpact": true,
+      "kind": "feature",
+      "risk": "high",
+      "signals": [
+        "contract:public",
+        "data:migration",
+        "scope:broad"
+      ],
+      "dependents": null,
+      "tests": null,
+      "evidenceFiles": null,
+      "basis": "rules",
+      "notes": [
+        "Tem impacto: cita contrato ou integração.",
+        "Tem impacto: cita migração de dados.",
+        "Tem impacto: tem escopo amplo.",
+        "Tem impacto: risco alto pela leitura do pedido.",
+        "O mapa de dependentes do projeto não respondeu: o impacto no código é Sem dado."
+      ]
+    },
+    "questions": [
+      {
+        "id": "q-criteria-missing",
+        "rule": "criteria_missing",
+        "origin": "rule",
+        "blocking": true,
+        "text": "Como saberemos que a tarefa está pronta? Liste os critérios de aceite, com exemplos do que deve acontecer.",
+        "why": "Sem critério de aceite não há como conferir se a entrega resolve o pedido.",
+        "owners": [
+          "analyst",
+          "customer"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "O ticket não tem critérios de aceite (campo, seção ou checklist)."
+        },
+        "status": "answered",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": 4,
+        "closedBy": "person",
+        "answers": [
+          {
+            "at": "2026-12-19T10:00:00+00:00",
+            "actor": "person",
+            "kind": "answer",
+            "source": "analyst",
+            "who": "Ana",
+            "text": "Dado o pedido novo, quando salvar, então o canal de venda é gravado na tabela.",
+            "reference": null,
+            "valid": true,
+            "sufficient": true,
+            "note": null
+          }
+        ]
+      },
+      {
+        "id": "q-contract-unspecified",
+        "rule": "contract_unspecified",
+        "origin": "rule",
+        "blocking": true,
+        "text": "Qual é o formato esperado da integração (endereço, campos de entrada e saída, erros)? Quem usa hoje precisa mudar?",
+        "why": "A tarefa mexe em um contrato de integração: quem consome pode quebrar se o formato mudar sem aviso.",
+        "owners": [
+          "system_owner",
+          "documentation"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "Alterar o endpoint de pedidos e a migração das colunas Alterar o endpoint de p..."
+        },
+        "status": "open",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": null,
+        "closedBy": null,
+        "answers": [
+          {
+            "at": "2026-12-19T10:00:00+00:00",
+            "actor": "person",
+            "kind": "answer",
+            "source": "customer",
+            "who": null,
+            "text": "não sei",
+            "reference": null,
+            "valid": false,
+            "sufficient": false,
+            "note": "A resposta não traz informação (\"não sei\"). Escreva o que foi decidido ou de onde vem a informação."
+          }
+        ]
+      },
+      {
+        "id": "q-data-migration-unspecified",
+        "rule": "data_migration_unspecified",
+        "origin": "rule",
+        "blocking": true,
+        "text": "O que acontece com os dados que já existem (migrar, manter ou descartar)? Como desfazer se der errado?",
+        "why": "A mudança toca a estrutura de dados: sem esse cuidado há risco de perder ou deixar inconsistente o que já está gravado.",
+        "owners": [
+          "system_owner",
+          "analyst"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "Alterar o endpoint de pedidos e a migração das colunas Alterar o endpoint de pedidos e criar a migraçã..."
+        },
+        "status": "answered",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": 3,
+        "closedBy": "person",
+        "answers": [
+          {
+            "at": "2026-12-19T10:00:00+00:00",
+            "actor": "person",
+            "kind": "answer",
+            "source": "documentation",
+            "who": "Time de dados",
+            "text": "Os registros existentes continuam como estão na base atual.",
+            "reference": "https://wiki.test/dados",
+            "valid": true,
+            "sufficient": false,
+            "note": "Faltou: como desfazer a mudança se algo der errado."
+          }
+        ]
+      },
+      {
+        "id": "q-scope-broad",
+        "rule": "scope_broad",
+        "origin": "rule",
+        "blocking": false,
+        "text": "O que fica de fora do escopo desta primeira entrega?",
+        "why": "O pedido parece amplo: sem limite, a tarefa cresce e o impacto fica difícil de medir.",
+        "owners": [
+          "analyst"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "...ração das colunas da tabela de pedidos, ponta a ponta, em todos os módulos, para guardar o canal de venda."
+        },
+        "status": "dismissed",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": 5,
+        "closedBy": "person",
+        "answers": [
+          {
+            "at": "2026-12-19T10:00:00+00:00",
+            "actor": "person",
+            "kind": "dismiss",
+            "source": "other",
+            "who": "Ana",
+            "text": "O escopo foi fechado com o time de negócio na reunião de planejamento.",
+            "reference": null,
+            "valid": true,
+            "sufficient": true,
+            "note": null
+          }
+        ]
+      },
+      {
+        "id": "q-data-migration-unspecified-f1",
+        "rule": "data_migration_unspecified",
+        "origin": "rule",
+        "blocking": true,
+        "text": "Obrigado. Ainda faltou informar: como desfazer a mudança se algo der errado. Pode complementar?",
+        "why": "A mudança toca a estrutura de dados: sem esse cuidado há risco de perder ou deixar inconsistente o que já está gravado.",
+        "owners": [
+          "system_owner",
+          "analyst"
+        ],
+        "evidence": null,
+        "status": "open",
+        "parentId": "q-data-migration-unspecified",
+        "openedInRound": 3,
+        "closedInRound": null,
+        "closedBy": null,
+        "answers": []
+      }
+    ],
+    "opened": [],
+    "closed": [
+      "q-scope-broad"
+    ],
+    "model": {
+      "state": "not_requested",
+      "code": null,
+      "added": 0
+    },
+    "hash": "647a3f4d02adf815a96f4d24c2ad76a95a5310afbf5ae2020a8007aacbacbfeb"
+  },
+  "history": [
+    {
+      "round": 1,
+      "at": "2026-12-19T10:00:00+00:00",
+      "trigger": "initial",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [
+        "q-criteria-missing",
+        "q-contract-unspecified",
+        "q-data-migration-unspecified",
+        "q-scope-broad"
+      ],
+      "closed": [],
+      "blockingOpen": 3
+    },
+    {
+      "round": 2,
+      "at": "2026-12-19T10:00:00+00:00",
+      "trigger": "answer",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [],
+      "closed": [],
+      "blockingOpen": 3
+    },
+    {
+      "round": 3,
+      "at": "2026-12-19T10:00:00+00:00",
+      "trigger": "answer",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [
+        "q-data-migration-unspecified-f1"
+      ],
+      "closed": [
+        "q-data-migration-unspecified"
+      ],
+      "blockingOpen": 3
+    },
+    {
+      "round": 4,
+      "at": "2026-12-19T10:00:00+00:00",
+      "trigger": "answer",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [],
+      "closed": [
+        "q-criteria-missing"
+      ],
+      "blockingOpen": 2
+    },
+    {
+      "round": 5,
+      "at": "2026-12-19T10:00:00+00:00",
+      "trigger": "dismiss",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [],
+      "closed": [
+        "q-scope-broad"
+      ],
+      "blockingOpen": 2
+    }
+  ],
+  "modelConfigured": false
+}
