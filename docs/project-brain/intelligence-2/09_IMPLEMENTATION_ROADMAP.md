@@ -49,6 +49,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Riscos:** projetos de medição pouco representativos; gramática com licença ou peso inaceitável; Roslyn exigir build que
   falha em projetos reais (a camada semântica pode ficar só como opcional).
 - **Complexidade:** G. **Benefício:** evita construir a alternativa errada e fixa as metas de qualidade.
+- **Estado (2026-12-20): medida, falta a decisão do dono.** Resultado no [documento 11](11_PHASE2_POC_RESULT.md), sobre um serviço .NET,
+  um frontend moderno e um frontend legado. Em síntese: o extrator atual tem recall 0,86 em C# e 0,94 em TypeScript com precisão 1,0 e
+  0 em Dart; tree-sitter puro em C# não passa o limiar proposto (precisão cai de 1,0 para 0,82); Graphify não supera o extrator; o
+  impacto de 2 saltos quase quadruplica o recall contra o histórico; a CTE atende 10 mil arquivos densos. Ficaram sem medida SCIP,
+  Leiden nativo, Java e Kotlin, e o recall contra PRs reais (o serviço não tem PR; usei commits). Os limiares (DD-PBI-6) seguem
+  propostos, não confirmados.
 
 ## Fase 3: Nova arquitetura cognitiva
 

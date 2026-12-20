@@ -11,13 +11,17 @@ Três travas:
 """
 
 import json
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
 
 from evaluations import relations
-from evaluations.project_recall import revision_exists
+from evaluations.project_recall import project_sources, revision_exists
+from knowledge import graph
+from knowledge import index as rag
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -99,6 +103,40 @@ class RepositoryGateTests(_GateCase):
 
     def test_o_gabarito_esta_fixado_numa_revisao(self) -> None:
         self.assertRegex(self.report["revision"], r"^[0-9a-f]{40}$")
+
+
+class RevisionReadTests(unittest.TestCase):
+    def _repository(self, folder: str) -> Path:
+        root = Path(folder)
+        for command in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"], ["config", "commit.gpgsign", "false"]):
+            subprocess.run(["git", "-C", folder, *command], check=True, capture_output=True)
+        return root
+
+    def test_le_a_revisao_e_tira_a_marca_de_ordem_de_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._repository(folder)
+            (root / "A.cs").write_bytes(b"\xef\xbb\xbfusing Shop.Domain;\nclass A {}\n")
+            subprocess.run(["git", "-C", folder, "add", "."], check=True, capture_output=True)
+            subprocess.run(["git", "-C", folder, "commit", "-q", "-m", "um"], check=True, capture_output=True)
+            revision = subprocess.run(["git", "-C", folder, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            (root / "A.cs").write_text("class Mudou {}\n", encoding="utf-8")
+            pinned = project_sources(root, rev=revision)
+            live = project_sources(root)
+        self.assertEqual("using Shop.Domain;\nclass A {}\n", pinned[0]["text"])
+        self.assertEqual("class Mudou {}\n", live[0]["text"])
+
+    def test_arquivo_com_marca_de_ordem_de_bytes_mantem_o_primeiro_using(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._repository(folder)
+            (root / "Domain.cs").write_text("namespace Shop.Domain;\npublic class Money {}\n", encoding="utf-8")
+            (root / "Use.cs").write_bytes(b"\xef\xbb\xbfusing Shop.Domain;\nnamespace Shop.App;\npublic class Use { Money m; }\n")
+            subprocess.run(["git", "-C", folder, "add", "."], check=True, capture_output=True)
+            subprocess.run(["git", "-C", folder, "commit", "-q", "-m", "um"], check=True, capture_output=True)
+            sources = project_sources(root, rev="HEAD")
+            with tempfile.TemporaryDirectory() as index_root:
+                rag.sync(index_root, "p-0123456789ab", sources)
+                related = graph.related(index_root, "p-0123456789ab", ["Use.cs"])
+        self.assertIn("Domain.cs", related["Use.cs"])
 
 
 if __name__ == "__main__":

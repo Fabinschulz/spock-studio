@@ -22,6 +22,7 @@ um projeto. Este conjunto **estende** o [Project Brain](../README.md) e o [mapa 
 | 8 | [MCP Intelligence Specification](08_MCP_INTELLIGENCE_SPEC.md) | Ferramentas para IDEs e agentes, contratos |
 | 9 | [Implementation Roadmap](09_IMPLEMENTATION_ROADMAP.md) | Fases 1 a 8 com escopo, critérios, riscos |
 | 10 | [Executive Recommendation](10_EXECUTIVE_RECOMMENDATION.md) | Decisão recomendada, riscos, benefícios, decisões do dono |
+| 11 | [Resultado da prova de conceito (fase 2)](11_PHASE2_POC_RESULT.md) | Extrator atual, tree-sitter, camada semântica, Graphify e impacto transitivo medidos em projetos reais |
 
 ## Convenções de leitura
 
