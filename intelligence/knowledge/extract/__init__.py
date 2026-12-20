@@ -10,11 +10,12 @@ import hashlib
 
 from knowledge.chunking import language_of
 from knowledge.extract.base import Extractor
+from knowledge.extract.dart import DartExtractor, DartPackageExtractor
 from knowledge.extract.lexical import LexicalExtractor
 from knowledge.structure import MAX_EDGES, Relations
 
 # A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto.
-LAYERS: tuple[Extractor, ...] = (LexicalExtractor(),)
+LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor())
 
 
 def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -> Relations:
@@ -47,4 +48,4 @@ def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | Non
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-__all__ = ["LAYERS", "Extractor", "LexicalExtractor", "describe", "extract", "fingerprint"]
+__all__ = ["LAYERS", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "describe", "extract", "fingerprint"]

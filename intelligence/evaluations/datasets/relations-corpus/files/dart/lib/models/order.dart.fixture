@@ -1,0 +1,11 @@
+import 'money.dart';
+
+part 'order.g.dart';
+
+class Order {
+  const Order(this.total);
+
+  final Money total;
+
+  Map<String, dynamic> toJson() => _$OrderToJson(this);
+}

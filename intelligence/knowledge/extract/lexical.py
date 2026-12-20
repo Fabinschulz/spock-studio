@@ -14,7 +14,7 @@ class LexicalExtractor:
     name = "lexical"
     # Sobe quando o que ``structure.extract`` devolve muda.
     version = 1
-    languages = structure.MAPPED_LANGUAGES
+    languages = structure.LEXICAL_LANGUAGES
 
     def extract(self, path: str, text: str) -> Relations:
         return structure.extract(path, text)

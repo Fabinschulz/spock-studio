@@ -1,0 +1,13 @@
+// import 'package:shop_app/models/order.dart';
+/* import 'package:shop_app/services/cart_events.dart';
+   /* comentario aninhado */
+   import 'package:shop_app/models/order.dart';
+*/
+import '../models/money.dart';
+
+const example = """
+import 'package:shop_app/models/order.dart';
+export 'package:shop_app/services/cart_events.dart';
+""";
+
+const raw = r"import 'package:shop_app/models/order.dart';";

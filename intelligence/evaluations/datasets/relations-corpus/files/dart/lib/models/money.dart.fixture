@@ -1,0 +1,5 @@
+class Money {
+  const Money(this.cents);
+
+  final int cents;
+}
