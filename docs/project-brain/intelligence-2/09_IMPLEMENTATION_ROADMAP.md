@@ -69,6 +69,27 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Ajuste pela fase 2 e pela DD-PBI-2:** o primeiro extrator novo não troca a base por gramática. Entra a interface em camadas
   com o extrator atual como primeira camada, e as lacunas medidas viram as primeiras entregas: Dart (diretivas), alias de
   TypeScript lido do `tsconfig.json`, membros herdados em C#. Sem dependência nativa nova (DD-PBI-3).
+- **Divisão em entregas (proposta, cada uma um PR pequeno com a régua da fase 1 verde):**
+  - **3.1 Interface de extrator.** Pacote `extract/` com a camada atual (`structure.py`) embrulhada, nome e versão por extrator, sem
+    mudar nenhum resultado: o `test_relations_gate.py` e o gabarito passam idênticos. Abre as duas trilhas abaixo.
+  - **Trilha A, lacunas medidas (só mudam o que se extrai; independem do esquema):**
+    - **3.2 Dart:** diretivas `import`, `export` e `part`, com `package:` e relativo; entra no corpus e no piso por linguagem.
+    - **3.3 TypeScript:** alias `@/` e `paths` lidos do `tsconfig.json` mais próximo, o que recupera os imports de `tests/`.
+    - **3.4 C#:** membros herdados de classe base, `global using` e extensão; é a mais delicada porque a precisão não pode cair
+      (limiar da DD-PBI-6).
+  - **Trilha B, esquema 6 (cadeia sequencial):**
+    - **3.5 Esquema 6:** `SCHEMA_VERSION` 6 com `nodes`, `graph_edges` e `edge_evidence` ao lado de `edges`; gravação dupla e visão
+      de compatibilidade; os leitores continuam lendo `edges`.
+    - **3.6 Confiança e evidência:** cada aresta com extrator, confiança e posição do trecho (sem o trecho).
+    - **3.7 Revisões:** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
+    - **3.8 Módulo e corte:** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
+      de `MAX_EDGES`.
+    - **3.9 Troca de leitura e reextração por linguagem:** os leitores passam a ler `graph_edges` pela visão de compatibilidade;
+      reextração por linguagem quando a versão do extrator muda; reconciliação por amostragem.
+  - **Ordem:** 3.1 primeiro; depois as trilhas A e B em paralelo (arquivos diferentes: `structure.py` e extratores contra
+    `store.py` e `index.py`); 3.9 por último. A 3.2 é a primeira com valor visível ao usuário (o legado Dart deixa de ter 0 arestas).
+  - **Cuidados:** `SCHEMA_VERSION` 5 para 6 reconstrói o índice de todos os projetos (já ocorre assim a cada mudança de esquema);
+    toda entrega de extração passa a régua (um ganho de lacuna derruba o teste até o gabarito acompanhar, como desenhado).
 - **Aceite:** os testes e gabaritos atuais passam sem regressão pela visão de compatibilidade; toda aresta nova tem extrator,
   confiança, revisão e evidência; reextração de uma linguagem não toca as outras; reconciliação por amostragem implementada.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
