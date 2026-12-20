@@ -64,7 +64,11 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   workspaces; sinais de corte em vez de corte silencioso; coexistência com `edges` e visão de compatibilidade; atualização por
   linguagem quando a versão do extrator muda.
 - **Componentes:** `intelligence/knowledge/` (novo pacote `extract/`), `store.py` (esquema 6), contratos em `contracts/`.
-- **Dependências:** fase 2 e decisões DD-PBI-1 a 3.
+- **Dependências:** fase 2 e decisões DD-PBI-1 a 3 (decididas em 2026-12-20, ver a tabela ao fim); a DD-PBI-4 precisa estar decidida
+  antes de `edge_events`.
+- **Ajuste pela fase 2 e pela DD-PBI-2:** o primeiro extrator novo não troca a base por gramática. Entra a interface em camadas
+  com o extrator atual como primeira camada, e as lacunas medidas viram as primeiras entregas: Dart (diretivas), alias de
+  TypeScript lido do `tsconfig.json`, membros herdados em C#. Sem dependência nativa nova (DD-PBI-3).
 - **Aceite:** os testes e gabaritos atuais passam sem regressão pela visão de compatibilidade; toda aresta nova tem extrator,
   confiança, revisão e evidência; reextração de uma linguagem não toca as outras; reconciliação por amostragem implementada.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
@@ -137,16 +141,18 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 
 | Id | Decisão | Recomendação |
 | --- | --- | --- |
-| DD-PBI-1 | Fonte de verdade do grafo | SQLite do Brain, sem banco de grafos no produto |
-| DD-PBI-2 | Extrator | tree-sitter próprio, camada semântica opcional, Graphify só como oráculo da fase 2 |
-| DD-PBI-3 | Dependências nativas novas (gramáticas) | aceitar sob inventário de licenças e teto de pacotes, ou baixar sob demanda como no PB-8 |
-| DD-PBI-4 | Linha do tempo do grafo | guardar só diferenças de arestas com retenção limitada |
-| DD-PBI-5 | Camada semântica para C# (Roslyn ou SCIP) | medir na fase 2; opcional, nunca pré-requisito |
-| DD-PBI-6 | Limiares de aceite da fase 2 | os propostos acima, ajustáveis |
-| DD-PBI-7 | Neo4j | adaptador opcional, só com caso medido e compliance de licença |
-| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação |
-| DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono |
-| DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto |
+| Id | Decisão | Recomendação | Situação |
+| --- | --- | --- | --- |
+| DD-PBI-1 | Fonte de verdade do grafo | SQLite do Brain, sem banco de grafos no produto | **Decidida (2026-12-20):** SQLite do Brain |
+| DD-PBI-2 | Extrator | tree-sitter próprio, camada semântica opcional, Graphify só como oráculo da fase 2 | **Decidida (2026-12-20), revista pela fase 2:** extrator em camadas que mantém o atual e fecha as lacunas baratas (Dart, alias de TypeScript fora de `src`, membros herdados em C#); tree-sitter só onde houver ganho medido; semântica opcional depois; Graphify fica só como oráculo |
+| DD-PBI-3 | Dependências nativas novas (gramáticas) | aceitar sob inventário de licenças e teto de pacotes, ou baixar sob demanda como no PB-8 | **Decidida (2026-12-20):** nenhuma na fase 3; uma futura entra sob inventário de licenças e teto de pacotes |
+| DD-PBI-4 | Linha do tempo do grafo | guardar só diferenças de arestas com retenção limitada | Aberta; precisa estar decidida antes da tabela `edge_events` |
+| DD-PBI-5 | Camada semântica para C# (Roslyn ou SCIP) | medir na fase 2; opcional, nunca pré-requisito | Medida (Roslyn: ~70 s e SDK no projeto medido; SCIP não medido); fica opcional e fora da fase 3 |
+| DD-PBI-6 | Limiares de aceite da fase 2 | os propostos acima, ajustáveis | **Decidida (2026-12-20):** os propostos, sem ajuste |
+| DD-PBI-7 | Neo4j | adaptador opcional, só com caso medido e compliance de licença | Aberta; não bloqueia a fase 3 |
+| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | Aberta; não bloqueia a fase 3 |
+| DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono | **Decidida (2026-12-19):** serviço .NET, frontend legado Dart e frontend moderno TypeScript |
+| DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto | **Feita** (#907) |
 
 ## Riscos transversais
 
