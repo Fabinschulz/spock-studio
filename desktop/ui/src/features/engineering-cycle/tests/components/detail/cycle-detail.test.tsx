@@ -155,7 +155,7 @@ describe('CycleDetail', () => {
     const engine = fakeCycleEngine();
     await ready(engine);
 
-    expect(engine.methods().sort()).toEqual(['pipeline.decision.get', 'pipeline.task.sync']);
+    expect(engine.methods().sort()).toEqual(['pipeline.decision.get', 'pipeline.task.sync', 'task.readiness.get']);
 
     const button = within(stage('Qualidade')).getByRole('button', { name: 'Ver detalhes de Qualidade' });
     expect(button).toHaveAttribute('aria-expanded', 'false');

@@ -3,7 +3,7 @@ import { isSucceededRun } from '@/shared/schema';
 import { failedChecksOf } from './run-guide-delivery-narrative';
 import type { Delivery, Facts, GuideActionId, RunResult } from './run-guide-types';
 
-function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] {
+function deliveryActions({ handedOff, pr, agentPr, blockedQuestions = 0 }: Delivery): GuideActionId[] {
   // O PR que o motor achou pela branch ainda não foi sincronizado: "Procurar o PR" o traz para o Spock (checks e revisões) e libera "Ver o PR".
   if (!pr && agentPr) {
     const open: GuideActionId[] = agentPr.url ? ['open-pr'] : [];
@@ -18,7 +18,9 @@ function deliveryActions({ handedOff, pr, agentPr }: Delivery): GuideActionId[] 
       : ['check-delivery', 'open-pr', 'see-pr'];
   }
   // Com o agente já trabalhando (ou o PR achado pela branch), oferecer "Implementar com o agente" seria mandar fazer de novo o que está feito.
-  return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];
+  if (handedOff) return ['find-pr', 'check-delivery', 'show-handoff'];
+  // Tarefa impedida não se leva ao agente: o gesto principal passa a ser responder o que falta.
+  return blockedQuestions > 0 ? ['answer-questions'] : ['implement'];
 }
 
 export function actionsOf(

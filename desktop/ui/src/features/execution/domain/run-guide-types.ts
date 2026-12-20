@@ -21,6 +21,7 @@ export type GuideActionId =
   | 'jump-approval'
   | 'see-result'
   | 'implement'
+  | 'answer-questions'
   | 'show-handoff'
   | 'check-delivery'
   | 'find-pr'
@@ -80,6 +81,8 @@ export type Delivery = {
   agent: AgentActivity | null;
   /** O PR que o motor achou pela branch quando o Spock ainda não o sincronizou: só vale sem `pr`. */
   agentPr: AgentPullRequest | null;
+  /** Perguntas obrigatórias da tarefa sem resposta: com alguma, a tela não oferece levar a tarefa ao agente (o motor também recusa). */
+  blockedQuestions?: number;
 };
 
 export type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'>;
@@ -104,4 +107,6 @@ export type GuideInput = {
   delivery?: ProjectTaskDelivery | null;
   /** O que o motor soube do agente da tarefa, mesmo rodando fora do aplicativo; `null` enquanto não respondeu. */
   agent?: AgentActivity | null;
+  /** Quantas perguntas obrigatórias da tarefa seguem sem resposta (tarefa impedida); zero ou ausente quando está liberada ou não foi avaliada. */
+  blockedQuestions?: number;
 };

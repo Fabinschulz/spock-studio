@@ -2,6 +2,7 @@ import agentFixture from '@contracts/fixtures/taskenv/agent.json';
 import preflightFixture from '@contracts/fixtures/golden/integration-preflight.json';
 import handoffFixture from '@contracts/fixtures/golden/quality-handoff.json';
 import prepareCommentFixture from '@contracts/fixtures/golden/pr-ops-prepare-comment.json';
+import readinessFixture from '@contracts/fixtures/golden/task-readiness-view.json';
 import syncFixture from '@contracts/fixtures/golden/pipeline-task-sync.json';
 import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
@@ -869,6 +870,40 @@ describe('Execução', () => {
         expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Entrega: PR aberto');
         expect(guide.getByText('Empilhado sobre spock/feat/APP-0-anterior')).toBeInTheDocument();
         expect(guide.queryByRole('button', { name: 'Implementar com o agente' })).not.toBeInTheDocument();
+      });
+
+      it('tarefa impedida: some o "Implementar com o agente", entra "Responder as perguntas" e o painel mostra o que falta', async () => {
+        open([claude], { 'task.readiness.get': readinessFixture });
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(await guide.findByRole('button', { name: 'Responder as perguntas da tarefa' })).toBeInTheDocument();
+        expect(guide.queryByRole('button', { name: 'Implementar com o agente' })).not.toBeInTheDocument();
+        expect(
+          await screen.findByRole('heading', { name: 'Tarefa impedida: faltam respostas antes de implementar' })
+        ).toBeInTheDocument();
+        const panel = within(await screen.findByRole('region', { name: 'Tarefa impedida' }));
+        expect(await panel.findByRole('list', { name: 'Perguntas em aberto' })).toBeInTheDocument();
+        expect(screen.queryByTestId('agent-handoff')).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it('tarefa avaliada e liberada (sem pergunta obrigatória aberta): segue oferecendo implementar', async () => {
+        open([claude], {
+          'task.readiness.get': {
+            ...readinessFixture,
+            state: 'implementable',
+            blockingOpen: 0,
+            round: {
+              ...readinessFixture.round,
+              questions: readinessFixture.round.questions.map((question) => ({ ...question, status: 'answered' }))
+            }
+          }
+        });
+        const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+
+        expect(await guide.findByRole('button', { name: 'Implementar com o agente' })).toBeInTheDocument();
+        expect(guide.queryByRole('button', { name: 'Responder as perguntas da tarefa' })).not.toBeInTheDocument();
+        window.localStorage.clear();
       });
 
       it('motor sem o método (versão anterior): a tela segue como sempre, oferecendo implementar', async () => {

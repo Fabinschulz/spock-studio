@@ -34,6 +34,7 @@ const ACTION_LABEL: Record<GuideActionId, string> = {
   'jump-approval': 'Revisar e aprovar',
   'see-result': 'Ver o resultado',
   implement: 'Implementar com o agente',
+  'answer-questions': 'Responder as perguntas da tarefa',
   'show-handoff': 'Ver o pedido ao agente',
   'check-delivery': 'Conferir a entrega',
   'find-pr': 'Procurar o PR',

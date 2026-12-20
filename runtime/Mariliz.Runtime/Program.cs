@@ -252,13 +252,18 @@ var planningService = new Mariliz.Application.Planning.PlanningService(engine.Wo
         new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess),
         new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot)),
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), engine.Clock);
+// A prontidão da tarefa (impedida ou implementável) lê o ticket sincronizado e o mapa do projeto; a tela a consulta e o ciclo da tarefa a usa como barreira (handoff, ambiente e registro da implementação).
+var taskContext = new TaskContextService(engine.Workspace, contextEngine,
+    new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot, new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess)));
+var taskReadiness = new Mariliz.Application.Readiness.TaskReadinessService(engine.Workspace, integrations,
+    new Mariliz.Infrastructure.Readiness.FileReadinessStore(engine.DataRoot), engine.Clock, taskContext, models);
 var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, pipelineStore, engine.Clock,
     new Mariliz.Application.Pipeline.PipelineEvidenceReader(contextDeliveries, reviewStore,
         new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
             reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
         taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations,
         engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot), harnessEvals),
-    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot));
+    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), taskReadiness);
 // O ciclo da tarefa: abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
@@ -353,8 +358,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     contextDeliveryEffect: new ContextDeliveryEffect(engine.Workspace, contextDeliveries, engine.Store),
     // O recorte da tarefa para o pedido ao agente: o mesmo pacote que a IDE recebe, com o mapa de dependentes de spock_impact. As buscas do mapa não entram
     // no histórico de buscas (ProjectIndexSearch sem o registro), como na medição do gabarito.
-    taskContext: new TaskContextService(engine.Workspace, contextEngine,
-        new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot, new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess))),
+    taskContext: taskContext,
     searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),
     searchEvals: searchEvalService,
     promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,
@@ -409,6 +413,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     conversation: conversation,
     workContext: workContext,
     blockers: blockers,
+    taskReadiness: taskReadiness,
     notifications: notificationPrefs,
     locales: localePrefs,
     updatePrefs: updatePrefs,
