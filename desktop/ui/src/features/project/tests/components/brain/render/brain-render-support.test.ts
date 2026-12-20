@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   legendCounts,
   lineStyle,
+  nodeMark,
   nodeTone,
   overCeiling,
   SCENE_LIMITS,
@@ -25,6 +26,28 @@ describe('cor dos tokens', () => {
   it('outro espaço de cor não é adivinhado', () => {
     expect(parseCssColor('oklch(0.7 0.1 200)')).toBeNull();
     expect(parseCssColor('')).toBeNull();
+  });
+
+  it('em cores forçadas pede ao navegador as cores de sistema pelo nome, não as variáveis do produto', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const asked: string[] = [];
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      asked.push((element as HTMLElement).style.color);
+      return { color: 'rgb(1, 2, 3)' } as CSSStyleDeclaration;
+    });
+
+    const palette = readPalette(host, true);
+
+    expect(asked.map((value) => value.toLowerCase())).toEqual(
+      ['Canvas', 'CanvasText', 'CanvasText', 'Highlight', 'CanvasText', 'CanvasText', 'CanvasText'].map((value) =>
+        value.toLowerCase()
+      )
+    );
+    expect(asked.some((value) => value.includes('var('))).toBe(false);
+    expect(palette.accent).toBe(0x010203);
+    style.mockRestore();
+    host.remove();
   });
 
   it('um token que o navegador não resolve cai na cor de reserva, e a leitura não deixa lixo no elemento', () => {
@@ -84,6 +107,22 @@ describe('o que a cor e o traço dizem', () => {
         false
       )
     ).toBe('danger');
+  });
+
+  it('violação e desatualizado ganham uma marca própria além da cor, e continuam marcados com o item escolhido', () => {
+    const plain = graph.nodes.find((node) => !node.outdated && node.category === 'file' && !node.evidence?.violations)!;
+    const violated = { ...plain, evidence: { commits: 0, violations: 2, anchored: 0, pullRequests: 0 } };
+    const outdated = { ...plain, outdated: true };
+
+    expect(nodeMark(plain)).toBeNull();
+    expect(nodeMark({ ...plain, category: 'external' })).toBeNull();
+    expect(nodeMark(violated)).toBe('alert');
+    expect(nodeMark(outdated)).toBe('clock');
+    // A violação vence o desatualizado, como na cor; as duas marcas são diferentes entre si.
+    expect(nodeMark({ ...violated, outdated: true })).toBe('alert');
+    // Escolher o item troca a cor para a da seleção, mas não apaga o que o Spock sabe dele.
+    expect(nodeTone(violated, true)).toBe('selected');
+    expect(nodeMark(violated)).toBe('alert');
   });
 
   it('o traço diz como o Spock sabe da ligação', () => {

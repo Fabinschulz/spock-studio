@@ -118,6 +118,12 @@ export function BrainWorkspace({
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
   const canDraw = useMemo(() => canvasSupported(), []);
   const [view, setView] = useState<BrainViewKind>(() => (canDraw && !reducedMotion ? 'map' : 'list'));
+  // A preferência pode mudar com a tela aberta: quem passa a pedir menos movimento sai do mapa para a lista, como se tivesse aberto assim.
+  const [seenMotion, setSeenMotion] = useState(reducedMotion);
+  if (seenMotion !== reducedMotion) {
+    setSeenMotion(reducedMotion);
+    if (reducedMotion && view === 'map') setView('list');
+  }
   const [drawNote, setDrawNote] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(WHOLE_PERIOD);
   // O período do mapa é só um realce: esmaece módulos sem commit, nunca esconde nem altera o grafo.

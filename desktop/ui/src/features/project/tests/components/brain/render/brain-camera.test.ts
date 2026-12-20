@@ -9,7 +9,7 @@ import {
   project,
   stepFlight,
   toView,
-  walk,
+  pan,
   worldScale,
   zoomAt,
   type Vec3
@@ -65,10 +65,35 @@ describe('câmera do mapa', () => {
     expect(camera.distance).toBe(CAMERA.maxDistance);
   });
 
-  it('o alvo não sai do raio permitido, nem andando nem aproximando', () => {
+  it('o alvo não sai do raio permitido, nem deslocando nem aproximando', () => {
     const camera = createCamera();
-    for (let i = 0; i < 400; i += 1) walk(camera, 1, 1);
+    for (let i = 0; i < 400; i += 1) pan(camera, 1, 1);
     expect(Math.hypot(...camera.target)).toBeLessThanOrEqual(CAMERA.maxTarget + 1e-9);
+  });
+
+  it('deslocar para a direita leva o alvo para a direita da vista, e para cima, para cima', () => {
+    const camera = createCamera();
+    const [x0, y0] = [camera.target[0], camera.target[1]];
+
+    pan(camera, 1, 0);
+    expect(camera.target[0]).toBeGreaterThan(x0);
+
+    pan(camera, 0, 1);
+    // O eixo y do mundo cresce para baixo na tela (a projeção soma), então "para cima" diminui y.
+    expect(camera.target[1]).toBeLessThan(y0);
+  });
+
+  it('o passo do deslocamento cresce com o afastamento e interrompe um voo em andamento', () => {
+    const near = createCamera();
+    near.distance = 0.5;
+    const far = createCamera();
+    far.distance = 3;
+    pan(near, 1, 0);
+    pan(far, 1, 0);
+    expect(Math.hypot(...far.target)).toBeGreaterThan(Math.hypot(...near.target));
+
+    const flying = flyTo(createCamera(), [0.2, 0, 0], 0.5);
+    expect(pan(flying, 1, 0).fly).toBeNull();
   });
 
   it('a inclinação nunca passa do limite', () => {

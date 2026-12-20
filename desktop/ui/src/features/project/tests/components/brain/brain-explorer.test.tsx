@@ -13,17 +13,34 @@ import registryList from '@contracts/fixtures/engineering/knowledge-registry-lis
 import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
 import sharedList from '@contracts/fixtures/engineering/knowledge-shared-list.json';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectSelectionProvider } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
+import { resetCanvasSupport } from '../../../components/brain/render/canvas-support';
 import { KnowledgePage } from '../../../knowledge-page';
+
+// O desenho de verdade não roda em jsdom: o teste do movimento só precisa que a tela ache que há canvas e tenha um renderizador.
+vi.mock('../../../components/brain/render/canvas-renderer', () => ({
+  createCanvasRenderer: () => ({
+    setScene: vi.fn(),
+    resetCamera: vi.fn(),
+    zoom: vi.fn(),
+    turn: vi.fn(),
+    pan: vi.fn(),
+    setAppearance: vi.fn(),
+    setAutoRotate: vi.fn(),
+    setLabels: vi.fn(),
+    focus: vi.fn(),
+    dispose: vi.fn()
+  })
+}));
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -84,7 +101,12 @@ function LocationProbe() {
   return <p data-testid="location" data-path={pathname} data-text={text} />;
 }
 
-async function openMap(failing: string[] = [], search: unknown = searchFixture, series: unknown = seriesFixture) {
+async function openMap(
+  failing: string[] = [],
+  search: unknown = searchFixture,
+  series: unknown = seriesFixture,
+  firstView: 'tree' | 'map' = 'tree'
+) {
   const user = userEvent.setup();
   const engine = fakeEngine({ failing, search, series });
   const view = render(
@@ -102,7 +124,8 @@ async function openMap(failing: string[] = [], search: unknown = searchFixture, 
       name: /^Mapa do projeto/
     })
   );
-  await screen.findByRole('tree', { name: 'Mapa do projeto, como lista' });
+  if (firstView === 'tree') await screen.findByRole('tree', { name: 'Mapa do projeto, como lista' });
+  else await screen.findByRole('img', { name: /^Mapa do projeto:/ });
   return { user, ...engine, ...view };
 }
 
@@ -730,6 +753,81 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
     await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));
     await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('tudo o que o desenho faz tem equivalente na lista, e se faz só com o teclado', async () => {
+    const { user } = await openMap();
+
+    // Escolher e abrir o módulo: Enter no item da lista, depois seta para baixo e Enter no arquivo.
+    const module = await screen.findByRole('treeitem', { name: named('src/Loja') });
+    module.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('treeitem', { name: named('Fechamento.cs') });
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    const panel = await screen.findByRole('region', { name: /Detalhe de/ });
+    // Isolar a vizinhança, perguntar ao Spock, impacto e relações: as ações do painel estão na lista, não só no desenho.
+    expect(within(panel).getByRole('button', { name: /Isolar a vizinhança/ })).toBeVisible();
+    expect(within(panel).getByRole('button', { name: 'Perguntar ao Spock' })).toBeVisible();
+    expect(within(panel).getByRole('heading', { name: 'Relações' })).toBeVisible();
+    expect(within(panel).getByRole('heading', { name: 'Impacto' })).toBeVisible();
+  });
+});
+
+describe('Mapa do projeto · preferências do sistema em tempo de execução', () => {
+  const listeners = new Set<() => void>();
+  let reduced = false;
+
+  beforeEach(() => {
+    listeners.clear();
+    reduced = false;
+    resetCanvasSupport();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({}) as never);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('prefers-reduced-motion') && reduced;
+      },
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener)
+    }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    resetCanvasSupport();
+  });
+
+  it('quem passa a pedir menos movimento com o mapa aberto cai na lista, como se tivesse aberto assim', async () => {
+    await openMap([], searchFixture, seriesFixture, 'map');
+    expect(screen.getByRole('radio', { name: 'Mapa' })).toBeChecked();
+
+    reduced = true;
+    act(() => listeners.forEach((listener) => listener()));
+
+    expect(await screen.findByRole('tree', { name: 'Mapa do projeto, como lista' })).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Lista' })).toBeChecked();
+    expect(screen.queryByRole('img', { name: /^Mapa do projeto:/ })).toBeNull();
+  });
+
+  it('a pessoa pode voltar ao mapa depois, e voltar a aceitar movimento não a tira da vista em que está', async () => {
+    const { user } = await openMap([], searchFixture, seriesFixture, 'map');
+    reduced = true;
+    act(() => listeners.forEach((listener) => listener()));
+    await screen.findByRole('tree', { name: 'Mapa do projeto, como lista' });
+
+    await user.click(screen.getByRole('radio', { name: 'Mapa' }));
+    await screen.findByRole('img', { name: /^Mapa do projeto:/ });
+    reduced = false;
+    act(() => listeners.forEach((listener) => listener()));
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Mapa' })).toBeChecked());
+  });
+
+  it('o mapa aberto, com a legenda e os controles, não tem violações de acessibilidade', async () => {
+    const { container } = await openMap([], searchFixture, seriesFixture, 'map');
 
     await expectNoA11yViolations(container);
   });

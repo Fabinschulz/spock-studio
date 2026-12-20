@@ -26,10 +26,17 @@ export interface BrainSceneModel {
   depths: ReadonlyMap<string, number> | null;
 }
 
+/** Como o desenho se adapta ao que a pessoa pediu ao sistema; muda em tempo de execução sem refazer o desenho. */
+export interface BrainAppearance {
+  /** Liga: sem entrada animada, sem voo de câmera, sem giro sozinho. */
+  reducedMotion: boolean;
+  /** `prefers-contrast: more` ou cores forçadas: nada translúcido no desenho. */
+  highContrast: boolean;
+}
+
 export interface BrainRendererOptions {
   container: HTMLElement;
-  /** Liga: sem entrada animada, sem voo de câmera. */
-  reducedMotion: boolean;
+  appearance: BrainAppearance;
   palette: () => BrainPalette;
   onSelect: (id: string | null) => void;
   /** Duplo clique num item: a câmera já voou até ele; o que mais fazer (abrir um módulo, por exemplo) é de quem usa a cena. */
@@ -47,6 +54,12 @@ export interface BrainRenderer {
   setAutoRotate(on: boolean): void;
   /** Aproxima (fator abaixo de 1) ou afasta (acima de 1) em torno do centro do palco. */
   zoom(factor: number): void;
+  /** Gira um passo: `horizontal` e `vertical` valem -1, 0 ou 1. A alternativa de clique a arrastar (WCAG 2.5.7). */
+  turn(horizontal: number, vertical: number): void;
+  /** Desloca a câmera um passo no plano da vista: `right` e `up` valem -1, 0 ou 1. */
+  pan(right: number, up: number): void;
+  /** Troca o que a pessoa pediu ao sistema (movimento, contraste) sem perder a câmera. */
+  setAppearance(appearance: BrainAppearance): void;
   /** Leva a câmera até o nó, se ele estiver na cena. */
   focus(id: string): void;
   /** Liga ou desliga os rótulos de módulos e arquivos; o item sob o cursor e o escolhido sempre têm rótulo. Começa ligado. */

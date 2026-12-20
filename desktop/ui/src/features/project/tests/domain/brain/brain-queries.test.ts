@@ -4,6 +4,7 @@ import { applyFilters, isFiltering, NO_FILTERS } from '../../../domain/brain/bra
 import { ancestorsOf, indexGraph, linksOf } from '../../../domain/brain/brain-graph';
 import { impactOf } from '../../../domain/brain/brain-impact';
 import { brainIndicators, brainSummary } from '../../../domain/brain/brain-indicators';
+import { alertCounts } from '../../../domain/brain/brain-scene';
 import {
   nodeIds,
   PROJECT_NODE_ID,
@@ -225,8 +226,33 @@ describe('indicadores', () => {
     expect(indicators.gaps.every((gap) => gap.count > 0 && gap.text.length > 0)).toBe(true);
   });
 
+  const calm = {
+    ...graph,
+    nodes: graph.nodes.map((node) => ({ ...node, outdated: false, evidence: null }))
+  };
+
   it('o resumo diz o que está na cena, com relações só quando o mapa as trouxe', () => {
-    expect(brainSummary(graph, 3)).toBe('Mapa do projeto: 4 módulos, 6 arquivos, 3 relações');
-    expect(brainSummary(graph, null)).toBe('Mapa do projeto: 4 módulos, 6 arquivos');
+    expect(brainSummary(calm, 3)).toBe('Mapa do projeto: 4 módulos, 6 arquivos, 3 relações');
+    expect(brainSummary(calm, null)).toBe('Mapa do projeto: 4 módulos, 6 arquivos');
+  });
+
+  it('o resumo conta também o que o desenho só mostra por cor e marca: violações e itens desatualizados', () => {
+    const [first, second, third] = calm.nodes;
+    const alarmed = {
+      ...calm,
+      nodes: calm.nodes.map((node) =>
+        node.id === first!.id
+          ? { ...node, evidence: { commits: 0, violations: 2, anchored: 0, pullRequests: 0 } }
+          : node.id === second!.id || node.id === third!.id
+            ? { ...node, outdated: true }
+            : node
+      )
+    };
+
+    expect(brainSummary(alarmed, 3)).toBe(
+      'Mapa do projeto: 4 módulos, 6 arquivos, 3 relações. 1 item com violação, 2 itens desatualizados'
+    );
+    expect(alertCounts(alarmed)).toEqual({ violations: 1, outdated: 2 });
+    expect(alertCounts(calm)).toEqual({ violations: 0, outdated: 0 });
   });
 });
