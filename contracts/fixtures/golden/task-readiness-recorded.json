@@ -1,0 +1,133 @@
+{
+  "projectId": "p-000000000000",
+  "taskKey": "APP-7",
+  "title": "Alterar o endpoint de pedidos e a migração das colunas",
+  "summary": "Alterar o endpoint de pedidos e criar a migração das colunas da tabela de pedidos para guardar o canal de venda.",
+  "state": "blocked",
+  "reason": null,
+  "blockingOpen": 2,
+  "optionalOpen": 0,
+  "round": {
+    "contract": "task.readiness.round.v1",
+    "projectId": "p-000000000000",
+    "taskKey": "APP-7",
+    "round": 1,
+    "parent": null,
+    "at": "2026-12-20T10:00:00+00:00",
+    "trigger": "initial",
+    "actor": "person",
+    "inputHash": "00000000000000000000000000000000000000009b1fdcdb6b5dfc0f1e3d2755",
+    "ruleSet": "readiness-rules/1",
+    "state": "blocked",
+    "impact": {
+      "hasImpact": true,
+      "kind": "feature",
+      "risk": "medium",
+      "signals": [
+        "contract:public",
+        "data:migration"
+      ],
+      "dependents": null,
+      "tests": null,
+      "evidenceFiles": null,
+      "basis": "rules",
+      "notes": [
+        "Tem impacto: cita contrato ou integração.",
+        "Tem impacto: cita migração de dados.",
+        "Tem impacto: risco médio pela leitura do pedido.",
+        "O mapa de dependentes do projeto não respondeu: o impacto no código é Sem dado."
+      ]
+    },
+    "questions": [
+      {
+        "id": "q-contract-unspecified",
+        "rule": "contract_unspecified",
+        "origin": "rule",
+        "blocking": true,
+        "text": "Qual é o formato esperado da integração (endereço, campos de entrada e saída, erros)? Quem usa hoje precisa mudar?",
+        "why": "A tarefa mexe em um contrato de integração: quem consome pode quebrar se o formato mudar sem aviso.",
+        "owners": [
+          "system_owner",
+          "documentation"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "Alterar o endpoint de pedidos e a migração das colunas Alterar o endpoint de p..."
+        },
+        "status": "open",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": null,
+        "closedBy": null,
+        "answers": []
+      },
+      {
+        "id": "q-data-migration-unspecified",
+        "rule": "data_migration_unspecified",
+        "origin": "rule",
+        "blocking": true,
+        "text": "O que acontece com os dados que já existem (migrar, manter ou descartar)? Como desfazer se der errado?",
+        "why": "A mudança toca a estrutura de dados: sem esse cuidado há risco de perder ou deixar inconsistente o que já está gravado.",
+        "owners": [
+          "system_owner",
+          "analyst"
+        ],
+        "evidence": {
+          "source": "ticket",
+          "excerpt": "Alterar o endpoint de pedidos e a migração das colunas Alterar o endpoint de pedidos e criar a migraçã..."
+        },
+        "status": "open",
+        "parentId": null,
+        "openedInRound": 1,
+        "closedInRound": null,
+        "closedBy": null,
+        "answers": []
+      }
+    ],
+    "opened": [
+      "q-contract-unspecified",
+      "q-data-migration-unspecified"
+    ],
+    "closed": [],
+    "model": {
+      "state": "not_requested",
+      "code": null,
+      "added": 0
+    },
+    "hash": "00000000000000000000000000000000000000001973df21dc971cc0e656bdff"
+  },
+  "history": [
+    {
+      "round": 1,
+      "at": "2026-12-20T10:00:00+00:00",
+      "trigger": "initial",
+      "actor": "person",
+      "state": "blocked",
+      "opened": [
+        "q-contract-unspecified",
+        "q-data-migration-unspecified"
+      ],
+      "closed": [],
+      "blockingOpen": 2
+    }
+  ],
+  "modelConfigured": false,
+  "record": {
+    "spec": {
+      "state": "recorded",
+      "path": ".spock/tasks/APP-7/prontidao",
+      "rounds": 1,
+      "commit": "0000000000000000000000000000000000000000",
+      "reason": null,
+      "at": "2026-12-20T10:00:00+00:00"
+    },
+    "ticket": {
+      "state": "registered",
+      "round": 1,
+      "reason": null,
+      "at": "2026-12-20T10:00:00+00:00",
+      "available": true,
+      "unavailable": null
+    }
+  }
+}

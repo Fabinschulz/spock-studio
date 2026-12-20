@@ -12,5 +12,23 @@
   "optionalOpen": 0,
   "round": null,
   "history": [],
-  "modelConfigured": false
+  "modelConfigured": false,
+  "record": {
+    "spec": {
+      "state": "pending",
+      "path": null,
+      "rounds": 0,
+      "commit": null,
+      "reason": "Sem dado: a spec da tarefa não está configurada nesta sessão.",
+      "at": null
+    },
+    "ticket": {
+      "state": "none",
+      "round": null,
+      "reason": null,
+      "at": null,
+      "available": false,
+      "unavailable": "Sem dado: o registro no ticket não está configurado nesta sessão."
+    }
+  }
 }

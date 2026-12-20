@@ -127,6 +127,12 @@ public static partial class IntelligencePolicy
     [GeneratedRegex(@"(?:\b[A-Za-z]:[\\/](?:Users|Windows|Program Files|Documents and Settings)\b|(?<![\w.])/(?:Users|home)/[A-Za-z0-9._-]+/)", RegexOptions.IgnoreCase)]
     private static partial Regex MachinePath();
 
+    [GeneratedRegex(@"(?:\b[A-Za-z]:[\\/](?:Users|Windows|Program Files|Documents and Settings)\b|(?<![\w.])/(?:Users|home)/[A-Za-z0-9._-]+/)[^\s""'<>|)\]]*", RegexOptions.IgnoreCase)]
+    private static partial Regex MachinePathToEnd();
+
+    /// <summary>Troca o caminho absoluto da máquina inteiro (inclusive o nome de quem o gravou) por um aviso. Para texto que vem de fora e vai a arquivo versionado ou ao ticket.</summary>
+    public static string RedactMachinePaths(string content) => MachinePathToEnd().Replace(content, "[caminho da máquina removido]");
+
     /// <returns>O motivo de o conteúdo não poder ser versionado, ou nulo se pode.</returns>
     public static string? UnsafeReason(string content)
     {

@@ -87,6 +87,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.PlanningAnalyze] = Planning,
             [ProtocolMethods.PlanningAdjust] = Planning,
             [ProtocolMethods.TaskReadinessEvaluate] = Readiness,
+            [ProtocolMethods.TaskReadinessTicketRegister] = Readiness,
             [ProtocolMethods.PipelineTaskRegister] = PipelineRegister,
             [ProtocolMethods.PipelineTaskSync] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionAnalyze] = PipelineRegister,

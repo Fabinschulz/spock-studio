@@ -60,6 +60,17 @@ public sealed partial class FileReadinessStore(string dataRoot) : IReadinessStor
         AtomicFile.Write(Path.Combine(FolderOf(round.ProjectId, round.TaskKey), $"r{round.Round:D4}.json"), JsonSerializer.Serialize(round, IntegrationJson.Options));
     }
 
+    public void Compact(string projectId, string taskKey)
+    {
+        var folder = FolderOf(projectId, taskKey);
+        if (!Directory.Exists(folder)) return;
+        var rounds = Rounds(projectId, taskKey);
+        if (rounds.Count < 2) return;
+        var keep = rounds[^1].Round;
+        foreach (var round in rounds.Where(round => round.Round != keep))
+            File.Delete(Path.Combine(folder, $"r{round.Round:D4}.json"));
+    }
+
     private static bool IsValid(ReadinessRound round, string projectId, string taskKey, int number) =>
         round.Contract == ReadinessContract.Round && round.ProjectId == projectId && string.Equals(round.TaskKey, taskKey, StringComparison.OrdinalIgnoreCase)
         && round.Round == number && round.Questions is not null && round.Impact is not null && round.Model is not null && ReadinessHash.Of(round) == round.Hash;

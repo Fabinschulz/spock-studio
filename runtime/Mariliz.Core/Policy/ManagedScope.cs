@@ -45,6 +45,14 @@ public static class ManagedScope
     public static bool IsIntelligenceWritable(string normalizedPath) =>
         normalizedPath.Equals(GitIgnore, StringComparison.Ordinal) || IsWritable(normalizedPath);
 
+    // A spec da tarefa: um arquivo de rodada por vez, só na pasta da tarefa. Nada fora desse desenho é escrito por este escopo.
+    // A pasta de estado é a do Harness do projeto (.spock ou o nome legado); .specs/ é do ciclo de especificação e nunca entra aqui.
+    private static readonly System.Text.RegularExpressions.Regex TaskSpecFile = new(
+        @"\A(?:" + string.Join("|", HarnessNaming.All.Select(n => System.Text.RegularExpressions.Regex.Escape(n.StateDirectory))) + @")/tasks/[A-Z0-9][A-Z0-9_.-]{0,63}/prontidao/r\d{4}-[0-9a-f]{8}\.md\z",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
+
+    public static bool IsTaskSpecWritable(string normalizedPath) => TaskSpecFile.IsMatch(normalizedPath);
+
     // Infraestrutura como código aprovada (bootstrap do state e geração no modelo): arquivos .tf e .tofu, o exemplo de
     // valores (.tfvars.example, nunca o .tfvars) e o README de uma pasta, nunca dentro de .git/ nem do .terraform/ que a
     // ferramenta mantém, e o .gitignore da raiz para manter o state fora do git. O README da raiz do projeto fica de fora.

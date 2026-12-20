@@ -133,6 +133,7 @@ public static class MethodRoles
             ProtocolMethods.SettingsNotificationsSet, ProtocolMethods.SettingsLocaleSet, ProtocolMethods.SettingsUpdatesSet, ProtocolMethods.SettingsUpdatesCheck,
             ProtocolMethods.PlanningAnalyze, ProtocolMethods.PlanningAdjust, ProtocolMethods.PlanningApprove,
             ProtocolMethods.TaskReadinessEvaluate, ProtocolMethods.TaskReadinessAnswer, ProtocolMethods.TaskReadinessDismiss,
+            ProtocolMethods.TaskReadinessTicketPreview, ProtocolMethods.TaskReadinessTicketRegister,
             ProtocolMethods.PipelineTaskCreate, ProtocolMethods.PipelineTaskAdvance, ProtocolMethods.PipelineTaskRegister, ProtocolMethods.PipelineTaskSkip,
             ProtocolMethods.PipelineTaskReopen, ProtocolMethods.PipelineTaskOpen, ProtocolMethods.PipelineTaskSync, ProtocolMethods.PipelineTaskHandoff,
             ProtocolMethods.PipelineDecisionApprove, ProtocolMethods.PipelineDecisionRequestChanges, ProtocolMethods.PipelineDecisionReject,

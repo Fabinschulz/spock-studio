@@ -12,4 +12,10 @@ public interface IReadinessStore
     IReadOnlyList<ReadinessRound> Rounds(string projectId, string taskKey);
 
     void Save(ReadinessRound round);
+
+    /// <summary>
+    /// Tira do disco local as rodadas antigas e deixa só a última (o que a barreira precisa). Só se chama depois que a spec da tarefa, na branch, já tem todas as
+    /// rodadas gravadas e commitadas; sem isso o cache é o único lugar do histórico e nada é apagado.
+    /// </summary>
+    void Compact(string projectId, string taskKey);
 }

@@ -121,6 +121,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "task.readiness.evaluate",
     "task.readiness.answer",
     "task.readiness.dismiss",
+    "task.readiness.ticket.preview",
+    "task.readiness.ticket.register",
     "engineering.catalog",
     "timeline.read",
     "timeline.traces",

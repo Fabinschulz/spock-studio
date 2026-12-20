@@ -35,6 +35,8 @@ export function useTaskReadiness(client: EngineClient, projectId: string, taskKe
       setLatest(null);
       resource.reload();
     },
+    /** Quem faz uma ação por fora (o registro no ticket) entrega aqui a visão nova que o motor devolveu. */
+    adopt: keep,
     busy: action.busy,
     error: action.error,
     notice: action.notice,
