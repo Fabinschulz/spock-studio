@@ -2,6 +2,7 @@ import type { KnowledgeMap, KnowledgeView, ProjectKnowledge } from '@/shared/sch
 
 import { count } from '../knowledge-text';
 import { BRAIN_CATEGORIES, type BrainCategory, type BrainGap, type BrainGraph } from './brain-model';
+import { alertCounts } from './brain-scene';
 import { filesText } from './brain-text';
 
 /**
@@ -105,5 +106,11 @@ export function brainSummary(graph: BrainGraph, relations: number | null): strin
     .filter((node) => node.category === 'module')
     .reduce((total, node) => total + (node.module?.members ?? 0), 0);
   const base = `Mapa do projeto: ${count(modules, 'módulo', 'módulos')}, ${filesText(files)}`;
-  return relations === null ? base : `${base}, ${count(relations, 'relação', 'relações')}`;
+  const withRelations = relations === null ? base : `${base}, ${count(relations, 'relação', 'relações')}`;
+  const { violations, outdated } = alertCounts(graph);
+  const alerts = [
+    violations > 0 ? count(violations, 'item com violação', 'itens com violação') : null,
+    outdated > 0 ? count(outdated, 'item desatualizado', 'itens desatualizados') : null
+  ].filter((part): part is string => part !== null);
+  return alerts.length === 0 ? withRelations : `${withRelations}. ${alerts.join(', ')}`;
 }

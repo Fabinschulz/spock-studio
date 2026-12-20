@@ -16,13 +16,22 @@ export const VIEW = {
   focusDistance: 0.35,
   /** Giro automático, em radianos por segundo: devagar o bastante para ler e para clicar. */
   spin: 0.11,
+  /** Um passo dos botões de girar, em radianos (cerca de 11 graus). */
+  turnStep: 0.2,
   /** Curvatura das ligações, em fração do comprimento. */
   curve: 0.12,
   hoverScale: 1.2,
   selectScale: 1.35,
   /** Opacidade de quem está a dois saltos e de quem está mais longe do item escolhido. */
   focusSecond: 0.6,
-  focusFar: 0.3
+  focusFar: 0.3,
+  /**
+   * A opacidade mínima de tudo o que está ativo no desenho (nó, ligação, anel): abaixo dela o cinza neutro não chega a 3:1 sobre o fundo
+   * (WCAG 1.4.11). O teste de `brain-contrast` mede os dois temas. O que os filtros e o período esmaecem é estado inativo e fica de fora.
+   */
+  graphicFloor: 0.7,
+  /** Com `prefers-contrast: more` ou cores forçadas: nada translúcido. */
+  graphicFloorStrong: 1
 } as const;
 
 export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -37,6 +46,12 @@ export function focusOf(model: BrainSceneModel, id: string): number {
   return hops <= 1 ? 1 : hops === 2 ? VIEW.focusSecond : VIEW.focusFar;
 }
 
-/** A opacidade do nó: profundidade, foco na relação escolhida e o que os filtros e o período esmaecem. */
-export const nodeAlpha = (model: BrainSceneModel, id: string, p: Projected): number =>
-  depthFade(p) * focusOf(model, id) * (model.visible.has(id) ? (model.faded?.has(id) ? VIEW.faded : 1) : VIEW.dimmed);
+/**
+ * A opacidade do nó: profundidade e foco na relação escolhida, nunca abaixo do piso de contraste, e o que os filtros e o período
+ * esmaecem (estado inativo, dito na lista e no painel) por cima.
+ */
+export function nodeAlpha(model: BrainSceneModel, id: string, p: Projected, floor: number = VIEW.graphicFloor): number {
+  if (!model.visible.has(id)) return VIEW.dimmed;
+  const active = Math.max(floor, depthFade(p) * focusOf(model, id));
+  return model.faded?.has(id) ? Math.min(active, VIEW.faded) : active;
+}

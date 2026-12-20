@@ -1,0 +1,6 @@
+namespace Shop.Application.Validation;
+
+public class OrderValidator
+{
+    public bool IsValid(object order) => order is not null;
+}

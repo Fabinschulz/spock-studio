@@ -1,4 +1,4 @@
-import { NODE_SHAPE, type NodeShape } from '../../../domain/brain/brain-scene';
+import { NODE_SHAPE, nodeMark, type NodeMark, type NodeShape } from '../../../domain/brain/brain-scene';
 import { lighten, nodeColor, rgb, rgba, type Rgb } from './canvas-color';
 import type { DepthItem, DrawFrame } from './canvas-frame';
 import type { NodeScales } from './canvas-node-scale';
@@ -6,6 +6,9 @@ import { pixelRadius } from './canvas-scene';
 import { nodeAlpha } from './canvas-view';
 
 const TAU = Math.PI * 2;
+
+/** O anel do item sob o cursor: 0,7 é o que ainda passa de 3:1 sobre o fundo claro (medido em `brain-contrast`). */
+export const RING_HOVER_ALPHA = 0.7;
 
 /** O contorno do nó pela forma da categoria; o círculo é o padrão e o mais barato. */
 function shapePath(ctx: CanvasRenderingContext2D, shape: NodeShape, x: number, y: number, radius: number) {
@@ -63,9 +66,54 @@ function drawNode(
   ctx.stroke();
 }
 
+/**
+ * A marca do estado, no canto do nó: um disco com exclamação para violação e um relógio para desatualizado. A cor do alerta sozinha
+ * não basta (WCAG 1.4.1), e a marca é a mesma da legenda.
+ */
+export function drawMark(
+  ctx: CanvasRenderingContext2D,
+  mark: NodeMark,
+  x: number,
+  y: number,
+  tone: Rgb,
+  ink: Rgb,
+  alpha: number
+) {
+  const size = 5.5;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(x, y, size, 0, TAU);
+  if (mark === 'alert') {
+    ctx.fillStyle = rgba(tone, alpha);
+    ctx.fill();
+    ctx.strokeStyle = rgba(ink, alpha);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 3);
+    ctx.lineTo(x, y + 0.6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y + 2.7, 0.4, 0, TAU);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = rgba(ink, alpha);
+    ctx.fill();
+    ctx.strokeStyle = rgba(tone, alpha);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y - 3);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + 2.2, y + 1.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Pinta os nós na ordem dada; devolve se algum ainda está crescendo ou encolhendo, para o laço pedir outro quadro. */
 export function drawNodes(frame: DrawFrame, order: readonly DepthItem[], scales: NodeScales): boolean {
-  const { ctx, scene, colors, stage, k, selectedId, hoveredId } = frame;
+  const { ctx, scene, colors, stage, k, selectedId, hoveredId, floor } = frame;
   let animating = false;
   for (const { node, index, p } of order) {
     const chosen = node.id === selectedId;
@@ -73,20 +121,28 @@ export function drawNodes(frame: DrawFrame, order: readonly DepthItem[], scales:
     const scale = scales.step(node.id, chosen, hovered);
     animating ||= scale.moving;
     const radius = pixelRadius(scene, index, p, stage) * scale.value * (0.25 + 0.75 * k);
+    // O item escolhido é o foco da tela: não esmaece com a profundidade, e a cor da seleção (teal) só passa de 3:1 no tema claro opaca.
+    const alpha = chosen ? 1 : nodeAlpha(scene.model, node.id, p, floor);
     drawNode(
       ctx,
       p.x,
       p.y,
       radius,
       nodeColor(node, chosen, colors),
-      nodeAlpha(scene.model, node.id, p),
+      alpha,
       chosen ? 1 : hovered ? 0.6 : 0,
       NODE_SHAPE[node.category]
     );
+    // O estado aparece também no item escolhido: a cor dele vira a da seleção, e a marca continua dizendo o que o Spock sabe.
+    const mark = nodeMark(node);
+    if (mark !== null) {
+      const tone = mark === 'alert' ? colors.danger : colors.warning;
+      drawMark(ctx, mark, p.x + radius * 0.8 + 3, p.y - radius * 0.8 - 3, rgb(tone), rgb(colors.background), alpha);
+    }
     if (chosen || hovered) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius + 4, 0, TAU);
-      ctx.strokeStyle = rgba(rgb(colors.text), chosen ? 0.8 : 0.45);
+      ctx.strokeStyle = rgba(rgb(colors.text), chosen ? 0.9 : RING_HOVER_ALPHA);
       ctx.lineWidth = 1.25;
       ctx.stroke();
     }

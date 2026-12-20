@@ -45,6 +45,16 @@ describe('números do desenho', () => {
     expect(nodeAlpha(model(), 'a', front)).toBe(1);
     expect(nodeAlpha(model({ faded: new Set(['a']) }), 'a', front)).toBe(VIEW.faded);
     expect(nodeAlpha(model(), 'hidden', front)).toBe(VIEW.dimmed);
-    expect(nodeAlpha(model(), 'a', at(5))).toBe(0.35);
+    // O fundo e o que está longe do item escolhido apagam, mas não abaixo do piso de contraste.
+    expect(nodeAlpha(model(), 'a', at(5))).toBe(VIEW.graphicFloor);
+    const far = model({ depths: new Map([['a', 5]]) });
+    expect(nodeAlpha(far, 'a', at(5))).toBe(VIEW.graphicFloor);
+  });
+
+  it('com contraste alto nada ativo é translúcido, mas o que os filtros escondem continua sombra', () => {
+    const far = model({ depths: new Map([['a', 5]]) });
+
+    expect(nodeAlpha(far, 'a', at(5), VIEW.graphicFloorStrong)).toBe(1);
+    expect(nodeAlpha(model(), 'hidden', at(0), VIEW.graphicFloorStrong)).toBe(VIEW.dimmed);
   });
 });

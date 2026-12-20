@@ -1,0 +1,10 @@
+using Shop.Domain.Orders;
+
+namespace Shop.Infrastructure.Persistence;
+
+public class SqlOrderRepository : IOrderRepository
+{
+    public Task<Order?> FindAsync(Guid id) => Task.FromResult<Order?>(null);
+
+    public Task SaveAsync(Order order) => Task.CompletedTask;
+}

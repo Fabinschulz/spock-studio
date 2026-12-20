@@ -1,0 +1,14 @@
+using Shop.Domain;
+using Xunit;
+
+namespace Shop.Domain.Tests;
+
+public class MoneyTests
+{
+    // Compare with Order totals when the pricing rules change.
+    [Fact]
+    public void Zero_has_no_amount()
+    {
+        Assert.Equal(0m, Money.Zero("BRL").Amount);
+    }
+}

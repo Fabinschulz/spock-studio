@@ -1,0 +1,6 @@
+namespace Shop.Application.Audit;
+
+public class OrderAudit
+{
+    public bool IsOpen(Shop.Domain.Orders.Order order) => order.Status == Shop.Domain.Orders.OrderStatus.Open;
+}

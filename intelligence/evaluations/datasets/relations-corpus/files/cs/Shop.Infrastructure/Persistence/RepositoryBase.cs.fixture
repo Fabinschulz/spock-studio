@@ -1,0 +1,6 @@
+namespace Shop.Infrastructure.Persistence;
+
+public abstract class RepositoryBase<T> where T : class
+{
+    protected readonly List<T> Store = new();
+}

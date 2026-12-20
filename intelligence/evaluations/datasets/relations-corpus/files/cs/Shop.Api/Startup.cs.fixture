@@ -1,0 +1,15 @@
+using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Shop.Api;
+
+public static class Startup
+{
+    public static void AddHandlers(IServiceCollection services)
+    {
+        foreach (var type in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.Name.EndsWith("Handler")))
+        {
+            services.AddTransient(type);
+        }
+    }
+}

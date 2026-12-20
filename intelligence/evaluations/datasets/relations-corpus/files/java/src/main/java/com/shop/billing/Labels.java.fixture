@@ -1,0 +1,9 @@
+package com.shop.billing;
+
+import static com.shop.util.Strings.slug;
+
+public class Labels {
+    public String of(String name) {
+        return slug(name);
+    }
+}

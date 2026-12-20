@@ -1,0 +1,5 @@
+import importlib
+
+
+def run() -> float:
+    return importlib.import_module("shop.billing.tax").rate()

@@ -1,0 +1,5 @@
+package com.shop.orders;
+
+public class Order {
+    public String id;
+}

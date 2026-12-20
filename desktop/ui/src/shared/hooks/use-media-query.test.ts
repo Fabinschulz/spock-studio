@@ -29,4 +29,28 @@ describe('useMediaQuery', () => {
 
     expect(result.current).toBe(true);
   });
+
+  it('acompanha uma preferência do sistema que muda sem redimensionar a janela', () => {
+    let reduced = false;
+    let notify: () => void = () => {};
+    const list = {
+      get matches() {
+        return reduced;
+      },
+      addEventListener: vi.fn((_type: string, listener: () => void) => {
+        notify = listener;
+      }),
+      removeEventListener: vi.fn()
+    };
+    window.matchMedia = vi.fn(() => list) as unknown as typeof window.matchMedia;
+    const { result, unmount } = renderHook(() => useMediaQuery('(prefers-reduced-motion: reduce)'));
+    expect(result.current).toBe(false);
+
+    reduced = true;
+    act(() => notify());
+
+    expect(result.current).toBe(true);
+    unmount();
+    expect(list.removeEventListener).toHaveBeenCalledWith('change', notify);
+  });
 });

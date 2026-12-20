@@ -1,0 +1,7 @@
+package com.shop.catalog
+
+import com.shop.util.slugify
+
+class Catalog {
+    fun url(name: String) = "/c/" + slugify(name)
+}

@@ -1,0 +1,11 @@
+using Shop.Application.UseCases;
+using Shop.Application.Validation;
+using Shop.Domain.Orders;
+
+namespace Shop.Api;
+
+[ValidateWith(typeof(OrderValidator))]
+public class OrdersController(PlaceOrderHandler handler)
+{
+    public Task<Order> Post() => handler.HandleAsync(default);
+}

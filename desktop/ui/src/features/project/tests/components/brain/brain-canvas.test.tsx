@@ -1,5 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { expectNoA11yViolations } from '@/test/a11y';
 
 import { BrainCanvas } from '../../../components/brain/brain-canvas';
 import { indexGraph } from '../../../domain/brain/brain-graph';
@@ -11,6 +14,9 @@ const fake = vi.hoisted(() => ({
   setScene: vi.fn<(model: BrainSceneModel) => void>(),
   resetCamera: vi.fn(),
   zoom: vi.fn<(factor: number) => void>(),
+  turn: vi.fn<(horizontal: number, vertical: number) => void>(),
+  pan: vi.fn<(right: number, up: number) => void>(),
+  appearance: vi.fn<(appearance: { reducedMotion: boolean; highContrast: boolean }) => void>(),
   rotate: vi.fn<(on: boolean) => void>(),
   labels: vi.fn<(on: boolean) => void>(),
   focus: vi.fn<(id: string) => void>(),
@@ -27,6 +33,9 @@ vi.mock('../../../components/brain/render/canvas-renderer', () => ({
       setScene: fake.setScene,
       resetCamera: fake.resetCamera,
       zoom: fake.zoom,
+      turn: fake.turn,
+      pan: fake.pan,
+      setAppearance: fake.appearance,
       setAutoRotate: fake.rotate,
       setLabels: fake.labels,
       focus: fake.focus,
@@ -146,6 +155,26 @@ describe('BrainCanvas', () => {
     expect(legend).toHaveTextContent('Declarada por uma pessoa');
   });
 
+  it('cada estado da legenda tem rótulo em texto e uma marca de forma própria, não só cor', async () => {
+    render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    screen.getByRole('button', { name: /itens · \d+ ligações/ }).click();
+
+    const states = (await screen.findByRole('heading', { name: 'Estado' })).closest('section')!;
+    const items = within(states).getAllByRole('listitem');
+    const shapes = items.map((item) => item.querySelector('svg')!.innerHTML);
+
+    expect(items.map((item) => item.textContent)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Com violação (exclamação)'),
+        expect.stringContaining('Desatualizado (relógio)')
+      ])
+    );
+    // Cinco estados, cinco desenhos diferentes: quem não distingue cores ainda os separa.
+    expect(new Set(shapes).size).toBe(shapes.length);
+    for (const item of items) expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('o mapa gira sozinho desde o começo, e a pessoa pausa e retoma', async () => {
     render(view());
     await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
@@ -181,11 +210,11 @@ describe('BrainCanvas', () => {
 
     toggle.click();
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
-    expect(screen.getByText('Declarada por uma pessoa')).toBeVisible();
+    expect(screen.getByText('Declarada por uma pessoa (tracejado)')).toBeVisible();
 
     toggle.click();
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
-    expect(screen.getByText('Declarada por uma pessoa')).not.toBeVisible();
+    expect(screen.getByText('Declarada por uma pessoa (tracejado)')).not.toBeVisible();
   });
 
   it('as categorias da legenda mostram e escondem, e dizem quantos nós há de cada uma', async () => {
@@ -249,6 +278,173 @@ describe('BrainCanvas', () => {
     render(view({ reducedMotion: true }));
 
     await waitFor(() => expect(fake.create).toHaveBeenCalled());
-    expect((fake.create.mock.calls[0]![0] as BrainRendererOptions).reducedMotion).toBe(true);
+    expect((fake.create.mock.calls[0]![0] as BrainRendererOptions).appearance.reducedMotion).toBe(true);
+  });
+});
+
+describe('BrainCanvas, acessibilidade', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.theme;
+  });
+
+  it('girar e deslocar têm botão de clique único, em cada direção, sem precisar arrastar', async () => {
+    render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    const turning = screen.getByRole('group', { name: 'Girar o mapa' });
+    const moving = screen.getByRole('group', { name: 'Deslocar o mapa' });
+
+    within(turning).getByRole('button', { name: 'Girar para a direita' }).click();
+    within(turning).getByRole('button', { name: 'Girar para a esquerda' }).click();
+    within(turning).getByRole('button', { name: 'Girar para cima' }).click();
+    within(turning).getByRole('button', { name: 'Girar para baixo' }).click();
+    within(moving).getByRole('button', { name: 'Deslocar para a direita' }).click();
+    within(moving).getByRole('button', { name: 'Deslocar para a esquerda' }).click();
+    within(moving).getByRole('button', { name: 'Deslocar para cima' }).click();
+    within(moving).getByRole('button', { name: 'Deslocar para baixo' }).click();
+
+    // Como arrastar para o lado: direita é +1 no giro horizontal; para cima inclina para trás (-1), como arrastar para cima.
+    expect(fake.turn.mock.calls).toEqual([
+      [1, -0],
+      [-1, -0],
+      [0, -1],
+      [0, 1]
+    ]);
+    expect(fake.pan.mock.calls).toEqual([
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]);
+  });
+
+  it('os botões da câmera se alcançam com Tab e se acionam com Enter e Espaço', async () => {
+    const user = userEvent.setup();
+    render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    const right = screen.getByRole('button', { name: 'Girar para a direita' });
+
+    right.focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    await user.tab();
+
+    expect(fake.turn).toHaveBeenCalledTimes(2);
+    // A ordem de Tab é a da leitura: esquerda, direita, cima, baixo.
+    expect(screen.getByRole('button', { name: 'Girar para cima' })).toHaveFocus();
+  });
+
+  it('o desenho não entra na ordem de Tab: o único foco do palco são os controles, todos com nome', async () => {
+    const user = userEvent.setup();
+    const { container } = render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+
+    expect(container.querySelector('canvas')).toBeNull();
+    const stops: string[] = [];
+    for (let i = 0; i < 40; i += 1) {
+      await user.tab();
+      const active = document.activeElement as HTMLElement;
+      if (active === document.body) break;
+      stops.push(active.getAttribute('aria-label') ?? active.textContent ?? '');
+    }
+
+    expect(stops.length).toBeGreaterThan(8);
+    expect(stops.every((name) => name.trim().length > 0)).toBe(true);
+  });
+
+  it('a dica de atalhos é uma lista nomeada, legível por leitor de tela, e diz o que o teclado faz', async () => {
+    render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+
+    const hint = screen.getByRole('list', { name: 'Atalhos do mapa' });
+
+    expect(hint.closest('[aria-hidden="true"]')).toBeNull();
+    expect(hint).toHaveTextContent('Esc');
+    expect(hint).toHaveTextContent('limpa a escolha');
+    expect(hint).toHaveTextContent('Lista ou na Tabela');
+    // Já não promete o que o desenho não faz: o canvas não recebe teclas, então "Esc restaura" saiu.
+    expect(hint).not.toHaveTextContent('restaura');
+    expect(screen.getByRole('button', { name: 'Restaurar a visão' })).not.toHaveAttribute(
+      'title',
+      expect.stringContaining('Esc')
+    );
+  });
+
+  it('o palco não tem violação de acessibilidade, com a legenda aberta', async () => {
+    render(view({ onToggleCategory: vi.fn() }));
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    screen.getByRole('button', { name: /itens · \d+ ligações/ }).click();
+    await screen.findByRole('heading', { name: 'Estado' });
+
+    await expectNoA11yViolations();
+  });
+
+  it('o movimento reduzido muda com o mapa aberto: o desenho se ajusta sem ser refeito, e o giro obedece', async () => {
+    const { rerender } = render(view());
+    await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
+    expect(fake.create).toHaveBeenCalledTimes(1);
+
+    rerender(view({ reducedMotion: true }));
+
+    await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(fake.appearance).toHaveBeenLastCalledWith({ reducedMotion: true, highContrast: false }));
+    expect(fake.create).toHaveBeenCalledTimes(1);
+    expect(fake.dispose).not.toHaveBeenCalled();
+  });
+
+  it('a pausa escolhida com um movimento não vale para o seguinte', async () => {
+    const { rerender } = render(view());
+    await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
+    screen.getByRole('button', { name: 'Pausar rotação' }).click();
+    await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(false));
+
+    rerender(view({ reducedMotion: true }));
+    rerender(view({ reducedMotion: false }));
+
+    await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
+  });
+
+  it('prefers-contrast e cores forçadas chegam ao desenho, e mudam em tempo de execução', async () => {
+    let more = false;
+    let notify: () => void = () => {};
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('prefers-contrast') && more;
+      },
+      addEventListener: (_type: string, listener: () => void) => {
+        notify = listener;
+      },
+      removeEventListener: () => undefined
+    }));
+    render(view());
+    await waitFor(() => expect(fake.appearance).toHaveBeenCalled());
+    expect(fake.appearance).toHaveBeenLastCalledWith({ reducedMotion: false, highContrast: false });
+
+    more = true;
+    act(() => notify());
+
+    await waitFor(() => expect(fake.appearance).toHaveBeenLastCalledWith({ reducedMotion: false, highContrast: true }));
+  });
+
+  it('cores forçadas contam como contraste alto, e o desenho lê as cores de sistema', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('forced-colors'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined
+    }));
+    render(view());
+
+    await waitFor(() => expect(fake.create).toHaveBeenCalled());
+    expect((fake.create.mock.calls[0]![0] as BrainRendererOptions).appearance.highContrast).toBe(true);
+  });
+
+  it('trocar de tema com o mapa aberto faz o desenho reler as cores', async () => {
+    render(view());
+    await waitFor(() => expect(fake.appearance).toHaveBeenCalled());
+    const before = fake.appearance.mock.calls.length;
+
+    document.documentElement.dataset.theme = 'light';
+
+    await waitFor(() => expect(fake.appearance.mock.calls.length).toBeGreaterThan(before));
   });
 });

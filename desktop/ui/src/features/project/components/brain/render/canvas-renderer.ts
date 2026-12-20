@@ -1,4 +1,4 @@
-import { CAMERA, createCamera, flyTo, orbit, project, stepFlight, walk, zoomAt } from './brain-camera';
+import { CAMERA, createCamera, flyTo, orbit, pan, project, stepFlight, zoomAt } from './brain-camera';
 import type { BrainRenderer, BrainRendererOptions, CreateBrainRenderer } from './brain-renderer';
 import { drawEdges } from './canvas-draw-edges';
 import { drawLabels } from './canvas-draw-labels';
@@ -11,30 +11,31 @@ import { buildCanvasScene, pointOf, type CanvasScene } from './canvas-scene';
 import { easeOut, VIEW } from './canvas-view';
 
 /**
- * O desenho do mapa em canvas 2D, com câmera própria: gira ao arrastar, aproxima em direção ao cursor, voa até o nó no duplo
- * clique e anda pelas setas. Só desenha quando algo muda (sem laço contínuo, sem giro sozinho). Cores dos tokens do produto.
+ * O desenho do mapa em canvas 2D, com câmera própria: gira ao arrastar, aproxima em direção ao cursor e voa até o nó no duplo
+ * clique. É apresentação: não recebe foco do teclado, e tudo o que faz tem equivalente na lista, na tabela e nos botões da câmera
+ * (girar e deslocar em passos). Só desenha quando algo muda. Cores dos tokens do produto.
  */
 export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRendererOptions): BrainRenderer => {
-  const { container, reducedMotion, palette, onSelect, onActivate } = options;
+  const { container, palette, onSelect, onActivate } = options;
+  let { reducedMotion, highContrast } = options.appearance;
 
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas 2D indisponível.');
   const ctx = context;
-  canvas.tabIndex = 0;
+  // Só apresentação: o resumo em texto está no contêiner, e a escolha de itens é da lista. Sem foco, sem papel, sem leitura dupla.
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, {
     display: 'block',
     width: '100%',
     height: '100%',
     cursor: 'grab',
-    touchAction: 'none',
-    outline: 'none'
+    touchAction: 'none'
   });
   container.appendChild(canvas);
 
   const camera = createCamera();
-  const scales = createNodeScales(reducedMotion);
+  let scales = createNodeScales(reducedMotion);
   let colors = palette();
   let scene: CanvasScene | null = null;
   let width = 0;
@@ -47,6 +48,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
   let autoRotate = false;
   let showLabels = true;
   let lastTick = 0;
+  const floor = () => (highContrast ? VIEW.graphicFloorStrong : VIEW.graphicFloor);
 
   function schedule() {
     if (disposed || frame !== 0) return;
@@ -96,6 +98,17 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     invalidate();
   };
 
+  const turn = (horizontal: number, vertical: number) => {
+    orbit(camera, camera.rot + horizontal * VIEW.turnStep, camera.tilt + vertical * VIEW.turnStep);
+    camera.fly = null;
+    invalidate();
+  };
+
+  const shift = (right: number, up: number) => {
+    pan(camera, right, up);
+    invalidate();
+  };
+
   const input = attachCanvasInput({
     canvas,
     camera,
@@ -104,9 +117,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     invalidate,
     onSelect,
     onActivate,
-    flyToNode,
-    home,
-    zoomAtCenter: centerZoom
+    flyToNode
   });
 
   /** Desenha um quadro; devolve se ainda há animação de escala para terminar. */
@@ -123,7 +134,8 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       projected: target.base.map((_, index) => project(camera, pointOf(target, index, k), width, height)),
       k,
       selectedId: target.model.selectedId,
-      hoveredId: input.hovered()
+      hoveredId: input.hovered(),
+      floor: floor()
     };
     drawEdges(drawing);
     const order = depthOrder(target, drawing.projected);
@@ -143,21 +155,11 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       return;
     }
     let moving = false;
-    const keys = input.walking;
-    if (keys.size) {
-      const has = (...names: string[]) => names.some((name) => keys.has(name));
-      walk(
-        camera,
-        (has('d', 'arrowright') ? 1 : 0) - (has('a', 'arrowleft') ? 1 : 0),
-        (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0)
-      );
-      moving = true;
-    }
     if (camera.fly) {
       stepFlight(camera, { instant: reducedMotion });
       moving = true;
     }
-    // Gira sozinho enquanto ninguém mexe: o cursor sobre um item, o arrasto, o voo e as setas seguram o giro.
+    // Gira sozinho enquanto ninguém mexe: o cursor sobre um item, o arrasto e o voo seguram o giro.
     const elapsed = lastTick === 0 ? 0 : Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
     if (autoRotate && !input.dragging() && input.hovered() === null && !camera.fly && !moving && scene !== null) {
@@ -197,6 +199,16 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     focus: flyToNode,
     resetCamera: home,
     zoom: centerZoom,
+    turn,
+    pan: shift,
+    setAppearance(next) {
+      if (disposed) return;
+      if (next.reducedMotion !== reducedMotion) scales = createNodeScales(next.reducedMotion);
+      reducedMotion = next.reducedMotion;
+      highContrast = next.highContrast;
+      colors = palette();
+      invalidate();
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

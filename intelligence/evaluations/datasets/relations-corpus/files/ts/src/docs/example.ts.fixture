@@ -1,0 +1,2 @@
+// import { totalOf } from '../orders/order';
+export const snippet = "import { totalOf } from '../orders/order'";

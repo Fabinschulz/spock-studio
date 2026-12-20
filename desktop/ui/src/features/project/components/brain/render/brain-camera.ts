@@ -118,16 +118,17 @@ export function zoomAt(
   return camera;
 }
 
-/** Anda no plano da vista: `strafe` para os lados, `forward` para dentro da cena. */
-export function walk(camera: BrainCamera, strafe: number, forward: number): BrainCamera {
-  const ahead = fromView(camera, [0, 0, 1]);
-  const right = fromView(camera, [1, 0, 0]);
-  const speed = 0.006 + camera.distance * 0.01;
+/** Desloca o alvo no plano da vista: `right` para os lados e `up` para cima, em fração da distância (o passo cresce com o afastamento). */
+export function pan(camera: BrainCamera, right: number, up: number): BrainCamera {
+  const side = fromView(camera, [1, 0, 0]);
+  const rise = fromView(camera, [0, -1, 0]);
+  const step = camera.distance * 0.12;
   camera.target = clampTarget([
-    camera.target[0] + (ahead[0] * forward + right[0] * strafe) * speed,
-    camera.target[1] + (ahead[1] * forward + right[1] * strafe) * speed,
-    camera.target[2] + (ahead[2] * forward + right[2] * strafe) * speed
+    camera.target[0] + (side[0] * right + rise[0] * up) * step,
+    camera.target[1] + (side[1] * right + rise[1] * up) * step,
+    camera.target[2] + (side[2] * right + rise[2] * up) * step
   ]);
+  camera.fly = null;
   return camera;
 }
 

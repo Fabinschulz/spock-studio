@@ -130,7 +130,7 @@ public sealed partial class CapabilityCatalogsConsistencyTests
     [Fact]
     public void O_que_a_interface_mapeia_para_cada_tipo_de_pedido_e_a_ficha_do_Boot_que_leva_aquela_dica()
     {
-        var home = Read("desktop", "ui", "src", "features", "home", "request-flow", "use-request-flow.ts");
+        var home = Read("desktop", "ui", "src", "features", "home", "hooks", "use-request-flow.ts");
         var block = Regex.Match(home, @"CAPABILITY_BY_KIND: Record<AskKind, string> = \{(?<body>.*?)\};", RegexOptions.Singleline).Groups["body"].Value;
         var byKind = Regex.Matches(block, @"(?<kind>\w+): '(?<id>[a-z_.]+)'").ToDictionary(match => match.Groups["kind"].Value, match => match.Groups["id"].Value);
 

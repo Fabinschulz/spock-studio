@@ -151,6 +151,14 @@ Conclusão **[R]**: o gabarito está defasado e **a precisão atual do extrator 
 (fase 2), o gabarito precisa ser regerado e ampliado; ele cobre só C#, TypeScript e Python, e o mapa não é gate de CI
 (`evaluations/relations.py:9-10`).
 
+**[M, fase 1, 2026-12-19]** Resolvido. Cada relação "a mais" dos 10 casos que falhavam foi conferida lendo o arquivo (`git grep`)
+e era verdadeira, ou o caminho do gabarito tinha mudado de pasta (um caso ficou obsoleto e saiu): os 33 casos restantes,
+fixados em `9333e169`, medem recall 1,0 e precisão 1,0, e o gabarito deixou de depender do estado da árvore de trabalho. A medida ampla vem do corpus de fixtures
+(`datasets/relations-corpus/`, 6 linguagens, 131 casos): recall 1,0 sobre o que o gabarito exige, mas **0,77 contando as
+lacunas conhecidas** (C# 0,84; Python 0,82; TypeScript 0,81; Kotlin 0,50; Java 0,17) e precisão 0,96, com 5 erros conhecidos
+(`import yaml` ligado ao `yaml.py` do projeto, arquivo e pasta de mesmo nome, teste que só usa um tipo contado como teste dele).
+Os números por direção contam cada aresta duas vezes (a do arquivo e a de quem o usa). O README, a seção 4.4, descreve a régua.
+
 Falsos negativos prováveis **[H]**: injeção por reflexão ou varredura de assembly, `extension methods`, `var x = Fabrica.Criar()`
 sem o tipo escrito, `global using` em outro arquivo, tipos citados só por string, atributo ou configuração (C#); barrels e
 `tsconfig.paths` (TS); `importlib` e re-export (Python); mesmo pacote sem import (Java e Kotlin). Falsos positivos prováveis
@@ -219,6 +227,11 @@ risco, cobertura ou complexidade; não há filtro por tecnologia.
 3. `BRAIN_3D.md` ainda diz que faltam etapas 6c-2 e 6c-3, já mergeadas (registrado em memória do projeto em 2026-12-06).
 4. `BRAIN_3D.md` §5 promete setas movendo o foco entre vizinhos no canvas; não está implementado.
 5. `BRAIN_3D.md` §3.1 prevê tecnologia como nó; `BrainCategory` não a tem.
+
+**Corrigidas na fase 1 (2026-12-19).** 1: os números do README ficaram marcados como históricos e a régua nova está descrita na
+seção 4.4. 2: o README diz que o Boot por MCP executa só a atualização do índice. 3: já estava corrigida no cabeçalho do
+`BRAIN_3D.md` e no ROADMAP (conferido); sem mudança. 4 e 5: a seção 5 e a tabela da seção 3.1 do `BRAIN_3D.md` passaram a dizer o
+que existe.
 
 ## 12. Não verificado nesta rodada
 

@@ -20,6 +20,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Riscos:** o gabarito escrito por quem escreveu o extrator favorece o extrator; mitigação: casos tirados de PRs reais e de um
   segundo projeto do dono.
 - **Complexidade:** P a M. **Benefício:** sem isto nenhuma comparação vale.
+- **Estado (2026-12-19): feita.** Gabarito do repositório fixado numa revisão e corpus de fixtures com 131 casos em 6
+  linguagens (C#, TypeScript, JavaScript, Python, Java, Kotlin), medida com piso por linguagem em
+  `intelligence/tests/test_relations_gate.py`, divergências de documentação corrigidas. Duas ressalvas: o corpus foi escrito
+  por quem já conhecia o extrator pela auditoria, então a verdade vem da definição de cada linguagem e o que o extrator não prova ficou
+  registrado como lacuna (36 direções, recall 0,77 contando-as), em vez de omitido; e não entraram casos de PRs reais nem de
+  um segundo projeto, que dependem da DD-PBI-9 (a fase 2 faz isso).
 
 ## Fase 2: Prova de conceito
 
@@ -43,6 +49,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Riscos:** projetos de medição pouco representativos; gramática com licença ou peso inaceitável; Roslyn exigir build que
   falha em projetos reais (a camada semântica pode ficar só como opcional).
 - **Complexidade:** G. **Benefício:** evita construir a alternativa errada e fixa as metas de qualidade.
+- **Estado (2026-12-20): medida, falta a decisão do dono.** Resultado no [documento 11](11_PHASE2_POC_RESULT.md), sobre um serviço .NET,
+  um frontend moderno e um frontend legado. Em síntese: o extrator atual tem recall 0,86 em C# e 0,94 em TypeScript com precisão 1,0 e
+  0 em Dart; tree-sitter puro em C# não passa o limiar proposto (precisão cai de 1,0 para 0,82); Graphify não supera o extrator; o
+  impacto de 2 saltos quase quadruplica o recall contra o histórico; a CTE atende 10 mil arquivos densos. Ficaram sem medida SCIP,
+  Leiden nativo, Java e Kotlin, e o recall contra PRs reais (o serviço não tem PR; usei commits). Os limiares (DD-PBI-6) seguem
+  propostos, não confirmados.
 
 ## Fase 3: Nova arquitetura cognitiva
 
