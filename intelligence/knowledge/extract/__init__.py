@@ -1,0 +1,50 @@
+"""Extratores de relações em camadas: cada linguagem pode ter mais de um extrator, e as linhas de um arquivo são a união delas.
+
+``extract(path, text)`` é a porta única do índice. Uma camada nova entra em ``LAYERS`` sem mudar o índice, e o resultado de
+um arquivo continua sendo só dele.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+from knowledge.chunking import language_of
+from knowledge.extract.base import Extractor
+from knowledge.extract.lexical import LexicalExtractor
+from knowledge.structure import MAX_EDGES, Relations
+
+# A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto.
+LAYERS: tuple[Extractor, ...] = (LexicalExtractor(),)
+
+
+def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -> Relations:
+    language = language_of(path)
+    merged = Relations()
+    for layer in LAYERS if layers is None else layers:
+        if language in layer.languages:
+            found = layer.extract(path, text)
+            merged.provides.extend(found.provides)
+            merged.edges.extend(found.edges)
+            merged.scopes.extend(found.scopes)
+    merged.provides = list(dict.fromkeys(merged.provides))
+    merged.edges = list(dict.fromkeys(merged.edges))[:MAX_EDGES]
+    merged.scopes = list(dict.fromkeys(merged.scopes))
+    return merged
+
+
+def describe(layers: tuple[Extractor, ...] | None = None) -> list[dict]:
+    """Quem extrai o quê, em ordem estável: é o que a revisão do grafo e a reextração por linguagem vão ler."""
+    return [
+        {"name": layer.name, "version": layer.version, "languages": sorted(layer.languages)}
+        for layer in sorted(LAYERS if layers is None else layers, key=lambda item: item.name)
+    ]
+
+
+def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | None = None) -> str:
+    """Um resumo curto dos extratores (de uma linguagem, ou de todos): muda quando um extrator entra, sai ou muda de versão."""
+    chosen = [item for item in describe(layers) if language is None or language in item["languages"]]
+    text = "|".join(f"{item['name']}@{item['version']}" for item in chosen)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+__all__ = ["LAYERS", "Extractor", "LexicalExtractor", "describe", "extract", "fingerprint"]
