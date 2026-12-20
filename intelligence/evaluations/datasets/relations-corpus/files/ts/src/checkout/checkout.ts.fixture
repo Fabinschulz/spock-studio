@@ -1,0 +1,7 @@
+import { totalOf, type Order } from '../orders';
+import { money } from '@app/shared/money';
+import { slug } from '@/shared/slug';
+
+export function checkout(order: Order): string {
+  return `${slug(order.id)}: ${money(totalOf(order))}`;
+}

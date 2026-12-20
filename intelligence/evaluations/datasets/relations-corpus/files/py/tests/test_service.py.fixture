@@ -1,0 +1,6 @@
+from shop.orders.models import Order
+from shop.orders.service import place
+
+
+def test_place_keeps_the_id():
+    assert place(Order("a"), None).id == "a"

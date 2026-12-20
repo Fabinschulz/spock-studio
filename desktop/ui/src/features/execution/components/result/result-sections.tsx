@@ -1,4 +1,5 @@
 import { Disclosure } from '@/shared/components';
+import type { ReactNode } from 'react';
 import { InlineNotice, PageSection } from '@/shared/components/ui';
 import { actionStatusLabel } from '@/shared/utils';
 
@@ -23,7 +24,13 @@ export function FailureNotice({ error }: { error: NonNullable<Result['error']> }
   );
 }
 
-export function ImpactSection({ impact }: { impact: NonNullable<Result['impact']> }) {
+export function ImpactSection({
+  impact,
+  dependencies
+}: {
+  impact: NonNullable<Result['impact']>;
+  dependencies?: ReactNode;
+}) {
   return (
     <PageSection title="Impacto técnico">
       <ul className={styles.list}>
@@ -41,6 +48,7 @@ export function ImpactSection({ impact }: { impact: NonNullable<Result['impact']
           </ul>
         </>
       ) : null}
+      {dependencies}
     </PageSection>
   );
 }

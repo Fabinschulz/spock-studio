@@ -1,4 +1,4 @@
-import { ErrorState } from '@/shared/components/ui';
+import { ErrorState, PageSection } from '@/shared/components/ui';
 import type { WorkflowSnapshot } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
@@ -77,8 +77,12 @@ export function ResultPanels({
 
       {result?.impact || result?.dependencyGraph ? (
         <div id={RESULT_ANCHOR} tabIndex={-1} className={styles.anchor}>
-          {result.impact ? <ImpactSection impact={result.impact} /> : null}
-          {impactDependencies}
+          {result.impact ? (
+            <ImpactSection impact={result.impact} dependencies={impactDependencies} />
+          ) : (
+            // O impacto não vai para o disco: depois de um reinício só as dependências gravadas voltam, e sem título parecem soltas.
+            <PageSection title="Impacto técnico">{impactDependencies}</PageSection>
+          )}
         </div>
       ) : null}
 

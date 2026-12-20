@@ -121,7 +121,7 @@ execução, não copia cor):
 | Módulo | Pasta de primeiro nível (e projeto .NET / feature do front quando a análise existe) | `documents.module`, `project.architecture` | Sim |
 | Arquivo | Arquivo indexado | `documents` | Sim, ao expandir o módulo |
 | Camada de arquitetura | Camada de um projeto .NET | `project.architecture` | Sim, quando analisada |
-| Tecnologia | Item do perfil | `engineering.profile` | Sim, ligada aos módulos que a usam só se houver prova; senão, fica no grupo |
+| Tecnologia | Item do perfil | `engineering.profile` | Sim, ligada aos módulos que a usam só se houver prova; senão, fica no grupo. **Não implementada em 2026-12-19:** `BrainCategory` não tem esta categoria (ver as limitações da seção 8) |
 | Decisão | Decisão registrada | `@decision/` | Sim; **sem aresta enquanto não houver âncora** (ver 3.2) |
 | Conhecimento aprovado | Entrada do registro | `knowledge.registry.list` | Sim: com âncoras e estado |
 | Conhecimento compartilhado | Entrada da biblioteca | `knowledge.shared.list` | Sim, por stack |

@@ -1,0 +1,6 @@
+namespace Shop.Domain;
+
+public static class MoneyMath
+{
+    public static Money Round(Money value) => new(decimal.Round(value.Amount, 2), value.Currency);
+}

@@ -1,0 +1,3 @@
+import { totalOf } from './order.js';
+
+export const report = (orders: { id: string; total: number }[]) => orders.map(totalOf);

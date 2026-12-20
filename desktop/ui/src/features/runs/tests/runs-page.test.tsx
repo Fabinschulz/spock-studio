@@ -865,7 +865,7 @@ describe('Execuções · tabela e filtros', () => {
       expect(panel).toHaveTextContent('pela IDE ou pelo MCP');
       expect(panel).toHaveTextContent('há 3, faltam 7');
       expect(panel).toHaveTextContent(
-        '3 com veredito; 0 em que a fonte não rodou; 1 sem veredito; 1 de tipos em que não se aplica; 1 com veredito só de avaliação por modelo'
+        '3 com veredito; 0 em que a fonte não rodou; 1 sem veredito; 1 em tipos de execução em que o veredito não se aplica; 1 com veredito só de avaliação por modelo'
       );
     });
 
@@ -891,7 +891,7 @@ describe('Execuções · tabela e filtros', () => {
 
       expect(panel).toHaveTextContent('Cobre só execuções de workflow');
       expect(panel).toHaveTextContent(
-        '1 com veredito; 0 em que a fonte não rodou; 0 sem veredito; 0 de tipos em que não se aplica; 3 com veredito só de revisão de código'
+        '1 com veredito; 0 em que a fonte não rodou; 0 sem veredito; 0 em tipos de execução em que o veredito não se aplica; 3 com veredito só de revisão de código'
       );
       expect(panel).toHaveTextContent('há 1, faltam 9');
     });

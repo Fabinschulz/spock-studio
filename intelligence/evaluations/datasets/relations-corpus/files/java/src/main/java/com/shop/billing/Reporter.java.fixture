@@ -1,0 +1,9 @@
+package com.shop.billing;
+
+import com.shop.orders.*;
+
+public class Reporter {
+    public String report(Order order) {
+        return order.id;
+    }
+}

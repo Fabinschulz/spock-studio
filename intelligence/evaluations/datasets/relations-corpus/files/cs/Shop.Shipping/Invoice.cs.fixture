@@ -1,0 +1,6 @@
+namespace Shop.Shipping;
+
+public class Invoice
+{
+    public string Carrier { get; set; } = "";
+}

@@ -1,0 +1,9 @@
+using Shop.Domain.Orders;
+
+namespace Shop.Api;
+
+public class MenuItem
+{
+    public int Order { get; set; }
+    public string Title { get; set; } = "";
+}

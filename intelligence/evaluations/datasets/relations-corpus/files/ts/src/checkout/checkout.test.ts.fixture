@@ -1,0 +1,10 @@
+import { describe, expect, it, vi } from 'vitest';
+import { checkout } from './checkout';
+
+vi.mock('../shared/money');
+
+describe('checkout', () => {
+  it('formats the order', () => {
+    expect(checkout({ id: 'A 1', total: 2 })).toContain('a-1');
+  });
+});
