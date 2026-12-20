@@ -193,6 +193,32 @@ class Provisional(unittest.TestCase):
                 self.assertEqual("live", conn.execute("SELECT DISTINCT status FROM nodes").fetchone()[0])
 
 
+class DartKeys(unittest.TestCase):
+    def test_chaves_dart_e_pubspec_ficam_na_aresta_e_na_visao(self) -> None:
+        sources = [
+            _source("app/pubspec.yaml", "name: loja\nversion: 1.0.0\n"),
+            _source("app/lib/modelo/pedido.dart", "class Pedido {}\n"),
+            _source("app/lib/tela.dart", "import 'package:loja/modelo/pedido.dart';\nimport 'util.dart';\nclass Tela {}\n"),
+            _source("app/lib/util.dart", "class Util {}\n"),
+        ]
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT, sources)
+            with _connect(root) as conn:
+                self.assertIn(("app/lib/tela.dart", "imports", "dart:modelo/pedido"), _compat(conn))
+                self.assertEqual(_table(conn), _compat(conn))
+                self.assertEqual(
+                    {"dart:modelo/pedido"},
+                    {key for (key,) in conn.execute("SELECT target_key FROM graph_edges WHERE target_key LIKE 'dart:%'")},
+                )
+                self.assertEqual(
+                    ("app", 1),
+                    conn.execute("SELECT scope, COUNT(*) FROM provides WHERE key = 'dart:modelo/pedido'").fetchone(),
+                )
+                # Chave de apelido do arquivo: só o nó de arquivo, nenhum nó de símbolo por prefixo ``dart``.
+                self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM nodes WHERE kind = 'symbol' AND file LIKE 'app/%'").fetchone()[0])
+                self.assertEqual("yaml", conn.execute("SELECT language FROM nodes WHERE id = 'file:app/pubspec.yaml'").fetchone()[0])
+
+
 class UnknownPrefixes(unittest.TestCase):
     def _conn(self) -> sqlite3.Connection:
         conn = sqlite3.connect(":memory:")
