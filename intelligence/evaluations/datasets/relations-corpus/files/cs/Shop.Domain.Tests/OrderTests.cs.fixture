@@ -1,0 +1,16 @@
+using Shop.Domain;
+using Shop.Domain.Orders;
+using Xunit;
+
+namespace Shop.Domain.Tests;
+
+public class OrderTests
+{
+    [Fact]
+    public void New_order_starts_open()
+    {
+        var order = new Order { Total = Money.Zero("BRL"), Status = OrderStatus.Open };
+
+        Assert.Equal(OrderStatus.Open, order.Status);
+    }
+}

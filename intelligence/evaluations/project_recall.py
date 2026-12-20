@@ -45,15 +45,23 @@ _BLOCKED_NAMES = {".gitignore", "package-lock.json", "pnpm-lock.yaml", "yarn.loc
 _BLOCKED_DIRS = {"node_modules", "bin", "obj", "dist", "build", "target", ".git", ".venv", "venv", "__pycache__", ".next"}
 
 
-def project_sources(root: Path, max_files: int = _MAX_FILES, leave_out: tuple[str, ...] = ()) -> list[dict]:
-    listed = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
+def revision_exists(root: Path, rev: str) -> bool:
+    found = subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{rev}^{{commit}}"], capture_output=True, check=False)
+    return found.returncode == 0
+
+
+def project_sources(root: Path, max_files: int = _MAX_FILES, leave_out: tuple[str, ...] = (), rev: str | None = None) -> list[dict]:
+    """As fontes do projeto. Com ``rev``, lê os objetos do git nessa revisão, sem mexer na árvore de trabalho:
+    é o que torna uma medição repetível, porque o repositório muda a cada commit."""
+    listed = _list_files(root, rev)
     paths = [path for path in listed if path and _allowed(path) and not path.startswith(leave_out)]
     paths.sort(key=lambda path: (_rank(path), path))
+    blobs = _blobs_at(root, rev, paths) if rev else {}
     sources = []
     for path in paths:
         try:
-            text = (root / path).read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
+            text = blobs[path].decode("utf-8") if rev else (root / path).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError, KeyError):
             continue
         if not text.strip():
             continue
@@ -139,6 +147,31 @@ def _heldout_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     summary["top1Same"] = round(sum(row["top1Same"] for row in rows) / count, 4)
     summary["overlapAt5"] = round(sum(row["overlapAt5"] for row in rows) / count, 2)
     return summary
+
+
+def _list_files(root: Path, rev: str | None) -> list[str]:
+    if rev is None:
+        return subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
+    raw = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", "-z", rev], capture_output=True, check=True).stdout
+    return [path.decode("utf-8") for path in raw.split(b"\0") if path]
+
+
+def _blobs_at(root: Path, rev: str, paths: list[str]) -> dict[str, bytes]:
+    """Conteúdo de cada caminho na revisão, numa só chamada ao ``git cat-file --batch``."""
+    request = "".join(f"{rev}:{path}\n" for path in paths).encode("utf-8")
+    out = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=request, capture_output=True, check=True).stdout
+    blobs: dict[str, bytes] = {}
+    cursor = 0
+    for path in paths:
+        end = out.index(b"\n", cursor)
+        header = out[cursor:end].split(b" ")
+        cursor = end + 1
+        if len(header) != 3:
+            continue
+        size = int(header[2])
+        blobs[path] = out[cursor:cursor + size]
+        cursor += size + 1
+    return blobs
 
 
 def _allowed(path: str) -> bool:

@@ -1,0 +1,6 @@
+namespace Shop.Application.Pricing;
+
+public class Discount
+{
+    public Money Apply(Money price, decimal percent) => new(price.Amount * (1 - percent), price.Currency);
+}

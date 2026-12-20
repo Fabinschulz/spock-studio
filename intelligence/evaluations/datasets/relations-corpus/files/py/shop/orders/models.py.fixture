@@ -1,0 +1,10 @@
+from dataclasses import dataclass
+
+
+@dataclass
+class Order:
+    id: str
+    total: float = 0.0
+
+    def with_tax(self, rate: float) -> "Order":
+        return Order(self.id, self.total * (1 + rate))

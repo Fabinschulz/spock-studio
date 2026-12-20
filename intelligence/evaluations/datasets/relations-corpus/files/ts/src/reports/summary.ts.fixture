@@ -1,0 +1,3 @@
+import type { Order } from '@app/orders';
+
+export const summary = (order: Order) => order.id;

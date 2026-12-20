@@ -1,0 +1,6 @@
+namespace Shop.Common;
+
+public static class StringExtensions
+{
+    public static string Slugify(this string value) => value.ToLowerInvariant().Replace(' ', '-');
+}

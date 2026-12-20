@@ -1,0 +1,9 @@
+package com.shop.billing;
+
+import com.shop.orders.Order;
+
+public class Invoicer {
+    public String bill(Order order) {
+        return order.id;
+    }
+}

@@ -1,0 +1,10 @@
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from shop.orders.models import Order
+
+
+def summary(order: "Order") -> str:
+    from shop.billing.tax import rate
+
+    return f"{order!r} {rate()}"

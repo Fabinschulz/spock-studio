@@ -1,0 +1,8 @@
+using Shop.Domain;
+
+namespace Shop.Application;
+
+public class CartService
+{
+    public int Size(Cart cart) => cart.Count();
+}

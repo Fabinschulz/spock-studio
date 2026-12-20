@@ -121,7 +121,7 @@ execução, não copia cor):
 | Módulo | Pasta de primeiro nível (e projeto .NET / feature do front quando a análise existe) | `documents.module`, `project.architecture` | Sim |
 | Arquivo | Arquivo indexado | `documents` | Sim, ao expandir o módulo |
 | Camada de arquitetura | Camada de um projeto .NET | `project.architecture` | Sim, quando analisada |
-| Tecnologia | Item do perfil | `engineering.profile` | Sim, ligada aos módulos que a usam só se houver prova; senão, fica no grupo |
+| Tecnologia | Item do perfil | `engineering.profile` | Sim, ligada aos módulos que a usam só se houver prova; senão, fica no grupo. **Não implementada em 2026-12-19:** `BrainCategory` não tem esta categoria (ver as limitações da seção 8) |
 | Decisão | Decisão registrada | `@decision/` | Sim; **sem aresta enquanto não houver âncora** (ver 3.2) |
 | Conhecimento aprovado | Entrada do registro | `knowledge.registry.list` | Sim: com âncoras e estado |
 | Conhecimento compartilhado | Entrada da biblioteca | `knowledge.shared.list` | Sim, por stack |
@@ -179,7 +179,9 @@ que por regra nem entra em contexto), terá estilo próprio e rótulo "inferido"
 
 - **Navegação:** girar (arrastar), aproximar (roda), deslocar (arrastar com botão direito ou Shift), centralizar (duplo clique
   no fundo), restaurar. Teclado: setas movem o foco entre vizinhos, Enter seleciona, `+`/`-` expandem e recolhem, `Esc` limpa,
-  `/` vai à busca. O alvo de foco visível usa `--color-focus`.
+  `/` vai à busca. O alvo de foco visível usa `--color-focus`. **Estado em 2026-12-19:** no canvas as setas e o WASD movem a
+  câmera (seção 8); mover o foco entre vizinhos ainda não existe, e a navegação por teclado entre nós é o trabalho de
+  acessibilidade do mapa (DD-PBI-10, em `intelligence-2/09_IMPLEMENTATION_ROADMAP.md`).
 - **Painel contextual** (à direita, do tamanho do `DetailsDrawer`): só o que existe para aquele nó.
 
 | Campo | Fonte | Quando some |

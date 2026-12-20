@@ -1,0 +1,9 @@
+using static Shop.Domain.MoneyMath;
+using Shop.Domain;
+
+namespace Shop.Application.Pricing;
+
+public class Rounding
+{
+    public Money Apply(Money value) => Round(value);
+}

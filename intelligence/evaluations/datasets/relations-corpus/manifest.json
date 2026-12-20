@@ -1,0 +1,489 @@
+{
+  "schema": "rag.relations.corpus.v1",
+  "description": "Corpus de fixtures para medir o detector de relações por linguagem: cada arquivo exercita uma construção. uses é a verdade que a linguagem define; gap é relação real que o extrator de hoje não prova (com o motivo); blind é o que nenhuma análise estática prova; optional não conta nem a favor nem contra; reject são armadilhas que o extrator evita; wrong é erro que o extrator comete hoje (com o motivo). Os casos usedBy e tests são derivados deste grafo.",
+  "files": {
+    "cs/Shop.Api/MenuItem.cs": {
+      "uses": [],
+      "reject": [
+        "cs/Shop.Domain/Orders/Order.cs"
+      ],
+      "note": "Propriedade chamada Order não é uso do tipo Order."
+    },
+    "cs/Shop.Api/OrdersController.cs": {
+      "uses": [
+        "cs/Shop.Application/Orders/PlaceOrderHandler.cs",
+        "cs/Shop.Application/Validation/OrderValidator.cs",
+        "cs/Shop.Domain/Orders/Order.cs"
+      ],
+      "gap": {
+        "cs/Shop.Api/ValidateWithAttribute.cs": "uso do atributo sem o sufixo Attribute"
+      }
+    },
+    "cs/Shop.Api/Startup.cs": {
+      "uses": [],
+      "blind": {
+        "cs/Shop.Application/Orders/PlaceOrderHandler.cs": "registro por reflexão sobre o assembly"
+      }
+    },
+    "cs/Shop.Api/ValidateWithAttribute.cs": {
+      "uses": []
+    },
+    "cs/Shop.Application/Audit/OrderAudit.cs": {
+      "uses": [],
+      "gap": {
+        "cs/Shop.Domain/Orders/Order.cs": "nome totalmente qualificado sem using",
+        "cs/Shop.Domain/Orders/OrderStatus.cs": "nome totalmente qualificado sem using"
+      }
+    },
+    "cs/Shop.Application/CartService.cs": {
+      "uses": [
+        "cs/Shop.Domain/Cart.cs",
+        "cs/Shop.Domain/Cart.Totals.cs"
+      ],
+      "note": "Tipo partial: o tipo Cart é declarado nas duas partes."
+    },
+    "cs/Shop.Application/Catalog/ProductService.cs": {
+      "uses": [],
+      "gap": {
+        "cs/Shop.Common/StringExtensions.cs": "método de extensão: o nome da classe nunca aparece"
+      }
+    },
+    "cs/Shop.Application/Dtos/OrderDto.cs": {
+      "uses": []
+    },
+    "cs/Shop.Application/GlobalUsings.cs": {
+      "uses": []
+    },
+    "cs/Shop.Application/Mapping/OrderMapper.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/Order.cs"
+      ],
+      "gap": {
+        "cs/Shop.Application/Dtos/OrderDto.cs": "alias using com nome totalmente qualificado"
+      }
+    },
+    "cs/Shop.Application/Orders/PlaceOrderHandler.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/IOrderRepository.cs",
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Money.cs",
+        "cs/Shop.Domain/MoneyMath.cs",
+        "cs/Shop.Domain/Orders/OrderStatus.cs"
+      ],
+      "note": "A pasta (Orders) e o namespace (UseCases) não coincidem."
+    },
+    "cs/Shop.Application/Pricing/Discount.cs": {
+      "uses": [],
+      "gap": {
+        "cs/Shop.Domain/Money.cs": "global using em outro arquivo (GlobalUsings.cs)"
+      }
+    },
+    "cs/Shop.Application/Pricing/Rounding.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs",
+        "cs/Shop.Domain/MoneyMath.cs"
+      ]
+    },
+    "cs/Shop.Application/Validation/OrderValidator.cs": {
+      "uses": []
+    },
+    "cs/Shop.Billing/Invoice.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ]
+    },
+    "cs/Shop.Common/StringExtensions.cs": {
+      "uses": []
+    },
+    "cs/Shop.Domain.Tests/MoneyTests.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "reject": [
+        "cs/Shop.Domain/Orders/Order.cs"
+      ],
+      "tests": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "Order só aparece em comentário."
+    },
+    "cs/Shop.Domain.Tests/OrderTests.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Money.cs",
+        "cs/Shop.Domain/Orders/OrderStatus.cs"
+      ],
+      "tests": [
+        "cs/Shop.Domain/Orders/Order.cs"
+      ]
+    },
+    "cs/Shop.Domain/Cart.Totals.cs": {
+      "uses": [],
+      "optional": [
+        "cs/Shop.Domain/Cart.cs"
+      ]
+    },
+    "cs/Shop.Domain/Cart.cs": {
+      "uses": [],
+      "optional": [
+        "cs/Shop.Domain/Cart.Totals.cs"
+      ],
+      "note": "Duas partes do mesmo tipo: a relação entre elas não é dependência de uso."
+    },
+    "cs/Shop.Domain/Money.cs": {
+      "uses": []
+    },
+    "cs/Shop.Domain/MoneyMath.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "Mesmo namespace, sem using."
+    },
+    "cs/Shop.Domain/Orders/IOrderRepository.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/Order.cs"
+      ]
+    },
+    "cs/Shop.Domain/Orders/Order.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs",
+        "cs/Shop.Domain/Orders/OrderStatus.cs"
+      ],
+      "note": "Money fica no namespace pai (Shop.Domain): visível sem using."
+    },
+    "cs/Shop.Domain/Orders/OrderStatus.cs": {
+      "uses": []
+    },
+    "cs/Shop.Infrastructure/DependencyInjection.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/IOrderRepository.cs",
+        "cs/Shop.Infrastructure/Persistence/SqlOrderRepository.cs"
+      ],
+      "note": "Registro explícito por tipo genérico."
+    },
+    "cs/Shop.Infrastructure/Persistence/CachedOrderRepository.cs": {
+      "uses": [
+        "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs",
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Orders/IOrderRepository.cs"
+      ]
+    },
+    "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs": {
+      "uses": []
+    },
+    "cs/Shop.Infrastructure/Persistence/SqlOrderRepository.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/IOrderRepository.cs",
+        "cs/Shop.Domain/Orders/Order.cs"
+      ]
+    },
+    "cs/Shop.Reports/InvoiceReport.cs": {
+      "uses": [
+        "cs/Shop.Billing/Invoice.cs"
+      ],
+      "reject": [
+        "cs/Shop.Shipping/Invoice.cs"
+      ],
+      "note": "O using escolhe o Invoice de Billing."
+    },
+    "cs/Shop.Shipping/Invoice.cs": {
+      "uses": []
+    },
+    "cs/Shop.Shipping/Label.cs": {
+      "uses": [
+        "cs/Shop.Shipping/Invoice.cs"
+      ],
+      "reject": [
+        "cs/Shop.Billing/Invoice.cs"
+      ],
+      "note": "Homônimo: Invoice existe em Billing e em Shipping."
+    },
+    "java/src/main/java/com/shop/billing/Invoicer.java": {
+      "uses": [
+        "java/src/main/java/com/shop/orders/Order.java"
+      ]
+    },
+    "java/src/main/java/com/shop/billing/Labels.java": {
+      "uses": [],
+      "gap": {
+        "java/src/main/java/com/shop/util/Strings.java": "import static: o nome importado é o método, a classe vai no caminho"
+      },
+      "note": "import static aponta para a classe Strings."
+    },
+    "java/src/main/java/com/shop/billing/Reporter.java": {
+      "uses": [],
+      "gap": {
+        "java/src/main/java/com/shop/orders/Order.java": "import do pacote inteiro (*)"
+      }
+    },
+    "java/src/main/java/com/shop/orders/Order.java": {
+      "uses": []
+    },
+    "java/src/main/java/com/shop/orders/OrderService.java": {
+      "uses": [],
+      "gap": {
+        "java/src/main/java/com/shop/orders/Order.java": "mesmo pacote, sem import"
+      }
+    },
+    "java/src/main/java/com/shop/util/Strings.java": {
+      "uses": []
+    },
+    "java/src/test/java/com/shop/orders/OrderServiceTest.java": {
+      "uses": [],
+      "gap": {
+        "java/src/main/java/com/shop/orders/OrderService.java": "mesmo pacote, sem import",
+        "java/src/main/java/com/shop/orders/Order.java": "mesmo pacote, sem import"
+      }
+    },
+    "kt/src/main/kotlin/com/shop/catalog/Catalog.kt": {
+      "uses": [],
+      "gap": {
+        "kt/src/main/kotlin/com/shop/util/Text.kt": "import de função de topo: o nome é do símbolo, não de uma classe"
+      }
+    },
+    "kt/src/main/kotlin/com/shop/catalog/ProductCatalog.kt": {
+      "uses": [
+        "kt/src/main/kotlin/com/shop/model/Product.kt"
+      ]
+    },
+    "kt/src/main/kotlin/com/shop/model/Product.kt": {
+      "uses": []
+    },
+    "kt/src/main/kotlin/com/shop/util/Text.kt": {
+      "uses": []
+    },
+    "py/shop/__init__.py": {
+      "uses": []
+    },
+    "py/shop/api.py": {
+      "uses": [
+        "py/shop/orders/service.py",
+        "py/shop/billing/tax.py"
+      ],
+      "gap": {
+        "py/shop/orders/__init__.py": "from pacote import X: o __init__ é descartado quando outro módulo da pasta também é usado",
+        "py/shop/billing/__init__.py": "from pacote import *: o __init__ é descartado quando outro módulo da pasta também é usado"
+      }
+    },
+    "py/shop/billing/__init__.py": {
+      "uses": [
+        "py/shop/billing/tax.py"
+      ]
+    },
+    "py/shop/billing/tax.py": {
+      "uses": []
+    },
+    "py/shop/config.py": {
+      "wrong": {
+        "py/shop/yaml.py": "import yaml (pacote de terceiros) é ligado ao módulo de mesmo nome do projeto"
+      },
+      "uses": [],
+      "note": "import yaml é o pacote de terceiros; shop/yaml.py é outro módulo."
+    },
+    "py/shop/jobs.py": {
+      "uses": [],
+      "gap": {
+        "py/shop/billing/tax.py": "importlib com nome literal"
+      }
+    },
+    "py/shop/orders/__init__.py": {
+      "uses": [
+        "py/shop/orders/models.py"
+      ]
+    },
+    "py/shop/orders/export.py": {
+      "uses": [
+        "py/shop/billing/tax.py"
+      ],
+      "reject": [
+        "py/shop/orders/json.py"
+      ],
+      "optional": [
+        "py/shop/billing/__init__.py"
+      ],
+      "note": "import json é a biblioteca padrão (absoluto), não o json.py da pasta."
+    },
+    "py/shop/orders/json.py": {
+      "uses": []
+    },
+    "py/shop/orders/models.py": {
+      "uses": []
+    },
+    "py/shop/orders/repository.py": {
+      "uses": [
+        "py/shop/orders/models.py"
+      ]
+    },
+    "py/shop/orders/service.py": {
+      "uses": [
+        "py/shop/billing/tax.py",
+        "py/shop/orders/models.py",
+        "py/shop/orders/repository.py"
+      ],
+      "optional": [
+        "py/shop/billing/__init__.py"
+      ]
+    },
+    "py/shop/plugins/__init__.py": {
+      "uses": []
+    },
+    "py/shop/plugins/csv_export.py": {
+      "uses": []
+    },
+    "py/shop/plugins/loader.py": {
+      "uses": [],
+      "blind": {
+        "py/shop/plugins/csv_export.py": "importlib com nome montado"
+      }
+    },
+    "py/shop/reports.py": {
+      "uses": [
+        "py/shop/orders/models.py",
+        "py/shop/billing/tax.py"
+      ],
+      "note": "Import só de tipo e import dentro de função: ambos são dependências."
+    },
+    "py/shop/yaml.py": {
+      "uses": []
+    },
+    "py/tests/test_service.py": {
+      "uses": [
+        "py/shop/orders/service.py",
+        "py/shop/orders/models.py"
+      ],
+      "tests": [
+        "py/shop/orders/service.py"
+      ]
+    },
+    "ts/src/checkout/checkout.test.ts": {
+      "uses": [
+        "ts/src/checkout/checkout.ts"
+      ],
+      "gap": {
+        "ts/src/shared/money.ts": "caminho citado só em vi.mock"
+      },
+      "tests": [
+        "ts/src/checkout/checkout.ts"
+      ]
+    },
+    "ts/src/checkout/checkout.ts": {
+      "uses": [
+        "ts/src/orders/index.ts",
+        "ts/src/shared/slug.ts"
+      ],
+      "gap": {
+        "ts/src/shared/money.ts": "alias de tsconfig.paths (@app/*)"
+      }
+    },
+    "ts/src/dates/dates.ts": {
+      "uses": [],
+      "reject": [
+        "ts/src/dayjs/index.ts"
+      ],
+      "note": "'dayjs' sem ponto é o pacote, mesmo existindo uma pasta src/dayjs."
+    },
+    "ts/src/dayjs/index.ts": {
+      "uses": []
+    },
+    "ts/src/docs/example.ts": {
+      "uses": [],
+      "reject": [
+        "ts/src/orders/order.ts"
+      ],
+      "note": "O caminho aparece em comentário e em texto, não em import."
+    },
+    "ts/src/home/hero/hero.tsx": {
+      "uses": []
+    },
+    "ts/src/home/hero/index.ts": {
+      "uses": [
+        "ts/src/home/hero/hero.tsx"
+      ]
+    },
+    "ts/src/home/home.tsx": {
+      "uses": [
+        "ts/src/home/hero/index.ts",
+        "ts/src/home/lazy-panel.tsx"
+      ],
+      "note": "./hero resolve para a pasta hero (index.ts), não para hero.tsx."
+    },
+    "ts/src/home/lazy-panel.tsx": {
+      "uses": []
+    },
+    "ts/src/home/loader.ts": {
+      "uses": [],
+      "blind": {
+        "ts/src/home/panels/stats.ts": "import dinâmico com nome montado"
+      }
+    },
+    "ts/src/home/panels/stats.ts": {
+      "uses": []
+    },
+    "ts/src/legacy/old.js": {
+      "uses": [
+        "ts/src/legacy/util.js"
+      ]
+    },
+    "ts/src/legacy/util.js": {
+      "uses": []
+    },
+    "ts/src/orders/index.ts": {
+      "uses": [
+        "ts/src/orders/order.ts",
+        "ts/src/orders/place.ts"
+      ]
+    },
+    "ts/src/orders/namespaced.ts": {
+      "uses": [
+        "ts/src/orders/place.ts"
+      ]
+    },
+    "ts/src/orders/order.ts": {
+      "uses": []
+    },
+    "ts/src/orders/place.ts": {
+      "uses": [
+        "ts/src/orders/order.ts"
+      ]
+    },
+    "ts/src/orders/report.ts": {
+      "uses": [
+        "ts/src/orders/order.ts"
+      ],
+      "note": "Import ESM com extensão .js que aponta para um .ts."
+    },
+    "ts/src/reports/summary.ts": {
+      "uses": [],
+      "gap": {
+        "ts/src/orders/index.ts": "alias de tsconfig.paths (@app/*)"
+      }
+    },
+    "ts/src/shared/money.ts": {
+      "uses": []
+    },
+    "ts/src/shared/slug.ts": {
+      "uses": []
+    },
+    "ts/src/widgets/button.tsx": {
+      "uses": []
+    },
+    "ts/src/widgets/button/index.ts": {
+      "uses": []
+    },
+    "ts/src/widgets/panel.tsx": {
+      "wrong": {
+        "ts/src/widgets/button/index.ts": "arquivo e pasta de mesmo nome: o resolvedor devolve os dois, a regra de resolução devolve só o arquivo"
+      },
+      "uses": [
+        "ts/src/widgets/button.tsx"
+      ],
+      "note": "Arquivo vence pasta de mesmo nome na resolução."
+    }
+  },
+  "wrongTests": {
+    "cs/Shop.Domain/Money.cs": {
+      "cs/Shop.Domain.Tests/OrderTests.cs": "todo arquivo que um teste usa vira testado por ele: o teste de Order também aparece como teste de Money"
+    }
+  },
+  "cases": []
+}
