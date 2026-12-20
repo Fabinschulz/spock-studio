@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 from knowledge import code_language as language_estimate
 from knowledge import store
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
+from knowledge.extract import extract
 from knowledge.store import KnowledgeError
-from knowledge.structure import extract
 
 # O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
 MAX_TEXT_CHARS = 400_000
