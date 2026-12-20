@@ -161,6 +161,7 @@ public sealed class LocalProjectFiles : IProjectFiles
             WriteScope.SecurityFix => ManagedScope.IsSecurityFixWritable(normalized),
             WriteScope.Infrastructure => ManagedScope.IsInfrastructureWritable(normalized),
             WriteScope.Intelligence => ManagedScope.IsIntelligenceWritable(normalized),
+            WriteScope.TaskSpec => ManagedScope.IsTaskSpecWritable(normalized),
             _ => ManagedScope.IsWritable(normalized)
         };
         if (!allowed) throw new UnauthorizedAccessException($"O caminho '{normalized}' está fora do escopo de escrita.");

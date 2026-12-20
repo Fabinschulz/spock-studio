@@ -25,8 +25,23 @@ public sealed record PipelineRegisterRequest(
 /// </summary>
 public sealed class PipelineService(
     WorkspaceAuthorizer workspace, IPipelineStore store, IClock clock, IPipelineEvidence? evidence = null, IPlanStore? plans = null,
-    Mariliz.Application.Readiness.IReadinessGate? readiness = null)
+    Mariliz.Application.Readiness.IReadinessGate? readiness = null, Mariliz.Application.Readiness.IReadinessSpecSync? specSync = null)
 {
+    // Com o ambiente da tarefa registrado, o histórico da prontidão que estava só nesta máquina vai para a spec da tarefa, na branch. Uma falha aqui fica dita no
+    // estado da spec e não desfaz o registro do ambiente.
+    private async Task<PipelineOutcome> WithSpecAsync(PipelineOutcome outcome, string stepId, CancellationToken ct)
+    {
+        if (stepId != StepIds.Workspace || specSync is null) return outcome;
+        try
+        {
+            await specSync.SyncAsync(outcome.View.Task.ProjectId, outcome.View.Task.Key, ct);
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException)
+        {
+        }
+        return outcome;
+    }
+
     /// <summary>
     /// Tarefa impedida não é liberada para implementar: recusa levar a tarefa ao agente e registrar o ambiente ou a mudança enquanto houver pergunta obrigatória
     /// sem resposta. Vale para qualquer porta (tela, MCP, IDE), porque a guarda mora aqui e não em cada tratador.
@@ -116,7 +131,8 @@ public sealed class PipelineService(
         }
 
         var reclassify = Reclassification(definition, request);
-        return store.Locked(request.ProjectId, () => Apply(Require(request.ProjectId, request.TaskId), definition, read, request.Source, basis, actor, reclassify));
+        var outcome = store.Locked(request.ProjectId, () => Apply(Require(request.ProjectId, request.TaskId), definition, read, request.Source, basis, actor, reclassify));
+        return await WithSpecAsync(outcome, definition.Id, ct);
     }
 
     /// <summary>
@@ -324,7 +340,7 @@ public sealed class PipelineService(
 
         // Lê fora da trava (toca o disco e o git); a conferência e a troca rodam de novo dentro dela.
         var read = await evidence.ReadAsync(task, ArtifactSources.TaskEnvironment, new EvidenceQuery(null, null, wanted), ct);
-        return store.Locked(projectId, () =>
+        var rebound = store.Locked(projectId, () =>
         {
             var current = Require(projectId, taskId);
             RequireRebindable(current, wanted);
@@ -339,6 +355,7 @@ public sealed class PipelineService(
             };
             return Apply(released, definition, read, ArtifactSources.TaskEnvironment, ArtifactBasis.Observed, actor, null, lead);
         });
+        return await WithSpecAsync(rebound, StepIds.Workspace, ct);
     }
 
     private static void RequireRebindable(PipelineTask task, string branch)

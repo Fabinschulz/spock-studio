@@ -120,6 +120,8 @@ public static class ProtocolMethods
     public const string TaskReadinessEvaluate = "task.readiness.evaluate";
     public const string TaskReadinessAnswer = "task.readiness.answer";
     public const string TaskReadinessDismiss = "task.readiness.dismiss";
+    public const string TaskReadinessTicketPreview = "task.readiness.ticket.preview";
+    public const string TaskReadinessTicketRegister = "task.readiness.ticket.register";
     public const string EngineeringMcp = "engineering.mcp";
     public const string EngineeringPolicy = "engineering.policy";
     public const string EngineeringCatalog = "engineering.catalog";
@@ -394,6 +396,8 @@ public static class ProtocolMethods
         IntegrationWorkItemPrepare,
         // Consulta o mapa do projeto e, a pedido, o modelo.
         TaskReadinessEvaluate,
+        // Escreve um comentário no ticket, só com a confirmação da pessoa.
+        TaskReadinessTicketRegister,
         // Leem e conferem pelo hash todas as evidências da avaliação; o segundo ainda compacta e grava o zip.
         QualityPackagePreview, QualityPackageExport,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
@@ -608,7 +612,7 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> WorkContext = [EngineeringWorkContext, EngineeringBlockers];
 
     // Tarefa impedida: perguntas por regra (e, se a pessoa pedir, por modelo) até a tarefa ficar implementável. Só a interface responde e dispensa.
-    public static readonly IReadOnlyList<string> TaskReadiness = [TaskReadinessGet, TaskReadinessEvaluate, TaskReadinessAnswer, TaskReadinessDismiss];
+    public static readonly IReadOnlyList<string> TaskReadiness = [TaskReadinessGet, TaskReadinessEvaluate, TaskReadinessAnswer, TaskReadinessDismiss, TaskReadinessTicketPreview, TaskReadinessTicketRegister];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

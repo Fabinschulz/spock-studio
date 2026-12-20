@@ -10,6 +10,7 @@ import { useTaskReadiness } from '../hooks/use-task-readiness';
 import { CopyButton } from './copy-button';
 import { History } from './history';
 import { QuestionCard } from './question-card';
+import { TicketRecord } from './ticket-record';
 import styles from './task-readiness.module.scss';
 
 interface TaskReadinessPanelProps {
@@ -53,7 +54,7 @@ export function TaskReadinessPanel({ client, projectId, taskKey, onChanged }: Ta
             {errorMessage(resource.error, 'Não consegui ler a avaliação da tarefa.')}
           </ErrorState>
         ) : null}
-        {view ? <Body view={view} state={state} /> : null}
+        {view ? <Body client={client} projectId={projectId} taskKey={taskKey} view={view} state={state} /> : null}
         {state.error ? <InlineNotice tone="danger">{state.error}</InlineNotice> : null}
         {state.notice ? (
           <p role="status" className={styles.muted}>
@@ -65,7 +66,19 @@ export function TaskReadinessPanel({ client, projectId, taskKey, onChanged }: Ta
   );
 }
 
-function Body({ view, state }: { view: TaskReadinessView; state: ReturnType<typeof useTaskReadiness> }) {
+function Body({
+  client,
+  projectId,
+  taskKey,
+  view,
+  state
+}: {
+  client: EngineClient;
+  projectId: string;
+  taskKey: string;
+  view: TaskReadinessView;
+  state: ReturnType<typeof useTaskReadiness>;
+}) {
   const { blocking, optional } = openQuestions(view);
   const open = [...blocking, ...optional];
   const closed = (view.round?.questions ?? []).filter((question) => question.status !== 'open');
@@ -160,6 +173,9 @@ function Body({ view, state }: { view: TaskReadinessView; state: ReturnType<type
             <li>Conjunto de regras: {view.round.ruleSet}. Nenhum modelo decidiu o estado.</li>
           </ul>
         </Disclosure>
+      ) : null}
+      {evaluated ? (
+        <TicketRecord client={client} projectId={projectId} taskKey={taskKey} view={view} onView={state.adopt} />
       ) : null}
       <History view={view} />
     </>

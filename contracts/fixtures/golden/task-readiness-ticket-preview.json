@@ -1,0 +1,17 @@
+{
+  "projectId": "p-000000000000",
+  "taskKey": "APP-7",
+  "round": 1,
+  "text": "Spock: tarefa impedida (rodada 1). Faltam respostas a 2 pergunta(s) obrigatória(s) antes de implementar.\n\nPerguntas obrigatórias em aberto:\n\n- Qual é o formato esperado da integração (endereço, campos de entrada e saída, erros)? Quem usa hoje precisa mudar? Por que importa: A tarefa mexe em um contrato de integração: quem consome pode quebrar se o formato mudar sem aviso. Quem costuma responder: time dono do sistema, documentação.\n- O que acontece com os dados que já existem (migrar, manter ou descartar)? Como desfazer se der errado? Por que importa: A mudança toca a estrutura de dados: sem esse cuidado há risco de perder ou deixar inconsistente o que já está gravado. Quem costuma responder: time dono do sistema, analista de negócio.\n\nRegistrado pelo Spock Studio, com a confirmação de quem trabalha na tarefa.\n\nspock-prontidao: APP-7 rodada=1 estado=blocked obrigatorias=2 hash=4277af38\n",
+  "hash": "00000000000000000000000000000000000000000dc4ab5fa1668d8e8db8b6ed",
+  "site": "Jira da equipe",
+  "alreadyRegistered": false,
+  "state": {
+    "state": "none",
+    "round": 1,
+    "reason": null,
+    "at": null,
+    "available": true,
+    "unavailable": null
+  }
+}

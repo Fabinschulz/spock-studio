@@ -87,6 +87,43 @@ export const readinessRoundSummarySchema = z.object({
   blockingOpen: z.number()
 });
 
+/** Onde a rodada foi gravada na spec da tarefa: `pending` é "o ambiente ainda não existe", e o histórico fica na máquina e no ticket até lá. */
+export const readinessSpecStateSchema = z.object({
+  state: z.enum(['pending', 'recorded', 'uncommitted', 'refused', 'failed']),
+  path: z.string().nullable(),
+  rounds: z.number(),
+  commit: z.string().nullable(),
+  reason: z.string().nullable(),
+  at: z.string().nullable()
+});
+
+/** `sending` é um envio que não terminou com resposta: o comentário pode ter chegado, e a tela manda conferir o ticket antes de tentar de novo. */
+export const readinessTicketStateSchema = z.object({
+  state: z.enum(['none', 'sending', 'registered', 'failed']),
+  round: z.number().nullable(),
+  reason: z.string().nullable(),
+  at: z.string().nullable(),
+  available: z.boolean(),
+  unavailable: z.string().nullable()
+});
+
+export const readinessRecordViewSchema = z.object({
+  spec: readinessSpecStateSchema,
+  ticket: readinessTicketStateSchema
+});
+
+/** O texto exato que iria ao ticket. O `hash` é o que a confirmação cita: mudou o texto, a confirmação não vale. */
+export const readinessTicketPreviewSchema = z.object({
+  projectId: z.string(),
+  taskKey: z.string(),
+  round: z.number(),
+  text: z.string(),
+  hash: z.string(),
+  site: z.string().nullable(),
+  alreadyRegistered: z.boolean(),
+  state: readinessTicketStateSchema
+});
+
 export const taskReadinessViewSchema = z.object({
   projectId: z.string(),
   taskKey: z.string(),
@@ -98,7 +135,8 @@ export const taskReadinessViewSchema = z.object({
   optionalOpen: z.number(),
   round: readinessRoundSchema.nullable(),
   history: z.array(readinessRoundSummarySchema),
-  modelConfigured: z.boolean()
+  modelConfigured: z.boolean(),
+  record: readinessRecordViewSchema
 });
 
 export type TaskReadinessState = z.infer<typeof taskReadinessStateSchema>;
@@ -110,3 +148,6 @@ export type ReadinessImpact = z.infer<typeof readinessImpactSchema>;
 export type ReadinessRound = z.infer<typeof readinessRoundSchema>;
 export type ReadinessRoundSummary = z.infer<typeof readinessRoundSummarySchema>;
 export type TaskReadinessView = z.infer<typeof taskReadinessViewSchema>;
+export type ReadinessSpecState = z.infer<typeof readinessSpecStateSchema>;
+export type ReadinessTicketState = z.infer<typeof readinessTicketStateSchema>;
+export type ReadinessTicketPreview = z.infer<typeof readinessTicketPreviewSchema>;

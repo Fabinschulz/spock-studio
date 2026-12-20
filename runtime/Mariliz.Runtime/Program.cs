@@ -255,15 +255,24 @@ var planningService = new Mariliz.Application.Planning.PlanningService(engine.Wo
 // A prontidão da tarefa (impedida ou implementável) lê o ticket sincronizado e o mapa do projeto; a tela a consulta e o ciclo da tarefa a usa como barreira (handoff, ambiente e registro da implementação).
 var taskContext = new TaskContextService(engine.Workspace, contextEngine,
     new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot, new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess)));
+// A prontidão vive em dois lugares: o cache local (o que a barreira precisa, sem rede e sem ambiente) e a spec da tarefa na branch (o histórico que viaja no PR).
+// O comentário no ticket é o registro compartilhado antes de o ambiente existir, e só sai com a confirmação da pessoa.
+var readinessRecords = new Mariliz.Infrastructure.Readiness.FileReadinessRecordStore(engine.DataRoot);
+var readinessSpec = new Mariliz.Application.Readiness.ReadinessSpecService(new LocalProjectFilesFactory(),
+    new Mariliz.Application.Repositories.GitExecutor(engine.Runner, Path.Combine(engine.DataRoot, "sem-hooks")),
+    new Mariliz.Application.Pipeline.PipelineSpecTarget(pipelineStore), readinessRecords, engine.Clock);
+var readinessTicket = new Mariliz.Application.Readiness.ReadinessTicketNote(
+    new Mariliz.Application.Readiness.ProviderReadinessTicketWriter(integrations.Projects, integrations.Connections, integrations.Connectors), readinessRecords, engine.Clock, integrations.Audit);
 var taskReadiness = new Mariliz.Application.Readiness.TaskReadinessService(engine.Workspace, integrations,
-    new Mariliz.Infrastructure.Readiness.FileReadinessStore(engine.DataRoot), engine.Clock, taskContext, models);
+    new Mariliz.Application.Readiness.SpecBackedReadinessStore(new Mariliz.Infrastructure.Readiness.FileReadinessStore(engine.DataRoot), readinessSpec), engine.Clock, taskContext, models,
+    null, readinessRecords, readinessSpec, readinessTicket);
 var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, pipelineStore, engine.Clock,
     new Mariliz.Application.Pipeline.PipelineEvidenceReader(contextDeliveries, reviewStore,
         new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
             reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
         taskEnvironments, new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), integrations,
         engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot), harnessEvals),
-    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), taskReadiness);
+    new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), taskReadiness, taskReadiness);
 // O ciclo da tarefa: abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
 var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
     new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,

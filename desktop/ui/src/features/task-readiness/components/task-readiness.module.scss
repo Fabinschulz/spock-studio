@@ -124,3 +124,21 @@
   font-size: 0.9375rem;
   font-weight: 600;
 }
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.recordTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

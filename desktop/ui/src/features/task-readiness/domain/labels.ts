@@ -1,4 +1,4 @@
-import type { ReadinessQuestion, TaskReadinessState } from '@/shared/schema';
+import type { ReadinessQuestion, ReadinessSpecState, ReadinessTicketState, TaskReadinessState } from '@/shared/schema';
 
 export const STATE_LABEL: Record<TaskReadinessState, string> = {
   blocked: 'Impedida',
@@ -36,7 +36,8 @@ export const TRIGGER_LABEL: Record<string, string> = {
   reevaluate: 'Nova avaliação',
   answer: 'Resposta registrada',
   dismiss: 'Pergunta dispensada',
-  model: 'Perguntas do modelo'
+  model: 'Perguntas do modelo',
+  merge: 'Respostas feitas ao mesmo tempo, juntadas'
 };
 
 export const ORIGIN_LABEL: Record<ReadinessQuestion['origin'], string> = {
@@ -54,4 +55,21 @@ export function formatMoment(iso: string): string {
   return Number.isNaN(date.getTime())
     ? 'Sem dado'
     : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** Onde está a spec da tarefa, em uma frase. O motivo do motor já diz o que fazer quando algo não saiu. */
+export function specLine(spec: ReadinessSpecState): string {
+  if (spec.state === 'recorded')
+    return `Spec da tarefa: ${spec.rounds === 1 ? '1 rodada gravada' : `${spec.rounds} rodadas gravadas`} e commitada na branch (${spec.path ?? 'Sem dado'}). Viaja no pull request.`;
+  return `Spec da tarefa: ${spec.reason ?? 'Sem dado'}`;
+}
+
+/** O que já foi dito ao ticket sobre a rodada atual, e por que o botão não aparece quando não há ticket. */
+export function ticketLine(ticket: ReadinessTicketState): string {
+  if (ticket.state === 'registered')
+    return `Ticket: rodada ${ticket.round ?? 'Sem dado'} registrada${ticket.at ? ` em ${formatMoment(ticket.at)}` : ''}.`;
+  if (ticket.state === 'sending') return 'Ticket: o envio não terminou; confira o ticket antes de tentar de novo.';
+  if (ticket.state === 'failed') return 'Ticket: o envio falhou.';
+  if (!ticket.available) return `Ticket: ${ticket.unavailable ?? 'Sem dado'}`;
+  return 'Ticket: ainda não registrado. Você decide se o Spock deixa um comentário, depois de ver o texto.';
 }

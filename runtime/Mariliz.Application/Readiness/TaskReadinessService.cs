@@ -4,6 +4,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Intelligence;
 using Mariliz.Application.Models;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Ports;
@@ -49,7 +50,10 @@ public sealed class TaskReadinessService(
     IClock clock,
     TaskContextService? taskContext = null,
     ModelGateway? models = null,
-    TimeSpan? modelTimeout = null) : IReadinessGate
+    TimeSpan? modelTimeout = null,
+    IReadinessRecordStore? records = null,
+    ReadinessSpecService? spec = null,
+    ReadinessTicketNote? ticketNote = null) : IReadinessGate, IReadinessSpecSync
 {
     public const int MaxSummaryChars = 300;
 
@@ -66,14 +70,41 @@ public sealed class TaskReadinessService(
         workspace.RequireRoot(projectId);
         var rounds = store.Rounds(projectId, key);
         var read = ReadTicket(projectId, key);
-        return ViewOf(projectId, key, rounds, read.Ticket, read.Summary, rounds.Count == 0 ? new ReadinessReason(ReadinessErrors.NotEvaluated, "A tarefa ainda não foi avaliada.") : null);
+        return ViewOf(projectId, key, rounds, read.Ticket, read.Summary, rounds.Count == 0 ? NotEvaluatedReason(projectId, key) : null);
+    }
+
+    // Sem rodada nesta máquina nem na spec, mas com um comentário do Spock no ticket dizendo que está impedida: a barreira continua valendo e a tela diz por quê.
+    private ReadinessReason NotEvaluatedReason(string projectId, string key) =>
+        BlockedMarker(projectId, key) is { } marker
+            ? new(ReadinessErrors.NotEvaluated,
+                $"O ticket tem um comentário do Spock dizendo que esta tarefa está impedida (rodada {marker.Round}), mas o histórico não está nesta máquina nem na branch da tarefa. Avalie de novo para ver as perguntas; até lá a tarefa segue barrada.")
+            : new(ReadinessErrors.NotEvaluated, "A tarefa ainda não foi avaliada.");
+
+    // Só no sentido seguro: um comentário que diz "impedida" mantém a barreira; um que diz "pronta" não libera nada, porque qualquer pessoa pode escrever no ticket.
+    private ReadinessCommentMarker? BlockedMarker(string projectId, string key) =>
+        ReadinessTicketComment.LatestMarker(key, SyncedComments(projectId, key)) is { State: ReadinessStates.Blocked, BlockingOpen: > 0 } marker ? new(marker.Round, marker.BlockingOpen) : null;
+
+    private sealed record ReadinessCommentMarker(int Round, int BlockingOpen);
+
+    private IReadOnlyList<string> SyncedComments(string projectId, string key)
+    {
+        if (hub is null) return [];
+        var texts = new List<string>();
+        foreach (var link in hub.Projects.List(projectId).Where(link => link.Scope.DataKinds.Contains(DataKinds.Issues)))
+            foreach (var stored in hub.Projects.Data(link).Items.Values)
+                if (stored.Item.Kind == DataKinds.Issues && string.Equals(stored.Item.ExternalId.TrimStart('#'), key, StringComparison.OrdinalIgnoreCase))
+                    texts.AddRange((stored.Item.Detail?.Comments ?? []).Select(comment => comment.Text));
+        return texts;
     }
 
     public ReadinessGateStatus Status(string projectId, string taskKey)
     {
         var key = NormalizeKey(taskKey);
         var last = store.Rounds(projectId, key).LastOrDefault();
-        if (last is null) return new ReadinessGateStatus(false, ReadinessStates.NotAssessed, 0, []);
+        if (last is null)
+            return BlockedMarker(projectId, key) is { } marker
+                ? new ReadinessGateStatus(true, ReadinessStates.Blocked, marker.BlockingOpen, [])
+                : new ReadinessGateStatus(false, ReadinessStates.NotAssessed, 0, []);
         var open = last.Questions.Where(question => question is { Status: ReadinessQuestionStatuses.Open, Blocking: true }).Select(question => question.Text).ToList();
         return new ReadinessGateStatus(true, last.State, open.Count, open);
     }
@@ -110,6 +141,7 @@ public sealed class TaskReadinessService(
         }
 
         var rounds = store.Locked(projectId, () => Commit(projectId, key, context, outcome, modelResult, withModel, actor));
+        await SyncAsync(projectId, key, ct);
         return ViewOf(projectId, key, rounds, ticket, read.Summary, null);
     }
 
@@ -159,6 +191,7 @@ public sealed class TaskReadinessService(
         workspace.RequireRoot(projectId);
         if (!ReadinessAnswerSources.All.Contains(input.Source, StringComparer.Ordinal))
             throw new EngineException(ProtocolErrorCodes.InvalidParams, $"'source' precisa ser um destes: {string.Join(", ", ReadinessAnswerSources.All)}.");
+        RequireSafeText(input.Text, input.Who, input.Reference);
         var read = ReadTicket(projectId, key);
         var ticket = read.Ticket ?? throw new EngineException(read.Reason!.Code, read.Reason.Message);
 
@@ -179,6 +212,7 @@ public sealed class TaskReadinessService(
     {
         var key = NormalizeKey(taskKey);
         workspace.RequireRoot(projectId);
+        RequireSafeText(reason, who, null);
         var read = ReadTicket(projectId, key);
         var ticket = read.Ticket ?? throw new EngineException(read.Reason!.Code, read.Reason.Message);
 
@@ -242,7 +276,7 @@ public sealed class TaskReadinessService(
         {
             var ready = insights.Read(projectId, item.ExternalId.TrimStart('#'))
                 .Where(insight => insight is { Status: "ready", Text: not null } && insight.Basis == InsightBasis.DeterministicExtraction).ToList();
-            attachmentTexts.AddRange(ready.Select(insight => SecretScanner.RedactLines(insight.Text!.Text)));
+            attachmentTexts.AddRange(ready.Select(insight => IntelligencePolicy.RedactMachinePaths(SecretScanner.RedactLines(insight.Text!.Text))));
             if (ready.Count < attachments.Count)
                 limits.Add($"{attachments.Count - ready.Count} de {attachments.Count} anexo(s) sem texto lido: para essas, as regras só viram o nome do arquivo.");
         }
@@ -252,9 +286,12 @@ public sealed class TaskReadinessService(
         if (detail.CommentsTruncated) limits.Add("Só os comentários mais recentes foram lidos.");
 
         var blockers = BlockersOf(item, detail, byKey);
-        var description = SecretScanner.RedactLines(item.Description ?? "");
-        var criteria = SecretScanner.RedactLines(detail.AcceptanceCriteriaField?.Text ?? "");
-        var comments = (detail.Comments ?? []).Select(comment => SecretScanner.RedactLines(comment.Text)).ToList();
+        // O que sai daqui vai para a spec versionada e para o comentário do ticket: sem segredo e sem caminho desta máquina. O comentário que o próprio Spock deixou
+        // (reconhecido pelo marcador) não é texto do ticket: contá-lo faria a resposta de uma pergunta mudar as regras que a geraram.
+        static string Clean(string text) => IntelligencePolicy.RedactMachinePaths(SecretScanner.RedactLines(text));
+        var description = Clean(item.Description ?? "");
+        var criteria = Clean(detail.AcceptanceCriteriaField?.Text ?? "");
+        var comments = (detail.Comments ?? []).Where(comment => !ReadinessTicketComment.IsOwn(comment.Text)).Select(comment => Clean(comment.Text)).ToList();
         var names = attachments.Select(attachment => attachment.Name).ToList();
         var remote = (detail.RemoteLinks ?? []).Select(link => $"{link.Title} {link.Url}").ToList();
 
@@ -331,8 +368,84 @@ public sealed class TaskReadinessService(
         // Sem o ticket lido agora, o estado é "não avaliada": a última rodada vale como histórico, não como liberação.
         var state = ticket is null ? ReadinessStates.NotAssessed : current?.State ?? ReadinessStates.NotAssessed;
         return new ReadinessView(projectId, key.ToUpperInvariant(), ticket?.Title, summary, state, reason, open.Count(question => question.Blocking), open.Count(question => !question.Blocking),
-            current, history, models is not null && models.Connection() is { Configured: true });
+            current, history, models is not null && models.Connection() is { Configured: true }, RecordOf(projectId, key, current));
     }
+
+    private ReadinessRecordView RecordOf(string projectId, string key, ReadinessRound? current)
+    {
+        var specState = records?.Read(projectId, key).Spec
+            ?? new ReadinessSpecState(ReadinessSpecStates.Pending, null, 0, null,
+                spec is null ? "Sem dado: a spec da tarefa não está configurada nesta sessão." : "Ainda não gravada: o ambiente da tarefa ainda não existe, ou nenhuma rodada foi feita depois dele.", null);
+        var ticketState = ticketNote?.StateOf(projectId, key, current) ?? new ReadinessTicketState(ReadinessTicketStates.None, current?.Round, null, null, false, "Sem dado: o registro no ticket não está configurado nesta sessão.");
+        return new ReadinessRecordView(specState, ticketState);
+    }
+
+    // Segredo e caminho desta máquina não entram em resposta nenhuma: ela vai para a spec versionada e para o ticket. A recusa diz o que fazer.
+    private static void RequireSafeText(params string?[] texts)
+    {
+        var joined = string.Join("\n", texts.Where(text => !string.IsNullOrEmpty(text)));
+        if (SecretScanner.Scan(joined) is { Count: > 0 } secrets)
+            throw new EngineException(ReadinessErrors.AnswerHasSecret,
+                $"A resposta parece conter um segredo ({secrets[0].Rule}, linha {secrets[0].Line}). Ela vai para a spec da tarefa e para o ticket, então credenciais não entram: tire o valor e diga só onde ele fica guardado.");
+        if (IntelligencePolicy.UnsafeReason(joined) is { } reason)
+            throw new EngineException(ReadinessErrors.AnswerHasMachinePath,
+                $"A resposta {reason}. Ela vai para a spec da tarefa e para o ticket: troque pelo caminho relativo ao repositório ou pelo nome do arquivo.");
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------------------
+    // Spec da tarefa e comentário no ticket
+    // ----------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>Como <see cref="Answer"/>, e depois leva a rodada à spec da tarefa se o ambiente já existe.</summary>
+    public async Task<ReadinessView> AnswerAsync(string projectId, string taskKey, string questionId, ReadinessAnswerInput input, string actor, CancellationToken ct)
+    {
+        Answer(projectId, taskKey, questionId, input, actor);
+        await SyncAsync(projectId, taskKey, ct);
+        return Get(projectId, taskKey);
+    }
+
+    public async Task<ReadinessView> DismissAsync(string projectId, string taskKey, string questionId, string reason, string? who, string actor, CancellationToken ct)
+    {
+        Dismiss(projectId, taskKey, questionId, reason, who, actor);
+        await SyncAsync(projectId, taskKey, ct);
+        return Get(projectId, taskKey);
+    }
+
+    /// <summary>
+    /// Grava na spec da tarefa (na branch) as rodadas que ainda não estão lá, quando o ambiente existe. Só depois de gravadas e commitadas o cache local deixa de guardar as
+    /// antigas e fica com a última, que é o que a barreira precisa. Sem ambiente, nada muda: o histórico fica no cache e no ticket.
+    /// </summary>
+    public async Task SyncAsync(string projectId, string taskKey, CancellationToken ct)
+    {
+        if (spec is null) return;
+        var key = NormalizeKey(taskKey);
+        var rounds = store.Rounds(projectId, key);
+        if (rounds.Count == 0) return;
+        var state = await spec.SyncAsync(projectId, key, rounds, ct);
+        if (state.State == ReadinessSpecStates.Recorded) store.Locked(projectId, () => { store.Compact(projectId, key); return 0; });
+    }
+
+    public ReadinessTicketPreview TicketPreview(string projectId, string taskKey)
+    {
+        var key = NormalizeKey(taskKey);
+        workspace.RequireRoot(projectId);
+        var note = ticketNote ?? throw new EngineException(ReadinessErrors.TicketUnavailable, "O registro no ticket não está disponível nesta sessão.");
+        var round = store.Rounds(projectId, key).LastOrDefault() ?? throw new EngineException(ReadinessErrors.NotEvaluated, "Avalie a tarefa antes de registrar no ticket.");
+        return note.Preview(projectId, key, round, SyncedComments(projectId, key));
+    }
+
+    public async Task<ReadinessView> RegisterInTicketAsync(string projectId, string taskKey, int round, string previewHash, bool confirmed, CancellationToken ct)
+    {
+        var key = NormalizeKey(taskKey);
+        workspace.RequireRoot(projectId);
+        var note = ticketNote ?? throw new EngineException(ReadinessErrors.TicketUnavailable, "O registro no ticket não está disponível nesta sessão.");
+        var current = store.Rounds(projectId, key).LastOrDefault() ?? throw new EngineException(ReadinessErrors.NotEvaluated, "Avalie a tarefa antes de registrar no ticket.");
+        if (current.Round != round)
+            throw new EngineException(ReadinessErrors.TicketRoundChanged, $"A tarefa já está na rodada {current.Round}. Gere a prévia de novo para registrar a rodada atual.");
+        await note.RegisterAsync(projectId, key, current, previewHash, confirmed, SyncedComments(projectId, key), ct);
+        return Get(projectId, key);
+    }
+
 
     private static ReadinessRound Seal(ReadinessRound round) => round with { Hash = ReadinessHash.Of(round) };
 

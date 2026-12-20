@@ -209,7 +209,7 @@
       "code": null,
       "added": 0
     },
-    "hash": "647a3f4d02adf815a96f4d24c2ad76a95a5310afbf5ae2020a8007aacbacbfeb"
+    "hash": "de2024c014cd2a2ea6ea506c38e2a3df64edd99c1431f03739d58ef922a7207e"
   },
   "history": [
     {
@@ -276,5 +276,23 @@
       "blockingOpen": 2
     }
   ],
-  "modelConfigured": false
+  "modelConfigured": false,
+  "record": {
+    "spec": {
+      "state": "pending",
+      "path": null,
+      "rounds": 0,
+      "commit": null,
+      "reason": "Sem dado: a spec da tarefa não está configurada nesta sessão.",
+      "at": null
+    },
+    "ticket": {
+      "state": "none",
+      "round": 5,
+      "reason": null,
+      "at": null,
+      "available": false,
+      "unavailable": "Sem dado: o registro no ticket não está configurado nesta sessão."
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import type { ProjectHarness, TaskContext, WorkflowSnapshot } from '@/shared/schema';
 
-import { harnessBrief } from './harness-brief';
+import { harnessBrief, readinessBrief } from './harness-brief';
 
 /**
  * A entrega da tarefa a um agente (Claude Code, Cursor, Codex): o texto que a pessoa leva ao agente e o nome da branch
@@ -312,6 +312,7 @@ export function buildAgentPrompt({
     'Se algo não puder ser lido (item não encontrado, ferramenta de outro projeto respondendo, anexo que não abre), não edite nada: diga exatamente o que faltou e espere a pessoa trazer o conteúdo.',
     'Confira que as ferramentas do Spock respondem pelo projeto desta pasta; se o retorno citar outro projeto, o servidor MCP é o errado.',
     '',
+    ...(task.key ? [...readinessBrief(task.key, harness), ''] : []),
     'AUTONOMIA:',
     'Conduza todas as etapas abaixo até o fim. Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte.',
     'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado, o ticket que você não conseguiu ler por inteiro) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',

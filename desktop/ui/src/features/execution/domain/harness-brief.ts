@@ -64,3 +64,23 @@ export function harnessBrief(harness: ProjectHarness | null): string[] {
     'Se o harness pedir algo diferente dos passos de COMO TRABALHAR, o harness vence, exceto: trabalhar na branch indicada, chamar spock_review_changes e spock_delivery_check antes do PR e não fazer merge.'
   ];
 }
+
+/**
+ * O que a prontidão da tarefa deixou no repositório e como o agente a usa. A pasta fica na pasta de estado do Harness do projeto (nunca em .specs/): é o registro da
+ * tarefa antes do ambiente, e o ciclo de especificação, quando o projeto o tem, parte dele na fase Specify. Sem esse ciclo, o arquivo basta sozinho.
+ */
+export function readinessBrief(taskKey: string | null, harness: ProjectHarness | null): string[] {
+  if (!taskKey) return [];
+  const bridge =
+    harness?.specCycle === true
+      ? 'Este projeto tem ciclo de especificação em .specs/: na fase Specify, leve as respostas para a tabela "Assumptions & Open Questions" do spec.md, com a coluna "Confirmed?" em y, e cite o ticket e o comentário em "Sources". Não escreva .specs/ por conta própria antes dessa fase e nunca marque a spec como aprovada: a aprovação é da pessoa.'
+      : harness?.specCycle === false
+        ? 'Este projeto não tem ciclo de especificação: as respostas bastam por si. Não crie .specs/ nem outro processo por causa delas.'
+        : 'Se o projeto tiver ciclo de especificação em .specs/, leve as respostas para a tabela "Assumptions & Open Questions" na fase Specify; sem ele, as respostas bastam por si.';
+  return [
+    'PRONTIDÃO DA TAREFA (o que foi perguntado e respondido antes de implementar):',
+    `Se existir a pasta .spock/tasks/${taskKey}/prontidao/ (em projeto antigo, .mariliz/tasks/${taskKey}/prontidao/), leia todos os arquivos dela antes de editar: trazem as perguntas, as respostas e as dispensas da tarefa, com quem respondeu e a fonte. A rodada de maior número é o estado mais recente; arquivos de mesmo número foram feitos ao mesmo tempo e valem juntos.`,
+    'Resposta registrada ali é requisito confirmado: não pergunte de novo nem contrarie sem avisar a pessoa. Não edite esses arquivos: quem registra é o Spock.',
+    bridge
+  ];
+}

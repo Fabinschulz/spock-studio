@@ -16,6 +16,10 @@ public sealed partial class ProjectAuditService
 
         switch (record.Action)
         {
+            case AuditActions.ReadinessTicketComment:
+                yield return Entry("", AuditCategories.Change, $"Prontidão da tarefa {Clean(Text(d, "taskKey"))} registrada no ticket",
+                    $"Rodada {Clean(Text(d, "round"))}, resultado {Clean(Text(d, "state"))}, confirmada pela pessoa. O texto do comentário não é registrado aqui.");
+                break;
             case AuditActions.RepositoryPrepared:
                 yield return Entry("", AuditCategories.Change, $"Ambiente isolado preparado para a branch {Clean(Text(d, "workBranch"))}",
                     $"Partiu de {Clean(Text(d, "baseBranch"))} ({(JsonRead.Flag(d, "created") ? "ambiente novo" : "ambiente já existente retomado")}; base: {Clean(Text(d, "fetch"))}). A pasta original do projeto não foi alterada.");

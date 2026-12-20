@@ -87,6 +87,8 @@ public static class AuditActions
     // Pacote exportável e comentário da pessoa sobre uma evidência. Só ids, contagens e tamanhos: nem o texto do comentário nem o caminho da pasta entram.
     public const string QualityPackageExported = "quality.package_exported";
     public const string QualityEvidenceCommented = "quality.evidence_commented";
+    // Comentário da prontidão da tarefa no ticket: só sai com a confirmação da pessoa. Leva a chave, a rodada e o desfecho, nunca o texto do comentário.
+    public const string ReadinessTicketComment = "readiness.ticket_comment";
     // Publicação no Jira: a confirmação da pessoa (antes de qualquer envio) e o desfecho. Leva chaves e endereços do que foi criado, nunca o texto.
     public const string QualityPublicationConfirmed = "quality.publication_confirmed";
     public const string QualityPublicationFinished = "quality.publication_finished";
