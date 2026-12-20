@@ -584,7 +584,7 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
     by_path += [(kind, target) for kind in LINK_KINDS for target in item.get(kind, ())]
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in by_path])
     # O esquema 6 sai dos mesmos dados, no mesmo passo e na mesma transação: nenhum leitor o lê ainda (ver ``graph_rows``).
-    graph_rows.write(conn, item["path"], language_of(item["path"]), _module(item["path"]), relations, by_path)
+    graph_rows.write(conn, item["path"], language_of(item["path"]), _module(item["path"]), relations, by_path, text)
     return written
 
 

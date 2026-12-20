@@ -2,12 +2,17 @@
 
 ``extract(path, text)`` é a porta única do índice. Uma camada nova entra em ``LAYERS`` sem mudar o índice, e o resultado de
 um arquivo continua sendo só dele.
+
+A união lembra de quem veio cada aresta (``Relations.origins``, com ``nome@versão``) e onde ela aparece (``Relations.lines``). Se duas
+camadas produzem a mesma aresta, ela é uma só, com as duas origens em ordem alfabética (não depende da ordem de ``LAYERS``) e a
+posição mais acima das duas.
 """
 
 from __future__ import annotations
 
 import hashlib
 
+from knowledge import structure
 from knowledge.chunking import language_of
 from knowledge.extract.base import Extractor
 from knowledge.extract.dart import DartExtractor, DartPackageExtractor
@@ -25,12 +30,22 @@ def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -
     for layer in LAYERS if layers is None else layers:
         if language in layer.languages:
             found = layer.extract(path, text)
+            origin = f"{layer.name}@{layer.version}"
             merged.provides.extend(found.provides)
             merged.edges.extend(found.edges)
             merged.scopes.extend(found.scopes)
+            for edge in found.edges:
+                if origin not in merged.origins.setdefault(edge, []):
+                    merged.origins[edge].append(origin)
+            for edge, span in found.lines.items():
+                structure.mark(merged, *edge, *span)
     merged.provides = list(dict.fromkeys(merged.provides))
     merged.edges = list(dict.fromkeys(merged.edges))[:MAX_EDGES]
     merged.scopes = list(dict.fromkeys(merged.scopes))
+    # Só as arestas que ficaram depois do corte têm origem e posição.
+    kept = set(merged.edges)
+    merged.origins = {edge: sorted(origins) for edge, origins in merged.origins.items() if edge in kept}
+    merged.lines = {edge: span for edge, span in merged.lines.items() if edge in kept}
     return merged
 
 
