@@ -12,6 +12,7 @@ Chaves:
 - ``cs:<Tipo>`` com o namespace no escopo: em C# a dependência é o tipo citado com o namespace dele à vista.
 - ``jvm:<pacote>.<Tipo>``: import de Java e Kotlin.
 - ``name:<nome>``: a convenção de nome que liga o teste ao arquivo testado.
+- ``dart:<caminho>`` e ``dartpkg:<pacote>``: import ``package:`` de Dart; ver ``knowledge.extract.dart``.
 """
 
 from __future__ import annotations
@@ -32,12 +33,14 @@ TESTS = "tests"
 MAX_EDGES = 400
 _PY_SUFFIXES = 6
 _CODE = {"python", "csharp", "typescript", "javascript", "java", "kotlin"}
-# As linguagens cujas relações um extrator lê (o JSON só oferece o caminho, para quem o importa).
-MAPPED_LANGUAGES = frozenset(_CODE | {"json"})
+# As linguagens que a camada léxica lê (o JSON só oferece o caminho, para quem o importa).
+LEXICAL_LANGUAGES = frozenset(_CODE | {"json"})
+# As linguagens cujas relações alguma camada de ``knowledge.extract`` lê.
+MAPPED_LANGUAGES = LEXICAL_LANGUAGES | {"dart"}
 # Código que o índice guarda como texto puro: nenhum extrator lê as relações dele, então não entra no mapa.
 UNMAPPED_EXTENSIONS = {
     "go": "go", "rb": "ruby", "php": "php", "rs": "rust", "swift": "swift", "c": "c", "h": "c", "cpp": "c++", "cc": "c++",
-    "hpp": "c++", "scala": "scala", "dart": "dart", "lua": "lua", "sh": "shell", "ps1": "powershell", "sql": "sql",
+    "hpp": "c++", "scala": "scala", "lua": "lua", "sh": "shell", "ps1": "powershell", "sql": "sql",
     "html": "html", "css": "css", "scss": "scss", "vue": "vue", "svelte": "svelte", "tf": "terraform", "vb": "visual basic",
     "fs": "f#", "ex": "elixir", "exs": "elixir", "clj": "clojure", "r": "r", "pl": "perl",
 }
@@ -103,7 +106,7 @@ def extract(path: str, text: str) -> Relations:
         _csharp(text, relations)
     else:
         _jvm(text, relations)
-    _convention(path, relations)
+    convention(path, relations)
     relations.provides = list(dict.fromkeys(relations.provides))
     relations.edges = list(dict.fromkeys(relations.edges))[:MAX_EDGES]
     relations.scopes = list(dict.fromkeys(relations.scopes))
@@ -118,7 +121,8 @@ def test_stem(path: str) -> str:
     return (match.group("stem") if match else name).lower()
 
 
-def _convention(path: str, relations: Relations) -> None:
+def convention(path: str, relations: Relations) -> None:
+    """A convenção de nome que liga o teste ao arquivo testado; vale para qualquer linguagem."""
     if is_test_path(path):
         relations.edges.append((TESTS, f"name:{test_stem(path)}"))
     else:

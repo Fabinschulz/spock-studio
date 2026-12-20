@@ -1,0 +1,3 @@
+part of shop.legacy;
+
+const member = owner + 1;

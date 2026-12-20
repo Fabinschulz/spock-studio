@@ -1,0 +1,5 @@
+library shop.legacy;
+
+part 'legacy_part.dart';
+
+const owner = 1;

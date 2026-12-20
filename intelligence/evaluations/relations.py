@@ -40,7 +40,7 @@ _PROJECT = "p-5b0c4a7e1d2f"
 _FIXTURE_SUFFIX = ".fixture"
 _LANGUAGES = {
     ".cs": "csharp", ".ts": "typescript", ".tsx": "typescript", ".js": "javascript", ".jsx": "javascript", ".py": "python",
-    ".java": "java", ".kt": "kotlin",
+    ".java": "java", ".kt": "kotlin", ".dart": "dart",
 }
 
 

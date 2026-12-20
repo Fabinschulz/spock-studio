@@ -582,11 +582,18 @@ def _outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, dict[st
                 providers.setdefault((source, kind, target), []).append((path, scope))
 
         by_name: list[tuple[str, list[str]]] = []
+        dart_packages: dict[str, str] | None = None
         for (source, kind, target), found in providers.items():
             if kind == TESTS:
                 by_name.append((source, [path for path, _ in found]))
                 continue
-            for path in _choose(source, target, found, scopes.get(source, set())):
+            if target.startswith("dart:"):
+                if dart_packages is None:
+                    dart_packages = _dart_packages(conn)
+                chosen = _dart(target[5:], found, scopes.get(source, set()), dart_packages)
+            else:
+                chosen = _choose(source, target, found, scopes.get(source, set()))
+            for path in chosen:
                 resolved.setdefault(source, {}).setdefault(path, kind)
         for source, candidates in by_name:
             targets = resolved.get(source, {})
@@ -614,6 +621,22 @@ def _choose(source: str, target: str, found: list[tuple[str, str]], scopes: set[
     if target.startswith("py:"):
         return _python(source, target[3:], [path for path, _ in found])
     return [path for path, _ in found]
+
+
+def _dart_packages(conn: sqlite3.Connection) -> dict[str, str]:
+    """A pasta de cada pacote Dart e o nome que o ``pubspec.yaml`` dela declara."""
+    return {folder: key[len("dartpkg:"):] for key, folder in conn.execute(
+        "SELECT key, scope FROM provides WHERE key >= 'dartpkg:' AND key < 'dartpkg;'"
+    )}
+
+
+def _dart(rest: str, found: list[tuple[str, str]], scopes: set[str], packages: dict[str, str]) -> list[str]:
+    """
+    ``package:nome/a/b.dart`` é o arquivo ``a/b.dart`` sob ``lib/`` do pacote chamado ``nome``. Quem importa registrou o que
+    escreveu em ``scopes``; cada candidato trouxe a pasta do pacote dele, e o nome vem do ``pubspec.yaml`` dessa pasta. Pasta sem
+    ``pubspec.yaml`` no índice não tem nome, e o candidato não vale: melhor sem aresta do que a de um homônimo.
+    """
+    return [path for path, folder in found if folder in packages and f"package:{packages[folder]}/{rest}" in scopes]
 
 
 def _python(source: str, module: str, candidates: list[str]) -> list[str]:

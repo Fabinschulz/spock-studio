@@ -92,6 +92,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     toda entrega de extração passa a régua (um ganho de lacuna derruba o teste até o gabarito acompanhar, como desenhado).
 - **Aceite:** os testes e gabaritos atuais passam sem regressão pela visão de compatibilidade; toda aresta nova tem extrator,
   confiança, revisão e evidência; reextração de uma linguagem não toca as outras; reconciliação por amostragem implementada.
+- **Entregas feitas:**
+  - 3.1: pacote `knowledge/extract/` com o contrato `Extractor`, o registro `LAYERS` e a camada léxica, sem mudar nenhum resultado.
+  - 3.2: camada `dart` (`extract/dart.py`) e camada `dart-package` (lê o nome em `pubspec.yaml`). Lê `import`, `export` (inclusive
+    condicional), `part` e `part of` sem analisador, ignora `dart:`, comentário e string. O `package:` liga na consulta
+    (`graph._dart`) pelo nome do pacote no `pubspec.yaml`, com as chaves `dart:`, `dartpkg:` e `dartlib:`. Dart entrou em
+    `MAPPED_LANGUAGES`; o corpus ganhou 16 fixtures de Dart (29 relações esperadas, armadilhas de comentário, string e pacote
+    homônimo) com piso de recall e precisão 1,0. Um índice já gravado só enxerga Dart depois de reconstruído (a versão do índice
+    sobe com o esquema 6 da 3.5).
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.

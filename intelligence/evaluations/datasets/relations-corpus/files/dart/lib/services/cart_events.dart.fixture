@@ -1,0 +1,5 @@
+class CartChanged {
+  const CartChanged(this.items);
+
+  final int items;
+}

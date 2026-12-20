@@ -1,0 +1,8 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:shop_app/models/order.dart';
+import 'services/cart_service.dart' show CartService;
+
+void main() {
+  runZonedGuarded(() => runApp(const Text('Loja')), (error, stack) {});
+}

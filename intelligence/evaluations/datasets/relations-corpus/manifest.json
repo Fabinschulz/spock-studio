@@ -198,6 +198,93 @@
       ],
       "note": "Homônimo: Invoice existe em Billing e em Shipping."
     },
+    "dart/lib/docs/notes.dart": {
+      "uses": [
+        "dart/lib/models/money.dart"
+      ],
+      "reject": [
+        "dart/lib/models/order.dart",
+        "dart/lib/services/cart_events.dart"
+      ],
+      "note": "Import em comentário de linha, em comentário de bloco aninhado, em string tripla e em string crua não é import."
+    },
+    "dart/lib/external.dart": {
+      "uses": [],
+      "reject": [
+        "dart/lib/models/order.dart"
+      ],
+      "note": "package:other_pkg/models/order.dart tem o mesmo caminho sob lib/, mas outro pacote: não é o order.dart local."
+    },
+    "dart/lib/legacy/legacy_part.dart": {
+      "uses": [
+        "dart/lib/legacy/library_owner.dart"
+      ],
+      "note": "part of nome; sem URI liga ao dono pelo nome da biblioteca."
+    },
+    "dart/lib/legacy/library_owner.dart": {
+      "uses": [
+        "dart/lib/legacy/legacy_part.dart"
+      ],
+      "note": "library nome; liga o part declarado."
+    },
+    "dart/lib/main.dart": {
+      "uses": [
+        "dart/lib/models/order.dart",
+        "dart/lib/services/cart_service.dart"
+      ],
+      "note": "package: do próprio pacote (nome do pubspec.yaml) e relativo; dart: e flutter ficam de fora."
+    },
+    "dart/lib/models/money.dart": {
+      "uses": []
+    },
+    "dart/lib/models/order.dart": {
+      "uses": [
+        "dart/lib/models/money.dart",
+        "dart/lib/models/order.g.dart"
+      ],
+      "note": "part liga o arquivo gerado."
+    },
+    "dart/lib/models/order.g.dart": {
+      "uses": [
+        "dart/lib/models/order.dart"
+      ],
+      "note": "part of com URI liga o gerado ao dono."
+    },
+    "dart/lib/services/cart_events.dart": {
+      "uses": []
+    },
+    "dart/lib/services/cart_service.dart": {
+      "uses": [
+        "dart/lib/models/order.dart",
+        "dart/lib/services/cart_events.dart"
+      ],
+      "note": "Um import package: e um relativo no mesmo arquivo."
+    },
+    "dart/lib/services/platform.dart": {
+      "uses": [
+        "dart/lib/services/platform_io.dart",
+        "dart/lib/services/platform_stub.dart",
+        "dart/lib/services/platform_web.dart"
+      ],
+      "note": "export condicional: todos os alvos são dependência."
+    },
+    "dart/lib/services/platform_io.dart": {
+      "uses": []
+    },
+    "dart/lib/services/platform_stub.dart": {
+      "uses": []
+    },
+    "dart/lib/services/platform_web.dart": {
+      "uses": []
+    },
+    "dart/test/cart_service_test.dart": {
+      "uses": [
+        "dart/lib/services/cart_service.dart"
+      ],
+      "tests": [
+        "dart/lib/services/cart_service.dart"
+      ]
+    },
     "java/src/main/java/com/shop/billing/Invoicer.java": {
       "uses": [
         "java/src/main/java/com/shop/orders/Order.java"

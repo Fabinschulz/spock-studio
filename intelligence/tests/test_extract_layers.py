@@ -10,6 +10,7 @@ from evaluations import relations as relations_eval
 from knowledge import extract as layers
 from knowledge import graph, structure
 from knowledge import index as rag
+from knowledge.chunking import language_of
 from knowledge.structure import Relations
 
 
@@ -26,12 +27,14 @@ class SameResultsAsBefore(unittest.TestCase):
         sources = relations_eval.corpus_sources()
         self.assertGreater(len(sources), 80)
         for source in sources:
+            if language_of(source["path"]) not in structure.LEXICAL_LANGUAGES:
+                continue
             with self.subTest(path=source["path"]):
                 self.assertEqual(structure.extract(source["path"], source["text"]), layers.extract(source["path"], source["text"]))
 
     def test_arquivo_de_linguagem_sem_extrator_nao_tem_linhas(self) -> None:
         self.assertEqual(Relations(), layers.extract("docs/guia.md", "import x from './y'\n"))
-        self.assertEqual(Relations(), layers.extract("lib/main.dart", "import 'a.dart';\n"))
+        self.assertEqual(Relations(), layers.extract("cmd/main.go", 'import "a"\n'))
 
     def test_o_corte_de_arestas_continua_valendo(self) -> None:
         many = "".join(f"using N{i};\nclass C{i} {{ A{i} a; }}\n" for i in range(600))

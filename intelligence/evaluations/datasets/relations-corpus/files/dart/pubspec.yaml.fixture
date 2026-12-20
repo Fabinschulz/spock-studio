@@ -1,0 +1,7 @@
+name: shop_app
+description: Projeto pequeno que exercita as diretivas de Dart, uma construcao por arquivo.
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter

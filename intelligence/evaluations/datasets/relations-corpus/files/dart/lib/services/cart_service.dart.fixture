@@ -1,0 +1,9 @@
+import 'package:shop_app/services/cart_events.dart';
+
+import '../models/order.dart';
+
+class CartService {
+  final events = <CartChanged>[];
+
+  Order close() => const Order(null);
+}
