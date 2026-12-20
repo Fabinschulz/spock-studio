@@ -103,6 +103,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
+- **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
+  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913) e **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
+  visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
+  ligação continua na consulta; confiança, extrator e revisão são valores provisórios; `SCHEMA_VERSION` 6). Desenho na seção 5 do
+  [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: +21,7 MB (+12,3%) no índice do próprio repositório, sincronização e
+  `graph.related` sem diferença mensurável, JOIN de arestas sem regressão. Faltam a 3.3, a 3.4, a
+  3.6 (confiança e evidência reais), a 3.7 (revisões e eventos), a 3.8 (módulo e corte) e a 3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural
 

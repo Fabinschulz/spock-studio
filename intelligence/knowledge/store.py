@@ -12,7 +12,8 @@ from pathlib import Path
 
 # 4: o arquivo entra inteiro. Um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito sem recriar as tabelas.
 # 5: o mapa estrutural (provides, edges, scopes) sai do texto na indexação, e um documento já indexado não teria as suas linhas.
-SCHEMA_VERSION = 5
+# 6: o esquema 6 do grafo (nodes, graph_edges, edge_evidence e a visão edges_compat) entra ao lado do mapa, e um índice já gravado não teria as linhas dele.
+SCHEMA_VERSION = 6
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -135,6 +136,56 @@ SCHEMA = """
             namespace TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS scopes_path ON scopes(path);
+        CREATE TABLE IF NOT EXISTS nodes (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            qualified_name TEXT NOT NULL,
+            file TEXT,
+            start_line INTEGER,
+            end_line INTEGER,
+            module_id TEXT,
+            language TEXT,
+            first_revision INTEGER NOT NULL,
+            last_revision INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'live'
+        ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS nodes_file ON nodes(file);
+        CREATE TABLE IF NOT EXISTS graph_edges (
+            id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            target_id TEXT,
+            target_key TEXT NOT NULL,
+            confidence TEXT NOT NULL,
+            extractor TEXT NOT NULL,
+            weight INTEGER NOT NULL DEFAULT 1,
+            first_revision INTEGER NOT NULL,
+            last_revision INTEGER NOT NULL,
+            owner_file TEXT NOT NULL,
+            PRIMARY KEY (owner_file, id)
+        ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS ge_target ON graph_edges(target_id, kind) WHERE target_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ge_key ON graph_edges(target_key, kind);
+        CREATE INDEX IF NOT EXISTS ge_repeated ON graph_edges(weight) WHERE weight > 1;
+        CREATE TABLE IF NOT EXISTS edge_evidence (
+            edge_id TEXT NOT NULL,
+            file TEXT NOT NULL,
+            start_line INTEGER,
+            end_line INTEGER,
+            snippet_hash TEXT
+        );
+        CREATE INDEX IF NOT EXISTS ee_edge ON edge_evidence(edge_id);
+        CREATE VIEW IF NOT EXISTS edges_compat AS
+            SELECT owner_file AS source, kind, target_key AS target FROM graph_edges
+            UNION ALL
+            SELECT g.owner_file, g.kind, g.target_key
+            FROM graph_edges g
+            JOIN (
+                WITH RECURSIVE copies(n) AS (
+                    SELECT 2 UNION ALL SELECT n + 1 FROM copies WHERE n < (SELECT MAX(weight) FROM graph_edges WHERE weight > 1)
+                ) SELECT n FROM copies
+            ) c
+            WHERE g.weight > 1 AND g.weight >= c.n;
         CREATE TABLE IF NOT EXISTS index_meta (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -150,7 +201,13 @@ def ensure(conn: sqlite3.Connection) -> None:
     # Num índice novo cada instrução do esquema, fora de uma transação, grava e sincroniza o disco por conta própria: medido, 250 ms contra
     # 20 ms numa máquina local, e segundos num runner de disco lento, tempo que a execução do fluxo gasta do seu limite. Numa transação só, o disco é
     # sincronizado uma vez.
-    drops = "".join(f"DROP TABLE IF EXISTS {table};" for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta"))
+    drops = "DROP VIEW IF EXISTS edges_compat;" + "".join(
+        f"DROP TABLE IF EXISTS {table};"
+        for table in (
+            "documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta",
+            "nodes", "graph_edges", "edge_evidence",
+        )
+    )
     conn.executescript(f"BEGIN IMMEDIATE;{drops}PRAGMA user_version = {SCHEMA_VERSION};{SCHEMA}COMMIT;")
 
 

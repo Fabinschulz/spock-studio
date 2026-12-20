@@ -109,6 +109,74 @@ CREATE INDEX ge_owner  ON graph_edges(owner_file);
 `owner_file` torna a atualização incremental trivial (apagar e regravar tudo o que o arquivo possui). A tabela `edges` atual
 permanece durante a migração e é populada a partir de `graph_edges` por visão, até a tela e o MCP trocarem de leitura.
 
+### Desenho da entrega 3.5: chave bruta na aresta, ligação na consulta
+
+> Decisão técnica de 2026-12-20, dentro das DD-PBI-1 e 2 já tomadas. Não depende de decisão do dono.
+
+**O problema.** Hoje a aresta guarda uma chave que o arquivo procura (`cs:Pedido`, `py:a.b`, `path:src/a`, `jvm:p.T`, `name:x`), e a
+ligação com o arquivo que a oferece é feita na consulta, pelo conjunto de `provides` do projeto inteiro (`graph._choose`). O
+esboço acima fala em `source_id` e `target_id` de nós, mas o destino de `cs:Pedido` depende de **outros** arquivos e do
+namespace à vista de quem pergunta.
+
+**Alternativas.**
+
+1. *Resolver na gravação* (`target_id` preenchido). Quando `Pedido.cs` muda, toda aresta de outro arquivo que procurava `cs:Pedido`
+   fica velha, e corrigi-la exige regravar linhas que **não são** do arquivo reindexado. Quebra a regra "reindexar um arquivo
+   refaz só as linhas dele" e cria dependência de ordem (o arquivo novo só é ligado se o destino já tiver sido indexado).
+2. *Resolver depois de cada sincronização, para o projeto inteiro.* Mantém as linhas locais, mas cada gravação passa a custar
+   O(projeto) e a ligação deixa de ser incremental.
+3. **Guardar a chave bruta e resolver na consulta (escolhida).** É o que o índice já faz, só que agora com a aresta e os nós
+   modelados como no esquema 6. Nenhuma linha de um arquivo depende de outro arquivo, então a regra do `owner_file` vale sem exceção.
+
+**O que a 3.5 grava, por arquivo (`owner_file`), no mesmo passo e na mesma transação que `edges`.**
+
+| Tabela | Linhas | Observação |
+| --- | --- | --- |
+| `nodes` | um nó `file` por documento; um nó `symbol` por tipo que o arquivo declara (`provides` com prefixo registrado em `SYMBOL_PREFIXES`: hoje `cs` e `jvm`) | o id é determinístico (`file:<caminho>`, `symbol:<caminho>#<chave>@<escopo>`): nenhuma gravação consulta outro arquivo, e uma aresta continua válida por valor quando o arquivo de destino é reindexado |
+| `graph_edges` | uma por `(tipo, chave bruta)` do arquivo, com `weight` igual às repetições | `target_key` é a chave bruta e é a fonte da visão de compatibilidade; `target_id` fica **nulo** nas arestas por chave, e preenchido (`file:<caminho>`, sem consulta) nas arestas cujo alvo já é um caminho (`touches`, `violates`, `changes`, `anchors`, `includes`) |
+| `edge_evidence` | nenhuma na 3.5 | a tabela existe e é apagada junto com a aresta; a evidência real é a 3.6 |
+| `edge_candidates` | **não é criada** | a ambiguidade só existe depois da ligação, que continua na consulta; a tabela nasce na entrega que persistir a ligação |
+
+Alguns detalhes que mudam em relação ao esboço, todos decididos por medida (primeira versão: chave primária `id` em tabela
+`WITHOUT ROWID`, com `ge_source`, `ge_owner` e `ge_key`; o JOIN de `graph_edges` com `provides` saiu 3 vezes mais lento que o de
+`edges`, porque o resumo do id espalha as linhas de um mesmo arquivo pela árvore):
+
+- `graph_edges` ganha a coluna `target_key` e a chave primária passa a ser `(owner_file, id)`, em tabela `WITHOUT ROWID`: as linhas de
+  um arquivo ficam juntas, como em `edges`, o JOIN volta ao tempo de `edges` e `ge_owner` deixa de existir (a chave primária o faz).
+  O `id` continua único (o resumo inclui o `source_id`); uma busca só por `id` vai pedir um índice na entrega que precisar dela (3.7).
+- `ge_source` **não é criada na 3.5**: todo `source_id` é o nó de arquivo do `owner_file`, e a chave primária já o atende. Ela entra na
+  entrega que gravar origens por símbolo (`CREATE INDEX IF NOT EXISTS` no esquema, sem reconstruir o índice).
+- `ge_target` é parcial (`WHERE target_id IS NOT NULL`), porque quase toda aresta é por chave e não tem destino ligado; entra
+  `ge_key(target_key, kind)`, o substituto do atual `edges_target`, sem o qual a consulta de quem depende de uma chave perde o índice
+  quando o leitor trocar de tabela; `ge_repeated` é parcial (`WHERE weight > 1`) e só serve à visão de compatibilidade.
+- `nodes` é `WITHOUT ROWID` com `nodes_file` para apagar por arquivo.
+- O id da aresta é um resumo curto (`kind`, `source_id`, `target_key`, extrator) e o `weight` conta as repetições do mesmo trio
+  no arquivo (listas de `touches` e de links não são deduplicadas na origem).
+
+**Provisório até a 3.6.** `confidence` é sempre `extracted`, `extractor` é `provisional@0` e `first_revision` e `last_revision`
+são `0` (ainda não existe revisão do grafo, que é a 3.7). Os três valores moram em constantes únicas de `knowledge/graph_rows.py`
+e **não afirmam nada**: a classe `inferred` das arestas `tests` por nome e a `declared` dos links do motor só entram com a 3.6.
+
+**Visão de compatibilidade.** `edges_compat` reproduz `edges` (`source`, `kind`, `target`) a partir de `graph_edges`, repetindo
+cada linha `weight` vezes (um ramo para o peso 1 e outro, pequeno, para os repetidos, para o índice valer nos dois); `source` é o
+`owner_file` (na 3.5 todo `source_id` é o nó de arquivo dono). Os leitores continuam lendo `edges`; a visão só prova a equivalência,
+e a entrega 3.9 troca a leitura e retira a tabela. Os custos medidos estão na descrição do PR da 3.5 e na seção 10 deste documento.
+
+**Cobertura das chaves.**
+
+| Prefixo | Aresta (`target_key`) | Nó | Ligação (continua em `graph._choose`) |
+| --- | --- | --- | --- |
+| `path:` | guardada bruta | só o nó de arquivo | por chave |
+| `py:` | guardada bruta | só o nó de arquivo | por chave e raiz mais próxima |
+| `cs:` | guardada bruta | nó `symbol` por tipo declarado | por chave e namespace à vista (`scopes`) |
+| `jvm:` | guardada bruta | nó `symbol` por tipo declarado | por chave |
+| `name:` | guardada bruta | só o nó de arquivo | por chave, só vale com import ou uso junto |
+| prefixo novo (Dart, entrega 3.2) | guardada bruta, **sem registro**: a coluna é texto livre | só o nó de arquivo, até registrar o prefixo em `SYMBOL_PREFIXES` | regra nova em `graph._choose`, como hoje |
+
+Quem acrescentar um prefixo (a 3.2) precisa de uma coisa só para a aresta funcionar na 3.5: emitir as linhas em `provides` e
+`edges` como já faz. Registrar o prefixo em `SYMBOL_PREFIXES` é opcional e só serve para ele aparecer como nó de símbolo.
+`tests/test_graph_rows.py` prova isso com um prefixo que nenhum extrator emite.
+
 ## 6. Versionamento do conhecimento
 
 - **Revisão do grafo**: número crescente por projeto, ligado a `HEAD` e ao hash do conjunto de extratores (documento 3, seção 5).
@@ -162,3 +230,38 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
 - **Explosão de arestas** de chamada em projeto denso: tetos por arquivo com **sinal** de corte (hoje 400 arestas cortam em silêncio,
   o que deve virar contagem exposta), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
+
+## 10. Custo medido do esquema 6 (entrega 3.5)
+
+> Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
+> em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
+> Nada aqui é meta: é o custo de gravar o esquema 6 ao lado do 5 sem que nenhum leitor o leia.
+
+| Medida | Antes (esquema 5) | Depois (esquema 6 ao lado do 5) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` | 176,9 MB | 198,6 MB | +21,7 MB (+12,3%) |
+| Linhas novas | 0 | `nodes` 9.062 (5.248 de arquivo e 3.814 de símbolo), `graph_edges` 48.596 (igual a `edges`), `edge_evidence` 0 | |
+| Sincronização inteira de um índice novo | 10,3 s (9,2 a 10,4) | 10,6 s (10,6 a 10,7) | +0,3 s, dentro da variação |
+| Sincronização sem mudança | 0,05 s | 0,05 s | nenhuma |
+| Sincronização de 132 arquivos alterados | 8,0 s (7,4 a 8,6) | 7,5 s | nenhuma mensurável |
+| `graph.related` de 300 arquivos, numa chamada | 17 ms | 16 ms | nenhuma |
+| `graph.related` de um arquivo (abre a sessão) | 1,5 ms | 1,9 ms | +0,3 ms |
+| `graph.neighbors` de um arquivo | 3,6 ms | 3,7 ms | nenhuma |
+
+Onde estão os 21,7 MB: `graph_edges` 11,4 MB, `ge_key` 6,2 MB, `nodes` 2,5 MB, `nodes_file` 1,6 MB. O `+0,3 ms` por sessão é o script do
+esquema (`CREATE ... IF NOT EXISTS`), que roda a cada abertura e ganhou uma dezena de instruções.
+
+**O risco "regressão de desempenho no JOIN de arestas" (documento 9, fase 3), medido com as consultas que os leitores fazem hoje
+reescritas para a tabela nova** (lote de 300 arquivos; vinte chaves por consulta; melhor de sete execuções):
+
+| Consulta | `edges` (hoje) | `graph_edges` | `edges_compat` (visão) |
+| --- | --- | --- | --- |
+| Arestas de 300 arquivos ligadas a `provides` (`_outgoing`) | 7,2 a 7,8 ms | 6,8 ms | 9,1 ms |
+| Quem procura vinte chaves (`_incoming`) | 3,7 a 4,3 ms | 1,9 ms | 7,2 ms |
+
+**Declaração da regressão.** Na forma final não há regressão no JOIN: a tabela nova responde no mesmo tempo ou melhor. A primeira
+versão do desenho (chave primária só no `id`, `ge_owner`, `ge_source`) **tinha**: 3,3 vezes mais lento no JOIN de saída (25 ms contra
+7,5 ms) e 2,2 vezes na busca por chave (8,8 contra 4,0 ms), porque o resumo do id espalha as linhas de um arquivo; foi isso que levou
+à chave primária `(owner_file, id)`. A visão custa mais (25% e 80%): serve para provar a equivalência, e a 3.9 deve ler `graph_edges`
+direto. O que **não** foi medido: máquina de disco lento, projeto de 10.000 arquivos densos com o esquema 6 gravado, e a leitura por
+`target_id`, que só existirá quando a ligação deixar de ser feita na consulta.
