@@ -74,7 +74,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     mudar nenhum resultado: o `test_relations_gate.py` e o gabarito passam idênticos. Abre as duas trilhas abaixo.
   - **Trilha A, lacunas medidas (só mudam o que se extrai; independem do esquema):**
     - **3.2 Dart (feita):** diretivas `import`, `export` e `part`, com `package:` e relativo; entra no corpus e no piso por linguagem.
-    - **3.3 TypeScript:** alias `@/` e `paths` lidos do `tsconfig.json` mais próximo, o que recupera os imports de `tests/`.
+    - **3.3 TypeScript (feita):** alias `@/` e `paths` lidos do `tsconfig.json` mais próximo, o que recupera os imports de `tests/`.
     - **3.4 C#:** membros herdados de classe base, `global using` e extensão; é a mais delicada porque a precisão não pode cair
       (limiar da DD-PBI-6).
   - **Trilha B, esquema 6 (cadeia sequencial):**
@@ -94,6 +94,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   confiança, revisão e evidência; reextração de uma linguagem não toca as outras; reconciliação por amostragem implementada.
 - **Entregas feitas:**
   - 3.1: pacote `knowledge/extract/` com o contrato `Extractor`, o registro `LAYERS` e a camada léxica, sem mudar nenhum resultado.
+  - 3.3: o extrator léxico (versão 2) deixa o import que não é relativo como a aresta `ts:<texto>`, e a camada `tsconfig` (`extract/tsconfig.py`)
+    faz cada `tsconfig.json` e `jsconfig.json` indexado oferecer `baseUrl`, `paths` e `extends` relativo (lê JSONC). A ligação é feita na
+    consulta (`knowledge/tsalias.py`, chamado por `graph._outgoing` e, no sentido inverso, por `graph._incoming`): vale o tsconfig da
+    pasta mais próxima acima de quem importa, com `extends`, padrão de maior prefixo e `baseUrl`; sem tsconfig, ou sem padrão que case,
+    `@/` e `~/` seguem contra a `src` mais próxima. Corpus: 3 projetos novos (`tsalias`, `tsbase`, `tsext`) e as duas lacunas `@app/*`
+    fechadas. Na régua, TypeScript com as fixtures novas: recall 0,537 antes e 1,0 depois (54 relações esperadas), `recallWithGaps`
+    0,518 para 0,964, precisão 0,936 para 0,964; no repositório do Spock na revisão fixada, sem mudança (recall 1,0). Desenho na seção 5 do
+    [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md).
   - 3.2: camada `dart` (`extract/dart.py`) e camada `dart-package` (lê o nome em `pubspec.yaml`). Lê `import`, `export` (inclusive
     condicional), `part` e `part of` sem analisador, ignora `dart:`, comentário e string. O `package:` liga na consulta
     (`graph._dart`) pelo nome do pacote no `pubspec.yaml`, com as chaves `dart:`, `dartpkg:` e `dartlib:`. Dart entrou em
@@ -111,11 +119,11 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
 - **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
-  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
+  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
   ligação continua na consulta; `SCHEMA_VERSION` 6) e **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira. Faltam a 3.3, a 3.4, a
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira. Faltam a 3.4, a
   3.7 (revisões e eventos), a 3.8 (módulo e corte) e a 3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural

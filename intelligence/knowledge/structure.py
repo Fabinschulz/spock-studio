@@ -6,7 +6,9 @@ reindexar um arquivo refaz só as linhas dele.
 
 Chaves:
 
-- ``path:<caminho sem extensão>``: import relativo de TypeScript, JavaScript e Python, e o alias ``@/`` da pasta ``src``.
+- ``path:<caminho sem extensão>``: import relativo de TypeScript, JavaScript e Python.
+- ``ts:<especificador>``: import de TypeScript e JavaScript que não é relativo (pacote npm ou alias), como foi escrito. Um arquivo
+  lê só a si, e o alias depende do ``tsconfig.json``, então quem liga é a consulta; ver ``knowledge.tsalias``.
 - ``py:<módulo.pontuado>``: import absoluto de Python. O arquivo oferece todos os sufixos do próprio caminho, porque a raiz
   dos imports não está escrita em lugar nenhum.
 - ``cs:<Tipo>`` com o namespace no escopo: em C# a dependência é o tipo citado com o namespace dele à vista.
@@ -45,7 +47,10 @@ UNMAPPED_EXTENSIONS = {
     "html": "html", "css": "css", "scss": "scss", "vue": "vue", "svelte": "svelte", "tf": "terraform", "vb": "visual basic",
     "fs": "f#", "ex": "elixir", "exs": "elixir", "clj": "clojure", "r": "r", "pl": "perl",
 }
-_JS_EXTENSIONS =(".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+_JS_EXTENSIONS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+# Um import de TypeScript e JavaScript que não é caminho relativo vai para a aresta com este prefixo, com o texto escrito.
+ALIAS_PREFIX = "ts:"
+_MAX_SPECIFIER = 256
 _STDLIB = frozenset(getattr(sys, "stdlib_module_names", ()))
 
 # Texto e comentário saem antes de procurar nomes: "class Pedido" numa string não é dependência. A alternativa de string vem
@@ -235,26 +240,42 @@ def _javascript(path: str, text: str, relations: Relations) -> None:
     folder = posixpath.dirname(path)
     for pattern in (_JS_FROM, _JS_BARE, _JS_CALL):
         for match in pattern.finditer(code):
-            target = _specifier(folder, literals[int(match.group(1))])
+            specifier = literals[int(match.group(1))]
+            target = _specifier(folder, specifier)
             if target:
                 relations.edges.append((IMPORTS, f"path:{target}"))
                 mark(relations, IMPORTS, f"path:{target}", line_at(offsets[int(match.group(1))]))
+            elif _is_bare(specifier) and _without_query(specifier):
+                alias = f"{ALIAS_PREFIX}{_without_query(specifier)}"
+                relations.edges.append((IMPORTS, alias))
+                mark(relations, IMPORTS, alias, line_at(offsets[int(match.group(1))]))
+
+
+def _is_bare(specifier: str) -> bool:
+    """O que não é caminho relativo nem endereço: pacote npm ou alias. Qual dos dois só se sabe com o tsconfig, na consulta."""
+    return (
+        0 < len(specifier) <= _MAX_SPECIFIER
+        and specifier[0] not in "./"
+        and ":" not in specifier
+        and not any(char.isspace() for char in specifier)
+    )
+
+
+def _without_query(specifier: str) -> str:
+    """``@/icons/logo.svg?react`` é o arquivo antes do ``?``. O ``#`` não sai: ``#lib/x`` é import de subcaminho do Node."""
+    return specifier.split("?", 1)[0]
 
 
 def _specifier(folder: str, specifier: str) -> str | None:
-    if specifier.startswith(("./", "../")) or specifier in {".", ".."}:
-        target = posixpath.normpath(posixpath.join(folder, specifier))
-    elif specifier.startswith(("@/", "~/")):
-        # A convenção dos modelos de projeto: o alias aponta para a pasta ``src`` mais próxima. Sem ela, não há como saber.
-        parts = folder.split("/")
-        if "src" not in parts:
-            return None
-        root = "/".join(parts[: len(parts) - parts[::-1].index("src")])
-        target = posixpath.normpath(posixpath.join(root, specifier[2:]))
-    else:
+    if not (specifier.startswith(("./", "../")) or specifier in {".", ".."}):
         return None
+    target = posixpath.normpath(posixpath.join(folder, specifier))
     if target.startswith(".."):
         return None
+    return without_js_extension(target)
+
+
+def without_js_extension(target: str) -> str:
     lowered = target.lower()
     for extension in _JS_EXTENSIONS:
         if lowered.endswith(extension):

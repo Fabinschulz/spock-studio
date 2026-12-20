@@ -1,0 +1,11 @@
+{
+  // Alias do projeto: o tsconfig do TypeScript aceita comentario e virgula sobrando.
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@app/*": ["./src/app/*"],
+      "@config": ["./src/config/index.ts"],
+    },
+  },
+}

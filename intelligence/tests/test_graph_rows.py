@@ -14,9 +14,11 @@ import _paths  # noqa: F401
 from evaluations import relations as relations_eval
 from knowledge import graph_rows, store
 from knowledge import index as rag
+from knowledge.extract import LexicalExtractor
 from knowledge.structure import Relations
 
 PROJECT = "p-0123456789ab"
+LEXICAL = f"lexical@{LexicalExtractor.version}"
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -157,7 +159,7 @@ class Classes(unittest.TestCase):
             rag.sync(root, PROJECT, sources, scope="activity")
             with _connect(root) as conn:
                 self.assertEqual(
-                    {("uses", "inferred", "lexical@1"), ("tests", "inferred", "lexical@1"),
+                    {("uses", "inferred", LEXICAL), ("tests", "inferred", LEXICAL),
                      ("touches", "extracted", graph_rows.ENGINE_EXTRACTOR), ("violates", "broken", graph_rows.ENGINE_EXTRACTOR),
                      ("anchors", "declared", graph_rows.ENGINE_EXTRACTOR), ("changes", "declared", graph_rows.ENGINE_EXTRACTOR),
                      ("includes", "declared", graph_rows.ENGINE_EXTRACTOR)},
@@ -304,7 +306,7 @@ class Migration(unittest.TestCase):
             rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])
             with _connect(root) as conn:
                 self.assertEqual(store.SCHEMA_VERSION, conn.execute("PRAGMA user_version").fetchone()[0])
-                self.assertEqual({("extracted", "lexical@1")}, set(conn.execute("SELECT confidence, extractor FROM graph_edges WHERE kind = 'imports'")))
+                self.assertEqual({("extracted", LEXICAL)}, set(conn.execute("SELECT confidence, extractor FROM graph_edges WHERE kind = 'imports'")))
                 self.assertEqual(1, conn.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0])
 
     def test_o_indice_legado_continua_sendo_removido(self) -> None:

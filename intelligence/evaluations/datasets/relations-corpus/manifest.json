@@ -456,11 +456,9 @@
     "ts/src/checkout/checkout.ts": {
       "uses": [
         "ts/src/orders/index.ts",
+        "ts/src/shared/money.ts",
         "ts/src/shared/slug.ts"
-      ],
-      "gap": {
-        "ts/src/shared/money.ts": "alias de tsconfig.paths (@app/*)"
-      }
+      ]
     },
     "ts/src/dates/dates.ts": {
       "uses": [],
@@ -540,10 +538,10 @@
       "note": "Import ESM com extensão .js que aponta para um .ts."
     },
     "ts/src/reports/summary.ts": {
-      "uses": [],
-      "gap": {
-        "ts/src/orders/index.ts": "alias de tsconfig.paths (@app/*)"
-      }
+      "uses": [
+        "ts/src/orders/index.ts"
+      ],
+      "note": "O alias @app/* do tsconfig.json aponta para src/*."
     },
     "ts/src/shared/money.ts": {
       "uses": []
@@ -565,6 +563,87 @@
         "ts/src/widgets/button.tsx"
       ],
       "note": "Arquivo vence pasta de mesmo nome na resolução."
+    },
+    "tsalias/lodash/index.ts": {
+      "uses": []
+    },
+    "tsalias/src/app/store.ts": {
+      "uses": []
+    },
+    "tsalias/src/config/index.ts": {
+      "uses": []
+    },
+    "tsalias/src/lib/format.ts": {
+      "uses": []
+    },
+    "tsalias/src/lib/index.ts": {
+      "uses": [
+        "tsalias/src/lib/format.ts"
+      ]
+    },
+    "tsalias/src/main.ts": {
+      "uses": [
+        "tsalias/src/app/store.ts",
+        "tsalias/src/config/index.ts",
+        "tsalias/src/lib/format.ts"
+      ],
+      "reject": [
+        "tsalias/lodash/index.ts",
+        "tsalias/src/shared/theme.ts"
+      ],
+      "note": "@/*, @app/* e @config (padrão exato, para um arquivo) vêm do tsconfig.json. @shared/theme não casa com nenhum padrão, e 'lodash' é o pacote mesmo com uma pasta lodash no projeto (sem baseUrl o nome não é caminho)."
+    },
+    "tsalias/src/shared/theme.ts": {
+      "uses": []
+    },
+    "tsalias/tests/format.test.ts": {
+      "uses": [
+        "tsalias/src/app/store.ts",
+        "tsalias/src/lib/format.ts"
+      ],
+      "tests": [
+        "tsalias/src/lib/format.ts"
+      ],
+      "note": "Teste em tests/, ao lado de src/: o @/ não tem pasta src acima, só o tsconfig liga."
+    },
+    "tsalias/tests/main.test.ts": {
+      "uses": [
+        "tsalias/src/main.ts"
+      ],
+      "tests": [
+        "tsalias/src/main.ts"
+      ]
+    },
+    "tsbase/src/app.ts": {
+      "uses": [
+        "tsbase/src/react/index.ts",
+        "tsbase/src/utils/dates.ts"
+      ],
+      "note": "baseUrl ./src: 'utils/dates' é caminho do projeto, e o compilador também prefere src/react ao pacote react (baseUrl vence node_modules)."
+    },
+    "tsbase/src/react/index.ts": {
+      "uses": []
+    },
+    "tsbase/src/utils/dates.ts": {
+      "uses": []
+    },
+    "tsbase/tests/dates.test.ts": {
+      "uses": [
+        "tsbase/src/utils/dates.ts"
+      ],
+      "tests": [
+        "tsbase/src/utils/dates.ts"
+      ],
+      "note": "tsconfig.json com comentário e vírgula sobrando (JSONC)."
+    },
+    "tsext/apps/web/src/page.ts": {
+      "uses": [
+        "tsext/packages/core/clock.ts"
+      ],
+      "note": "O tsconfig da pasta herda (extends sem .json) o baseUrl e os paths de ../../tsconfig.base.json."
+    },
+    "tsext/packages/core/clock.ts": {
+      "uses": []
     }
   },
   "wrongTests": {

@@ -14,9 +14,11 @@ from evaluations import relations as relations_eval
 from knowledge import extract as layers
 from knowledge import graph_rows, store, structure
 from knowledge import index as rag
+from knowledge.extract import LexicalExtractor
 from knowledge.structure import Relations
 
 PROJECT = "p-0123456789ab"
+LEXICAL = f"lexical@{LexicalExtractor.version}"
 
 
 def _source(path: str, text: str) -> dict:
@@ -54,6 +56,12 @@ class PositionByLanguage(unittest.TestCase):
     def test_typescript_um_import_dentro_de_texto_nao_tem_aresta_nem_linha(self) -> None:
         text = "const s = \"import x from './fake'\";\nimport { b } from './b';\n"
         self.assertEqual({("imports", "path:src/b"): (2, 2)}, _evidence([_source("src/a.ts", text)], "src/a.ts"))
+
+    def test_typescript_o_alias_e_o_pacote_tambem_citam_a_linha(self) -> None:
+        text = "// topo\nimport { f } from '@/lib/format';\nimport React from 'react';\n"
+        found = _evidence([_source("src/a.ts", text)], "src/a.ts")
+        self.assertEqual((2, 2), found[("imports", f"{structure.ALIAS_PREFIX}@/lib/format")])
+        self.assertEqual((3, 3), found[("imports", f"{structure.ALIAS_PREFIX}react")])
 
     def test_o_mesmo_import_duas_vezes_fica_na_linha_mais_acima(self) -> None:
         text = "import './b';\nimport { b } from './b';\n"
@@ -178,7 +186,7 @@ class MergingOrigins(unittest.TestCase):
         merged = layers.extract("lib/a.dart", "import 'b.dart';\n")
         self.assertEqual({("imports", "path:lib/b"): ["dart@1"]}, merged.origins)
         self.assertEqual({("imports", "path:lib/b"): (1, 1)}, merged.lines)
-        self.assertEqual(["lexical@1"], layers.extract("src/a.ts", "import './b';\n").origins[("imports", "path:src/b")])
+        self.assertEqual([LEXICAL], layers.extract("src/a.ts", "import './b';\n").origins[("imports", "path:src/b")])
 
     def test_a_mesma_aresta_em_duas_camadas_guarda_as_duas_origens_em_ordem_alfabetica(self) -> None:
         late = _Layer("zeta", 3, {"typescript"}, _found([self.EDGE], {self.EDGE: (9, 9)}))

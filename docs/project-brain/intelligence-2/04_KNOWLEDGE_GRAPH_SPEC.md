@@ -177,6 +177,33 @@ Quem acrescentar um prefixo (a 3.2) precisa de uma coisa só para a aresta funci
 `edges` como já faz. Registrar o prefixo em `SYMBOL_PREFIXES` é opcional e só serve para ele aparecer como nó de símbolo.
 `tests/test_graph_rows.py` prova isso com um prefixo que nenhum extrator emite.
 
+### Desenho da entrega 3.3: alias de TypeScript lido do tsconfig, ligado na consulta
+
+> Decisão técnica de 2026-12-20, no mesmo desenho da 3.5 e da camada de Dart (3.2). Não depende de decisão do dono.
+
+**O problema.** `@/lib/x` só resolve com o `tsconfig.json` (ou `jsconfig.json`): `paths`, `baseUrl`, `extends`. Cada arquivo é extraído
+sozinho, então o `.ts` não tem como ler a configuração, e a regra antiga (`@/` e `~/` contra a pasta `src` acima de quem importa)
+descartava em silêncio o import de um arquivo em `tests/`, ao lado de `src/`: 59 imports perdidos no frontend real da fase 2.
+
+**Decisão.** Resolver na consulta, como o `package:` de Dart:
+
+| Peça | O que faz |
+| --- | --- |
+| extrator léxico (versão 2) | todo import que não é relativo vira a aresta `ts:<texto escrito>`; a regra `@/` saiu daqui |
+| camada `tsconfig` (`extract/tsconfig.py`, versão 1) | o `tsconfig.json` indexado oferece `tsconfig:file`, `tsconfig:base`, `tsconfig:paths:<padrão>` e `tsconfig:extends` (o JSON continua oferecendo o próprio caminho) |
+| `knowledge/tsalias.py`, chamado por `graph._outgoing` | do `ts:<texto>` às chaves `path:` candidatas, pelo tsconfig mais próximo; vale a primeira chave que algum arquivo oferece |
+| `graph._incoming`, `_incoming_cut` e `_cut` | o caminho inverso: do arquivo aos textos de import que o levariam até ele, só como candidatos que a ligação normal confirma |
+
+**Regras** (as do compilador, no que se prova sem rodá-lo): tsconfig da pasta mais próxima; `extends` relativo seguido; `paths`
+do filho substitui o do pai; alvos contra o `baseUrl` final ou a pasta de quem declarou; padrão de maior prefixo; alvos na ordem; depois
+o `baseUrl`; só vale alvo que existe no índice. Sem `baseUrl` nem padrão, `lodash` é o pacote npm mesmo havendo uma pasta `lodash`. A regra
+antiga de `src` continua para quem não tem tsconfig, ou cujo tsconfig não tem padrão que case (se um padrão casou, vale o tsconfig).
+
+**Custo e limites.** Uma aresta a mais por pacote importado (`ts:react`), dentro do corte de `MAX_EDGES`; as arestas de pacote ficam sem destino
+e não aparecem em nenhum resultado. Fora do que a 3.3 resolve: `references` de projeto, `rootDirs`, `exports` de `package.json` e
+workspaces (a 3.8 trata o módulo), `extends` de pacote, e o alias de bundler que não está no tsconfig (Vite `resolve.alias`).
+`knowledge/surface.py` ainda tem a própria resolução de `@/`, sem tsconfig.
+
 ### Entrega 3.6: extrator, confiança e evidência reais
 
 > Decisão técnica de 2026-12-20, dentro das DD-PBI-1 e 2. `SCHEMA_VERSION` 7 (o motor C# acompanha em `IndexSchema`): um índice de
