@@ -70,10 +70,10 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   com o extrator atual como primeira camada, e as lacunas medidas viram as primeiras entregas: Dart (diretivas), alias de
   TypeScript lido do `tsconfig.json`, membros herdados em C#. Sem dependência nativa nova (DD-PBI-3).
 - **Divisão em entregas (proposta, cada uma um PR pequeno com a régua da fase 1 verde):**
-  - **3.1 Interface de extrator.** Pacote `extract/` com a camada atual (`structure.py`) embrulhada, nome e versão por extrator, sem
+  - **3.1 Interface de extrator (feita).** Pacote `extract/` com a camada atual (`structure.py`) embrulhada, nome e versão por extrator, sem
     mudar nenhum resultado: o `test_relations_gate.py` e o gabarito passam idênticos. Abre as duas trilhas abaixo.
   - **Trilha A, lacunas medidas (só mudam o que se extrai; independem do esquema):**
-    - **3.2 Dart:** diretivas `import`, `export` e `part`, com `package:` e relativo; entra no corpus e no piso por linguagem.
+    - **3.2 Dart (feita):** diretivas `import`, `export` e `part`, com `package:` e relativo; entra no corpus e no piso por linguagem.
     - **3.3 TypeScript:** alias `@/` e `paths` lidos do `tsconfig.json` mais próximo, o que recupera os imports de `tests/`.
     - **3.4 C#:** membros herdados de classe base, `global using` e extensão; é a mais delicada porque a precisão não pode cair
       (limiar da DD-PBI-6).
