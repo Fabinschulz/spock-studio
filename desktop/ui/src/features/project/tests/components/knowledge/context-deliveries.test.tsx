@@ -1,4 +1,5 @@
 import deliveriesEffect from '@contracts/fixtures/engineering/context-deliveries-effect.json';
+import deliveriesEffectBreakdown from '@contracts/fixtures/engineering/context-deliveries-effect-breakdown.json';
 import deliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -305,6 +306,119 @@ describe('Projeto · contexto entregue · efeito no resultado', () => {
       within(screen.getByRole('region', { name: 'Entregas de Hoje' })).getByRole('button', { name: /Fluxo interno/ })
     );
     expect(screen.getByRole('complementary').textContent).toContain('Sem dado');
+  });
+});
+
+describe('Projeto · contexto entregue · efeito por qualidade e tamanho', () => {
+  const OPEN = /Separar por qualidade do contexto e por tamanho do impacto/;
+  const workflow = () => within(screen.getByRole('region', { name: 'Detalhamento: Pedido de engenharia' }));
+  const apply = () => within(screen.getByRole('region', { name: 'Detalhamento: Configuração aplicada' }));
+  const openBreakdown = async () => {
+    const user = userEvent.setup();
+    await user.click(await screen.findByText(OPEN));
+  };
+  const rowOf = (scope: ReturnType<typeof workflow>, table: string, label: string) =>
+    within(scope.getByRole('table', { name: table })).getByRole('row', { name: new RegExp(label) });
+
+  it('fica recolhido e, aberto, diz que é relação observada, sem taxa, nota nem ordem', async () => {
+    const { container } = renderSection(clientFor(deliveriesList.deliveries, deliveriesEffectBreakdown).client);
+    await openBreakdown();
+
+    expect(screen.getByText(/Relação observada, não causa/)).toBeVisible();
+    expect(screen.getByText(/não há taxa, nota nem ordem de melhor ou pior/)).toBeVisible();
+    expect(screen.getByText(/Com menos de 5 execuções terminadas num grupo/)).toBeVisible();
+    expect(
+      screen.getByText(/Lê 8 entregas do registro, que guarda no máximo as últimas 300 por projeto/)
+    ).toBeVisible();
+    expect(container.querySelector('details')).not.toBeNull();
+    const text = screen.getByText(/Relação observada, não causa/).closest('details')!.textContent ?? '';
+    expect(text).not.toContain('%');
+    expect(text).not.toMatch(/melhor:|pior:|taxa de sucesso/i);
+    await expectNoA11yViolations(container);
+  });
+
+  it('por qualidade: dois grupos, as contagens do veredito com a fonte dita e quantas terminadas faltam', async () => {
+    renderSection(clientFor(deliveriesList.deliveries, deliveriesEffectBreakdown).client);
+    await openBreakdown();
+
+    const flow = workflow();
+    expect(flow.getByText(/Resultado principal: veredito da avaliação por modelo/)).toBeVisible();
+    const degraded = rowOf(flow, 'Por qualidade do contexto entregue', 'Entrega com omissão ou fonte velha');
+    expect(degraded).toHaveTextContent('3');
+    expect(degraded).toHaveTextContent('3 terminadas: faltam 2');
+    expect(degraded).toHaveTextContent('Atingiu o mínimo: 1; Abaixo do mínimo: 1; Sem veredito: 1');
+    expect(degraded).toHaveTextContent('2 com ressalvas, 1 com falha');
+    const complete = rowOf(flow, 'Por qualidade do contexto entregue', 'Entrega completa e atual');
+    expect(complete).toHaveTextContent('2 terminadas: faltam 3');
+    expect(
+      within(flow.getByRole('table', { name: 'Por qualidade do contexto entregue' })).getByRole('row', {
+        name: /^Sem dado/
+      })
+    ).toBeVisible();
+  });
+
+  it('por tamanho do impacto: diz que não é nota de dificuldade, o corte e põe quem não tem grafo em Sem dado', async () => {
+    renderSection(clientFor(deliveriesList.deliveries, deliveriesEffectBreakdown).client);
+    await openBreakdown();
+
+    const flow = workflow();
+    expect(flow.getByText(/Não é uma nota de dificuldade: é o tamanho do impacto/)).toBeVisible();
+    expect(flow.getByText(/por isso o corte é 4/)).toBeVisible();
+    expect(rowOf(flow, 'Por tamanho do impacto', 'Poucos arquivos \\(1 a 3\\), com contexto')).toHaveTextContent(
+      'Atingiu o mínimo: 3'
+    );
+    expect(rowOf(flow, 'Por tamanho do impacto', 'Muitos arquivos \\(4 ou mais\\), sem contexto')).toHaveTextContent(
+      'Sem veredito: 1'
+    );
+    expect(rowOf(flow, 'Por tamanho do impacto', 'Sem dado, com contexto')).toHaveTextContent('1 com falha');
+  });
+
+  it('cruza os dois eixos só entre grupos com dado e mostra as quatro células', async () => {
+    renderSection(clientFor(deliveriesList.deliveries, deliveriesEffectBreakdown).client);
+    await openBreakdown();
+
+    const table = workflow().getByRole('table', { name: 'Qualidade e tamanho juntos' });
+    expect(within(table).getAllByRole('row')).toHaveLength(5);
+    expect(
+      within(table).getByRole('row', { name: /Entrega com omissão ou fonte velha; Muitos arquivos/ })
+    ).toHaveTextContent('2 terminadas: faltam 3');
+  });
+
+  it('o estado final do workflow vem com o aviso de que todo concluído termina com ressalvas; o apply não', async () => {
+    renderSection(clientFor(deliveriesList.deliveries, deliveriesEffectBreakdown).client);
+    await openBreakdown();
+
+    expect(
+      workflow().getByText(/Todo workflow concluído termina como "com ressalvas" por desenho do motor/)
+    ).toBeVisible();
+    expect(apply().queryByText(/por desenho do motor/)).not.toBeInTheDocument();
+    expect(apply().getByText(/Resultado principal: veredito da revisão de código/)).toBeVisible();
+    expect(rowOf(apply(), 'Por qualidade do contexto entregue', 'Entrega completa e atual')).toHaveTextContent(
+      'Aprovada com ressalvas: 1'
+    );
+    // Só o workflow grava o impacto: em apply tudo cai em Sem dado.
+    expect(rowOf(apply(), 'Por tamanho do impacto', 'Sem dado, com contexto')).toHaveTextContent('1 concluída');
+  });
+
+  it('motor anterior ao detalhamento: nada além da comparação simples', async () => {
+    const older = { ...deliveriesEffectBreakdown, breakdown: undefined };
+    renderSection(clientFor(deliveriesList.deliveries, older).client);
+
+    expect(await screen.findByText(/Poucas execuções para comparar/)).toBeVisible();
+    expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+  });
+
+  it('sem execução que tenha recebido contexto, não repete zeros', async () => {
+    renderSection(
+      clientFor(deliveriesList.deliveries, {
+        ...deliveriesEffectBreakdown,
+        withContext: { runs: 0, completed: 0, completedWithLimitations: 0, failed: 0, open: 0 },
+        runs: []
+      }).client
+    );
+
+    expect(await screen.findByText(/nenhuma execução do Spock recebeu contexto neste registro ainda/)).toBeVisible();
+    expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
   });
 });
 

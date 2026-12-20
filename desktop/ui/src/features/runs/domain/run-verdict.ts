@@ -55,6 +55,17 @@ const STATUS_BY_SOURCE: Record<string, Record<string, { label: string; tone: Ton
   judge: JUDGE_STATUS
 };
 
+/** O nome da fonte como a tela o escreve; uma fonte nova do motor aparece como veio. */
+export function verdictSourceLabel(source: string): string {
+  return SOURCE_LABEL[source] ?? source;
+}
+
+/** O resultado dentro da fonte ("Aprovada", "Abaixo do mínimo", "Sem veredito"); um status novo do motor aparece como veio. */
+export function verdictStatusLabel(source: string, status: string): string {
+  if (status === 'none') return NO_VERDICT_LABEL;
+  return STATUS_BY_SOURCE[source]?.[status]?.label ?? status;
+}
+
 const NO_VERDICT_HELP: Record<string, string> = {
   code_review:
     'Esta execução não guardou veredito: o diário é antigo, a revisão estava desligada ou a execução parou antes dela.',

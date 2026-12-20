@@ -10,6 +10,7 @@ import { runStates } from '../../domain/delivery-effect';
 import { groupByDay, timeOfDay } from '../../domain/delivery-summary';
 import { readContextDeliveries, readContextEffect } from '../../service/knowledge-registry-api';
 import { DeliveriesEmpty } from '../deliveries/deliveries-empty';
+import { DeliveryBreakdown } from '../deliveries/delivery-breakdown';
 import { DeliveryDetail } from '../deliveries/delivery-detail';
 import { DeliveryEffect } from '../deliveries/delivery-effect';
 import { DeliveryList } from '../deliveries/delivery-list';
@@ -98,6 +99,7 @@ function DeliveriesBoard({
     <>
       <DeliverySummaryBar deliveries={deliveries} />
       <DeliveryEffect effect={effect} />
+      <DeliveryBreakdown effect={effect} />
       <DeliveryToolbar
         deliveries={deliveries}
         filters={filters}
