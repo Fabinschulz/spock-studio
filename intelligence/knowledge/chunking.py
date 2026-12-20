@@ -37,6 +37,7 @@ _KEYWORDS = {"if", "for", "foreach", "while", "switch", "catch", "using", "retur
 _LANGUAGE = {
     "md": "markdown", "markdown": "markdown", "py": "python", "cs": "csharp", "ts": "typescript", "tsx": "typescript",
     "js": "javascript", "jsx": "javascript", "json": "json", "yml": "yaml", "yaml": "yaml", "java": "java", "kt": "kotlin",
+    "dart": "dart",
 }
 
 
@@ -55,7 +56,7 @@ def language_of(path: str) -> str:
 
 
 _TEST_DIRS = {"test", "tests", "__tests__", "spec", "specs", "fixtures", "__fixtures__", "testdata", "e2e"}
-_TEST_FILE = re.compile(r"(\.(test|spec)\.[a-z]+$)|(^test_.+\.py$)|(_test\.(py|go)$)|(Tests?\.(cs|java|kt)$)")
+_TEST_FILE = re.compile(r"(\.(test|spec)\.[a-z]+$)|(^test_.+\.py$)|(_test\.(py|go|dart)$)|(Tests?\.(cs|java|kt)$)")
 
 
 def is_test_path(path: str) -> bool:

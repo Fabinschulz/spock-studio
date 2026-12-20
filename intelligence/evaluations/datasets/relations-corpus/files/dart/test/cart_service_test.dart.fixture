@@ -1,0 +1,5 @@
+import 'package:shop_app/services/cart_service.dart';
+
+void main() {
+  CartService().close();
+}

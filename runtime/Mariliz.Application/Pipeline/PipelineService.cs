@@ -23,8 +23,19 @@ public sealed record PipelineRegisterRequest(
 /// a saída registrada. Só guarda referências (tipo, hash, onde achar); não executa agente, não cria worktree, não abre pull request e não
 /// escreve em tracker nem em git. Tudo o que muda a tarefa roda sob a trava do store: ler, conferir e gravar de uma vez.
 /// </summary>
-public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStore store, IClock clock, IPipelineEvidence? evidence = null, IPlanStore? plans = null)
+public sealed class PipelineService(
+    WorkspaceAuthorizer workspace, IPipelineStore store, IClock clock, IPipelineEvidence? evidence = null, IPlanStore? plans = null,
+    Mariliz.Application.Readiness.IReadinessGate? readiness = null)
 {
+    /// <summary>
+    /// Tarefa impedida não é liberada para implementar: recusa levar a tarefa ao agente e registrar o ambiente ou a mudança enquanto houver pergunta obrigatória
+    /// sem resposta. Vale para qualquer porta (tela, MCP, IDE), porque a guarda mora aqui e não em cada tratador.
+    /// </summary>
+    public void RequireReleased(PipelineTask task, string what) =>
+        Mariliz.Application.Readiness.ReadinessGateGuard.Require(readiness, task.ProjectId, task.Key, what);
+
+    private static bool Releases(string stepId) => stepId is StepIds.Workspace or StepIds.Implementation;
+
     // ------------------------------------------------------------------------------------------------------------------------------
     // Criar e ler
     // ------------------------------------------------------------------------------------------------------------------------------
@@ -82,6 +93,7 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
         var actor = PipelineInput.Actor(request.Actor);
         var definition = Definition(request.StepId);
         var task = store.Locked(request.ProjectId, () => Require(request.ProjectId, request.TaskId));
+        if (Releases(definition.Id)) RequireReleased(task, definition.Id == StepIds.Workspace ? "preparar o ambiente" : "registrar a implementação");
 
         PipelineEvidence read;
         string basis;
@@ -302,11 +314,12 @@ public sealed class PipelineService(WorkspaceAuthorizer workspace, IPipelineStor
     public async Task<PipelineOutcome> RebindEnvironmentAsync(string projectId, string taskId, string branch, string actorName, CancellationToken ct)
     {
         workspace.RequireRoot(projectId);
-        if (evidence is null) throw new EngineException(PipelineErrors.SourceUnavailable, "Este motor não tem leitores de evidência ligados ao ciclo.");
         var actor = PipelineInput.Actor(actorName);
         var wanted = PipelineInput.Branch(branch, "branch");
         var definition = Definition(StepIds.Workspace);
         var task = store.Locked(projectId, () => Require(projectId, taskId));
+        RequireReleased(task, "trocar o ambiente");
+        if (evidence is null) throw new EngineException(PipelineErrors.SourceUnavailable, "Este motor não tem leitores de evidência ligados ao ciclo.");
         RequireRebindable(task, wanted);
 
         // Lê fora da trava (toca o disco e o git); a conferência e a troca rodam de novo dentro dela.

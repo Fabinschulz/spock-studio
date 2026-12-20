@@ -1,5 +1,6 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { handoffRecordedIn, implementationDoneIn, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
+import { useReadinessBlock } from '@/features/task-readiness';
 import type { EngineClient } from '@/shared/api';
 import { isSucceededRun } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, wasRunHandedOff } from '@/shared/utils';
@@ -40,6 +41,8 @@ export function useExecutionTask(client: EngineClient, runId: string, view: RunV
   // O agente pode rodar fora do aplicativo (Claude Code, IDE, Cursor, um script): quem sabe é o motor, que lê o git da worktree, o PR da branch e os
   // avisos do agente. Só pergunta depois da análise, e a tela não depende de a pessoa ter clicado em nada.
   const analysisFinished = view !== null && isSucceededRun(view.snapshot.state);
+  // A tarefa impedida (pergunta obrigatória sem resposta) não é oferecida ao agente: a tela lê a última avaliação gravada e o motor recusa de qualquer forma.
+  const readiness = useReadinessBlock(client, projectId, taskKey, analysisFinished);
   const { agent } = useTaskAgent(client, projectId, branch, analysisFinished);
   const agentSeen = agent !== null && (agent.status !== 'none' || agent.pullRequest !== null);
   const implemented = cycleImplemented || agent?.status === 'completed' || (agent?.pullRequest ?? null) !== null;
@@ -78,6 +81,7 @@ export function useExecutionTask(client: EngineClient, runId: string, view: RunV
     branch,
     taskKey,
     taskId: cycleTask?.taskId ?? null,
+    readiness,
     cycle,
     cycleImplemented,
     analysisFinished,

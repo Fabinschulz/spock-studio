@@ -46,6 +46,9 @@ public static class ProtocolDeadlines
     // Até 100 itens, cada um com uma busca no índice e até três consultas ao mapa de dependências.
     public static readonly TimeSpan Planning = TimeSpan.FromMinutes(5);
 
+    // Consulta o mapa do projeto e, a pedido, o modelo (no máximo 25 s): bem abaixo do planejamento.
+    public static readonly TimeSpan Readiness = TimeSpan.FromMinutes(2);
+
     // A avaliação da entrega e o ambiente da tarefa leem o git do projeto.
     public static readonly TimeSpan PipelineRegister = TimeSpan.FromMinutes(3);
 
@@ -83,6 +86,7 @@ public static class ProtocolDeadlines
             [ProtocolMethods.RepositoryAutoCleanup] = RepositoryCleanup,
             [ProtocolMethods.PlanningAnalyze] = Planning,
             [ProtocolMethods.PlanningAdjust] = Planning,
+            [ProtocolMethods.TaskReadinessEvaluate] = Readiness,
             [ProtocolMethods.PipelineTaskRegister] = PipelineRegister,
             [ProtocolMethods.PipelineTaskSync] = PipelineRegister,
             [ProtocolMethods.PipelineDecisionAnalyze] = PipelineRegister,

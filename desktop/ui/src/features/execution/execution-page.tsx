@@ -1,4 +1,5 @@
 import { qaPrefillState, type QaPrefill } from '@/features/qa-handoff';
+import { TaskReadinessPanel } from '@/features/task-readiness';
 import { useModelConfigured } from '@/features/settings';
 import { useAgentLauncher } from '@/features/terminal';
 import { AppIcon } from '@/shared/components';
@@ -29,6 +30,7 @@ import { returnToExecution } from './domain/execution-return';
 import { impactFilePaths, recordedDependencies } from './domain/impact-dependencies';
 import { executionStateBadge } from './domain/labels';
 import { defaultPullRequestBase } from './domain/pull-request-base';
+import { READINESS_ANCHOR } from './domain/execution-anchors';
 import { deriveGuide } from './domain/run-guide';
 import { pendingApproval } from './domain/run-timeline';
 import { deriveEvidence, deriveStages } from './domain/run-workspace';
@@ -131,7 +133,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     handedOff,
     implemented: work.cycleImplemented,
     delivery,
-    agent
+    agent,
+    blockedQuestions: work.readiness.blockingOpen
   });
 
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
@@ -280,6 +283,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       ) : null}
 
       <ExecutionTabPanel id="summary" active={activeTab === 'summary'} tabbed={tabbed}>
+        {analysisFinished && taskKey && work.readiness.wasBlocked ? (
+          <section id={READINESS_ANCHOR} tabIndex={-1} className={styles.readiness} aria-label="Tarefa impedida">
+            <TaskReadinessPanel
+              client={client}
+              projectId={snapshot.projectId}
+              taskKey={taskKey}
+              onChanged={work.readiness.reload}
+            />
+          </section>
+        ) : null}
         {panels.map((item) => (
           <Fragment key={item.key}>{item.node}</Fragment>
         ))}

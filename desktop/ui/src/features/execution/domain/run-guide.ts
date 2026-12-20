@@ -12,6 +12,7 @@ import { chipsOf } from './run-guide-chips';
 import {
   agentNarrative,
   agentPullRequestNarrative,
+  blockedNarrative,
   handedOffNarrative,
   implementedNarrative,
   pullRequestNarrative
@@ -46,7 +47,8 @@ export function deriveGuide({
   handedOff = false,
   implemented = false,
   delivery = null,
-  agent = null
+  agent = null,
+  blockedQuestions = 0
 }: GuideInput): RunGuide {
   const facts = factsOf(events, state, result);
   const steps = stepsOf(facts, result, request);
@@ -63,7 +65,8 @@ export function deriveGuide({
     implemented: finished && (implemented || seen?.status === 'completed' || agentPr !== null),
     pr,
     agent: seen,
-    agentPr
+    agentPr,
+    blockedQuestions: finished ? blockedQuestions : 0
   };
   const agentStory = seen ? agentNarrative(seen) : null;
 
@@ -79,7 +82,9 @@ export function deriveGuide({
             ? implementedNarrative(delivery)
             : known.handedOff
               ? handedOffNarrative(delivery)
-              : {}),
+              : (known.blockedQuestions ?? 0) > 0
+                ? blockedNarrative(known.blockedQuestions ?? 0)
+                : {}),
     actions: actionsOf(facts, result, modelConfigured, known),
     chips: chipsOf(facts, result, known),
     nature: NATURE,

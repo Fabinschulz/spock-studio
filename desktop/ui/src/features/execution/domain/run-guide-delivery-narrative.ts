@@ -17,6 +17,17 @@ export function implementedNarrative(delivery: ProjectTaskDelivery | null): Deli
   };
 }
 
+/** Tarefa impedida: a análise terminou, mas faltam respostas obrigatórias e o Spock não leva a tarefa ao agente enquanto isso. */
+export function blockedNarrative(questions: number): DeliveryNarrative {
+  const count = plural(questions, 'pergunta obrigatória', 'perguntas obrigatórias');
+  return {
+    tone: 'warning',
+    headline: 'Tarefa impedida: faltam respostas antes de implementar',
+    detail: `A análise terminou, mas a tarefa tem ${count} sem resposta. Sem essas informações o agente implementaria no escuro, então o Spock não libera a tarefa para ele.`,
+    next: 'Responda as perguntas abaixo, ou copie o contexto e leve a quem sabe a resposta (analista, cliente, documentação). Quando todas estiverem respondidas, a tarefa fica liberada para implementar.'
+  };
+}
+
 /** Depois da entrega ao agente, a frase do momento deixa de ser "análise concluída" e passa a ser "falta conferir". */
 export function handedOffNarrative(delivery: ProjectTaskDelivery | null): DeliveryNarrative {
   const missed =

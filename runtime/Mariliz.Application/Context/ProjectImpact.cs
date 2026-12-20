@@ -62,7 +62,7 @@ public sealed partial class ProjectImpact(IProjectFilesFactory files, IKnowledge
     // As linguagens de código que o mapa guarda mas não sabe ligar (knowledge.structure.UNMAPPED_EXTENSIONS).
     private static readonly HashSet<string> UnmappedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        "go", "rb", "php", "rs", "swift", "c", "h", "cpp", "cc", "hpp", "scala", "dart", "lua", "sh", "ps1", "sql", "html", "css", "scss", "vue",
+        "go", "rb", "php", "rs", "swift", "c", "h", "cpp", "cc", "hpp", "scala", "lua", "sh", "ps1", "sql", "html", "css", "scss", "vue",
         "svelte", "tf", "vb", "fs", "ex", "exs", "clj", "r", "pl"
     };
 

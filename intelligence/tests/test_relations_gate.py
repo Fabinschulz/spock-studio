@@ -29,6 +29,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 # honesta de quanto da realidade o extrator enxerga). Subir um piso é a forma de gravar uma melhoria.
 _CORPUS_FLOORS = {
     "csharp": {"recall": 1.0, "recallWithGaps": 0.84, "precision": 0.98},
+    "dart": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0},
     "java": {"recall": 1.0, "recallWithGaps": 0.16, "precision": 1.0},
     "javascript": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0},
     "kotlin": {"recall": 1.0, "recallWithGaps": 0.5, "precision": 1.0},
@@ -77,6 +78,15 @@ class CorpusGateTests(_GateCase):
 
     def test_pisos_por_linguagem(self) -> None:
         self._check_floors(self.report, _CORPUS_FLOORS)
+
+    def test_dart_tem_recall_total_e_as_armadilhas_nao_pegam(self) -> None:
+        dart = self.report["byLanguage"]["dart"]
+        self.assertGreaterEqual(dart["expected"], 15)
+        self.assertEqual(1.0, dart["recall"])
+        self.assertEqual(1.0, dart["precision"])
+        self.assertEqual(0, dart["rejected"])
+        traps = [case for case in self.report["cases"] if case["language"] == "dart" and case["id"].startswith("uses:") and "notes" in case["id"]]
+        self.assertEqual(1, len(traps))
 
     def test_as_fontes_do_corpus_nao_tem_travessao(self) -> None:
         for source in relations.corpus_sources():
