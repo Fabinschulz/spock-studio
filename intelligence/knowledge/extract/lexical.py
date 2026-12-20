@@ -13,7 +13,8 @@ from knowledge.structure import Relations
 class LexicalExtractor:
     name = "lexical"
     # Sobe quando o que ``structure.extract`` devolve muda.
-    version = 1
+    # 2: o import de TypeScript e JavaScript que não é relativo vira a aresta ``ts:<texto>`` (o alias do ``@/`` passou para a consulta).
+    version = 2
     languages = structure.LEXICAL_LANGUAGES
 
     def extract(self, path: str, text: str) -> Relations:

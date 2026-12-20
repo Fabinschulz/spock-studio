@@ -11,9 +11,9 @@ import re
 import sqlite3
 from typing import Callable
 
-from knowledge import index, store
+from knowledge import index, store, tsalias
 from knowledge.chunking import is_test_path
-from knowledge.structure import IMPORTS, MAPPED_LANGUAGES, TESTS, UNMAPPED_EXTENSIONS, USES
+from knowledge.structure import ALIAS_PREFIX, IMPORTS, MAPPED_LANGUAGES, TESTS, UNMAPPED_EXTENSIONS, USES
 
 OUT = "out"
 IN = "in"
@@ -522,7 +522,18 @@ def _keys_by_path(conn: sqlite3.Connection) -> dict[str, list[str]]:
     keys: dict[str, list[str]] = {}
     for path, key in conn.execute("SELECT DISTINCT path, key FROM provides WHERE path NOT LIKE '@%'"):
         keys.setdefault(path, []).append(key)
+    aliases = tsalias.Aliases.load(conn)
+    for found in keys.values():
+        found.extend(aliases.specifiers(found))
     return keys
+
+
+def _keys_of(conn: sqlite3.Connection, path: str) -> list[str]:
+    """As chaves que levam a um arquivo: as que ele oferece e os textos de alias (``ts:@/x``) que o tsconfig faria chegar a ele."""
+    keys = [row[0] for row in conn.execute("SELECT DISTINCT key FROM provides WHERE path = ?", (path,))]
+    if not keys:
+        return []
+    return keys + tsalias.Aliases.load(conn).specifiers(keys)
 
 
 def _hashes(conn: sqlite3.Connection, paths: list[str]) -> dict[str, str]:
@@ -541,7 +552,7 @@ def _neighbor(source: str, target: str, kind: str, direction: str) -> dict:
 
 def _incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
     """Se há tantos candidatos a dependente quanto o corte de ``_incoming``: dali em diante o índice não mostra os demais."""
-    keys = [row[0] for row in conn.execute("SELECT DISTINCT key FROM provides WHERE path = ?", (path,))]
+    keys = _keys_of(conn, path)
     if not keys:
         return False
     marks = ",".join("?" * len(keys))
@@ -549,7 +560,7 @@ def _incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
 
 
 def _incoming(conn: sqlite3.Connection, path: str) -> dict[str, str]:
-    keys = [row[0] for row in conn.execute("SELECT DISTINCT key FROM provides WHERE path = ?", (path,))]
+    keys = _keys_of(conn, path)
     if not keys:
         return {}
     marks = ",".join("?" * len(keys))
@@ -563,6 +574,7 @@ def _incoming(conn: sqlite3.Connection, path: str) -> dict[str, str]:
 
 def _outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, dict[str, str]]:
     resolved: dict[str, dict[str, str]] = {}
+    aliases: tsalias.Aliases | None = None
     for start in range(0, len(sources), _BATCH):
         batch = sources[start : start + _BATCH]
         marks = ",".join("?" * len(batch))
@@ -583,6 +595,10 @@ def _outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, dict[st
 
         by_name: list[tuple[str, list[str]]] = []
         dart_packages: dict[str, str] | None = None
+        aliases, aliased = _aliased(conn, batch, marks, aliases)
+        for source, paths in aliased.items():
+            for path in paths:
+                resolved.setdefault(source, {}).setdefault(path, IMPORTS)
         for (source, kind, target), found in providers.items():
             if kind == TESTS:
                 by_name.append((source, [path for path, _ in found]))
@@ -605,6 +621,38 @@ def _outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, dict[st
     for targets in resolved.values():
         _drop_redundant_packages(targets)
     return resolved
+
+
+def _aliased(conn: sqlite3.Connection, batch: list[str], marks: str, aliases: tsalias.Aliases | None
+             ) -> tuple[tsalias.Aliases | None, dict[str, list[str]]]:
+    """
+    Os imports de TypeScript e JavaScript que não são relativos (``ts:@/lib/x``, ``ts:react``), ligados pelo tsconfig mais próximo de
+    quem importa. De cada import vale a primeira chave que algum arquivo do índice oferece; pacote npm sem pasta homônima nem alias
+    não acha nada e some, e uma pasta homônima só vale quando o tsconfig diz que o nome é caminho (``baseUrl``). Ver ``knowledge.tsalias``.
+    """
+    rows = conn.execute(
+        f"SELECT source, target FROM edges WHERE source IN ({marks}) AND kind = ? AND target >= ? AND target < ?",
+        (*batch, IMPORTS, ALIAS_PREFIX, "ts;"),
+    ).fetchall()
+    if not rows:
+        return aliases, {}
+    aliases = aliases or tsalias.Aliases.load(conn)
+    wanted = [(source, aliases.candidates(source, target[len(ALIAS_PREFIX):])) for source, target in rows]
+    keys = sorted({key for _, candidates in wanted for key in candidates})
+    providers: dict[str, list[str]] = {}
+    for start in range(0, len(keys), _BATCH):
+        chunk = keys[start : start + _BATCH]
+        found = conn.execute(f"SELECT key, path FROM provides WHERE key IN ({','.join('?' * len(chunk))})", chunk)
+        for key, path in found:
+            providers.setdefault(key, []).append(path)
+    linked: dict[str, list[str]] = {}
+    for source, candidates in wanted:
+        for key in candidates:
+            paths = [path for path in providers.get(key, ()) if path != source]
+            if paths:
+                linked.setdefault(source, []).extend(paths)
+                break
+    return aliases, linked
 
 
 def _drop_redundant_packages(targets: dict[str, str]) -> None:
