@@ -18,11 +18,12 @@ from knowledge.extract.base import Extractor
 from knowledge.extract.dart import DartExtractor, DartPackageExtractor
 from knowledge.extract.lexical import LexicalExtractor
 from knowledge.extract.manifest import ManifestExtractor
+from knowledge.extract.quality import QualityExtractor
 from knowledge.extract.tsconfig import TsconfigExtractor
 from knowledge.structure import MAX_EDGES, Relations
 
 # A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto.
-LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor(), ManifestExtractor())
+LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor(), ManifestExtractor(), QualityExtractor())
 
 
 def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -> Relations:
@@ -36,6 +37,7 @@ def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -
             merged.edges.extend(found.edges)
             merged.scopes.extend(found.scopes)
             merged.dropped += found.dropped
+            merged.metrics = found.metrics or merged.metrics
             for edge in found.edges:
                 if origin not in merged.origins.setdefault(edge, []):
                     merged.origins[edge].append(origin)
@@ -73,6 +75,6 @@ def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | Non
 # O ``fingerprint()`` de todas as camadas, escrito à mão porque o motor C# o repete (``KnowledgeRefreshService.ExtractorRevision``) e entra no
 # resumo das fontes dele: é o que faz a atualização rodar de novo quando uma camada muda de versão, sem esperar um arquivo mudar. Um teste
 # compara este valor com o calculado, e outro o compara com o do motor; subir a versão de uma camada obriga a atualizar os dois.
-REVISION = "51bf4b8f2b71"
+REVISION = "ae90232a4b19"
 
-__all__ = ["LAYERS", "REVISION", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]
+__all__ = ["LAYERS", "REVISION", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "QualityExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]

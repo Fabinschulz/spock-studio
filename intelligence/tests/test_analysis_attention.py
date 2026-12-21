@@ -5,14 +5,14 @@ import json
 import unittest
 
 import _paths  # noqa: F401
-from support_attention import commit, evidence, project
+from support_attention import commit, evidence, metrics, project
 
 from contracts import messages
 from knowledge.analysis import attention
 
 
-def _assess(files, edges=(), commits=(), violations=None, modules=None) -> dict[str, attention.Attention]:
-    found = attention.assess(evidence(project(files, edges, modules), commits, violations))
+def _assess(files, edges=(), commits=(), violations=None, modules=None, quality=None) -> dict[str, attention.Attention]:
+    found = attention.assess(evidence(project(files, edges, modules), commits, violations, quality=quality))
     return {item.file: item for item in found}
 
 
@@ -41,6 +41,12 @@ class ClassifyTests(unittest.TestCase):
             (attention.CYCLE, attention.CENTRALITY, attention.UNTESTED): attention.HIGH,
             (attention.CHURN, attention.COCHANGE, attention.UNTESTED): attention.HIGH,
             attention.SIGNALS: attention.HIGH,
+            (attention.SIZE,): attention.LOW,
+            (attention.COMPLEXITY,): attention.LOW,
+            (attention.SIZE, attention.COMPLEXITY): attention.LOW,
+            (attention.CYCLE, attention.SIZE, attention.COMPLEXITY): attention.MEDIUM,
+            (attention.CHURN, attention.COCHANGE, attention.SIZE): attention.MEDIUM,
+            (attention.CHURN, attention.COCHANGE, attention.UNTESTED, attention.SIZE): attention.HIGH,
         }
         for names, band in cases.items():
             with self.subTest(names=names):
@@ -50,6 +56,15 @@ class ClassifyTests(unittest.TestCase):
         for size in range(3):
             for names in itertools.combinations((attention.CENTRALITY, attention.UNTESTED), size):
                 self.assertNotEqual(attention.HIGH, attention.classify(set(names)))
+
+    def test_tamanho_e_complexidade_sao_informativos_e_nunca_mudam_a_faixa(self) -> None:
+        counted = [name for name in attention.SIGNALS if name not in attention.INFORMATIVE]
+        for size in range(len(counted) + 1):
+            for names in itertools.combinations(counted, size):
+                with self.subTest(names=names):
+                    self.assertEqual(attention.classify(set(names)), attention.classify({*names, *attention.INFORMATIVE}))
+        self.assertEqual({attention.SIZE, attention.COMPLEXITY}, set(attention.INFORMATIVE))
+        self.assertIn("informativos", attention.INFORMATIVE_RULE)
 
     def test_toda_faixa_e_todo_sinal_tem_o_texto_da_regra(self) -> None:
         self.assertEqual(set(attention.BANDS), set(attention.BAND_RULES))
@@ -68,6 +83,76 @@ class ClassifyTests(unittest.TestCase):
     def test_o_vocabulario_dos_sinais_e_o_do_contrato(self) -> None:
         self.assertEqual(messages.ATTENTION_SIGNALS, attention.SIGNALS)
         self.assertEqual(("baixa", "média", "alta atenção"), attention.BANDS)
+
+
+class QualitySignalTests(unittest.TestCase):
+    def _one(self, found: dict) -> attention.Attention:
+        return _assess(["src/a.ts"], quality={"src/a.ts": found})["src/a.ts"]
+
+    def test_o_arquivo_grande_ganha_size_no_limite_e_nao_abaixo(self) -> None:
+        at = self._one(metrics(attention.quality.FILE_MAX_CODE_LINES, methods=12))
+        below = self._one(metrics(attention.quality.FILE_MAX_CODE_LINES - 1))
+
+        signal = next(item for item in at.signals if item.name == attention.SIZE)
+        self.assertEqual(f"{attention.quality.FILE_MAX_CODE_LINES} linhas de código (limite {attention.quality.FILE_MAX_CODE_LINES}); 12 métodos", signal.value)
+        self.assertEqual(attention.SIGNAL_RULES[attention.SIZE], signal.rule)
+        self.assertEqual([], _names(below))
+
+    def test_cada_medida_de_metodo_dispara_a_complexidade_sozinha_e_o_texto_diz_qual_metodo(self) -> None:
+        cases = {
+            "linhas": (metrics(longest=("Pedido.Obter", 10, attention.quality.METHOD_MAX_LINES)), "Pedido.Obter (linha 10) tem 100 linhas (limite 100)"),
+            "ramificações": (metrics(branches=("f", 3, attention.quality.METHOD_MAX_BRANCHES)), "f (linha 3) tem 20 pontos de decisão (limite 20)"),
+            "aninhamento": (metrics(depth=("g", 7, attention.quality.METHOD_MAX_DEPTH)), "g (linha 7) tem 5 níveis de aninhamento (limite 5)"),
+        }
+        for label, (found, text) in cases.items():
+            with self.subTest(label):
+                signal = next(item for item in self._one(found).signals if item.name == attention.COMPLEXITY)
+                self.assertEqual(text, signal.value)
+
+    def test_uma_unidade_abaixo_do_limite_nao_dispara(self) -> None:
+        found = metrics(
+            longest=("a", 1, attention.quality.METHOD_MAX_LINES - 1), branches=("b", 2, attention.quality.METHOD_MAX_BRANCHES - 1),
+            depth=("c", 3, attention.quality.METHOD_MAX_DEPTH - 1),
+        )
+
+        self.assertEqual([], _names(self._one(found)))
+
+    def test_varias_medidas_acima_do_limite_saem_num_so_sinal(self) -> None:
+        found = metrics(longest=("f", 1, 150), branches=("f", 1, 30), depth=("f", 1, 6))
+
+        signals = [item for item in self._one(found).signals if item.name == attention.COMPLEXITY]
+        self.assertEqual(1, len(signals))
+        self.assertEqual(3, signals[0].value.count("f (linha 1)"))
+
+    def test_arquivo_gerado_ou_sem_medida_nao_tem_sinal_de_qualidade(self) -> None:
+        self.assertEqual([], _names(self._one(metrics(900, longest=("f", 1, 500), generated=True))))
+        self.assertEqual([], _names(_assess(["src/a.ts"])["src/a.ts"]))
+
+    def test_so_tamanho_e_complexidade_deixam_o_arquivo_na_faixa_baixa_mas_listado(self) -> None:
+        found = self._one(metrics(900, longest=("f", 1, 500)))
+
+        self.assertEqual(attention.LOW, found.band)
+        self.assertEqual([attention.SIZE, attention.COMPLEXITY], _names(found))
+        self.assertIn(f"Neste arquivo: {attention.SIZE}, {attention.COMPLEXITY}.", found.rule_text)
+
+    def test_o_informativo_so_desempata_dentro_da_faixa_e_da_contagem_dos_sinais_que_contam(self) -> None:
+        cycle = [("src/a.ts", "src/b.ts"), ("src/b.ts", "src/a.ts")]
+        found = attention.assess(evidence(project(["src/a.ts", "src/b.ts", "src/c.ts"], cycle), quality={"src/b.ts": metrics(900, longest=("f", 1, 500)), "src/c.ts": metrics(900)}))
+
+        # a e b têm o mesmo sinal que conta (ciclo) e a mesma faixa; b tem mais dois informativos e vem antes. c só tem informativo: faixa baixa, por último.
+        self.assertEqual(["src/b.ts", "src/a.ts", "src/c.ts"], [item.file for item in found])
+        self.assertEqual([attention.MEDIUM, attention.MEDIUM, attention.LOW], [item.band for item in found])
+
+    def test_teste_nao_entra_mesmo_grande(self) -> None:
+        found = _assess(["src/a.test.ts"], quality={"src/a.test.ts": metrics(900)})
+
+        self.assertEqual({}, found)
+
+    def test_as_regras_dizem_os_limiares_que_o_codigo_usa(self) -> None:
+        rules = attention.SIGNAL_RULES
+        self.assertIn(str(attention.quality.FILE_MAX_CODE_LINES), rules[attention.SIZE])
+        for limit in (attention.quality.METHOD_MAX_LINES, attention.quality.METHOD_MAX_BRANCHES, attention.quality.METHOD_MAX_DEPTH):
+            self.assertIn(str(limit), rules[attention.COMPLEXITY])
 
 
 class SignalTests(unittest.TestCase):
