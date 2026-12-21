@@ -165,7 +165,8 @@ class Classes(unittest.TestCase):
                      ("includes", "declared", graph_rows.ENGINE_EXTRACTOR)},
                     set(conn.execute("SELECT kind, confidence, extractor FROM graph_edges")),
                 )
-                self.assertEqual({(0, 0)}, set(conn.execute("SELECT first_revision, last_revision FROM graph_edges")))
+                # Os arquivos e os links de análise criaram a revisão 1; os commits não entram na linha do tempo e levam a que já existe.
+                self.assertEqual({(1, 1)}, set(conn.execute("SELECT first_revision, last_revision FROM graph_edges")))
                 missing = conn.execute(
                     "SELECT COUNT(*) FROM graph_edges g WHERE NOT EXISTS (SELECT 1 FROM nodes n WHERE n.id = g.source_id AND n.kind = 'file')"
                 ).fetchone()[0]
@@ -285,7 +286,7 @@ class Migration(unittest.TestCase):
     def test_indice_da_versao_5_e_apagado_e_refeito(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             path = self._old_index(root)
-            self.assertEqual(7, store.SCHEMA_VERSION)
+            self.assertEqual(8, store.SCHEMA_VERSION)
             store.prepare_for_write(root, path)
             self.assertEqual([], rag.manifest(root, PROJECT))
             rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])

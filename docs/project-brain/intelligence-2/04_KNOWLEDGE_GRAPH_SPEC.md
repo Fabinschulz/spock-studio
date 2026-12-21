@@ -154,8 +154,8 @@ Alguns detalhes que mudam em relação ao esboço, todos decididos por medida (p
   no arquivo (listas de `touches` e de links não são deduplicadas na origem).
 
 **Provisório na 3.5, substituído na 3.6.** Na 3.5 `confidence` era sempre `extracted` e `extractor` era `provisional@0`, valores que
-não afirmavam nada. A 3.6 troca os dois por valores reais (subseção seguinte). `first_revision` e `last_revision` continuam `0`: ainda
-não existe revisão do grafo, que é a 3.7.
+não afirmavam nada. A 3.6 troca os dois por valores reais (subseção seguinte). `first_revision` e `last_revision` eram `0` (ainda
+não existia revisão do grafo): a 3.7 os preenche (seção 6).
 
 **Visão de compatibilidade.** `edges_compat` reproduz `edges` (`source`, `kind`, `target`) a partir de `graph_edges`, repetindo
 cada linha `weight` vezes (um ramo para o peso 1 e outro, pequeno, para os repetidos, para o índice valer nos dois); `source` é o
@@ -267,13 +267,76 @@ diferente, ou com as linhas fora do arquivo, é `stale`; sem evidência, é `sta
 ## 6. Versionamento do conhecimento
 
 - **Revisão do grafo**: número crescente por projeto, ligado a `HEAD` e ao hash do conjunto de extratores (documento 3, seção 5).
-- **Linha do tempo**: `edge_events` com retenção limitada (hipótese: últimas 200 revisões, resumo mensal depois dela). Responde
+- **Linha do tempo**: `edge_events` com retenção limitada (últimas 200 revisões, resumo mensal depois delas). Responde
   "o que mudou na arquitetura entre R1 e R2" e alimenta a vista de Evolução arquitetural. A decisão anterior (`DD-B3D-11`)
-  recomendou **não** gravar fotografias inteiras; este modelo guarda só diferenças. **Decisão do dono (DD-PBI-4).**
+  recomendou **não** gravar fotografias inteiras; este modelo guarda só diferenças. **Decisão do dono (DD-PBI-4).** Desenho e limites
+  na subseção seguinte (entrega 3.7).
 - **Conhecimento obsoleto**: aresta cujo arquivo de origem mudou depois da gravação sai marcada (`staleVia`, já existe); âncora
   de conhecimento aprovado com hash diferente vira `stale` ou `anchor_missing` (já existe). O que não for reextraído na rodada
   seguinte é removido.
 - **Reprocessamento completo**: por linguagem, quando a versão do extrator muda ou a reconciliação acusa divergência.
+
+### Desenho da entrega 3.7: revisões do grafo e linha do tempo de arestas
+
+> Decisão técnica de 2026-12-21, dentro da DD-PBI-4 e da DD-PBI-1 (o SQLite do Brain é a única fonte do grafo). `SCHEMA_VERSION` 8 (o
+> motor C# acompanha em `IndexSchema`): um índice de versão 7 não tem as tabelas e é reconstruído, **e a linha do tempo recomeça na
+> revisão 1**. O histórico não sobrevive a uma mudança de esquema; a reextração por linguagem da 3.9 existe justamente para que subir a
+> versão de um extrator não precise apagar o índice (e, com ele, a linha do tempo).
+
+| Tabela | Linhas |
+| --- | --- |
+| `graph_revisions(revision, head, extractors_hash, created_at, nodes, edges)` | uma por revisão, **nunca apagada**: custa dezenas de bytes, e é ela que dá o mês de um evento já resumido. `nodes` e `edges` contam o grafo depois da revisão (sem os commits) |
+| `edge_events(revision, edge_id, event, kind, source_id, target_key)` | `added` ou `removed`, só as diferenças, e só das últimas 200 revisões |
+| `edge_events_monthly(month, kind, added, removed)` | o que saiu da janela de detalhe: quantas arestas de cada tipo entraram e saíram em cada mês (`YYYY-MM`, UTC) |
+
+**Desvio do esboço.** O esboço do `edge_events` tem só `(revision, edge_id, event)`. A aresta removida já não está em `graph_edges`, então
+sem mais colunas não haveria como dizer a origem, o tipo e a chave do alvo do que saiu, nem agrupar o resumo mensal por tipo. O evento
+carrega `kind`, `source_id` e `target_key` (a aresta tem três campos curtos; o tamanho está na seção 10).
+
+**Quando nasce uma revisão.** Uma por `sync` que mudou o grafo, e nenhuma quando nada mudou: a sincronização sem mudança não grava
+nada e custa o que custava. "Mudou" é uma só condição, avaliada por arquivo no momento em que as linhas dele são regravadas ou apagadas:
+o conjunto de ids de aresta ou de ids de nó é diferente do que o arquivo tinha. Um arquivo editado que continua com as mesmas arestas
+e os mesmos nós não muda o grafo; um arquivo novo (que sempre traz o nó de arquivo) muda, mesmo sem aresta. O primeiro arquivo que muda
+abre a revisão e todos os outros do mesmo `sync` a dividem. A revisão é gravada no fim do `sync`, na mesma transação.
+
+**Eventos.** Na regravação de um arquivo (`graph_rows.write`, que recebe o que o arquivo possuía antes de ser apagado) os ids antigos
+são comparados com os novos: `added` para o que entrou, `removed` para o que saiu. Na remoção do arquivo, `removed` de tudo o que ele
+possuía. Como o id é `(tipo, origem, chave)` (seção 5, entrega 3.6), uma aresta que só mudou de posição, de peso, de confiança ou de
+extrator **não é evento**: subir a versão de um extrator não gera ruído na linha do tempo. Um documento que o banco recusa
+(`ROLLBACK TO documento` no `sync`) leva junto os eventos dele e a revisão que ele tivesse aberto.
+
+**Carimbos de revisão.** `first_revision` e `last_revision` de `nodes` e `graph_edges` deixaram de ser `0`. Um arquivo que mudou o grafo
+carimba as linhas dele com a revisão do `sync`, preservando o `first_revision` do que já existia (mesmo id); um arquivo que não
+mudou guarda os carimbos que tinha. Não há lápides: a linha existe desde `first_revision` até a revisão atual, e `last_revision` é a
+última revisão que a regravou, não "a última em que existiu" (manter isso exato custaria atualizar o grafo inteiro a cada revisão). O que
+saiu do grafo está em `edge_events`, não em `graph_edges`.
+
+**Fora da linha do tempo.** Os commits (`@activity/...`, aresta `touches`) não geram evento nem revisão: cada commit novo seria uma revisão
+e a janela de 200 passaria a medir commits, e não mudanças de arquitetura. Eles são carimbados com a revisão mais recente que existe e não
+entram nas contagens de `graph_revisions`. Os documentos que o motor monta (análise, execuções, versões, com `violates`, `changes`,
+`anchors` e `includes`) entram, porque dizem algo do projeto.
+
+**Retenção (DD-PBI-4).** Ao gravar a revisão `R`, os eventos das revisões `<= R - 200` são somados por (mês da revisão, tipo) em
+`edge_events_monthly` e apagados, na mesma transação (`timeline.prune`). Idempotente: repetir não soma de novo, porque o detalhe já saiu.
+O mês é o `created_at` da revisão em UTC; um `sync` injeta a hora (`now`) nos testes. A poda só roda quando uma revisão nasceu.
+
+**`head` e `extractors_hash`.** `extractors_hash` é `extract.fingerprint()` do processo que gravou a revisão; descreve os extratores em
+uso, não os que produziram cada linha (um arquivo que não foi reextraído guarda a saída do extrator de antes: quem precisa disso lê a
+coluna `graph_edges.extractor`). `head` é o commit atual **quando o motor o informa: hoje ele não informa** (o contrato
+`ai.knowledge.sync.v1` não tem o campo), e a revisão grava texto vazio. `index.sync(..., head=...)` já aceita o valor; mandá-lo é uma
+mudança do motor, de uma entrega seguinte.
+
+**Leitura (`knowledge/revisions.py`, sem consumidor ainda).** `current()` devolve a última revisão (`revision`, `head`, `extractorsHash`,
+`createdAt`, `nodes`, `edges`); `since(revision, until=None, limit=1000)` devolve o **saldo** das arestas depois de `revision`: uma aresta
+que entrou e saiu no intervalo, ou saiu e voltou, não aparece. Cada item traz `revision` (a do último evento), `edgeId`, `kind`, `source`
+(o caminho do arquivo) e `targetKey`; vêm também as contagens (`addedCount`, `removedCount`, `byKind`), `truncated` quando a lista passou do
+teto, e `complete`, que é **falso** quando `revision` é anterior à janela de detalhe (o que ficou antes só existe em `monthly()`).
+`monthly()` soma o resumo ao detalhe que ainda está na janela, por mês e tipo. É a forma que o `spock_brain_revision` pede (documento 8):
+revisão atual, diferenças desde uma revisão e o estado do índice. Consultar nunca grava nem cria o índice.
+
+**Limites.** O histórico não atravessa mudança de esquema; uma aresta de um arquivo renomeado é uma remoção e uma adição; nenhum evento
+diz que o **peso** ou a **confiança** mudou (só a existência); a ligação na consulta continua sendo feita fora do grafo gravado, então
+um `cs:Pedido` que passa a ter outro destino porque o arquivo de lá mudou não é evento (a aresta é a mesma chave bruta).
 
 ## 7. Consultas que o modelo precisa responder
 
@@ -318,7 +381,7 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
   o que deve virar contagem exposta), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
 
-## 10. Custo medido do esquema 6 (entregas 3.5 e 3.6)
+## 10. Custo medido do esquema 6 (entregas 3.5, 3.6 e 3.7)
 
 > Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
 > em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
@@ -379,3 +442,29 @@ quebras de linha que ele engole) e procura cada tipo com `str.find`, e ficou den
 `graph.neighbors`) não foi tocada. O que **não** foi medido: máquina de disco lento e projeto de 10.000 arquivos densos com o esquema gravado.
 A regressão de tempo de sincronização inteira (+9% de CPU) é pequena e não exigiu parar; o ganho do `weight`, do `id` e do JOIN da
 3.5 continua valendo, porque o esquema das arestas não mudou.
+
+### Entrega 3.7: revisões e linha do tempo
+
+> Medido em 2026-12-21 no repositório do Spock (5.347 arquivos de texto, 52.122 arestas), antes (esquema 7, `23a73c34`) e depois, em
+> cinco execuções intercaladas (antes, depois, antes, depois, antes) na mesma máquina Windows, **sob carga de outras sessões**: por
+> isso o tempo vem como a faixa das execuções, e o tamanho, que não depende da carga, como número exato. Cada execução faz uma
+> sincronização inteira de um índice novo, sete sem mudança, três com 132 arquivos alterados (todos ganham uma linha; os de TS e Python
+> ganham também um import novo, então o grafo muda) e sete sem mudança de novo. Nada aqui é meta.
+
+| Medida | Antes (3.6) | Depois (3.7) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` depois da sincronização inteira | 213,8 MB (duas medidas, 213,77 e 213,81) | 220,4 e 221,0 MB | +7,0 MB (+3,3%) |
+| Linhas de `edge_events` depois da sincronização inteira | 0 | 52.122 (a revisão 1 acrescenta o grafo inteiro) | |
+| Sincronização inteira, CPU | 13,0 s nas duas medidas mais quietas (14,4 s na primeira) | 13,4 e 13,7 s | cerca de +0,5 s (+4%), dentro da variação entre rodadas vizinhas |
+| Sincronização inteira, tempo de parede | 13,8 a 14,6 s | 14,3 e 14,9 s | dentro da variação |
+| Sincronização sem mudança | 0,045 a 0,050 s | 0,048 e 0,051 s | nenhuma |
+| Sincronização de 132 arquivos alterados, CPU | 8,2 a 9,0 s | 8,3 a 9,0 s | nenhuma mensurável |
+| Crescimento do índice por revisão de 132 arquivos | +0,55 a +0,69 MB | +0,58 a +0,72 MB | +0,03 MB (os eventos são poucas dezenas de linhas) |
+
+Onde está o custo: quase todo o +7 MB é a revisão 1, que registra cada aresta existente como `added` (52 mil linhas de `edge_events` com
+`kind`, `source_id` e `target_key`, e o índice `edge_events_revision`). Dali em diante o custo é proporcional ao que muda: as três revisões
+seguintes juntas somam 264 eventos. Cada índice reconstruído (mudança de esquema, ou o primeiro de um projeto) paga a revisão 1 de novo.
+Uma alternativa, não adotada, é tratar a primeira revisão de um índice vazio como a base e não gravar os eventos dela (-7 MB): ela custa
+a regra "a primeira sincronização não tem `added`", e quem pedir `since(0)` não veria o grafo inteiro. Fica para o dono decidir se o
+tamanho incomoda; com a janela de 200 revisões, a revisão 1 sai do detalhe e vira resumo mensal sozinha. O que **não** foi medido: máquina de disco lento, projeto
+de 10.000 arquivos densos e a poda com a janela cheia no projeto real (os testes cobrem a poda com 230 revisões; cada poda é uma agregação e um `DELETE` por índice de revisão).

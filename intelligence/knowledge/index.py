@@ -12,9 +12,9 @@ import traceback
 from datetime import datetime, timezone
 
 from knowledge import code_language as language_estimate
-from knowledge import graph_rows, store
+from knowledge import graph_rows, store, timeline
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
-from knowledge.extract import extract
+from knowledge.extract import extract, fingerprint
 from knowledge.store import KnowledgeError
 
 # O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
@@ -67,12 +67,24 @@ def indexed_at(index_root: str, project_id: str, paths: list[str]) -> dict[str, 
     return found
 
 
-def sync(index_root: str, project_id: str, sources: list, scope: str = "files", remove: tuple[str, ...] = (), keep: int = 0) -> dict:
+def sync(
+    index_root: str,
+    project_id: str,
+    sources: list,
+    scope: str = "files",
+    remove: tuple[str, ...] = (),
+    keep: int = 0,
+    head: str = "",
+    now: datetime | None = None,
+) -> dict:
     """
     No escopo ``files`` a lista é a verdade inteira dos documentos que não são commits: o que não vier nela sai. No escopo
     ``activity`` só os commits entram e só saem os pedidos em ``remove``; ``keep``
     apara os mais antigos. Cada escopo nunca toca nos documentos do outro: o histórico do git não é lido por quem monta a lista de
     arquivos, e ela não pode apagá-lo.
+
+    Um ``sync`` que muda o grafo grava uma revisão (``knowledge.timeline``); o que não muda nada não grava nada. ``head`` é o commit
+    atual, que o motor ainda não envia (o contrato não tem o campo): sem ele a revisão guarda texto vazio. ``now`` existe para os testes.
     """
     path = store.index_file(index_root, project_id)
     store.prepare_for_write(index_root, path)
@@ -80,6 +92,7 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
     incoming = [_source(item) for item in sources]
     incoming = [item for item in incoming if item is not None and item["path"].startswith(ACTIVITY_PREFIX) == activity]
     with store.session(path) as conn:
+        recorder = timeline.Recorder(conn, now)
         known = {
             row[0]: (row[1], row[2])
             for row in conn.execute("SELECT path, content_hash, version FROM documents")
@@ -100,11 +113,13 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
             store.begin(conn)
             # Um documento que o banco recusa fica de fora sozinho: desfazer o lote inteiro deixaria o projeto sem índice.
             conn.execute("SAVEPOINT documento")
+            mark = recorder.checkpoint()
             try:
-                written = _replace(conn, project_id, item, (previous[1] + 1) if previous else 1)
+                written = _replace(conn, project_id, item, (previous[1] + 1) if previous else 1, recorder)
             except sqlite3.IntegrityError as ex:
                 conn.execute("ROLLBACK TO documento")
                 conn.execute("RELEASE documento")
+                recorder.restore(mark)
                 _log_skipped(ex)
                 problems.append(item["path"])
                 continue
@@ -119,15 +134,16 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
             if old in seen or (activity and old not in explicit):
                 continue
             store.begin(conn)
-            _delete(conn, old)
+            _delete(conn, old, recorder)
             removed += 1
         if activity and keep > 0:
-            removed += _trim_activity(conn, keep)
+            removed += _trim_activity(conn, keep, recorder)
         # A estimativa do idioma só se refaz quando o conjunto de arquivos mudou (ou ainda não foi feita): a lista em que nada mudou
         # continua sem pedir a trava de escrita.
         if not activity and (updated or removed or _stored_code_language(conn) is None):
             store.begin(conn)
             _store_code_language(conn)
+        recorder.finish(head, fingerprint())
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
         orphans = conn.execute("SELECT COUNT(*) FROM documents d WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.path = d.path)").fetchone()[0]
@@ -187,7 +203,7 @@ def _store_code_language(conn: sqlite3.Connection) -> None:
     )
 
 
-def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
+def _trim_activity(conn: sqlite3.Connection, keep: int, recorder: timeline.Recorder | None = None) -> int:
     """Fica com os ``keep`` commits mais recentes (pela data do documento; empate pelo caminho) e apaga o resto."""
     dated = []
     for path, body in conn.execute(
@@ -205,7 +221,7 @@ def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
     stale = [path for path, _ in ordered[keep:]]
     store.begin(conn)
     for path in stale:
-        _delete(conn, path)
+        _delete(conn, path, recorder)
     return len(stale)
 
 
@@ -546,8 +562,8 @@ def _allowed(path: str) -> bool:
     return True
 
 
-def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int) -> int:
-    _delete(conn, item["path"])
+def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int, recorder: timeline.Recorder | None = None) -> int:
+    previous = _delete(conn, item["path"])
     technologies, text = technologies_of(item["path"], item["text"])
     conn.execute(
         "INSERT INTO documents(path, content_hash, version, language, module, indexed_at, technologies) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -584,7 +600,7 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
     by_path += [(kind, target) for kind in LINK_KINDS for target in item.get(kind, ())]
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in by_path])
     # O esquema 6 sai dos mesmos dados, no mesmo passo e na mesma transação: nenhum leitor o lê ainda (ver ``graph_rows``).
-    graph_rows.write(conn, item["path"], language_of(item["path"]), _module(item["path"]), relations, by_path, text)
+    graph_rows.write(conn, item["path"], language_of(item["path"]), _module(item["path"]), relations, by_path, text, previous, recorder)
     return written
 
 
@@ -615,7 +631,8 @@ def _log_skipped(error: BaseException) -> None:
     print(f"[ai] documento fora do índice: {type(error).__name__}\n{frames}", file=sys.stderr, flush=True)
 
 
-def _delete(conn: sqlite3.Connection, path: str) -> None:
+def _delete(conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | None = None) -> timeline.Previous:
+    """Quem apaga um documento de vez passa o ``recorder`` (as arestas dele saem da linha do tempo); quem vai regravá-lo guarda o devolvido."""
     # O FTS não tem índice por chunk_id: apagar trecho por trecho relia a tabela inteira a cada um, e um arquivo de centenas de trechos
     # levava segundos para ser trocado. Uma passada só por documento, e nenhuma quando o documento é novo.
     if conn.execute("SELECT 1 FROM chunks WHERE path = ? LIMIT 1", (path,)).fetchone():
@@ -624,9 +641,13 @@ def _delete(conn: sqlite3.Connection, path: str) -> None:
     conn.execute("DELETE FROM provides WHERE path = ?", (path,))
     conn.execute("DELETE FROM edges WHERE source = ?", (path,))
     conn.execute("DELETE FROM scopes WHERE path = ?", (path,))
+    previous = timeline.previous_of(conn, path)
     graph_rows.delete(conn, path)
     conn.execute("DELETE FROM chunks WHERE path = ?", (path,))
     conn.execute("DELETE FROM documents WHERE path = ?", (path,))
+    if recorder is not None:
+        recorder.removed(path, previous)
+    return previous
 
 
 def _module(path: str) -> str:

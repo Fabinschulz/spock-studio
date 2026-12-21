@@ -81,7 +81,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - **3.5 Esquema 6:** `SCHEMA_VERSION` 6 com `nodes`, `graph_edges` e `edge_evidence` ao lado de `edges`; gravação dupla e visão
       de compatibilidade; os leitores continuam lendo `edges`.
     - **3.6 Confiança e evidência (feita):** cada aresta com extrator, confiança e posição do trecho (sem o trecho).
-    - **3.7 Revisões:** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
+    - **3.7 Revisões (feita):** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
     - **3.8 Módulo e corte:** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
       de `MAX_EDGES`.
     - **3.9 Troca de leitura e reextração por linguagem:** os leitores passam a ler `graph_edges` pela visão de compatibilidade;
@@ -115,16 +115,23 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     extrator; `SCHEMA_VERSION` 7 (e `IndexSchema` 7 no motor). Fica para a 3.9: `ambiguous` na consulta (`len(chosen) > 1` em
     `graph._outgoing`) e a leitura de `stale` pelo hash do trecho; `resolved` é só de análise semântica. Custo: +6,4 MB (+3,2%) e +9% de
     CPU na sincronização inteira (seção 10 do documento 4).
+  - 3.7: `graph_revisions` (uma revisão por `sync` que mudou o grafo, nenhuma quando nada mudou), `edge_events` (`added` e `removed`, só as
+    diferenças, calculadas por arquivo na regravação ou remoção) e `edge_events_monthly` (o resumo do que saiu das últimas 200 revisões, na
+    mesma transação). `first_revision` e `last_revision` de `nodes` e `graph_edges` ganham a revisão real. Uma aresta que só muda de
+    posição ou de extrator não é evento. Os commits ficam fora da linha do tempo. Leitura em `knowledge/revisions.py` (`current`, `since`,
+    `monthly`), sem consumidor. `SCHEMA_VERSION` 8 (e `IndexSchema` 8 no motor): o índice é reconstruído e a linha do tempo recomeça na
+    revisão 1. `head` fica vazio enquanto o motor não o enviar. Custo: +7,0 MB (+3,3%, quase tudo a revisão 1), sem diferença mensurável
+    de tempo (seção 10 do documento 4).
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
 - **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
   camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
-  ligação continua na consulta; `SCHEMA_VERSION` 6) e **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7). Desenho na seção 5 do
+  ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira. Faltam a 3.4, a
-  3.7 (revisões e eventos), a 3.8 (módulo e corte) e a 3.9 (troca de leitura).
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável. Faltam a 3.4, a
+  3.8 (módulo e corte) e a 3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural
 
