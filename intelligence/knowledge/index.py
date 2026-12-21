@@ -45,7 +45,8 @@ _BM25 = f"bm25(chunks_fts, {BM25_WEIGHTS['body']}, {BM25_WEIGHTS['terms']})"
 SYMBOL_TIERS = ("exact", "tail", "stem")
 _SYMBOL_SCORES = (1.0, 0.5, 0.35)
 # Os outros tipos de aresta que um documento do motor aponta (a análise de arquitetura, um pull request, uma execução, uma versão).
-LINK_KINDS = ("violates", "changes", "anchors", "includes")
+VIOLATES = "violates"
+LINK_KINDS = (VIOLATES, "changes", "anchors", "includes")
 _ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
 
 
