@@ -92,8 +92,6 @@ export const runItemSchema = z.object({
   verdict: runVerdictSchema.nullable().optional()
 });
 
-export type RunVerdict = z.infer<typeof runVerdictSchema>;
-
 /**
  * Tempo típico de execuções parecidas (mesmo projeto e tipo), nunca previsão de uma execução. Com poucas amostras vem só a
  * contagem (`insufficient`) e os números ficam de fora: ausência não é zero.
@@ -254,5 +252,4 @@ export type RunItem = z.infer<typeof runItemSchema>;
 export type RunList = z.infer<typeof runListSchema>;
 export type RunDuration = z.infer<typeof runDurationSchema>;
 export type RunOutcomeSeries = z.infer<typeof runOutcomesSchema>;
-export type RunOutcomeBucket = z.infer<typeof runOutcomeBucketSchema>;
 export type RunDetail = z.infer<typeof runDetailSchema>;

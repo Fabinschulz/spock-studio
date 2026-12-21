@@ -140,13 +140,8 @@ export const taskReadinessViewSchema = z.object({
 });
 
 export type TaskReadinessState = z.infer<typeof taskReadinessStateSchema>;
-export type ReadinessOwner = z.infer<typeof readinessOwnerSchema>;
 export type ReadinessSource = z.infer<typeof readinessSourceSchema>;
-export type ReadinessAnswer = z.infer<typeof readinessAnswerSchema>;
 export type ReadinessQuestion = z.infer<typeof readinessQuestionSchema>;
-export type ReadinessImpact = z.infer<typeof readinessImpactSchema>;
-export type ReadinessRound = z.infer<typeof readinessRoundSchema>;
-export type ReadinessRoundSummary = z.infer<typeof readinessRoundSummarySchema>;
 export type TaskReadinessView = z.infer<typeof taskReadinessViewSchema>;
 export type ReadinessSpecState = z.infer<typeof readinessSpecStateSchema>;
 export type ReadinessTicketState = z.infer<typeof readinessTicketStateSchema>;

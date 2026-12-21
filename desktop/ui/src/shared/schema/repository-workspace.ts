@@ -284,7 +284,6 @@ export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
 export type IntelligenceCarry = z.infer<typeof intelligenceCarrySchema>;
 export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
-export type BaseBranchOption = z.infer<typeof baseBranchOptionSchema>;
 export type BaseBranchOptions = z.infer<typeof baseBranchOptionsSchema>;
 export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;
 export type PreparationDecision = z.infer<typeof preparationDecisionSchema>;

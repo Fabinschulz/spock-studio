@@ -68,7 +68,6 @@ export const workspaceSessionListResponseSchema = z.object({
 export const workspaceSessionDeleteResponseSchema = z.object({ deleted: z.boolean() });
 
 export type WorkspaceSessionSummary = z.infer<typeof workspaceSessionSummarySchema>;
-export type WorkspaceSessionAttachment = z.infer<typeof workspaceSessionAttachmentSchema>;
 export type WorkspaceSessionMessage = z.infer<typeof workspaceSessionMessageSchema>;
 export type WorkspaceSessionCrumb = z.infer<typeof workspaceSessionCrumbSchema>;
 export type WorkspaceSession = z.infer<typeof workspaceSessionSchema>;

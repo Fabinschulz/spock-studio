@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { CURSOR_LIMITS, cursorHonestyLimits, honestyLimits } from '../../domain/cursor-limits';
+import { CURSOR_LIMITS, honestyLimits } from '../../domain/cursor-limits';
 
 describe('honestyLimits', () => {
   it('no Cursor usa o fallback quando o motor ainda não mandou surfaces', () => {
     expect(honestyLimits('cursor', undefined)).toEqual(CURSOR_LIMITS);
     expect(honestyLimits('cursor', [])).toEqual(CURSOR_LIMITS);
-    expect(cursorHonestyLimits(undefined)).toEqual(CURSOR_LIMITS);
   });
 
   it('em outras IDEs fica vazio sem surface (sem inventar cartões)', () => {

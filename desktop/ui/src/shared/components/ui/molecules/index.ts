@@ -6,14 +6,7 @@ export {
   ErrorState,
   InlineNotice,
   LoadingState,
-  SuccessState,
-  type DiffViewProps,
-  type DisclosureProps,
-  type EmptyStateProps,
-  type ErrorStateProps,
-  type InlineNoticeProps,
-  type LoadingStateProps,
-  type SuccessStateProps
+  SuccessState
 } from '@mariliz/ui-kit';
 
 export * from './action-menu';

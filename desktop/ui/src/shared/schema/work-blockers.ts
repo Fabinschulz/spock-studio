@@ -108,4 +108,3 @@ export const blockerReportSchema = z.object({
 export type BlockerReport = z.infer<typeof blockerReportSchema>;
 export type BlockerItem = z.infer<typeof blockerItemSchema>;
 export type BlockerCategory = z.infer<typeof blockerCategorySchema>;
-export type WorkContext = z.infer<typeof workContextSchema>;

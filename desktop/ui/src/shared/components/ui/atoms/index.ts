@@ -7,10 +7,6 @@ export {
   StatusChip,
   StatusGlyph,
   Tooltip,
-  type FilterChipProps,
-  type LoadingBarProps,
-  type RadioProps,
-  type StatusGlyphProps,
   type StatusGlyphState,
   type Tone
 } from '@mariliz/ui-kit';
