@@ -712,7 +712,9 @@ teto de hub) e ganha precisão por item; o fecho simétrico do PoC tem recall be
 | TS e TSX | 3 | 0,911 | 0,228 (Sem dado) | 0,169 (62,5) |
 | Python (571) | 1, 2, 3 | Sem dado | 0,248, 0,312, 0,321 | idêntico ao `reverso` |
 
-A régua formal (recall e precisão por força e por linguagem contra o baseline de 1 salto, com piso e ratchet) é a entrega 4.2.
+Estes números do PoC indexam o `HEAD` para todos os commits. A régua formal da entrega 4.2 (recall e precisão por força e por linguagem contra o
+baseline de 1 salto, índice da revisão anterior a cada mudança, piso e ratchet) está no [documento 6](06_IMPACT_ANALYSIS_SPEC.md), seções 7.1 a 7.3: com os
+tetos padrão `reach` a 3 saltos ganha +0,07 de recall sobre o 1 salto (C# +0,04, TypeScript +0,08), abaixo dos 0,10 da DD-PBI-6.
 
 ### Entrega 4.3: ciclos, centralidade e a operação `attention`
 

@@ -228,7 +228,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       `GRAPH_OPS` e em `lookup`. Travessia reversa até a profundidade pedida (padrão 3, teto 6) pelas relações do documento 6, confiança do
       caminho igual à menor classe, `ambiguous` não atravessada (os candidatos viram pontos de atenção), tetos por salto e total com `cut`.
       Reproduz todos os dependentes diretos de hoje. CTE recursiva ou BFS sobre a fatia, escolhida pelo número medido.
-    - **4.2 Régua do impacto.** `evaluations/impact.py` promove `poc/impact_cochange.py` a gate: sementes do primeiro commit e arquivos
+    - **4.2 Régua do impacto (feita).** `evaluations/impact.py` promove `poc/impact_cochange.py` a gate: sementes do primeiro commit e arquivos
       realmente alterados, em PRs mergeados do próprio Spock e em commits como proxy; recall e precisão por força e por linguagem contra o
       baseline de 1 salto; piso e ratchet em `test_impact_gate.py`; fixa o orçamento de tempo (p95 em 10.000 arquivos).
     - **4.3 Sinais de atenção.** `cycles.py` (Tarjan iterativo), `centrality.py` (grau, PageRank, betweenness aproximado), `attention.py`
@@ -279,6 +279,20 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     expandido (cerca de 6 ms), não da fatia. Recall contra commits (PoC): na profundidade 1 o `reach` coincide com a referência reversa,
     salvo onde o índice corta em 200; em 2 e 3 saltos perde um pouco de recall (ambíguo não atravessado, teto de hub) e ganha precisão por
     item. Números completos no PR e no [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md), seção 7.
+  - 4.2: régua do impacto em `evaluations/impact.py`, `impact_cases.py`, `impact_score.py` e `impact_budget.py`, e o gate em
+    `tests/test_impact_gate.py`. Gabarito versionado (`datasets/impact-cases.json`) de 80 casos fixados na revisão `6653dd7b`: 40 PRs mergeados do
+    Spock (sementes do primeiro commit, verdade nos demais commits do PR) e 40 commits como proxy (2 a 30 arquivos de código). Cada caso roda sobre
+    o índice da revisão anterior à mudança (um índice único acompanha as bases e reextrai só o que mudou, 3 a 4 minutos na primeira vez; a medição
+    fica guardada em pasta temporária por impressão digital do código). Mede o 1 salto de hoje e `reach` nas profundidades 1 a 3, com os tetos padrão
+    e com os tetos no máximo do contrato, por força e por linguagem; piso e catraca por método e linguagem, e o veredito do aceite por linguagem
+    fixado no teste. **O critério da DD-PBI-6 (ganho de recall de 0,10 sem perder precisão) não foi atendido em nenhuma linguagem:** com os tetos
+    padrão o ganho a 3 saltos é de +0,067 (todos), +0,040 (C#) e +0,081 (TypeScript), com a precisão por item em 0,74 a 0,84 da do 1 salto; com os
+    tetos no máximo o recall chega a +0,110 (TypeScript +0,112, C# +0,089) e a precisão cai a 0,41 a 0,45 da do 1 salto; Python tem 7 casos e fica
+    "Sem dado". A tolerância de precisão (0,75 da do 1 salto, relativa) é número escolhido e fica para o dono confirmar; o veredito só muda acima de
+    59%. `reach` a 1 salto com os tetos padrão devolve menos que o 1 salto de hoje (teto de 100 contra 200 do `graph.users`): a 4.6 precisa disso ao
+    manter o padrão de profundidade 1. Orçamento de tempo (p95 em 10.000 arquivos): 70 ms, 650 ms e 1.000 ms nas profundidades 1, 2 e 3, com p95
+    medido de 26 ms, 376 ms e 0,6 s no sintético denso e 43 ms, 334 ms e 0,63 s no Spock; o hub C# da 4.1 tem a causa registrada (ligação de alvo
+    por arquivo expandido). Números e leitura no [documento 6](06_IMPACT_ANALYSIS_SPEC.md), seções 7.1 a 7.3.
   - 4.3: ciclos, centralidade e a operação `attention` no pacote `knowledge/analysis/` (`digraph.py`, `cycles.py` com Tarjan iterativo,
     `centrality.py` com grau, PageRank e betweenness aproximada por pivôs sistemáticos, `history.py`, `attention.py` e `survey.py`;
     `Slice.project()` carrega o grafo inteiro e continua o único leitor do banco). Contrato: `attention` em `GRAPH_OPS` e `graph.attention`
@@ -298,7 +312,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     operação mudou. Desenho e regras na nota de implementação da seção 5 do [documento 6](06_IMPACT_ANALYSIS_SPEC.md). Testes: pedido, resposta,
     vocabulários presos ao motor e ponta a ponta com o Python de verdade. `spock_impact`, `ProjectImpact`, o juiz `DependencyImpact` e a seção
     `<callers>` não foram tocados (4.6 e 4.7).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.3 e a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão (a 4.2 corre em paralelo, ver o PR dela).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.2, a 4.3 e a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade
