@@ -14,7 +14,9 @@ from pathlib import Path
 # 5: o mapa estrutural (provides, edges, scopes) sai do texto na indexação, e um documento já indexado não teria as suas linhas.
 # 6: o esquema 6 do grafo (nodes, graph_edges, edge_evidence e a visão edges_compat) entra ao lado do mapa, e um índice já gravado não teria as linhas dele.
 # 7: as arestas do esquema 6 passam a gravar extrator, confiança e evidência reais; as linhas da versão 6 tinham valores provisórios.
-SCHEMA_VERSION = 7
+# 8: a linha do tempo do grafo (graph_revisions, edge_events e edge_events_monthly) e as revisões reais em nodes e graph_edges. O histórico não
+#    atravessa uma mudança de esquema: o índice é refeito e a numeração recomeça na revisão 1.
+SCHEMA_VERSION = 8
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -187,6 +189,30 @@ SCHEMA = """
                 ) SELECT n FROM copies
             ) c
             WHERE g.weight > 1 AND g.weight >= c.n;
+        CREATE TABLE IF NOT EXISTS graph_revisions (
+            revision INTEGER PRIMARY KEY,
+            head TEXT NOT NULL,
+            extractors_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            nodes INTEGER NOT NULL,
+            edges INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS edge_events (
+            revision INTEGER NOT NULL,
+            edge_id TEXT NOT NULL,
+            event TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            target_key TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS edge_events_revision ON edge_events(revision);
+        CREATE TABLE IF NOT EXISTS edge_events_monthly (
+            month TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            added INTEGER NOT NULL,
+            removed INTEGER NOT NULL,
+            PRIMARY KEY (month, kind)
+        ) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS index_meta (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -206,7 +232,7 @@ def ensure(conn: sqlite3.Connection) -> None:
         f"DROP TABLE IF EXISTS {table};"
         for table in (
             "documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta",
-            "nodes", "graph_edges", "edge_evidence",
+            "nodes", "graph_edges", "edge_evidence", "graph_revisions", "edge_events", "edge_events_monthly",
         )
     )
     conn.executescript(f"BEGIN IMMEDIATE;{drops}PRAGMA user_version = {SCHEMA_VERSION};{SCHEMA}COMMIT;")
