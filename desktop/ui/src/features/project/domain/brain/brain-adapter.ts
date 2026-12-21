@@ -51,6 +51,9 @@ export interface BrainSources {
   harness?: HarnessSources | null;
 }
 
+/** O que o índice diz da confiança de uma relação de código; some quando o motor não o disse. */
+type EdgeTrust = Partial<Pick<BrainEdge, 'confidence' | 'candidates' | 'candidatesTotal' | 'ambiguous'>>;
+
 const isCodeRelation = (kind: string): kind is 'imports' | 'uses' | 'tests' =>
   (CODE_RELATIONS as readonly string[]).includes(kind);
 
@@ -102,11 +105,20 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
     nodes.push(node);
     nodeById.set(node.id, node);
   };
-  const addEdge = (source: string, target: string, kind: BrainRelation, proof: BrainProof, amount = 1) => {
+  const addEdge = (
+    source: string,
+    target: string,
+    kind: BrainRelation,
+    proof: BrainProof,
+    amount = 1,
+    trust: EdgeTrust = {}
+  ) => {
     const id = `${source}>${target}:${kind}`;
     const known = edges.get(id);
-    if (known) edges.set(id, { ...known, count: known.count + amount });
-    else edges.set(id, { id, source, target, kind, proof, count: amount });
+    if (known) {
+      const doubtful = (known.ambiguous ?? 0) + (trust.ambiguous ?? 0);
+      edges.set(id, { ...known, count: known.count + amount, ...(doubtful > 0 ? { ambiguous: doubtful } : {}) });
+    } else edges.set(id, { id, source, target, kind, proof, count: amount, ...trust });
   };
 
   const states = new Map<string, BrainFileState>(knowledge.files.map((file) => [file.path, file.state]));
@@ -138,6 +150,11 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
     if (detail?.truncated) {
       gaps.push(`A cena mostra ${shown} de ${detail.members} arquivos: os de maior grau.`);
     }
+    if ((summary.edgesCut ?? 0) > 0) {
+      gaps.push(
+        `${count(summary.edgesCut ?? 0, 'arquivo tem', 'arquivos têm')} arestas cortadas: passaram do teto do extrator, e o índice guarda só as primeiras.`
+      );
+    }
     const evidence: BrainEvidence = {
       commits: summary.commits,
       violations: summary.violations,
@@ -165,7 +182,9 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
     if (!isCodeRelation(link.kind)) continue;
     const source = nodeIds.module(link.source);
     const target = nodeIds.module(link.target);
-    if (nodeById.has(source) && nodeById.has(target)) addEdge(source, target, link.kind, 'detected', link.count);
+    if (nodeById.has(source) && nodeById.has(target)) {
+      addEdge(source, target, link.kind, 'detected', link.count, link.ambiguous ? { ambiguous: link.ambiguous } : {});
+    }
   }
 
   for (const [moduleId, detail] of sources.modules) {
@@ -190,9 +209,16 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
           evidence: hasEvidence(evidence) ? evidence : null,
           indexedAt: file.indexedAt,
           outdated: state === 'outdated' || state === 'pending',
-          gaps: file.unmapped
-            ? [`Linguagem ${file.language} sem extrator: nenhuma relação deste arquivo foi mapeada.`]
-            : [],
+          gaps: [
+            ...(file.unmapped
+              ? [`Linguagem ${file.language} sem extrator: nenhuma relação deste arquivo foi mapeada.`]
+              : []),
+            ...((file.edgesDropped ?? 0) > 0
+              ? [
+                  `${count(file.edgesDropped ?? 0, 'aresta cortada', 'arestas cortadas')}: o arquivo passou do teto do extrator, e o índice guarda só as primeiras.`
+                ]
+              : [])
+          ],
           file: { language: file.language, test: file.test, unmapped: file.unmapped, state }
         })
       );
@@ -206,7 +232,12 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
       const source = nodeIds.file(link.source);
       const target = nodeIds.file(link.target);
       // Um dos lados pode ter ficado fora dos arquivos de maior grau: a relação existe, mas a cena não a mostra.
-      if (nodeById.has(source) && nodeById.has(target)) addEdge(source, target, link.kind, 'detected');
+      if (nodeById.has(source) && nodeById.has(target)) {
+        addEdge(source, target, link.kind, 'detected', 1, {
+          ...(link.confidence ? { confidence: link.confidence } : {}),
+          ...(link.candidates?.length ? { candidates: link.candidates, candidatesTotal: link.candidatesTotal } : {})
+        });
+      }
     }
     for (const link of detail.external) {
       if (!isCodeRelation(link.kind)) continue;
@@ -233,7 +264,14 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
 }
 
 type AddNode = (node: BrainNode) => void;
-type AddEdge = (source: string, target: string, kind: BrainRelation, proof: BrainProof, amount?: number) => void;
+type AddEdge = (
+  source: string,
+  target: string,
+  kind: BrainRelation,
+  proof: BrainProof,
+  amount?: number,
+  trust?: EdgeTrust
+) => void;
 
 /** Só o conhecimento válido vira nó: candidato espera aprovação, e o que foi trocado ou invalidado já não vale. */
 function addKnowledge(

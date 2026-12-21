@@ -47,6 +47,16 @@ function gapList({ knowledge, map, registry, graph }: IndicatorSources): BrainGa
       map.dependentsCut,
       `${count(map.dependentsCut, 'arquivo tem', 'arquivos têm')} dependentes demais: o índice mostra só os primeiros ${map.dependentsLimit} de cada um.`
     );
+    add(
+      'edges-cut',
+      map.edgesCut ?? 0,
+      `${count(map.edgesCut ?? 0, 'arquivo passou', 'arquivos passaram')} do teto de arestas do extrator: ${count(map.edgesDropped ?? 0, 'aresta ficou', 'arestas ficaram')} fora do mapa.`
+    );
+    add(
+      'ambiguous-edges',
+      map.ambiguous ?? 0,
+      `${count(map.ambiguous ?? 0, 'relação leva', 'relações levam')} a mais de um arquivo: o mapa mostra todos os candidatos e não sabe qual é o verdadeiro.`
+    );
   }
   add(
     'cut-files',

@@ -32,6 +32,12 @@ _BLOCKED_DIRS = {
 # Os commits do histórico do git: documentos próprios, com a sincronização própria (escopo "activity" em ``sync``).
 ACTIVITY_PREFIX = "@activity/"
 TOUCHES = "touches"
+# Quantos documentos um ``sync`` extrai de novo porque o extrator da linguagem mudou (mesmo texto, regras novas). No Spock, 500 levam de
+# 1,5 a 4 s (o FTS é limpo uma vez por lote); o limite evita que a primeira atualização depois de uma versão nova segure a trava do
+# índice por minutos num projeto grande. O que passa do limite fica pendente, e o motor chama de novo.
+REEXTRACT_BATCH = 500
+# O ``manifest`` acrescenta isto ao hash de um documento extraído por um extrator antigo. Não é hexadecimal: nunca bate com o hash de arquivo.
+STALE_MARK = "!reextract"
 # Pesos das colunas do FTS no BM25, na ordem em que a tabela as declara: o corpo do trecho e os termos (título e símbolos).
 BM25_WEIGHTS = {"body": 1.0, "terms": 3.0}
 _BM25 = f"bm25(chunks_fts, {BM25_WEIGHTS['body']}, {BM25_WEIGHTS['terms']})"
@@ -44,12 +50,24 @@ _ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$
 
 
 def manifest(index_root: str, project_id: str) -> list[dict]:
+    """
+    O que o índice tem, com o hash de cada documento. Um documento extraído por uma versão antiga dos extratores da linguagem dele sai
+    com o hash marcado (``STALE_MARK``): quem compara com o hash do arquivo vê uma diferença e reenvia o texto, que é o que a
+    reextração precisa. O hash de verdade é o que vem antes da marca.
+    """
     path = store.index_file(index_root, project_id)
     if not path.exists():
         return []
+    current: dict[str, str] = {}
     with store.session(path) as conn:
-        rows = conn.execute("SELECT path, content_hash FROM documents").fetchall()
-    return [{"path": row[0], "hash": row[1]} for row in rows]
+        rows = conn.execute("SELECT path, content_hash, language, extractor_fp FROM documents").fetchall()
+    found = []
+    for document, digest, language, extracted_with in rows:
+        if language not in current:
+            current[language] = fingerprint(language)
+        stale = not document.startswith(ACTIVITY_PREFIX) and extracted_with != current[language]
+        found.append({"path": document, "hash": digest + STALE_MARK if stale else digest})
+    return found
 
 
 def indexed_at(index_root: str, project_id: str, paths: list[str]) -> dict[str, str]:
@@ -98,34 +116,52 @@ def sync(
         module_map = modules.ModuleMap.from_rows([]) if activity else modules.ModuleMap.load(conn)
         started_with = module_map.signature
         known = {
-            row[0]: (row[1], row[2])
-            for row in conn.execute("SELECT path, content_hash, version FROM documents")
+            row[0]: (row[1], row[2], row[3], row[4])
+            for row in conn.execute("SELECT path, content_hash, version, language, extractor_fp FROM documents")
             if row[0].startswith(ACTIVITY_PREFIX) == activity
         }
+        current_fp: dict[str, str] = {}
+        # O lote de reextração é conhecido de antemão: o FTS não tem índice por chunk_id, e apagar um documento de cada vez o relê inteiro
+        # (cerca de 57 ms por documento no Spock). Uma passada para o lote todo, e ``_replace`` não repete o que já saiu.
+        cleared = _reextract_batch(known, incoming, current_fp) if not activity else []
+        if cleared:
+            store.begin(conn)
+            _clear_fts(conn, cleared)
+        cleared_set = set(cleared)
         seen: set[str] = set()
-        updated = unchanged = pending = 0
+        updated = unchanged = pending = reextracted = 0
         problems: list[str] = []
         for item in incoming:
             seen.add(item["path"])
             previous = known.get(item["path"])
-            if previous and previous[0] == item["hash"]:
+            same = bool(previous) and previous[0] == item["hash"]
+            if same and (activity or previous[3] == _fingerprint_of(current_fp, previous[2])):
                 unchanged += 1
                 continue
-            if "text" not in item:
+            # Mesmo texto, extrator mais novo: só refaz com o texto na mão e dentro do limite do ``sync``; o resto fica como pendente e o
+            # próximo ``sync`` continua dali (o ``manifest`` segue marcando o que falta).
+            if "text" not in item or (same and reextracted >= REEXTRACT_BATCH):
                 pending += 1
                 continue
+            reextracted += same
             store.begin(conn)
             # Um documento que o banco recusa fica de fora sozinho: desfazer o lote inteiro deixaria o projeto sem índice.
             conn.execute("SAVEPOINT documento")
             mark = recorder.checkpoint()
             try:
-                written = _replace(conn, project_id, item, (previous[1] + 1) if previous else 1, recorder, module_map)
+                # Refazer a extração do mesmo texto não é uma nova versão do documento.
+                version = (previous[1] + (0 if same else 1)) if previous else 1
+                written = _replace(conn, project_id, item, version, recorder, module_map, item["path"] in cleared_set)
             except sqlite3.IntegrityError as ex:
                 conn.execute("ROLLBACK TO documento")
                 conn.execute("RELEASE documento")
                 recorder.restore(mark)
                 _log_skipped(ex)
                 problems.append(item["path"])
+                if item["path"] in cleared_set:
+                    # O FTS dele já saiu fora do savepoint: deixá-lo no índice sem busca seria pior do que sem ele. Sai por inteiro e
+                    # volta como documento novo na próxima atualização.
+                    _delete(conn, item["path"], recorder)
                 continue
             conn.execute("RELEASE documento")
             if is_manifest(item["path"]) and not activity:
@@ -169,6 +205,33 @@ def sync(
         "updated": updated, "unchanged": unchanged, "removed": removed, "pending": pending,
         "documents": documents, "chunks": chunks, "truncated": truncated, "edgesCut": edges_cut, "valid": not problems and orphans == 0,
     }
+
+
+def _fingerprint_of(cache: dict[str, str], language: str) -> str:
+    if language not in cache:
+        cache[language] = fingerprint(language)
+    return cache[language]
+
+
+def _reextract_batch(known: dict, incoming: list[dict], cache: dict[str, str]) -> list[str]:
+    """Os caminhos que o ``sync`` vai refazer por extrator antigo, na mesma ordem e com o mesmo limite do laço dele: mesmo hash, extrator
+    de outra versão e o texto na mão."""
+    batch: list[str] = []
+    for item in incoming:
+        previous = known.get(item["path"])
+        if previous and previous[0] == item["hash"] and previous[3] != _fingerprint_of(cache, previous[2]) and "text" in item:
+            batch.append(item["path"])
+            if len(batch) >= REEXTRACT_BATCH:
+                break
+    return batch
+
+
+def _clear_fts(conn: sqlite3.Connection, paths: list[str]) -> None:
+    """Tira do FTS os trechos de vários documentos numa passada só (poucos parâmetros por vez, para caber no limite antigo do SQLite)."""
+    for start in range(0, len(paths), 400):
+        batch = paths[start : start + 400]
+        marks = ",".join("?" * len(batch))
+        conn.execute(f"DELETE FROM chunks_fts WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE path IN ({marks}))", batch)
 
 
 _CODE_LANGUAGE = "code_language"
@@ -578,17 +641,18 @@ def _allowed(path: str) -> bool:
 
 def _replace(
     conn: sqlite3.Connection, project_id: str, item: dict, version: int, recorder: timeline.Recorder | None = None,
-    module_map: modules.ModuleMap | None = None,
+    module_map: modules.ModuleMap | None = None, fts_cleared: bool = False,
 ) -> int:
-    previous = _delete(conn, item["path"])
+    previous = _delete(conn, item["path"], fts_cleared=fts_cleared)
     technologies, text = technologies_of(item["path"], item["text"])
     module = module_map.module_of(item["path"]) if module_map is not None else modules.folder_module(item["path"])
     # A extração vem antes da linha do documento porque as arestas que o corte tirou ficam nela.
     relations = extract(item["path"], text)
     conn.execute(
-        "INSERT INTO documents(path, content_hash, version, language, module, indexed_at, technologies, edges_dropped) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO documents(path, content_hash, version, language, module, indexed_at, technologies, edges_dropped, extractor_fp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (item["path"], item["hash"], version, language_of(item["path"]), module,
-         datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(technologies), relations.dropped),
+         datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(technologies), relations.dropped,
+         fingerprint(language_of(item["path"]))),
     )
     written = 0
     for piece in chunk(item["path"], text):
@@ -650,11 +714,14 @@ def _log_skipped(error: BaseException) -> None:
     print(f"[ai] documento fora do índice: {type(error).__name__}\n{frames}", file=sys.stderr, flush=True)
 
 
-def _delete(conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | None = None) -> timeline.Previous:
-    """Quem apaga um documento de vez passa o ``recorder`` (as arestas dele saem da linha do tempo); quem vai regravá-lo guarda o devolvido."""
+def _delete(
+    conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | None = None, fts_cleared: bool = False
+) -> timeline.Previous:
+    """Quem apaga um documento de vez passa o ``recorder`` (as arestas dele saem da linha do tempo); quem vai regravá-lo guarda o devolvido.
+    ``fts_cleared``: o lote de reextração já tirou os trechos do FTS (``_clear_fts``)."""
     # O FTS não tem índice por chunk_id: apagar trecho por trecho relia a tabela inteira a cada um, e um arquivo de centenas de trechos
     # levava segundos para ser trocado. Uma passada só por documento, e nenhuma quando o documento é novo.
-    if conn.execute("SELECT 1 FROM chunks WHERE path = ? LIMIT 1", (path,)).fetchone():
+    if not fts_cleared and conn.execute("SELECT 1 FROM chunks WHERE path = ? LIMIT 1", (path,)).fetchone():
         conn.execute("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE path = ?)", (path,))
     conn.execute("DELETE FROM symbols WHERE path = ?", (path,))
     conn.execute("DELETE FROM provides WHERE path = ?", (path,))

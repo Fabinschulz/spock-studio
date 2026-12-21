@@ -59,6 +59,41 @@ const HARNESS_PROOF_LABEL: Partial<Record<BrainProof, string>> = {
 export const proofLabel = (kind: BrainRelation, proof: BrainProof) =>
   (kind === 'manages' ? HARNESS_PROOF_LABEL[proof] : undefined) ?? PROOF_LABEL[proof];
 
+const CONFIDENCE_LABEL: Record<string, string> = {
+  extracted: 'extraída do texto',
+  inferred: 'inferida',
+  declared: 'declarada',
+  ambiguous: 'ambígua'
+};
+
+/** A classe de confiança de uma relação, em palavras; uma classe que a tela ainda não conhece aparece como veio do motor. */
+export const confidenceLabel = (confidence: string) => CONFIDENCE_LABEL[confidence] ?? confidence;
+
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/**
+ * O que a ambiguidade de uma relação diz: no arquivo, os destinos possíveis (a lista é curta, e o resto vem em "e mais N"); entre
+ * módulos, quantos pares têm mais de um destino. Nulo quando a relação não é ambígua.
+ */
+export function ambiguityText(edge: {
+  confidence?: string;
+  candidates?: readonly string[];
+  candidatesTotal?: number;
+  ambiguous?: number;
+}): string | null {
+  if (edge.confidence === 'ambiguous') {
+    const shown = edge.candidates ?? [];
+    if (shown.length === 0) return 'Mais de um arquivo pode ser o destino.';
+    const more = Math.max(0, (edge.candidatesTotal ?? shown.length) - shown.length);
+    return `Pode ser ${shown.map(fileName).join(', ')}${more > 0 ? ` e mais ${more}` : ''}.`;
+  }
+  if ((edge.ambiguous ?? 0) > 0) {
+    const pairs = edge.ambiguous ?? 0;
+    return `${pairs} ${pairs === 1 ? 'par tem' : 'pares têm'} mais de um destino possível.`;
+  }
+  return null;
+}
+
 /** O aviso curto de uma ligação rompida. */
 export const brokenLabel = (kind: BrainRelation) => (kind === 'manages' ? 'Arquivo alterado' : 'Âncora quebrada');
 

@@ -84,7 +84,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - **3.7 Revisões (feita):** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
     - **3.8 Módulo e corte (feita):** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
       de `MAX_EDGES`.
-    - **3.9 Troca de leitura e reextração por linguagem (em duas partes; a primeira feita):** os leitores passam a ler `graph_edges`
+    - **3.9 Troca de leitura e reextração por linguagem (feita, em duas partes):** os leitores passam a ler `graph_edges`
       direto; `ambiguous` e `stale` na consulta; depois, passagem pelo motor e pela tela, reextração por linguagem quando a versão do
       extrator muda e reconciliação por amostragem.
   - **Ordem:** 3.1 primeiro; depois as trilhas A e B em paralelo (arquivos diferentes: `structure.py` e extratores contra
@@ -147,17 +147,33 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     `ambiguous` na consulta (chave que leva a mais de um arquivo, com até 5 candidatos; nunca vira `resolved`) e `stale` pelo hash do
     trecho contra o arquivo de hoje (só em `neighbors` com `root`). No Spock, 1.243 relações ambíguas, todas em C#. Custo: +22% no
     `related` de todos os arquivos (171 para 208 ms) e +16% ao abrir o mapa (200 para 233 ms); o `summary` ficou 19% mais rápido. Sem
-    mudança de esquema. Fica para a segunda parte: os campos no motor C# e na tela, a reextração por linguagem e a reconciliação.
+    mudança de esquema.
+  - 3.9, segunda parte: o motor C# e a tela levam `confidence`, `candidates`, `edgesCut`, `edgesDropped` e `ambiguous` onde o dado já
+    aparecia (resumo do mapa, painel do arquivo, relação entre módulos), com a classe de confiança em texto e o aviso "N arestas cortadas"
+    no arquivo afetado; `stale` chega só pela consulta de vizinhos com a pasta do projeto (campo novo e opcional `graph.root`), usada pela
+    revisão de código. O contrato do impacto (`ai.ack.v3`) não ganhou campo: acrescentar ali é criar o `v4`. Reextração por linguagem:
+    cada documento grava o resumo dos extratores da linguagem dele (`documents.extractor_fp`), o `manifest` marca o que ficou velho, e o
+    `sync` refaz só esses, em lotes de 500, sem zerar a linha do tempo; o resumo das fontes do motor inclui a revisão dos extratores
+    (`extract.REVISION` e `ExtractorRevision`, escritos à mão dos dois lados e conferidos por teste). Reconciliação por amostragem em
+    `knowledge/reconcile.py`, sem agendamento. `SCHEMA_VERSION` 10 (e `IndexSchema` 10 no motor). No Spock: +0,07 MB, nenhuma diferença de
+    tempo de sincronização; refazer a linguagem léxica inteira (4.481 documentos) leva cerca de 23 s de CPU em 9 chamadas, contra 14 s para
+    reconstruir o índice (a primeira versão levava 4,4 minutos, por apagar o FTS documento a documento; o lote o apaga de uma vez). Custo
+    que fica: uma versão nova de extrator faz o motor reenviar o texto de todos os arquivos uma vez.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
-- **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
+- **Estado (2026-12-21): fase 3 concluída**, nas entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
   camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.4** (C#: `global using`, nome qualificado e extensão), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
   ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8) e **3.8** (módulo do arquivo vindo do manifesto de projeto mais próximo, e sinal de corte de arestas no lugar do corte silencioso; `SCHEMA_VERSION` 9). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável; a primeira parte da 3.9, sem mudança de esquema, +16% ao abrir o mapa. Falta a
-  segunda parte da 3.9.
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável; a primeira parte da 3.9, sem mudança de esquema, +16% ao abrir o mapa; a segunda, +0,07 MB e nenhuma diferença de tempo de sincronização
+  (`SCHEMA_VERSION` 10).
+  **O que sobra da fase 3, sem decisão do dono:** aposentar a tabela `edges` e a visão `edges_compat` no próximo `SCHEMA_VERSION` que outra
+  entrega precisar subir (plano na seção 6 do documento 4); levar o FTS em lote também para a edição comum de arquivos (132 arquivos levam
+  8 s por causa da varredura do FTS por arquivo); criar o `ai.ack.v4` quando o impacto for consumir a confiança; ligar a reconciliação
+  por amostragem a um agendamento. **Decisões do dono ainda abertas:** DD-PBI-5 (camada semântica para C#, medida e opcional), DD-PBI-7
+  (Neo4j) e DD-PBI-8 (ordem das fases 5 e 7); nenhuma bloqueia a fase 4, a próxima.
 
 ## Fase 4: Inteligência arquitetural
 

@@ -373,7 +373,7 @@ class ModulesInTheIndex(unittest.TestCase):
 
         _sync({"a/x.ts": "export const x = 1;\n"}, root)
 
-        self.assertEqual(9, store.SCHEMA_VERSION)
+        self.assertEqual(10, store.SCHEMA_VERSION)
         self.assertIn("edges_dropped", [row[1] for row in _query(root, "PRAGMA table_info(documents)")])
 
 

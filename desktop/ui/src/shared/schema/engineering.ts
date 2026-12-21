@@ -147,6 +147,12 @@ export const knowledgeMapSchema = z.object({
   /** Arquivos com dependentes demais: o índice mostra só os primeiros `dependentsLimit`. */
   dependentsCut: z.number(),
   dependentsLimit: z.number(),
+  /** Arquivos que passaram do teto de arestas do extrator: o índice guarda só as primeiras de cada um. */
+  edgesCut: z.number().optional(),
+  /** Quantas arestas esse corte tirou, somando os arquivos. */
+  edgesDropped: z.number().optional(),
+  /** Relações cuja chave leva a mais de um arquivo: o mapa as mostra, mas não sabe qual é a verdadeira. */
+  ambiguous: z.number().optional(),
   links: z.object({ changes: z.number(), violates: z.number(), anchors: z.number(), includes: z.number() }),
   runs: z.number(),
   reviews: z.number(),
@@ -187,11 +193,21 @@ export const knowledgeGraphSchema = z.object({
           /** Relações entre arquivos do próprio módulo. */
           internal: z.number(),
           indexedAt: z.string().nullable(),
+          /** Arquivos do módulo cujas arestas o extrator cortou. */
+          edgesCut: z.number().optional(),
           ...mapEvidenceShape
         })
       ),
-      /** Quantos pares de arquivos ligam um módulo ao outro, por tipo de relação (`imports`, `uses`, `tests`). */
-      links: z.array(z.object({ source: z.string(), target: z.string(), kind: z.string(), count: z.number() })),
+      /** Quantos pares de arquivos ligam um módulo ao outro, por tipo de relação (`imports`, `uses`, `tests`); `ambiguous` conta os que têm mais de um destino possível. */
+      links: z.array(
+        z.object({
+          source: z.string(),
+          target: z.string(),
+          kind: z.string(),
+          count: z.number(),
+          ambiguous: z.number().optional()
+        })
+      ),
       linksCut: z.number()
     })
     .nullable(),
@@ -210,10 +226,23 @@ export const knowledgeGraphSchema = z.object({
           degree: z.number(),
           test: z.boolean(),
           unmapped: z.boolean(),
+          /** Quantas arestas o teto do extrator tirou deste arquivo; zero é "nada cortado". */
+          edgesDropped: z.number().optional(),
           ...mapEvidenceShape
         })
       ),
-      links: z.array(z.object({ source: z.string(), target: z.string(), kind: z.string() })),
+      links: z.array(
+        z.object({
+          source: z.string(),
+          target: z.string(),
+          kind: z.string(),
+          /** A classe de confiança que o índice gravou (`extracted`, `inferred`, `declared`) ou `ambiguous`, quando a chave leva a mais de um arquivo. */
+          confidence: z.string().optional(),
+          /** Só em `ambiguous`: os arquivos que a chave alcança (até 5); `candidatesTotal` é quantos são. */
+          candidates: z.array(z.string()).optional(),
+          candidatesTotal: z.number().optional()
+        })
+      ),
       /** O outro lado de uma relação que sai do módulo: `out` o arquivo depende de `module`, `in` `module` depende do arquivo. */
       external: z.array(
         z.object({ file: z.string(), module: z.string(), kind: z.string(), direction: z.string(), count: z.number() })

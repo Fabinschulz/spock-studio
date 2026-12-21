@@ -420,7 +420,7 @@ no máximo `limit + 1` arquivos lidos (cada um uma vez), só as que têm evidên
 usa `documents.content_hash` porque ele é do texto inteiro (com truncamento) e acusaria `stale` por qualquer edição, mesmo longe do trecho.
 `graph.of_files` (impacto, contrato `ai.ack.v3` estrito) **não ganhou** `confidence`, `candidates`, `stale` nem `edgesCut`: o grafo do
 impacto é gravado na execução e conferido por esquema fechado, e acrescentar campo ali é versionar o contrato (`ai.ack.v4`), o que a
-segunda parte decide junto com a passagem pelo motor.
+segunda parte decidiu deixar de fora (ver abaixo).
 
 **Custo medido** (Spock, revisão `5cc3a74c`, 5.372 arquivos, 59.880 arestas; mínimo e mediana de 5 rodadas, 3 no mapa e no resumo,
 o antes e o depois rodam em sequência no mesmo processo e no mesmo índice, o antes com o `graph.py` do commit anterior; o `graph.py` antigo
@@ -447,6 +447,77 @@ o `BootService` usa as 13 partes do `ContextEngine`; o `HarnessComposer`, as 3 d
 `ProjectAudit`; o `GitHubPullRequestProvider`, as 4 de `GitHubConnector`. `stale`: numa
 amostra de 316 arquivos (2.172 relações com evidência), 2 `stale`, os dois por causa de `graph.py` e `store.py` terem sido editados depois
 de o índice ser construído (o índice estava na revisão fixa, a pasta de trabalho não).
+
+### Entrega 3.9, segunda parte: motor, tela, reextração por linguagem e reconciliação
+
+> Decisão técnica de 2026-12-21, dentro da DD-PBI-1 (nenhuma dependência nova). Não depende de decisão do dono. `SCHEMA_VERSION` 10 (e
+> `IndexSchema` 10 no motor): o índice de todo projeto é reconstruído uma vez, e a linha do tempo de arestas recomeça na revisão 1, como em
+> 3.7 e 3.8.
+
+**A passagem pelo motor C# e pela tela.** O motor não abre o SQLite; os campos novos viajam no que o Python já devolvia e a interface os
+lê como opcionais (um motor antigo com a tela nova, ou o contrário, mostra o que mostrava antes):
+
+| Campo | Vem de | Onde o motor o leva | Onde a tela o mostra |
+| --- | --- | --- | --- |
+| `confidence`, `candidates`, `candidatesTotal` de uma relação entre arquivos | `graph.snapshot` de um módulo | `MapFileLink` (`engineering.knowledge.graph`) | painel do arquivo: o nome da classe em texto ("inferida", "ambígua") e, se ambígua, o chip "Relação ambígua" e "Pode ser A, B e mais N." |
+| `ambiguous` por par de módulos | `graph.snapshot` (visão geral) | `MapModuleLink` | painel da relação entre módulos: "N pares têm mais de um destino possível." |
+| `edgesCut` por módulo e `edgesDropped` por arquivo | `graph.snapshot` e `documents.edges_dropped` | `MapModuleSummary`, `MapFile` | lacuna do módulo ("N arquivos têm arestas cortadas") e do arquivo ("N arestas cortadas"), que acende o chip "Com lacuna" |
+| `edgesCut`, `edgesDropped`, `ambiguous` do projeto | `graph.summary` | `MapSummary`, `ProjectKnowledgeMap` (`engineering.knowledge.map`) | indicadores "O que o Spock não sabe": `edges-cut` e `ambiguous-edges` |
+| `stale` e a classe de cada vizinho | `graph.neighbors` com `graph.root` | `MapNeighbor` | revisão de código (`CodeReviewExtras`): uma limitação quando algum chamador tem relação velha |
+
+A classe de confiança sai em palavras e nunca só em cor (texto visível, não só `aria`), e `ambiguous` nunca é promovida a `resolved`: um
+teste de ponta a ponta com o Python e o git reais (`ProjectMapEndToEndTests`) cobre as partes de uma classe `partial` chegando à tela como
+duas relações ambíguas com os dois candidatos. As três fixtures do contrato foram regeneradas, e o Zod da interface as aceita.
+
+`stale` só chega ao motor por um caminho: `neighbors` com o campo novo `graph.root` (a pasta do projeto, texto de até 1.000 caracteres, só
+na operação `neighbors`; o esquema `ai.knowledge.search.v1` ganhou o campo opcional e o Python recusa o campo nas outras operações). Sem a
+pasta, nada é lido do disco. A tela do mapa não mostra `stale`: ela lê o detalhe do módulo, que nunca abre arquivo. **Fora desta entrega,
+de propósito:** `graph.of_files` e o contrato do impacto (`ai.ack.v3`, esquema fechado) seguem sem `confidence`, `candidates`, `stale` e
+`edgesCut`. Acrescentar campo ali é versionar o contrato (`ai.ack.v4`), e o gabarito do impacto, que a fase 4 vai ampliar, não muda por
+isso. Quem for consumir a confiança no impacto cria o `v4` junto.
+
+**A reextração por linguagem.** O que muda quando uma versão de extrator sobe:
+
+- Cada documento grava o resumo dos extratores da linguagem dele (`documents.extractor_fp`, o `extract.fingerprint(language)`: os 12
+  primeiros caracteres do SHA-256 de `nome@versão` das camadas que atendem àquela linguagem). Subir a versão do extrator de Dart muda só o
+  resumo de Dart; o de TypeScript fica igual, e nenhum arquivo TypeScript é extraído de novo (um teste conta as chamadas de `extract`).
+  Uma camada que atende várias linguagens (a léxica) refaz todas as dela.
+- `manifest()` devolve o hash do documento com o sufixo `!reextract` quando o resumo gravado difere do de hoje. O sufixo não é
+  hexadecimal, então nunca bate com o hash de um arquivo: o motor, que compara o que o índice tem com o que lê do disco, vê uma
+  diferença e reenvia o texto. É o mesmo mecanismo que já decidia que arquivo mandar; nenhum campo novo no contrato de sincronização.
+- `sync` com o mesmo hash, resumo diferente e o texto na mão extrai de novo e regrava o documento; sem o texto, conta como `pending`.
+  O lote tem teto de `REEXTRACT_BATCH` (500) por chamada; o resto fica `pending`, e o motor, que já chamava `sync` de novo enquanto houvesse
+  pendência, continua dali (o `manifest` segue marcando o que falta). Parar no meio deixa o índice consistente: cada documento é uma
+  regravação inteira, e o que não foi feito continua marcado. Os documentos de atividade (`@activity/`) não entram.
+- **A linha do tempo não zera.** O id de uma aresta não inclui o extrator (3.6), o documento mantém a `version`, e só vira evento (e
+  revisão) o que muda de verdade no conjunto de arestas: uma aresta nova é `added`, e a antiga segue com o `first_revision` dela. Reextrair com
+  o conjunto igual não grava revisão nenhuma.
+- **O que dispara a atualização no motor.** O motor responde `upToDate` sem ligar o Python quando o resumo das fontes não mudou, e uma versão
+  nova de extrator não muda nenhum arquivo. Por isso o resumo das fontes (`Digest`) agora inclui `ExtractorRevision`, o `extract.REVISION`
+  escrito à mão dos dois lados. Dois testes (`test_reextract` no Python e `O_resumo_dos_extratores_no_motor_e_o_do_python` no C#) falham se
+  o valor escrito divergir do `fingerprint()` calculado. **Regra de manutenção:** quem sobe a versão de qualquer camada atualiza `REVISION`
+  (Python) e `ExtractorRevision` (C#) no mesmo commit; o teste diz qual dos dois está errado.
+- **Custo de transporte.** Quando o motor vê a revisão nova, ele reenvia o texto de todos os arquivos uma vez, mesmo que só uma linguagem
+  tenha mudado (o Python pula os de resumo igual, sem extrair nem gravar). O trabalho de extração e de gravação é só o da linguagem; o da
+  leitura e do envio do texto não foi medido em separado.
+- **Onde estava o custo, e o que se fez.** Regravar um documento que já existe pagava uma varredura da tabela FTS inteira (`chunks_fts` não
+  tem índice por `chunk_id`): cerca de 57 ms por documento no Spock, o mesmo preço de editar um arquivo. A primeira versão da reextração
+  levava 28 a 33 s por lote de 500 e cerca de 4,4 minutos para refazer a linguagem léxica inteira, mais do que reconstruir o índice (14 s).
+  O lote de reextração é conhecido antes do laço, então o FTS dele sai numa passada só (`_clear_fts`, 400 documentos por instrução) e
+  `_replace` não repete: 500 documentos passaram a levar de 1,4 a 4,3 s (seção 10). Se o banco recusar um documento do lote, ele sai do
+  índice por inteiro (o FTS dele já tinha saído fora do savepoint) e volta como documento novo na próxima atualização; um teste cobre isso.
+  A edição comum de arquivos (132 arquivos levam 8 s) continua pagando a varredura por arquivo: o mesmo lote em passada única serve
+  a ela, mas mexe no caminho de todo `sync` e fica como entrega à parte.
+
+**A reconciliação por amostragem.** `knowledge/reconcile.py`, `reconcile(index_root, project_id, root=None, sample=20, seed=None,
+texts=None)`: sorteia arquivos do índice (`seed` fixa o sorteio), extrai de novo e compara com o gravado em `provides`, `graph_edges` e
+`scopes`, e o número de arestas cortadas. Devolve `sampled`, `compared`, `divergent` (por arquivo, o que a extração de hoje tem a mais e a
+menos, no máximo 10 itens de cada) e as listas que ficaram de fora da comparação: `changed` (o hash do texto de hoje não é o gravado),
+`outdated` (extrator antigo: a reextração ainda vai refazê-lo) e `unreadable` (sem texto, fora da pasta do projeto). Não grava nada e não
+roda sozinha. **Não está ligada ao motor C#**: quem a chama escolhe quando e quantos arquivos, e ligá-la a um agendamento (por exemplo, a
+cada N sincronizações) é uma decisão de produto que fica para a fase seguinte. Ela acha o que a reextração não acha (um defeito de
+gravação, um banco editado por fora, uma regra que depende de outro arquivo) e **não** compara a posição e o hash do trecho de
+`edge_evidence`, nem a ligação que a consulta faz.
 
 ## 7. Consultas que o modelo precisa responder
 
@@ -491,7 +562,7 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
   arestas guarda quantas foram cortadas, e a consulta e o mapa dizem), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
 
-## 10. Custo medido do esquema 6 (entregas 3.5 a 3.8)
+## 10. Custo medido do esquema 6 (entregas 3.5 a 3.9)
 
 > Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
 > em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
@@ -626,3 +697,39 @@ A atribuição de módulo de todo o índice só roda quando o conjunto de manife
 gravado antes do manifesto; nas seguintes, só quando um manifesto é criado, apagado ou muda de nome ou de lista de workspaces. O que **não** foi
 medido: máquina de disco lento, projeto de 10.000 arquivos densos, e um repositório com centenas de manifestos que mudam juntos (a reatribuição
 é uma passada pelos documentos com `UPDATE` só nos que diferem).
+
+### Entrega 3.9, segunda parte: reextração por linguagem
+
+> Medido em 2026-12-21 no repositório do Spock, na revisão fixa `5cc3a74c` (5.372 arquivos de texto), antes (o código da primeira parte da
+> 3.9, esquema 9) e depois (esta parte, esquema 10), em cinco execuções intercaladas (antes, depois, antes, depois, antes) na mesma máquina
+> Windows, sem outro trabalho pesado em paralelo. Cada execução faz uma sincronização inteira de um índice novo, sete sem mudança e uma com
+> 132 arquivos alterados; as do "depois" fazem ainda duas versões de extrator em sequência (Dart e léxica) com o texto na mão. O tempo vem como
+> as medidas de cada execução (CPU do processo); o tamanho e as contagens são exatos. Nada aqui é meta.
+
+| Medida | Antes (3.9 parte 1) | Depois (3.9 parte 2) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` | 216,33, 216,32 e 216,32 MB | 216,40 e 216,39 MB | +0,07 MB (+0,03%, a coluna `extractor_fp`) |
+| Sincronização inteira, CPU | 14,48, 14,83 e 14,06 s | 14,12 e 14,16 s | dentro da variação |
+| Sincronização inteira, tempo de parede | 15,02, 15,43 e 14,96 s | 14,96 e 14,70 s | dentro da variação |
+| Sincronização sem mudança, CPU (mediana de 7) | 0,06 s | 0,06 s | nenhuma |
+| Sincronização de 132 arquivos alterados, CPU | 8,33, 8,55 e 8,44 s | 8,64 e 8,05 s | nenhuma mensurável |
+| `manifest` dos 5.372 documentos (melhor de 7) | 6,4 ms | 9,8 ms | +3,4 ms (uma comparação de resumo por documento; nesta medida 4.481 deles saíam marcados) |
+
+A leitura do grafo (`related`, `neighbors`, abrir o mapa, `summary`) não mudou nesta parte (só um `resolve()` na pasta do projeto em
+`neighbors`), então os tempos da primeira parte valem.
+
+**A reextração, só no código novo (duas execuções):**
+
+| Versão que subiu | Documentos refeitos | Tempo |
+| --- | --- | --- |
+| Dart (o Spock não tem arquivo Dart) | 0 | 0,05 a 0,08 s: nenhum documento de outra linguagem é tocado |
+| Léxica (TypeScript, JavaScript, Python, C#, JVM e outras: 4.481 dos 5.372) | 4.481, em 9 chamadas de `sync` (8 de 500 e uma de 481) | cada chamada de 1,4 a 4,3 s de CPU; soma de 22,9 e 23,2 s, contra 14,1 s para reconstruir o índice inteiro |
+
+Os quatro primeiros lotes são os mais lentos (2,7 a 4,3 s) e os cinco últimos levam 1,4 a 2,3 s. A causa não foi investigada (as fontes
+chegam em ordem de prioridade, então o tamanho dos arquivos de cada lote é a hipótese). A primeira versão, que apagava o FTS documento a
+documento, levava 27,7 a 32,6 s por lote de 500 (soma de 267 s). Cada chamada ainda paga a estimativa do idioma do código, que o `sync`
+refaz sempre que grava algo (cerca de 1 s no Spock, lido num perfil de 60 documentos).
+
+O que **não** foi medido: o custo do lado C# (ler e enviar o texto de todos os arquivos quando o motor vê a revisão nova), máquina de disco
+lento, projeto de 10.000 arquivos densos e a reextração com o motor real chamando `sync` de novo a cada rodada (o teste de motor cobre o
+resumo das fontes, não a sequência de rodadas).

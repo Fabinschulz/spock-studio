@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from pathlib import Path
 
 import _paths  # noqa: F401
 
@@ -216,6 +217,52 @@ class MapQueryTests(_MapIndex):
                             {"op": "definitions", "paths": ["a/b"]}, {"op": "dependents"}):
             with self.assertRaises(ContractError, msg=str(graph_field)):
                 parse_search({**base, "graph": graph_field})
+
+
+class NeighborsRootTests(_MapIndex):
+    """``graph.root`` é a pasta do projeto: só com ela a consulta de vizinhos confere o trecho gravado contra o arquivo de hoje."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.project = tempfile.TemporaryDirectory()
+        self.addCleanup(self.project.cleanup)
+        for source in self.SOURCES:
+            target = Path(self.project.name) / source["path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source["text"].encode("utf-8"))
+
+    def _neighbors(self, root: str | None) -> list[dict]:
+        graph_field: dict = {"op": "neighbors", "paths": ["src/Loja/Pedidos/Fechamento.cs"]}
+        if root is not None:
+            graph_field["root"] = root
+        request = parse_search({
+            "schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1,
+            "graph": graph_field,
+        })
+        found = lookup.lookup(request)["graph"]["neighbors"]["src/Loja/Pedidos/Fechamento.cs"]
+        return [item for item in found if item["direction"] == "out"]
+
+    def test_sem_a_pasta_do_projeto_o_vizinho_nao_traz_stale(self) -> None:
+        self.assertTrue(all("stale" not in item for item in self._neighbors(None)))
+
+    def test_com_a_pasta_do_projeto_o_arquivo_igual_ao_indexado_nao_esta_velho(self) -> None:
+        out = self._neighbors(self.project.name)
+
+        self.assertTrue(out)
+        self.assertTrue(all(item["stale"] is False for item in out))
+
+    def test_com_a_pasta_do_projeto_o_arquivo_que_mudou_deixa_a_relacao_velha(self) -> None:
+        (Path(self.project.name) / "src/Loja/Pedidos/Fechamento.cs").write_text("namespace Loja.Pedidos;\n\npublic class Fechamento { }\n", encoding="utf-8")
+
+        self.assertTrue(all(item["stale"] is True for item in self._neighbors(self.project.name)))
+
+    def test_a_pasta_so_vale_para_vizinhos_e_nao_pode_ser_outra_coisa_que_texto(self) -> None:
+        base = {"schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1}
+        for graph_field in ({"op": "summary", "root": "x"}, {"op": "neighbors", "paths": ["a.ts"], "root": 3},
+                            {"op": "neighbors", "paths": ["a.ts"], "root": "x" * 1001}):
+            with self.assertRaises(ContractError, msg=str(graph_field)):
+                parse_search({**base, "graph": graph_field})
+        self.assertEqual("", parse_search({**base, "graph": {"op": "neighbors", "paths": ["a.ts"]}}).graph_root)
 
 
 class SnapshotTests(_MapIndex):

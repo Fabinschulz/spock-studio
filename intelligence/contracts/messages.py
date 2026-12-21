@@ -103,6 +103,8 @@ class SearchRequest:
     # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
     graph_op: str = ""
     graph_paths: tuple[str, ...] = ()
+    # A pasta do projeto no disco, só para ``neighbors``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
+    graph_root: str = ""
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -238,7 +240,7 @@ def parse_search(payload: object) -> SearchRequest:
     if body.get("schema") != SEARCH_SCHEMA:
         raise ContractError("schema")
     query, limit, root = body.get("query"), body.get("limit"), _text(body.get("knowledgeRoot"))
-    graph_op, graph_paths = _graph(body.get("graph"))
+    graph_op, graph_paths, graph_root = _graph(body.get("graph"))
     if not isinstance(query, str) or not 0 < len(query.strip()) <= SEARCH_MAX_QUERY:
         raise ContractError("query")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= SEARCH_MAX_LIMIT:
@@ -262,6 +264,7 @@ def parse_search(payload: object) -> SearchRequest:
         touching=touching,
         graph_op=graph_op,
         graph_paths=graph_paths,
+        graph_root=graph_root,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -307,10 +310,13 @@ def _releases(value: object) -> tuple[bool, str, int]:
     return True, match, commits
 
 
-def _graph(value: object) -> tuple[str, tuple[str, ...]]:
+def _graph(value: object) -> tuple[str, tuple[str, ...], str]:
     if value is None:
-        return "", ()
+        return "", (), ""
     body = _object(value, "graph")
+    root = body.get("root", "")
+    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") != "neighbors"):
+        raise ContractError("graph.root")
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
         raise ContractError("graph.op")
@@ -323,7 +329,7 @@ def _graph(value: object) -> tuple[str, tuple[str, ...]]:
             raise ContractError("graph.paths")
         if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
-    return op, tuple(dict.fromkeys(paths))
+    return op, tuple(dict.fromkeys(paths)), root
 
 
 def parse_sync(payload: object) -> SyncRequest:

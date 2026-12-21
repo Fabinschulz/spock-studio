@@ -28,7 +28,12 @@ public sealed class KnowledgeRefreshService(
 {
     // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/store.py). Entra no resumo das fontes: quando o formato
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
-    public const int IndexSchema = 9;
+    public const int IndexSchema = 10;
+
+    // O resumo dos extratores no Python (REVISION em intelligence/knowledge/extract/__init__.py). Também entra no resumo das fontes: quando
+    // uma camada muda de versão, o índice extrai de novo só os arquivos da linguagem dela, e para isso precisa receber o texto deles, que
+    // um projeto sem arquivo alterado não reenviaria.
+    public const string ExtractorRevision = "51bf4b8f2b71";
 
     // Cada rodada leva até KnowledgeSources.MaxTextChars de texto. Quem segura uma atualização longa é o tempo (BackgroundBudget); as
     // rodadas só impedem um laço sem fim. Um projeto que não cabe termina parcial e continua na seguinte, de onde o índice parou.
@@ -386,7 +391,7 @@ public sealed class KnowledgeRefreshService(
 
     private static string Digest(IReadOnlyList<KnowledgeSources.Source> sources)
     {
-        var text = new StringBuilder().Append(IndexSchema).Append('\n');
+        var text = new StringBuilder().Append(IndexSchema).Append(':').Append(ExtractorRevision).Append('\n');
         foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
             text.Append(source.Path).Append('\0').Append(source.Hash).Append('\n');
         return Hashing.Sha256(text.ToString());

@@ -596,7 +596,10 @@ describe('contrato do mapa da cena (fixture do motor)', () => {
     expect(parsed.overview?.modules.map((module) => module.id)).toEqual(['src/Loja', 'web/src', 'legado', 'tests']);
     expect(parsed.overview?.modules[0]).toMatchObject({ files: 2, internal: 1, commits: 2, anchored: 2 });
     expect(parsed.overview?.modules.find((module) => module.id === 'legado')?.unmapped).toBe(1);
-    expect(parsed.overview?.links).toEqual([{ source: 'tests', target: 'src/Loja', kind: 'tests', count: 1 }]);
+    expect(parsed.overview?.links).toEqual([
+      { source: 'tests', target: 'src/Loja', kind: 'tests', count: 1, ambiguous: 0 }
+    ]);
+    expect(parsed.overview?.modules.every((module) => module.edgesCut === 0)).toBe(true);
   });
 
   it('o módulo traz os arquivos por grau, as relações dentro dele e o que chega de fora, e nenhuma visão geral', () => {
@@ -608,8 +611,16 @@ describe('contrato do mapa da cena (fixture do motor)', () => {
       'src/Loja/Frete/Tabela.cs'
     ]);
     expect(parsed.module?.links).toEqual([
-      { source: 'src/Loja/Pedidos/Fechamento.cs', target: 'src/Loja/Frete/Tabela.cs', kind: 'uses' }
+      {
+        source: 'src/Loja/Pedidos/Fechamento.cs',
+        target: 'src/Loja/Frete/Tabela.cs',
+        kind: 'uses',
+        confidence: 'inferred',
+        candidates: [],
+        candidatesTotal: 0
+      }
     ]);
+    expect(parsed.module?.files.every((file) => file.edgesDropped === 0)).toBe(true);
     expect(parsed.module?.external).toEqual([
       { file: 'src/Loja/Pedidos/Fechamento.cs', module: 'tests', kind: 'tests', direction: 'in', count: 1 }
     ]);

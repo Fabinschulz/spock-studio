@@ -267,4 +267,14 @@ public class KnowledgeRefreshTests
 
         Assert.Equal(KnowledgeRefreshService.IndexSchema, declared);
     }
+
+    [Fact]
+    public void O_resumo_dos_extratores_no_motor_e_o_do_python()
+    {
+        var source = File.ReadAllText(Path.Combine(ContractFiles.Root, "intelligence", "knowledge", "extract", "__init__.py"));
+
+        var declared = Regex.Match(source, "^REVISION = \"([0-9a-f]{12})\"$", RegexOptions.Multiline).Groups[1].Value;
+
+        Assert.Equal(KnowledgeRefreshService.ExtractorRevision, declared);
+    }
 }

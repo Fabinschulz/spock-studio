@@ -18,7 +18,9 @@ from pathlib import Path
 #    atravessa uma mudança de esquema: o índice é refeito e a numeração recomeça na revisão 1.
 # 9: o módulo de um arquivo vem do manifesto mais próximo (``knowledge.modules``), e ``documents`` ganha ``edges_dropped``, as arestas que o corte
 #    de ``MAX_EDGES`` tirou. Um índice da versão 8 tem a regra de pasta e nenhum sinal de corte.
-SCHEMA_VERSION = 9
+# 10: ``documents`` ganha ``extractor_fp``, o resumo dos extratores da linguagem do arquivo na hora em que ele foi extraído: quando a versão de uma
+#     camada muda, só os arquivos daquela linguagem são extraídos de novo (``index.sync``), sem zerar a linha do tempo.
+SCHEMA_VERSION = 10
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -95,7 +97,8 @@ SCHEMA = """
             module TEXT NOT NULL,
             indexed_at TEXT NOT NULL,
             technologies TEXT NOT NULL DEFAULT '',
-            edges_dropped INTEGER NOT NULL DEFAULT 0
+            edges_dropped INTEGER NOT NULL DEFAULT 0,
+            extractor_fp TEXT NOT NULL DEFAULT ''
         );
         CREATE TABLE IF NOT EXISTS chunks (
             chunk_id TEXT PRIMARY KEY,
