@@ -81,7 +81,7 @@ class LanguageReextraction(unittest.TestCase):
             self.assertEqual(
                 [("src/b.ts",)], _rows(root, "SELECT DISTINCT path FROM chunks WHERE chunk_id IN (SELECT chunk_id FROM chunks_fts WHERE chunks_fts MATCH 'export const b') AND path = 'src/b.ts'"))
 
-    def test_o_documento_que_o_banco_recusa_no_lote_sai_do_indice_e_os_outros_seguem(self) -> None:
+    def test_o_documento_que_o_banco_recusa_no_lote_fica_como_estava_e_os_outros_seguem(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             rag.sync(root, PROJECT, _project())
             real = rag._replace
@@ -96,13 +96,16 @@ class LanguageReextraction(unittest.TestCase):
                 result = rag.sync(root, PROJECT, _project())
 
             self.assertFalse(result["valid"])
-            self.assertEqual([("src/a.ts",), ("lib/one.dart",), ("lib/two.dart",)],
-                             _rows(root, "SELECT path FROM documents ORDER BY CASE path WHEN 'src/a.ts' THEN 0 WHEN 'lib/one.dart' THEN 1 ELSE 2 END"))
-            self.assertEqual([], _rows(root, "SELECT 1 FROM chunks WHERE path = 'src/b.ts'"))
-            # Volta como documento novo na próxima atualização.
-            again = rag.sync(root, PROJECT, _project())
+            # O FTS sai junto com o documento dentro do mesmo savepoint: recusado, nada dele se perde, nem a busca.
+            self.assertEqual(_rows(root, "SELECT COUNT(*) FROM chunks"), _rows(root, "SELECT COUNT(*) FROM chunks_fts"))
+            self.assertEqual([("src/b.ts",)], _rows(root, "SELECT DISTINCT path FROM chunks WHERE path = 'src/b.ts'"))
+            # Continua marcado: a próxima atualização tenta de novo, e só ele.
+            with mock.patch.object(LexicalExtractor, "version", LexicalExtractor.version + 1):
+                marked = {item["path"] for item in rag.manifest(root, PROJECT) if item["hash"].endswith(rag.STALE_MARK)}
+                again = rag.sync(root, PROJECT, _project())
+            self.assertEqual({"src/b.ts"}, marked)
             self.assertTrue(again["valid"])
-            self.assertEqual([("src/b.ts",)], _rows(root, "SELECT path FROM documents WHERE path = 'src/b.ts'"))
+            self.assertEqual((1, 0), (again["updated"], again["pending"]))
 
     def test_o_documento_guarda_o_resumo_dos_extratores_da_linguagem_dele(self) -> None:
         with tempfile.TemporaryDirectory() as root:

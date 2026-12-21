@@ -6,11 +6,13 @@ import random
 import sqlite3
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
+from support_graph import expanded_edges
 
 from evaluations import relations as relations_eval
 from knowledge import activity, graph, store
@@ -226,14 +228,13 @@ class StaleTests(unittest.TestCase):
 
 
 class ReadEquivalenceTests(unittest.TestCase):
-    """A troca de ``edges`` para ``graph_edges`` não muda nenhuma contagem nem relação: as duas tabelas contam as mesmas arestas."""
+    """As contagens e as relações da consulta saem das mesmas arestas que estão gravadas em ``graph_edges``."""
 
     def _check(self, root: str, paths: list[str]) -> None:
         with _connect(root) as conn:
-            old = sorted(conn.execute("SELECT source, kind, target FROM edges"))
-            self.assertEqual(old, sorted(conn.execute("SELECT source, kind, target FROM edges_compat")))
-            self.assertEqual(len(old), graph.stats(root, PROJECT)["edges"])
-            by_kind = dict(conn.execute("SELECT kind, COUNT(*) FROM edges GROUP BY kind"))
+            stored = expanded_edges(conn)
+            self.assertEqual(len(stored), graph.stats(root, PROJECT)["edges"])
+            by_kind = dict(Counter(kind for _, kind, _ in stored))
         summary = graph.summary(root, PROJECT)
         self.assertEqual(by_kind.get("touches", 0), summary["touches"])
         self.assertEqual({kind: by_kind.get(kind, 0) for kind in rag.LINK_KINDS}, summary["links"])
@@ -250,13 +251,13 @@ class ReadEquivalenceTests(unittest.TestCase):
                 incoming = {item["path"] for item in graph.neighbors(root, PROJECT, target, 10_000) if item["direction"] == "in"}
                 self.assertIn(source, incoming)
 
-    def test_o_corpus_de_relacoes_le_igual_pelas_duas_tabelas(self) -> None:
+    def test_o_corpus_de_relacoes_confere_com_as_arestas_gravadas(self) -> None:
         sources = relations_eval.corpus_sources()
         with tempfile.TemporaryDirectory() as root:
             rag.sync(root, PROJECT, sources)
             self._check(root, [item["path"] for item in sources])
 
-    def test_um_projeto_gerado_ao_acaso_le_igual_pelas_duas_tabelas(self) -> None:
+    def test_um_projeto_gerado_ao_acaso_confere_com_as_arestas_gravadas(self) -> None:
         generator = random.Random(2026)
         names = [f"pkg{n % 4}/mod{n}" for n in range(40)]
         sources = []

@@ -373,7 +373,7 @@ class ModulesInTheIndex(unittest.TestCase):
 
         _sync({"a/x.ts": "export const x = 1;\n"}, root)
 
-        self.assertEqual(10, store.SCHEMA_VERSION)
+        self.assertGreater(store.SCHEMA_VERSION, 8)
         self.assertIn("edges_dropped", [row[1] for row in _query(root, "PRAGMA table_info(documents)")])
 
 
@@ -420,20 +420,12 @@ class EdgeCut(unittest.TestCase):
         files = {item["path"]: item["edgesDropped"] for item in graph.snapshot(root, _PROJECT, "web/src")["files"]}
         self.assertEqual({"web/src/gerado.ts": 50, "web/src/normal.ts": 0, "web/src/exato.ts": 0}, files)
 
-    def test_o_conjunto_de_arestas_do_arquivo_continua_o_mesmo_e_a_visao_de_compatibilidade_confere(self) -> None:
+    def test_o_conjunto_de_arestas_do_arquivo_continua_o_mesmo(self) -> None:
         root = self._root()
         rag.sync(root, _PROJECT, [_source("a.ts", _many_imports(structure.MAX_EDGES + 50))])
 
-        edges = _query(root, "SELECT target FROM edges WHERE source = 'a.ts' AND kind = 'imports' ORDER BY rowid")
-        self.assertEqual([(f"ts:pacote{i}",) for i in range(structure.MAX_EDGES)], edges)
-        self.assertEqual(
-            [],
-            _query(root, "SELECT source, kind, target FROM edges EXCEPT SELECT source, kind, target FROM edges_compat"),
-        )
-        self.assertEqual(
-            [],
-            _query(root, "SELECT source, kind, target FROM edges_compat EXCEPT SELECT source, kind, target FROM edges"),
-        )
+        edges = _query(root, "SELECT target_key FROM graph_edges WHERE owner_file = 'a.ts' AND kind = 'imports' ORDER BY target_key")
+        self.assertEqual(sorted((f"ts:pacote{i}",) for i in range(structure.MAX_EDGES)), edges)
 
     def test_editar_o_arquivo_abaixo_do_limite_apaga_o_sinal(self) -> None:
         root = self._root()

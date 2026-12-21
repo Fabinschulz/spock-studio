@@ -159,8 +159,9 @@ não existia revisão do grafo): a 3.7 os preenche (seção 6).
 
 **Visão de compatibilidade.** `edges_compat` reproduz `edges` (`source`, `kind`, `target`) a partir de `graph_edges`, repetindo
 cada linha `weight` vezes (um ramo para o peso 1 e outro, pequeno, para os repetidos, para o índice valer nos dois); `source` é o
-`owner_file` (na 3.5 todo `source_id` é o nó de arquivo dono). Os leitores continuam lendo `edges`; a visão só prova a equivalência,
-e a entrega 3.9 troca a leitura e retira a tabela. Os custos medidos estão na descrição do PR da 3.5 e na seção 10 deste documento.
+`owner_file` (na 3.5 todo `source_id` é o nó de arquivo dono). Os leitores liam `edges` e a visão só provava a equivalência; a 3.9
+trocou a leitura (parte 1) e o esquema 11 retirou a tabela e a visão (subseção "Follow-ups da 3.9", na seção 6). Os custos medidos
+estão na descrição do PR da 3.5 e na seção 10 deste documento.
 
 **Cobertura das chaves.**
 
@@ -394,13 +395,12 @@ provam a equivalência). O motor C# não abre o SQLite (fala com o Python pelo `
 5.372 arquivos tem o mesmo resumo antes e depois, o `neighbors` é igual nos 123 arquivos amostrados, e o resumo, as estatísticas, o mapa e o
 detalhe de cada módulo são iguais fora dos campos novos. Os testes repetem isso no corpus da régua e num projeto TypeScript sorteado.
 
-**Aposentadoria de `edges`** (nada foi removido): a tabela e a visão `edges_compat` continuam gravadas e ficam até o primeiro
-`SCHEMA_VERSION` que alguma outra entrega precisar subir de qualquer modo, momento em que `edges` e `edges_compat` saem do `SCHEMA`, da
-lista de tabelas apagadas em `store.ensure` e do `INSERT` e do `DELETE` de `index.py`, e os testes que comparam `edges` com
-`edges_compat` (`test_csharp_relations`, `test_extract_tsconfig`, `test_graph_evidence`, `test_graph_read`) passam a comparar com o conjunto
-de `graph_edges`.
-Motivo de não tirar agora: sem uma mudança de esquema que já reconstrua o índice, tirar a tabela obriga a um esquema novo só por isso, e um
-motor ou índice antigo que ainda a leia quebra. Custo de mantê-la: cerca de 60 mil linhas no Spock.
+**Aposentadoria de `edges`** (nada foi removido na parte 1): a tabela e a visão `edges_compat` continuaram gravadas até o primeiro
+`SCHEMA_VERSION` que outra entrega precisasse subir de qualquer modo. **Feita no esquema 11**, junto da mudança do FTS (subseção
+"Follow-ups da 3.9", na seção 6): `edges` e `edges_compat` saíram do `SCHEMA`, do `INSERT` e do `DELETE` de `index.py`, e os testes que
+comparavam `edges` com `edges_compat` passaram a conferir o conjunto de `graph_edges`.
+Motivo de não ter tirado antes: sem uma mudança de esquema que já reconstrua o índice, tirar a tabela obrigaria a um esquema novo só por
+isso. Custo de mantê-la: cerca de 60 mil linhas no Spock.
 
 **`ambiguous`.** O destino de uma chave bruta é resolvido na consulta (`_outgoing`, `_choose`). Quando a mesma chave leva a mais de um
 arquivo (as partes de uma classe `partial` em C#, `x.ts` e `x.tsx` para `./x`), a relação sai com `confidence: ambiguous`, `candidates`
@@ -497,17 +497,18 @@ isso. Quem for consumir a confiança no impacto cria o `v4` junto.
   escrito à mão dos dois lados. Dois testes (`test_reextract` no Python e `O_resumo_dos_extratores_no_motor_e_o_do_python` no C#) falham se
   o valor escrito divergir do `fingerprint()` calculado. **Regra de manutenção:** quem sobe a versão de qualquer camada atualiza `REVISION`
   (Python) e `ExtractorRevision` (C#) no mesmo commit; o teste diz qual dos dois está errado.
-- **Custo de transporte.** Quando o motor vê a revisão nova, ele reenvia o texto de todos os arquivos uma vez, mesmo que só uma linguagem
-  tenha mudado (o Python pula os de resumo igual, sem extrair nem gravar). O trabalho de extração e de gravação é só o da linguagem; o da
-  leitura e do envio do texto não foi medido em separado.
+- **Custo de transporte.** A primeira versão deste documento dizia que o motor reenvia o texto de todos os arquivos quando a revisão
+  sobe. Não é assim, e o custo foi medido no esquema 11 (subseção "Follow-ups da 3.9"): o motor manda a primeira rodada sem texto dos
+  arquivos que não mudaram, o Python devolve como pendentes os de resumo velho, e a rodada seguinte lê o `manifest` (que os marca) e
+  manda o texto só deles. Uma camada de uma linguagem só reenvia os arquivos dela; só a léxica, que atende todas, reenvia tudo.
 - **Onde estava o custo, e o que se fez.** Regravar um documento que já existe pagava uma varredura da tabela FTS inteira (`chunks_fts` não
   tem índice por `chunk_id`): cerca de 57 ms por documento no Spock, o mesmo preço de editar um arquivo. A primeira versão da reextração
   levava 28 a 33 s por lote de 500 e cerca de 4,4 minutos para refazer a linguagem léxica inteira, mais do que reconstruir o índice (14 s).
   O lote de reextração é conhecido antes do laço, então o FTS dele sai numa passada só (`_clear_fts`, 400 documentos por instrução) e
   `_replace` não repete: 500 documentos passaram a levar de 1,4 a 4,3 s (seção 10). Se o banco recusar um documento do lote, ele sai do
   índice por inteiro (o FTS dele já tinha saído fora do savepoint) e volta como documento novo na próxima atualização; um teste cobre isso.
-  A edição comum de arquivos (132 arquivos levam 8 s) continua pagando a varredura por arquivo: o mesmo lote em passada única serve
-  a ela, mas mexe no caminho de todo `sync` e fica como entrega à parte.
+  A edição comum de arquivos (132 arquivos levavam 8 s) pagava a mesma varredura por arquivo; isso foi resolvido no esquema 11, por
+  outro caminho (o `rowid` do FTS), e esse lote deixou de existir (subseção "Follow-ups da 3.9").
 
 **A reconciliação por amostragem.** `knowledge/reconcile.py`, `reconcile(index_root, project_id, root=None, sample=20, seed=None,
 texts=None)`: sorteia arquivos do índice (`seed` fixa o sorteio), extrai de novo e compara com o gravado em `provides`, `graph_edges` e
@@ -518,6 +519,62 @@ roda sozinha. **Não está ligada ao motor C#**: quem a chama escolhe quando e q
 cada N sincronizações) é uma decisão de produto que fica para a fase seguinte. Ela acha o que a reextração não acha (um defeito de
 gravação, um banco editado por fora, uma regra que depende de outro arquivo) e **não** compara a posição e o hash do trecho de
 `edge_evidence`, nem a ligação que a consulta faz.
+
+### Follow-ups da 3.9 (esquema 11)
+
+> Decisão técnica de 2026-12-21, dentro da DD-PBI-1 e da DD-PBI-3 (nenhuma dependência nova). Não depende de decisão do dono.
+> `SCHEMA_VERSION` 11 (e `IndexSchema` 11 no motor): o índice de todo projeto é reconstruído uma vez, e a linha do tempo de arestas
+> recomeça na revisão 1, como em 3.7, 3.8 e 3.9. O `ExtractorRevision` não muda (nenhum extrator mudou).
+
+**`edges` e `edges_compat` aposentadas.** O mapeamento antes de tirar: a tabela `edges` só era gravada (`INSERT` duas vezes e `DELETE` em
+`index.py`) e declarada em `store.py`; nenhum leitor de produção, nem no Python, nem no motor C# (que não abre o SQLite). Nos scripts de
+`intelligence/evaluations` a palavra `edges` aparece só como contagem de um relatório, e `poc/scale_impact.py` cria uma tabela própria, descartável,
+com esse nome. O índice é privado do Spock (fica na pasta de dados e é reconstruído a cada mudança de versão), e o que o motor e a tela
+consomem sai das operações do Python, nunca do arquivo; então nenhum consumidor de fora depende da tabela. Só os testes a liam, e agora conferem
+o conjunto de `graph_edges` (cada aresta repetida `weight` vezes, `tests/support_graph.py`). A lista de tabelas apagadas em `store.ensure`
+**continua com `edges` e `edges_compat`**: um índice das versões 5 a 10 as tem, e sem apagá-las o arquivo as carregaria para sempre.
+A equivalência foi conferida no Spock (revisão `e7cfc102`, 5.383 arquivos) por resumo de conteúdo antes e depois: as arestas
+de `graph_edges` (59.979 linhas), os documentos, os trechos, o `related` de todos os arquivos, as estatísticas e o resultado de buscas
+lexicais, com a nota, são idênticos, e continuam idênticos depois de alterar 132 arquivos.
+
+**FTS por `rowid`.** `chunks_fts` guarda o corpo e os termos e tem o `chunk_id` como coluna `UNINDEXED`, então apagar por `chunk_id` varre
+a tabela inteira (cerca de 57 ms por documento no Spock). A tabela `chunks` ganha `chunk_no INTEGER PRIMARY KEY` (e `chunk_id` vira
+`UNIQUE`, com o mesmo índice de antes), e o trecho entra no FTS com `rowid = chunk_no`: regravar ou remover um documento tira os
+trechos do FTS por busca direta (`DELETE ... WHERE rowid IN (SELECT chunk_no FROM chunks WHERE path = ?)`, que usa o índice
+`chunks_path`). Não foi usado o `rowid` implícito de `chunks`: um `VACUUM` pode renumerá-lo em tabela sem chave inteira e desalinharia
+o FTS em silêncio. O lote que a reextração fazia (`_clear_fts`, `_reextract_batch`) deixou de ser preciso e foi removido, e com ele o
+desvio de "o FTS saiu fora do savepoint": o FTS agora sai dentro do savepoint do documento, então um documento que o banco recusa volta
+inteiro ao que era (a versão anterior o tirava do índice até a próxima atualização). Ver `test_index_fts.py`.
+
+**A estimativa do idioma do código.** Medido com perfil: numa edição de um arquivo, a estimativa do idioma (`index._store_code_language`) era
+cerca de 1,2 s dos 1,4 s perfilados (o perfil infla o total). Ela lê todos os símbolos do índice (cerca de 1,2 s no Spock inteiro) e era
+refeita em todo `sync` que gravasse algo; com só o FTS resolvido, seria quase todo o custo de uma edição. Duas mudanças, sem mudar o
+resultado quando a estimativa tem o que dizer de novo:
+
+- **Edição que não mexe em nome não refaz.** A estimativa depende dos nomes que cada arquivo declara, dos caminhos e dos títulos de
+  Markdown. Depois de gravar um documento já existente, o `sync` compara o que ele dá à estimativa (`_language_inputs`: nomes e, em
+  Markdown, títulos) com o de antes; só um documento novo, um removido ou um que mudou de nome ou de título marca a estimativa para ser
+  refeita. Um comentário novo num arquivo não paga a leitura dos símbolos. O teto de 40.000 nomes (`MAX_NAMES`, lido sem ordem) já tornava
+  arbitrário quais nomes entram num projeto maior do que isso; a regra nova não piora isso.
+- **Atualização em rodadas refaz só na última.** O motor manda o texto aos poucos (até 1,5 milhão de caracteres por rodada, 22 a 29
+  rodadas no Spock), e cada rodada refazia a estimativa inteira. Agora ela é criada na primeira rodada (se não houver nenhuma guardada) e,
+  se os nomes mudaram, a marca `code_language_stale` em `index_meta` fica até uma rodada terminar sem pendência (`pending` zero), que a
+  refaz e apaga a marca. Quem consulta no meio lê a estimativa que ficou, nunca nada. Sincronizar uma lista em que nada mudou continua sem
+  pedir a trava de escrita.
+
+**O custo do lado C# quando a versão de um extrator sobe.** Medido com o motor de verdade e o Python de verdade sobre o repositório do
+Spock (`KnowledgeReextractionCostTests`, só roda com `MARILIZ_MEASURE_REEXTRACT=1`; `MARILIZ_MEASURE_PROJECT` aponta outra pasta). A
+subida é simulada como ela se apresenta: o resumo de extrator gravado nos documentos da linguagem fica diferente do de hoje, e o registro
+do motor guarda um resumo de fontes de antes. Resultado na seção 10. **Não precisou de otimização**: o motor não reenvia tudo, só o que o
+`manifest` marca; o custo é o de ler e mandar o texto dos arquivos da linguagem (mais a leitura de todos os arquivos para conferir o hash,
+que a atualização faz de qualquer jeito), em pedidos de até 1,5 milhão de caracteres, e a memória do motor não passa de 240 MB. A medida
+achou duas coisas menores, ambas sem ação: um pedido pode trazer mais de 500 documentos velhos (o Python refaz 500 por `sync` e devolve
+o resto como pendente, então o motor reenvia esses textos na rodada seguinte: 70 textos de 2.007 no TypeScript do Spock, menos de 1%);
+e uma subida da camada léxica refaz tudo e custa quase o mesmo que reconstruir o índice (23 s de Python contra 20 s).
+
+**O que fica sem decisão do dono, de propósito, e não foi tocado:** ligar a reconciliação por amostragem ao motor e a um agendamento
+(decisão de produto: quando e quantos arquivos, e o que fazer com uma divergência; o motor ainda não tem operação para ela) e o `ai.ack.v4`
+(só quando o impacto for consumir a confiança, na fase 4). As DD-PBI-5, 7 e 8 seguem abertas e não bloqueiam a fase 4.
 
 ## 7. Consultas que o modelo precisa responder
 
@@ -730,6 +787,60 @@ chegam em ordem de prioridade, então o tamanho dos arquivos de cada lote é a h
 documento, levava 27,7 a 32,6 s por lote de 500 (soma de 267 s). Cada chamada ainda paga a estimativa do idioma do código, que o `sync`
 refaz sempre que grava algo (cerca de 1 s no Spock, lido num perfil de 60 documentos).
 
-O que **não** foi medido: o custo do lado C# (ler e enviar o texto de todos os arquivos quando o motor vê a revisão nova), máquina de disco
-lento, projeto de 10.000 arquivos densos e a reextração com o motor real chamando `sync` de novo a cada rodada (o teste de motor cobre o
-resumo das fontes, não a sequência de rodadas).
+O que **não** foi medido nesta parte: o custo do lado C# (medido no esquema 11, abaixo), máquina de disco lento e projeto de 10.000
+arquivos densos.
+
+### Follow-ups da 3.9 (esquema 11)
+
+> Medido em 2026-12-21 numa cópia congelada do repositório do Spock na revisão `e7cfc102` (5.383 arquivos de texto aceitos pelo índice,
+> o mesmo conjunto antes e depois), na mesma máquina Windows, sem outro trabalho pesado em paralelo: o código da 3.9 parte 2 (esquema
+> 10) e o desta entrega (esquema 11) em cinco execuções intercaladas (antes, depois, antes, depois...). Cada execução faz uma
+> sincronização inteira de um índice novo, uma sem mudança e, a partir de uma cópia do índice pronto, três repetições de 1, 10 e 132
+> arquivos alterados (15 medidas por tamanho e por lado). O tempo vem como CPU do processo (e o de parede onde importa); o tamanho e as
+> contagens são exatos. Nada aqui é meta.
+
+| Medida | Antes (esquema 10) | Depois (esquema 11) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` | 219,24 e 219,25 MiB | 207,17 e 207,18 MiB | -12,07 MiB (-5,5%: a tabela `edges` e seus dois índices) |
+| Sincronização inteira de um índice novo, CPU | 14,47 a 14,80 s (mediana 14,53) | 13,58 a 14,42 s (13,62) | -6% (a escrita dupla some) |
+| Sincronização inteira, tempo de parede | 15,02 a 15,87 s (15,18) | 13,99 a 16,43 s (15,37) | dentro da variação |
+| Sincronização sem mudança, CPU | 0,05 s | 0,05 s | nenhuma |
+| 1 arquivo alterado, CPU (mediana) | 0,59 s | 0,08 s | -86% |
+| 10 arquivos alterados, CPU (mediana) | 1,11 s | 0,09 s | -92% |
+| 132 arquivos alterados, CPU (mediana) | 8,27 s | 1,14 s | -86% |
+| 1, 10 e 132 arquivos alterados, parede (mediana) | 0,77, 1,29 e 8,66 s | 0,32, 0,25 e 1,38 s | |
+
+O tempo de parede de uma edição pequena tem valores atípicos (até 4,5 s do lado novo, que parecem ruído de disco), por isso a mediana. Onde foi o ganho: das edições, o FTS por `rowid` (de 57 ms por documento para microssegundos) e a estimativa do idioma que
+uma edição sem nome novo não refaz (0,6 s de uma edição de um arquivo). A sincronização inteira ganha só a escrita dupla.
+
+**Atualização em rodadas** (o que o motor faz num projeto novo: a lista inteira a cada rodada, texto de até 1,5 milhão de caracteres,
+29 rodadas no Spock; só o Python, 3 execuções de cada lado): 23,5 a 23,7 s de CPU antes, **15,8 a 16,0 s depois** (-32%). Com perfil, a
+estimativa do idioma era 19,5 s dos 40,6 s e passou a 1,3 s (duas chamadas em vez de 29).
+
+**Reextração da linguagem léxica inteira** (os 5.383 documentos marcados como velhos, 11 chamadas de `sync` de até 500 documentos, só o
+Python, 3 execuções de cada lado): CPU 26,3 a 26,9 s antes e **18,4 s depois** (-31%); tempo de parede 30,1 a 30,2 s e 21,6 a 22,7 s. Cada
+chamada deixou de pagar a estimativa do idioma (nenhum nome mudou) e o FTS saiu por `rowid` em vez do lote.
+
+**O custo do lado C#** (motor e Python de verdade, repositório do Spock, 5.272 fontes entre arquivos e documentos do motor; os pedidos de
+gravação são de até 1,5 milhão de caracteres porque é o teto de texto de uma rodada do motor; uma execução de cada cenário):
+
+| Cenário | Tempo total | Pedidos de gravação | Textos enviados (caracteres) | Tempo dentro do Python | Fora do Python (leitura, hash, envio) | Alocado no motor |
+| --- | --- | --- | --- | --- | --- | --- |
+| Primeira indexação, índice vazio | 35,8 s | 22 | 5.272 (31,9 milhões) | 19,6 s | 16,2 s | 1,24 GB |
+| Subida da camada léxica (todas as linguagens, 5.255 velhos) | 38,7 s | 23 | 5.255 (31,8 milhões) | 23,0 s | 15,7 s | 1,34 GB |
+| Subida do extrator de C# (1.743 velhos) | 22,4 s | 9 | 1.743 (11,5 milhões) | 14,8 s | 7,6 s | 0,69 GB |
+| Subida do extrator de TypeScript (1.937 velhos) | 11,2 s | 7 | 2.007 (7,9 milhões) | 4,9 s | 6,3 s | 0,61 GB |
+| Subida do extrator de Dart (nenhum arquivo) | 2,8 s | 1 | 0 | 0,06 s | 2,8 s | 0,36 GB |
+
+- **O lote cabe sempre**: nenhum pedido passa de 1.500.000 caracteres nem de 544 textos; o `manifest` de 5.272 documentos leva 24 ms.
+- **Memória de pico** (conjunto de trabalho do processo do motor e do maior processo Python aberto durante o teste): motor 224 MB na
+  primeira indexação, 228 MB na subida total e 227 MB na de C#; Python 109 MB na primeira indexação e 105 MB na subida total. O motor
+  segura o texto de uma rodada por vez, não o do projeto.
+- **O pior caso** (camada léxica, tudo velho) custa o mesmo que uma primeira indexação, e acontece uma vez por versão nova dessa camada.
+  Uma camada de uma linguagem reenvia só os arquivos dela, e uma linguagem que o projeto não tem custa a leitura dos arquivos para conferir o
+  hash (2,8 s e 0,36 GB alocados no Spock) e nenhum texto.
+- Os tempos de Python desta tabela (19,6 s para a primeira indexação) incluem a conversa por HTTP no processo do motor; os do bloco anterior
+  são só o Python, sem ela.
+
+O que **não** foi medido: máquina de disco lento, projeto de 10.000 arquivos densos com o esquema 11, e a subida de uma camada com o motor
+no caminho rápido pelo git (a medida usa a conferência completa, que lê todos os arquivos; o caminho rápido lê menos).

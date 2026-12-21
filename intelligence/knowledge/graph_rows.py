@@ -1,4 +1,4 @@
-"""As linhas do esquema 6 (``nodes``, ``graph_edges``, ``edge_evidence``) que cada arquivo possui, gravadas ao lado de ``edges``.
+"""As linhas do grafo (``nodes``, ``graph_edges``, ``edge_evidence``) que cada arquivo possui.
 
 Todas as linhas pertencem ao arquivo que as gerou (``owner_file`` nas arestas, ``file`` nos nós), então reindexar ou remover um
 arquivo apaga e regrava só as dele. Por isso a aresta guarda a chave bruta que o arquivo procura (``cs:Pedido``) e não o nó de
@@ -7,8 +7,8 @@ alternativas estão em ``docs/project-brain/intelligence-2/04_KNOWLEDGE_GRAPH_SP
 
 Cada aresta grava o extrator que a produziu (``nome@versão``), a classe de confiança que a gravação pode afirmar e, onde o extrator sabe,
 a posição do trecho em ``edge_evidence`` (arquivo, linhas e hash do trecho, nunca o trecho). Os leitores de ``knowledge.graph``,
-``knowledge.activity`` e ``knowledge.releases`` leem ``graph_edges`` direto; ``edges`` e a visão ``edges_compat`` seguem gravadas só para
-quem ainda as lê (plano de aposentadoria na seção 5 do documento 4).
+``knowledge.activity`` e ``knowledge.releases`` leem ``graph_edges`` direto: a tabela ``edges`` e a visão ``edges_compat`` do esquema
+anterior saíram no esquema 11 (documento 4, seção 5).
 
 Quem passa um ``timeline.Recorder`` também grava a linha do tempo: as linhas do arquivo ganham ``first_revision`` e ``last_revision``
 reais e a diferença de arestas vira ``edge_events`` (``knowledge.timeline``). Sem ele os carimbos são ``NO_REVISION`` e nada é gravado.

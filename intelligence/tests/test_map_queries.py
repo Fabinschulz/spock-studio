@@ -387,7 +387,7 @@ class LinkEdgesTests(unittest.TestCase):
     def _edges(self, source: str) -> set[tuple[str, str]]:
         file = store.index_file(self.root, PROJECT)
         with store.session(file) as conn:
-            return set(conn.execute("SELECT kind, target FROM edges WHERE source = ?", (source,)))
+            return set(conn.execute("SELECT kind, target_key FROM graph_edges WHERE owner_file = ?", (source,)))
 
     def test_cada_tipo_de_aresta_do_motor_fica_na_tabela_e_sai_com_o_documento(self) -> None:
         rag.sync(self.root, PROJECT, [
