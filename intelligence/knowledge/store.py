@@ -22,7 +22,9 @@ from pathlib import Path
 #     camada muda, só os arquivos daquela linguagem são extraídos de novo (``index.sync``), sem zerar a linha do tempo.
 # 11: a tabela ``edges`` e a visão ``edges_compat`` saem (ninguém mais as lê: o mapa vem de ``graph_edges``), e ``chunks`` ganha ``chunk_no``, o
 #     número que o FTS usa como ``rowid`` para um documento regravado sair do FTS por busca direta, e não por varredura da tabela inteira.
-SCHEMA_VERSION = 11
+# 12: ``analysis_results`` guarda o resultado das análises pesadas (``reach``, ``attention``) por revisão do grafo (``knowledge.analysis.cache``). Um índice da versão 11 é
+#     refeito e a linha do tempo recomeça na revisão 1.
+SCHEMA_VERSION = 12
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -204,6 +206,15 @@ SCHEMA = """
             removed INTEGER NOT NULL,
             PRIMARY KEY (month, kind)
         ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS analysis_results (
+            revision INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            scope_key TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            size INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (revision, kind, scope_key)
+        );
         CREATE TABLE IF NOT EXISTS index_meta (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -224,7 +235,7 @@ def ensure(conn: sqlite3.Connection) -> None:
         f"DROP TABLE IF EXISTS {table};"
         for table in (
             "documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta",
-            "nodes", "graph_edges", "edge_evidence", "graph_revisions", "edge_events", "edge_events_monthly",
+            "nodes", "graph_edges", "edge_evidence", "graph_revisions", "edge_events", "edge_events_monthly", "analysis_results",
         )
     )
     conn.executescript(f"BEGIN IMMEDIATE;{drops}PRAGMA user_version = {SCHEMA_VERSION};{SCHEMA}COMMIT;")

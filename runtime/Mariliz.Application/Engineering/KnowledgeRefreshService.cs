@@ -28,7 +28,7 @@ public sealed class KnowledgeRefreshService(
 {
     // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/store.py). Entra no resumo das fontes: quando o formato
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
-    public const int IndexSchema = 11;
+    public const int IndexSchema = 12;
 
     // O resumo dos extratores no Python (REVISION em intelligence/knowledge/extract/__init__.py). Também entra no resumo das fontes: quando
     // uma camada muda de versão, o índice extrai de novo só os arquivos da linguagem dela, e para isso precisa receber o texto deles, que

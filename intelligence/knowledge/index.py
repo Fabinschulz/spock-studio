@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 
 from knowledge import code_language as language_estimate
 from knowledge import graph_rows, modules, store, timeline
+from knowledge.analysis import cache
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 from knowledge.extract import extract, fingerprint
 from knowledge.extract.manifest import is_manifest
@@ -178,11 +179,15 @@ def sync(
         if activity and keep > 0:
             removed += _trim_activity(conn, keep, recorder)
         # Um manifesto novo, editado ou removido muda o módulo de arquivos que não foram reindexados: o módulo é refeito para todos.
-        if module_map.signature != started_with:
+        reassigned = module_map.signature != started_with
+        if reassigned:
             store.begin(conn)
             _reassign_modules(conn, module_map)
         if not activity:
             _refresh_code_language(conn, names_moved, pending)
+        # A revisão do grafo só abre quando uma aresta muda, mas a evidência, o módulo, as arestas cortadas e os commits mudam sem ela e entram nas respostas guardadas.
+        if updated or removed or reassigned:
+            cache.invalidate(conn)
         recorder.finish(head, fingerprint())
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]

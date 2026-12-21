@@ -1,5 +1,7 @@
 import hashlib
+import sqlite3
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 from knowledge.analysis.records import Edge, Evidence
 
@@ -21,3 +23,13 @@ def incoming_of(*edges: Edge) -> Callable[[str], Sequence[Edge]]:
 
 def source(path: str, text: str) -> dict:
     return {"path": path, "hash": hashlib.sha256(text.encode("utf-8")).hexdigest(), "text": text}
+
+
+def dump(file: Path, ignore: Sequence[str] = ("analysis_results",)) -> dict[str, list]:
+    """O conteúdo de cada tabela do índice, menos o cache de resultados: prova que uma consulta não gravou nada além dele."""
+    conn = sqlite3.connect(file)
+    try:
+        names = [name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name") if name not in ignore]
+        return {name: conn.execute(f'SELECT * FROM "{name}" ORDER BY 1, 2').fetchall() for name in names}
+    finally:
+        conn.close()

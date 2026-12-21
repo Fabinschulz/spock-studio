@@ -94,6 +94,21 @@ class SituationTests(unittest.TestCase):
         self.assertNotIn(blind_spots.STALE_UNCHECKED, _kinds(checked))
         self.assertEqual(["a.ts"], [spot.where for spot in checked if spot.kind == blind_spots.STALE_MAP])
 
+    def test_a_lista_inteira_e_a_parte_do_indice_seguida_da_parte_do_disco(self) -> None:
+        observed = blind_spots.Observed(
+            seeds=(_facts("a.ts", "typescript"),), dependents_cut=("src/base.ts",), ambiguous=1, disk_checked=True, stale=("a.ts", "b.ts"),
+        )
+
+        self.assertEqual(blind_spots.build(observed), (*blind_spots.from_graph(observed), *blind_spots.from_disk(observed.stale, observed.disk_checked)))
+
+    def test_a_parte_do_indice_nao_depende_do_disco(self) -> None:
+        base = blind_spots.Observed(seeds=(_facts("a.ts", "typescript"),))
+        moved = blind_spots.Observed(seeds=(_facts("a.ts", "typescript"),), disk_checked=True, stale=("a.ts",))
+
+        self.assertEqual(blind_spots.from_graph(base), blind_spots.from_graph(moved))
+        self.assertEqual([blind_spots.STALE_UNCHECKED], _kinds(blind_spots.from_disk((), False)))
+        self.assertEqual([], list(blind_spots.from_disk((), True)))
+
     def test_chave_ambigua_e_contada(self) -> None:
         spots = blind_spots.build(blind_spots.Observed(ambiguous=2))
 

@@ -99,6 +99,11 @@ class Observed:
 
 
 def build(observed: Observed) -> tuple[BlindSpot, ...]:
+    return (*from_graph(observed), *from_disk(observed.stale, observed.disk_checked))
+
+
+def from_graph(observed: Observed) -> tuple[BlindSpot, ...]:
+    """Os pontos cegos que só dependem do índice: valem enquanto o índice não muda, então podem ser guardados com a travessia."""
     languages = sorted({facts.language for facts in (*observed.seeds, *observed.reached) if facts.language} | set(observed.languages))
     found = [BlindSpot(kind, text) for kind, text in _GENERAL]
     for language in languages:
@@ -118,8 +123,13 @@ def build(observed: Observed) -> tuple[BlindSpot, ...]:
     if observed.ambiguous:
         found.append(BlindSpot(AMBIGUOUS_EDGES, f"{observed.ambiguous} dependente(s) foram alcançados por uma chave que leva a mais de um arquivo: saem como possible, "
                                                 "com os candidatos, e a travessia não segue por eles."))
-    found.extend(_per_file(STALE_MAP, observed.stale, "O arquivo mudou depois da indexação: a relação que o mapa tem dele pode estar velha."))
-    if not observed.disk_checked:
+    return tuple(found)
+
+
+def from_disk(stale: Iterable[str], checked: bool) -> tuple[BlindSpot, ...]:
+    """Os que dependem do disco de hoje: refeitos a cada pergunta, nunca guardados."""
+    found = _per_file(STALE_MAP, stale, "O arquivo mudou depois da indexação: a relação que o mapa tem dele pode estar velha.")
+    if not checked:
         found.append(BlindSpot(STALE_UNCHECKED, "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados."))
     return tuple(found)
 
