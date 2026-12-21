@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from unittest import mock
 
 import _paths  # noqa: F401
 
@@ -161,6 +162,64 @@ class StoredWithTheIndex(unittest.TestCase):
         found = _sync(self.root, sources)
         self.assertEqual(0, found["updated"])
         self.assertEqual("en", self._stored()["language"])
+
+    def _estimates_during(self, sources: list[dict]) -> int:
+        with mock.patch.object(index, "_estimate_code_language", wraps=index._estimate_code_language) as spy:
+            _sync(self.root, sources)
+        return spy.call_count
+
+    def test_editar_um_arquivo_sem_mexer_em_nome_nao_refaz_a_estimativa(self) -> None:
+        sources = _project(ENGLISH_NAMES, "x")
+        _sync(self.root, sources)
+        before = self._stored()
+        edited = [_csharp(item["path"], [item["path"].rsplit("/", 1)[1][:-3]], "um comentario novo") if n < 5 else item for n, item in enumerate(sources)]
+        self.assertEqual(0, self._estimates_during(edited))
+        self.assertEqual(before, self._stored())
+
+    def test_editar_um_nome_arquivo_novo_ou_removido_refaz_a_estimativa(self) -> None:
+        sources = _project(ENGLISH_NAMES, "x")
+        _sync(self.root, sources)
+        renamed = [_csharp(sources[0]["path"], ["OutroNome"], "x"), *sources[1:]]
+        self.assertEqual(1, self._estimates_during(renamed))
+        self.assertEqual(1, self._estimates_during([*renamed, _csharp("src/Core/Novo.cs", ["Novo"], "x")]))
+        self.assertEqual(1, self._estimates_during(renamed))
+
+    def test_o_titulo_de_um_markdown_conta_como_nome(self) -> None:
+        _sync(self.root, [_doc("docs/guia.md", "# Guia de pedidos\n\nTexto.\n")])
+        self.assertEqual(0, self._estimates_during([_doc("docs/guia.md", "# Guia de pedidos\n\nOutro texto.\n")]))
+        self.assertEqual(1, self._estimates_during([_doc("docs/guia.md", "# Guia de entregas\n\nOutro texto.\n")]))
+
+    def _without_text(self, sources: list[dict], keep: int) -> list[dict]:
+        """O que o motor manda numa rodada: o texto só de parte dos arquivos, o resto como pendente."""
+        return [item if n < keep else {"path": item["path"], "hash": item["hash"]} for n, item in enumerate(sources)]
+
+    def test_uma_atualizacao_em_rodadas_refaz_a_estimativa_so_na_ultima(self) -> None:
+        sources = _project(ENGLISH_NAMES, "x")
+        with mock.patch.object(index, "_estimate_code_language", wraps=index._estimate_code_language) as spy:
+            for keep in (8, 16, 24, len(sources)):
+                found = _sync(self.root, self._without_text(sources, keep))
+                self.assertEqual(keep == len(sources), found["pending"] == 0)
+        # A primeira rodada cria a estimativa (nada guardado ainda) e a última a refaz: as do meio não pagam a leitura dos símbolos.
+        self.assertEqual(2, spy.call_count)
+        self.assertEqual("en", self._stored()["language"])
+
+    def test_nomes_que_mudam_numa_rodada_pendente_refazem_a_estimativa_na_ultima(self) -> None:
+        sources = _project(ENGLISH_NAMES[:2], "x")
+        _sync(self.root, sources)
+        self.assertIsNone(self._stored()["language"])
+        more = _project(ENGLISH_NAMES, "x")
+        with mock.patch.object(index, "_estimate_code_language", wraps=index._estimate_code_language) as spy:
+            _sync(self.root, self._without_text(more, 20))
+            self.assertEqual(0, spy.call_count)
+            # Quem consulta no meio lê a estimativa que ficou, não nada.
+            self.assertIsNone(index.code_language(self.root, PROJECT)["language"])
+            _sync(self.root, more)
+        self.assertEqual(1, spy.call_count)
+        self.assertEqual("en", self._stored()["language"])
+        # Refeita, a marca sai: uma sincronização sem mudança não calcula de novo.
+        with mock.patch.object(index, "_estimate_code_language", wraps=index._estimate_code_language) as spy:
+            _sync(self.root, more)
+        self.assertEqual(0, spy.call_count)
 
     def test_os_commits_nao_mexem_na_estimativa(self) -> None:
         _sync(self.root, _project(ENGLISH_NAMES, "x"))

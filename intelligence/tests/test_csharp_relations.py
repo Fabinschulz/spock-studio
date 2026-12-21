@@ -1,11 +1,12 @@
 """As ligações de C# que vêm do projeto e não do arquivo: ``global using`` (``knowledge.csproject``), nome totalmente qualificado e método
-de extensão, do extrator (``knowledge.structure``) à consulta (``knowledge.graph``), inclusive pelo índice e pela visão ``edges_compat``."""
+de extensão, do extrator (``knowledge.structure``) à consulta (``knowledge.graph``), inclusive pelo índice."""
 
 import sqlite3
 import tempfile
 import unittest
 
 import _paths  # noqa: F401
+from support_graph import expanded_edges
 
 from knowledge import graph, store, structure
 from knowledge import index as rag
@@ -161,7 +162,7 @@ class ExtensionMethod(unittest.TestCase):
 
 
 class Mirror(unittest.TestCase):
-    def test_edges_compat_continua_igual_a_edges_com_as_chaves_novas(self) -> None:
+    def test_as_chaves_novas_ficam_na_aresta_e_nao_viram_nos(self) -> None:
         sources = [
             _source("app/App.csproj", _CSPROJ),
             _source("app/Usings.cs", "global using Shop.Domain;\n"),
@@ -175,12 +176,10 @@ class Mirror(unittest.TestCase):
             rag.sync(root, _PROJECT, sources)
             conn = sqlite3.connect(store.index_file(root, _PROJECT))
             try:
-                table = sorted(conn.execute("SELECT source, kind, target FROM edges"))
-                compat = sorted(conn.execute("SELECT source, kind, target FROM edges_compat"))
+                table = expanded_edges(conn)
                 nodes = {key for key, in conn.execute("SELECT id FROM nodes")}
             finally:
                 conn.close()
-        self.assertEqual(table, compat)
         self.assertIn(("app/Page.cs", structure.USES, f"{EXTENSION_PREFIX}string.ToSlug"), table)
         self.assertIn(("app/Service.cs", structure.USES, f"{QUALIFIED_PREFIX}Shop.Domain.Money"), table)
         self.assertFalse([key for key in nodes if key.startswith((GLOBAL_USING_PREFIX, QUALIFIED_PREFIX, EXTENSION_PREFIX))], "as chaves novas nao viram nos")

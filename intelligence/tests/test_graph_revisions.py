@@ -206,8 +206,6 @@ class Events(unittest.TestCase):
                 self.assertEqual((1, 2), rows[[key for key in rows if key.endswith("b")][0]])
                 # O outro arquivo não foi tocado: guarda a revisão de antes.
                 self.assertEqual({(1, 1)}, set(conn.execute("SELECT first_revision, last_revision FROM nodes WHERE file = 'src/b.ts'")))
-                self.assertEqual(list(conn.execute("SELECT source, kind, target FROM edges ORDER BY 1, 2, 3")),
-                                 list(conn.execute("SELECT source, kind, target FROM edges_compat ORDER BY 1, 2, 3")))
 
 
 class Retention(unittest.TestCase):

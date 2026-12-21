@@ -1,5 +1,5 @@
 """O alias de importação de TypeScript e JavaScript: o que a camada do ``tsconfig.json`` oferece, a leitura de JSONC, e a ligação feita na
-consulta (``knowledge.tsalias`` por ``knowledge.graph``), inclusive pelo índice e pela visão ``edges_compat`` do esquema 6."""
+consulta (``knowledge.tsalias`` por ``knowledge.graph``), inclusive pelo índice."""
 
 import json
 import sqlite3
@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import _paths  # noqa: F401
+from support_graph import expanded_edges
 
 from knowledge import extract as layers
 from knowledge import graph, store, structure
@@ -274,8 +275,8 @@ class Incoming(unittest.TestCase):
             self.assertEqual([], graph.dependents(root, _PROJECT, "lodash/index.ts"))
 
 
-class EdgesCompat(unittest.TestCase):
-    def test_a_visao_continua_igual_a_edges_com_as_chaves_novas(self) -> None:
+class StoredEdges(unittest.TestCase):
+    def test_as_chaves_dos_apelidos_ficam_na_aresta(self) -> None:
         sources = [
             _source("tsconfig.json", _PATHS_CONFIG),
             _source("src/lib/format.ts", "export const format = 1;\n"),
@@ -286,12 +287,10 @@ class EdgesCompat(unittest.TestCase):
             rag.sync(root, _PROJECT, sources)
             conn = sqlite3.connect(store.index_file(root, _PROJECT))
             try:
-                table = sorted(conn.execute("SELECT source, kind, target FROM edges"))
-                compat = sorted(conn.execute("SELECT source, kind, target FROM edges_compat"))
+                table = expanded_edges(conn)
                 keys = {key for key, in conn.execute("SELECT key FROM provides WHERE key LIKE 'tsconfig:%'")}
             finally:
                 conn.close()
-        self.assertEqual(table, compat)
         self.assertIn(("tests/format.test.ts", "imports", "ts:@/lib/format"), table)
         self.assertIn(("tests/format.test.ts", "imports", "ts:react"), table)
         self.assertEqual(1, table.count(("src/main.ts", "imports", "ts:@/lib/format")))

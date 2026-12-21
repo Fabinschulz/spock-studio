@@ -20,7 +20,9 @@ from pathlib import Path
 #    de ``MAX_EDGES`` tirou. Um índice da versão 8 tem a regra de pasta e nenhum sinal de corte.
 # 10: ``documents`` ganha ``extractor_fp``, o resumo dos extratores da linguagem do arquivo na hora em que ele foi extraído: quando a versão de uma
 #     camada muda, só os arquivos daquela linguagem são extraídos de novo (``index.sync``), sem zerar a linha do tempo.
-SCHEMA_VERSION = 10
+# 11: a tabela ``edges`` e a visão ``edges_compat`` saem (ninguém mais as lê: o mapa vem de ``graph_edges``), e ``chunks`` ganha ``chunk_no``, o
+#     número que o FTS usa como ``rowid`` para um documento regravado sair do FTS por busca direta, e não por varredura da tabela inteira.
+SCHEMA_VERSION = 11
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -101,7 +103,8 @@ SCHEMA = """
             extractor_fp TEXT NOT NULL DEFAULT ''
         );
         CREATE TABLE IF NOT EXISTS chunks (
-            chunk_id TEXT PRIMARY KEY,
+            chunk_no INTEGER PRIMARY KEY,
+            chunk_id TEXT NOT NULL UNIQUE,
             path TEXT NOT NULL,
             content_hash TEXT NOT NULL,
             kind TEXT NOT NULL,
@@ -133,13 +136,6 @@ SCHEMA = """
         );
         CREATE INDEX IF NOT EXISTS provides_key ON provides(key);
         CREATE INDEX IF NOT EXISTS provides_path ON provides(path);
-        CREATE TABLE IF NOT EXISTS edges (
-            source TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            target TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS edges_source ON edges(source);
-        CREATE INDEX IF NOT EXISTS edges_target ON edges(target);
         CREATE TABLE IF NOT EXISTS scopes (
             path TEXT NOT NULL,
             namespace TEXT NOT NULL
@@ -184,17 +180,6 @@ SCHEMA = """
             snippet_hash TEXT
         );
         CREATE INDEX IF NOT EXISTS ee_edge ON edge_evidence(edge_id);
-        CREATE VIEW IF NOT EXISTS edges_compat AS
-            SELECT owner_file AS source, kind, target_key AS target FROM graph_edges
-            UNION ALL
-            SELECT g.owner_file, g.kind, g.target_key
-            FROM graph_edges g
-            JOIN (
-                WITH RECURSIVE copies(n) AS (
-                    SELECT 2 UNION ALL SELECT n + 1 FROM copies WHERE n < (SELECT MAX(weight) FROM graph_edges WHERE weight > 1)
-                ) SELECT n FROM copies
-            ) c
-            WHERE g.weight > 1 AND g.weight >= c.n;
         CREATE TABLE IF NOT EXISTS graph_revisions (
             revision INTEGER PRIMARY KEY,
             head TEXT NOT NULL,
@@ -234,6 +219,7 @@ def ensure(conn: sqlite3.Connection) -> None:
     # Num índice novo cada instrução do esquema, fora de uma transação, grava e sincroniza o disco por conta própria: medido, 250 ms contra
     # 20 ms numa máquina local, e segundos num runner de disco lento, tempo que a execução do fluxo gasta do seu limite. Numa transação só, o disco é
     # sincronizado uma vez.
+    # ``edges`` e ``edges_compat`` não são mais criadas, mas um índice das versões 5 a 10 ainda as tem: saem junto, para o arquivo não carregá-las.
     drops = "DROP VIEW IF EXISTS edges_compat;" + "".join(
         f"DROP TABLE IF EXISTS {table};"
         for table in (

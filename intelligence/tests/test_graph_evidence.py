@@ -9,6 +9,7 @@ import unittest
 from contextlib import contextmanager
 
 import _paths  # noqa: F401
+from support_graph import expanded_edges
 
 from evaluations import relations as relations_eval
 from knowledge import extract as layers
@@ -216,7 +217,7 @@ class MergingOrigins(unittest.TestCase):
         graph_rows.write(conn, "src/a.ts", "typescript", "src", layers.extract("src/a.ts", text, layers=(late, early)), [], text)
         self.assertEqual([("alfa@2+zeta@3", "extracted")], list(conn.execute("SELECT extractor, confidence FROM graph_edges")))
         self.assertEqual([(2, 3)], list(conn.execute("SELECT start_line, end_line FROM edge_evidence")))
-        self.assertEqual([("src/a.ts", "imports", "path:src/b")], list(conn.execute("SELECT * FROM edges_compat")))
+        self.assertEqual([("src/a.ts", "imports", "path:src/b")], expanded_edges(conn))
 
 
 class OverTheCorpus(unittest.TestCase):

@@ -1,5 +1,5 @@
-"""O esquema 6 do grafo ao lado de ``edges``: a visão ``edges_compat`` devolve exatamente as linhas de ``edges``, as linhas novas são do
-arquivo que as gerou, e mudar a versão do esquema apaga o índice antigo e o refaz."""
+"""O esquema do grafo: as linhas de ``graph_edges`` e ``nodes`` são do arquivo que as gerou, e mudar a versão do esquema apaga o índice
+antigo, com a tabela ``edges`` que ele tinha, e o refaz."""
 
 import hashlib
 import sqlite3
@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
+from support_graph import expanded_edges
 
 from evaluations import relations as relations_eval
 from knowledge import graph_rows, store
@@ -37,12 +38,7 @@ def _connect(root: str):
         conn.close()
 
 
-def _table(conn: sqlite3.Connection) -> list[tuple]:
-    return sorted(conn.execute("SELECT source, kind, target FROM edges"))
-
-
-def _compat(conn: sqlite3.Connection) -> list[tuple]:
-    return sorted(conn.execute("SELECT source, kind, target FROM edges_compat"))
+_table = expanded_edges
 
 
 def _owned(conn: sqlite3.Connection, path: str) -> dict:
@@ -61,7 +57,7 @@ def _links() -> list[dict]:
     ]
 
 
-class ViewMatchesEdges(unittest.TestCase):
+class StoredEdges(unittest.TestCase):
     def test_o_corpus_inteiro_e_os_links_do_motor(self) -> None:
         sources = relations_eval.corpus_sources()
         with tempfile.TemporaryDirectory() as root:
@@ -71,9 +67,7 @@ class ViewMatchesEdges(unittest.TestCase):
             with _connect(root) as conn:
                 table = _table(conn)
                 self.assertGreater(len(table), 100)
-                self.assertEqual(table, _compat(conn))
-                self.assertEqual(3, conn.execute("SELECT COUNT(*) FROM edges WHERE kind = 'touches'").fetchone()[0])
-                self.assertEqual(3, conn.execute("SELECT COUNT(*) FROM edges_compat WHERE kind = 'touches'").fetchone()[0])
+                self.assertEqual(3, sum(1 for _, kind, _ in table if kind == "touches"))
 
     def test_uma_amostra_do_proprio_repositorio(self) -> None:
         sources = []
@@ -92,7 +86,6 @@ class ViewMatchesEdges(unittest.TestCase):
             with _connect(root) as conn:
                 table = _table(conn)
                 self.assertGreater(len(table), 500)
-                self.assertEqual(table, _compat(conn))
 
 
 class RowsBelongToTheFile(unittest.TestCase):
@@ -110,7 +103,6 @@ class RowsBelongToTheFile(unittest.TestCase):
                 self.assertEqual(before_b, after_b)
                 self.assertNotEqual(before_a, after_a)
                 self.assertEqual(len(before_a["edges"]) + 1, len(after_a["edges"]))
-                self.assertEqual(_table(conn), _compat(conn))
 
     def test_remover_um_arquivo_apaga_nos_arestas_e_evidencia_dele(self) -> None:
         with tempfile.TemporaryDirectory() as root:
@@ -124,7 +116,6 @@ class RowsBelongToTheFile(unittest.TestCase):
                 self.assertEqual({"edges": [], "nodes": []}, _owned(conn, "src/a.ts"))
                 self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0])
                 self.assertTrue(_owned(conn, "src/b.ts")["nodes"])
-                self.assertEqual(_table(conn), _compat(conn))
 
     def test_nada_muda_quando_nada_mudou(self) -> None:
         with tempfile.TemporaryDirectory() as root:
@@ -213,7 +204,7 @@ class Classes(unittest.TestCase):
 
 
 class DartKeys(unittest.TestCase):
-    def test_chaves_dart_e_pubspec_ficam_na_aresta_e_na_visao(self) -> None:
+    def test_chaves_dart_e_pubspec_ficam_na_aresta(self) -> None:
         sources = [
             _source("app/pubspec.yaml", "name: loja\nversion: 1.0.0\n"),
             _source("app/lib/modelo/pedido.dart", "class Pedido {}\n"),
@@ -223,8 +214,7 @@ class DartKeys(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             rag.sync(root, PROJECT, sources)
             with _connect(root) as conn:
-                self.assertIn(("app/lib/tela.dart", "imports", "dart:modelo/pedido"), _compat(conn))
-                self.assertEqual(_table(conn), _compat(conn))
+                self.assertIn(("app/lib/tela.dart", "imports", "dart:modelo/pedido"), _table(conn))
                 self.assertEqual(
                     {"dart:modelo/pedido"},
                     {key for (key,) in conn.execute("SELECT target_key FROM graph_edges WHERE target_key LIKE 'dart:%'")},
@@ -249,7 +239,7 @@ class UnknownPrefixes(unittest.TestCase):
         conn = self._conn()
         found = Relations(provides=[("dart:pacote/a.dart", ""), ("dart:Widget", "pacote")], edges=[("imports", "dart:pacote/b.dart"), ("imports", "dart:pacote/b.dart")])
         graph_rows.write(conn, "lib/a.dart", "dart", "lib", found, [])
-        self.assertEqual([("lib/a.dart", "imports", "dart:pacote/b.dart")] * 2, sorted(conn.execute("SELECT * FROM edges_compat")))
+        self.assertEqual([("lib/a.dart", "imports", "dart:pacote/b.dart")] * 2, _table(conn))
         self.assertEqual([(graph_rows.UNATTRIBUTED_EXTRACTOR, "extracted")], list(conn.execute("SELECT extractor, confidence FROM graph_edges")))
         self.assertEqual([("file",)], list(conn.execute("SELECT kind FROM nodes")))
 
@@ -259,7 +249,7 @@ class UnknownPrefixes(unittest.TestCase):
         with mock.patch.object(graph_rows, "SYMBOL_PREFIXES", frozenset({"cs", "jvm", "dart"})):
             graph_rows.write(conn, "lib/a.dart", "dart", "lib", found, [])
         self.assertEqual({("file", "lib/a.dart"), ("symbol", "pacote.Widget")}, set(conn.execute("SELECT kind, qualified_name FROM nodes")))
-        self.assertEqual([("lib/a.dart", "imports", "dart:pacote/b.dart")], list(conn.execute("SELECT * FROM edges_compat")))
+        self.assertEqual([("lib/a.dart", "imports", "dart:pacote/b.dart")], _table(conn))
 
 
 _V5 = """
@@ -286,16 +276,17 @@ class Migration(unittest.TestCase):
     def test_indice_da_versao_5_e_apagado_e_refeito(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             path = self._old_index(root)
-            self.assertEqual(10, store.SCHEMA_VERSION)
+            self.assertGreater(store.SCHEMA_VERSION, 10)
             store.prepare_for_write(root, path)
             self.assertEqual([], rag.manifest(root, PROJECT))
             rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])
             with _connect(root) as conn:
                 self.assertEqual(store.SCHEMA_VERSION, conn.execute("PRAGMA user_version").fetchone()[0])
                 self.assertEqual({"src/a.ts", "src/b.ts"}, {row[0] for row in conn.execute("SELECT path FROM documents")})
-                self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM edges WHERE target = 'path:velho'").fetchone()[0])
+                # A tabela do esquema antigo saiu junto com o índice.
+                self.assertEqual([], conn.execute("SELECT name FROM sqlite_master WHERE name IN ('edges', 'edges_compat')").fetchall())
                 self.assertGreater(conn.execute("SELECT COUNT(*) FROM graph_edges").fetchone()[0], 0)
-                self.assertEqual(_table(conn), _compat(conn))
+                self.assertNotIn(("antigo.ts", "imports", "path:velho"), _table(conn))
 
     def test_indice_da_versao_6_com_valores_provisorios_tambem_e_refeito(self) -> None:
         with tempfile.TemporaryDirectory() as root:

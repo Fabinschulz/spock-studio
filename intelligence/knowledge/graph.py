@@ -4,7 +4,7 @@ A ligação é feita aqui, e não na indexação, porque depende dos outros arqu
 uma chave que outro já procurava, sem que esse outro seja reindexado. Uma relação só sai quando a regra da linguagem a
 prova; na dúvida (dois arquivos respondem pela mesma chave e nada desempata), não sai.
 
-A leitura é direto de ``graph_edges`` (a tabela ``edges`` e a visão ``edges_compat`` ficam só para quem ainda as lê). Cada relação
+A leitura é direto de ``graph_edges``. Cada relação
 ligada sabe a classe de confiança da aresta que a produziu e, quando a chave levou a mais de um arquivo, diz ``ambiguous`` e quais
 eram os candidatos: ``resolved`` nunca sai daqui, porque ligar por texto não é resolver por análise semântica.
 """
