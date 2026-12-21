@@ -238,7 +238,7 @@ class SnapshotTests(_MapIndex):
     def test_a_relacao_entre_modulos_conta_os_pares_de_arquivos_e_deixa_a_interna_de_fora(self) -> None:
         graph_ = self._ask("snapshot")
 
-        self.assertEqual([{"source": "tests", "target": "src/Loja", "kind": "tests", "count": 1}], graph_["links"])
+        self.assertEqual([{"source": "tests", "target": "src/Loja", "kind": "tests", "count": 1, "ambiguous": 0}], graph_["links"])
         self.assertEqual(0, graph_["linksCut"])
 
     def test_a_visao_geral_conta_a_evidencia_por_modulo_sem_contar_documentos_do_motor_como_arquivo(self) -> None:
@@ -265,7 +265,9 @@ class SnapshotTests(_MapIndex):
         self.assertEqual(("src/Loja", 2, False), (detail["module"], detail["members"], detail["truncated"]))
         self.assertEqual(["src/Loja/Pedidos/Fechamento.cs", "src/Loja/Frete/Tabela.cs"], [item["path"] for item in detail["files"]])
         self.assertEqual([2, 1], [item["degree"] for item in detail["files"]])
-        self.assertEqual([{"source": "src/Loja/Pedidos/Fechamento.cs", "target": "src/Loja/Frete/Tabela.cs", "kind": "uses"}], detail["links"])
+        self.assertEqual(
+            [{"source": "src/Loja/Pedidos/Fechamento.cs", "target": "src/Loja/Frete/Tabela.cs", "kind": "uses", "confidence": "inferred"}], detail["links"]
+        )
         self.assertEqual(
             [{"file": "src/Loja/Pedidos/Fechamento.cs", "module": "tests", "kind": "tests", "direction": "in", "count": 1}],
             detail["external"],

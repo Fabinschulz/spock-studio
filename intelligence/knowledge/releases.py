@@ -56,7 +56,7 @@ def _body(conn, path: str) -> str:
 
 def _commits(conn, release: str, limit: int) -> list[dict]:
     found = []
-    for (source,) in conn.execute("SELECT DISTINCT target FROM edges WHERE source = ? AND kind = ?", (release, INCLUDES)):
+    for (source,) in conn.execute("SELECT DISTINCT target_key FROM graph_edges WHERE owner_file = ? AND kind = ?", (release, INCLUDES)):
         document = conn.execute("SELECT content_hash, indexed_at FROM documents WHERE path = ?", (source,)).fetchone()
         if document is None or not source.startswith(ACTIVITY_PREFIX):
             continue

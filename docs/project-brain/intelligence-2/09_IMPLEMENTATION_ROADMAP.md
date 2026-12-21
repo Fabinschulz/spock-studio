@@ -84,8 +84,9 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - **3.7 Revisões (feita):** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
     - **3.8 Módulo e corte (feita):** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
       de `MAX_EDGES`.
-    - **3.9 Troca de leitura e reextração por linguagem:** os leitores passam a ler `graph_edges` pela visão de compatibilidade;
-      reextração por linguagem quando a versão do extrator muda; reconciliação por amostragem.
+    - **3.9 Troca de leitura e reextração por linguagem (em duas partes; a primeira feita):** os leitores passam a ler `graph_edges`
+      direto; `ambiguous` e `stale` na consulta; depois, passagem pelo motor e pela tela, reextração por linguagem quando a versão do
+      extrator muda e reconciliação por amostragem.
   - **Ordem:** 3.1 primeiro; depois as trilhas A e B em paralelo (arquivos diferentes: `structure.py` e extratores contra
     `store.py` e `index.py`); 3.9 por último. A 3.2 é a primeira com valor visível ao usuário (o legado Dart deixa de ter 0 arestas).
   - **Cuidados:** `SCHEMA_VERSION` 5 para 6 reconstrói o índice de todos os projetos (já ocorre assim a cada mudança de esquema);
@@ -141,6 +142,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     mudam de módulo (o projeto `runtime` vira nove módulos, `desktop` vira dois), as arestas ficam idênticas, +0,19 MB e nenhuma diferença de
     tempo mensurável (seção 10 do documento 4). Fica para a 3.9: o campo de corte no `graph.of_files` (contrato do impacto) e a passagem
     pelo motor C# e pela tela.
+  - 3.9, primeira parte: `graph.py`, `activity.py` e `releases.py` leem `graph_edges` direto, com a mesma resposta de antes (resumo do
+    `related` de 5.372 arquivos idêntico no Spock); `edges` e `edges_compat` seguem gravadas, com o plano de aposentadoria no documento 4.
+    `ambiguous` na consulta (chave que leva a mais de um arquivo, com até 5 candidatos; nunca vira `resolved`) e `stale` pelo hash do
+    trecho contra o arquivo de hoje (só em `neighbors` com `root`). No Spock, 1.243 relações ambíguas, todas em C#. Custo: +22% no
+    `related` de todos os arquivos (171 para 208 ms) e +16% ao abrir o mapa (200 para 233 ms); o `summary` ficou 19% mais rápido. Sem
+    mudança de esquema. Fica para a segunda parte: os campos no motor C# e na tela, a reextração por linguagem e a reconciliação.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
@@ -149,8 +156,8 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
   ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8) e **3.8** (módulo do arquivo vindo do manifesto de projeto mais próximo, e sinal de corte de arestas no lugar do corte silencioso; `SCHEMA_VERSION` 9). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável. Falta a
-  3.9 (troca de leitura).
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável; a primeira parte da 3.9, sem mudança de esquema, +16% ao abrir o mapa. Falta a
+  segunda parte da 3.9.
 
 ## Fase 4: Inteligência arquitetural
 
