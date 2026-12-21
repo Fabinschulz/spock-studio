@@ -12,6 +12,9 @@ Chaves:
 - ``py:<módulo.pontuado>``: import absoluto de Python. O arquivo oferece todos os sufixos do próprio caminho, porque a raiz
   dos imports não está escrita em lugar nenhum.
 - ``cs:<Tipo>`` com o namespace no escopo: em C# a dependência é o tipo citado com o namespace dele à vista.
+- ``csglobal:<namespace>``: um ``global using`` de C#, que vale para o projeto inteiro; ligado na consulta, ver ``knowledge.csproject``.
+- ``csq:<namespace>.<Tipo>``: tipo de C# citado pelo nome totalmente qualificado, sem ``using``.
+- ``csx:<TipoDoReceptor>.<Método>``: método de extensão de C#; só liga quando um único arquivo com o namespace à vista o declara.
 - ``jvm:<pacote>.<Tipo>``: import de Java e Kotlin.
 - ``name:<nome>``: a convenção de nome que liga o teste ao arquivo testado.
 - ``dart:<caminho>`` e ``dartpkg:<pacote>``: import ``package:`` de Dart; ver ``knowledge.extract.dart``.
@@ -64,7 +67,7 @@ _JS_FROM = re.compile(r'\b(?:import|export)\b[^;"]*?\bfrom\s*"(\d+)"')
 _JS_BARE = re.compile(r'\bimport\s*"(\d+)"')
 _JS_CALL = re.compile(r'\b(?:import|require)\s*\(\s*"(\d+)"\s*\)')
 _CS_NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.MULTILINE)
-_CS_USING = re.compile(r"^\s*(?:global\s+)?using\s+(static\s+)?(?:(\w+)\s*=\s*)?([\w.]+)\s*;", re.MULTILINE)
+_CS_USING = re.compile(r"^\s*(global\s+)?using\s+(static\s+)?(?:(\w+)\s*=\s*)?([\w.]+)\s*;", re.MULTILINE)
 _CS_TYPE = re.compile(r"\b(?:class|record(?:\s+struct|\s+class)?|interface|struct|enum)\s+([A-Z]\w*)")
 # Os membros de um enum são nomes soltos em maiúscula, iguais a um tipo para quem só lê o texto.
 _CS_ENUM = re.compile(r"\benum\s+\w+[^{;]*\{[^}]*\}")
@@ -82,6 +85,28 @@ _CS_NOT_A_TYPE = frozenset({
 _CS_NAME = re.compile(r"(?<![\w.])([A-Z][A-Za-z0-9_]*)\b(?!\s*=(?![=>]))")
 # ``Pasta.Tipo.Membro``: o tipo vem no meio de um nome escrito com parte do namespace. O último pedaço é o membro.
 _CS_CHAIN = re.compile(r"(?<![\w.])[A-Z]\w*(?:\.[A-Z]\w*)+")
+# Um ``global using`` vale para o projeto inteiro: o arquivo oferece ``csglobal:<namespace>`` e quem liga é a consulta (``knowledge.csproject``).
+GLOBAL_USING_PREFIX = "csglobal:"
+# ``Namespace.Tipo`` escrito por inteiro prova o tipo sem ``using``: o arquivo do tipo oferece ``csq:<namespace>.<Tipo>`` e quem cita procura o mesmo texto.
+QUALIFIED_PREFIX = "csq:"
+# ``recv.Metodo()`` com o tipo do ``recv`` declarado no próprio arquivo procura ``csx:<Tipo>.<Metodo>``, e a classe estática que declara
+# ``Metodo(this Tipo x)`` o oferece: o tipo do receptor é o que separa a extensão de um método de instância com o mesmo nome.
+EXTENSION_PREFIX = "csx:"
+# Raízes de namespace que não são do projeto: citá-las por inteiro nunca aponta para um tipo dele.
+_CS_FOREIGN_ROOTS = frozenset({"System", "Microsoft"})
+_CS_EXTENSION = re.compile(
+    r"\bstatic\s+[^;{}=]*?\b(\w+)\s*(<[^<>()]*>)?\s*\(\s*(?:\[[^\]]*\]\s*)?this\s+(?:(?:ref|in)\s+)*([\w.]+)"
+    r"\s*(?:<[^()]*?>)?\s*[?]?\s*(?:\[\s*\]\s*)?\w+"
+)
+_CS_RECEIVER_CALL = re.compile(r"(?<![\w.])([a-z_]\w*)\s*\.\s*([A-Z]\w*)\s*(?:<[^<>()]*>)?\s*\(")
+_CS_NOT_A_RECEIVER_TYPE = _CS_NOT_A_TYPE | frozenset({
+    "var", "dynamic", "void", "using", "foreach", "for", "if", "while", "switch", "lock", "catch", "from", "let", "select", "base", "this",
+})
+# O mesmo tipo escrito de dois jeitos (``String`` e ``string``) é um só.
+_CS_TYPE_ALIASES = {
+    "String": "string", "Int32": "int", "Int64": "long", "Int16": "short", "Boolean": "bool", "Object": "object", "Decimal": "decimal",
+    "Double": "double", "Single": "float", "Byte": "byte", "Char": "char", "UInt32": "uint", "UInt64": "ulong",
+}
 _JVM_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)", re.MULTILINE)
 _JVM_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)(?:\s+as\s+\w+)?\s*;?\s*$", re.MULTILINE)
 _JVM_TYPE = re.compile(r"\b(?:class|interface|enum|record|object)\s+([A-Z]\w*)")
@@ -303,8 +328,12 @@ def _csharp(text: str, relations: Relations) -> None:
         parts = namespace.split(".")
         relations.scopes.extend(".".join(parts[:size]) for size in range(len(parts), 0, -1))
     statics: dict[str, str] = {}
-    for static, alias, name in _CS_USING.findall(code):
+    qualified: list[str] = []
+    for glob, static, alias, name in _CS_USING.findall(code):
         if alias:
+            # ``using Dto = A.B.Tipo`` cita o tipo por inteiro.
+            if "." in name:
+                qualified.append(name)
             continue
         if static and "." in name:
             # ``using static A.B.Tipo`` é uso do tipo: os membros dele passam a ser chamados sem o nome na frente.
@@ -314,6 +343,8 @@ def _csharp(text: str, relations: Relations) -> None:
             statics[owner] = name
         else:
             relations.scopes.append(name)
+            if glob and not static:
+                relations.provides.append((f"{GLOBAL_USING_PREFIX}{name}", ""))
     # Sem namespace escrito, o arquivo está no global, que todo arquivo enxerga.
     relations.scopes.append("")
 
@@ -321,27 +352,165 @@ def _csharp(text: str, relations: Relations) -> None:
     declared = set(_CS_TYPE.findall(body))
     owner = namespaces[0] if namespaces else ""
     relations.provides.extend((f"cs:{name}", owner) for name in declared)
+    if owner:
+        relations.provides.extend((f"{QUALIFIED_PREFIX}{owner}.{name}", "") for name in sorted(declared))
+    relations.provides.extend(_csharp_extensions(body, owner))
+    receivers = _csharp_receivers(code, declared)
     body = _CS_CALL.sub("(", _CS_ENUM.sub(" ", body))
     body = _CS_DECLARED.sub(lambda match: match.group(0) if match.group(1) in _CS_NOT_A_TYPE else match.group(1) + match.group(2), body)
-    names = _CS_NAME.findall(body) + [part for chain in _CS_CHAIN.findall(body) for part in chain.split(".")[1:-1]]
+    chains = _CS_CHAIN.findall(body)
+    names = _CS_NAME.findall(body) + [part for chain in chains for part in chain.split(".")[1:-1]]
     relations.edges.extend((USES, f"cs:{name}") for name in dict.fromkeys(names) if len(name) > 1 and name not in declared)
-    _csharp_lines(code, lost, statics, relations)
+    qualified.extend(_qualified_prefixes(chains, declared))
+    # Depois dos tipos citados por nome: o corte de ``MAX_EDGES`` tira primeiro o que é menos certo.
+    relations.edges.extend((USES, f"{QUALIFIED_PREFIX}{name}") for name in dict.fromkeys(qualified))
+    relations.edges.extend((USES, f"{EXTENSION_PREFIX}{key}") for key in receivers)
+    _csharp_lines(code, lost, statics, {f"{EXTENSION_PREFIX}{key}": offset for key, offset in receivers.items()}, relations)
 
 
-def _csharp_lines(code: str, lost: list[tuple[int, int]], statics: dict[str, str], relations: Relations) -> None:
-    """``using static`` na linha do ``using``; o uso de um tipo por nome, na primeira linha em que ele aparece solto no código."""
-    wanted = [target[3:] for kind, target in relations.edges if kind == USES]
+def _qualified_prefixes(chains: list[str], declared: set[str]) -> list[str]:
+    """
+    ``A.B.Tipo.Membro`` pode ser o tipo ``Tipo`` do namespace ``A.B`` (ou ``B`` de ``A``): cada prefixo de dois a todos os pedaços é um candidato,
+    e a consulta fica com o que algum arquivo declara. Cadeia de dois pedaços (``Path.Combine``) é quase sempre membro estático, e o
+    que começa por ``System`` ou por um tipo do próprio arquivo não é namespace do projeto.
+    """
+    found: list[str] = []
+    for chain in chains:
+        parts = chain.split(".")
+        if len(parts) < 3 or parts[0] in _CS_FOREIGN_ROOTS or parts[0] in declared:
+            continue
+        found.extend(".".join(parts[:size]) for size in range(2, len(parts) + 1))
+    return found
+
+
+def _csharp_extensions(body: str, owner: str) -> list[tuple[str, str]]:
+    """``static R Metodo(this Tipo x)``: a classe estática oferece ``csx:Tipo.Metodo`` no namespace do arquivo."""
+    if not re.search(r"\(\s*(?:\[[^\]]*\]\s*)?this\s", body):
+        return []
+    found = []
+    for method, generics, receiver in _CS_EXTENSION.findall(body):
+        parameters = {part.strip() for part in generics.strip("<>").split(",")} if generics else set()
+        kind = receiver.rsplit(".", 1)[-1]
+        if kind not in parameters:
+            found.append((f"{EXTENSION_PREFIX}{_CS_TYPE_ALIASES.get(kind, kind)}.{method}", owner))
+    return found
+
+
+def _csharp_receivers(code: str, declared: set[str]) -> dict[str, int]:
+    """
+    As chamadas ``recv.Metodo(`` cujo ``recv`` tem o tipo escrito neste arquivo (parâmetro, campo ou variável local com o tipo, nunca
+    ``var``), como ``Tipo.Metodo`` e o deslocamento da primeira. Um nome com dois tipos no arquivo (variáveis de métodos diferentes) não
+    prova nenhum. A declaração só é procurada para os receptores que aparecem numa chamada: é o que mantém o custo baixo.
+    """
+    calls: dict[tuple[str, str], int] = {}
+    for match in _CS_RECEIVER_CALL.finditer(code):
+        calls.setdefault((match.group(1), match.group(2)), match.start())
+    if not calls:
+        return {}
+    types: dict[str, set[str]] = {}
+    for name in {receiver for receiver, _ in calls}:
+        size = len(name)
+        position = code.find(name)
+        while position >= 0:
+            end = position + size
+            before = code[position - 1] if position else " "
+            if not (before.isalnum() or before in "_.@") and not (end < len(code) and (code[end].isalnum() or code[end] == "_")):
+                tail = code[end : end + 6].lstrip()
+                declares = tail[:1] in (";", ",", ")") or (tail[:1] == "=" and tail[1:2] != "=") or (tail[:2] == "in" and not tail[2:3].isalnum())
+                kind = _type_before(code, position) if declares else None
+                if kind and kind not in _CS_NOT_A_RECEIVER_TYPE and (kind[0].isupper() or kind in _CS_TYPE_ALIASES.values()):
+                    types.setdefault(name, set()).add(_CS_TYPE_ALIASES.get(kind, kind))
+            position = code.find(name, end)
+    found: dict[str, int] = {}
+    for (receiver, method), offset in calls.items():
+        kinds = types.get(receiver)
+        if kinds and len(kinds) == 1:
+            kind = next(iter(kinds))
+            if kind not in declared:
+                found.setdefault(f"{kind}.{method}", offset)
+    return found
+
+
+def _type_before(code: str, end: int) -> str | None:
+    """O nome do tipo escrito logo antes de um identificador (``Tipo<A, B>? [] nome``), sem os genéricos, ou ``None``."""
+    position = end
+    while position > 0 and code[position - 1] in " \t\r\n":
+        position -= 1
+    if position == end:
+        return None
+    if code[position - 1] == "]":
+        position = code.rfind("[", max(0, position - 12), position)
+        if position < 0:
+            return None
+        while position > 0 and code[position - 1] in " \t":
+            position -= 1
+    if position > 0 and code[position - 1] == "?":
+        position -= 1
+    if position > 0 and code[position - 1] == ">":
+        depth = 0
+        limit = max(0, position - 200)
+        while position > limit:
+            position -= 1
+            if code[position] == ">":
+                depth += 1
+            elif code[position] == "<":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif code[position] in ";{}":
+                return None
+        else:
+            return None
+        while position > 0 and code[position - 1] in " \t":
+            position -= 1
+    start = position
+    while start > 0 and (code[start - 1].isalnum() or code[start - 1] == "_"):
+        start -= 1
+    if start == position or (start > 0 and code[start - 1] in ".@"):
+        return None
+    return code[start:position]
+
+
+def _csharp_lines(code: str, lost: list[tuple[int, int]], statics: dict[str, str], calls: dict[str, int], relations: Relations) -> None:
+    """
+    ``using static`` na linha do ``using``; o uso de um tipo por nome, na primeira linha em que ele aparece solto no código; o nome
+    qualificado, onde ele é escrito por inteiro; a extensão, na primeira chamada no receptor (``calls``).
+    """
+    wanted = [target for kind, target in relations.edges if kind == USES]
     if not wanted:
         return
     line_at = line_of(code, lost)
-    for name in wanted:
+    for target in wanted:
+        if target.startswith(QUALIFIED_PREFIX):
+            offset = _first_text(code, target[len(QUALIFIED_PREFIX):])
+            if offset is not None:
+                mark(relations, USES, target, line_at(offset))
+            continue
+        if target.startswith(EXTENSION_PREFIX):
+            mark(relations, USES, target, line_at(calls[target]))
+            continue
+        name = target[3:]
         offset = _first_use(code, name)
         if offset is not None:
-            mark(relations, USES, f"cs:{name}", line_at(offset))
+            mark(relations, USES, target, line_at(offset))
         if name in statics:
             found = re.search(rf"\busing\s+static\s+{re.escape(statics[name])}\s*;", code)
             if found:
-                mark(relations, USES, f"cs:{name}", line_at(found.start()))
+                mark(relations, USES, target, line_at(found.start()))
+
+
+def _first_text(code: str, text: str) -> int | None:
+    """Onde um nome qualificado aparece primeiro: inteiro, sem letra ou ponto antes nem letra depois."""
+    size = len(text)
+    position = code.find(text)
+    while position >= 0:
+        before = code[position - 1] if position else " "
+        end = position + size
+        after = code[end] if end < len(code) else " "
+        if not (before.isalnum() or before in "_.") and not (after.isalnum() or after == "_"):
+            return position
+        position = code.find(text, position + 1)
+    return None
 
 
 def _first_use(code: str, name: str) -> int | None:

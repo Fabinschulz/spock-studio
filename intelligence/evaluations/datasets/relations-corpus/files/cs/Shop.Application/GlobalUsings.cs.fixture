@@ -1,1 +1,2 @@
 global using Shop.Domain;
+global using static Shop.Domain.MoneyMath;

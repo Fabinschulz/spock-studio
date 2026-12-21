@@ -1,0 +1,9 @@
+using Shop.Common;
+using Shop.Domain;
+
+namespace Shop.Application.Catalog;
+
+public class ProductSlug
+{
+    public string UrlFor(Product product) => product.Slugify();
+}

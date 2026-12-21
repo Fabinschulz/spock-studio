@@ -1,0 +1,8 @@
+using Shop.Domain.Orders;
+
+namespace Shop.Infrastructure.Persistence;
+
+public class AuditedRepository : CachedOrderRepository
+{
+    public int Audited() => Store.Count;
+}

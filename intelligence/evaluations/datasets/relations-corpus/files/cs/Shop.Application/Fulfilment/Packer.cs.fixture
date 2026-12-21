@@ -1,0 +1,6 @@
+namespace Shop.Application.Fulfilment;
+
+public class Packer
+{
+    public bool Ready(Order order) => order.Status == OrderStatus.Open;
+}

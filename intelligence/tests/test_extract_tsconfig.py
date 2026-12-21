@@ -89,7 +89,7 @@ class ConfigRows(unittest.TestCase):
     def test_a_camada_esta_registrada_e_o_que_a_lexica_devolve_nao_mudou_para_o_json(self) -> None:
         described = {item["name"]: item for item in layers.describe()}
         self.assertEqual({"name": "tsconfig", "version": 1, "languages": ["json"]}, described["tsconfig"])
-        self.assertEqual(2, described["lexical"]["version"])
+        self.assertEqual(3, described["lexical"]["version"])
         self.assertEqual("tsconfig", TsconfigExtractor.name)
         self.assertEqual(structure.extract("a/tsconfig.json", "{}"), structure.Relations(provides=[("path:a/tsconfig.json", "")]))
 

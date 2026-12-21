@@ -1,0 +1,8 @@
+using Shop.TextA;
+
+namespace Shop.Application.Catalog;
+
+public class Quiet
+{
+    public string Say(string text) => text.Shout();
+}

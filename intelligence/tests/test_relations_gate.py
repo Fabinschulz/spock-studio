@@ -28,7 +28,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 # Pisos do corpus. recall: do que o gabarito exige; recallWithGaps: contando as lacunas conhecidas como esperadas (a medida
 # honesta de quanto da realidade o extrator enxerga). Subir um piso é a forma de gravar uma melhoria.
 _CORPUS_FLOORS = {
-    "csharp": {"recall": 1.0, "recallWithGaps": 0.84, "precision": 0.98},
+    "csharp": {"recall": 1.0, "recallWithGaps": 0.94, "precision": 0.99},
     "dart": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0},
     "java": {"recall": 1.0, "recallWithGaps": 0.16, "precision": 1.0},
     "javascript": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0},
@@ -37,7 +37,7 @@ _CORPUS_FLOORS = {
     "typescript": {"recall": 1.0, "recallWithGaps": 0.96, "precision": 0.96},
 }
 _REAL_FLOORS = {
-    "csharp": {"recall": 0.99, "recallWithGaps": 0.97, "precision": 0.99},
+    "csharp": {"recall": 0.99, "recallWithGaps": 0.99, "precision": 0.99},
     "python": {"recall": 0.99, "recallWithGaps": 0.99, "precision": 0.99},
     "typescript": {"recall": 0.99, "recallWithGaps": 0.97, "precision": 0.99},
 }

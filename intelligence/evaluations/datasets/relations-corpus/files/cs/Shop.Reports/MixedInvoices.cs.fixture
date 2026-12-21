@@ -1,0 +1,10 @@
+using Shop.Shipping;
+
+namespace Shop.Reports;
+
+public class MixedInvoices
+{
+    public Invoice Label { get; set; } = new();
+
+    public object Bill() => new Shop.Billing.Invoice();
+}

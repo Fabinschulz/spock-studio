@@ -1,0 +1,7 @@
+namespace Shop.Reports;
+
+// Veja Shop.Domain.Orders.Order e Shop.Domain.Money antes de mudar o relatorio.
+public class Docs
+{
+    public string Link => "Shop.Domain.Orders.Order";
+}

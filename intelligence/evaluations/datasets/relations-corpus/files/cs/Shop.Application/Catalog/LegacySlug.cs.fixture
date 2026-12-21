@@ -1,0 +1,8 @@
+using Shop.Common;
+
+namespace Shop.Application.Catalog;
+
+public class LegacySlug
+{
+    public string UrlFor(string raw) => LegacyNames.Slugify(raw);
+}

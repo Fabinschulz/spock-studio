@@ -1,0 +1,6 @@
+namespace Shop.TextB;
+
+public static class ShoutB
+{
+    public static string Shout(this string value) => value.ToUpperInvariant() + "!";
+}

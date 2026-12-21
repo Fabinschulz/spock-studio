@@ -151,14 +151,13 @@
       "note": "HarnessCatalogService é declarado em HarnessCatalog.cs (nome do arquivo diferente do tipo); policy.json aparece só numa string e num comentário, e o Match usado aqui é o das expressões regulares."
     },
     {
-      "id": "cs-knowngap-nome-totalmente-qualificado",
+      "id": "cs-uses-nome-totalmente-qualificado",
       "file": "runtime/Mariliz.Application/Engineering/AgentPolicy.cs",
       "direction": "uses",
       "expect": [
         "runtime/Mariliz.Core/Policy/HarnessNaming.cs"
       ],
-      "note": "A linha 61 escreve Mariliz.Core.Policy.HarnessNaming.Spock.HookScript por extenso, e o arquivo não tem using Mariliz.Core.Policy.",
-      "knownGap": "A relação é real, mas o namespace do tipo não é o do arquivo, nem pai dele, nem está num using: só o nome totalmente qualificado no corpo do código leva até HarnessNaming.cs."
+      "note": "A linha 61 escreve Mariliz.Core.Policy.HarnessNaming.Spock.HookScript por extenso, e o arquivo não tem using Mariliz.Core.Policy: o namespace escrito por inteiro prova o tipo (entrega 3.4)."
     },
     {
       "id": "cs-uses-using-static",

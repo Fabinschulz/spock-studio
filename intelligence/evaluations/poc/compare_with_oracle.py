@@ -10,12 +10,18 @@ from evaluations.project_recall import project_sources  # noqa: E402
 from knowledge import graph  # noqa: E402
 from knowledge import index as rag  # noqa: E402
 
+# ``--prefix=runtime`` mede só a pasta ``runtime/`` do repositório, com os caminhos relativos a ela (como o oráculo os escreve quando roda
+# sobre a solução que mora lá).
+prefix = next((arg.split("=", 1)[1].strip("/") + "/" for arg in sys.argv[1:] if arg.startswith("--prefix=")), "")
+sys.argv = [arg for arg in sys.argv if not arg.startswith("--prefix=")]
 root = Path(sys.argv[1])
 oracle = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 files = set(oracle["files"])
 truth = {(a, b) for a, targets in oracle["edges"].items() for b in targets if a in files and b in files}
 
 sources = project_sources(root, rev="HEAD", max_files=100000)
+if prefix:
+    sources = [{**item, "path": item["path"][len(prefix):]} for item in sources if item["path"].startswith(prefix)]
 if len(sys.argv) > 4 and sys.argv[4] == "nobom":
     for s in sources:
         s["text"] = s["text"].lstrip("\ufeff")
