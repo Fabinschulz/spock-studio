@@ -93,7 +93,7 @@ Detalhe em [SPOCK_AI_ENGINEERING_CAPABILITIES.md](SPOCK_AI_ENGINEERING_CAPABILIT
   nunca é alcançado. Corrige o AI-09 da auditoria de IA, que leu o limite
   declarado.
 - **Sem filtro por metadado** (linguagem, caminho, tags) e frontmatter não é lido; o índice é estritamente por projeto.
-- **Contrato morto:** `ai.agent.result.v1` não é usado por nenhum código.
+- **Contrato morto:** `ai.agent.result.v1` não era usado por nenhum código e foi removido em 2026-12-21.
 - **Finalidades sem uso:** `classify` e `rewrite-query` aceitas pelo proxy, sem agente (AI-22 continua aberto).
 
 ## 5. Servidor MCP do Spock

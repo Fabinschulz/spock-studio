@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { discoverySchema, type ConfigurationPlan } from '@/shared/schema';
 
 import { initialJourneyState } from '../../domain/initial-journey-state';
-import { configureGlanceSummary, glanceFromJourney, planFileCount } from '../../domain/configure-readings';
+import { configureGlanceSummary, glanceFromJourney } from '../../domain/configure-readings';
 
 const discovery = discoverySchema.parse(discoveryFixture);
 
@@ -32,8 +32,6 @@ describe('configure-readings', () => {
       changes: [{ action: 'create' }, { action: 'preserve' }, { action: 'update' }],
       commands: [{}, {}]
     } as unknown as ConfigurationPlan;
-
-    expect(planFileCount(plan)).toBe(2);
 
     const counts = glanceFromJourney(
       {

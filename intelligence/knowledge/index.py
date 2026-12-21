@@ -12,7 +12,7 @@ import traceback
 from datetime import datetime, timezone
 
 from knowledge import code_language as language_estimate
-from knowledge import graph_rows, modules, store, timeline
+from knowledge import graph_rows, metrics_rows, modules, store, timeline
 from knowledge.analysis import cache
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 from knowledge.extract import extract, fingerprint
@@ -687,6 +687,7 @@ def _replace(
     by_path += [(kind, target) for kind in LINK_KINDS for target in item.get(kind, ())]
     # As arestas saem dos mesmos dados, no mesmo passo e na mesma transação (ver ``graph_rows``).
     graph_rows.write(conn, item["path"], language_of(item["path"]), module, relations, by_path, text, previous, recorder)
+    metrics_rows.write(conn, item["path"], relations.metrics)
     return written
 
 
@@ -727,6 +728,7 @@ def _delete(conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | N
     conn.execute("DELETE FROM scopes WHERE path = ?", (path,))
     previous = timeline.previous_of(conn, path)
     graph_rows.delete(conn, path)
+    metrics_rows.delete(conn, path)
     conn.execute("DELETE FROM chunks WHERE path = ?", (path,))
     conn.execute("DELETE FROM documents WHERE path = ?", (path,))
     if recorder is not None:

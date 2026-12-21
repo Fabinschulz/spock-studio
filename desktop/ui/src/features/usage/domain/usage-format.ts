@@ -1,5 +1,3 @@
-import { plural } from '@/shared/utils';
-
 const count = new Intl.NumberFormat('pt-BR');
 const usd = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -18,10 +16,6 @@ export const formatDurationMs = (ms: number): string => {
   if (ms < 1000) return `${count.format(Math.max(0, Math.round(ms)))} ms`;
   return `${count.format(Math.round(ms / 100) / 10)} s`;
 };
-
-export const callsLabel = (calls: number): string => plural(calls, 'chamada', 'chamadas');
-
-export const runsLabel = (runs: number): string => plural(runs, 'execução', 'execuções');
 
 export const totalTokens = (usage: { inputTokens: number; outputTokens: number }): number =>
   usage.inputTokens + usage.outputTokens;

@@ -30,6 +30,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 
 from knowledge.chunking import is_test_path, language_of
+from knowledge.code_metrics import FileMetrics
 
 IMPORTS = "imports"
 USES = "uses"
@@ -126,6 +127,8 @@ class Relations:
     origins: dict[tuple[str, str], list[str]] = field(default_factory=dict, compare=False)
     # Quantas arestas distintas o corte de ``MAX_EDGES`` tirou. Fora da igualdade pelo mesmo motivo: o conjunto de arestas é o mesmo.
     dropped: int = field(default=0, compare=False)
+    # Tamanho e complexidade do arquivo, de ``knowledge.extract.quality``. Fora da igualdade: não é relação, e o mapa é o mesmo com ou sem ela.
+    metrics: FileMetrics | None = field(default=None, compare=False)
 
 
 def mark(relations: Relations, kind: str, target: str, start: int, end: int | None = None) -> None:

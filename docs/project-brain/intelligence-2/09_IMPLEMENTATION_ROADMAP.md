@@ -354,7 +354,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     em ms, frio / quente: diff típico (3 arquivos) 611 a 699 / 378 a 401 (antes, um salto: 122); um arquivo muito usado 448 a 455 / 352 a 375; diff
     grande (100 arquivos) 1.711 a 2.009 / 458 a 523, **acima de 1,5 s no frio** (o `reach` de 100 sementes a dois saltos custa cerca de 1,3 a 1,5 s
     fora do cache; antes, 439 ms). Máquina dividida com outras sessões: são tetos. Nenhuma tela nova (a 4.10 segue aberta).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.7 estão **feitas**; as demais não foram iniciadas por esta sessão.
+  - 4.8: camada de qualidade, sem subir o esquema (continua 12; o índice não é refeito): extrator `quality` versão 1 (C#, TypeScript, JavaScript e Python), `REVISION` e `ExtractorRevision` em `ae90232a4b19`, métricas por arquivo e método
+    (linhas de código, métodos, o mais longo, decisões por símbolo e aninhamento) em `index_meta` com chave `metrics:<caminho>`, lidas por `Slice.metrics()`. Sinais novos na `attention`, `size` (500 linhas de código ou mais) e `complexity`
+    (método com 100 linhas, 20 decisões ou 5 níveis), **informativos**: aparecem e desempatam, nunca mudam a faixa, porque o ganho medido (churn 5,8 e 3,3 vezes maior em quem dispara) é confundido pelo tamanho e não há gabarito de
+    defeito. Nomes novos em `contracts/messages.py`, no schema e em duas fixtures válidas. `untested` não foi mexido (falso "sem teste" 0 no gabarito; o refinamento de calar arquivo sem método não pagou o risco, ver documento 6, seção 7.5).
+    Dependência desatualizada ou vulnerável **não virou sinal**: `DependencyScanner` e OSV só leem o diff, a pedido, com rede; fica ponto cego (`quality_dependencies`) e follow-up descrito. No Spock dispararam `size` em 15 de 2.907
+    arquivos e `complexity` em 236; amostra manual de 24 disparos com 28 de 28 conferências corretas. Custo: edição de 1, 10 e 132 arquivos sem diferença mensurável, índice +0,5%, **`sync` inteiro cerca de 15% mais lento (+3,5 a
+    3,8 s em 25 s), acima do que a entrega aceitava como "mensurável"**, e por isso declarado. Números nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md) (seção 7.5).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.8 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

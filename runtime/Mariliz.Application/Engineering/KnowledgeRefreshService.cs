@@ -33,7 +33,7 @@ public sealed class KnowledgeRefreshService(
     // O resumo dos extratores no Python (REVISION em intelligence/knowledge/extract/__init__.py). Também entra no resumo das fontes: quando
     // uma camada muda de versão, o índice extrai de novo só os arquivos da linguagem dela, e para isso precisa receber o texto deles, que
     // um projeto sem arquivo alterado não reenviaria.
-    public const string ExtractorRevision = "51bf4b8f2b71";
+    public const string ExtractorRevision = "ae90232a4b19";
 
     // Cada rodada leva até KnowledgeSources.MaxTextChars de texto. Quem segura uma atualização longa é o tempo (BackgroundBudget); as
     // rodadas só impedem um laço sem fim. Um projeto que não cabe termina parcial e continua na seguinte, de onde o índice parou.

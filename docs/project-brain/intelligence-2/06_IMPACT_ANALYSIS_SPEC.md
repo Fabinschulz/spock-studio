@@ -84,6 +84,8 @@ semente (`PIVOT_SEED`) só desloca o primeiro. O mesmo índice dá a mesma respo
 | `cochange` | mudou junto de outro arquivo em 4 ou mais commits e em metade ou mais das vezes em que mudou, **sem** dependência direta entre os dois | acoplamento que o mapa não vê |
 | `violation` | uma análise de arquitetura indexada aponta o arquivo (`violates`) | regra do projeto contradita |
 | `untested` | o arquivo tem dependentes e nenhum teste aponta para ele (`tests`) | cobertura **estrutural**, não de linhas |
+| `size` (entrega 4.8) | 500 ou mais linhas de código no arquivo (sem linhas em branco, comentário nem documentação) | no Spock isso pega 15 de 2.907 arquivos (0,5%), o piso de onde um arquivo deixa de caber numa leitura; **informativo** |
+| `complexity` (entrega 4.8) | um método com 100 ou mais linhas, ou 20 ou mais pontos de decisão (`if`, `for`, `while`, `case`, `catch`, `&&`, `\|\|`, `??`, ternário), ou 5 ou mais níveis de aninhamento | os três limites pegam a cauda de cada linguagem no Spock (percentil 95 do método mais longo: 59 a 130 linhas; das decisões: 19 a 37; do aninhamento: 2 a 5); 236 arquivos (8,1%); **informativo** |
 
 **As faixas** (sem nota; o texto da regra vai em toda resposta, em `rules`, e o da faixa de cada arquivo em `ruleText`):
 
@@ -92,6 +94,8 @@ semente (`PIVOT_SEED`) só desloca o primeiro. O mesmo índice dá a mesma respo
 | `alta atenção` | 3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal |
 | `média` | 2 sinais; ou 1 sinal de ciclo, violação ou mudança recente |
 | `baixa` | nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta |
+
+**Sinais informativos (entrega 4.8).** `size` e `complexity` aparecem na lista, no texto da regra e no desempate dentro da faixa, mas **não entram na contagem que decide a faixa** (`rules.informative` diz isso em toda resposta). A seção 7.5 mostra o porquê: o ganho existe, mas é confundido com o tamanho do arquivo e não foi medido contra defeito. Um arquivo com só esses sinais fica em `baixa`. A contagem aproximada vem da camada léxica (comentários e textos são mascarados; sem árvore sintática nativa, DD-PBI-3), e toda resposta diz isso em `blindSpots` (`quality_approximate`), junto com as linguagens não medidas (`quality_languages`), os arquivos gerados (`quality_generated`), os grandes demais para medir (`quality_oversize`, teto de 200.000 caracteres) e a dependência desatualizada ou vulnerável, que ainda não é sinal (`quality_dependencies`).
 
 Centralidade e falta de teste, sozinhas ou juntas, nunca passam de `média`. A lista traz só os arquivos com sinal (ou os que foram pedidos pelo
 nome), ordenados por faixa, depois por número de sinais, por sinais de estado (ciclo, violação, churn, mudança conjunta), por dependentes e
@@ -149,7 +153,7 @@ A lista `attention[]` do contrato lógico acima é entregue, sozinha, pela opera
 (`graph.op = "attention"`). Ela não precisa de sementes: ordena o projeto, um módulo ou uma lista de arquivos.
 
 Pedido (`graph.attention` é opcional; `module` e `paths` não se combinam; `top` vai de 1 a 200, padrão 30; `signal` é um de `centrality`,
-`cycle`, `churn`, `cochange`, `violation`, `untested` e mostra só quem o tem):
+`cycle`, `churn`, `cochange`, `violation`, `untested`, `size`, `complexity` e mostra só quem o tem):
 
 ```json
 {
@@ -446,6 +450,43 @@ alvo por arquivo expandido (`graph._outgoing`, cerca de 6 ms por arquivo; 87 mil
 bruta (`cs:Pedido`) e a ligação é feita na consulta, então cada arquivo da fronteira paga a ligação dos alvos dele. A entrega 4.4 guarda o
 resultado por revisão do grafo, o que tira o custo das perguntas repetidas sobre a mesma revisão; a primeira pergunta sobre um hub continua pagando
 a ligação. Nada disso foi otimizado aqui.
+
+### 7.5 A régua da camada de qualidade (entrega 4.8)
+
+Medida em 2026-12-21 no repositório do Spock (2.907 arquivos de código sem os de teste, 934 commits até essa data, extrator `quality` versão 1). `python -m evaluations.quality` mede a relação `tests` e
+`python -m evaluations.quality --census` o censo abaixo; o corpus tem gate em `tests/test_quality_gate.py`. Co-alteração continua sendo proxy (seção 7), e aqui nada é defeito medido.
+
+**Sem teste (`untested`).** O sinal é a ausência da relação `tests`, então o que erra é a relação. No gabarito de `relations` a direção `tests` tem 8 assuntos no corpus e 5 casos no Spock:
+recall 1,0 nos dois (nenhum arquivo testado deixa de ser ligado ao seu teste, ou seja, **taxa de falso "sem teste" 0 no gabarito**); precisão da relação 0,8889 no corpus (sobra de um teste ligado a quem
+não testa, o que suja a lista de testes citados mas não cria "sem teste") e 1,0 no Spock. O gabarito só diz quais arquivos **têm** teste, não quais não têm, então a precisão do "sem teste" vem de
+amostra manual: de 40 arquivos sorteados entre os 1.287 que disparam (44% dos arquivos), nos 20 com métodos quase nenhum tinha teste que citasse o nome (as citações achadas eram menções incidentais), e os 20 sem métodos
+eram barris de `index.ts`, interfaces, `record`, `enum` e classes estáticas sem corpo. É leitura de amostra, não número fechado. Esses 332 arquivos sem método (26% dos disparos) são o único refinamento candidato (calar o sinal quando não há método), e
+**não foi feito**: a contagem de métodos por chaves não vê membros com corpo de expressão (`=>`), então "zero métodos" não é prova de que não há o que testar, e o ganho de precisão não foi demonstrado
+sem esse risco. O sinal ficou como estava. Ele também aponta para o lado contrário do churn (arquivos sem teste mudam menos que os testados: 0,46 vezes na taxa de churn), o que só reforça que ele fala de
+cobertura estrutural e não de onde o código muda.
+
+**Tamanho e complexidade.** O que há para medir é quantos arquivos disparam, se a contagem está certa e se quem dispara muda mais.
+
+| Sinal | Dispara | C# | TypeScript | Python | Mudou na janela (dispara / não) | Churn alto (dispara / não) |
+|---|---|---|---|---|---|---|
+| `size` | 15 (0,5%) | 8 | 2 | 5 | 1,00 / 0,56 (razão 1,79) | 0,53 / 0,09 (razão 5,82) |
+| `complexity` | 236 (8,1%) | 77 | 131 | 28 | 0,665 / 0,553 (razão 1,20) | 0,259 / 0,080 (razão 3,25) |
+| `untested` | 1.287 (44%) | 360 | 918 | 9 | razão 0,66 | razão 0,46 |
+
+**Amostra manual conferida por mim (acerto contado).** 24 disparos sorteados com semente fixa (6 de tamanho e 18 de complexidade, estes com 22 limites estourados), recontados por um caminho independente
+(casamento de chaves e expressão regular para C# e TypeScript, `ast` do Python): linhas do arquivo, linhas do método e pontos de decisão. **Acertos: 28 de 28** conferências (tolerância de 3 linhas ou 15%). A contagem
+bate exata em 26 e difere de 2 em 2 (60 contra 62 decisões numa tela de 271 linhas, 1.171 contra 1.173 linhas num script); o único caso que parecia errado (717 contra 859 linhas num módulo Python) era o critério:
+o contador tira comentário e documentação, a recontagem crua não. Isso prova que **o contador conta o que diz contar**, não que o arquivo grande é um problema.
+
+**Leitura honesta e a decisão.** Arquivos grandes mudam mais (razão de churn 5,8) e métodos complexos também (3,3), mas isso é confundido pelo tamanho: arquivo maior tem mais motivos para mudar, e a medida
+não separa defeito de atividade. Não há gabarito de defeito no Spock que permita dizer que o sinal aponta para o que quebra. Pela regra da entrega ("sem ganho medido, o sinal não dispara a faixa alta"), `size` e
+`complexity` ficam **informativos**: aparecem, explicam e desempatam, nunca mudam a faixa. Promover um deles pede um gabarito de defeito (por exemplo commits de correção ligados ao arquivo pela medição SZZ da
+Quality Intelligence) e uma régua nova; isso é follow-up, não parte desta entrega. No censo, 2.359 dos 2.907 arquivos ficam em `baixa`, 467 em `média` e 81 em `alta atenção`.
+
+**Dependência desatualizada ou vulnerável: não é sinal ainda.** `DependencyScanner` e a fonte OSV (C#, `Quality/`) só olham as dependências do diff, a pedido da pessoa (mandam a lista de pacotes a um
+serviço público) e dizem "vulnerável", não "desatualizada". Trazer isso para dentro de uma consulta ao índice exigiria rede no caminho de leitura e uma dependência do motor C# no Python, as duas coisas
+proibidas. Fica declarado como ponto cego (`quality_dependencies`). Follow-up descrito: o motor C# grava o resultado do scanner numa fonte de conhecimento (`@dependencies`, por manifesto e versão) quando a pessoa pede a
+análise, e `attention` lê essa fonte sem rede.
 
 ## 8. Falsos positivos e negativos
 

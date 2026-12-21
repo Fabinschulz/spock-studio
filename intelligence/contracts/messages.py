@@ -125,7 +125,7 @@ class ReachOptions:
 ATTENTION_DEFAULT_TOP = 30
 ATTENTION_MAX_TOP = 200
 ATTENTION_MAX_MODULE = 200
-ATTENTION_SIGNALS = ("centrality", "cycle", "churn", "cochange", "violation", "untested")
+ATTENTION_SIGNALS = ("centrality", "cycle", "churn", "cochange", "violation", "untested", "size", "complexity")
 _ATTENTION_FIELDS = {"module", "top", "signal"}
 
 
