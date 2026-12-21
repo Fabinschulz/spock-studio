@@ -12,9 +12,10 @@ import traceback
 from datetime import datetime, timezone
 
 from knowledge import code_language as language_estimate
-from knowledge import graph_rows, store, timeline
+from knowledge import graph_rows, modules, store, timeline
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 from knowledge.extract import extract, fingerprint
+from knowledge.extract.manifest import is_manifest
 from knowledge.store import KnowledgeError
 
 # O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
@@ -93,6 +94,9 @@ def sync(
     incoming = [item for item in incoming if item is not None and item["path"].startswith(ACTIVITY_PREFIX) == activity]
     with store.session(path) as conn:
         recorder = timeline.Recorder(conn, now)
+        # Os documentos do motor (escopo ``activity``) usam só a regra de pasta: nenhum manifesto os alcança.
+        module_map = modules.ModuleMap.from_rows([]) if activity else modules.ModuleMap.load(conn)
+        started_with = module_map.signature
         known = {
             row[0]: (row[1], row[2])
             for row in conn.execute("SELECT path, content_hash, version FROM documents")
@@ -115,7 +119,7 @@ def sync(
             conn.execute("SAVEPOINT documento")
             mark = recorder.checkpoint()
             try:
-                written = _replace(conn, project_id, item, (previous[1] + 1) if previous else 1, recorder)
+                written = _replace(conn, project_id, item, (previous[1] + 1) if previous else 1, recorder, module_map)
             except sqlite3.IntegrityError as ex:
                 conn.execute("ROLLBACK TO documento")
                 conn.execute("RELEASE documento")
@@ -124,6 +128,8 @@ def sync(
                 problems.append(item["path"])
                 continue
             conn.execute("RELEASE documento")
+            if is_manifest(item["path"]) and not activity:
+                module_map = modules.ModuleMap.load(conn)
             if written == 0:
                 problems.append(item["path"])
             updated += 1
@@ -136,8 +142,14 @@ def sync(
             store.begin(conn)
             _delete(conn, old, recorder)
             removed += 1
+            if is_manifest(old) and not activity:
+                module_map = modules.ModuleMap.load(conn)
         if activity and keep > 0:
             removed += _trim_activity(conn, keep, recorder)
+        # Um manifesto novo, editado ou removido muda o módulo de arquivos que não foram reindexados: o módulo é refeito para todos.
+        if module_map.signature != started_with:
+            store.begin(conn)
+            _reassign_modules(conn, module_map)
         # A estimativa do idioma só se refaz quando o conjunto de arquivos mudou (ou ainda não foi feita): a lista em que nada mudou
         # continua sem pedir a trava de escrita.
         if not activity and (updated or removed or _stored_code_language(conn) is None):
@@ -151,9 +163,11 @@ def sync(
         truncated = conn.execute(
             "SELECT COUNT(*) FROM (SELECT path FROM chunks GROUP BY path HAVING COUNT(*) >= ?)", (MAX_CHUNKS,)
         ).fetchone()[0]
+        # E o mesmo para as arestas: um arquivo que passou de ``MAX_EDGES`` perdeu as últimas, e quem consome precisa saber.
+        edges_cut = conn.execute("SELECT COUNT(*) FROM documents WHERE edges_dropped > 0").fetchone()[0]
     return {
         "updated": updated, "unchanged": unchanged, "removed": removed, "pending": pending,
-        "documents": documents, "chunks": chunks, "truncated": truncated, "valid": not problems and orphans == 0,
+        "documents": documents, "chunks": chunks, "truncated": truncated, "edgesCut": edges_cut, "valid": not problems and orphans == 0,
     }
 
 
@@ -562,13 +576,19 @@ def _allowed(path: str) -> bool:
     return True
 
 
-def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int, recorder: timeline.Recorder | None = None) -> int:
+def _replace(
+    conn: sqlite3.Connection, project_id: str, item: dict, version: int, recorder: timeline.Recorder | None = None,
+    module_map: modules.ModuleMap | None = None,
+) -> int:
     previous = _delete(conn, item["path"])
     technologies, text = technologies_of(item["path"], item["text"])
+    module = module_map.module_of(item["path"]) if module_map is not None else modules.folder_module(item["path"])
+    # A extração vem antes da linha do documento porque as arestas que o corte tirou ficam nela.
+    relations = extract(item["path"], text)
     conn.execute(
-        "INSERT INTO documents(path, content_hash, version, language, module, indexed_at, technologies) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (item["path"], item["hash"], version, language_of(item["path"]), _module(item["path"]),
-         datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(technologies)),
+        "INSERT INTO documents(path, content_hash, version, language, module, indexed_at, technologies, edges_dropped) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (item["path"], item["hash"], version, language_of(item["path"]), module,
+         datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(technologies), relations.dropped),
     )
     written = 0
     for piece in chunk(item["path"], text):
@@ -591,7 +611,6 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
             )
         written += 1
     # O mapa sai do mesmo texto, no mesmo passo: as linhas são só deste arquivo, e quem liga uma ponta à outra é a consulta.
-    relations = extract(item["path"], text)
     conn.executemany("INSERT INTO provides(key, scope, path) VALUES (?, ?, ?)", [(key, scope, item["path"]) for key, scope in relations.provides])
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in relations.edges])
     conn.executemany("INSERT INTO scopes(path, namespace) VALUES (?, ?)", [(item["path"], namespace) for namespace in relations.scopes])
@@ -600,7 +619,7 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
     by_path += [(kind, target) for kind in LINK_KINDS for target in item.get(kind, ())]
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in by_path])
     # O esquema 6 sai dos mesmos dados, no mesmo passo e na mesma transação: nenhum leitor o lê ainda (ver ``graph_rows``).
-    graph_rows.write(conn, item["path"], language_of(item["path"]), _module(item["path"]), relations, by_path, text, previous, recorder)
+    graph_rows.write(conn, item["path"], language_of(item["path"]), module, relations, by_path, text, previous, recorder)
     return written
 
 
@@ -650,10 +669,10 @@ def _delete(conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | N
     return previous
 
 
-def _module(path: str) -> str:
-    parts = path.split("/")
-    if len(parts) == 1:
-        return ""
-    if parts[0] in {"src", "web", "app", "lib", "packages", "apps"} and len(parts) > 2:
-        return f"{parts[0]}/{parts[1]}"
-    return parts[0]
+def _reassign_modules(conn: sqlite3.Connection, module_map: modules.ModuleMap) -> None:
+    """O módulo de cada arquivo de acordo com os manifestos de agora, no documento e nos nós dele; só grava o que mudou."""
+    for path, current in conn.execute("SELECT path, module FROM documents WHERE substr(path, 1, 1) <> '@'").fetchall():
+        found = module_map.module_of(path)
+        if found != current:
+            conn.execute("UPDATE documents SET module = ? WHERE path = ?", (found, path))
+            conn.execute("UPDATE nodes SET module_id = ? WHERE file = ?", (found, path))

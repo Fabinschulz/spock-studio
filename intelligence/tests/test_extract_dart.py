@@ -126,8 +126,12 @@ class Provides(unittest.TestCase):
 
     def test_pubspec_oferece_o_nome_do_pacote_com_a_pasta(self) -> None:
         text = "# app\nname: meu_app\ndescription: x\ndependencies:\n  name: nao_e_este\n"
-        self.assertEqual([("dartpkg:meu_app", "apps/mobile")], layers.extract("apps/mobile/pubspec.yaml", text).provides)
-        self.assertEqual([("dartpkg:meu_app", "")], layers.extract("pubspec.yaml", 'name: "meu_app"  # nome\n').provides)
+        self.assertEqual(
+            [("dartpkg:meu_app", "apps/mobile"), ("manifest:module", "meu_app")], layers.extract("apps/mobile/pubspec.yaml", text).provides
+        )
+        self.assertEqual(
+            [("dartpkg:meu_app", ""), ("manifest:module", "meu_app")], layers.extract("pubspec.yaml", 'name: "meu_app"  # nome\n').provides
+        )
 
     def test_outro_yaml_nao_oferece_nada(self) -> None:
         self.assertEqual(structure.Relations(), layers.extract("config/app.yaml", "name: meu_app\n"))

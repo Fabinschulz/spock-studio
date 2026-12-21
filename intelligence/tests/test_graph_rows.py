@@ -286,7 +286,7 @@ class Migration(unittest.TestCase):
     def test_indice_da_versao_5_e_apagado_e_refeito(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             path = self._old_index(root)
-            self.assertEqual(8, store.SCHEMA_VERSION)
+            self.assertEqual(9, store.SCHEMA_VERSION)
             store.prepare_for_write(root, path)
             self.assertEqual([], rag.manifest(root, PROJECT))
             rag.sync(root, PROJECT, [_source("src/a.ts", "import { b } from './b';\n"), _source("src/b.ts", "export const b = 1;\n")])
