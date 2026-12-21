@@ -3,7 +3,7 @@
 Para a atenção o que ``reach`` é para o impacto. A forma da resposta é o campo ``attention[]`` do documento 6, seção 5 (``file``, ``signals``, ``band`` e
 ``ruleText`` por arquivo), com os ciclos, os hubs, o corte, as regras e os pontos cegos ao lado. **Nenhum campo é probabilidade ou nota**: a faixa é nomeada
 e vem com o texto da regra; os números da resposta são contagens e posições. Ciclo e centralidade são sempre os do projeto inteiro, porque um arquivo é
-central em relação ao resto dele; o escopo (módulo, arquivos) só escolhe o que a resposta mostra. Consultar nunca grava.
+central em relação ao resto dele; o escopo (módulo, arquivos) só escolhe o que a resposta mostra. Consultar nunca grava dados do projeto: a única gravação é a da resposta no cache de resultados (``knowledge.analysis.cache``).
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from knowledge.analysis import slice as graph_slice
 from knowledge.analysis.records import ProjectGraph
 from knowledge.chunking import is_test_path
 
+KIND = "attention"
 FILES_CUT = "files_cut"
 NOT_CONVERGED = "not_converged"
 NO_HISTORY = "no_history"
@@ -49,28 +50,45 @@ def attend(index_root: str, project_id: str, paths: Sequence[str], options: Atte
     """
     Os arquivos de código do projeto, do que mais pede atenção ao que menos, até ``options.top``. Com ``paths`` a resposta traz esses arquivos (mesmo sem
     sinal nenhum); com ``options.module``, os arquivos do módulo; sem nenhum dos dois, o projeto, só com quem tem sinal.
+
+    A resposta inteira só depende do índice (nenhum campo lê o disco), então ``Slice.results`` a guarda por revisão e só a hora é refeita a cada pergunta. A ordem
+    dos arquivos pedidos aparece na resposta (``scope.files``), então faz parte da chave: a mesma lista em outra ordem é outra pergunta.
     """
     with graph_slice.open_slice(index_root, project_id) as found:
         if found is None:
-            return _answer(options, paths, None, _empty_findings(), (blind_spots.BlindSpot(blind_spots.NOT_INDEXED, "O projeto ainda não foi indexado: nada foi analisado."),))
-        project = found.project()
-        structure = digraph.dependencies(project)
-        evidence = attention.Evidence(
-            project=project,
-            structure=structure,
-            file_cycles=cycles.find(structure),
-            module_cycles=cycles.find(digraph.between_modules(project)),
-            centrality=centrality.profile(structure),
-            history=history.analyse(found.commits(), [path for path in project.files if not is_test_path(path)]),
-            violations=found.violations(),
-        )
-        dropped_files, dropped_edges = found.dropped()
-        observed = blind_spots.Observed(
-            seeds=tuple(found.facts(list(paths)).values()), unmapped=tuple(sorted(found.unmapped_languages().items(), key=lambda item: (-item[1], item[0]))),
-            dropped_files=dropped_files, dropped_edges=dropped_edges, languages=project.languages,
-        )
-        spots = (*blind_spots.build(observed), *_spots(evidence), *_STATIC_SPOTS, *_unknown_module(project, options))
-        return _answer(options, paths, found.revision, _Findings(evidence, attention.assess(evidence), attention.hubs(evidence)), spots)
+            return _stamp(_answer(options, paths, None, _empty_findings(), (blind_spots.BlindSpot(blind_spots.NOT_INDEXED, "O projeto ainda não foi indexado: nada foi analisado."),)))
+        return _stamp(found.results.cached(KIND, _question(paths, options), lambda: _measure(found, paths, options)))
+
+
+def _question(paths: Sequence[str], options: AttentionOptions) -> dict:
+    """O pedido que identifica a resposta no cache: o escopo, o recorte e o teto da lista."""
+    return {"paths": list(paths), "module": options.module, "top": options.top, "signal": options.signal}
+
+
+def _measure(found: graph_slice.Slice, paths: Sequence[str], options: AttentionOptions) -> dict:
+    project = found.project()
+    structure = digraph.dependencies(project)
+    evidence = attention.Evidence(
+        project=project,
+        structure=structure,
+        file_cycles=cycles.find(structure),
+        module_cycles=cycles.find(digraph.between_modules(project)),
+        centrality=centrality.profile(structure),
+        history=history.analyse(found.commits(), [path for path in project.files if not is_test_path(path)]),
+        violations=found.violations(),
+    )
+    dropped_files, dropped_edges = found.dropped()
+    observed = blind_spots.Observed(
+        seeds=tuple(found.facts(paths).values()), unmapped=tuple(sorted(found.unmapped_languages().items(), key=lambda item: (-item[1], item[0]))),
+        dropped_files=dropped_files, dropped_edges=dropped_edges, languages=project.languages,
+    )
+    spots = (*blind_spots.build(observed), *_spots(evidence), *_STATIC_SPOTS, *_unknown_module(project, options))
+    return _answer(options, paths, found.revision, _Findings(evidence, attention.assess(evidence), attention.hubs(evidence)), spots)
+
+
+def _stamp(shape: dict) -> dict:
+    """Põe a hora da pergunta logo depois da revisão, onde a resposta sempre a teve."""
+    return {"graphRevision": shape["graphRevision"], "generatedAt": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"), **{key: value for key, value in shape.items() if key != "graphRevision"}}
 
 
 @dataclass(frozen=True)
@@ -115,7 +133,6 @@ def _answer(options: AttentionOptions, paths: Sequence[str], revision: int | Non
     evidence = findings.evidence
     return {
         "graphRevision": revision,
-        "generatedAt": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "scope": _scope(options, paths),
         "signal": options.signal or None,
         "attention": [_entry(item) for item in listed],

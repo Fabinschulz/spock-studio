@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
-from support_analysis import source
+from support_analysis import dump, source
 
 from contracts import messages
 from contracts.messages import AttentionOptions, ContractError, parse_search
@@ -266,13 +266,13 @@ class StabilityTests(_Index):
     def test_o_mesmo_indice_da_a_mesma_resposta(self) -> None:
         self.assertEqual(self._without_time(self._attention(top=200)), self._without_time(self._attention(top=200)))
 
-    def test_consultar_nunca_grava(self) -> None:
+    def test_consultar_nunca_grava_alem_do_cache_de_resultados(self) -> None:
         file = store.index_file(self.root, PROJECT)
-        before = hashlib.sha256(file.read_bytes()).hexdigest()
+        before = dump(file)
         self._attention(top=200)
         self._attention("src/a.ts")
 
-        self.assertEqual(before, hashlib.sha256(file.read_bytes()).hexdigest())
+        self.assertEqual(before, dump(file))
 
 
 class ProjectSliceTests(unittest.TestCase):

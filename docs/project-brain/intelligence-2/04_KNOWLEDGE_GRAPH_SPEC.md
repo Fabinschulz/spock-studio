@@ -576,6 +576,53 @@ e uma subida da camada léxica refaz tudo e custa quase o mesmo que reconstruir 
 (decisão de produto: quando e quantos arquivos, e o que fazer com uma divergência; o motor ainda não tem operação para ela) e o `ai.ack.v4`
 (só quando o impacto for consumir a confiança, na fase 4). As DD-PBI-5, 7 e 8 seguem abertas e não bloqueiam a fase 4.
 
+### Entrega 4.4: resultados de análise guardados por revisão (esquema 12)
+
+> Feita em 2026-12-21. `SCHEMA_VERSION` 12 sobe junto de `IndexSchema` no motor C# (o teste `O_formato_do_indice_no_motor_e_o_do_python` confere os dois): **o índice
+> de todo projeto é reconstruído na primeira gravação depois da atualização e a linha do tempo recomeça na revisão 1**, como já aconteceu na 3.7. Nada se perde que o
+> próximo `sync` não refaça; os resultados guardados são, por definição, reconstruíveis.
+
+**Por quê.** `reach` e `attention` repetem as mesmas perguntas no mesmo estado do índice, e o custo é a leitura e a ligação de alvo (`graph._outgoing`, cerca de 6 ms por
+arquivo expandido), não o algoritmo. Guardar o resultado tira a repetição; os números estão na seção 10.
+
+**Tabela.** `analysis_results(revision, kind, scope_key, payload, size, created_at)`, com chave primária `(revision, kind, scope_key)`, que é o índice que a leitura usa (uma
+busca por igualdade nos três campos). `payload` é o JSON que a análise entrega e `size` o tamanho dele em bytes, para o teto não precisar ler a carga. A tabela não é
+`WITHOUT ROWID`: as cargas são grandes, e o `rowid` dá a ordem de gravação em que o teto descarta o mais antigo.
+
+**Chave.** `kind` é o nome da análise (`reach`, `attention`). `scope_key` é o SHA-256 (32 primeiros caracteres hexadecimais) do pedido normalizado em JSON com chaves em
+ordem e sem espaço. No `reach`: as sementes sem repetição e em ordem de caminho (a ordem delas nunca muda o resultado, e por isso a resposta também as devolve assim),
+a profundidade, os tipos em ordem, a confiança mínima e os dois tetos. No `attention`: a lista de arquivos **na ordem pedida** (ela volta em `scope.files`, então outra ordem é
+outra pergunta), o módulo, `top` e o sinal. A pasta do projeto no disco (`graph.root`) nunca entra: ela só serve ao `stale`.
+
+**O que se guarda e o que não.** Só a parte que depende do índice. No `reach` é a travessia (`seeds`, `affected`, `tests`, `cut`), os pontos cegos que vêm do índice
+(`blind_spots.from_graph`) e `spans`, a lista dos trechos de evidência (arquivo, linhas e hash) que o `stale` confere. **Nunca se guarda** `stale`, os pontos cegos que dele nascem
+(`blind_spots.from_disk`: arquivo alterado e "mapa não conferido com o disco") nem `generatedAt`: são refeitos a cada pergunta, sobre o disco de hoje, e juntados à resposta do
+cache na ordem em que a resposta sem cache os traria. Um arquivo alterado depois do índice aparece como `stale` mesmo com a travessia vinda do cache, e deixa de aparecer quando volta
+ao que estava (`test_analysis_cache.py`). No `attention` nenhum campo lê o disco, então a resposta inteira, sem a hora, é a carga.
+
+**Invalidação: a revisão sozinha não basta.** A chave leva a revisão corrente (`graph_revisions`), e uma revisão nova não acha o que a antiga guardou. Mas a revisão só abre quando
+uma **aresta** entra ou sai (3.7), e a resposta guarda mais do que isso: as linhas e o hash da evidência (que andam quando uma edição empurra o import duas linhas para baixo), o módulo
+do arquivo, as arestas cortadas e os commits indexados (`@activity/`, fora da linha do tempo de propósito). Um cache só por revisão serviria a linha velha da evidência e marcaria o arquivo
+como `stale` logo depois de reindexado. Por isso o `sync` apaga **todos** os resultados quando grava qualquer coisa (documento novo, alterado ou removido, ou módulo refeito), na mesma
+transação (`cache.invalidate`); um `sync` em que nada mudou não toca neles. Sem revisão (índice que ainda não registrou nenhuma) não há onde guardar: a análise calcula e não grava.
+
+**Retenção.** Fica só a revisão corrente, e na prática só o estado corrente do índice: o histórico de análise não é requisito, e a linha do tempo de arestas já está em `edge_events`.
+Dentro de uma revisão, o teto é de 500 resultados e, no conjunto, de 2% do tamanho do índice (nunca menos de 512 KiB nem mais de 4 MiB de carga), descartando o mais antigo; uma carga acima de 1 MiB nem entra. Os tetos existem porque cada módulo e cada lista de
+arquivos é uma chave nova, e o índice não pode crescer com a variedade das perguntas.
+
+**Consistência, sem trava de leitura.** `cache.invalidate` também sobe um carimbo em `index_meta` (`analysis_stamp`), na mesma transação do `sync`. `Results.cached` lê a revisão e o carimbo numa instrução só,
+calcula e, para guardar, abre uma transação de escrita (`BEGIN IMMEDIATE`), confere que o carimbo é o mesmo e só então grava: um `sync` que gravou durante o cálculo faz o resultado sair sem cache, em vez
+de ficar guardado como se fosse do estado novo. A consulta não segura trava de leitura enquanto calcula (uma transação de leitura aberta faria o `sync` concorrente esperar o fim de um `attention` lento, e passado o
+tempo de espera do SQLite ele falharia), e a gravação do cache espera no máximo 100 ms por um banco ocupado: o resultado já está calculado, e esperar um `sync` longo custaria mais que não guardar.
+
+**Falha de gravação nunca derruba a consulta.** Banco ocupado, disco cheio ou carga ilegível viram "sem cache": a resposta sai calculada e o motivo vai para o erro padrão
+(`[ai] cache de análise: ...`, só o tipo e o texto do erro do SQLite, sem caminho). Os testes enxergam o motivo (`test_analysis_cache.py`).
+
+**Consultar nunca grava: a exceção.** A regra continua valendo para os dados do projeto: nenhuma consulta cria o índice, grava documento, aresta ou revisão. A única gravação de uma
+consulta é a linha de `analysis_results`, em `knowledge/analysis/cache.py` (o único módulo de `analysis/` que grava) e acessada por `Slice.results`, que fica ligado à mesma sessão. O algoritmo
+(`traversal`, `cycles`, `centrality`, `attention`) continua puro e não conhece o cache: quem o liga é a composição (`reach.reach`, `survey.attend`). O contrato não ganhou campo
+(`cache: hit|miss` não entrou no ack: a resposta é a mesma e o ganho aparece no tempo).
+
 ## 7. Consultas que o modelo precisa responder
 
 ```sql
@@ -773,7 +820,7 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
   arestas guarda quantas foram cortadas, e a consulta e o mapa dizem), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
 
-## 10. Custo medido do esquema 6 (entregas 3.5 a 3.9)
+## 10. Custo medido do esquema 6 (entregas 3.5 a 3.9 e 4.4)
 
 > Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
 > em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
@@ -998,3 +1045,39 @@ gravação são de até 1,5 milhão de caracteres porque é o teto de texto de u
 
 O que **não** foi medido: máquina de disco lento, projeto de 10.000 arquivos densos com o esquema 11, e a subida de uma camada com o motor
 no caminho rápido pelo git (a medida usa a conferência completa, que lê todos os arquivos; o caminho rápido lê menos).
+
+### Entrega 4.4: cache de resultados de análise (esquema 12)
+
+Medido em 2026-12-21, Python puro, mediana, máquina de desenvolvimento. Dois índices: o do Spock (5.415 documentos, `index.sqlite` de 206,6 MiB, revisão fixada) e um sintético de 10.000
+arquivos TypeScript que se importam de verdade (grafo com concentradores, grau 4, o da PoC; 31,0 MiB). O hub do Spock é o tipo C# com 200 dependentes diretos (o teto de `MAX_INCOMING`), o do sintético também.
+*Miss* é a primeira pergunta depois de um `sync` (3 medidas, cache limpo a cada uma); *hit* é a repetida (5 medidas). As duas são a chamada inteira de `reach.reach` e `survey.attend`, com a hora e o `stale` refeitos.
+
+| Pergunta | Spock, miss | Spock, hit | 10 mil arquivos, miss | 10 mil arquivos, hit |
+|---|---|---|---|---|
+| `reach` do hub, profundidade 1 | 50 ms | 2,5 ms | 21 ms | 2,2 ms |
+| `reach` do hub, profundidade 3 | 872 ms | 3,5 ms | 689 ms | 2,8 ms |
+| `reach` do hub, profundidade 6 | 1.135 ms | 3,1 ms | 793 ms | 3,2 ms |
+| `attention` do projeto | 495 ms | 3,2 ms | 649 ms | 2,0 ms |
+
+O miss é o que a 4.1 e a 4.3 já mediam (o cache não o piora: a gravação cabe nos milissegundos que sobram do cálculo), e o hit é dominado por abrir a sessão e decodificar o JSON, não pelo tamanho da
+travessia. No índice de 10 mil arquivos o miss da profundidade 3 (689 ms) fica dentro do orçamento p95 que a régua da 4.2 fixou para ele (1.000 ms), e o de 1 salto (21 ms) dentro dos 70 ms; a profundidade 2 (650 ms) não foi medida.
+
+**Custo do `sync`.** A invalidação é um `DELETE` e um `UPSERT` do carimbo, na transação que o `sync` já abriu. Medido com o cache cheio (uma travessia de profundidade 3 guardada antes de cada `sync`), 8 rodadas
+com a ordem alternada, alterando 1, 10 e 132 arquivos, contra a mesma chamada com `cache.invalidate` desligado (o "antes"):
+
+| Arquivos alterados | Spock, antes | Spock, depois | 10 mil arquivos, antes | 10 mil arquivos, depois |
+|---|---|---|---|---|
+| 1 | 73,6 ms | 73,9 ms | 66,9 ms | 69,5 ms |
+| 10 | 96,9 ms | 105,1 ms | 78,7 ms | 72,4 ms |
+| 132 | 694,7 ms | 694,5 ms | 174,2 ms | 181,5 ms |
+
+A diferença está dentro da variação entre rodadas (a ordem das duas colunas muda de sinal entre as linhas): a invalidação não é mensurável. O `sync` não paga mais nada além disso: um `sync` em que
+nada mudou não toca na tabela.
+
+**Crescimento do `index.sqlite`.** Os quatro resultados típicos (`reach` do hub a 1, 3 e 6 saltos e `attention` do projeto) somam 505 KB de carga no Spock (+0,15% do arquivo) e 273 KB no sintético (+0,53%).
+No pior caso, 520 perguntas distintas de `reach` a 3 saltos de concentradores (cada carga entre 100 e 200 KB), o teto do conjunto (2% do índice, entre 512 KiB e 4 MiB) segura o crescimento em 1,95% no Spock
+(37 resultados, 3,92 MiB) e 2,02% no sintético (11 resultados, 0,61 MiB). Com o teto fixo de 16 MiB que a primeira versão tinha, o mesmo caso fez o Spock crescer 7,8% e o sintético 13%, acima do limite de 3% que a entrega
+se deu, e por isso o teto passou a acompanhar o índice. O arquivo não encolhe quando o `sync` apaga os resultados (o SQLite reaproveita as páginas livres na próxima gravação, sem `VACUUM`), então o tamanho é o do
+pico, não o de cada momento.
+
+O que **não** foi medido: disco lento, e um `sync` de outro processo em disputa de verdade com uma consulta lenta (a corrida é coberta por teste com duas conexões, não por medida).

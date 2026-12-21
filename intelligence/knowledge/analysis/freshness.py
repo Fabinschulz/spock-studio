@@ -13,11 +13,16 @@ from knowledge import graph
 from knowledge.analysis.records import Edge
 
 
-def stale_files(root: str, edges: Iterable[Edge]) -> tuple[str, ...]:
-    """Dos arquivos de quem depende (``Edge.source``) nas arestas dadas, os que mudaram no trecho onde a relação foi vista."""
+def spans_of(edges: Iterable[Edge]) -> list[list]:
+    """O que conferir no disco para estas arestas, em forma de JSON (``[[arquivo, [[linha inicial, linha final, hash], ...]], ...]``) e em ordem estável: é o que a travessia guarda no lugar das arestas."""
     spans: dict[str, set[tuple[int, int, str]]] = {}
     for edge in edges:
         found = edge.evidence
         if found is not None and found.snippet_hash is not None:
             spans.setdefault(found.file, set()).add((found.start_line, found.end_line, found.snippet_hash))
-    return tuple(graph.changed_since_index(root, {file: sorted(held) for file, held in spans.items()}))
+    return [[file, [list(span) for span in sorted(held)]] for file, held in sorted(spans.items())]
+
+
+def stale_files(root: str, spans: Iterable[list]) -> tuple[str, ...]:
+    """Dos arquivos de quem depende (``spans_of``), os que mudaram no trecho onde a relação foi vista."""
+    return tuple(graph.changed_since_index(root, {file: [tuple(span) for span in held] for file, held in spans}))
