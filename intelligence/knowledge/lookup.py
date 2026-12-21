@@ -4,8 +4,11 @@ o aplicativo indexou da última vez. O motor confere cada caminho contra as regr
 
 from __future__ import annotations
 
-from contracts.messages import SearchRequest
+from collections.abc import Callable
+
+from contracts.messages import ReachOptions, SearchRequest
 from knowledge import activity, code_language, graph, index, releases, retrieval
+from knowledge.analysis import reach
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -73,23 +76,31 @@ def _language(request: SearchRequest) -> dict:
     return {"code": code, "query": code_language.detect_text(request.query), "mismatch": code_language.mismatch(code, request.query)}
 
 
-def _graph(request: SearchRequest) -> dict:
+def _neighbors(request: SearchRequest) -> dict:
     root, project = request.knowledge_root, request.project_id
-    if request.graph_op == "summary":
-        return graph.summary(root, project)
-    if request.graph_op == "snapshot":
-        return graph.snapshot(root, project, request.graph_paths[0] if request.graph_paths else None)
-    if request.graph_op == "series":
-        return graph.series(root, project)
-    if request.graph_op == "language":
-        return index.code_language(root, project) or {}
-    if request.graph_op == "depends":
-        return {"depends": graph.depends(root, project, list(request.graph_paths))}
-    if request.graph_op == "definitions":
-        return {"definitions": graph.definitions(root, project, list(request.graph_paths))}
-    if request.graph_op == "dependents":
-        return {"dependents": graph.users(root, project, list(request.graph_paths))}
     return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH, request.graph_root or None) for path in request.graph_paths}}
+
+
+def _reach(request: SearchRequest) -> dict:
+    return {"reach": reach.reach(request.knowledge_root, request.project_id, request.graph_paths, request.graph_reach or ReachOptions(), request.graph_root)}
+
+
+# Uma pergunta ao mapa é uma entrada desta tabela: uma operação nova (``GRAPH_OPS`` no contrato) acrescenta uma linha, sem mexer nas outras.
+_GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
+    "summary": lambda request: graph.summary(request.knowledge_root, request.project_id),
+    "snapshot": lambda request: graph.snapshot(request.knowledge_root, request.project_id, request.graph_paths[0] if request.graph_paths else None),
+    "series": lambda request: graph.series(request.knowledge_root, request.project_id),
+    "language": lambda request: index.code_language(request.knowledge_root, request.project_id) or {},
+    "depends": lambda request: {"depends": graph.depends(request.knowledge_root, request.project_id, list(request.graph_paths))},
+    "definitions": lambda request: {"definitions": graph.definitions(request.knowledge_root, request.project_id, list(request.graph_paths))},
+    "dependents": lambda request: {"dependents": graph.users(request.knowledge_root, request.project_id, list(request.graph_paths))},
+    "reach": _reach,
+    "neighbors": _neighbors,
+}
+
+
+def _graph(request: SearchRequest) -> dict:
+    return _GRAPH_OPERATIONS[request.graph_op](request)
 
 
 def _hit(hit: dict, body: str, indexed_at: str | None) -> dict:

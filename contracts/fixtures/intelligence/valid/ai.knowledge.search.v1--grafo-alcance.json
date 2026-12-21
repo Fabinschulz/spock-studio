@@ -1,0 +1,25 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "reach",
+    "paths": [
+      "src/app/main.ts"
+    ],
+    "root": "C:/projetos/loja",
+    "reach": {
+      "depth": 3,
+      "kinds": [
+        "imports",
+        "uses",
+        "tests"
+      ],
+      "minConfidence": "inferred",
+      "maxPerDepth": 100,
+      "maxTotal": 300
+    }
+  }
+}

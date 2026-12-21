@@ -14,10 +14,10 @@
     "touching": { "type": "string", "maxLength": 500, "description": "Um arquivo do projeto: a busca devolve os commits indexados que o tocaram, os mais recentes primeiro, em vez de buscar pelo texto de query." },
     "graph": {
       "type": "object",
-      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths.",
+      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths, reach devolve o impacto transitivo dos arquivos de paths (quem depende deles, até a profundidade pedida, com o caminho, a evidência e a faixa de força de cada um, os cortes e os pontos cegos; ver reach).",
       "required": ["op"],
       "properties": {
-        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents"] },
+        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach"] },
         "paths": {
           "type": "array",
           "maxItems": 100,
@@ -27,9 +27,29 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000,
-          "description": "A pasta do projeto no disco, só para neighbors: com ela, cada relação que tem evidência traz stale, se o trecho gravado deixou de ser o do arquivo de hoje. Sem ela nada é lido do disco e a resposta não tem stale."
+          "description": "A pasta do projeto no disco, só para neighbors e reach: com ela, cada relação que tem evidência traz stale (em reach, a lista stale.files), se o trecho gravado deixou de ser o do arquivo de hoje. Sem ela nada é lido do disco e a resposta não tem stale."
+        },
+        "reach": {
+          "type": "object",
+          "description": "Só com op reach. depth é até quantos saltos seguir (padrão 3, teto 6), kinds as relações atravessadas (padrão as três), minConfidence a classe mínima de uma aresta atravessada (sem ela, todas menos broken; uma aresta ambiguous nunca é atravessada, e o arquivo que só chega por ela sai como possible com os candidatos), maxPerDepth e maxTotal os tetos de arquivos por salto e no total: o que passa deles é cortado, dos de menor força para os de maior, e a resposta diz quantos cortou.",
+          "properties": {
+            "depth": { "type": "integer", "minimum": 1, "maximum": 6 },
+            "kinds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": { "enum": ["imports", "uses", "tests"] }
+            },
+            "minConfidence": { "enum": ["extracted", "inferred"] },
+            "maxPerDepth": { "type": "integer", "minimum": 1, "maximum": 1000 },
+            "maxTotal": { "type": "integer", "minimum": 1, "maximum": 2000 }
+          },
+          "additionalProperties": false
         }
       },
+      "if": { "required": ["reach"] },
+      "then": { "properties": { "op": { "const": "reach" } } },
       "additionalProperties": false
     },
     "releases": {
