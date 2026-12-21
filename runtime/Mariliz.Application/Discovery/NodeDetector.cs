@@ -73,12 +73,12 @@ internal static class NodeDetector
 
                 stacks.Add(new StackFinding(id, name, root, version, version is null ? Confidence.Low : confidence, evidence, notes));
                 Frameworks.Add(frameworks, Frameworks.Node, id, root, manifest, deps);
-                DetectNodeTooling(files, all, doc.RootElement, root, manifest, tooling, warnings);
+                DetectNodeTooling(all, doc.RootElement, root, manifest, tooling, warnings);
             }
         }
     }
 
-    private static void DetectNodeTooling(IProjectFiles files, IReadOnlyList<string> all, JsonElement manifest,
+    private static void DetectNodeTooling(IReadOnlyList<string> all, JsonElement manifest,
         string root, string manifestPath, List<ToolingFinding> tooling, List<DiscoveryWarning> warnings)
     {
         var locks = new (string File, string Manager)[]

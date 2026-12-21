@@ -186,7 +186,7 @@ public sealed class TaskReadinessServiceTests : IDisposable
         var store = new FilePipelineStore(_h.DataDir);
         var pipeline = new PipelineService(_h.Workspace, store, _h.Clock, null, null, readiness);
         var trail = new PipelineTrail(null);
-        return (pipeline, new PipelineCycle(pipeline, store, new PipelineAttachments(store, _h.Clock), trail, _h.Clock), new PipelineAgentPort(pipeline, trail), readiness);
+        return (pipeline, new PipelineCycle(pipeline, new PipelineAttachments(store, _h.Clock), trail), new PipelineAgentPort(pipeline, trail), readiness);
     }
 
     private PipelineTask OpenPipelineTask(PipelineService pipeline) =>

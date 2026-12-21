@@ -5,7 +5,7 @@ namespace Mariliz.Application.Discovery;
 
 internal static class AiEnvironmentDetector
 {
-    internal static List<AiEnvironmentFinding> Detect(IProjectFiles files, IReadOnlyList<string> all, List<DiscoveryWarning> warnings)
+    internal static List<AiEnvironmentFinding> Detect(IReadOnlyList<string> all, List<DiscoveryWarning> warnings)
     {
         var result = new List<AiEnvironmentFinding>();
 

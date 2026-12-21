@@ -274,8 +274,8 @@ var pipelineService = new Mariliz.Application.Pipeline.PipelineService(engine.Wo
         engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot), harnessEvals),
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot), taskReadiness, taskReadiness);
 // O ciclo da tarefa: abre a tarefa, lê os adaptadores sob demanda e registra o handoff; só usa os serviços acima, nada roda em segundo plano.
-var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService, pipelineStore,
-    new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit), engine.Clock,
+var pipelineCycle = new Mariliz.Application.Pipeline.PipelineCycle(pipelineService,
+    new Mariliz.Application.Pipeline.PipelineAttachments(pipelineStore, engine.Clock), new Mariliz.Application.Pipeline.PipelineTrail(integrations.Audit),
     new Mariliz.Infrastructure.Planning.FilePlanStore(engine.DataRoot),
     new Mariliz.Application.Pipeline.TaskProgressTracker(integrations.Projects, integrations.Connections, integrations.Connectors));
 // As operações de PR no provedor: só a interface chama, cada ação com confirmação própria. A escrita tem transporte à parte do de leitura, que continua só GET.

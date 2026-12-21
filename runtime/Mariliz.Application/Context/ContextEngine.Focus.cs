@@ -112,7 +112,7 @@ public sealed partial class ContextEngine
             ContextFreshness.Fresh);
         var found = await EvidenceAsync(projectId, PathQuery(path, kind), limit, stacks, path, ct);
         // "Por que mudou" só faz sentido para um arquivo: uma pasta tem commits demais para citar.
-        var (history, historyLimits, historyComplete) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, now, ct) : ([], [], true);
+        var (history, historyLimits, historyComplete) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, ct) : ([], [], true);
         // O mapa vale para o arquivo e para a pasta (o módulo): quem usa e o que usa, lidos do índice.
         var (relations, relationLimits, relationsComplete) = kind is ContextFocusKinds.File or ContextFocusKinds.Folder
             ? await RelationsAsync(projectId, path, ct)

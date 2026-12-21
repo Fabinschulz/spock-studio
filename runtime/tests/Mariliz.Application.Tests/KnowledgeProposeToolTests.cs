@@ -51,8 +51,6 @@ public class KnowledgeProposeToolTests : IDisposable
 
     private McpServer Server() => new("test", _tool.Tools(), _harness.Audit);
 
-    private static string Code(Exception ex) => ((McpToolException)ex).Code;
-
     [Fact]
     public async Task A_sugestao_vira_candidato_inferido_com_a_origem_da_ide_e_nada_chega_ao_contexto()
     {

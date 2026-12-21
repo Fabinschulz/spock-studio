@@ -20,7 +20,7 @@ public sealed partial class ContextEngine
     // Uma mensagem de poucas palavras ("fix", "wip", "ajustes") diz que mudou, não por quê.
     private const int MinExplainingWords = 3;
 
-    private async Task<(List<ContextItem> Items, List<string> Limitations, bool Complete)> HistoryAsync(string projectId, string path, DateTimeOffset now, CancellationToken ct)
+    private async Task<(List<ContextItem> Items, List<string> Limitations, bool Complete)> HistoryAsync(string projectId, string path, CancellationToken ct)
     {
         var items = new List<ContextItem>();
         var limitations = new List<string>();

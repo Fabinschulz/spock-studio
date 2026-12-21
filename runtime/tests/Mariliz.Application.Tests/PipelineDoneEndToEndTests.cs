@@ -80,7 +80,7 @@ internal sealed class PipelineWorld : IDisposable
         var delivery = new DeliveryEvaluationService(_workspace, git, _reviews, new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), files);
         var reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, _environments, null, null, _workspace, git, null, new HarnessEvalService(_workspace, _runs));
         _service = new PipelineService(_workspace, _store, _clock, reader);
-        _cycle = new PipelineCycle(_service, _store, new PipelineAttachments(_store, _clock), new PipelineTrail(new MemoryAudit()), _clock);
+        _cycle = new PipelineCycle(_service, new PipelineAttachments(_store, _clock), new PipelineTrail(new MemoryAudit()));
     }
 
     // O projeto da base: um serviço em Python com pytest declarado e a política de entrega que não depende de modelo (sem critérios inferidos o DG-001 e o DG-005
@@ -374,7 +374,7 @@ public sealed class PipelineImpactEndToEndTests
             var composer = new TaskContextService(engine.Workspace, context, impact);
             var reader = new PipelineEvidenceReader(deliveries, null, null, null, null, null, engine.Workspace, null, impact, null);
             var pipeline = new PipelineService(engine.Workspace, new FilePipelineStore(project.DataDir), clock, reader);
-            var cycle = new PipelineCycle(pipeline, new FilePipelineStore(project.DataDir), new PipelineAttachments(new FilePipelineStore(project.DataDir), clock), new PipelineTrail(new MemoryAudit()), clock);
+            var cycle = new PipelineCycle(pipeline, new PipelineAttachments(new FilePipelineStore(project.DataDir), clock), new PipelineTrail(new MemoryAudit()));
             var view = pipeline.Create(new PipelineCreateRequest(projectId, "APP-123", [], TaskKinds.Feature, TaskRisks.High, null, null, null, PipelineActors.Person)).View;
 
             // Sem o índice do projeto, o mapa não existe: o passo fica pendente com o motivo, e nada é registrado.

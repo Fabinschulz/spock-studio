@@ -50,7 +50,7 @@ public sealed class PipelineCycleTests : IDisposable
         var reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, environments, _plans);
         _service = new PipelineService(_workspace, _store, _clock, reader, _plans);
         var trail = new PipelineTrail(_audit);
-        _cycle = new PipelineCycle(_service, _store, new PipelineAttachments(_store, _clock), trail, _clock, _plans);
+        _cycle = new PipelineCycle(_service, new PipelineAttachments(_store, _clock), trail, _plans);
         _agent = new PipelineAgentPort(_service, trail);
         _planning = new PlanningService(_workspace, new ProjectPlanningSignals(_workspace, new TestFilesFactory(), new SystemProcessRunner()), _plans, _clock);
     }

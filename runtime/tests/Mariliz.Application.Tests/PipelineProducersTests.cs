@@ -51,7 +51,7 @@ public sealed class PipelineProducersTests : IDisposable
         var delivery = new DeliveryEvaluationService(_workspace, git, _reviews, new ReviewDecisionService(_workspace, _reviews, _clock, new MemoryAudit()), files);
         var reader = new PipelineEvidenceReader(_deliveries, _reviews, delivery, _environments, null, null, _workspace, git, null, new HarnessEvalService(_workspace, _runs));
         _service = new PipelineService(_workspace, _store, _clock, reader);
-        _cycle = new PipelineCycle(_service, _store, new PipelineAttachments(_store, _clock), new PipelineTrail(new MemoryAudit()), _clock);
+        _cycle = new PipelineCycle(_service, new PipelineAttachments(_store, _clock), new PipelineTrail(new MemoryAudit()));
     }
 
     public void Dispose() => _project.Dispose();

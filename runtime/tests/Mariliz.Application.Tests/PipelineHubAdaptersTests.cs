@@ -20,7 +20,7 @@ public sealed class PipelineHubAdaptersTests : IDisposable
     {
         _store = new FilePipelineStore(_h.DataDir);
         _service = new PipelineService(_h.Workspace, _store, _h.Clock, new PipelineEvidenceReader(hub: _h.Hub));
-        _cycle = new PipelineCycle(_service, _store, new PipelineAttachments(_store, _h.Clock), new PipelineTrail(_h.Audit), _h.Clock);
+        _cycle = new PipelineCycle(_service, new PipelineAttachments(_store, _h.Clock), new PipelineTrail(_h.Audit));
     }
 
     public void Dispose() => _h.Dispose();

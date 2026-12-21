@@ -26,8 +26,6 @@ public sealed class GitIgnoreTests
 
     private static MemoryProjectFiles Backend(string where = "") => Project(($"{where}Api.csproj", "<Project />"));
 
-    private static IReadOnlyList<string> Rules(GitIgnoreProposal proposal) => proposal.Added;
-
     [Fact]
     public void Projeto_so_de_frontend_nasce_com_node_dist_coverage_e_env_mas_sem_bin_nem_obj()
     {

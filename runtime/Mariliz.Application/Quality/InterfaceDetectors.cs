@@ -12,7 +12,6 @@ namespace Mariliz.Application.Quality;
 internal static partial class InterfaceDetectors
 {
     private const int MaxRawPerFile = 5;
-    private const int MaxExcerpt = 160;
 
     /// <summary>
     /// <paramref name="decision"/> é o design system decidido e <paramref name="layout"/> o formato gravado: cada um liga o seu grupo de regras, e o juiz só aparece

@@ -86,7 +86,7 @@ public sealed class ExecutionTraceCycleTests : IDisposable
     [Fact]
     public void Registrar_o_handoff_na_tarefa_fecha_handoff_not_recorded_so_quando_todas_as_sessoes_o_tem()
     {
-        var cycle = new PipelineCycle(_pipeline, _store, new PipelineAttachments(_store, _h.Clock), new PipelineTrail(_h.Audit), _h.Clock);
+        var cycle = new PipelineCycle(_pipeline, new PipelineAttachments(_store, _h.Clock), new PipelineTrail(_h.Audit));
         Tool(0, Cx, _taskId);
         Assert.Equal(false, Assert.Single(Read(5).Traces).HandoffRecorded);
         Assert.Contains(TraceNotCovered.HandoffNotRecorded, Read(5).NotCovered);

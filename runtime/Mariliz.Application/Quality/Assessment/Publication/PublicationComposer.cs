@@ -33,7 +33,7 @@ internal static class PublicationComposer
     public const string Label = "spock-qa";
 
     public static IReadOnlyList<RichBlock> Summary(
-        AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, PublicationText text, int images)
+        AssessmentRecord assessment, ExecutionRecord execution, PublicationText text, int images)
     {
         var scenarios = execution.Scenarios;
         var blocks = new List<RichBlock>

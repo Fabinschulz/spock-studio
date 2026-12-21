@@ -56,7 +56,7 @@ public sealed class PipelineTrail(IAuditLog? audit)
 /// pelo <see cref="PipelineAgentPort"/>. A leitura é por demanda (quem chama decide quando sincronizar); nada fica observando em segundo plano.
 /// </summary>
 public sealed class PipelineCycle(
-    PipelineService pipeline, IPipelineStore store, PipelineAttachments attachments, PipelineTrail trail, IClock clock, IPlanStore? plans = null,
+    PipelineService pipeline, PipelineAttachments attachments, PipelineTrail trail, IPlanStore? plans = null,
     TaskProgressTracker? tracker = null)
 {
     /// <summary>

@@ -9,8 +9,6 @@ public sealed partial class ProjectAuditService
     private static IEnumerable<AuditEntry> DescribeIde(AuditRecord record, Dictionary<string, (bool Feeds, string Kinds, bool Tracks)> state, Dictionary<string, string> names)
     {
         var d = record.Detail;
-        var integrationId = Text(d, "integrationId");
-        var resource = Clean(Text(d, "resource"));
         AuditEntry Entry(string suffix, string category, string title, string detail) =>
             new($"audit:{record.Line}{suffix}", record.At, category, title, detail, AuditSources.Audit, null, record.Line);
 

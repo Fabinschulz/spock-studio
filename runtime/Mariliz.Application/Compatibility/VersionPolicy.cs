@@ -92,7 +92,7 @@ public static class VersionPolicy
             notes.Add($"{technology.Name} {chosen.Cycle} saiu em {released:yyyy-MM-dd}: confira se as dependências do projeto já a suportam.");
 
         var choice = Line(chosen, Reason(technology, chosen, eligible, goal));
-        var alternatives = Alternatives(technology, chosen, ordered, goal);
+        var alternatives = Alternatives(chosen, ordered, goal);
         return Recommendation(technology, choice, alternatives, notes);
     }
 
@@ -144,7 +144,7 @@ public static class VersionPolicy
         };
     }
 
-    private static List<VersionChoice> Alternatives(CatalogTechnology technology, ReleaseLine chosen, List<ReleaseLine> ordered, string goal)
+    private static List<VersionChoice> Alternatives(ReleaseLine chosen, List<ReleaseLine> ordered, string goal)
     {
         var alternatives = new List<VersionChoice>();
         foreach (var line in ordered.Where(line => line != chosen))

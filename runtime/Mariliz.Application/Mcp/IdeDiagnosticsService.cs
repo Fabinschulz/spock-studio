@@ -168,13 +168,13 @@ public sealed class IdeDiagnosticsService(
         var all = ReadEvents(projectId, now, unmarkedHookIde, out var truncated);
         if (truncated) limitations.Add($"Havia mais de {MaxEvents} eventos na janela; só os {MaxEvents} mais recentes foram lidos.");
 
-        var ides = Kinds.Select(kind => Diagnose(kind, states, all.Where(item => item.Ide == kind.Id).ToList(), current, now)).ToList();
+        var ides = Kinds.Select(kind => Diagnose(kind, states, all.Where(item => item.Ide == kind.Id).ToList(), current)).ToList();
         var others = all.Where(item => item.Ide is null).ToList();
         return new IdeDiagnosticsReport(projectId, current, now, ides,
             new IdeOtherClients(others.Count(item => item.DenialCode is null), others.Count(item => item.DenialCode is not null)), limitations);
     }
 
-    private IdeDiagnostic Diagnose(IdeKind kind, Dictionary<string, string> states, IReadOnlyList<IdeEvent> events, string? current, DateTimeOffset now)
+    private IdeDiagnostic Diagnose(IdeKind kind, Dictionary<string, string> states, IReadOnlyList<IdeEvent> events, string? current)
     {
         var present = kind.Components.Where(states.ContainsKey).ToList();
         var broken = present.Where(id => Broken.Contains(states[id])).ToList();
