@@ -6,7 +6,8 @@
 
 A fatia lê **por demanda**: pedir quem depende de um arquivo custa uma consulta e fica guardado, de modo que uma travessia só paga pelos arquivos
 que de fato visita. Ler por demanda, e não a profundidade inteira de uma vez, é o que impede um concentrador (um tipo usado pelo projeto todo) de
-puxar milhares de arquivos que o teto da travessia vai descartar. Não grava nada.
+puxar milhares de arquivos que o teto da travessia vai descartar. Não grava nada de dados do projeto; a única gravação é o resultado das análises (``results``),
+que ``knowledge.analysis.cache`` guarda por revisão e que o ``sync`` apaga.
 
 A exceção declarada é ``project``: ciclo e centralidade olham o projeto inteiro e não existem por demanda, então ele lê todos os arquivos de código
 de uma vez (até ``MAX_PROJECT_FILES``), junto dos commits indexados e das violações de arquitetura que a atenção cruza com eles.
@@ -19,6 +20,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from knowledge import activity, graph, graph_rows, store
+from knowledge.analysis import cache
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
 from knowledge.structure import MAPPED_LANGUAGES
@@ -43,6 +45,7 @@ class Slice:
         self._conn = conn
         self._incoming: dict[str, tuple[Edge, ...]] = {}
         self._cut: set[str] = set()
+        self.results = cache.Results(conn)
 
     @property
     def revision(self) -> int | None:

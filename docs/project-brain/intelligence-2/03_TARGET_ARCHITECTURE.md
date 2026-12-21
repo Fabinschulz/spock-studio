@@ -122,7 +122,8 @@ O que já existe cobre o grosso (hash, caminho rápido pelo git, segundo plano, 
 - **Observador de arquivos**: opcional, só enquanto o projeto está aberto na tela; o caminho rápido pelo git continua sendo o
   mecanismo de base.
 - **Cache e invalidação**: a análise pesada (comunidades, centralidade) é calculada por revisão e guardada com a revisão; revisão
-  nova invalida.
+  nova invalida. Feito na entrega 4.4 para `reach` e `attention` (`analysis_results`, documento 4, seção 6), com uma correção ao
+  desenho: a revisão só abre quando uma aresta muda, então o `sync` apaga o cache a qualquer gravação.
 - **Processamento assíncrono**: segue o modelo atual (`StartDetached`, orçamento de 30 minutos, estado visível). A camada 2
   (semântica) roda em **segundo plano e depois da camada 1**, para nunca atrasar o primeiro índice.
 

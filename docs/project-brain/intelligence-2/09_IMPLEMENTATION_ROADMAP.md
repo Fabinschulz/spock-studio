@@ -304,6 +304,15 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     no Spock e 1,0 a 2,4 s em 10 mil arquivos indexados, abaixo do PoC com networkx. Operação `cycles` separada não foi feita (o resumo de
     ciclos já vai na resposta). Números no PR e nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md)
     (seções 4.1 e 5.1).
+  - 4.4: persistência por revisão do grafo, `SCHEMA_VERSION` 12 (`IndexSchema` do motor C# junto; o índice de todo projeto é refeito e a linha do tempo recomeça na revisão 1). Tabela
+    `analysis_results(revision, kind, scope_key, payload, size, created_at)` e `analysis/cache.py` (chave, leitura, gravação, teto e limpeza; sem algoritmo); `reach` e `attention` passam por
+    `Slice.results.cached`, e o algoritmo continua puro. Guarda só o que depende do índice: `stale`, os pontos cegos que dele nascem e `generatedAt` são refeitos a cada pergunta, e um arquivo alterado depois
+    do índice continua `stale` com a travessia vinda do cache. **A revisão sozinha não invalida o bastante:** ela só abre quando uma aresta muda, e a evidência (linhas e hash), o módulo, as arestas cortadas e os
+    commits mudam sem ela; por isso o `sync` apaga todo o cache a qualquer gravação (um carimbo em `index_meta` evita que uma consulta lenta guarde resultado velho), e fica só o estado corrente. Teto de 500
+    resultados por revisão, 1 MiB por carga e 2% do índice (512 KiB a 4 MiB) no conjunto; falha de gravação nunca derruba a consulta (resposta calculada, motivo no erro padrão); consultar continua sem
+    gravar dado do projeto, e a única exceção é a linha do cache. Sem campo novo no contrato. Medido no Spock: o hub C# a 3 saltos de 872 ms (miss) para 3,5 ms (hit), a 6 de 1.135 para 3,1 ms, a 1 de 50 para
+    2,5 ms, e `attention` de 495 para 3,2 ms; em 10 mil arquivos sintéticos o miss a 3 saltos é 689 ms (orçamento de 1.000 ms da 4.2) e o hit 2,8 ms; `sync` de 1, 10 e 132 arquivos sem diferença mensurável; índice
+    +0,15% (Spock) e +0,53% (10 mil) com os resultados típicos e no máximo 2% com o teto. Números no documento 4, seções 6 e 10.
   - 4.5: cliente C# da operação `reach`, sem mudar nenhum comportamento visível: `ProjectStructureMap.ReachAsync`, com os records `ReachResult`,
     `ReachAffected`, `ReachCut`, `ReachBlindSpot` e `ReachStale`, os vocabulários fechados `ImpactStrength`, `BlindSpotKinds` e `ReachSeedStates`
     e os limites como `const` em `ReachQuery`. Pedido validado do lado C# (semente, tipo, piso, profundidade e tetos), resposta lida de forma
@@ -312,7 +321,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     operação mudou. Desenho e regras na nota de implementação da seção 5 do [documento 6](06_IMPACT_ANALYSIS_SPEC.md). Testes: pedido, resposta,
     vocabulários presos ao motor e ponta a ponta com o Python de verdade. `spock_impact`, `ProjectImpact`, o juiz `DependencyImpact` e a seção
     `<callers>` não foram tocados (4.6 e 4.7).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.2, a 4.3 e a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade
