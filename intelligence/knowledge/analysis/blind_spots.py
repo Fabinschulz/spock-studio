@@ -94,10 +94,12 @@ class Observed:
     dropped_files: int = 0
     dropped_edges: int = 0
     ambiguous: int = 0
+    # As linguagens dos arquivos que a análise leu sem nomeá-los (a atenção olha o projeto inteiro): cada uma traz a lista fixa dela.
+    languages: tuple[str, ...] = ()
 
 
 def build(observed: Observed) -> tuple[BlindSpot, ...]:
-    languages = sorted({facts.language for facts in (*observed.seeds, *observed.reached) if facts.language})
+    languages = sorted({facts.language for facts in (*observed.seeds, *observed.reached) if facts.language} | set(observed.languages))
     found = [BlindSpot(kind, text) for kind, text in _GENERAL]
     for language in languages:
         found.extend(BlindSpot(kind, text, language) for kind, text in _BY_LANGUAGE.get(language, ()))

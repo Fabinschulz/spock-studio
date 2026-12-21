@@ -1,0 +1,1867 @@
+{
+ "schema": "rag.impact-cases.v1",
+ "description": "Gabarito do impacto: PRs mergeados e commits do repositório do Spock, para medir o que o impacto prevê (reach e o 1 salto) contra o que a mudança de fato alterou. Cada caso tem a revisão anterior à mudança (base), os arquivos tocados primeiro (seeds) e os que a mudança tocou além deles (truth). Co-alteração é proxy de dependência, não verdade: mistura acoplamento real com hábito de commit.",
+ "pinned": "6653dd7bef5b1481429608581cd1fd8d8ae31b23",
+ "rules": {
+  "pr": "merge de primeiro pai com mais de um commit; sementes do primeiro commit; verdade do resto; 2 a 60 arquivos de código",
+  "commit": "commit sem merge com 2 a 30 arquivos de código existentes; uma semente por hash; verdade do resto"
+ },
+ "cases": [
+  {
+   "id": "pr-907",
+   "kind": "pr",
+   "base": "9333e169211a3b59923d55b5bbeb682028abc1fe",
+   "seeds": [
+    "runtime/tests/Mariliz.Application.Tests/CapabilityCatalogsConsistencyTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/components/brain/brain-canvas.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-workspace.tsx",
+    "desktop/ui/src/features/project/components/brain/render/brain-camera.ts",
+    "desktop/ui/src/features/project/components/brain/render/brain-palette.ts",
+    "desktop/ui/src/features/project/components/brain/render/brain-renderer.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-draw-edges.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-draw-labels.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-draw-nodes.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-frame.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-input.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-renderer.ts",
+    "desktop/ui/src/features/project/components/brain/render/canvas-view.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-indicators.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-scene.ts",
+    "desktop/ui/src/features/project/tests/components/brain/brain-canvas.test.tsx",
+    "desktop/ui/src/features/project/tests/components/brain/brain-explorer.test.tsx",
+    "desktop/ui/src/features/project/tests/components/brain/render/brain-camera.test.ts",
+    "desktop/ui/src/features/project/tests/components/brain/render/brain-render-support.test.ts",
+    "desktop/ui/src/features/project/tests/components/brain/render/canvas-view.test.ts",
+    "desktop/ui/src/features/project/tests/domain/brain/brain-queries.test.ts",
+    "desktop/ui/src/shared/hooks/use-media-query.test.ts",
+    "desktop/ui/src/shared/hooks/use-media-query.ts"
+   ]
+  },
+  {
+   "id": "pr-906",
+   "kind": "pr",
+   "base": "9333e169211a3b59923d55b5bbeb682028abc1fe",
+   "seeds": [
+    "intelligence/evaluations/project_recall.py",
+    "intelligence/evaluations/relations.py"
+   ],
+   "truth": [
+    "runtime/tests/Mariliz.Application.Tests/CapabilityCatalogsConsistencyTests.cs"
+   ]
+  },
+  {
+   "id": "pr-888",
+   "kind": "pr",
+   "base": "6d485dea8b89f37f32858588a7110cfae498b573",
+   "seeds": [
+    "desktop/ui/src/features/execution/components/evaluation-section.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/execution/tests/execution-page.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-886",
+   "kind": "pr",
+   "base": "d910b6a9180971345edf3ffd675a5b70d8a3f140",
+   "seeds": [
+    "desktop/ui/src/features/configure-project/configure-journey.tsx",
+    "desktop/ui/src/features/configure-project/configure-project-page.tsx",
+    "desktop/ui/src/features/configure-project/steps/review-step/review-step.test.tsx",
+    "desktop/ui/src/features/configure-project/steps/review-step/review-step.tsx",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/index.ts",
+    "runtime/Mariliz.Application/Intelligence/HarnessCarryService.cs",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+    "runtime/Mariliz.Application/Quality/ReviewRules.cs",
+    "runtime/Mariliz.Application/Repositories/ManagedCloneRetention.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryPreparationService.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryServices.cs",
+    "runtime/Mariliz.Application/Repositories/WorkspaceLifecycleService.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldChecks.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldPlan.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/QualityRulesTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ScaffoldTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/idea/idea-page.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-884",
+   "kind": "pr",
+   "base": "69be8ca122142a19af30ae5cb72e7f302b28948a",
+   "seeds": [
+    "desktop/ui/src/features/idea/components/interface-format.tsx",
+    "desktop/ui/src/features/idea/idea-page.test.tsx",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/idea.ts",
+    "runtime/Mariliz.Application/Context/ContextEngine.cs",
+    "runtime/Mariliz.Application/Design/InterfaceLayout.cs",
+    "runtime/Mariliz.Application/Design/InterfaceLayoutAnalyzer.cs",
+    "runtime/Mariliz.Application/Design/InterfaceLayoutGuidance.cs",
+    "runtime/Mariliz.Application/Design/InterfaceSignalReader.cs",
+    "runtime/Mariliz.Application/Design/InterfaceSignals.cs",
+    "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewExtras.cs",
+    "runtime/Mariliz.Application/Quality/InterfaceDetectors.cs",
+    "runtime/Mariliz.Application/Quality/ReviewJudges.cs",
+    "runtime/Mariliz.Application/Quality/ReviewRules.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldChecks.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldKit.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldLayout.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldPlan.cs",
+    "runtime/tests/Mariliz.Application.Tests/PatternRuleTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ScaffoldTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/search-intelligence.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-883",
+   "kind": "pr",
+   "base": "69be8ca122142a19af30ae5cb72e7f302b28948a",
+   "seeds": [
+    "desktop/ui/src/features/execution/domain/agent-handoff.test.ts",
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/shared/schema/quality.ts",
+    "runtime/Mariliz.Application/Boot/TaskBriefComposer.cs",
+    "runtime/Mariliz.Application/Mcp/DeliveryCheckTool.cs",
+    "runtime/Mariliz.Application/Mcp/DeliveryEvaluationSummary.cs",
+    "runtime/Mariliz.Application/Mcp/McpToolGuide.cs",
+    "runtime/Mariliz.Application/Mcp/ReviewChangesTool.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+    "runtime/Mariliz.Application/Quality/Delivery/DeliveryEvaluationService.cs",
+    "runtime/Mariliz.Application/Quality/Delivery/DeliveryFreshnessReader.cs",
+    "runtime/Mariliz.Application/Quality/Git/GitChangeReader.cs",
+    "runtime/Mariliz.Application/Quality/Git/TreeIdentity.cs",
+    "runtime/Mariliz.Application/Quality/ReviewContracts.cs",
+    "runtime/Mariliz.Application/TaskEnvironments/TaskEnvironmentService.cs",
+    "runtime/Mariliz.Runtime/McpEntry.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/quality/quality-dashboard.test.tsx",
+    "desktop/ui/src/features/quality/quality-page.test.tsx",
+    "desktop/ui/src/features/quality/quality-page.tsx",
+    "desktop/ui/src/features/quality/service/quality-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "runtime/Mariliz.Application/Audit/AuditActions.cs",
+    "runtime/Mariliz.Application/Audit/ProjectAudit.Quality.cs",
+    "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+    "runtime/Mariliz.Application/Mcp/McpCatalog.cs",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/QualityRequestHandler.cs",
+    "runtime/Mariliz.Application/Quality/Delivery/TestQuality.cs",
+    "runtime/Mariliz.Application/Quality/QualityGates.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/McpToolGuideTests.cs"
+   ]
+  },
+  {
+   "id": "pr-882",
+   "kind": "pr",
+   "base": "69be8ca122142a19af30ae5cb72e7f302b28948a",
+   "seeds": [
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/features/execution/domain/run-guide.test.ts",
+    "desktop/ui/src/features/execution/domain/run-guide.ts",
+    "desktop/ui/src/features/execution/execution-page.test.tsx",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/execution/service/execution-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/task-environment.ts",
+    "runtime/Mariliz.Application/Mcp/McpCatalog.cs",
+    "runtime/Mariliz.Application/Mcp/McpDispatcher.cs",
+    "runtime/Mariliz.Application/Mcp/McpToolGuide.cs",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/TaskEnvironmentRequestHandler.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestOpsService.cs",
+    "runtime/Mariliz.Infrastructure/Mcp/McpServer.cs",
+    "runtime/Mariliz.Runtime/McpEntry.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/IterationContractTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/always-allow.test.tsx",
+    "desktop/ui/src/features/project/search-intelligence.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-878",
+   "kind": "pr",
+   "base": "4c7fcd32ee7743e6ab93082e48f7eafd033e4209",
+   "seeds": [
+    "runtime/Mariliz.Application/Ideas/IdeaArchitectService.cs",
+    "runtime/Mariliz.Application/Ideas/IdeaDocuments.cs",
+    "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+    "runtime/Mariliz.Application/Ideas/InterfaceChecks.cs",
+    "runtime/Mariliz.Application/Ideas/ProjectDesign.cs",
+    "runtime/Mariliz.Application/Mcp/ProjectDesignTools.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/idea/components/artifact-view.tsx",
+    "desktop/ui/src/features/idea/hooks/use-idea-flow.ts",
+    "desktop/ui/src/features/idea/idea-page.test.tsx",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/idea.ts",
+    "runtime/Mariliz.Application/Boot/TaskBriefReader.cs",
+    "runtime/Mariliz.Application/Harness/HarnessComposition.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewExtras.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+    "runtime/Mariliz.Application/Quality/InterfaceDetectors.cs",
+    "runtime/Mariliz.Application/Quality/ReviewJudges.cs",
+    "runtime/Mariliz.Application/Quality/ReviewRules.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldChecks.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldPlan.cs",
+    "runtime/Mariliz.Runtime/McpEntry.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/McpTaskBriefTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PatternRuleTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ScaffoldTests.cs"
+   ]
+  },
+  {
+   "id": "pr-877",
+   "kind": "pr",
+   "base": "09c5cd3eee636eb769809a353d419777d83f4e8d",
+   "seeds": [
+    "runtime/Mariliz.Application/Ideas/IdeaChecks.cs",
+    "runtime/Mariliz.Application/Ideas/IdeaDocuments.cs",
+    "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+    "runtime/Mariliz.Application/Ideas/ScopeChecks.cs",
+    "runtime/tests/Mariliz.Application.Tests/ProjectDesignTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/idea/idea-page.test.tsx",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "runtime/Mariliz.Application/Boot/TaskBriefReader.cs",
+    "runtime/Mariliz.Application/Harness/HarnessComposition.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+    "runtime/Mariliz.Application/Quality/ReviewJudges.cs",
+    "runtime/Mariliz.Application/Quality/ReviewRules.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldChecks.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldGuide.cs",
+    "runtime/Mariliz.Application/Scaffold/ScaffoldPlan.cs",
+    "runtime/tests/Mariliz.Application.Tests/CodeReviewTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/McpTaskBriefTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PatternRuleTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ScaffoldTests.cs"
+   ]
+  },
+  {
+   "id": "pr-875",
+   "kind": "pr",
+   "base": "6ab6022800949219bd172b20b009c61d3ed135aa",
+   "seeds": [
+    "desktop/ui/src/features/execution/components/intelligence-summary.test.tsx",
+    "desktop/ui/src/features/execution/components/intelligence-summary.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation-card.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.test.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.tsx",
+    "desktop/ui/src/features/execution/domain/agent-handoff.test.ts",
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/features/execution/domain/pull-request-base.test.ts",
+    "desktop/ui/src/features/execution/domain/pull-request-base.ts",
+    "desktop/ui/src/features/execution/domain/repository-preparation.test.ts",
+    "desktop/ui/src/features/execution/domain/repository-preparation.ts",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/execution/hooks/use-project-harness.ts",
+    "desktop/ui/src/features/execution/hooks/use-repository-preparation.ts",
+    "desktop/ui/src/features/execution/service/repository-api.ts",
+    "desktop/ui/src/features/preflight/components/preflight-card.test.tsx",
+    "desktop/ui/src/features/preflight/components/preflight-card.tsx",
+    "desktop/ui/src/shared/schema/repository-workspace.test.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.ts",
+    "runtime/Mariliz.Application/Protocol/RepositoryRequestHandler.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestDraftBuilder.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestOpsService.cs",
+    "runtime/Mariliz.Application/Repositories/BaseBranch.cs",
+    "runtime/Mariliz.Application/Repositories/PreparationContracts.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryPreparationService.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/PullRequestDraftBuilderTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PullRequestOpsTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryPreparationTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/Support/PrOpsHarness.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/WorkContext/BlockerDocumentScanner.cs"
+   ]
+  },
+  {
+   "id": "pr-858",
+   "kind": "pr",
+   "base": "9c99c273a858f8ed06f1a7f1f86cdc06365d9f04",
+   "seeds": [
+    "runtime/Mariliz.Application/Intelligence/HarnessCarryService.cs",
+    "runtime/Mariliz.Application/Intelligence/IntelligenceCarry.cs",
+    "runtime/Mariliz.Application/Intelligence/IntelligenceInspector.cs",
+    "runtime/Mariliz.Application/Intelligence/IntelligencePolicy.cs",
+    "runtime/Mariliz.Application/Preflight/PreflightText.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/TaskEnvironmentRequestHandler.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestDraftBuilder.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestDraftSources.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestOpsService.cs",
+    "runtime/Mariliz.Application/TaskEnvironments/TaskEnvironmentService.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/components/intelligence-summary.test.tsx",
+    "desktop/ui/src/features/execution/components/intelligence-summary.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation-card.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.test.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.tsx",
+    "desktop/ui/src/features/execution/service/execution-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.ts",
+    "desktop/ui/src/shared/schema/task-environment.ts"
+   ]
+  },
+  {
+   "id": "pr-854",
+   "kind": "pr",
+   "base": "e9dd5ef91474774e5fcfd2149ac3f4b360e8dab0",
+   "seeds": [
+    "desktop/ui/src/features/boot/components/task-card.tsx",
+    "desktop/ui/src/features/home/intelligence-posture/intelligence-posture-strip.tsx",
+    "desktop/ui/src/features/home/project-selector/project-selector.tsx",
+    "desktop/ui/src/features/home/recent-activity/recent-activity.tsx",
+    "desktop/ui/src/features/workspace-session/components/conversation-list.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/ask/components/request-composer.tsx",
+    "desktop/ui/src/features/boot/components/boot-result-card.tsx",
+    "desktop/ui/src/features/boot/components/task-toolbar.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-detail.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/technical-details.tsx",
+    "desktop/ui/src/features/home/awaiting-request/index.ts",
+    "desktop/ui/src/features/home/cycle-resume/conversation-cycle.tsx",
+    "desktop/ui/src/features/home/cycle-resume/use-home-cycle.ts",
+    "desktop/ui/src/features/home/home-header/index.ts",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/home/overview/index.ts",
+    "desktop/ui/src/features/home/project-selector/index.ts",
+    "runtime/tests/Mariliz.Application.Tests/CapabilityCatalogsConsistencyTests.cs"
+   ]
+  },
+  {
+   "id": "pr-853",
+   "kind": "pr",
+   "base": "e9dd5ef91474774e5fcfd2149ac3f4b360e8dab0",
+   "seeds": [
+    "desktop/ui/src/app/layouts/first-run/FirstRunLayout.tsx",
+    "desktop/ui/src/features/onboarding/first-run/neural-backdrop/neural-backdrop.tsx",
+    "desktop/ui/src/features/onboarding/first-run/neural-backdrop/neural-field.test.ts",
+    "desktop/ui/src/features/onboarding/first-run/neural-backdrop/neural-field.ts",
+    "desktop/ui/src/features/onboarding/index.ts",
+    "desktop/ui/src/shared/motion/index.ts",
+    "desktop/ui/src/shared/motion/motion.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/boot/components/boot-progress-list.tsx",
+    "desktop/ui/src/features/conversation-turn/components/conversation-turn-view.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/execution-panel.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/execution-panel.tsx",
+    "desktop/ui/src/features/home/home-header/home-header.test.tsx",
+    "desktop/ui/src/features/home/home-header/home-header.tsx",
+    "desktop/ui/src/features/workspace-session/components/conversation-timeline.test.tsx",
+    "desktop/ui/src/features/workspace-session/components/conversation-timeline.tsx"
+   ]
+  },
+  {
+   "id": "pr-850",
+   "kind": "pr",
+   "base": "d85565788e965ff6925510f54a6da6cd0b3d4513",
+   "seeds": [
+    "desktop/ui/src/features/ask/components/request-composer.tsx",
+    "desktop/ui/src/features/conversation-state/conversation-store.test.ts",
+    "desktop/ui/src/features/conversation-state/conversation-store.ts",
+    "desktop/ui/src/features/conversation-state/index.ts",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/home-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/boot/components/boot-result-card.test.tsx",
+    "desktop/ui/src/features/boot/components/boot-result-card.tsx",
+    "desktop/ui/src/features/boot/index.ts",
+    "desktop/ui/src/features/conversation-turn/components/conversation-turn-view.tsx",
+    "desktop/ui/src/features/conversation-turn/index.ts"
+   ]
+  },
+  {
+   "id": "pr-849",
+   "kind": "pr",
+   "base": "d85565788e965ff6925510f54a6da6cd0b3d4513",
+   "seeds": [
+    "desktop/ui/src/features/qa-handoff/index.ts",
+    "desktop/ui/src/features/qa-handoff/service/qa-handoff-api.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/execution-page.test.tsx",
+    "desktop/ui/src/features/execution/execution-page.tsx"
+   ]
+  },
+  {
+   "id": "pr-832",
+   "kind": "pr",
+   "base": "5e9c7986f295a5257b2f2d6cccb87d30145c132a",
+   "seeds": [
+    "desktop/ui/src/shared/schema/trace.ts",
+    "runtime/Mariliz.Application/Trace/ExecutionTrace.cs",
+    "runtime/Mariliz.Application/Trace/ExecutionTraceService.cs",
+    "runtime/tests/Mariliz.Application.Tests/ExecutionTraceCycleTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/shared/schema/contracts.test.ts"
+   ]
+  },
+  {
+   "id": "pr-829",
+   "kind": "pr",
+   "base": "93c719dc4e8563a593ec1aca522ef8bd48d8ef25",
+   "seeds": [
+    "runtime/Mariliz.Application/Boot/BootService.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootServiceTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/agents/domain/ide-setup.ts",
+    "desktop/ui/src/features/home/setup-checklist/index.ts",
+    "desktop/ui/src/features/home/setup-checklist/steps.ts",
+    "desktop/ui/src/features/quality-assessment/domain/history-readings.ts",
+    "desktop/ui/src/features/routines/hooks/use-routines-hub.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/knowledge-registry.ts",
+    "runtime/Mariliz.Application/Mcp/DeliveryCheckTool.cs",
+    "runtime/Mariliz.Application/Mcp/GitChangesTool.cs",
+    "runtime/Mariliz.Application/Mcp/ReviewChangesTool.cs",
+    "runtime/Mariliz.Application/Mcp/WorkingCopyResolver.cs",
+    "runtime/tests/Mariliz.Application.Tests/TaskWorktreeToolsTests.cs"
+   ]
+  },
+  {
+   "id": "pr-823",
+   "kind": "pr",
+   "base": "b266dcbb63110fd8714e226f8eac33b66f6f954d",
+   "seeds": [
+    "runtime/Mariliz.Application/Mcp/McpCatalog.cs",
+    "runtime/Mariliz.Application/Mcp/McpToolGuide.cs",
+    "runtime/Mariliz.Runtime/McpEntry.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Quality/Assessment/AssessmentExecutionService.cs"
+   ]
+  },
+  {
+   "id": "pr-820",
+   "kind": "pr",
+   "base": "9db4fba301400187e07905bbf57ac3fb5396eb10",
+   "seeds": [
+    "desktop/ui/src/features/ask/domain/starters.test.ts",
+    "desktop/ui/src/features/ask/domain/starters.ts",
+    "desktop/ui/src/features/ask/index.ts",
+    "desktop/ui/src/features/home/explore/home-areas.ts",
+    "desktop/ui/src/features/home/explore/home-explore.test.tsx",
+    "desktop/ui/src/features/home/explore/home-explore.tsx",
+    "desktop/ui/src/features/home/explore/index.ts",
+    "desktop/ui/src/features/home/index.ts",
+    "desktop/ui/src/features/project-selection/components/project-picker.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/action-card/ActionCard.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/action-card/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/collapsible-section/CollapsibleSection.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/collapsible-section/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/section-card/SectionCard.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/section-card/index.ts",
+    "desktop/ui/src/shared/components/ui/redesign.test.tsx",
+    "desktop/ui/src/shared/components/ui/ui.test.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/app-shell/ActivityBar.tsx",
+    "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+    "desktop/ui/src/app/layouts/app-shell/AreaPanel.tsx",
+    "desktop/ui/src/app/layouts/app-shell/app-shell.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/command-palette/commands.test.ts",
+    "desktop/ui/src/app/layouts/app-shell/command-palette/commands.ts",
+    "desktop/ui/src/app/layouts/app-shell/navigation.test.ts",
+    "desktop/ui/src/app/layouts/app-shell/navigation.tsx",
+    "desktop/ui/src/app/layouts/app-shell/trail.test.ts",
+    "desktop/ui/src/app/layouts/app-shell/trail.ts",
+    "desktop/ui/src/features/conversation-turn/components/conversation-turn-view.tsx",
+    "desktop/ui/src/features/conversation-turn/index.ts",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/project/domain/search-executions.ts",
+    "desktop/ui/src/features/workspace-session/components/conversation-timeline.tsx",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/i18n/messages/en.ts",
+    "desktop/ui/src/shared/i18n/messages/pt-BR.ts",
+    "desktop/ui/src/shared/i18n/shell-labels.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/conversation.ts",
+    "desktop/ui/src/shared/schema/workspace-session.ts",
+    "runtime/Mariliz.Application/Boot/BootResults.cs",
+    "runtime/Mariliz.Application/Boot/BootService.cs",
+    "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+    "runtime/Mariliz.Application/Boot/CapabilityParameters.cs",
+    "runtime/Mariliz.Application/Boot/CapabilitySummaries.cs",
+    "runtime/Mariliz.Application/Boot/EngineeringSummaries.cs",
+    "runtime/Mariliz.Application/Context/SearchExecution.cs",
+    "runtime/Mariliz.Application/Conversation/ConversationTools.cs",
+    "runtime/Mariliz.Application/Conversation/ConversationTurnService.cs",
+    "runtime/Mariliz.Application/Engineering/ProjectContentSearchService.cs",
+    "runtime/Mariliz.Application/Protocol/EngineeringRequestHandler.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Routines/RoutineService.cs",
+    "runtime/Mariliz.Application/WorkspaceSession/WorkspaceSessionModels.cs",
+    "runtime/Mariliz.Application/WorkspaceSession/WorkspaceSessionService.cs",
+    "runtime/Mariliz.Infrastructure/WorkspaceSession/FileWorkspaceSessionStore.cs"
+   ]
+  },
+  {
+   "id": "pr-819",
+   "kind": "pr",
+   "base": "9db4fba301400187e07905bbf57ac3fb5396eb10",
+   "seeds": [
+    "desktop/ui/src/app/layouts/app-shell/navigation.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/agents/components/ide-diagnostics-section.tsx",
+    "desktop/ui/src/features/audit/audit-page.tsx",
+    "desktop/ui/src/features/boot/components/task-picker-header.tsx",
+    "desktop/ui/src/features/connections-hub/connections-hub-page.tsx",
+    "desktop/ui/src/features/database/components/diagram-panel.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-detail.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-follow.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-overview.tsx",
+    "desktop/ui/src/features/idea/components/scaffold-section.tsx",
+    "desktop/ui/src/features/pipeline-task/components/pipeline-task-summary.tsx",
+    "desktop/ui/src/features/preflight/components/preflight-card.tsx",
+    "desktop/ui/src/features/project/architecture-page.test.tsx",
+    "desktop/ui/src/features/project/catalog-page.test.tsx",
+    "desktop/ui/src/features/project/components/architecture-analysis-section.tsx",
+    "desktop/ui/src/features/project/components/architecture-assessment-section.tsx",
+    "desktop/ui/src/features/project/components/context-deliveries-section.tsx",
+    "desktop/ui/src/features/project/components/harness-section.tsx",
+    "desktop/ui/src/features/project/components/knowledge-index-panels.tsx",
+    "desktop/ui/src/features/project/components/knowledge-registry-section.tsx",
+    "desktop/ui/src/features/project/components/profile-section.tsx",
+    "desktop/ui/src/features/project/components/search/search-intelligence-section.tsx",
+    "desktop/ui/src/features/project/components/shared-library-section.tsx",
+    "desktop/ui/src/features/project/knowledge-workspace.test.tsx",
+    "desktop/ui/src/features/project/modernization-section.tsx",
+    "desktop/ui/src/features/project/project-page.test.tsx",
+    "desktop/ui/src/features/pull-request/components/pull-request-panel.tsx",
+    "desktop/ui/src/features/qa-handoff/components/qa-handoff-card.tsx",
+    "desktop/ui/src/features/quality-assessment/components/plan-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/summary-panel.tsx",
+    "desktop/ui/src/features/review-center/review-center-page.tsx",
+    "desktop/ui/src/features/runs/runs-page.tsx",
+    "desktop/ui/src/features/settings/components/diagnostic-log-section.tsx",
+    "desktop/ui/src/features/task-planning/components/plan-panel.tsx",
+    "desktop/ui/src/features/timeline/timeline-page.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/page-header/PageHeader.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/page-header/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/page-header/trail-nav.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/workspace/Workspace.test.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/workspace/Workspace.tsx"
+   ]
+  },
+  {
+   "id": "pr-814",
+   "kind": "pr",
+   "base": "cdd7b8e47039b0ebef6abccbf4922bcb715b2f55",
+   "seeds": [
+    "desktop/ui/src/app/layouts/first-run/FirstRunLayout.tsx",
+    "desktop/ui/src/app/routes.test.tsx",
+    "desktop/ui/src/features/onboarding/domain/summary.ts",
+    "desktop/ui/src/features/onboarding/index.ts",
+    "desktop/ui/src/features/onboarding/profile-setup/profile-setup.tsx",
+    "desktop/ui/src/features/settings/components/usage-profile-section.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/check-tiles/CheckTiles.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/check-tiles/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts",
+    "desktop/ui/src/shared/motion/index.ts",
+    "desktop/ui/src/shared/motion/use-motion.ts",
+    "desktop/ui/src/shared/usage-profile/index.ts",
+    "desktop/ui/src/shared/usage-profile/profiles.ts"
+   ],
+   "truth": [
+    "intelligence/tests/test_surface.py"
+   ]
+  },
+  {
+   "id": "pr-813",
+   "kind": "pr",
+   "base": "7a0585253129f863ad573bca2a92c20a167d7e5e",
+   "seeds": [
+    "desktop/ui/src/features/boot/components/open-items-picker.test.tsx",
+    "desktop/ui/src/features/boot/components/open-items-picker.tsx",
+    "desktop/ui/src/features/boot/components/task-board.tsx",
+    "desktop/ui/src/features/boot/components/task-empty-states.tsx",
+    "desktop/ui/src/features/boot/components/task-selection.test.tsx",
+    "desktop/ui/src/features/boot/hooks/use-task-refresh.ts",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-follow.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-follow.tsx",
+    "desktop/ui/src/features/engineering-cycle/domain/followed-cycle.test.ts",
+    "desktop/ui/src/features/engineering-cycle/domain/followed-cycle.ts",
+    "desktop/ui/src/features/engineering-cycle/index.ts",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/task-planning/components/plan-item-card.tsx",
+    "desktop/ui/src/features/task-planning/components/plan-panel.tsx",
+    "desktop/ui/src/features/task-planning/domain/plan-handoff.ts",
+    "desktop/ui/src/features/task-planning/domain/plan-labels.test.ts",
+    "desktop/ui/src/features/task-planning/domain/plan-labels.ts",
+    "desktop/ui/src/features/task-planning/hooks/use-task-plan.ts",
+    "desktop/ui/src/features/task-planning/index.ts",
+    "runtime/Mariliz.Application/Boot/ManagementSummaries.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootSummariesTests.cs"
+   ],
+   "truth": [
+    "intelligence/tests/test_surface.py"
+   ]
+  },
+  {
+   "id": "pr-803",
+   "kind": "pr",
+   "base": "0b68abdb08e3bb9febd5813507dd9523cd08a0b9",
+   "seeds": [
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/usage/domain/usage-labels.ts",
+    "desktop/ui/src/features/workspace-session/components/conversation-timeline.tsx",
+    "desktop/ui/src/features/workspace-session/hooks/use-workspace-session.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/index.ts",
+    "runtime/Mariliz.Application/Audit/AuditActions.cs",
+    "runtime/Mariliz.Application/Models/ModelPurposes.cs",
+    "runtime/Mariliz.Application/Protocol/BootRequestHandler.cs",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolDeadlines.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/WorkspaceSession/WorkspaceSessionService.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelPurposesTests.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Audit/ProjectAudit.Workflow.cs",
+    "runtime/Mariliz.Application/Audit/ProjectAudit.cs"
+   ]
+  },
+  {
+   "id": "pr-802",
+   "kind": "pr",
+   "base": "d54f335bef30a4a9b7c7da73e33df40f350a6b9a",
+   "seeds": [
+    "runtime/Mariliz.Application/Repositories/AutoCleanupService.cs",
+    "runtime/Mariliz.Application/Repositories/LocalRepositoryInspector.cs",
+    "runtime/Mariliz.Application/Repositories/ManagedCloneRetention.cs",
+    "runtime/Mariliz.Application/Repositories/ManagedCloneService.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryDiscovery.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryServices.cs",
+    "runtime/Mariliz.Application/Repositories/WorkspaceLifecycleService.cs",
+    "runtime/Mariliz.Application/Repositories/WorktreeExtras.cs",
+    "runtime/Mariliz.Infrastructure/LocalEngine.cs",
+    "runtime/Mariliz.Runtime/IntelligenceGatewayComposition.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/AutoCleanupTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ManagedCloneTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/McpBootTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryIndexFreshnessTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryPreparationTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/Support/GitLab.cs",
+    "runtime/tests/Mariliz.Application.Tests/WorkspaceLifecycleTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/engineering-request/engineering-request-page.tsx",
+    "desktop/ui/src/features/engineering-request/hooks/use-model-configured.ts",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/execution/hooks/use-model-configured.ts",
+    "desktop/ui/src/features/execution/hooks/use-project-harness.ts",
+    "desktop/ui/src/features/execution/hooks/use-task-context.ts",
+    "desktop/ui/src/features/execution/hooks/use-task-environment.ts",
+    "desktop/ui/src/features/settings/index.ts",
+    "desktop/ui/src/shared/hooks/index.ts",
+    "runtime/Mariliz.Application/Mcp/IdeSetupService.cs",
+    "runtime/Mariliz.Application/Quality/Handoff/QaHandoffService.cs",
+    "runtime/Mariliz.Application/TaskEnvironments/TaskEnvironmentService.cs",
+    "runtime/tests/Mariliz.Application.Tests/BranchNamingTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/IdeSetupTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/IterationServiceTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PipelineCycleTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PipelineDoneEndToEndTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PipelineProducersTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PipelineServiceTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ProjectHarnessTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/QaHandoffTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/TaskEnvironmentGateTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/TaskEnvironmentTests.cs"
+   ]
+  },
+  {
+   "id": "pr-801",
+   "kind": "pr",
+   "base": "05aa84a7f2b8fd4549266ec1a4bbda875df62ef8",
+   "seeds": [
+    "runtime/Mariliz.Application/Boot/BootFacts.cs",
+    "runtime/Mariliz.Application/Boot/BootResults.cs",
+    "runtime/Mariliz.Application/Boot/CapabilityRegistry.cs",
+    "runtime/Mariliz.Application/Boot/ManagementSummaries.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootNextStepTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootSummariesTests.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Models/ModelContracts.cs",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+    "runtime/Mariliz.Infrastructure/ModelFormats/AnthropicFormat.cs",
+    "runtime/Mariliz.Infrastructure/ModelFormats/GoogleFormat.cs",
+    "runtime/Mariliz.Infrastructure/ModelFormats/IModelFormat.cs",
+    "runtime/Mariliz.Infrastructure/ModelFormats/OpenAiFormat.cs"
+   ]
+  },
+  {
+   "id": "pr-797",
+   "kind": "pr",
+   "base": "ab51e4e3068d8a8b5f0832c579d65389359bf857",
+   "seeds": [
+    "runtime/Mariliz.Application/Iteration/IterationService.cs",
+    "runtime/Mariliz.Application/Learning/LessonService.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineInput.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineService.cs",
+    "runtime/Mariliz.Runtime/ContextHookEntry.cs",
+    "runtime/Mariliz.Runtime/DatabaseEntry.cs",
+    "runtime/Mariliz.Runtime/IntelligenceGatewayComposition.cs",
+    "runtime/Mariliz.Runtime/McpEntry.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Audit/ProjectAudit.cs",
+    "runtime/Mariliz.Application/Harness/HarnessComposition.cs",
+    "runtime/Mariliz.Application/Integrations/Connectors/GitHubConnector.cs",
+    "runtime/Mariliz.Application/PullRequestOps/GitHubPullRequestProvider.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryRemote.cs"
+   ]
+  },
+  {
+   "id": "pr-795",
+   "kind": "pr",
+   "base": "591221ad031b196357184b216674e1ddb1f0cf57",
+   "seeds": [
+    "desktop/ui/src/features/attachment-insights/domain/labels.ts",
+    "desktop/ui/src/features/boot/domain/task-signals.ts",
+    "desktop/ui/src/features/engineering-cycle/service/cycle-api.ts",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/quality-assessment/components/coverage-section.tsx",
+    "desktop/ui/src/features/quality-assessment/components/evidence-center.tsx",
+    "desktop/ui/src/features/quality-assessment/components/trend-section.tsx",
+    "desktop/ui/src/features/quality-assessment/domain/evidence.test.ts",
+    "desktop/ui/src/features/quality-assessment/domain/evidence.ts",
+    "desktop/ui/src/shared/schema/context-deliveries.ts",
+    "desktop/ui/src/shared/schema/ide.ts",
+    "desktop/ui/src/shared/schema/knowledge-registry.ts",
+    "desktop/ui/src/shared/schema/pipeline.ts",
+    "desktop/ui/src/shared/schema/quality-assessment.ts",
+    "desktop/ui/src/shared/schema/quality.ts",
+    "desktop/ui/src/shared/schema/trace.ts"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Integrations/Insights/AttachmentInsightService.cs",
+    "runtime/Mariliz.Application/Iteration/IterationService.cs",
+    "runtime/Mariliz.Application/Learning/LessonService.cs",
+    "runtime/Mariliz.Application/Mcp/TaskCycleTools.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineAgentPort.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineAttachments.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineCycle.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineEvidenceReader.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineInput.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineService.cs",
+    "runtime/Mariliz.Application/Planning/PlanningService.cs",
+    "runtime/Mariliz.Application/Quality/Handoff/QaHandoffService.cs",
+    "runtime/Mariliz.Infrastructure/Engineering/FileKnowledgeRefreshStore.cs",
+    "runtime/Mariliz.Infrastructure/Engineering/FileTechnologyProfileStore.cs",
+    "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+    "runtime/Mariliz.Infrastructure/Iac/OfficialReleaseToolchain.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileAttachmentStorage.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileDecisionStore.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileKnowledgeStore.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileModernizationApprovalStore.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileRiskHistoryStore.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/FileSharedKnowledgeStore.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/HttpsAttachmentTransport.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/HttpsConnectorTransport.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/HttpsConnectorWriteTransport.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/HttpsOAuthTransport.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/HttpsProviderWriteTransport.cs",
+    "runtime/Mariliz.Infrastructure/Integrations/IntegrationPaths.cs",
+    "runtime/Mariliz.Infrastructure/OpenRouterCatalogClient.cs",
+    "runtime/Mariliz.Infrastructure/OsvVulnerabilitySource.cs",
+    "runtime/Mariliz.Infrastructure/Permissions/FilePermissionRuleStore.cs"
+   ]
+  },
+  {
+   "id": "pr-794",
+   "kind": "pr",
+   "base": "7f54acbfdb3916e36a398aa57fa8c80d783fc605",
+   "seeds": [
+    "desktop/ui/src/features/attachment-insights/components/attachment-insights-panel.test.tsx",
+    "desktop/ui/src/features/attachment-insights/components/attachment-insights-panel.tsx",
+    "desktop/ui/src/features/attachment-insights/domain/labels.ts",
+    "desktop/ui/src/features/attachment-insights/service/attachment-insights-api.ts",
+    "desktop/ui/src/features/engineering-cycle/components/stages/demand-content.tsx",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/preflight/index.ts"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Integrations/Connectors/GitHubConnector.cs",
+    "runtime/Mariliz.Application/Integrations/IntegrationErrors.cs",
+    "runtime/tests/Mariliz.Application.Tests/IntegrationHubTests.cs"
+   ]
+  },
+  {
+   "id": "pr-777",
+   "kind": "pr",
+   "base": "2e4118ed47f11068d1b188594b8280b2bfa1fa43",
+   "seeds": [
+    "desktop/ui/src/features/settings/components/local-models-section.tsx",
+    "runtime/Mariliz.Application/Models/Local/LocalEngines.cs",
+    "runtime/Mariliz.Application/Models/Local/LocalModelCatalog.cs",
+    "runtime/Mariliz.Application/Models/Local/LocalModelService.cs",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/Mariliz.Application/Models/ModelProviders.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/settings/hooks/use-local-models.ts",
+    "desktop/ui/src/features/settings/service/local-model-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/local-model.ts",
+    "runtime/Mariliz.Application/Models/Local/LocalModelContracts.cs",
+    "runtime/Mariliz.Application/Protocol/LocalModelRequestHandler.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/tests/Mariliz.Application.Tests/LocalModelTests.cs"
+   ]
+  },
+  {
+   "id": "pr-772",
+   "kind": "pr",
+   "base": "4bd62c33a04de4f1959d9b58fe5a41ad93141ee6",
+   "seeds": [
+    "desktop/ui/src/app/layouts/app-shell/app-shell.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/help/HelpSheet.tsx",
+    "desktop/ui/src/app/layouts/app-shell/navigation.test.ts",
+    "desktop/ui/src/app/layouts/app-shell/navigation.tsx",
+    "desktop/ui/src/features/ask/components/request-composer.tsx",
+    "desktop/ui/src/features/ask/domain/intent.test.ts",
+    "desktop/ui/src/features/ask/domain/intent.ts",
+    "desktop/ui/src/features/boot/components/boot-context-panel.tsx",
+    "desktop/ui/src/features/cloud/components/cloud-project-links.tsx",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/home/intent-shortcuts/intent-shortcuts.tsx",
+    "desktop/ui/src/features/infrastructure/components/overview-metrics.tsx",
+    "desktop/ui/src/features/infrastructure/infrastructure-page.tsx",
+    "desktop/ui/src/features/integrations/components/integration-card.tsx",
+    "desktop/ui/src/features/integrations/components/project-integrations-section.tsx",
+    "desktop/ui/src/features/integrations/integrations-page.test.tsx",
+    "desktop/ui/src/features/project/components/catalog-library.tsx",
+    "desktop/ui/src/features/review-center/review-center-page.test.tsx",
+    "desktop/ui/src/features/review-center/review-center-page.tsx",
+    "desktop/ui/src/features/settings/general-page.tsx",
+    "desktop/ui/src/features/usage/usage-page.tsx",
+    "desktop/ui/src/shared/i18n/messages/pt-BR.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/home/home-header/greeting.test.ts",
+    "desktop/ui/src/features/home/home-header/greeting.ts",
+    "desktop/ui/src/features/home/home-header/home-header.test.tsx",
+    "desktop/ui/src/features/home/home-header/home-header.tsx",
+    "desktop/ui/src/features/home/intent-shortcuts/index.ts"
+   ]
+  },
+  {
+   "id": "pr-770",
+   "kind": "pr",
+   "base": "e9384f71dcbdf78de89f4a685aef7639f5ac002e",
+   "seeds": [
+    "desktop/ui/src/features/boot/hooks/use-boot.ts",
+    "desktop/ui/src/features/boot/service/boot-api.ts",
+    "runtime/Mariliz.Application/Protocol/BootRequestHandler.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootProtocolTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/boot/components/boot-result-card.test.tsx",
+    "desktop/ui/src/features/boot/components/boot-result-card.tsx",
+    "desktop/ui/src/features/boot/index.ts",
+    "desktop/ui/src/features/home/home-page.tsx"
+   ]
+  },
+  {
+   "id": "pr-766",
+   "kind": "pr",
+   "base": "1a71a0e63aacc19f4c237bc632c950a6c4b28880",
+   "seeds": [
+    "desktop/ui/src/features/boot/components/task-board.tsx",
+    "desktop/ui/src/features/boot/components/task-selection.test.tsx",
+    "desktop/ui/src/features/task-planning/components/plan-panel.tsx",
+    "desktop/ui/src/features/task-planning/index.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/home/home-page.tsx"
+   ]
+  },
+  {
+   "id": "pr-765",
+   "kind": "pr",
+   "base": "ad6478fabeef0461b69d185b9c91b745ce76a538",
+   "seeds": [
+    "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+    "desktop/ui/src/features/engineering-request/components/engineering-request-form.tsx",
+    "desktop/ui/src/features/engineering-request/domain/form-schema.ts",
+    "desktop/ui/src/features/engineering-request/hooks/use-start-engineering-request.ts",
+    "desktop/ui/src/features/execution/domain/agent-handoff.test.ts",
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/features/execution/execution-page.test.tsx",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/pipeline-task/domain/task-summary.test.ts",
+    "desktop/ui/src/features/pipeline-task/domain/task-summary.ts",
+    "desktop/ui/src/features/pipeline-task/index.ts",
+    "desktop/ui/src/features/settings/general-page.tsx",
+    "desktop/ui/src/features/task-environments/index.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/routing/handoff.test.ts",
+    "desktop/ui/src/shared/routing/handoff.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.test.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.ts",
+    "desktop/ui/src/shared/utils/lib/run-request-memory.test.ts",
+    "desktop/ui/src/shared/utils/lib/run-request-memory.ts",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolDeadlines.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/RepositoryRequestHandler.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryServices.cs",
+    "runtime/Mariliz.Application/Repositories/WorkspaceLifecycleService.cs",
+    "runtime/Mariliz.Application/Repositories/WorkspaceRetention.cs",
+    "runtime/Mariliz.Application/TaskEnvironments/TaskEnvironmentService.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryContractTests.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/Support/GitLab.cs"
+   ]
+  },
+  {
+   "id": "pr-763",
+   "kind": "pr",
+   "base": "249c6f38c208255ca17353d7398277292e042028",
+   "seeds": [
+    "desktop/ui/src/features/boot/domain/boot-labels.ts",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/home/intent-shortcuts/index.ts",
+    "desktop/ui/src/features/home/intent-shortcuts/intent-shortcuts.tsx",
+    "desktop/ui/src/shared/schema/boot.ts",
+    "runtime/Mariliz.Application/Boot/BootResults.cs",
+    "runtime/Mariliz.Application/Boot/BootService.cs",
+    "runtime/Mariliz.Application/Boot/IntentRecognizer.cs",
+    "runtime/Mariliz.Application/Boot/ModelIntentStage.cs",
+    "runtime/Mariliz.Application/Mcp/BootOutputSchema.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootIntentEvalTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelIntentStageTests.cs"
+   ],
+   "truth": [
+    "runtime/tests/Mariliz.Application.Tests/BootModelStageTests.cs",
+    "runtime/tests/Mariliz.Runtime.IntegrationTests/BootProcessTests.cs"
+   ]
+  },
+  {
+   "id": "pr-761",
+   "kind": "pr",
+   "base": "d6eb358e1b7936bd2b21b900669b759995093092",
+   "seeds": [
+    "desktop/ui/src/features/execution/hooks/use-task-environment.test.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/TaskEnvironmentRequestHandler.cs",
+    "runtime/tests/Mariliz.Application.Tests/TaskEnvironmentTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/components/search/search-charts.tsx",
+    "desktop/ui/src/features/project/components/search/search-evals.tsx",
+    "desktop/ui/src/features/project/domain/search-charts.ts",
+    "desktop/ui/src/features/project/search-evals.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-756",
+   "kind": "pr",
+   "base": "9dfa7ed663622f0c56fc22791730105ad3275f96",
+   "seeds": [
+    "desktop/ui/src/features/review-center/review-center-page.test.tsx",
+    "desktop/ui/src/features/review-center/review-center-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.test.tsx",
+    "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.tsx",
+    "desktop/ui/src/features/configure-project/components/journey-frame/types.ts",
+    "desktop/ui/src/features/configure-project/configure-journey.tsx"
+   ]
+  },
+  {
+   "id": "pr-753",
+   "kind": "pr",
+   "base": "324ba090601c77dc4bb4f81f310265c2c957ddf5",
+   "seeds": [
+    "desktop/ui/src/features/engineering-cycle/components/cycle-detail.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-detail.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-overview.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/cycle-overview.tsx",
+    "desktop/ui/src/features/execution/execution-page.test.tsx",
+    "desktop/ui/src/features/execution/execution-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/pipeline-task/index.ts",
+    "desktop/ui/src/features/preflight/components/preflight-card.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-750",
+   "kind": "pr",
+   "base": "335ea3dd9b2b5a7f9567bc1e609936803a927d71",
+   "seeds": [
+    "desktop/ui/src/features/project/components/search/search-evals.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/management/components/linked-runs-section.tsx",
+    "desktop/ui/src/features/management/components/management-workspace.tsx",
+    "desktop/ui/src/features/management/components/risk-history-section.test.tsx",
+    "desktop/ui/src/features/management/components/risk-history-section.tsx",
+    "desktop/ui/src/features/management/management-page.test.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/workspace/Workspace.test.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/workspace/Workspace.tsx"
+   ]
+  },
+  {
+   "id": "pr-745",
+   "kind": "pr",
+   "base": "e21b6c685f8de8849aa42cdaac23669f75a2c468",
+   "seeds": [
+    "desktop/ui/src/features/configure-project/steps/project-step/folder-picker-card.tsx",
+    "desktop/ui/src/features/home/explore/home-explore.tsx",
+    "desktop/ui/src/features/project/brain-explorer.test.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-indicators-view.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-workspace.tsx",
+    "desktop/ui/src/features/quality-assessment/components/data-inventory-card.tsx",
+    "desktop/ui/src/features/quality-assessment/components/data-plan-card.tsx",
+    "desktop/ui/src/features/quality-assessment/components/data-target-card.tsx",
+    "desktop/ui/src/features/quality-assessment/components/evidence-center.tsx",
+    "desktop/ui/src/features/quality-assessment/components/evidence-package.tsx",
+    "desktop/ui/src/features/quality-assessment/components/execution-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/map-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/plan-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/publication-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/publication-view.tsx",
+    "desktop/ui/src/features/quality-assessment/components/regression-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/report-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/components/summary-panel.tsx",
+    "desktop/ui/src/features/quality-assessment/publication-panel.test.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/project-page.test.tsx"
+   ]
+  },
+  {
+   "id": "pr-743",
+   "kind": "pr",
+   "base": "c0629b7a70a3389dcdad1d513546d16ed8c1e533",
+   "seeds": [
+    "desktop/ui/src/features/ask/components/request-composer.tsx",
+    "desktop/ui/src/features/configure-project/steps/project-step/configured-summary.tsx",
+    "desktop/ui/src/features/database/components/ide-connection-panel.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/stages/engineering-content.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/stages/pull-request-content.tsx",
+    "desktop/ui/src/features/engineering-request/components/context-review-panel.tsx",
+    "desktop/ui/src/features/engineering-request/components/engineering-request-form.tsx",
+    "desktop/ui/src/features/execution/components/undo-actions.tsx",
+    "desktop/ui/src/features/home/home-page.tsx",
+    "desktop/ui/src/features/idea/components/save-panel.tsx",
+    "desktop/ui/src/features/idea/idea-page.tsx",
+    "desktop/ui/src/features/management/components/investigation-path.tsx",
+    "desktop/ui/src/features/management/components/linked-runs-section.tsx",
+    "desktop/ui/src/features/management/components/model-key.tsx",
+    "desktop/ui/src/features/management/components/portfolio-table.tsx",
+    "desktop/ui/src/features/management/components/sources-section.tsx",
+    "desktop/ui/src/features/management/management-page.test.tsx",
+    "desktop/ui/src/features/management/portfolio-page.tsx",
+    "desktop/ui/src/features/project/components/architecture-analysis-section.tsx",
+    "desktop/ui/src/features/project/components/catalog-library.tsx",
+    "desktop/ui/src/features/project/components/harness-section.tsx",
+    "desktop/ui/src/features/project/components/knowledge-files-overview.tsx",
+    "desktop/ui/src/features/project/components/profile-section.tsx",
+    "desktop/ui/src/features/project/components/search/search-intelligence-section.tsx",
+    "desktop/ui/src/features/project/components/search/search-metrics-guide.tsx",
+    "desktop/ui/src/features/project/components/search/search-summary.tsx",
+    "desktop/ui/src/features/project/modernization-section.tsx",
+    "desktop/ui/src/features/quality/components/review-options.tsx",
+    "desktop/ui/src/features/quality/quality-page.tsx",
+    "desktop/ui/src/features/security/components/fix-panel.tsx",
+    "desktop/ui/src/features/usage/usage-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/database/components/connection-header.tsx",
+    "desktop/ui/src/features/database/components/connection-notices.tsx",
+    "desktop/ui/src/features/database/components/empty-workspace.tsx",
+    "desktop/ui/src/features/project/project-page.test.tsx"
+   ]
+  },
+  {
+   "id": "commit-00153166d0",
+   "kind": "commit",
+   "base": "ecbb4822b67307d8612f7bee80870b3a158da2c2",
+   "seeds": [
+    "runtime/Mariliz.Infrastructure/LoopbackAiRuntime.cs"
+   ],
+   "truth": [
+    "intelligence/agents/model_client.py",
+    "intelligence/evaluations/management.py",
+    "intelligence/tests/test_management_eval.py",
+    "intelligence/tests/test_model_client.py",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/tests/Mariliz.Application.Tests/IdeaLiveTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ManagementEvalLiveTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelGatewayTests.cs"
+   ]
+  },
+  {
+   "id": "commit-04a626d5e9",
+   "kind": "commit",
+   "base": "de456a1e7ba7e113063fee8477773d6b376465e4",
+   "seeds": [
+    "desktop/ui/src/features/conversation-turn/components/conversation-turn-view.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/boot/components/boot-progress-list.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/execution-panel.test.tsx",
+    "desktop/ui/src/features/engineering-cycle/components/execution-panel.tsx"
+   ]
+  },
+  {
+   "id": "commit-0ab2e31626",
+   "kind": "commit",
+   "base": "cdd7b8e47039b0ebef6abccbf4922bcb715b2f55",
+   "seeds": [
+    "desktop/ui/src/features/onboarding/domain/summary.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/first-run/FirstRunLayout.tsx",
+    "desktop/ui/src/app/routes.test.tsx",
+    "desktop/ui/src/features/onboarding/index.ts",
+    "desktop/ui/src/features/onboarding/profile-setup/profile-setup.tsx",
+    "desktop/ui/src/features/settings/components/usage-profile-section.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/check-tiles/CheckTiles.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/check-tiles/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts",
+    "desktop/ui/src/shared/motion/index.ts",
+    "desktop/ui/src/shared/motion/use-motion.ts",
+    "desktop/ui/src/shared/usage-profile/index.ts",
+    "desktop/ui/src/shared/usage-profile/profiles.ts"
+   ]
+  },
+  {
+   "id": "commit-0fc2522af7",
+   "kind": "commit",
+   "base": "e2b9876926efa0e50281ccc0f22a8c2247f56536",
+   "seeds": [
+    "desktop/ui/src/features/project/components/profile-section.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/app-shell/app-shell.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/navigation.tsx",
+    "desktop/ui/src/features/project/components/overview-next-step.tsx",
+    "desktop/ui/src/features/project/components/permission-rules-section.tsx",
+    "desktop/ui/src/features/project/project-page.test.tsx",
+    "desktop/ui/src/features/project/project-page.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/page-section/PageSection.tsx"
+   ]
+  },
+  {
+   "id": "commit-149f5e1625",
+   "kind": "commit",
+   "base": "27e970e499eea1c30a898b9804ea81be4f8777c8",
+   "seeds": [
+    "desktop/ui/src/app/layouts/app-shell/navigation.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/app-shell/app-shell.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/command-palette/CommandPalette.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/command-palette/commands.test.ts",
+    "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.test.tsx",
+    "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.tsx"
+   ]
+  },
+  {
+   "id": "commit-1b6d9ba9a1",
+   "kind": "commit",
+   "base": "3af2441430daf5e625244d0aa70280f0129e1519",
+   "seeds": [
+    "desktop/ui/src/shared/schema/local-model.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/settings/components/local-models-section.tsx",
+    "desktop/ui/src/features/settings/hooks/use-local-models.ts",
+    "desktop/ui/src/features/settings/service/local-model-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "runtime/Mariliz.Application/Models/Local/Interfaces/ILocalModelServer.cs",
+    "runtime/Mariliz.Application/Models/Local/LocalModelContracts.cs",
+    "runtime/Mariliz.Application/Models/Local/LocalModelService.cs",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/Mariliz.Application/Protocol/LocalModelRequestHandler.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Infrastructure/Local/LlamaCppEngine.cs",
+    "runtime/Mariliz.Infrastructure/Local/PreferLocalEngine.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ]
+  },
+  {
+   "id": "commit-2236ccc52d",
+   "kind": "commit",
+   "base": "468a60a1d7b7ab79e44002892a63816a6390864a",
+   "seeds": [
+    "intelligence/agents/prompts.py"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Mcp/ProjectContextTools.cs",
+    "runtime/Mariliz.Application/Workflows/KnowledgeSources.cs",
+    "runtime/Mariliz.Application/Workflows/WorkflowContextBuilder.cs",
+    "runtime/tests/Mariliz.Application.Tests/SecurityValidationTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/WorkflowRuntimeTests.cs"
+   ]
+  },
+  {
+   "id": "commit-291969f2e7",
+   "kind": "commit",
+   "base": "a3c63d2578149309c3dc671d9aa3eef25b0ad678",
+   "seeds": [
+    "runtime/tests/Mariliz.Application.Tests/PreflightTests.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Integrations/Interfaces/IPreflightConnector.cs",
+    "runtime/Mariliz.Application/Preflight/PreflightService.cs",
+    "runtime/Mariliz.Application/Preflight/PreflightText.cs"
+   ]
+  },
+  {
+   "id": "commit-317af2154f",
+   "kind": "commit",
+   "base": "8bad9630a571f606e3afa6c924649ad35afe5e5b",
+   "seeds": [
+    "desktop/ui/src/features/project/catalog-page.test.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/components/catalog-library.tsx",
+    "desktop/ui/src/features/project/components/harness-section.tsx",
+    "desktop/ui/src/features/project/components/harness-workspace.tsx",
+    "desktop/ui/src/features/project/components/revisions-section.tsx",
+    "desktop/ui/src/features/project/harness-page.tsx",
+    "desktop/ui/src/features/project/project-page.test.tsx"
+   ]
+  },
+  {
+   "id": "commit-38f9971bb4",
+   "kind": "commit",
+   "base": "c0d3f46ad396407835da206a05afbfe82bdd8948",
+   "seeds": [
+    "desktop/ui/src/shared/schema/repository-workspace.test.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/app/routes/settings-general.tsx",
+    "desktop/ui/src/features/settings/general-page.test.tsx",
+    "desktop/ui/src/features/settings/general-page.tsx",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.ts",
+    "runtime/Mariliz.Application/Audit/AuditActions.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolDeadlines.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/RepositoryRequestHandler.cs",
+    "runtime/Mariliz.Application/Repositories/PreparationContracts.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryServices.cs",
+    "runtime/Mariliz.Application/Repositories/WorkspaceLifecycleService.cs",
+    "runtime/Mariliz.Application/Workspace/WorkspaceAuthorizer.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryContractTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/Support/GitLab.cs"
+   ]
+  },
+  {
+   "id": "commit-4020b57c19",
+   "kind": "commit",
+   "base": "66c587d07b79ce4e4e34297c07667cc243308303",
+   "seeds": [
+    "runtime/tests/Mariliz.Application.Tests/ProjectAuditTests.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "runtime/Mariliz.Application/Audit/ProjectAudit.cs",
+    "runtime/Mariliz.Application/Engineering/HarnessLabels.cs",
+    "runtime/Mariliz.Application/Harness/Catalog.cs",
+    "runtime/Mariliz.Application/Harness/HarnessComposition.cs",
+    "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+    "runtime/Mariliz.Application/Harness/SettingsMerger.cs",
+    "runtime/Mariliz.Runtime/ContextHookEntry.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/ClaudeCodeAdapterTests.cs",
+    "runtime/tests/Mariliz.Runtime.IntegrationTests/EngineCommandTests.cs"
+   ]
+  },
+  {
+   "id": "commit-446ba0a7b1",
+   "kind": "commit",
+   "base": "703b785810e5e87c57a92fe133175c252995e95b",
+   "seeds": [
+    "desktop/ui/src/features/home/setup-checklist/next-step-card.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/integrations/components/integration-card.tsx",
+    "desktop/ui/src/features/integrations/components/integration-row.tsx"
+   ]
+  },
+  {
+   "id": "commit-4a3a35c63b",
+   "kind": "commit",
+   "base": "5a31bc26ef54a8875c70f0a38b635e35750bb992",
+   "seeds": [
+    "intelligence/tests/test_contracts.py"
+   ],
+   "truth": [
+    "intelligence/tests/test_actions.py",
+    "intelligence/tests/test_agents.py",
+    "intelligence/tests/test_baseline.py",
+    "intelligence/tests/test_budget.py",
+    "intelligence/tests/test_graph.py",
+    "intelligence/tests/test_judge.py",
+    "intelligence/tests/test_management_eval.py",
+    "intelligence/tests/test_memory.py",
+    "intelligence/tests/test_memory_isolation.py",
+    "intelligence/tests/test_technology_filter.py",
+    "runtime/tests/Mariliz.Application.Tests/Support/TestSupport.cs"
+   ]
+  },
+  {
+   "id": "commit-4e0e0f9354",
+   "kind": "commit",
+   "base": "a61251640261bcdd0cc8d30cce44de5dc15f4c52",
+   "seeds": [
+    "desktop/ui/src/features/home/home-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/boot/domain/boot-labels.ts",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/workspace-session/components/conversation-timeline.tsx"
+   ]
+  },
+  {
+   "id": "commit-52ef5bd863",
+   "kind": "commit",
+   "base": "dc6534e0170b61cc1cab1d7622656a73dac784dd",
+   "seeds": [
+    "runtime/Mariliz.Application/Protocol/ProtocolDeadlines.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/features/execution/domain/harness-brief.ts",
+    "desktop/ui/src/features/task-readiness/components/task-readiness-panel.tsx",
+    "desktop/ui/src/features/task-readiness/domain/labels.ts",
+    "desktop/ui/src/features/task-readiness/hooks/use-task-readiness.ts",
+    "desktop/ui/src/features/task-readiness/service/task-readiness-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/task-readiness.test.ts",
+    "desktop/ui/src/shared/schema/task-readiness.ts",
+    "runtime/Mariliz.Application/Audit/AuditActions.cs",
+    "runtime/Mariliz.Application/Audit/ProjectAudit.Workflow.cs",
+    "runtime/Mariliz.Application/Intelligence/IntelligencePolicy.cs",
+    "runtime/Mariliz.Application/Pipeline/PipelineService.cs",
+    "runtime/Mariliz.Application/Ports/Enums/WriteScope.cs",
+    "runtime/Mariliz.Application/Protocol/MethodRoles.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Application/Protocol/TaskReadinessRequestHandler.cs",
+    "runtime/Mariliz.Application/Readiness/IReadinessStore.cs",
+    "runtime/Mariliz.Application/Readiness/ReadinessModels.cs",
+    "runtime/Mariliz.Application/Readiness/TaskReadinessService.cs",
+    "runtime/Mariliz.Core/Policy/ManagedScope.cs",
+    "runtime/Mariliz.Infrastructure/LocalProjectFiles.cs",
+    "runtime/Mariliz.Infrastructure/Readiness/FileReadinessStore.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ]
+  },
+  {
+   "id": "commit-5a6cc7a86b",
+   "kind": "commit",
+   "base": "5fd54e1191cddfb8e431df78d4ef562a66c20026",
+   "seeds": [
+    "runtime/Mariliz.Application/Quality/ReviewContracts.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/shared/schema/quality.ts",
+    "runtime/Mariliz.Application/Quality/CodeReviewExtras.cs",
+    "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+    "runtime/Mariliz.Application/Quality/ModelReviewer.cs",
+    "runtime/Mariliz.Application/Quality/ReviewRules.cs",
+    "runtime/Mariliz.Application/Quality/Rules/ProjectRules.cs",
+    "runtime/Mariliz.Application/Quality/Rules/QualityRule.cs",
+    "runtime/Mariliz.Application/Quality/Rules/RuleResolver.cs"
+   ]
+  },
+  {
+   "id": "commit-6103439aaa",
+   "kind": "commit",
+   "base": "bef53f6059fd3d7b14c356992999089e48d050ca",
+   "seeds": [
+    "desktop/ui/src/features/project/components/knowledge-workspace.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/components/search/search-execution-detail.tsx",
+    "desktop/ui/src/features/project/components/search/search-summary.tsx",
+    "desktop/ui/src/features/project/knowledge-workspace.test.tsx",
+    "desktop/ui/src/features/project/search-intelligence.test.tsx",
+    "desktop/ui/src/test/setup.ts"
+   ]
+  },
+  {
+   "id": "commit-65a6e44c93",
+   "kind": "commit",
+   "base": "7717db2411c75964847799660209b8e79776a35b",
+   "seeds": [
+    "desktop/ui/src/features/settings/domain/model-errors.test.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/settings/domain/model-errors.ts",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/Mariliz.Application/Models/ModelProviders.cs",
+    "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+    "runtime/tests/Mariliz.Application.Tests/IdeaLiveTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ManagementEvalLiveTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelConnectionTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelGatewayTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelProvidersTests.cs"
+   ]
+  },
+  {
+   "id": "commit-6f29d7821c",
+   "kind": "commit",
+   "base": "1c72178bcdf8b158f0c793d81fd05fd418af9fb6",
+   "seeds": [
+    "runtime/Mariliz.Application/Mcp/BootOutputSchema.cs"
+   ],
+   "truth": [
+    "runtime/tests/Mariliz.Runtime.IntegrationTests/BootProcessTests.cs"
+   ]
+  },
+  {
+   "id": "commit-7696b78f2b",
+   "kind": "commit",
+   "base": "09e7921fb940950fec2ed4e034e5db984f8de360",
+   "seeds": [
+    "runtime/Mariliz.Application/Mcp/DeliveryCheckSchema.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Mcp/DeliveryCheckTool.cs",
+    "runtime/Mariliz.Application/Mcp/DeliveryLists.cs",
+    "runtime/tests/Mariliz.Application.Tests/DeliveryCheckTests.cs"
+   ]
+  },
+  {
+   "id": "commit-7b2a988bde",
+   "kind": "commit",
+   "base": "5890cebd18c54d98bf8f859ebf9c4b4219a6728d",
+   "seeds": [
+    "runtime/Mariliz.Application/Mcp/IacMcpTools.cs"
+   ],
+   "truth": [
+    "runtime/tests/Mariliz.Application.Tests/IacSessionModeTests.cs"
+   ]
+  },
+  {
+   "id": "commit-80e1347fff",
+   "kind": "commit",
+   "base": "5c36a4ba07562114a454fc07b557fccc95073950",
+   "seeds": [
+    "runtime/Mariliz.Runtime/McpEntry.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/idea/idea-page.test.tsx",
+    "desktop/ui/src/features/idea/idea-page.tsx",
+    "desktop/ui/src/features/idea/service/idea-api.ts",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/contracts.test.ts",
+    "desktop/ui/src/shared/schema/idea.ts",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ]
+  },
+  {
+   "id": "commit-8987ac22ec",
+   "kind": "commit",
+   "base": "9333e169211a3b59923d55b5bbeb682028abc1fe",
+   "seeds": [
+    "intelligence/evaluations/relations.py"
+   ],
+   "truth": [
+    "intelligence/evaluations/project_recall.py"
+   ]
+  },
+  {
+   "id": "commit-9136bc277e",
+   "kind": "commit",
+   "base": "56b20ed881770e46a1c7bca4ef17558eba5bf5c8",
+   "seeds": [
+    "desktop/ui/src/features/management/portfolio-page.test.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/management/components/portfolio-table.tsx"
+   ]
+  },
+  {
+   "id": "commit-974631b8f6",
+   "kind": "commit",
+   "base": "bac69dd399a6172a3cf16cd1888b4c026abd7b94",
+   "seeds": [
+    "desktop/ui/src/features/home/home-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "desktop/ui/src/shared/schema/index.ts",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs",
+    "runtime/Mariliz.Runtime/Program.cs"
+   ]
+  },
+  {
+   "id": "commit-9c91eb047b",
+   "kind": "commit",
+   "base": "025780313d67d7e4be94e0578e9c433e576ebd73",
+   "seeds": [
+    "desktop/ui/src/features/home/home-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/ask/components/request-composer.tsx",
+    "desktop/ui/src/features/boot/components/open-items-picker.tsx",
+    "desktop/ui/src/features/boot/components/recent-boots.tsx",
+    "desktop/ui/src/features/boot/domain/open-items.test.ts",
+    "desktop/ui/src/features/boot/domain/open-items.ts",
+    "desktop/ui/src/features/home/hero/greeting.test.ts",
+    "desktop/ui/src/features/home/hero/greeting.ts",
+    "desktop/ui/src/features/home/hero/hero.tsx",
+    "desktop/ui/src/features/home/hero/index.ts",
+    "desktop/ui/src/features/home/home-page.test.tsx",
+    "desktop/ui/src/features/home/recent-activity/recent-activity.tsx",
+    "desktop/ui/src/features/project-selection/components/recent-shortcuts.tsx",
+    "desktop/ui/src/features/project-selection/context/project-selection-context.tsx",
+    "desktop/ui/src/features/project-selection/domain/tauri-project-picker.test.ts",
+    "desktop/ui/src/features/project-selection/domain/tauri-project-picker.ts",
+    "desktop/ui/src/features/project-selection/domain/types.ts",
+    "desktop/ui/src/features/project-selection/hooks/use-project-selection.ts",
+    "desktop/ui/src/features/project-selection/index.ts",
+    "desktop/ui/src/features/runs/components/activity-list.tsx",
+    "desktop/ui/src/features/runs/index.ts",
+    "desktop/ui/src/shared/components/ui/atoms/index.ts",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts",
+    "desktop/ui/src/shared/hooks/index.ts",
+    "desktop/ui/src/shared/utils/lib/preference.ts"
+   ]
+  },
+  {
+   "id": "commit-a1f6b5befe",
+   "kind": "commit",
+   "base": "c64aaea55bff8a41026961c419ee76a49d8db994",
+   "seeds": [
+    "runtime/Mariliz.Application/Discovery/Frameworks.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Discovery/LanguageDetectors.cs",
+    "runtime/Mariliz.Application/Discovery/RuntimeDetector.cs",
+    "runtime/Mariliz.Application/Discovery/Technologies.cs",
+    "runtime/tests/Mariliz.Application.Tests/TechnologiesTests.cs",
+    "scripts/refresh-release-catalog.py",
+    "scripts/test_refresh_release_catalog.py"
+   ]
+  },
+  {
+   "id": "commit-a88363b48c",
+   "kind": "commit",
+   "base": "e057d1814da3ba680a4013590f09fc212c24c61d",
+   "seeds": [
+    "desktop/ui/src/features/execution/execution-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/components/approve-button.tsx",
+    "desktop/ui/src/features/execution/components/proposed-actions.tsx",
+    "desktop/ui/src/features/execution/domain/run-timeline.test.ts",
+    "desktop/ui/src/features/execution/domain/run-timeline.ts",
+    "desktop/ui/src/features/execution/hooks/use-approval.ts",
+    "desktop/ui/src/features/execution/service/execution-api.ts"
+   ]
+  },
+  {
+   "id": "commit-adcf4f07b3",
+   "kind": "commit",
+   "base": "57d1ba3caa5c716c3836504cee25097628d90426",
+   "seeds": [
+    "runtime/Mariliz.Application/Ideas/IdeaArchitectService.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+    "runtime/Mariliz.Application/Models/ModelGateway.cs",
+    "runtime/tests/Mariliz.Application.Tests/IdeaArchitectTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/ModelConnectionTests.cs"
+   ]
+  },
+  {
+   "id": "commit-b778a36981",
+   "kind": "commit",
+   "base": "3b8bc7c33c6f8469c86b7cc58bc5d7c8d0ff61c0",
+   "seeds": [
+    "runtime/Mariliz.Application/Databases/DatabaseConnectionService.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/features/database/components/database-workspace.tsx",
+    "desktop/ui/src/features/database/database-page.test.tsx",
+    "desktop/ui/src/shared/schema/database.ts"
+   ]
+  },
+  {
+   "id": "commit-bd3523fe7c",
+   "kind": "commit",
+   "base": "3ea2ea4261722a7805058e126679fa6d5587e09a",
+   "seeds": [
+    "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs"
+   ],
+   "truth": [
+    "runtime/Mariliz.Application/WorkspaceSession/WorkspaceSessionService.cs",
+    "runtime/tests/Mariliz.Application.Tests/BootIntentEvalTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/WorkspaceSessionProtocolTests.cs"
+   ]
+  },
+  {
+   "id": "commit-c202a7b1bd",
+   "kind": "commit",
+   "base": "cf1fa8173b0f1375c10ffbbee34e565b8c6f0832",
+   "seeds": [
+    "desktop/ui/src/features/agents/agents-page.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/agents/components/ai-ways-card.tsx",
+    "desktop/ui/src/features/agents/components/ide-connection-section.tsx",
+    "desktop/ui/src/features/agents/components/tool-picker.tsx",
+    "desktop/ui/src/features/settings/components/diagnostic-checks-section.tsx"
+   ]
+  },
+  {
+   "id": "commit-ca6015101b",
+   "kind": "commit",
+   "base": "1a87e978eb25c532d68cf1423a072d0defa70c0b",
+   "seeds": [
+    "intelligence/knowledge/graph.py"
+   ],
+   "truth": [
+    "intelligence/contracts/messages.py",
+    "intelligence/knowledge/lookup.py"
+   ]
+  },
+  {
+   "id": "commit-d17e3a2940",
+   "kind": "commit",
+   "base": "4b230edf49649c60abfecfa26b8e515f4757c3b1",
+   "seeds": [
+    "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/configure-project/components/implementation-model-badge.tsx",
+    "desktop/ui/src/features/configure-project/domain/context-panel.test.ts",
+    "desktop/ui/src/features/configure-project/domain/summary-facts.ts"
+   ]
+  },
+  {
+   "id": "commit-d9cae8b512",
+   "kind": "commit",
+   "base": "e3b2e2d82eb4710684cf313dd10fbde58c6332d2",
+   "seeds": [
+    "desktop/ui/src/features/project/domain/brain/brain-ask.test.ts"
+   ],
+   "truth": [
+    "desktop/ui/src/features/project/brain-explorer.test.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-canvas.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-panel.tsx",
+    "desktop/ui/src/features/project/components/brain/brain-workspace.tsx",
+    "desktop/ui/src/features/project/domain/brain/brain-adapter.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-filters.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-harness.test.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-indicators.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-layout.test.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-model.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-queries.test.ts",
+    "desktop/ui/src/features/project/domain/brain/brain-text.ts"
+   ]
+  },
+  {
+   "id": "commit-dfed1ea757",
+   "kind": "commit",
+   "base": "296a1ba645693a17eba342c91476d28fadd658af",
+   "seeds": [
+    "desktop/ui/src/features/idea/components/stage-card.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/app-shell/help/HelpSheet.tsx",
+    "desktop/ui/src/features/agents/agents-page.test.tsx",
+    "desktop/ui/src/features/agents/agents-page.tsx",
+    "desktop/ui/src/features/boot/components/boot-result-card.tsx",
+    "desktop/ui/src/features/cloud/components/cloud-connection-form.tsx",
+    "desktop/ui/src/features/connections-hub/components/hub-detail.tsx",
+    "desktop/ui/src/features/engineering-request/components/engineering-request-form.tsx",
+    "desktop/ui/src/features/idea/components/save-panel.tsx",
+    "desktop/ui/src/features/integrations/components/connection-form.tsx",
+    "desktop/ui/src/features/integrations/components/form-section.tsx",
+    "desktop/ui/src/features/integrations/components/link-form.tsx",
+    "desktop/ui/src/features/quality-assessment/components/step-form.tsx",
+    "desktop/ui/src/features/settings/components/budgets-section.tsx",
+    "desktop/ui/src/features/settings/components/connect-provider.tsx",
+    "desktop/ui/src/features/settings/components/provider-row.tsx",
+    "desktop/ui/src/features/settings/model-settings-page.test.tsx",
+    "desktop/ui/src/features/settings/model-settings-page.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/confirm-action/ConfirmAction.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/index.ts"
+   ]
+  },
+  {
+   "id": "commit-e6de6c493c",
+   "kind": "commit",
+   "base": "6ab6022800949219bd172b20b009c61d3ed135aa",
+   "seeds": [
+    "desktop/ui/src/features/execution/components/repository-preparation-card.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/features/execution/components/intelligence-summary.test.tsx",
+    "desktop/ui/src/features/execution/components/intelligence-summary.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.test.tsx",
+    "desktop/ui/src/features/execution/components/repository-preparation.tsx",
+    "desktop/ui/src/features/execution/domain/agent-handoff.test.ts",
+    "desktop/ui/src/features/execution/domain/agent-handoff.ts",
+    "desktop/ui/src/features/execution/domain/pull-request-base.test.ts",
+    "desktop/ui/src/features/execution/domain/pull-request-base.ts",
+    "desktop/ui/src/features/execution/domain/repository-preparation.test.ts",
+    "desktop/ui/src/features/execution/domain/repository-preparation.ts",
+    "desktop/ui/src/features/execution/execution-page.tsx",
+    "desktop/ui/src/features/execution/hooks/use-project-harness.ts",
+    "desktop/ui/src/features/execution/hooks/use-repository-preparation.ts",
+    "desktop/ui/src/features/execution/service/repository-api.ts",
+    "desktop/ui/src/features/preflight/components/preflight-card.test.tsx",
+    "desktop/ui/src/features/preflight/components/preflight-card.tsx",
+    "desktop/ui/src/shared/schema/repository-workspace.test.ts",
+    "desktop/ui/src/shared/schema/repository-workspace.ts",
+    "runtime/Mariliz.Application/Protocol/RepositoryRequestHandler.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestDraftBuilder.cs",
+    "runtime/Mariliz.Application/PullRequestOps/PullRequestOpsService.cs",
+    "runtime/Mariliz.Application/Repositories/BaseBranch.cs",
+    "runtime/Mariliz.Application/Repositories/PreparationContracts.cs",
+    "runtime/Mariliz.Application/Repositories/RepositoryPreparationService.cs",
+    "runtime/Mariliz.Runtime/Program.cs",
+    "runtime/tests/Mariliz.Application.Tests/PullRequestDraftBuilderTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/PullRequestOpsTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/RepositoryPreparationTests.cs",
+    "runtime/tests/Mariliz.Application.Tests/Support/PrOpsHarness.cs"
+   ]
+  },
+  {
+   "id": "commit-ecb1a3166f",
+   "kind": "commit",
+   "base": "855f41156540a74b0b51bd88df083d5fbf73b29b",
+   "seeds": [
+    "desktop/ui/src/features/configure-project/steps/review-step/risks-tab.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/layouts/app-shell/ActivityBar.tsx",
+    "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+    "desktop/ui/src/app/layouts/app-shell/app-shell.test.tsx",
+    "desktop/ui/src/app/layouts/app-shell/use-rail.ts",
+    "desktop/ui/src/features/configure-project/components/participants-section/participants-section.tsx",
+    "desktop/ui/src/features/configure-project/steps/result-step/result-step.tsx"
+   ]
+  },
+  {
+   "id": "commit-f15764259c",
+   "kind": "commit",
+   "base": "2421de32e93cd1be38c82ff7c0ef6030c97c14d9",
+   "seeds": [
+    "desktop/ui/src/features/infrastructure/components/drift-schedule.tsx"
+   ],
+   "truth": [
+    "desktop/ui/src/app/routes.test.tsx",
+    "desktop/ui/src/app/routes.tsx",
+    "desktop/ui/src/features/agents/agents-page.tsx",
+    "desktop/ui/src/features/cloud/cloud-page.tsx",
+    "desktop/ui/src/features/cloud/components/cloud-connection-row.tsx",
+    "desktop/ui/src/features/cloud/components/cloud-project-links.tsx",
+    "desktop/ui/src/features/configure-project/steps/review-step/file-change-row.tsx",
+    "desktop/ui/src/features/configure-project/steps/run-step/run-step.tsx",
+    "desktop/ui/src/features/execution/components/undo-actions.tsx",
+    "desktop/ui/src/features/infrastructure/components/generate-panel.test.tsx",
+    "desktop/ui/src/features/infrastructure/components/generate-panel.tsx",
+    "desktop/ui/src/features/infrastructure/components/generate-review.tsx",
+    "desktop/ui/src/features/infrastructure/components/iac-operations.tsx",
+    "desktop/ui/src/features/infrastructure/components/plan-approval.tsx",
+    "desktop/ui/src/features/infrastructure/components/plan-cost.tsx",
+    "desktop/ui/src/features/infrastructure/components/session-proposal.tsx",
+    "desktop/ui/src/features/infrastructure/components/state-panel.tsx",
+    "desktop/ui/src/features/infrastructure/hooks/use-generate-flow.test.ts",
+    "desktop/ui/src/features/infrastructure/hooks/use-generate-flow.ts",
+    "desktop/ui/src/features/infrastructure/infrastructure-page.tsx",
+    "desktop/ui/src/features/management/components/decisions-section.tsx",
+    "desktop/ui/src/features/security/components/fix-panel.tsx",
+    "desktop/ui/src/shared/components/ui/molecules/confirm-action/index.ts",
+    "desktop/ui/src/shared/hooks/use-async-resource.ts"
+   ]
+  },
+  {
+   "id": "commit-f91f426e24",
+   "kind": "commit",
+   "base": "7ee885964228118336093e694e602bc8f74a351e",
+   "seeds": [
+    "runtime/Mariliz.Runtime/Program.cs"
+   ],
+   "truth": [
+    "desktop/ui/src/shared/api/engine-client.ts",
+    "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolDeadlines.cs",
+    "runtime/Mariliz.Application/Protocol/ProtocolMethods.cs"
+   ]
+  }
+ ]
+}

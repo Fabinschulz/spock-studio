@@ -1,0 +1,16 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "atencao",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "attention",
+    "paths": [
+      "src/app/main.ts"
+    ],
+    "attention": {
+      "module": "core"
+    }
+  }
+}
