@@ -383,6 +383,71 @@ limite aumentaria o índice sem nenhum arquivo que o justifique. Quem achar o li
 **Esquema.** `SCHEMA_VERSION` 9 (e `IndexSchema` 9 no motor): o índice de versão 8 não tem a coluna, e o módulo dos documentos já gravados era o
 da pasta. O índice é reconstruído, como a cada mudança de esquema.
 
+### Entrega 3.9, primeira parte: leitura de `graph_edges`, `ambiguous` e `stale` na consulta
+
+> Decisão técnica de 2026-12-21, dentro da DD-PBI-1 (nenhuma dependência nova). Não depende de decisão do dono.
+
+**A leitura.** `graph.py`, `activity.py` e `releases.py` leem `graph_edges` (`owner_file`, `target_key`, `kind`, `confidence`, `weight`)
+no lugar de `edges`; ninguém mais lê `edges` no Python (a varredura do repositório só acha o `INSERT` e o `DELETE` do `sync` e os testes que
+provam a equivalência). O motor C# não abre o SQLite (fala com o Python pelo `ai.knowledge.search.v1`), então nenhum código C# lê `edges`.
+`graph.related`, o mapa em dois níveis, o impacto e a régua dão a mesma resposta: no Spock, na revisão `5cc3a74c`, o `related` de todos os
+5.372 arquivos tem o mesmo resumo antes e depois, o `neighbors` é igual nos 123 arquivos amostrados, e o resumo, as estatísticas, o mapa e o
+detalhe de cada módulo são iguais fora dos campos novos. Os testes repetem isso no corpus da régua e num projeto TypeScript sorteado.
+
+**Aposentadoria de `edges`** (nada foi removido): a tabela e a visão `edges_compat` continuam gravadas e ficam até o primeiro
+`SCHEMA_VERSION` que alguma outra entrega precisar subir de qualquer modo, momento em que `edges` e `edges_compat` saem do `SCHEMA`, da
+lista de tabelas apagadas em `store.ensure` e do `INSERT` e do `DELETE` de `index.py`, e os testes que comparam `edges` com
+`edges_compat` (`test_csharp_relations`, `test_extract_tsconfig`, `test_graph_evidence`, `test_graph_read`) passam a comparar com o conjunto
+de `graph_edges`.
+Motivo de não tirar agora: sem uma mudança de esquema que já reconstrua o índice, tirar a tabela obriga a um esquema novo só por isso, e um
+motor ou índice antigo que ainda a leia quebra. Custo de mantê-la: cerca de 60 mil linhas no Spock.
+
+**`ambiguous`.** O destino de uma chave bruta é resolvido na consulta (`_outgoing`, `_choose`). Quando a mesma chave leva a mais de um
+arquivo (as partes de uma classe `partial` em C#, `x.ts` e `x.tsx` para `./x`), a relação sai com `confidence: ambiguous`, `candidates`
+(até 5, em ordem, e `candidatesTotal` com o número real). Com um destino só, vale a classe gravada (`extracted`, `inferred` ou
+`declared`); **nunca se promove a `resolved`**, que continua só de análise semântica. `related` segue devolvendo todos os candidatos (o
+recall não muda); o que muda é que a ambiguidade passa a ser dita, em `neighbors`, no detalhe do mapa (`confidence`, `candidates`), no
+mapa em dois níveis (`ambiguous` por par de módulos) e no resumo (`ambiguous`: relações com mais de um candidato). Uma aresta firme (um
+destino) que chega ao mesmo arquivo de uma ambígua vence a ambígua. A tabela `edge_candidates` do esboço não foi criada: a lista é
+derivada de `provides`, que já a tem.
+
+**`stale`.** Vale só em `neighbors(..., root=<pasta do projeto>)`, que é onde o dono da relação precisa dizer se ela ainda vale:
+compara o `snippet_hash` de `edge_evidence` com o trecho do arquivo de hoje (mesmas linhas, mesma regra de fim de linha de
+`graph_rows.snippet_hash`). É `stale` quando o arquivo sumiu, ficou menor do que a linha gravada, ou o trecho naquele intervalo mudou (uma
+linha que se moveu também conta: a posição gravada deixou de ser a verdadeira). **Quais arestas são conferidas:** as do arquivo consultado,
+no máximo `limit + 1` arquivos lidos (cada um uma vez), só as que têm evidência; as sem evidência (`tests` por convenção, `changes`,
+`touches` e `links`) e os arquivos ilegíveis, fora da pasta ou acima de 2 MB não recebem a chave `stale`, e sem `root` nada é lido. Não se
+usa `documents.content_hash` porque ele é do texto inteiro (com truncamento) e acusaria `stale` por qualquer edição, mesmo longe do trecho.
+`graph.of_files` (impacto, contrato `ai.ack.v3` estrito) **não ganhou** `confidence`, `candidates`, `stale` nem `edgesCut`: o grafo do
+impacto é gravado na execução e conferido por esquema fechado, e acrescentar campo ali é versionar o contrato (`ai.ack.v4`), o que a
+segunda parte decide junto com a passagem pelo motor.
+
+**Custo medido** (Spock, revisão `5cc3a74c`, 5.372 arquivos, 59.880 arestas; mínimo e mediana de 5 rodadas, 3 no mapa e no resumo,
+o antes e o depois rodam em sequência no mesmo processo e no mesmo índice, o antes com o `graph.py` do commit anterior; o `graph.py` antigo
+lê `edges`, o novo lê `graph_edges`):
+
+| Medida | Antes | Depois |
+| --- | --- | --- |
+| `related` de todos os arquivos | 170,8 ms (mediana 176,3) | 207,7 ms (211,1), +22% |
+| `related` de 300 arquivos | 4,4 ms | 4,9 ms |
+| `neighbors` de um arquivo | 2,0 ms | 2,3 ms (com `root`, 2,6 ms) |
+| Abrir o mapa (`snapshot` em dois níveis) | 200,3 ms (213,3) | 232,5 ms (237,1), +16% |
+| `summary` | 387,0 ms | 313,9 ms, -19% (traz agora `ambiguous` e conta `touches` e `links` numa consulta) |
+| `series` | 12,0 ms | 12,4 ms |
+
+A leitura direta **não** ficou mais rápida: a ligação por `provides` continua sendo o custo, e a troca de tabela não o muda. O que se
+soma é o desempate determinístico (`ORDER BY owner_file, kind, target_key`, para a precedência entre tipos não depender da ordem do
+disco) e a anotação de confiança de cada relação. É uma perda pequena e em valor absoluto (cerca de 30 ms ao abrir o mapa), e o
+`summary` ficou mais rápido. Tamanho do índice e tempo de `sync` não mudam nesta parte (nenhum
+esquema nem gravação mudou); a segunda parte os mede de novo.
+
+**No Spock:** 1.243 relações com mais de um candidato (todas em C#, nas partes de uma mesma classe; olhando os arquivos `.cs`, `.ts`,
+`.tsx` e `.py`, nenhuma nos de TypeScript e Python). Exemplos: o `ArchitectureAssessment` tem dois candidatos para `OrganizationCriteria`;
+o `BootService` usa as 13 partes do `ContextEngine`; o `HarnessComposer`, as 3 de `HarnessComposition`; o `McpBootDispatcher`, as 8 de
+`ProjectAudit`; o `GitHubPullRequestProvider`, as 4 de `GitHubConnector`. `stale`: numa
+amostra de 316 arquivos (2.172 relações com evidência), 2 `stale`, os dois por causa de `graph.py` e `store.py` terem sido editados depois
+de o índice ser construído (o índice estava na revisão fixa, a pasta de trabalho não).
+
 ## 7. Consultas que o modelo precisa responder
 
 ```sql

@@ -20,7 +20,7 @@ def history(index_root: str, project_id: str, path: str, limit: int = 5) -> list
     if not path or not file.exists():
         return []
     with store.session(file) as conn:
-        sources = [row[0] for row in conn.execute("SELECT DISTINCT source FROM edges WHERE kind = ? AND target = ?", (TOUCHES, path))]
+        sources = [row[0] for row in conn.execute("SELECT DISTINCT owner_file FROM graph_edges WHERE kind = ? AND target_key = ?", (TOUCHES, path))]
         found = []
         for source in sources:
             document = conn.execute("SELECT content_hash, indexed_at FROM documents WHERE path = ?", (source,)).fetchone()
