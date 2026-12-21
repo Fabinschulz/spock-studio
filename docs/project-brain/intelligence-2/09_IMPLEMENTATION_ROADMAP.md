@@ -290,8 +290,15 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     no Spock e 1,0 a 2,4 s em 10 mil arquivos indexados, abaixo do PoC com networkx. Operação `cycles` separada não foi feita (o resumo de
     ciclos já vai na resposta). Números no PR e nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md)
     (seções 4.1 e 5.1).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 e a 4.3 estão **feitas**; as demais não foram iniciadas por esta sessão
-  (a 4.2 e a 4.5 correm em paralelo, ver os PRs delas).
+  - 4.5: cliente C# da operação `reach`, sem mudar nenhum comportamento visível: `ProjectStructureMap.ReachAsync`, com os records `ReachResult`,
+    `ReachAffected`, `ReachCut`, `ReachBlindSpot` e `ReachStale`, os vocabulários fechados `ImpactStrength`, `BlindSpotKinds` e `ReachSeedStates`
+    e os limites como `const` em `ReachQuery`. Pedido validado do lado C# (semente, tipo, piso, profundidade e tetos), resposta lida de forma
+    estrita no que o contrato exige e tolerante a campo novo, nulo no mesmo tratamento de erro das outras perguntas do mapa, nenhum campo
+    numérico de probabilidade. `AskAsync` ganhou só o objeto de opções da operação e a pasta do projeto também para `reach`; nenhuma outra
+    operação mudou. Desenho e regras na nota de implementação da seção 5 do [documento 6](06_IMPACT_ANALYSIS_SPEC.md). Testes: pedido, resposta,
+    vocabulários presos ao motor e ponta a ponta com o Python de verdade. `spock_impact`, `ProjectImpact`, o juiz `DependencyImpact` e a seção
+    `<callers>` não foram tocados (4.6 e 4.7).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.3 e a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão (a 4.2 corre em paralelo, ver o PR dela).
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

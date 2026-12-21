@@ -10,6 +10,8 @@ public static class MapKinds
     public const string Imports = "imports";
     public const string Uses = "uses";
     public const string Tests = "tests";
+
+    public static readonly IReadOnlyList<string> All = [Imports, Uses, Tests];
 }
 
 /// <param name="Direction"><c>out</c>: de quem o arquivo depende. <c>in</c>: quem depende dele.</param>
@@ -157,6 +159,19 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         return found;
     }
 
+    /// <summary>
+    /// Quem depende das sementes, até <see cref="ReachQuery.Depth"/> saltos, com a força de cada caminho, as evidências, o que o corte tirou e os pontos
+    /// cegos. Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato, como as outras perguntas; sem sementes não pergunta.
+    /// Semente ou opção fora do vocabulário lança <see cref="ArgumentException"/>: é erro de quem chama.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela a resposta confere cada relação com o arquivo de hoje e <see cref="ReachResult.Stale"/> diz o que mudou.</param>
+    public async Task<ReachResult?> ReachAsync(string projectId, IEnumerable<string> seeds, CancellationToken ct, ReachQuery? query = null, string? projectRoot = null)
+    {
+        var wanted = ReachRequest.Seeds(seeds);
+        var options = ReachRequest.Options(query ?? new ReachQuery());
+        return await AskAsync(projectId, "reach", wanted, ct, projectRoot, options) is { } graph && graph["reach"] is JsonObject answer ? ReachResponse.Read(answer) : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -229,13 +244,16 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
 
     private static DateTimeOffset? Date(JsonObject node) => DateTimeOffset.TryParse(node.Text("indexedAt"), out var at) ? at : null;
 
-    private async Task<JsonObject?> AskAsync(string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null)
+    /// <param name="options">As opções da operação, no objeto que o contrato nomeia como ela (<c>graph.reach</c>).</param>
+    private async Task<JsonObject?> AskAsync(
+        string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
         if (op is not ("summary" or "snapshot" or "series") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
-        if (op == "neighbors" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (op is "neighbors" or "reach" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (options is not null) graph[op] = options;
         try
         {
             var reply = await runtime.SearchKnowledgeAsync(new JsonObject

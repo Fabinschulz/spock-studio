@@ -120,6 +120,29 @@ impact {
 }
 ```
 
+**Nota de implementação (entrega 4.5, cliente C#).** `ProjectStructureMap.ReachAsync` pergunta ao motor a operação `reach` (a 4.1) e devolve
+`ReachResult`, em `runtime/Mariliz.Application/Context/` (`ProjectReach.cs`: records e vocabulários; `ReachWire.cs`: o pedido e a leitura da
+resposta, puros e `internal`). Regras do cliente:
+
+- **Pedido validado antes de sair.** Semente vazia, com `\`, com `..` ou acima de 500 caracteres, `kinds` fora de `imports`, `uses` e `tests`
+  e piso de confiança que não seja vazio, `extracted` ou `inferred` lançam `ArgumentException` (erro de quem chama, nada sai). Profundidade e
+  tetos fora dos limites do contrato (`ReachQuery.MaxDepth` 6, tetos 1.000 por salto e 2.000 no total) são trazidos para o limite, e o resultado
+  diz a profundidade usada. Sem sementes não pergunta e devolve nulo. O objeto `graph.reach` sai sempre completo, com o padrão à vista.
+- **Mesmo tratamento de erro das outras perguntas do mapa.** Sem índice, sem runtime, motor fora do ar ou recusando o pedido, ack de outro
+  schema ou resposta que não é a do contrato: `null`, nunca exceção.
+- **Leitura estrita no que o contrato exige e tolerante ao que vier a mais.** Campo novo, em qualquer nível, é ignorado. Faltando ou fora do tipo
+  um campo obrigatório, ou uma força fora de `strong`, `probable` e `possible`, ou um tipo de relação fora de `imports`, `uses` e `tests`, ou
+  `blindSpots` ou `limitations` vazios, a resposta inteira é recusada (nulo): descartar um item calado esconderia um arquivo afetado, e uma
+  resposta sem ponto cego pareceria uma garantia que o mapa não dá. Um tipo de ponto cego que o cliente não conhece chega como texto.
+- **Sem probabilidade.** Nenhum record tem campo numérico de chance; a força é a faixa nomeada `ImpactStrength`. Um teste de forma falha se
+  alguém acrescentar um. Os vocabulários (`ImpactStrength`, `BlindSpotKinds`, `ReachSeedStates`) e os limites são escritos à mão dos dois
+  lados e conferidos contra `strength.py`, `blind_spots.py`, `graph.py` e `contracts/messages.py` por `ProjectReachVocabularyTests`.
+- `tests[]` do contrato lógico não tem tipo próprio no cliente: são os itens de `Affected` com `Kind` igual a `tests` (o motor repete a lista
+  só por conveniência). `entryPoints` e `capabilities` ainda não existem no motor, e `stale` é `{ checked, files }`: `checked` falso é "não
+  conferido", não "nada mudou".
+- O cliente da operação `attention` (4.3) entra depois, em PR próprio, pela mesma `ProjectStructureMap` e pelo mesmo caminho de `AskAsync`
+  (o objeto de opções da operação vai em `graph.<op>`).
+
 ### 5.1 A operação `attention` (entrega 4.3, feita em 2026-12-21)
 
 A lista `attention[]` do contrato lógico acima é entregue, sozinha, pela operação `attention` de `ai.knowledge.search.v1`
