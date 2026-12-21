@@ -34,7 +34,7 @@ public static class McpToolGuide
         new("spock_knowledge_propose", McpGuideTier.Core,
             "quando você descobrir algo do projeto que vale guardar: sugere um conhecimento, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. Não toca na tarefa do ciclo nem no projeto."),
         new("spock_impact", McpGuideTier.Core,
-            "antes de mudar ou apagar um arquivo ou um nome de código (`target`): quem depende dele no mapa estrutural do projeto (cérebro), com a linha, os testes e onde ele é declarado. Diz o que o mapa não cobre."),
+            "antes de mudar ou apagar um arquivo ou um nome de código (`target`): quem depende dele no mapa estrutural do projeto (cérebro), com a linha, os testes e onde ele é declarado. Com `depth` (até 6) segue as dependências indiretas e diz a força de cada uma; `include: [\"tests\"]` lista os testes. Diz o que o mapa não cobre."),
 
         new("spock_task_status", McpGuideTier.Situational,
             "quando o pedido traz o id da tarefa do ciclo (tsk-...): em que passo ela está, o que falta, o que cada passo exige e quais você registra. Só lê."),

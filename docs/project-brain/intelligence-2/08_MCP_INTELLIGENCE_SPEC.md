@@ -1,6 +1,6 @@
 # 8. MCP Intelligence Specification
 
-> Data: 2026-12-19. Proposta; nada implementado. Convenções no [README](README.md). Parte do catálogo existente
+> Data: 2026-12-19. Proposta; só a ampliação de `spock_impact` (entrega 4.6, seção 7) está implementada. Convenções no [README](README.md). Parte do catálogo existente
 > (`runtime/Mariliz.Application/Mcp/McpCatalog.cs:7-34`).
 
 ## 1. Regras
@@ -25,7 +25,7 @@
 | --- | --- | --- | --- | --- |
 | `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | nova | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
-| `spock_impact` | `analyze_change_impact` | **existente, ampliada** | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
+| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
 | `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
@@ -84,3 +84,50 @@ omitidos nem preenchidos com padrão.
 - Toda resposta com evidência, classe de confiança, pontos cegos e revisão (teste que falha se faltar).
 - Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3; fixado na
   fase 4 depois da medição.
+
+## 7. Estado do `spock_impact` (entrega 4.6)
+
+Contrato versão 2 de `spock_impact`, em `runtime/Mariliz.Application/Mcp/ImpactTool.cs`, com o schema em `contracts/schemas/mcp/`.
+
+**Entregue**
+
+- **Entrada**: `depth` (inteiro de 1 a 6, padrão 1), `include` (só `["tests"]`) e `minConfidence` (`extracted` ou `inferred`). `limit` continua como era.
+  Sem `depth`, ou com `depth` 1, o resultado é o de antes, dependente a dependente, linha a linha e na mesma ordem: um teste compara o caminho
+  novo com a cópia do código antigo (`ImpactEquivalenceTests`), com um mapa falso e com o Python de verdade, e a medição abaixo repetiu a
+  comparação em 67 alvos reais do Spock, sem nenhuma diferença.
+- **Saída**: por item, `distance`, `strength` (`strong`, `probable`, `possible`), `pathConfidence`, `route` (a rota de arquivos até a semente;
+  o nome é `route` e não `path` porque `path` já é o arquivo do item), `evidence` (arquivo e linhas, lidos do disco, no máximo 3 por arquivo,
+  sem conteúdo bruto) e, para aresta ambígua, `candidates` e `candidatesTotal`. Na raiz: `depth`, `graphRevision`, `tests` e `testsTotal`
+  (com `include: ["tests"]`, os testes por aresta direta), `cut` (`byDepth`, `byTotal`, `omitted` e `byOutput`, o que o `limit` ou o
+  orçamento de texto deixaram fora), `blindSpots` e `stale`. Nenhum campo numérico de probabilidade: a força é uma faixa nomeada, e um teste
+  percorre a resposta e falha se aparecer um número com esse papel.
+- **`blindSpots` sempre presente**: vem do motor (a frase de aproximação que era fixa em `ProjectImpact.cs` é a do motor, palavra por palavra),
+  e a resposta de projeto sem mapa traz `not_indexed`. Um teste falha se o campo faltar, e o schema o marca como obrigatório.
+- **Orçamento de texto de 8.000 caracteres** com ordem de corte declarada: o mais distante e de caminho mais fraco sai primeiro, e o corte
+  aparece em `cut.byOutput` e no texto. A ordem de exibição de 1 salto é a de antes (tipo, depois caminho); de 2 saltos em diante é distância,
+  depois força, depois tipo, depois caminho.
+- **Política de arquivos sensíveis** em todo caminho que sai (dependente, rota, candidato, ponto cego e arquivo velho): o item cuja rota passa
+  por arquivo excluído é retido e contado em `withheld`.
+- **Projeto sem índice** recebe o estado, não um erro; motor fora do ar vira "o mapa estrutural não respondeu", com as menções por texto; `depth`
+  acima de 6, `include` desconhecido e `minConfidence` fora do vocabulário recebem erro de entrada com a causa.
+- **Compatibilidade da versão 1 para a 2**: os campos novos são opcionais no schema, exceto `blindSpots`; quem lia a versão 1 continua lendo.
+
+**Não entregue**
+
+- `seeds[]` e `diff`: o alvo continua sendo um arquivo ou um nome de código. O nome de código vale pelos arquivos que o declaram, então o
+  alcance é o do arquivo inteiro, não só do símbolo; um diff ainda não é alvo (a 4.7 trata o diff da revisão). A saída diz isso nas
+  limitações quando se pede mais que o padrão.
+- `include: ["entryPoints"]` e `["capabilities"]`: o motor ainda não extrai pontos de entrada nem capacidades; o pedido é recusado com essa
+  explicação, em vez de devolver uma lista vazia que pareceria "nenhum".
+- Testes por histórico, sinais de atenção, o juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` (4.7); a tela (4.10).
+- `entryPoints[]`, `capabilities[]` e `attention[]` por item, do envelope do documento 6.
+
+**Tetos**: com `depth` 1 o `reach` roda com 200 por salto e no total (o teto de dependentes que a lista antiga tinha); de `depth` 2 em diante
+valem os tetos padrão do motor (100 por salto, 300 no total), para ficar no orçamento de tempo da 4.2. Consequência declarada em `cut`:
+num arquivo com mais de 100 dependentes diretos, `depth` 2 mostra menos diretos que `depth` 1.
+
+**Decisão do dono sobre o critério de recall (2026-12-21).** A régua da 4.2, medida no Spock (80 casos, revisão `6653dd7b`), não cumpre o
+critério de ganho de recall do DD-PBI-6: um salto dá recall 0,118 e precisão por item 0,018; o `reach` com três saltos e tetos padrão, recall
+0,185 e precisão 0,014; com tetos máximos, 0,228 e 0,007. O dono decidiu seguir com a 4.6 mesmo assim: o transitivo entra como **opção**
+(`depth`), o padrão continua sendo 1 salto, e a ferramenta mostra a força de cada item e os pontos cegos. A ferramenta e a documentação
+**não prometem** recall que a régua não mede; a precisão por item cai quando o alcance sobe, e é para isso que a força existe.

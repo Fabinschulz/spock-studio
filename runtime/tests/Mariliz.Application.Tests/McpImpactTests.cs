@@ -372,45 +372,4 @@ public sealed class McpImpactTests : IDisposable
             await runtime.ShutdownAsync();
         }
     }
-
-    // O mapa e a busca, como o Python os responde; cada teste monta só o que a pergunta usa.
-    private sealed class FakeMap : IKnowledgeSearchRuntime
-    {
-        public bool Indexed { get; init; } = true;
-        public Dictionary<string, List<(string Path, int Line, string Heading)>> Definitions { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public Dictionary<string, (List<(string Path, string Kind)> Items, bool Cut)> Dependents { get; } = new(StringComparer.Ordinal);
-        public List<JsonObject> Hits { get; } = [];
-
-        public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
-        {
-            var reply = new JsonObject { ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = Indexed, ["hits"] = new JsonArray() };
-            if (request["graph"] is not JsonObject graph)
-            {
-                reply["hits"] = new JsonArray(Hits.Select(hit => (JsonNode)hit.DeepClone()).ToArray());
-                return Task.FromResult(reply);
-            }
-            var paths = graph["paths"]?.AsArray().Select(item => item!.GetValue<string>()).ToList() ?? [];
-            reply["graph"] = graph["op"]!.GetValue<string>() switch
-            {
-                "definitions" => new JsonObject
-                {
-                    ["definitions"] = new JsonArray(paths.SelectMany(name => Definitions.GetValueOrDefault(name) ?? []).Select(item => (JsonNode)new JsonObject
-                    {
-                        ["path"] = item.Path, ["line"] = item.Line, ["heading"] = item.Heading, ["indexedAt"] = "2026-12-11T09:00:00+00:00"
-                    }).ToArray())
-                },
-                "dependents" => new JsonObject
-                {
-                    ["dependents"] = new JsonObject(paths.Where(Dependents.ContainsKey).Select(path => KeyValuePair.Create(path, (JsonNode?)new JsonObject
-                    {
-                        ["dependents"] = new JsonArray(Dependents[path].Items.Select(item => (JsonNode)new JsonObject { ["path"] = item.Path, ["kind"] = item.Kind }).ToArray()),
-                        ["cut"] = Dependents[path].Cut
-                    })))
-                },
-                "depends" => new JsonObject { ["depends"] = new JsonObject() },
-                _ => new JsonObject { ["relations"] = new JsonObject(), ["files"] = 0 }
-            };
-            return Task.FromResult(reply);
-        }
-    }
 }

@@ -287,7 +287,23 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     operação mudou. Desenho e regras na nota de implementação da seção 5 do [documento 6](06_IMPACT_ANALYSIS_SPEC.md). Testes: pedido, resposta,
     vocabulários presos ao motor e ponta a ponta com o Python de verdade. `spock_impact`, `ProjectImpact`, o juiz `DependencyImpact` e a seção
     `<callers>` não foram tocados (4.6 e 4.7).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 e a 4.5 estão **feitas**, as demais não foram iniciadas aqui.
+  - 4.6: `spock_impact` ampliada (contrato versão 2) e `ProjectImpact` pela travessia, por decisão do dono de 2026-12-21 de seguir mesmo com o
+    `reach` abaixo do critério de recall do DD-PBI-6 (a régua da 4.2 no Spock: 1 salto recall 0,118 e precisão por item 0,018; 3 saltos com
+    tetos padrão 0,185 e 0,014): o transitivo é **opção** (`depth`, de 1 a 6, padrão 1), o padrão preserva o resultado de hoje e nada promete
+    recall que a régua não mede. Entrada com `depth`, `include` (só `tests`; `entryPoints` e `capabilities` são recusados com a explicação,
+    porque o motor ainda não os extrai) e `minConfidence`; saída com distância, força, confiança do caminho, rota, evidência lida do disco,
+    `cut`, `blindSpots` (sempre, do motor; a frase fixa de `ProjectImpact.cs` passou a ser a do motor) e `stale`, sem campo de probabilidade.
+    `ProjectImpact` foi dividido em alvo (`ImpactTargets`), dependentes (`ImpactDependents`) e texto (`ImpactText`), com `ImpactReport`
+    compatível para `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader`, que não mudaram. Um caminho só, o `reach`, com teto
+    de 200 por salto no padrão: equivalência com o código antigo provada por teste (mapa falso e Python de verdade) e em 67 alvos reais do
+    Spock, sem diferença. Não entregue: `seeds[]` e `diff` (o símbolo vale pelos arquivos que o declaram), pontos de entrada e capacidades.
+    Medido ponta a ponta com o motor e o Python de verdade, no Spock (5.292 arquivos no mapa), p50 e p95 de 15 execuções: hub C# com 200
+    dependentes diretos, 1 salto 193 e 250 ms, 2 saltos 533 e 573 ms, 3 saltos 849 e 898 ms (orçamento da 4.2: 650 ms e 1.000 ms; ficou
+    dentro, sem chegar perto de 1,5 s); só a análise do hub em 1 salto passou de 122 e 146 ms (lista de dependentes) para 186 e 215 ms (`reach`
+    com evidência por item), um custo declarado do caminho único. Arquivo comum (9 dependentes) 94 e 111 ms, 47 e 59 ms, 141 e 158 ms; folha
+    77 e 85 ms, 77 e 88 ms, 76 e 79 ms. Detalhes na seção 7 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md) e na nota da seção 6 do
+    [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` seguem na 4.7; a tela na 4.10.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.5 e a 4.6 estão **feitas**, as demais não foram iniciadas aqui.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

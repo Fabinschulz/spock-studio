@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_impact.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_impact.input.schema.json",
   "type": "object",
   "properties": {
     "target": {
@@ -17,6 +17,31 @@
       "minimum": 1,
       "maximum": 30,
       "description": "Quantos arquivos dependentes trazer (padrão 15)."
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Quantos saltos seguir para trás: 1 são os dependentes diretos (padrão); 2 acrescenta os dependentes deles, e assim até 6. Mais fundo traz mais arquivos e menos certeza por arquivo: leia a força de cada um."
+    },
+    "include": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "tests"
+        ]
+      },
+      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou. Pontos de entrada e capacidades ainda não existem no motor e o pedido deles é recusado."
+    },
+    "minConfidence": {
+      "type": "string",
+      "enum": [
+        "extracted",
+        "inferred"
+      ],
+      "description": "Só atravessa relações desta classe para cima: 'extracted' (explícitas no código) ou 'inferred' (também as inferidas, sem as ambíguas). Sem ele, todas menos as quebradas."
     }
   },
   "required": [
