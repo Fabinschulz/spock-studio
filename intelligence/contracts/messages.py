@@ -91,6 +91,34 @@ class AreaScope:
     only: tuple[str, ...] = ()
 
 
+# ``reach`` (impacto transitivo, documento 6). A profundidade 3 é o padrão porque a 4 já devolve mais da metade de um projeto médio (documento 11,
+# seção 6), e 6 é o teto que a fase 2 mediu em tempo interativo. Os tetos de arquivos existem para um concentrador não devolver milhares de itens: o
+# motor corta os de menor força primeiro e diz quantos cortou.
+REACH_DEFAULT_DEPTH = 3
+REACH_MAX_DEPTH = 6
+REACH_KINDS = ("imports", "uses", "tests")
+REACH_FLOORS = ("extracted", "inferred")
+REACH_DEFAULT_PER_DEPTH = 100
+REACH_DEFAULT_TOTAL = 300
+REACH_MAX_PER_DEPTH = 1000
+REACH_MAX_TOTAL = 2000
+_REACH_FIELDS = {"depth", "kinds", "minConfidence", "maxPerDepth", "maxTotal"}
+
+
+@dataclass(frozen=True)
+class ReachOptions:
+    """
+    As opções do impacto transitivo: até onde ir (``depth``), por quais relações (``kinds``), a classe mínima de uma aresta atravessada (``min_confidence``,
+    vazio para todas) e os tetos de arquivos por salto e no total. Valores fora destes limites o contrato recusa antes de chegar ao índice.
+    """
+
+    depth: int = REACH_DEFAULT_DEPTH
+    kinds: tuple[str, ...] = REACH_KINDS
+    min_confidence: str = ""
+    max_per_depth: int = REACH_DEFAULT_PER_DEPTH
+    max_total: int = REACH_DEFAULT_TOTAL
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -103,8 +131,10 @@ class SearchRequest:
     # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
     graph_op: str = ""
     graph_paths: tuple[str, ...] = ()
-    # A pasta do projeto no disco, só para ``neighbors``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
+    # A pasta do projeto no disco, só para ``neighbors`` e ``reach``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
     graph_root: str = ""
+    # As opções de ``reach`` (profundidade, tipos, piso de confiança e tetos); só existe com ``graph_op == "reach"``.
+    graph_reach: ReachOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -121,7 +151,7 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot`` e ``series`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
@@ -240,7 +270,7 @@ def parse_search(payload: object) -> SearchRequest:
     if body.get("schema") != SEARCH_SCHEMA:
         raise ContractError("schema")
     query, limit, root = body.get("query"), body.get("limit"), _text(body.get("knowledgeRoot"))
-    graph_op, graph_paths, graph_root = _graph(body.get("graph"))
+    graph_op, graph_paths, graph_root, graph_reach = _graph(body.get("graph"))
     if not isinstance(query, str) or not 0 < len(query.strip()) <= SEARCH_MAX_QUERY:
         raise ContractError("query")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= SEARCH_MAX_LIMIT:
@@ -265,6 +295,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_op=graph_op,
         graph_paths=graph_paths,
         graph_root=graph_root,
+        graph_reach=graph_reach,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -310,16 +341,43 @@ def _releases(value: object) -> tuple[bool, str, int]:
     return True, match, commits
 
 
-def _graph(value: object) -> tuple[str, tuple[str, ...], str]:
+def _bounded_int(value: object, low: int, high: int, name: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+        raise ContractError(name)
+    return value
+
+
+def _reach(value: object) -> ReachOptions:
+    if not isinstance(value, dict) or set(value) - _REACH_FIELDS:
+        raise ContractError("graph.reach")
+    kinds = value.get("kinds", list(REACH_KINDS))
+    if not isinstance(kinds, list) or not 0 < len(kinds) <= len(REACH_KINDS) or any(kind not in REACH_KINDS for kind in kinds):
+        raise ContractError("graph.reach.kinds")
+    floor = value.get("minConfidence", "")
+    if not isinstance(floor, str) or (floor and floor not in REACH_FLOORS):
+        raise ContractError("graph.reach.minConfidence")
+    return ReachOptions(
+        depth=_bounded_int(value.get("depth", REACH_DEFAULT_DEPTH), 1, REACH_MAX_DEPTH, "graph.reach.depth"),
+        kinds=tuple(dict.fromkeys(kinds)),
+        min_confidence=floor,
+        max_per_depth=_bounded_int(value.get("maxPerDepth", REACH_DEFAULT_PER_DEPTH), 1, REACH_MAX_PER_DEPTH, "graph.reach.maxPerDepth"),
+        max_total=_bounded_int(value.get("maxTotal", REACH_DEFAULT_TOTAL), 1, REACH_MAX_TOTAL, "graph.reach.maxTotal"),
+    )
+
+
+def _graph(value: object) -> tuple[str, tuple[str, ...], str, ReachOptions | None]:
     if value is None:
-        return "", (), ""
+        return "", (), "", None
     body = _object(value, "graph")
     root = body.get("root", "")
-    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") != "neighbors"):
+    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach")):
         raise ContractError("graph.root")
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
         raise ContractError("graph.op")
+    if op != "reach" and "reach" in body:
+        raise ContractError("graph.reach")
+    reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
     if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language") and paths):
@@ -329,7 +387,7 @@ def _graph(value: object) -> tuple[str, tuple[str, ...], str]:
             raise ContractError("graph.paths")
         if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
-    return op, tuple(dict.fromkeys(paths)), root
+    return op, tuple(dict.fromkeys(paths)), root, reach
 
 
 def parse_sync(payload: object) -> SyncRequest:

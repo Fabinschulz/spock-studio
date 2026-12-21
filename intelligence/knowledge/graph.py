@@ -152,7 +152,7 @@ def users(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict]
     with store.session(file) as conn:
         for path in wanted:
             items = [_neighbor(source, path, kind, IN) for source, kind in sorted(_incoming(conn, path).items())]
-            found[path] = {"dependents": [{"path": item["path"], "kind": item["kind"]} for item in items], "cut": _incoming_cut(conn, path)}
+            found[path] = {"dependents": [{"path": item["path"], "kind": item["kind"]} for item in items], "cut": incoming_cut(conn, path)}
     return found
 
 
@@ -181,7 +181,7 @@ def of_files(index_root: str, project_id: str, paths: list[str], limit: int = MA
             row = conn.execute("SELECT language, indexed_at FROM documents WHERE path = ?", (path,)).fetchone()
             if row is None:
                 entries.append(_file_entry(path, NOT_INDEXED, None))
-            elif _unmapped_name(path, row[0]):
+            elif unmapped_name(path, row[0]):
                 entries.append(_file_entry(path, UNMAPPED, row[1]))
             elif row[0] not in MAPPED_LANGUAGES:
                 entries.append(_file_entry(path, NO_EXTRACTOR, row[1]))
@@ -190,7 +190,7 @@ def of_files(index_root: str, project_id: str, paths: list[str], limit: int = MA
                 outgoing = [_neighbor(path, target, kind, OUT) for target, kind in _outgoing(conn, [path]).get(path, {}).items()]
                 entries.append({
                     **_file_entry(path, READ, row[1]),
-                    "dependents": _side(incoming, limit, _incoming_cut(conn, path)),
+                    "dependents": _side(incoming, limit, incoming_cut(conn, path)),
                     "dependencies": _side(outgoing, limit, None),
                 })
     return entries
@@ -332,7 +332,7 @@ def summary(index_root: str, project_id: str) -> dict:
         ))
         unmapped: dict[str, int] = {}
         for path, language in files:
-            name = _unmapped_name(path, language)
+            name = unmapped_name(path, language)
             if name:
                 unmapped[name] = unmapped.get(name, 0) + 1
         return {
@@ -454,7 +454,7 @@ def _module_id(module: str) -> str:
     return module or ROOT_MODULE
 
 
-def _unmapped_name(path: str, language: str) -> str | None:
+def unmapped_name(path: str, language: str) -> str | None:
     return UNMAPPED_EXTENSIONS.get(path.rsplit(".", 1)[-1].lower()) if language == "text" and "." in path else None
 
 
@@ -486,7 +486,7 @@ def _overview(conn: sqlite3.Connection) -> dict:
         )
         entry["files"] += 1
         entry["edgesCut"] += dropped > 0
-        entry["unmapped"] += _unmapped_name(path, language) is not None
+        entry["unmapped"] += unmapped_name(path, language) is not None
         entry["indexedAt"] = max(entry["indexedAt"], at)
     counts: dict[tuple[str, str, str], int] = {}
     doubtful: dict[tuple[str, str, str], int] = {}
@@ -569,7 +569,7 @@ def _detail(conn: sqlite3.Connection, module: str) -> dict:
     files = [
         {
             "path": path, "language": by_path[path][0], "indexedAt": by_path[path][1], "degree": degree[path],
-            "test": is_test_path(path), "unmapped": _unmapped_name(path, by_path[path][0]) is not None, "edgesDropped": dropped[path],
+            "test": is_test_path(path), "unmapped": unmapped_name(path, by_path[path][0]) is not None, "edgesDropped": dropped[path],
             **_evidence_fields(evidence.get(path)),
         }
         for path in sorted(shown, key=lambda path: (-degree[path], path))
@@ -633,9 +633,13 @@ def _hashes(conn: sqlite3.Connection, paths: list[str]) -> dict[str, str]:
     return found
 
 
+def seen_kind(source: str, target: str, kind: str) -> str:
+    """O tipo com que quem lê vê a relação: um teste que depende de um arquivo de produção é ``tests``, qualquer que seja a aresta."""
+    return TESTS if is_test_path(source) and not is_test_path(target) else kind
+
+
 def _neighbor(source: str, target: str, kind: str, direction: str, note: Note | None = None) -> dict:
-    tested = is_test_path(source) and not is_test_path(target)
-    item = {"path": target if direction == OUT else source, "kind": TESTS if tested else kind, "direction": direction}
+    item = {"path": target if direction == OUT else source, "kind": seen_kind(source, target, kind), "direction": direction}
     return {**item, **_confidence_fields(note)} if note is not None else item
 
 
@@ -677,7 +681,30 @@ def _mark_stale(conn: sqlite3.Connection, root: Path, path: str, items: list[dic
             if row is None or row[2] is None:
                 continue
             start, end, digest = row
-            item["stale"] = lines is False or not 1 <= start <= end <= len(lines) or graph_rows.snippet_hash(lines, start, end) != digest
+            item["stale"] = _span_changed(lines, start, end, digest)
+
+
+def _span_changed(lines: list[str] | bool, start: int, end: int, digest: str) -> bool:
+    """O trecho gravado já não é o do arquivo de hoje: ``lines`` é ``False`` (o arquivo sumiu), ou o trecho saiu do arquivo, ou o hash mudou."""
+    return lines is False or not 1 <= start <= end <= len(lines) or graph_rows.snippet_hash(lines, start, end) != digest
+
+
+def changed_since_index(root: str, evidence: dict[str, list[tuple[int, int, str]]]) -> list[str]:
+    """
+    Dos arquivos de ``evidence`` (``{arquivo: [(linha inicial, linha final, hash do trecho)]}``), os que têm um trecho diferente do que o índice
+    gravou, ou que sumiram: cada arquivo é lido uma vez, e um que não dá para ler (fora da pasta, grande demais, erro de disco) não entra, porque
+    não se sabe. É a mesma regra do ``stale`` de ``neighbors``.
+    """
+    try:
+        base = Path(root).resolve(strict=True)
+    except OSError:
+        return []
+    changed = []
+    for source, spans in evidence.items():
+        lines = _disk_lines(base, source)
+        if lines is not None and any(_span_changed(lines, start, end, digest) for start, end, digest in spans):
+            changed.append(source)
+    return sorted(changed)
 
 
 def _disk_lines(base: Path, path: str) -> list[str] | bool | None:
@@ -695,7 +722,7 @@ def _disk_lines(base: Path, path: str) -> list[str] | bool | None:
     return graph_rows.text_lines(data.decode("utf-8-sig", errors="replace"))
 
 
-def _incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
+def incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
     """Se há tantos candidatos a dependente quanto o corte de ``_incoming``: dali em diante o índice não mostra os demais."""
     keys = _keys_of(conn, path)
     if not keys:
@@ -704,6 +731,28 @@ def _incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
     return conn.execute(
         f"SELECT COUNT(DISTINCT owner_file) FROM graph_edges WHERE target_key IN ({marks}) AND owner_file <> ?", (*keys, path)
     ).fetchone()[0] >= MAX_INCOMING
+
+
+class Dependent(NamedTuple):
+    """Um arquivo que depende de outro: o tipo como ``neighbors`` o mostra e a nota da aresta que o ligou (classe, candidatos, chave bruta)."""
+
+    path: str
+    kind: str
+    note: Note
+
+
+def incoming(conn: sqlite3.Connection, path: str) -> list[Dependent]:
+    """
+    Quem depende de ``path``, por caminho, com a classe de confiança de cada relação, na mesma ligação de ``users`` e ``neighbors``:
+    até ``MAX_INCOMING`` candidatos (``incoming_cut`` diz se o índice cortou). Uma relação sem nota (não acontece com a ligação de hoje) sai
+    ``inferred``, a afirmação mais fraca que um extrator faz.
+    """
+    notes: dict[str, dict[str, Note]] = {}
+    found = _incoming(conn, path, notes)
+    return [
+        Dependent(source, seen_kind(source, path, kind), notes.get(source, {}).get(path) or Note(graph_rows.INFERRED, (), kind, ""))
+        for source, kind in sorted(found.items())
+    ]
 
 
 def _incoming(conn: sqlite3.Connection, path: str, notes: dict[str, dict[str, Note]] | None = None) -> dict[str, str]:
@@ -913,5 +962,7 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
 
 
 __all__ = [
-    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "cuts", "definitions", "dependents", "depends", "neighbors", "not_read", "of_files", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "Dependent", "Note", "around", "changed_since_index", "cuts", "definitions", "dependents", "depends",
+    "incoming", "incoming_cut", "neighbors", "not_read", "of_files", "pairs", "related", "seen_kind", "series", "snapshot", "stats", "summary",
+    "unmapped_name", "users",
 ]

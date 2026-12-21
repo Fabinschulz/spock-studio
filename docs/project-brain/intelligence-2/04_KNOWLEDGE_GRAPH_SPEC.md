@@ -594,6 +594,126 @@ WITH RECURSIVE r(id, depth, path_conf) AS (
 (Tarjan), centralidade (PageRank e betweenness aproximado) e comunidades (Leiden) rodam em memória sobre a fatia (módulo ou
 projeto) em `knowledge/analysis/`.
 
+### Entrega 4.1: o pacote `knowledge/analysis/` e a operação `reach`
+
+> Feita em 2026-12-21. O SQL acima continua sendo o desenho de referência; a entrega mediu e escolheu outro caminho, pelo motivo abaixo.
+
+**BFS em vez de CTE recursiva.** A CTE foi medida na fase 2 sobre um grafo sintético com `target_id` resolvido na gravação. No esquema real a
+aresta guarda a chave bruta (`target_key`: `cs:`, `csq:`, `csx:`, `ts:`, `py:`, `dart:`, `jvm:`, `name:`, `path:`) e a ligação com o arquivo de
+destino é feita na consulta (`provides`, `graph._incoming` e `_choose`). Não há `target_id` para a CTE juntar. A travessia faz uma busca em
+largura por salto e chama a mesma ligação que `graph.users` usa, uma vez por arquivo visitado; por isso a profundidade 1 reproduz os
+dependentes de hoje e nenhuma regra de ligação ficou duplicada. O custo medido é da ligação (cerca de 6 ms por arquivo expandido), não da
+fatia; a medida está abaixo.
+
+**Os módulos** (um por responsabilidade, funções puras, registros imutáveis):
+
+| Módulo | Papel |
+|---|---|
+| `slice.py` | O único que lê o banco. Carrega sob demanda (e guarda) só os arquivos que a travessia visita; expõe `incoming(path)`, `facts(paths)` e os totais |
+| `strength.py` | Vocabulário de confiança, o piso `FLOORS` e a classe do caminho (a menor das arestas); faixas `strong`, `probable`, `possible` |
+| `traversal.py` | BFS reversa. Recebe `incoming` por injeção, então é testável com dicionários. Cada arquivo sai uma vez, na menor distância; no mesmo salto vence o caminho mais firme |
+| `blind_spots.py` | Lista fixa por linguagem e situação (amplia a de `ProjectImpact.cs`) mais o que a consulta observou; presente em 100% das respostas |
+| `freshness.py` | Com `root`, confere a posição e o hash do trecho de cada aresta com o arquivo de hoje (`stale.files`) |
+| `reach.py` | Composição e a forma da resposta |
+| `records.py` | `Evidence`, `Edge` e `FileFacts` |
+
+**Regras da travessia.** Relações seguidas: `imports`, `uses` e `tests` (`REACH_KINDS`; o `tests` vem da convenção de nome e da importação
+de um arquivo de teste). Um dependente `ambiguous` **entra** no resultado como `possible`, com `candidates` e `candidatesTotal`, porque a
+profundidade 1 tem de reproduzir `users`; mas a travessia **não segue** a partir dele. `broken` não entra. `minConfidence` (`extracted` ou
+`inferred`) tira os de piso mais baixo. Os tetos por salto e total cortam primeiro os mais fracos, e `cut` conta o que foi visto e não
+mostrado (o que está atrás de um arquivo omitido não é visitado). O dependente que o índice cortou em 200 candidatos (`MAX_INCOMING`, por
+exemplo uma chave popular como `cs:Fact`) vira o ponto cego `dependents_cut`, como já era em `users`.
+
+**O pedido.** `graph.op = "reach"`, `graph.paths` (arquivos semente), `graph.root` (opcional; a pasta do projeto no disco, liga a conferência
+`stale`) e o objeto `graph.reach`, válido só com essa operação:
+
+| Campo | Padrão | Limite |
+|---|---|---|
+| `depth` | 3 | 1 a 6 |
+| `kinds` | `imports`, `uses`, `tests` | subconjunto dessas três |
+| `minConfidence` | sem piso | `extracted` ou `inferred` |
+| `maxPerDepth` | 100 | 1 a 1000 |
+| `maxTotal` | 300 | 1 a 2000 |
+
+Valor fora do limite, tipo errado ou campo desconhecido é recusado pelo contrato (`ContractError("graph.reach")`), e o schema
+`ai.knowledge.search.v1` diz o mesmo (fixtures válida e inválidas em `contracts/fixtures/intelligence`).
+
+```json
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "reach",
+    "paths": ["src/app/main.ts"],
+    "root": "C:/projetos/loja",
+    "reach": {"depth": 3, "kinds": ["imports", "uses", "tests"], "minConfidence": "inferred", "maxPerDepth": 100, "maxTotal": 300}
+  }
+}
+```
+
+**A resposta**, em `graph.reach` do ack (os campos da seção 5 do documento 6, mais `limitations`). Nenhum campo é número de probabilidade:
+
+```json
+{
+  "graphRevision": 4,
+  "generatedAt": "2026-12-21T15:00:00Z",
+  "depth": 3,
+  "seeds": [{"file": "src/app/main.ts", "state": "read"}],
+  "affected": [
+    {
+      "file": "src/app/shell.ts", "distance": 1, "strength": "strong", "pathConfidence": "extracted", "kind": "imports",
+      "path": ["src/app/main.ts", "src/app/shell.ts"],
+      "evidence": [{"file": "src/app/shell.ts", "startLine": 3, "endLine": 3}]
+    }
+  ],
+  "tests": [{"file": "src/app/shell.test.ts", "reason": "transitive", "strength": "strong"}],
+  "cut": {"byDepth": [], "byTotal": 0, "omitted": 0},
+  "blindSpots": [
+    {"kind": "approximation", "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.", "where": ""},
+    {"kind": "dynamic_import", "detail": "import() com expressão, require com variável e alias de empacotador que o tsconfig não declara não são ligados.", "where": ""}
+  ],
+  "stale": {"checked": true, "files": []},
+  "limitations": ["As sementes são arquivos: símbolo, contrato e diff ainda não são sementes."]
+}
+```
+
+(O exemplo mostra um recorte: a resposta real traz a lista completa de pontos cegos e de `limitations`.) A operação só lê: nunca grava no índice.
+
+**Medida no repositório do Spock** (3.934 arquivos de código; mediana de 3 execuções; tetos padrão 100 por salto e 300 no total):
+
+| Semente (dependentes diretos) | Profundidade 1 | Profundidade 3 | Profundidade 6 |
+|---|---|---|---|
+| Hub TypeScript (200) | 26 ms | 164 ms | 293 ms |
+| Hub C# (200) | 45 ms | 867 ms | 1.165 ms |
+| Arquivo comum C# (6) | 7 ms | 183 ms | 430 ms |
+| Arquivo com 1 dependente | 6 ms | 9 ms | 14 ms |
+| Folha (0) | 5 ms | 5 ms | 4 ms |
+
+O hub C# na profundidade 3 ficou em 867 ms (máximo 943 ms), abaixo do limite de 1 s fixado para a entrega, com margem curta. O perfil mostra
+que o tempo é da ligação de alvo já existente (`graph._outgoing`, cerca de 6 ms por arquivo expandido), não da fatia nem da travessia; não
+foi otimizada aqui. A saída natural é guardar o resultado por revisão do grafo (entrega 4.4).
+
+**Recall contra commits** (o `evaluations/poc/reach_cochange.py`, 300 commits; `poc` é o fecho simétrico do PoC, `reverso` a referência
+reversa que só segue dependentes, `reach` a operação nova). Na profundidade 1, `reach` coincide com `reverso` onde o índice não corta em 200
+(C#: 2.838 de 2.847 sementes idênticas; Python: 571 de 571). Com 2 e 3 saltos `reach` perde um pouco de recall (não atravessa `ambiguous`,
+teto de hub) e ganha precisão por item; o fecho simétrico do PoC tem recall bem maior porque também conta o que o arquivo usa, enquanto
+`reach` é só o sentido reverso do documento 6.
+
+| Linguagem (sementes) | Saltos | `poc` recall | `reverso` recall (tamanho) | `reach` recall (tamanho) |
+|---|---|---|---|---|
+| C# (2.847) | 1 | 0,348 | 0,176 (15,9) | 0,176 (15,8) |
+| C# | 2 | 0,837 | 0,267 (65,8) | 0,259 (53,4) |
+| C# | 3 | 0,978 | 0,303 (157,4) | 0,288 (118,8) |
+| TS e TSX (2.006) | 1 | 0,177 | 0,089 (13,4) | 0,083 (6,1) |
+| TS e TSX | 2 | 0,732 | 0,192 (Sem dado) | 0,141 (37,5) |
+| TS e TSX | 3 | 0,911 | 0,228 (Sem dado) | 0,169 (62,5) |
+| Python (571) | 1, 2, 3 | Sem dado | 0,248, 0,312, 0,321 | idêntico ao `reverso` |
+
+A régua formal (recall e precisão por força e por linguagem contra o baseline de 1 salto, com piso e ratchet) é a entrega 4.2.
+
 ## 8. Métricas de qualidade do conhecimento
 
 Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como portão de CI nos gabaritos:

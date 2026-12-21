@@ -264,8 +264,23 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     independente. Só a 4.4 sobe o esquema.
   - **Cuidados:** 4.8 sobe a versão da camada léxica (a reextração por linguagem da 3.9 refaz só o necessário); mudança de contrato MCP
     é versionada e o comportamento antigo continua valendo sem os campos novos; índices e app já instalados continuam lendo o que leem hoje.
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta, à espera de aprovação do dono; nada implementado. Decisão nova: DD-PBI-11
-  (comunidades, ver a tabela), sem bloquear as demais.
+- **Entregas feitas:**
+  - 4.1: pacote `knowledge/analysis/` (`slice.py`, o único que lê o banco e carrega a fatia sob demanda; `strength.py`, `traversal.py`,
+    `blind_spots.py`, `freshness.py`, `reach.py` e `records.py`) e operação `reach` no contrato (`GRAPH_OPS`, `graph.reach` com `depth`,
+    `kinds`, `minConfidence`, `maxPerDepth` e `maxTotal`) e em `lookup`, que passou a despachar por uma tabela de operações. Travessia
+    reversa por BFS em Python que reaproveita a ligação de alvo de `graph._incoming` (a ligação é feita na consulta, então a CTE sobre
+    `target_id` medida na fase 2 não vale para o esquema real). Profundidade 1 reproduz todos os dependentes de `graph.users`, no corpus
+    da régua e no repositório do Spock; o dependente `ambiguous` entra como `possible` com os candidatos e não é atravessado; tetos por
+    salto (100) e total (300) cortam o mais fraco primeiro e dizem o corte em `cut`; `blindSpots` em 100% das respostas, com a frase
+    fixa de `ProjectImpact.cs` ampliada por linguagem e pelos dados reais; sem campo numérico de probabilidade. Nenhum resultado existente
+    mudou (`test_relations_gate.py` e os testes atuais passam sem alteração). Medido no Spock (3.934 arquivos de código), mediana de 3
+    execuções: o hub TypeScript com 200 dependentes diretos leva 26 ms na profundidade 1, 164 ms na 3 e 293 ms na 6; o hub C# com 200
+    leva 45 ms, 867 ms e 1,17 s (o limite de 1 s da profundidade 3 não foi ultrapassado, margem curta); o custo é da ligação por arquivo
+    expandido (cerca de 6 ms), não da fatia. Recall contra commits (PoC): na profundidade 1 o `reach` coincide com a referência reversa,
+    salvo onde o índice corta em 200; em 2 e 3 saltos perde um pouco de recall (ambíguo não atravessado, teto de hub) e ganha precisão por
+    item. Números completos no PR e no [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md), seção 7.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 está **feita**, as 4.2 a 4.11 não foram iniciadas.
+  Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade
 
