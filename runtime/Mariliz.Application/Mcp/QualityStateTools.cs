@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Analysis;
+using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
@@ -9,11 +10,11 @@ namespace Mariliz.Application.Mcp;
 
 /// <summary>
 /// Duas leituras do que a pessoa já vê no Spock, para o agente não decidir às cegas: a arquitetura do projeto (achados da análise e a
-/// avaliação gravada) e o resultado dos evals da última aplicação ou validação do Harness. Só leitura; nenhuma roda análise cara
-/// nem eval: a arquitetura reanalisa os arquivos, como a tela, e os evals só leem o diário.
+/// avaliação gravada) e o resultado dos evals da última aplicação ou validação do Harness. Só leitura; nenhuma roda eval: a arquitetura
+/// vem do relatório gravado quando o índice não mudou (<see cref="ArchitectureReportService"/>) e é recalculada, sem modelo, quando mudou, e os evals só leem o diário.
 /// </summary>
-public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, Func<WorkspaceAuthorizer, HarnessEvalService> evals,
-    IClock clock, string workingDirectory, IReadOnlySet<string> scope)
+public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, ArchitectureReportService reports, Func<WorkspaceAuthorizer, HarnessEvalService> evals,
+    string workingDirectory, IReadOnlySet<string> scope)
 {
     public const string ArchitectureName = "spock_architecture_state";
     public const string EvalsName = "spock_harness_evals";
@@ -21,6 +22,10 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
     private const int MaxFindings = 30;
     private const int MaxEvidence = 5;
     private const int MaxDivergences = 30;
+    private const int MaxCycles = 20;
+    private const int MaxCycleNodes = 12;
+    private const int MaxAttention = 20;
+    private const int MaxBlindSpots = 30;
 
     private static readonly JsonObject InputSchema = new()
     {
@@ -38,9 +43,10 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
 
     public static readonly McpToolInfo Architecture = new(
         ArchitectureName, "Estado da arquitetura do projeto",
-        "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título e até 5 arquivos de evidência) e, se a pessoa " +
-        "ou um agente já gravou, a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura.",
-        InputSchema, OutputSchema: ArchitectureSchema(), ReadOnly: true);
+        "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título, a classe da relação que os prova e até 5 arquivos de evidência), " +
+        "os ciclos, as relações ambíguas que ficam como ponto de atenção e o que o mapa não enxerga; diz se veio do mapa do índice ou do caminho sem ele. Se a pessoa " +
+        "ou um agente já gravou, traz a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura.",
+        InputSchema, OutputSchema: ArchitectureSchema(), ReadOnly: true, ContractVersion: 2);
 
     public static readonly McpToolInfo Evals = new(
         EvalsName, "Resultado dos evals do Harness",
@@ -60,9 +66,35 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
             ["code"] = Text("Código estável do achado."),
             ["severity"] = Text("Gravidade."),
             ["title"] = Text("O achado em uma linha."),
-            ["evidence"] = Strings("Até 5 caminhos que o sustentam.")
-        }), "Até 30 achados, na ordem da análise."),
+            ["evidence"] = Strings("Até 5 caminhos que o sustentam."),
+            ["confidence"] = NullableText("A classe da relação que prova o achado (declared, extracted ou inferred); nula quando o achado não vem de uma relação.")
+        }, optional: ["confidence"]), "Até 30 achados, na ordem da análise."),
         ["findingsTotal"] = Count("Quantos achados a análise tem ao todo."),
+        ["source"] = Enum("De onde vêm as relações: o mapa do índice ou, sem ele, os manifestos e a leitura textual.", ArchitectureSources.Index, ArchitectureSources.Fallback),
+        ["origin"] = Enum("De onde saiu o relatório: lido do disco, calculado agora ou calculado sem mapa.", ArchitectureReportOrigins.Persisted, ArchitectureReportOrigins.Computed, ArchitectureReportOrigins.Fallback),
+        ["fallbackReason"] = NullableText("Por que não houve mapa; nulo quando a fonte é o índice."),
+        ["graphRevision"] = NullableCount("A revisão do grafo do índice que chaveia o relatório; nula sem mapa."),
+        ["storeProblem"] = NullableText("Por que o relatório não pôde ser lido ou gravado no disco; nulo quando o disco não atrapalhou. A leitura não falha por isso."),
+        ["cycles"] = List(Object("Um ciclo de dependência achado pelo motor.", new JsonObject
+        {
+            ["scope"] = Enum("Onde: entre projetos .NET, entre pacotes de frontend ou entre features.", ArchitectureCycleScopes.DotnetProjects, ArchitectureCycleScopes.FrontendPackages, ArchitectureCycleScopes.Features),
+            ["nodes"] = Strings("Os nós do ciclo."),
+            ["example"] = Strings("Um caminho que o fecha, na ordem.")
+        }), "Os ciclos; vazio quando não há ou quando não houve mapa."),
+        ["attention"] = List(Object("Uma relação que o índice não afirma: nunca é violação.", new JsonObject
+        {
+            ["code"] = Text("Código estável do ponto."),
+            ["title"] = Text("O ponto em uma linha."),
+            ["evidence"] = Strings("Até 5 caminhos."),
+            ["candidates"] = Strings("Os arquivos que o nome pode ser.")
+        }), "Os pontos de atenção."),
+        ["blindSpots"] = List(Object("O que o mapa não enxerga.", new JsonObject
+        {
+            ["kind"] = Text("O tipo do ponto cego."),
+            ["detail"] = Text("O que não é visto."),
+            ["where"] = NullableText("O arquivo ou a linguagem; nulo quando vale para tudo.")
+        }), "Sempre presente, e é o que torna esta versão do contrato incompatível com a 1: um relatório sem pontos cegos declarados não se explicou."),
+        ["limitations"] = Strings("O que o relatório não afirma."),
         ["assessment"] = Object("A avaliação gravada no projeto; nula quando ainda não existe.", new JsonObject
         {
             ["path"] = Text("Onde está, relativo ao projeto."),
@@ -79,7 +111,7 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
         }, nullable: true),
         ["assessmentPath"] = Text("Onde a avaliação deve ser gravada, mesmo antes de existir."),
         ["notice"] = Text("Como ler este resultado.")
-    });
+    }, "source", "origin", "fallbackReason", "graphRevision", "storeProblem", "cycles", "attention", "limitations");
 
     public static JsonObject EvalsSchema() => Root(new JsonObject
     {
@@ -103,12 +135,14 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
         ["notice"] = Text("Como ler este resultado.")
     });
 
-    private Task<McpReply> ReadArchitectureAsync(McpCall call)
+    private async Task<McpReply> ReadArchitectureAsync(McpCall call)
     {
         var authorizer = workspaces();
         var project = Resolve(authorizer, call);
         var projectFiles = files.Open(authorizer.RequireRoot(project.ProjectId));
-        var report = ArchitectureAnalyzer.Analyze(project.ProjectId, projectFiles, clock.UtcNow);
+        var result = await reports.GetAsync(project.ProjectId, projectFiles, call.Ct);
+        var report = result.Report;
+        var provenance = report.Provenance;
         var assessment = ArchitectureAssessments.Read(projectFiles, report);
         var path = ArchitectureAssessments.PathIn(projectFiles);
         var structured = new JsonObject
@@ -119,9 +153,28 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
             ["findings"] = new JsonArray(report.Findings.Take(MaxFindings).Select(finding => (JsonNode)new JsonObject
             {
                 ["code"] = finding.Code, ["severity"] = finding.Severity, ["title"] = finding.Title,
-                ["evidence"] = StringArray(finding.Evidence.Take(MaxEvidence).Select(evidence => evidence.Path))
+                ["evidence"] = StringArray(finding.Evidence.Take(MaxEvidence).Select(evidence => evidence.Path)), ["confidence"] = finding.Confidence
             }).ToArray()),
             ["findingsTotal"] = report.Findings.Count,
+            ["source"] = provenance.Source,
+            ["origin"] = result.Origin,
+            ["fallbackReason"] = provenance.FallbackReason,
+            ["graphRevision"] = provenance.GraphRevision,
+            ["storeProblem"] = result.StoreProblem,
+            ["cycles"] = new JsonArray(provenance.Cycles.Take(MaxCycles).Select(cycle => (JsonNode)new JsonObject
+            {
+                ["scope"] = cycle.Scope, ["nodes"] = StringArray(cycle.Nodes.Take(MaxCycleNodes)), ["example"] = StringArray(cycle.Example.Take(MaxCycleNodes))
+            }).ToArray()),
+            ["attention"] = new JsonArray(provenance.Attention.Take(MaxAttention).Select(point => (JsonNode)new JsonObject
+            {
+                ["code"] = point.Code, ["title"] = point.Title, ["evidence"] = StringArray(point.Evidence.Take(MaxEvidence).Select(evidence => evidence.Path)),
+                ["candidates"] = StringArray(point.Candidates)
+            }).ToArray()),
+            ["blindSpots"] = new JsonArray(provenance.BlindSpots.Take(MaxBlindSpots).Select(spot => (JsonNode)new JsonObject
+            {
+                ["kind"] = spot.Kind, ["detail"] = spot.Detail, ["where"] = spot.Where
+            }).ToArray()),
+            ["limitations"] = StringArray(provenance.Limitations),
             ["assessment"] = assessment is null ? null : new JsonObject
             {
                 ["path"] = assessment.Path,
@@ -139,7 +192,7 @@ public sealed class QualityStateTools(Func<WorkspaceAuthorizer> workspaces, IPro
         };
         var message = $"{project.DisplayName}: {report.Findings.Count} achado(s) na análise" +
                       (assessment is null ? "; ainda não há avaliação de arquitetura gravada." : $"; avaliação com {assessment.Divergences.Count} divergência(s).");
-        return Task.FromResult(new McpReply(message, structured));
+        return new McpReply(message, structured);
     }
 
     private Task<McpReply> ReadEvalsAsync(McpCall call)

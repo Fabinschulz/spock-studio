@@ -72,6 +72,13 @@ describe('achados da análise do Spock', () => {
     expect(describeFinding(finding('dependency-direction', 'x')).imports).toBeNull();
   });
 
+  it('o achado do mapa que trouxe só as arestas mais firmes diz "ao menos" e continua lido como fluxo', () => {
+    const view = describeFinding(finding('feature-cross-import', 'A feature a importa o interior da feature b (ao menos 50 imports)'));
+
+    expect(view.imports).toBe(50);
+    expect(view.flow).toEqual({ from: { name: 'a', kind: 'feature' }, relation: 'importa o interior de', to: { name: 'b', kind: 'feature' } });
+  });
+
   it('a busca olha título, regra, código, caminho e detalhe', () => {
     const view = describeFinding(
       finding('dependency-direction', 'Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)', [

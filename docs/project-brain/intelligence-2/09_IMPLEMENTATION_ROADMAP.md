@@ -337,7 +337,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     com evidência por item), um custo declarado do caminho único. Arquivo comum (9 dependentes) 94 e 111 ms, 47 e 59 ms, 141 e 158 ms; folha
     77 e 85 ms, 77 e 88 ms, 76 e 79 ms. Detalhes na seção 7 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md) e na nota da seção 6 do
     [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` seguem na 4.7; a tela na 4.10.
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.6 estão **feitas**; as demais não foram iniciadas por esta sessão.
+  - 4.9: arquitetura sobre o grafo de módulos. Operação nova `boundaries` no motor (grafo de unidades, módulos ou pastas de feature, com a classe e as linhas de cada aresta, os ciclos e os pontos cegos, em
+    cache por revisão; schema, fixtures e documento 6, seção 5.2) e `DotnetArchitecture` e `FrontendArchitecture` divididos em leitor, analisador puro por plataforma e compositor, lendo o mapa em vez de
+    texto; sem índice, fallback declarado em `provenance`. Relatório por revisão atrás de `IArchitectureReportStore` com `FileArchitectureReportStore` (arquivo por revisão, gravação atômica, 3 revisões,
+    teto de 4 MiB, versão do formato, chave pela revisão mais o fingerprint dos manifestos e da lista de arquivos), fora do `index.sqlite`; `spock_architecture_state` na versão 2 do contrato. `ambiguous`
+    nunca é violação. Medido no Spock: mapa de módulos 0,68 s na primeira pergunta e 0,05 s depois, relatório 2,6 s frio e 1,1 s do disco (1,06 s de listagem de arquivos), 13,5 KiB; mesmos 16 achados do
+    analisador antigo, e no corpus com resposta conhecida recall 0,78 para 1,00 e precisão 0,78 para 1,00. Detalhes na seção 8 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.6 e a 4.9 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

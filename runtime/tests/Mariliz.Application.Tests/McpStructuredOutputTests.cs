@@ -82,6 +82,8 @@ public sealed class McpStructuredOutputTests
         ["spock_search_project"] = ["endLine", "score", "channel"],
         ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model", "judges", "requestAttachments", "attachmentRefs", "harness", "verdicts"],
         ["spock_delivery_check"] = ["evaluation"],
+        // Versão 2 de spock_architecture_state (relatório por revisão, com confiança e ciclos): tudo é enviado sempre. Só blindSpots é obrigatório, de propósito, como em spock_impact.
+        ["spock_architecture_state"] = ["confidence", "source", "origin", "fallbackReason", "graphRevision", "storeProblem", "cycles", "attention", "limitations"],
         // Versão 2 de spock_impact (a travessia): tudo é enviado sempre. Só blindSpots é obrigatório, de propósito: é a garantia da versão, e por isso o
         // JSON da versão 1 (que não o tem) deixa de valer; os demais campos são opcionais.
         ["spock_impact"] =

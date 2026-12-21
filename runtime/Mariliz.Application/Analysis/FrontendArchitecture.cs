@@ -1,160 +1,90 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
+using Mariliz.Application.Context;
 using Mariliz.Core.Discovery;
-using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Analysis;
 
-// React e Next pela estrutura app/features/shared (REF-R1): uma feature usa outra só pela fronteira pública (o index, service,
-// form ou domain dela), nunca pelo interior; e shared não importa feature.
-internal static partial class FrontendArchitecture
+internal sealed record FrontendAnalysis(List<FrontendModule> Modules, List<ArchitectureFinding> Findings, List<ArchitectureAttentionPoint> Attention);
+
+// React e Next pela estrutura app/features/shared (REF-R1): uma feature usa outra só pela fronteira pública (o index, service, form ou domain dela), nunca pelo
+// interior; e shared não importa feature. Regras puras sobre as arestas já lidas (do mapa do índice ou da leitura textual): aresta ambiguous nunca vira violação.
+internal static class FrontendArchitecture
 {
     private const int MaxEvidence = 3;
-    private const string Features = "features";
-    private const string SharedFolder = "shared";
-
-    private static readonly string[] CodeExtensions = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
-    private static readonly string[] LintConfigs = ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", ".eslintrc", ".eslintrc.json", ".eslintrc.js", ".eslintrc.cjs"];
-    private static readonly string[] LayerRules = ["no-restricted-imports", "no-restricted-paths", "boundaries"];
     private static readonly HashSet<string> PublicBoundaries = new(StringComparer.Ordinal) { "index", "service", "form", "domain" };
 
-    internal static (List<FrontendModule> Modules, List<ArchitectureFinding> Findings) Analyze(IReadOnlyList<string> all, Func<string, string?> read)
+    internal static FrontendAnalysis Analyze(IReadOnlyList<FrontendObservation> observations)
     {
         var modules = new List<FrontendModule>();
         var findings = new List<ArchitectureFinding>();
-        foreach (var manifest in all.Where(path => Path.GetFileName(path) == "package.json").Order(StringComparer.Ordinal))
+        var attention = new List<ArchitectureAttentionPoint>();
+        foreach (var observation in observations)
         {
-            if (!UsesReact(read(manifest))) continue;
-            var root = ProjectPath.Parent(manifest);
-            var srcFolder = ProjectPath.Combine(root, "src");
-            var source = all.Any(path => Inside(srcFolder, path)) ? srcFolder : root;
-            var code = all.Where(path => Inside(source, path) && IsCode(path)).ToList();
-            if (code.Count == 0) continue;
+            var layout = observation.Layout;
+            var counted = observation.Edges.Items.Where(edge => ArchitectureEvidence.Counts(edge.Confidence)).ToList();
+            var dependencies = counted.Where(edge => edge.From != FrontendLayout.SharedUnit).Select(edge => $"{edge.From} → {edge.To}").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+            modules.Add(new FrontendModule(layout.RootLabel, layout.Source.Length == 0 ? "." : layout.Source, layout.Folders, layout.Features, dependencies, layout.LayerLint));
+            if (layout.Features.Count == 0) continue;
 
-            var folders = code.Select(path => FirstFolder(source, path)).OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-            var featuresFolder = ProjectPath.Combine(source, Features);
-            var features = code.Select(path => FirstFolder(featuresFolder, path)).OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-            var lintConfig = LintConfigs.Select(name => ProjectPath.Combine(root, name)).FirstOrDefault(all.Contains);
-            var layerLint = lintConfig is not null && read(lintConfig) is { } lint && LayerRules.Any(rule => lint.Contains(rule, StringComparison.Ordinal));
-            var dependencies = features.Count == 0 ? [] : Imports(code, source, featuresFolder, read, findings);
-            modules.Add(new FrontendModule(root.Length == 0 ? "." : root, source.Length == 0 ? "." : source, folders, features, dependencies, layerLint));
-            if (features.Count == 0) continue;
-
-            if (!layerLint)
+            findings.AddRange(Crossings(layout, counted, observation.Edges.Truncated));
+            findings.AddRange(FromShared(counted, observation.Edges.Truncated));
+            attention.AddRange(Ambiguous(observation.Edges.Items));
+            if (!layout.LayerLint)
                 findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.NoLayerLint, ArchitectureSeverities.Info,
-                    $"{(root.Length == 0 ? "O frontend" : root)} tem features, mas nenhuma regra de lint impede import entre elas",
-                    [new Evidence(lintConfig ?? manifest)]));
-
-            var untested = features.Where(feature => !code.Any(path => Inside(ProjectPath.Combine(featuresFolder, feature), path) && IsTest(path))).ToList();
-            if (untested.Count > 0)
-                findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.UntestedFeature, ArchitectureSeverities.Info,
-                    $"{untested.Count} feature(s) sem arquivo de teste na própria pasta: {string.Join(", ", untested.Take(8))}",
-                    untested.Take(8).Select(feature => new Evidence(ProjectPath.Combine(featuresFolder, feature))).ToList()));
+                    $"{(layout.Root.Length == 0 ? "O frontend" : layout.Root)} tem features, mas nenhuma regra de lint impede import entre elas",
+                    [new Evidence(layout.LintConfig ?? layout.Manifest)]));
+            findings.AddRange(Cycles(observation.Cycles));
+            if (Untested(layout) is { } untested) findings.Add(untested);
         }
-        return (modules, findings);
+        return new FrontendAnalysis(modules, findings, attention);
     }
 
-    // Devolve o grafo entre features ("vagas → candidaturas"); o import pelo interior de outra feature vira achado.
-    private static List<string> Imports(List<string> code, string source, string featuresFolder, Func<string, string?> read, List<ArchitectureFinding> findings)
+    private static IEnumerable<ArchitectureFinding> Crossings(FrontendLayout layout, List<FrontendEdge> counted, IReadOnlySet<(string From, string To)> truncated) =>
+        counted.Where(edge => edge.From != FrontendLayout.SharedUnit && !IsPublic(layout, edge.TargetFile))
+            .GroupBy(edge => (edge.From, edge.To))
+            .OrderBy(group => group.Key.From, StringComparer.Ordinal).ThenBy(group => group.Key.To, StringComparer.Ordinal)
+            .Select(group => new ArchitectureFinding(ArchitectureFindingCodes.FeatureCrossImport, ArchitectureSeverities.Warning,
+                $"A feature {group.Key.From} importa o interior da feature {group.Key.To} ({Count(group.Count(), truncated.Contains(group.Key))})",
+                [.. group.Take(MaxEvidence).Select(edge => edge.Proof)], ArchitectureEvidence.Strongest(group.Select(edge => edge.Confidence))));
+
+    private static IEnumerable<ArchitectureFinding> FromShared(List<FrontendEdge> counted, IReadOnlySet<(string From, string To)> truncated) =>
+        counted.Where(edge => edge.From == FrontendLayout.SharedUnit)
+            .GroupBy(edge => edge.To)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new ArchitectureFinding(ArchitectureFindingCodes.SharedImportsFeature, ArchitectureSeverities.Warning,
+                $"shared importa a feature {group.Key} ({Count(group.Count(), truncated.Contains((FrontendLayout.SharedUnit, group.Key)))})",
+                [.. group.Take(MaxEvidence).Select(edge => edge.Proof)], ArchitectureEvidence.Strongest(group.Select(edge => edge.Confidence))));
+
+    // A relação que o índice não afirma não é violação: fica como ponto de atenção, com o que o nome pode ser.
+    private static IEnumerable<ArchitectureAttentionPoint> Ambiguous(IReadOnlyList<FrontendEdge> edges) =>
+        edges.Where(edge => edge.Confidence == MapConfidence.Ambiguous)
+            .GroupBy(edge => (edge.From, edge.To))
+            .OrderBy(group => group.Key.From, StringComparer.Ordinal).ThenBy(group => group.Key.To, StringComparer.Ordinal)
+            .Select(group => new ArchitectureAttentionPoint(ArchitectureAttentionCodes.AmbiguousDependency,
+                $"{(group.Key.From == FrontendLayout.SharedUnit ? "shared" : $"A feature {group.Key.From}")} pode importar a feature {group.Key.To}: a relação é ambígua",
+                [.. group.Take(MaxEvidence).Select(edge => edge.Proof)],
+                [.. group.SelectMany(edge => edge.Candidates).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(MapConfidence.MaxCandidates)]));
+
+    private static IEnumerable<ArchitectureFinding> Cycles(IReadOnlyList<ArchitectureCycle> cycles) =>
+        cycles.Select(cycle => new ArchitectureFinding(ArchitectureFindingCodes.DependencyCycle, ArchitectureSeverities.Info,
+            $"Ciclo entre {cycle.Nodes.Count} feature(s): {string.Join(" → ", [.. cycle.Example, cycle.Example[0]])}", []));
+
+    private static ArchitectureFinding? Untested(FrontendLayout layout)
     {
-        var edges = new SortedSet<string>(StringComparer.Ordinal);
-        var crossing = new Dictionary<(string From, string To), List<Evidence>>();
-        var fromShared = new Dictionary<string, List<Evidence>>(StringComparer.Ordinal);
-        var shared = ProjectPath.Combine(source, SharedFolder);
-        foreach (var file in code.Where(path => !IsTest(path)))
-        {
-            var origin = FirstFolder(featuresFolder, file);
-            var inShared = Inside(shared, file);
-            if (origin is null && !inShared) continue;
-            if (read(file) is not { } text) continue;
-            foreach (Match match in Import().Matches(text))
-            {
-                var specifier = match.Groups["spec"].Value;
-                // O alvo vem sem extensão e pode ser a própria pasta da feature (@/features/vagas, pelo index).
-                if (Resolve(source, file, specifier) is not { } target || FirstFolder(featuresFolder, target + "/") is not { } feature) continue;
-                if (origin is not null && origin != feature)
-                {
-                    edges.Add($"{origin} → {feature}");
-                    if (!IsPublic(target)) Add(crossing, (origin, feature), new Evidence(file, $"import {specifier}"));
-                }
-                else if (inShared)
-                    Add(fromShared, feature, new Evidence(file, $"import {specifier}"));
-            }
-        }
-
-        foreach (var ((from, to), evidence) in crossing.OrderBy(pair => pair.Key.From, StringComparer.Ordinal).ThenBy(pair => pair.Key.To, StringComparer.Ordinal))
-            findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.FeatureCrossImport, ArchitectureSeverities.Warning,
-                $"A feature {from} importa o interior da feature {to} ({Count(evidence.Count)})", evidence.Take(MaxEvidence).ToList()));
-        foreach (var (feature, evidence) in fromShared.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.SharedImportsFeature, ArchitectureSeverities.Warning,
-                $"shared importa a feature {feature} ({Count(evidence.Count)})", evidence.Take(MaxEvidence).ToList()));
-        return edges.ToList();
+        var untested = layout.Features.Where(feature => !layout.Code.Any(path => FrontendLayouts.Inside(ProjectPath(layout, feature), path) && FrontendLayouts.IsTest(path))).ToList();
+        return untested.Count == 0 ? null : new ArchitectureFinding(ArchitectureFindingCodes.UntestedFeature, ArchitectureSeverities.Info,
+            $"{untested.Count} feature(s) sem arquivo de teste na própria pasta: {string.Join(", ", untested.Take(8))}",
+            untested.Take(8).Select(feature => new Evidence(ProjectPath(layout, feature))).ToList());
     }
 
-    // "@/features/vagas", ".../vagas/service" e ".../recrutamento/vagas/domain" são fronteira; ".../vagas/detail/card" é interior.
-    private static bool IsPublic(string target)
+    private static string ProjectPath(FrontendLayout layout, string feature) => Mariliz.Core.Text.ProjectPath.Combine(layout.FeaturesFolder, feature);
+
+    // O destino é a fronteira pública da feature quando é a própria pasta dela (o index) ou um arquivo index, service, form ou domain; o resto é o interior.
+    internal static bool IsPublic(FrontendLayout layout, string target)
     {
-        var last = target[(target.LastIndexOf('/') + 1)..];
-        var parts = target.Split('/');
-        var features = Array.LastIndexOf(parts, Features);
-        return parts.Length - features == 2 || PublicBoundaries.Contains(last);
+        var relative = FrontendLayouts.Inside(layout.FeaturesFolder, target) ? target[(layout.FeaturesFolder.Length + 1)..] : target;
+        var parts = FrontendLayouts.WithoutExtension(relative).Split('/');
+        return parts.Length == 1 || PublicBoundaries.Contains(parts[^1]);
     }
 
-    private static string Count(int imports) => imports == 1 ? "1 import" : $"{imports} imports";
-
-    private static void Add<TKey>(Dictionary<TKey, List<Evidence>> groups, TKey key, Evidence evidence) where TKey : notnull
-    {
-        if (!groups.TryGetValue(key, out var list)) groups[key] = list = [];
-        list.Add(evidence);
-    }
-
-    // Relativo ao arquivo, ou pelos apelidos comuns da pasta de código (@/ e ~/). Pacote do node_modules volta nulo.
-    private static string? Resolve(string source, string file, string specifier)
-    {
-        if (specifier.StartsWith("./", StringComparison.Ordinal) || specifier.StartsWith("../", StringComparison.Ordinal))
-            return ProjectPath.Resolve(ProjectPath.Parent(file), specifier);
-        if (specifier.StartsWith("@/", StringComparison.Ordinal) || specifier.StartsWith("~/", StringComparison.Ordinal))
-            return ProjectPath.Combine(source, specifier[2..]);
-        return null;
-    }
-
-    private static bool UsesReact(string? manifest)
-    {
-        if (manifest is null) return false;
-        try
-        {
-            using var document = JsonDocument.Parse(manifest);
-            return new[] { "dependencies", "devDependencies", "peerDependencies" }.Any(section =>
-                document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty(section, out var dependencies) && dependencies.ValueKind == JsonValueKind.Object
-                && (dependencies.TryGetProperty("react", out _) || dependencies.TryGetProperty("next", out _)));
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
-
-    // A primeira pasta abaixo de folder ("src/features/vagas/x.ts" em "src/features" dá "vagas"); arquivo solto na pasta dá nulo.
-    private static string? FirstFolder(string folder, string path)
-    {
-        if (!Inside(folder, path)) return null;
-        var rest = folder.Length == 0 ? path : path[(folder.Length + 1)..];
-        var slash = rest.IndexOf('/');
-        return slash < 0 ? null : rest[..slash];
-    }
-
-    private static bool Inside(string folder, string path) => folder.Length == 0 || path.StartsWith(folder + "/", StringComparison.Ordinal);
-
-    internal static bool IsCode(string path) =>
-        CodeExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) && !path.EndsWith(".d.ts", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsTest(string path)
-    {
-        var name = Path.GetFileName(path);
-        return name.Contains(".test.", StringComparison.OrdinalIgnoreCase) || name.Contains(".spec.", StringComparison.OrdinalIgnoreCase);
-    }
-
-    [GeneratedRegex(@"(?:\bfrom\s+|\bimport\s*\(?\s*|\brequire\s*\(\s*)['""](?<spec>[^'""\r\n]+)['""]")]
-    private static partial Regex Import();
+    private static string Count(int imports, bool atLeast) => $"{(atLeast ? "ao menos " : "")}{(imports == 1 ? "1 import" : $"{imports} imports")}";
 }

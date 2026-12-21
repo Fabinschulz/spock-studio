@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_architecture_state.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_architecture_state.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -8,6 +8,7 @@
     "analyzedAt",
     "findings",
     "findingsTotal",
+    "blindSpots",
     "assessment",
     "assessmentPath",
     "notice"
@@ -55,6 +56,13 @@
               "type": "string"
             },
             "description": "Até 5 caminhos que o sustentam."
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A classe da relação que prova o achado (declared, extracted ou inferred); nula quando o achado não vem de uma relação."
           }
         },
         "additionalProperties": false
@@ -65,6 +73,161 @@
       "type": "integer",
       "minimum": 0,
       "description": "Quantos achados a análise tem ao todo."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "index",
+        "fallback"
+      ],
+      "description": "De onde vêm as relações: o mapa do índice ou, sem ele, os manifestos e a leitura textual."
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "persisted",
+        "computed",
+        "fallback"
+      ],
+      "description": "De onde saiu o relatório: lido do disco, calculado agora ou calculado sem mapa."
+    },
+    "fallbackReason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Por que não houve mapa; nulo quando a fonte é o índice."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo do índice que chaveia o relatório; nula sem mapa."
+    },
+    "storeProblem": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Por que o relatório não pôde ser lido ou gravado no disco; nulo quando o disco não atrapalhou. A leitura não falha por isso."
+    },
+    "cycles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um ciclo de dependência achado pelo motor.",
+        "required": [
+          "scope",
+          "nodes",
+          "example"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "dotnet-projects",
+              "frontend-packages",
+              "features"
+            ],
+            "description": "Onde: entre projetos .NET, entre pacotes de frontend ou entre features."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Os nós do ciclo."
+          },
+          "example": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Um caminho que o fecha, na ordem."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Os ciclos; vazio quando não há ou quando não houve mapa."
+    },
+    "attention": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma relação que o índice não afirma: nunca é violação.",
+        "required": [
+          "code",
+          "title",
+          "evidence",
+          "candidates"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código estável do ponto."
+          },
+          "title": {
+            "type": "string",
+            "description": "O ponto em uma linha."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Até 5 caminhos."
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Os arquivos que o nome pode ser."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Os pontos de atenção."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo do ponto cego."
+          },
+          "detail": {
+            "type": "string",
+            "description": "O que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem; nulo quando vale para tudo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente, e é o que torna esta versão do contrato incompatível com a 1: um relatório sem pontos cegos declarados não se explicou."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que o relatório não afirma."
     },
     "assessment": {
       "type": [

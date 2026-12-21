@@ -74,7 +74,7 @@
     {
       "name": "spock_architecture_state",
       "title": "Estado da arquitetura do projeto",
-      "description": "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título e até 5 arquivos de evidência) e, se a pessoa ou um agente já gravou, a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura."
+      "description": "Mostra a arquitetura como o Spock a vê agora: os achados da análise do código (código, gravidade, título, a classe da relação que os prova e até 5 arquivos de evidência), os ciclos, as relações ambíguas que ficam como ponto de atenção e o que o mapa não enxerga; diz se veio do mapa do índice ou do caminho sem ele. Se a pessoa ou um agente já gravou, traz a avaliação (resumo, convenções e divergências com classificação). Só leitura; para gravar a avaliação use as ferramentas de avaliação de arquitetura."
     },
     {
       "name": "spock_harness_evals",

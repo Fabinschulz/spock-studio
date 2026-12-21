@@ -219,6 +219,22 @@ desenvolvimento, Python puro, mediana de repetições:
 Nenhum algoritmo passou de 5 s com 10 mil nós; o maior custo da operação é ler o índice e montar a fatia, não o cálculo. O índice é
 reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 
+### 5.2 A operação `boundaries` (entrega 4.9, feita em 2026-12-21)
+
+O grafo de **unidades** do projeto, para a análise de arquitetura: uma unidade é um módulo do índice (o do manifesto mais próximo, 3.8) ou, com `under`, uma pasta de
+primeiro nível abaixo de uma pasta do projeto (as features de um frontend), e cada `also` (por exemplo `src/shared`) vira uma unidade a mais. É a operação que faltava: `snapshot`
+corta o detalhe do módulo em 300 arquivos e não traz as linhas da evidência, e `attention` e `reach` partem de arquivos, não de ligações entre unidades.
+
+**Pedido** (`graph.op: "boundaries"`, opções em `graph.boundaries`, nenhum `paths`): `under` (pasta relativa do projeto, sem barra nas pontas, sem `\` e sem `..`), `also` (até 8 pastas,
+só vale com `under`), `maxPerLink` (arestas de exemplo por ligação, padrão 10, teto 100) e `maxLinks` (ligações, padrão 500, teto 2.000). A opção em outra operação, `also` sem `under` e
+pasta fora do formato são recusadas no contrato (schema, fixtures válidas e inválidas, e a mesma validação do lado C#).
+
+**Resposta**: `graphRevision`, `mode` (`modules` ou `folders`), `units` (`id`, `files`, `testFiles`, `manifest`), `links` (`source`, `target`, `total`, `byConfidence` com a contagem por classe
+da ligação inteira, `edges` de exemplo com tipo, classe, linhas da evidência e, na ambígua, os candidatos, e `omitted`), `cycles` (os componentes fortemente conexos, calculados pelo motor sobre
+as arestas que o índice afirma: uma ligação `ambiguous` ou `broken` nunca entra), `cut`, `blindSpots` e `limitations`, estes dois **sempre** presentes. Sem índice, a mesma forma vazia com o ponto cego
+`not_indexed`. Arquivo de teste não é origem de ligação. As arestas de exemplo saem das mais firmes para as mais fracas, e o corte diz quanto tirou. O resultado passa por `Slice.results.cached`
+(4.4), então a segunda pergunta na mesma revisão não recalcula. Nenhum campo é probabilidade: a confiança é a classe do índice e os números são contagens.
+
 ## 6. Consumidores
 
 - **Harness**: o planejamento recebe o impacto da tarefa (sementes vindas do pedido e dos arquivos citados) e inclui "testes a

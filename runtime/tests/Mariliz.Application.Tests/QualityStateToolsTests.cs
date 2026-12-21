@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Analysis;
+using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Mcp;
@@ -15,12 +17,15 @@ public class QualityStateToolsTests : IDisposable
     private readonly IntegrationHarness _harness = new();
     private readonly FileRunStore _store;
     private readonly QualityStateTools _tools;
+    private readonly FakeBoundariesEngine _engine = new() { Indexed = false };
+    private readonly MemoryArchitectureReportStore _reports = new();
 
     public QualityStateToolsTests()
     {
         _store = new FileRunStore(_harness.DataDir);
-        _tools = new QualityStateTools(() => _harness.Workspace, new LocalProjectFilesFactory(), workspace => new HarnessEvalService(workspace, _store),
-            _harness.Clock, _harness.Project.Root, McpScope.Of(_harness.ProjectId));
+        _tools = new QualityStateTools(() => _harness.Workspace, new LocalProjectFilesFactory(),
+            new ArchitectureReportService(new ProjectStructureMap(_engine, _harness.DataDir), _reports, _harness.Clock),
+            workspace => new HarnessEvalService(workspace, _store), _harness.Project.Root, McpScope.Of(_harness.ProjectId));
     }
 
     public void Dispose() => _harness.Dispose();
@@ -71,6 +76,35 @@ public class QualityStateToolsTests : IDisposable
         Assert.Null(result["assessment"]);
         Assert.True(result["findingsTotal"]!.GetValue<int>() >= result["findings"]!.AsArray().Count);
         Assert.False(string.IsNullOrWhiteSpace(result["assessmentPath"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Arquitetura_sem_indice_diz_que_veio_do_caminho_sem_mapa_e_nao_grava()
+    {
+        var result = Call(QualityStateTools.ArchitectureName)["structuredContent"]!;
+
+        Assert.Equal(ArchitectureSources.Fallback, result["source"]!.GetValue<string>());
+        Assert.Equal(ArchitectureReportOrigins.Fallback, result["origin"]!.GetValue<string>());
+        Assert.Null(result["graphRevision"]);
+        Assert.Null(result["storeProblem"]);
+        Assert.False(string.IsNullOrWhiteSpace(result["fallbackReason"]!.GetValue<string>()));
+        Assert.NotEmpty(result["blindSpots"]!.AsArray());
+        Assert.NotEmpty(result["limitations"]!.AsArray());
+        Assert.Equal(0, _reports.Writes);
+    }
+
+    [Fact]
+    public void Arquitetura_com_indice_e_lida_do_disco_na_segunda_chamada()
+    {
+        _engine.Indexed = true;
+
+        var first = Call(QualityStateTools.ArchitectureName)["structuredContent"]!;
+        var second = Call(QualityStateTools.ArchitectureName)["structuredContent"]!;
+
+        Assert.Equal((ArchitectureSources.Index, ArchitectureReportOrigins.Computed, 7), (first["source"]!.GetValue<string>(), first["origin"]!.GetValue<string>(), first["graphRevision"]!.GetValue<int>()));
+        Assert.Equal(ArchitectureReportOrigins.Persisted, second["origin"]!.GetValue<string>());
+        Assert.Equal(1, _reports.Writes);
+        Assert.Equal(first["findingsTotal"]!.GetValue<int>(), second["findingsTotal"]!.GetValue<int>());
     }
 
     [Theory]

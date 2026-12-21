@@ -19,7 +19,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from knowledge import activity, graph, graph_rows, store
+from knowledge import activity, graph, graph_rows, modules, store
 from knowledge.analysis import cache
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
@@ -139,8 +139,27 @@ class Slice:
         ).fetchone()
         return files, edges
 
+    def spans(self, edges: list[Edge]) -> dict[tuple[str, str], Evidence]:
+        """O primeiro trecho de cada aresta (origem, destino) onde o extrator a viu; a aresta sem trecho (``tests`` por convenção) não aparece."""
+        wanted = {(edge.source, edge.target) for edge in edges}
+        ids: dict[str, tuple[str, str]] = {}
+        sources = sorted({source for source, _ in wanted})
+        for start in range(0, len(sources), _BATCH):
+            for source, found in graph.outgoing(self._conn, sources[start : start + _BATCH]).items():
+                for item in found:
+                    if (source, item.path) in wanted and item.note.key:
+                        ids[graph_rows.edge_id(item.note.kind, graph_rows.file_id(source), item.note.key)] = (source, item.path)
+        return {ids[edge]: found for edge, found in self._spans({edge: ids[edge][0] for edge in ids}).items()}
+
+    def manifests(self) -> dict[str, str]:
+        """O manifesto que dá o nome a cada módulo declarado do índice (``{módulo: arquivo}``)."""
+        return modules.ModuleMap.load(self._conn).manifests()
+
     def _evidence(self, found: list[graph.Dependent]) -> dict[str, Evidence]:
-        ids = {graph_rows.edge_id(item.note.kind, graph_rows.file_id(item.path), item.note.key): item.path for item in found if item.note.key}
+        return self._spans({graph_rows.edge_id(item.note.kind, graph_rows.file_id(item.path), item.note.key): item.path for item in found if item.note.key})
+
+    def _spans(self, ids: dict[str, str]) -> dict[str, Evidence]:
+        """O primeiro trecho de cada aresta de ``ids`` (``{id da aresta: arquivo de origem}``), em lotes."""
         result: dict[str, Evidence] = {}
         keys = list(ids)
         for start in range(0, len(keys), _BATCH):

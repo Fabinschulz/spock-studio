@@ -44,7 +44,7 @@ export interface FindingView {
   rule: string;
   /** Origem e destino, lidos do título que o motor escreve; nulo quando o título não tem esse formato. */
   flow: FindingFlow | null;
-  /** O total de imports que o motor contou: a evidência pode trazer só os primeiros. */
+  /** O total de imports que o motor contou (um mínimo quando o título diz "ao menos"): a evidência pode trazer só os primeiros. */
   imports: number | null;
   files: FindingFile[];
 }
@@ -70,7 +70,7 @@ const PATTERNS: { codes: string[]; pattern: RegExp; read: (match: RegExpMatchArr
   },
   {
     codes: ['feature-cross-import'],
-    pattern: /^A feature (.+?) importa o interior da feature (.+?) \(\d+ imports?\)$/,
+    pattern: /^A feature (.+?) importa o interior da feature (.+?) \((?:ao menos )?\d+ imports?\)$/,
     read: ([, from = '', to = '']) => ({
       from: { name: from, kind: 'feature' },
       relation: 'importa o interior de',
@@ -79,7 +79,7 @@ const PATTERNS: { codes: string[]; pattern: RegExp; read: (match: RegExpMatchArr
   },
   {
     codes: ['shared-imports-feature'],
-    pattern: /^shared importa a feature (.+?) \(\d+ imports?\)$/,
+    pattern: /^shared importa a feature (.+?) \((?:ao menos )?\d+ imports?\)$/,
     read: ([, to = '']) => ({ from: { name: 'shared' }, relation: 'importa', to: { name: to, kind: 'feature' } })
   }
 ];
@@ -91,7 +91,7 @@ function flowOf(finding: ArchitectureFinding): FindingFlow | null {
 }
 
 function importsOf(finding: ArchitectureFinding): number | null {
-  const counted = /\((\d+) imports?\)$/.exec(finding.title);
+  const counted = /\((?:ao menos )?(\d+) imports?\)$/.exec(finding.title);
   if (counted) return Number(counted[1]);
   const listed = finding.evidence.filter((item) => item.detail?.startsWith('import ')).length;
   return listed > 0 ? listed : null;

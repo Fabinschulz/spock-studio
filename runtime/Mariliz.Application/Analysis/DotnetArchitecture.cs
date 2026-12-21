@@ -1,82 +1,101 @@
-using Mariliz.Application.Discovery;
-using Mariliz.Application.Ports;
+using Mariliz.Application.Context;
 using Mariliz.Core.Discovery;
-using Mariliz.Core.Text;
 using L = Mariliz.Application.Analysis.ArchitectureLayers;
 
 namespace Mariliz.Application.Analysis;
 
-// O grafo sai dos ProjectReference; a camada, do nome do projeto (Catalog.Application, Mariliz.Infrastructure.Cloud) ou, sem
-// nome conhecido, da pasta (src/BuildingBlocks/Mediator). Um projeto sem camada reconhecida não gera achado de direção.
+internal sealed record DotnetAnalysis(
+    List<DotnetProjectNode> Nodes, List<ArchitectureFinding> Findings, List<ArchitectureAttentionPoint> Attention, List<ArchitectureCycle> Cycles);
+
+// Regras puras sobre os projetos já lidos (<see cref="DotnetProjectReader"/>) e, quando há mapa, sobre o que o código deles faz (<see cref="DotnetObservation"/>).
+// A direção entre camadas vale para a referência declarada no manifesto (confiança declared) e, com o mapa, para a dependência que o código tem sem referência direta
+// (a classe da aresta mais firme). Aresta ambiguous nunca vira violação: vira ponto de atenção com os candidatos.
 internal static class DotnetArchitecture
 {
-    private static readonly Dictionary<string, string> LayerBySegment = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Domain"] = L.Domain, ["Core"] = L.Domain, ["Entities"] = L.Domain, ["Model"] = L.Domain, ["Models"] = L.Domain,
-        ["Application"] = L.Application, ["UseCases"] = L.Application,
-        ["Infrastructure"] = L.Infrastructure, ["Infra"] = L.Infrastructure, ["Persistence"] = L.Infrastructure, ["Data"] = L.Infrastructure,
-        ["DataAccess"] = L.Infrastructure, ["Integrations"] = L.Infrastructure, ["Integration"] = L.Infrastructure, ["Adapters"] = L.Infrastructure,
-        ["Api"] = L.Host, ["WebApi"] = L.Host, ["Web"] = L.Host, ["Host"] = L.Host, ["Hosts"] = L.Host, ["Worker"] = L.Host, ["Cli"] = L.Host,
-        ["Runtime"] = L.Host, ["Server"] = L.Host, ["Functions"] = L.Host, ["Gateway"] = L.Host,
-        ["SharedKernel"] = L.Shared, ["Shared"] = L.Shared, ["Common"] = L.Shared, ["BuildingBlocks"] = L.Shared, ["Kernel"] = L.Shared,
-        ["Contracts"] = L.Shared, ["Abstractions"] = L.Shared
-    };
+    private const int MaxEvidence = 3;
 
     // Orquestrar casos de uso e validar a entrada é papel da aplicação; banco, nuvem, web, cache e SDKs de IA são infraestrutura.
     private static readonly HashSet<string> AllowedInApplication = new(StringComparer.Ordinal) { "mediatr", "fluentvalidation", "automapper" };
 
     private static readonly HashSet<string> TestFrameworks = new(StringComparer.Ordinal) { "xunit", "nunit", "mstest" };
 
-    internal static (List<DotnetProjectNode> Nodes, List<ArchitectureFinding> Findings) Analyze(IProjectFiles files, IReadOnlyList<string> all)
+    internal static DotnetAnalysis Analyze(IReadOnlyList<DotnetProjectInfo> projects, DotnetObservation? observed)
     {
-        var central = new DotnetDetector.CentralVersions(files, all);
-        var projects = all.Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal)
-            .Select(path => DotnetDetector.Read(files, path, central, []))
-            .OfType<DotnetDetector.DotnetProject>()
-            .ToList();
-        var layers = projects.ToDictionary(project => project.Path, LayerOf, StringComparer.Ordinal);
-        var frameworks = projects.ToDictionary(project => project.Path, project => FrameworksOf(all, project), StringComparer.Ordinal);
-        var tested = projects.Where(project => layers[project.Path] == L.Tests)
-            .SelectMany(project => project.ProjectReferences)
-            .ToHashSet(StringComparer.Ordinal);
-
+        var known = projects.ToDictionary(project => project.Path, StringComparer.Ordinal);
+        var tested = projects.Where(project => project.Layer == L.Tests).SelectMany(project => project.References).ToHashSet(StringComparer.Ordinal);
         var nodes = projects.Select(project => new DotnetProjectNode(
-                project.Path,
-                NameOf(project.Path),
-                layers[project.Path],
-                project.ProjectReferences.Where(layers.ContainsKey).ToList(),
-                frameworks[project.Path].Select(framework => framework.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
-                layers[project.Path] == L.Tests || tested.Contains(project.Path)))
+                project.Path, project.Name, project.Layer, project.References.Where(known.ContainsKey).ToList(),
+                project.Frameworks.Select(framework => framework.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+                project.Layer == L.Tests || tested.Contains(project.Path)))
             .ToList();
 
         var findings = new List<ArchitectureFinding>();
+        var attention = new List<ArchitectureAttentionPoint>();
         foreach (var project in projects)
         {
-            var from = layers[project.Path];
-            foreach (var reference in project.ProjectReferences.Where(layers.ContainsKey))
-            {
-                var to = layers[reference];
-                if (!Violates(from, to)) continue;
-                findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.DependencyDirection, ArchitectureSeverities.Warning,
-                    $"{NameOf(project.Path)} ({Label(from)}) depende de {NameOf(reference)} ({Label(to)})",
-                    [new Evidence(project.Path, $"ProjectReference={reference}")]));
-            }
-
-            var used = frameworks[project.Path].Where(framework => !TestFrameworks.Contains(framework.Id)).ToList();
-            var misplaced = from switch
-            {
-                L.Domain => used,
-                L.Application => used.Where(framework => !AllowedInApplication.Contains(framework.Id)).ToList(),
-                _ => []
-            };
-            if (misplaced.Count == 0) continue;
-            var code = from == L.Domain ? ArchitectureFindingCodes.FrameworkInDomain : ArchitectureFindingCodes.InfrastructureInApplication;
-            findings.Add(new ArchitectureFinding(code, ArchitectureSeverities.Warning,
-                $"{NameOf(project.Path)} ({Label(from)}) usa {string.Join(", ", misplaced.Select(framework => framework.Name).Distinct(StringComparer.Ordinal))}",
-                misplaced.SelectMany(framework => framework.Evidence).Take(6).ToList()));
+            Direction(project, known, observed, findings, attention);
+            if (Misplaced(project) is { } misplaced) findings.Add(misplaced);
         }
 
+        Untested(nodes, findings);
+        var cycles = (observed?.Cycles ?? []).ToList();
+        findings.AddRange(cycles.Select(cycle => CycleFinding(cycle, projects)));
+        return new DotnetAnalysis(nodes, findings, attention, cycles);
+    }
+
+    internal static string Label(string layer) => DotnetLayers.Label(layer);
+
+    private static void Direction(DotnetProjectInfo project, Dictionary<string, DotnetProjectInfo> known, DotnetObservation? observed,
+        List<ArchitectureFinding> findings, List<ArchitectureAttentionPoint> attention)
+    {
+        var declared = project.References.Where(known.ContainsKey).ToList();
+        List<string> seen = observed is null ? [] : [.. observed.TargetsOf(project.Path).Where(target => !declared.Contains(target) && known.ContainsKey(target)).Order(StringComparer.Ordinal)];
+        foreach (var target in declared.Concat(seen))
+        {
+            var to = known[target];
+            if (!DotnetLayers.Violates(project.Layer, to.Layer)) continue;
+            var link = observed is not null && observed.Links.TryGetValue((project.Path, target), out var found) ? found : null;
+            var isDeclared = declared.Contains(target);
+            var counted = link?.ByConfidence.Where(pair => ArchitectureEvidence.Counts(pair.Key)).Select(pair => pair.Key).ToList() ?? [];
+            var title = $"{project.Name} ({DotnetLayers.Label(project.Layer)}) depende de {to.Name} ({DotnetLayers.Label(to.Layer)})";
+            var edges = link?.Edges.Where(edge => ArchitectureEvidence.Counts(edge.Confidence)).Take(MaxEvidence).Select(ArchitectureEvidence.Of) ?? [];
+            if (isDeclared || counted.Count > 0)
+            {
+                IEnumerable<Evidence> proof = isDeclared ? [new Evidence(project.Path, $"ProjectReference={target}"), .. edges] : edges;
+                findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.DependencyDirection, ArchitectureSeverities.Warning, title, [.. proof],
+                    isDeclared ? MapConfidence.Declared : ArchitectureEvidence.Strongest(counted)));
+            }
+            else if (link is not null)
+                attention.Add(AmbiguousPoint($"{project.Name} ({DotnetLayers.Label(project.Layer)}) pode depender de {to.Name} ({DotnetLayers.Label(to.Layer)}): a relação é ambígua", link));
+        }
+    }
+
+    internal static ArchitectureAttentionPoint AmbiguousPoint(string title, BoundaryLink link)
+    {
+        var ambiguous = link.Edges.Where(edge => edge.Confidence == MapConfidence.Ambiguous).ToList();
+        return new ArchitectureAttentionPoint(ArchitectureAttentionCodes.AmbiguousDependency, title,
+            [.. ambiguous.Take(MaxEvidence).Select(ArchitectureEvidence.Of)],
+            [.. ambiguous.SelectMany(edge => edge.Candidates).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(MapConfidence.MaxCandidates)]);
+    }
+
+    private static ArchitectureFinding? Misplaced(DotnetProjectInfo project)
+    {
+        var used = project.Frameworks.Where(framework => !TestFrameworks.Contains(framework.Id)).ToList();
+        var misplaced = project.Layer switch
+        {
+            L.Domain => used,
+            L.Application => used.Where(framework => !AllowedInApplication.Contains(framework.Id)).ToList(),
+            _ => []
+        };
+        if (misplaced.Count == 0) return null;
+        var code = project.Layer == L.Domain ? ArchitectureFindingCodes.FrameworkInDomain : ArchitectureFindingCodes.InfrastructureInApplication;
+        return new ArchitectureFinding(code, ArchitectureSeverities.Warning,
+            $"{project.Name} ({DotnetLayers.Label(project.Layer)}) usa {string.Join(", ", misplaced.Select(framework => framework.Name).Distinct(StringComparer.Ordinal))}",
+            misplaced.SelectMany(framework => framework.Evidence).Take(6).ToList(), MapConfidence.Declared);
+    }
+
+    private static void Untested(List<DotnetProjectNode> nodes, List<ArchitectureFinding> findings)
+    {
         var untested = nodes.Where(node => !node.Tested && node.Layer != L.Unknown).ToList();
         if (untested.Count > 0 && nodes.Any(node => node.Layer == L.Tests))
             findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.UntestedProject, ArchitectureSeverities.Info,
@@ -85,60 +104,12 @@ internal static class DotnetArchitecture
         else if (nodes.Count > 0 && nodes.All(node => node.Layer != L.Tests))
             findings.Add(new ArchitectureFinding(ArchitectureFindingCodes.UntestedProject, ArchitectureSeverities.Info,
                 "Nenhum projeto de teste .NET", nodes.Take(3).Select(node => new Evidence(node.Path)).ToList()));
-
-        return (nodes, findings);
     }
 
-    internal static string Label(string layer) => layer switch
+    private static ArchitectureFinding CycleFinding(ArchitectureCycle cycle, IReadOnlyList<DotnetProjectInfo> projects)
     {
-        L.Domain => "domínio",
-        L.Application => "aplicação",
-        L.Infrastructure => "infraestrutura",
-        L.Host => "host",
-        L.Shared => "compartilhado",
-        L.Tests => "testes",
-        _ => "camada não reconhecida"
-    };
-
-    // Só a direção conhecida conta: domínio e compartilhado no centro, depois aplicação, infraestrutura e o host por fora.
-    private static bool Violates(string from, string to)
-    {
-        if (from is L.Tests or L.Host or L.Unknown) return false;
-        if (to == L.Tests) return true;
-        return to != L.Unknown && Rank(to) > Rank(from);
+        var paths = cycle.Nodes.Select(name => projects.First(project => project.Name == name).Path);
+        return new ArchitectureFinding(ArchitectureFindingCodes.DependencyCycle, ArchitectureSeverities.Info,
+            $"Ciclo entre {cycle.Nodes.Count} projeto(s): {string.Join(" → ", [.. cycle.Example, cycle.Example[0]])}", [.. paths.Take(6).Select(path => new Evidence(path))]);
     }
-
-    private static int Rank(string layer) => layer switch
-    {
-        L.Domain or L.Shared => 0,
-        L.Application => 1,
-        L.Infrastructure => 2,
-        _ => 3
-    };
-
-    private static string LayerOf(DotnetDetector.DotnetProject project)
-    {
-        var name = NameOf(project.Path);
-        var segments = name.Split('.');
-        if (project.IsTest || segments.Any(segment => segment.EndsWith("Test", StringComparison.OrdinalIgnoreCase)
-                || segment.EndsWith("Tests", StringComparison.OrdinalIgnoreCase)))
-            return L.Tests;
-        foreach (var segment in segments.Reverse())
-            if (LayerBySegment.TryGetValue(segment, out var layer)) return layer;
-        foreach (var folder in ProjectPath.Parent(project.Path).Split('/').Reverse())
-        {
-            if (folder.Equals("tests", StringComparison.OrdinalIgnoreCase) || folder.Equals("test", StringComparison.OrdinalIgnoreCase)) return L.Tests;
-            if (LayerBySegment.TryGetValue(folder, out var layer)) return layer;
-        }
-        return L.Unknown;
-    }
-
-    private static List<FrameworkFinding> FrameworksOf(IReadOnlyList<string> all, DotnetDetector.DotnetProject project)
-    {
-        var found = new List<FrameworkFinding>();
-        DotnetDetector.Collect(found, all, "", project);
-        return found;
-    }
-
-    private static string NameOf(string csproj) => Path.GetFileNameWithoutExtension(csproj);
 }

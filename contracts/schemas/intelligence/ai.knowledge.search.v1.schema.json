@@ -14,10 +14,10 @@
     "touching": { "type": "string", "maxLength": 500, "description": "Um arquivo do projeto: a busca devolve os commits indexados que o tocaram, os mais recentes primeiro, em vez de buscar pelo texto de query." },
     "graph": {
       "type": "object",
-      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths, reach devolve o impacto transitivo dos arquivos de paths (quem depende deles, até a profundidade pedida, com o caminho, a evidência e a faixa de força de cada um, os cortes e os pontos cegos; ver reach), attention devolve a lista ordenada dos arquivos de código que mais pedem atenção, cada um com os sinais que valem (centralidade, ciclo, mudança recente, mudança conjunta, violação de arquitetura, sem teste direto), a faixa baixa, média ou alta atenção e o texto da regra, mais os ciclos, os hubs, o corte e os pontos cegos (sem paths: o projeto; com paths: esses arquivos; ver attention). A resposta nunca traz nota nem probabilidade.",
+      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths, reach devolve o impacto transitivo dos arquivos de paths (quem depende deles, até a profundidade pedida, com o caminho, a evidência e a faixa de força de cada um, os cortes e os pontos cegos; ver reach), attention devolve a lista ordenada dos arquivos de código que mais pedem atenção, cada um com os sinais que valem (centralidade, ciclo, mudança recente, mudança conjunta, violação de arquitetura, sem teste direto), a faixa baixa, média ou alta atenção e o texto da regra, mais os ciclos, os hubs, o corte e os pontos cegos (sem paths: o projeto; com paths: esses arquivos; ver attention). boundaries devolve o grafo de unidades do projeto: os módulos do índice ou, com under, as pastas de primeiro nível abaixo dele (as features de um frontend) e as pastas de also; cada ligação entre unidades traz a contagem por classe de confiança e arestas de exemplo com o trecho onde o extrator as viu, e a resposta traz os ciclos entre as unidades, o corte e os pontos cegos (sem paths; ver boundaries). A resposta nunca traz nota nem probabilidade.",
       "required": ["op"],
       "properties": {
-        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention"] },
+        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries"] },
         "paths": {
           "type": "array",
           "maxItems": 100,
@@ -56,6 +56,18 @@
             "signal": { "enum": ["centrality", "cycle", "churn", "cochange", "violation", "untested"] }
           },
           "additionalProperties": false
+        },
+        "boundaries": {
+          "type": "object",
+          "description": "Só com op boundaries, que não aceita paths. Sem under as unidades são os módulos (documents.module); com under são as pastas de primeiro nível abaixo dessa pasta do projeto (sem barra no fim), mais cada pasta de also (só vale com under), cada uma como uma unidade. maxPerLink limita as arestas de exemplo de cada ligação (padrão 10, teto 100) e maxLinks as ligações da resposta (padrão 500, teto 2000): o que passa deles é cortado, as ligações de menos arestas primeiro, e a resposta diz quanto cortou.",
+          "properties": {
+            "under": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^(?!/)(?!.*\\\\)(?!.*/$)(?!(?:.*/)?\\.\\.(?:/.*)?$).+$" },
+            "also": { "type": "array", "maxItems": 8, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^(?!/)(?!.*\\\\)(?!.*/$)(?!(?:.*/)?\\.\\.(?:/.*)?$).+$" } },
+            "maxPerLink": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "maxLinks": { "type": "integer", "minimum": 1, "maximum": 2000 }
+          },
+          "dependentRequired": { "also": ["under"] },
+          "additionalProperties": false
         }
       },
       "allOf": [
@@ -69,6 +81,14 @@
         },
         {
           "if": { "required": ["attention"], "properties": { "attention": { "required": ["module"] } } },
+          "then": { "not": { "required": ["paths"], "properties": { "paths": { "minItems": 1 } } } }
+        },
+        {
+          "if": { "required": ["boundaries"] },
+          "then": { "properties": { "op": { "const": "boundaries" } } }
+        },
+        {
+          "if": { "required": ["op"], "properties": { "op": { "const": "boundaries" } } },
           "then": { "not": { "required": ["paths"], "properties": { "paths": { "minItems": 1 } } } }
         }
       ],

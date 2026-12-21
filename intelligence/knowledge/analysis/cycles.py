@@ -52,6 +52,19 @@ def find(graph: Digraph) -> Cycles:
     return Cycles(tuple(found), {node: number for number, component in enumerate(found) for node in component.nodes})
 
 
+def summarize(found: Cycles, listed: int, nodes: int) -> dict:
+    """Os ``listed`` maiores componentes de ``found`` como a resposta os mostra: o tamanho, os ``nodes`` primeiros nós, o que ficou de fora e o ciclo de exemplo."""
+    shown = found.components[:listed]
+    return {
+        "total": len(found.components),
+        "omitted": len(found.components) - len(shown),
+        "components": [
+            {"size": component.size, "nodes": list(component.nodes[:nodes]), "nodesOmitted": max(0, component.size - nodes), "example": list(component.example)}
+            for component in shown
+        ],
+    }
+
+
 def _strongly_connected(graph: Digraph) -> list[list[int]]:
     """Tarjan sem recursão: a pilha de trabalho guarda ``(nó, posição da próxima aresta)``, o que a chamada recursiva guardaria na pilha do Python."""
     count = len(graph)

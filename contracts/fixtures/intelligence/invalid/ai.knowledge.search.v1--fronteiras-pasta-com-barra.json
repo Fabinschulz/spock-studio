@@ -1,0 +1,13 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "fronteiras",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "boundaries",
+    "boundaries": {
+      "under": "web/src/features/"
+    }
+  }
+}

@@ -77,6 +77,10 @@ class ModuleMap:
             tuple(sorted((folder, tuple(patterns)) for folder, patterns in self._workspaces.items())),
         )
 
+    def manifests(self) -> dict[str, str]:
+        """O manifesto que dá o nome a cada módulo declarado (``{módulo: arquivo}``); o módulo de regra de pasta não tem."""
+        return {self._ids[folder]: found[0] for folder, found in self._declared.items() if self._is_package(folder)}
+
     def module_of(self, path: str) -> str:
         if path.startswith("@"):
             return folder_module(path)
