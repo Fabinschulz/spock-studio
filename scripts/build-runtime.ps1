@@ -60,7 +60,7 @@ Copy-Item (Join-Path $launcher ("target\" + $t.Triple + "\release\spock" + $t.Ex
 $budget = 40MB
 $resources = Join-Path $root 'desktop\host\src-tauri\resources'
 $builder = if ($env:MARILIZ_BUILD_PYTHON) { $env:MARILIZ_BUILD_PYTHON } else { 'python' }
-$fetch = $FetchPython -or ($env:MARILIZ_FETCH_PYTHON -eq '1') -or ($env:MARILIZ_FETCH_PYTHON_EMBED -eq '1')
+$fetch = $FetchPython -or ($env:MARILIZ_FETCH_PYTHON -eq '1')
 $pythonHome = $env:MARILIZ_PYTHON_HOME
 $bundleArgs = @((Join-Path $root 'scripts\package-intelligence.py'), 'bundle', '--resources', $resources)
 if ($fetch -and -not $pythonHome) { $bundleArgs += @('--python', $t.Triple) }
