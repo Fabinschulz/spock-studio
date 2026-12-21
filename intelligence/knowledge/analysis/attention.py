@@ -1,6 +1,7 @@
 """A atenção: a lista ordenada de arquivos que merecem olhar primeiro, com o motivo de cada posição (documento 6, seção 4).
 
-Junta os sinais que as outras análises medem (centralidade, ciclo, churn, mudança conjunta, violação de arquitetura, ausência de teste direto) e diz,
+Junta os sinais que as outras análises medem (centralidade, ciclo, churn, mudança conjunta, violação de arquitetura, ausência de teste direto, tamanho e
+complexidade do código, esses dois de ``quality``) e diz,
 por arquivo, **quais sinais valem e por quê**. Não há nota nem probabilidade, de propósito: a faixa (``baixa``, ``média``, ``alta atenção``) sai de
 regras escritas aqui, em constantes com o motivo, e cada resposta leva o texto da regra que a produziu. Função pura sobre o que ``slice`` leu e
 ``cycles``, ``centrality`` e ``history`` calcularam: não lê banco nem disco.
@@ -14,14 +15,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from knowledge.analysis import digraph
+from knowledge.analysis import digraph, quality
 from knowledge.analysis.centrality import Profile
 from knowledge.analysis.cycles import Component, Cycles
 from knowledge.analysis.history import BULK_FILES, MIN_TOGETHER, WINDOW_DAYS, History
+from knowledge.analysis.quality import COMPLEXITY, SIZE
 from knowledge.analysis.records import ProjectGraph
 from knowledge.chunking import is_test_path
+from knowledge.code_metrics import FileMetrics
 from knowledge.structure import TESTS
 
 CENTRALITY = "centrality"
@@ -30,9 +33,11 @@ CHURN = "churn"
 COCHANGE = "cochange"
 VIOLATION = "violation"
 UNTESTED = "untested"
-SIGNALS = (CENTRALITY, CYCLE, CHURN, COCHANGE, VIOLATION, UNTESTED)
+SIGNALS = (CENTRALITY, CYCLE, CHURN, COCHANGE, VIOLATION, UNTESTED, SIZE, COMPLEXITY)
 # Os sinais que dizem algo sobre o estado do código hoje: sem um deles, só centralidade e falta de teste nunca chegam à faixa mais alta.
 ACTIVE = frozenset({CYCLE, VIOLATION, CHURN, COCHANGE})
+# Os sinais que aparecem na lista e na ordem dentro da faixa, mas **não mudam a faixa**: só entram como gatilho depois de medido o ganho (documento 6, seção 7.5).
+INFORMATIVE = frozenset({SIZE, COMPLEXITY})
 
 LOW = "baixa"
 MEDIUM = "média"
@@ -77,12 +82,17 @@ SIGNAL_RULES = {
         "O arquivo tem dependentes e nenhum arquivo de teste aponta para ele por relação tests (convenção de nome do teste somada a importação ou uso). "
         "Não é cobertura de linhas."
     ),
+    SIZE: quality.RULES[SIZE],
+    COMPLEXITY: quality.RULES[COMPLEXITY],
 }
+_INFORMATIVE_NAMES = " e ".join(sorted(INFORMATIVE))
 BAND_RULES = {
     HIGH: "3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal.",
     MEDIUM: "2 sinais; ou 1 sinal de ciclo, violação ou mudança recente.",
     LOW: "nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta.",
 }
+# O que a regra de faixa deixa de fora, dito em toda resposta junto das faixas (``survey`` o acrescenta à lista de regras).
+INFORMATIVE_RULE = f"Os sinais {_INFORMATIVE_NAMES} são informativos: aparecem no arquivo e na ordem dentro da faixa, mas não contam para a faixa."
 
 
 @dataclass(frozen=True)
@@ -114,6 +124,7 @@ class Evidence:
     centrality: Profile
     history: History
     violations: Mapping[str, int]
+    quality: Mapping[str, FileMetrics] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -126,7 +137,8 @@ class Hubs:
 
 
 def classify(names: set[str]) -> str:
-    """A faixa pelo conjunto de sinais, na regra de ``BAND_RULES``."""
+    """A faixa pelo conjunto de sinais, na regra de ``BAND_RULES``. Os informativos não contam."""
+    names = names - INFORMATIVE
     if (len(names) >= 3 and names & ACTIVE) or (VIOLATION in names and len(names) >= 2):
         return HIGH
     if len(names) >= 2 or names & {CYCLE, VIOLATION, CHURN}:
@@ -146,7 +158,10 @@ def assess(evidence: Evidence) -> tuple[Attention, ...]:
         names = ", ".join(signal.name for signal in signals) or "nenhum"
         rule = f"{band}: {BAND_RULES[band]} Neste arquivo: {names}."
         found.append(Attention(path, evidence.project.modules[path], band, signals, rule))
-    found.sort(key=lambda item: (-BANDS.index(item.band), -len(item.signals), -sum(s.name in ACTIVE for s in item.signals), -lens.dependents(item.file), item.file))
+    found.sort(key=lambda item: (
+        -BANDS.index(item.band), -sum(s.name not in INFORMATIVE for s in item.signals), -sum(s.name in ACTIVE for s in item.signals), -len(item.signals),
+        -lens.dependents(item.file), item.file,
+    ))
     return tuple(found)
 
 
@@ -172,7 +187,10 @@ class _Lens:
         return self._evidence.centrality.in_degree[self._position[path]]
 
     def signals(self, path: str) -> tuple[Signal | None, ...]:
-        return (self._centrality(path), self._cycle(path), self._churn(path), self._cochange(path), self._violation(path), self._untested(path))
+        return (
+            self._centrality(path), self._cycle(path), self._churn(path), self._cochange(path), self._violation(path), self._untested(path),
+            self._quality(path, SIZE, quality.size), self._quality(path, COMPLEXITY, quality.complexity),
+        )
 
     def _centrality(self, path: str) -> Signal | None:
         profile, index = self._evidence.centrality, self._position[path]
@@ -237,6 +255,10 @@ class _Lens:
     def _violation(self, path: str) -> Signal | None:
         count = self._evidence.violations.get(path, 0)
         return Signal(VIOLATION, f"contradiz regra de arquitetura em {count} análise(s) registrada(s)", SIGNAL_RULES[VIOLATION]) if count else None
+
+    def _quality(self, path: str, name: str, fact) -> Signal | None:
+        value = fact(self._evidence.quality.get(path))
+        return Signal(name, value, SIGNAL_RULES[name]) if value else None
 
     def _untested(self, path: str) -> Signal | None:
         dependents = self.dependents(path)
