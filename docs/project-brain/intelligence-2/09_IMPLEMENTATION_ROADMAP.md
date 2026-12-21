@@ -157,8 +157,15 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     (`extract.REVISION` e `ExtractorRevision`, escritos à mão dos dois lados e conferidos por teste). Reconciliação por amostragem em
     `knowledge/reconcile.py`, sem agendamento. `SCHEMA_VERSION` 10 (e `IndexSchema` 10 no motor). No Spock: +0,07 MB, nenhuma diferença de
     tempo de sincronização; refazer a linguagem léxica inteira (4.481 documentos) leva cerca de 23 s de CPU em 9 chamadas, contra 14 s para
-    reconstruir o índice (a primeira versão levava 4,4 minutos, por apagar o FTS documento a documento; o lote o apaga de uma vez). Custo
-    que fica: uma versão nova de extrator faz o motor reenviar o texto de todos os arquivos uma vez.
+    reconstruir o índice (a primeira versão levava 4,4 minutos, por apagar o FTS documento a documento; o lote o apaga de uma vez).
+  - 3.9, follow-ups (esquema 11): a tabela `edges` e a visão `edges_compat` saíram (nenhum leitor de produção; os testes passaram a
+    conferir `graph_edges`, com resultado idêntico no Spock), e o FTS passou a sair por `rowid` (`chunks.chunk_no`), o que dispensou o lote e
+    deu o ganho dele à edição comum. A estimativa do idioma do código, que era cerca de 90% de uma edição de um arquivo, só é refeita quando
+    um nome ou título muda, e numa atualização em rodadas só na primeira e na última. No Spock: índice -12,07 MiB (-5,5%); sincronização
+    inteira -6% de CPU; edição de 1, 10 e 132 arquivos de 0,59, 1,11 e 8,27 s para 0,08, 0,09 e 1,14 s de CPU; primeira indexação em 29
+    rodadas -32%; refazer a linguagem léxica inteira de 26,3 a 26,9 s para 18,4 s. O custo do lado C# de uma subida de extrator foi
+    medido com o motor e o Python de verdade (subida total 38,7 s, pico do motor 228 MB, nenhum pedido acima de 1,5 milhão de caracteres) e
+    não precisou de otimização: o motor só reenvia os arquivos da linguagem velha (seção 10 do documento 4).
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
@@ -168,11 +175,11 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8) e **3.8** (módulo do arquivo vindo do manifesto de projeto mais próximo, e sinal de corte de arestas no lugar do corte silencioso; `SCHEMA_VERSION` 9). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
   mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável; a primeira parte da 3.9, sem mudança de esquema, +16% ao abrir o mapa; a segunda, +0,07 MB e nenhuma diferença de tempo de sincronização
-  (`SCHEMA_VERSION` 10).
-  **O que sobra da fase 3, sem decisão do dono:** aposentar a tabela `edges` e a visão `edges_compat` no próximo `SCHEMA_VERSION` que outra
-  entrega precisar subir (plano na seção 6 do documento 4); levar o FTS em lote também para a edição comum de arquivos (132 arquivos levam
-  8 s por causa da varredura do FTS por arquivo); criar o `ai.ack.v4` quando o impacto for consumir a confiança; ligar a reconciliação
-  por amostragem a um agendamento. **Decisões do dono ainda abertas:** DD-PBI-5 (camada semântica para C#, medida e opcional), DD-PBI-7
+  (`SCHEMA_VERSION` 10); os follow-ups do esquema 11 tiraram 12,07 MiB do índice e deixaram a edição comum 7 a 12 vezes mais rápida.
+  **O que sobra da fase 3, sem decisão do dono:** criar o `ai.ack.v4` quando o impacto for consumir a confiança (fase 4); ligar a
+  reconciliação por amostragem ao motor e a um agendamento, o que pede uma operação nova no contrato, a ligação no motor C# e um lugar na
+  tela, além de uma decisão de produto sobre quando rodar e o que fazer com uma divergência; por isso fica registrada e sem ligação
+  automática. Já feitos no esquema 11: aposentar `edges` e `edges_compat`, o FTS na edição comum e a medida do custo do lado C#. **Decisões do dono ainda abertas:** DD-PBI-5 (camada semântica para C#, medida e opcional), DD-PBI-7
   (Neo4j) e DD-PBI-8 (ordem das fases 5 e 7); nenhuma bloqueia a fase 4, a próxima.
 
 ## Fase 4: Inteligência arquitetural
