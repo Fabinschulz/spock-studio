@@ -7,7 +7,6 @@ using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
-using Mariliz.Infrastructure.Cloud.Aws;
 using Mariliz.Infrastructure.Cloud.Azure;
 using Mariliz.Infrastructure.Cloud.Gcp;
 

@@ -6,7 +6,6 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Mcp;
 

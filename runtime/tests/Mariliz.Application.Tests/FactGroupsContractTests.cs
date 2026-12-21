@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Management.Assistant;
-using Mariliz.Application.Tests.Support;
 
 namespace Mariliz.Application.Tests;
 

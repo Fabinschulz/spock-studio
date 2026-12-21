@@ -1,7 +1,6 @@
 using System.Text;
 using Mariliz.Application.Execution;
 using Mariliz.Application.GitIgnore;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;

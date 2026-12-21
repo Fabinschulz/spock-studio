@@ -1,9 +1,7 @@
-using Mariliz.Application.Mcp;
 using Mariliz.Application.Analysis;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Design;
 using Mariliz.Application.Discovery;
-using Mariliz.Application.Ideas;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Specification;
 using Mariliz.Core.Discovery;

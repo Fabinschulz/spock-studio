@@ -2,7 +2,6 @@ using System.Text.Json;
 using Mariliz.Application.Databases;
 using Mariliz.Application.Persistence;
 using Mariliz.Core.Text;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Databases;
 

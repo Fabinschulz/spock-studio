@@ -1,7 +1,6 @@
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
@@ -9,8 +8,6 @@ using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.TaskEnvironments;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Application.Engineering;
-using Mariliz.Application.Execution;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Application.Workflows;

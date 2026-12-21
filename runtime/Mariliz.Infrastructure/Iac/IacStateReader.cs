@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Iac;
 

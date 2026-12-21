@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Design;
-using Mariliz.Application.Discovery;
 using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ideas;

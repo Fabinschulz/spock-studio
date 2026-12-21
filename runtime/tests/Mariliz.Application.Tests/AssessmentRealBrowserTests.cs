@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Network;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;

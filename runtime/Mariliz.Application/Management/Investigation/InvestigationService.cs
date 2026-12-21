@@ -5,7 +5,6 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
-using Mariliz.Application.Protocol;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;

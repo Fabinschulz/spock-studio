@@ -1,4 +1,3 @@
-using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Conformance;

@@ -7,7 +7,6 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
-using Mariliz.Core.Text;
 
 namespace Mariliz.Infrastructure;
 

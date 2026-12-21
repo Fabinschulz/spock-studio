@@ -1,4 +1,3 @@
-using Mariliz.Application.Cloud;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;

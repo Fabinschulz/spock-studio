@@ -6,7 +6,6 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Registry;
 using Mariliz.Application.Workflows;
-using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;

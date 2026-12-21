@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
-using Mariliz.Application.Management;
 using Mariliz.Application.Quality;
 
 namespace Mariliz.Application.Mcp;

@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Cloud;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;

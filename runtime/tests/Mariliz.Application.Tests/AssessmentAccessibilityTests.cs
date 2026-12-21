@@ -4,12 +4,10 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Network;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
-using Mariliz.Core.Policy;
 using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;

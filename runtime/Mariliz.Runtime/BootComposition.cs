@@ -1,7 +1,6 @@
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;

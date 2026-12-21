@@ -8,7 +8,6 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
-using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Registry;
 

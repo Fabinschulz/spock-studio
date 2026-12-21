@@ -3,7 +3,6 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Models;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Tests;
 

@@ -1,5 +1,3 @@
-using Mariliz.Application.Execution;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;

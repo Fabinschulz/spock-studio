@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Routines;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Routines;
 

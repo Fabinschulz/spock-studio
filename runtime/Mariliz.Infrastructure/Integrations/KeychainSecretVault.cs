@@ -1,4 +1,3 @@
-using System.Text;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 

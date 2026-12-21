@@ -1,15 +1,11 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
-using Mariliz.Application.Execution;
-using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Application.Tests;
 

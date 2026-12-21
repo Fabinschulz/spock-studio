@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Models;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;

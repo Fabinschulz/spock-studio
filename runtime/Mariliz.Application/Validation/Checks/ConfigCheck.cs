@@ -1,5 +1,4 @@
 using Mariliz.Application.Discovery;
-using Mariliz.Application.Harness;
 using Mariliz.Core.Evals;
 using static Mariliz.Application.Validation.EvalResults;
 

@@ -5,7 +5,6 @@ using Mariliz.Application.Cloud;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Models;
 using Mariliz.Application.Preflight;
-using Mariliz.Application.Tests.Support;
 
 namespace Mariliz.Application.Tests;
 

@@ -1,5 +1,4 @@
 using System.Text;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;

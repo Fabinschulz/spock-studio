@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Mariliz.Application.Context;
-using Mariliz.Application.Integrations;
 using Mariliz.Application.Intelligence;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Quality;

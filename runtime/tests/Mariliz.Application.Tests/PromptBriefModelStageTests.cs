@@ -1,8 +1,6 @@
 using Mariliz.Application.Context;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 

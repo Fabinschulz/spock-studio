@@ -1,5 +1,3 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;

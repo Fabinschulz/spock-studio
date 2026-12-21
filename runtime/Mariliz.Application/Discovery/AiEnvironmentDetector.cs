@@ -1,4 +1,3 @@
-using Mariliz.Application.Ports;
 using Mariliz.Core.Discovery;
 
 namespace Mariliz.Application.Discovery;

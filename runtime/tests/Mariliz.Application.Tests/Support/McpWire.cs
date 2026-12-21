@@ -1,7 +1,6 @@
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json.Nodes;
-using Mariliz.Application.Mcp;
 using Mariliz.Infrastructure.Mcp;
 
 namespace Mariliz.Application.Tests.Support;

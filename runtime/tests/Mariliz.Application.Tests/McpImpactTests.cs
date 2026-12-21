@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
