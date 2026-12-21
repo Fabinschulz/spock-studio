@@ -160,7 +160,7 @@ Contrato versão 2 de `spock_architecture_state`, em `runtime/Mariliz.Applicatio
   `limitations`. `blindSpots` é obrigatório no schema (como em `spock_impact`); os demais campos novos são opcionais, então quem lia a versão 1 continua lendo. Nenhum campo é
   probabilidade, e um teste percorre o relatório e falha se aparecer um.
 
-**Medido** (Spock, 5.514 arquivos, motor e Python de verdade, mediana de 5 execuções, máquina de desenvolvimento): a leitura do mapa de módulos leva 0,68 s na primeira pergunta (o motor sobe) e
+**Medido** (Spock, 5.514 arquivos, motor e Python de verdade, 3 execuções, faixa observada, máquina de desenvolvimento): a leitura do mapa de módulos leva 0,68 s na primeira pergunta (o motor sobe) e
 0,05 s depois, **abaixo de 1 s**; o relatório sai em 2,6 s frio (o caminho antigo, só pelos manifestos, 1,9 s) e em cerca de 1,1 s lido do disco, dos quais 1,06 s são a listagem dos arquivos para o
 fingerprint (9 ms de hash): o ganho de 2,4 vezes tem esse piso. O arquivo tem 13,5 KiB. Contra o analisador antigo, o Spock dá os mesmos 16 achados nos dois caminhos (nenhuma violação,
 nenhum ciclo) e, num corpus montado com a resposta conhecida (9 violações de verdade e 6 armadilhas), o antigo acha 7 de 9 com 2 falsos (comentário e texto de string lidos como import) e o novo 9 de 9 com
