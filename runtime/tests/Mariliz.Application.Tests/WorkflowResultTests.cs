@@ -64,6 +64,115 @@ public class WorkflowResultTests
         Assert.Null(semImpacto["dependencyGraph"]);
     }
 
+    private static JsonObject Node(string path, int distance, string via, string strength = "strong", string confidence = "extracted") => new()
+    {
+        ["file"] = path, ["kind"] = "uses", ["distance"] = distance, ["strength"] = strength, ["pathConfidence"] = confidence, ["via"] = via
+    };
+
+    // O grafo v2 (ai.ack.v4): o v1 com a travessia dita (profundidade, corte, pontos cegos e o que o disco já mudou).
+    private static JsonObject GraphV2(params JsonObject[] files)
+    {
+        var graph = Graph(files);
+        graph["schema"] = "engineering.impact.graph.v2";
+        graph["depth"] = 2;
+        graph["graphRevision"] = 7;
+        graph["cut"] = new JsonObject { ["byDepth"] = new JsonArray(new JsonObject { ["depth"] = 2, ["omitted"] = 3 }), ["byTotal"] = 1, ["omitted"] = 99 };
+        graph["blindSpots"] = new JsonArray(
+            new JsonObject { ["kind"] = "approximation", ["detail"] = "O mapa é uma aproximação.", ["where"] = null },
+            new JsonObject { ["kind"] = "dependents_cut", ["detail"] = "O índice cortou a lista.", ["where"] = "src/A.cs" });
+        graph["stale"] = new JsonObject { ["checked"] = true, ["files"] = new JsonArray("src/B.cs") };
+        return graph;
+    }
+
+    private static JsonObject FileV2(string path, params JsonObject[] dependents)
+    {
+        var file = GraphFile(path, "read");
+        file["dependents"] = new JsonObject { ["total"] = dependents.Length + 4, ["cut"] = true, ["items"] = new JsonArray(dependents.Select(node => (JsonNode)node).ToArray()) };
+        return file;
+    }
+
+    private static JsonObject ResultOf(JsonObject graph) =>
+        WorkflowResult.From(Ack(new JsonObject { ["evidence"] = new JsonArray(Evidence("src/A.cs", "x")), ["impact"] = Impact("servico"), ["dependencyGraph"] = graph }));
+
+    [Fact]
+    public void Grafo_v2_chega_com_distancia_forca_corte_e_pontos_cegos_e_o_total_cortado_e_recontado()
+    {
+        var result = ResultOf(GraphV2(FileV2("src/A.cs", Node("src/B.cs", 1, "src/A.cs"), Node("src/C.cs", 2, "src/B.cs", "probable", "inferred"))));
+
+        var graph = result["dependencyGraph"]!;
+        Assert.Equal("engineering.impact.graph.v2", graph["schema"]!.GetValue<string>());
+        Assert.Equal((2, 7), (graph["depth"]!.GetValue<int>(), graph["graphRevision"]!.GetValue<int>()));
+        var items = graph["files"]![0]!["dependents"]!["items"]!.AsArray();
+        Assert.Equal([("src/B.cs", 1, "strong"), ("src/C.cs", 2, "probable")], items.Select(item => (item!["file"]!.GetValue<string>(), item["distance"]!.GetValue<int>(), item["strength"]!.GetValue<string>())));
+        Assert.Equal("src/B.cs", items[1]!["via"]!.GetValue<string>());
+        // O emissor escreveu 99; o que a travessia deixou de mostrar vale o teto total mais os tetos por salto.
+        Assert.Equal(4, graph["cut"]!["omitted"]!.GetValue<int>());
+        Assert.Equal(2, graph["blindSpots"]!.AsArray().Count);
+        Assert.Null(graph["blindSpots"]![0]!["where"]);
+        Assert.True(graph["stale"]!["checked"]!.GetValue<bool>());
+        Assert.Null(graph["probability"]);
+    }
+
+    [Fact]
+    public void Grafo_v1_de_antes_continua_lido_sem_os_campos_da_travessia()
+    {
+        var result = ResultOf(Graph(GraphFile("src/A.cs", "read", [["tests/ATests.cs", "tests"]])));
+
+        var graph = result["dependencyGraph"]!;
+        Assert.Equal("engineering.impact.graph.v1", graph["schema"]!.GetValue<string>());
+        Assert.Null(graph["depth"]);
+        Assert.Null(graph["blindSpots"]);
+        Assert.Null(graph["files"]![0]!["dependents"]!["items"]![0]!["distance"]);
+    }
+
+    [Fact]
+    public void Grafo_v2_fora_do_contrato_nao_vira_grafo_e_no_sem_distancia_ou_forca_sai_da_lista()
+    {
+        static JsonObject Edited(Action<JsonObject> change)
+        {
+            var graph = GraphV2(FileV2("src/A.cs", Node("src/B.cs", 1, "src/A.cs")));
+            change(graph);
+            return graph;
+        }
+
+        Assert.Null(ResultOf(Edited(graph => graph.Remove("blindSpots")))["dependencyGraph"]);
+        Assert.Null(ResultOf(Edited(graph => graph["blindSpots"] = new JsonArray()))["dependencyGraph"]);
+        Assert.Null(ResultOf(Edited(graph => graph.Remove("cut")))["dependencyGraph"]);
+        Assert.Null(ResultOf(Edited(graph => graph.Remove("stale")))["dependencyGraph"]);
+        Assert.Null(ResultOf(Edited(graph => graph["depth"] = 0))["dependencyGraph"]);
+        Assert.Null(ResultOf(Edited(graph => graph["depth"] = 9))["dependencyGraph"]);
+
+        var kept = ResultOf(GraphV2(FileV2("src/A.cs",
+            Node("src/ok.cs", 1, "src/A.cs"),
+            With(Node("src/sem-distancia.cs", 1, "src/A.cs"), node => node.Remove("distance")),
+            Node("src/zero.cs", 0, "src/A.cs"),
+            Node("src/forca-nova.cs", 1, "src/A.cs", "quase-certa"),
+            Node("src/confianca-nova.cs", 1, "src/A.cs", confidence: "talvez"),
+            Node("src/via-absoluta.cs", 1, "/etc/passwd"),
+            With(Node("src/sem-via.cs", 1, "src/A.cs"), node => node.Remove("via")))));
+        Assert.Equal(["src/ok.cs"], kept["dependencyGraph"]!["files"]![0]!["dependents"]!["items"]!.AsArray().Select(item => item!["file"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Pontos_cegos_do_v2_passam_pelo_vocabulario_o_teto_de_tamanho_e_a_regra_de_caminho()
+    {
+        var graph = GraphV2(FileV2("src/A.cs", Node("src/B.cs", 1, "src/A.cs")));
+        graph["blindSpots"] = new JsonArray(
+            new JsonObject { ["kind"] = "approximation", ["detail"] = new string('x', 900), ["where"] = null },
+            new JsonObject { ["kind"] = "Maiuscula", ["detail"] = "kind fora do padrão", ["where"] = null },
+            new JsonObject { ["kind"] = "stale_map", ["detail"] = "caminho do disco", ["where"] = "C:/Users/x/A.cs" },
+            new JsonObject { ["kind"] = "stale_map", ["detail"] = "arquivo do projeto", ["where"] = "src/B.cs" },
+            new JsonObject { ["kind"] = "behavior", ["detail"] = "", ["where"] = null });
+        graph["stale"] = new JsonObject { ["checked"] = true, ["files"] = new JsonArray("src/B.cs", "../fora.cs", "@virtual") };
+
+        var read = ResultOf(graph)["dependencyGraph"]!;
+
+        var spots = read["blindSpots"]!.AsArray();
+        Assert.Equal(["approximation", "stale_map"], spots.Select(spot => spot!["kind"]!.GetValue<string>()));
+        Assert.Equal(WorkflowResult.MaxGraphBlindSpotDetail, spots[0]!["detail"]!.GetValue<string>().Length);
+        Assert.Equal(["src/B.cs"], read["stale"]!["files"]!.AsArray().Select(item => item!.GetValue<string>()));
+    }
+
     [Fact]
     public void Dependencias_sem_o_campo_ou_fora_do_contrato_nao_viram_grafo()
     {

@@ -52,7 +52,11 @@ internal sealed record ImpactSelection(
 /// </summary>
 internal static class ImpactDependents
 {
-    public static ImpactSelection Select(ReachResult reach, ImpactVisibility visible, ImpactQuery query, Regex? scan)
+    /// <param name="scan">A palavra que procura as linhas dos dependentes diretos (o nome do alvo); nulo é sem linha.</param>
+    public static ImpactSelection Select(ReachResult reach, ImpactVisibility visible, ImpactQuery query, Regex? scan) => Select(reach, visible, query, _ => scan);
+
+    /// <param name="scanOf">A palavra de cada semente, pelo arquivo dela: quem tem vários alvos (um diff) procura em cada dependente o nome da semente de onde ele veio.</param>
+    public static ImpactSelection Select(ReachResult reach, ImpactVisibility visible, ImpactQuery query, Func<string, Regex?> scanOf)
     {
         var related = reach.Affected.Select(item => item.File).ToHashSet(StringComparer.Ordinal);
         var eligible = reach.Affected.Where(item => item.Path.All(visible.Allows)).ToList();
@@ -61,8 +65,8 @@ internal static class ImpactDependents
         var others = Order(query.IncludeTests ? eligible.Where(item => item.Kind != MapKinds.Tests) : eligible, query);
         var stale = reach.Stale.Files.ToHashSet(StringComparer.Ordinal);
         return new ImpactSelection(
-            [.. others.Take(query.Limit).Select(item => Dependent(item, visible, scan, stale))],
-            [.. tests.Take(query.Limit).Select(item => Dependent(item, visible, scan, stale))],
+            [.. others.Take(query.Limit).Select(item => Dependent(item, visible, scanOf, stale))],
+            [.. tests.Take(query.Limit).Select(item => Dependent(item, visible, scanOf, stale))],
             others.Count, tests.Count, withheld, related);
     }
 
@@ -74,9 +78,10 @@ internal static class ImpactDependents
         return [.. ordered.ThenBy(item => item.File, StringComparer.Ordinal)];
     }
 
-    private static ImpactDependent Dependent(ReachAffected item, ImpactVisibility visible, Regex? scan, IReadOnlySet<string> stale)
+    private static ImpactDependent Dependent(ReachAffected item, ImpactVisibility visible, Func<string, Regex?> scanOf, IReadOnlySet<string> stale)
     {
         var text = visible.TextOf(item.File);
+        var scan = scanOf(item.Path.Count > 0 ? item.Path[0] : "");
         // Um dependente direto mostra onde o nome aparece, como sempre; um transitivo não tem o nome do alvo, então mostra onde o extrator viu a relação
         // dele com o passo anterior, e só se o arquivo ainda é o que o índice leu.
         var lines = item.Distance == 1

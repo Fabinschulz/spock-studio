@@ -9,7 +9,7 @@
     {
       "seq": 0,
       "type": "run.state",
-      "at": "2026-12-19T18:09:35.064Z",
+      "at": "2026-12-21T21:05:06.446Z",
       "data": {
         "state": "running",
         "detail": "Iniciando a execução"
@@ -18,97 +18,97 @@
     {
       "seq": 1,
       "type": "workflow.started",
-      "at": "2026-12-19T18:09:37.562Z",
+      "at": "2026-12-21T21:05:06.985Z",
       "data": {
         "workflowId": "engineering.request.v1",
-        "executionId": "ex-cc9418f4cbeb",
+        "executionId": "ex-1e6e93957ade",
         "status": "started",
-        "at": "2026-12-19T18:09:37.5625114+00:00"
+        "at": "2026-12-21T21:05:06.9850723+00:00"
       }
     },
     {
       "seq": 2,
       "type": "context.retrieval.started",
-      "at": "2026-12-19T18:09:37.838Z",
+      "at": "2026-12-21T21:05:07.020Z",
       "data": {
-        "at": "2026-12-19T18:09:37.8386399+00:00"
+        "at": "2026-12-21T21:05:07.0200352+00:00"
       }
     },
     {
       "seq": 3,
       "type": "context.retrieved",
-      "at": "2026-12-19T18:09:37.953Z",
+      "at": "2026-12-21T21:05:07.065Z",
       "data": {
         "documentId": "src/Loja/Frete/Tabela.cs",
         "chunkId": "src/Loja/Frete/Tabela.cs#type:Tabela",
         "filePath": "src/Loja/Frete/Tabela.cs",
         "hash": "59e85dbaa098197238d5ffcb6ca500a963ce81b311fbf1fb75c0daf67537f3cd",
         "score": 0.032366,
-        "at": "2026-12-19T18:09:37.9539877+00:00"
+        "at": "2026-12-21T21:05:07.0652246+00:00"
       }
     },
     {
       "seq": 4,
       "type": "context.retrieved",
-      "at": "2026-12-19T18:09:37.955Z",
+      "at": "2026-12-21T21:05:07.066Z",
       "data": {
         "documentId": "src/Loja/Pedidos/Fechamento.cs",
         "chunkId": "src/Loja/Pedidos/Fechamento.cs#sym:Fechamento.Total",
         "filePath": "src/Loja/Pedidos/Fechamento.cs",
         "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
         "score": 0.016593,
-        "at": "2026-12-19T18:09:37.9553050+00:00"
+        "at": "2026-12-21T21:05:07.0663688+00:00"
       }
     },
     {
       "seq": 5,
       "type": "context.retrieved",
-      "at": "2026-12-19T18:09:37.955Z",
+      "at": "2026-12-21T21:05:07.066Z",
       "data": {
         "documentId": "src/Loja/Pedidos/Fechamento.cs",
         "chunkId": "src/Loja/Pedidos/Fechamento.cs#type:Fechamento",
         "filePath": "src/Loja/Pedidos/Fechamento.cs",
         "hash": "1c78ec2c9651f423bc6975a416934b3356850b40db82d2b4fcfce4a59cc1bce0",
         "score": 0.016229,
-        "at": "2026-12-19T18:09:37.9558386+00:00"
+        "at": "2026-12-21T21:05:07.0667061+00:00"
       }
     },
     {
       "seq": 6,
       "type": "context.retrieved",
-      "at": "2026-12-19T18:09:37.956Z",
+      "at": "2026-12-21T21:05:07.066Z",
       "data": {
         "documentId": "@reference/architecture-reference-catalog/backend-net.md",
         "chunkId": "@reference/architecture-reference-catalog/backend-net.md#h:6.6-persistencia",
         "filePath": "@reference/architecture-reference-catalog/backend-net.md",
         "hash": "0b713e983533199a36eb54d7fec827caf71484bad9fe7583cfd29cda16471d1e",
         "score": 0.015485,
-        "at": "2026-12-19T18:09:37.9562636+00:00"
+        "at": "2026-12-21T21:05:07.0669851+00:00"
       }
     },
     {
       "seq": 7,
       "type": "agent.started",
-      "at": "2026-12-19T18:09:37.958Z",
+      "at": "2026-12-21T21:05:07.067Z",
       "data": {
         "agentId": "architecture",
         "agentVersion": "1",
-        "at": "2026-12-19T18:09:37.9584691+00:00"
+        "at": "2026-12-21T21:05:07.0678272+00:00"
       }
     },
     {
       "seq": 8,
       "type": "agent.completed",
-      "at": "2026-12-19T18:09:37.959Z",
+      "at": "2026-12-21T21:05:07.068Z",
       "data": {
         "agentId": "architecture",
-        "at": "2026-12-19T18:09:37.9590793+00:00"
+        "at": "2026-12-21T21:05:07.0682075+00:00"
       }
     },
     {
       "seq": 9,
       "type": "run.completed",
-      "at": "2026-12-19T18:09:38.044Z",
+      "at": "2026-12-21T21:05:07.123Z",
       "data": {
         "state": "completed_with_limitations",
         "kind": "workflow"
@@ -117,19 +117,19 @@
     {
       "seq": 10,
       "type": "workflow.completed",
-      "at": "2026-12-19T18:09:38.048Z",
+      "at": "2026-12-21T21:05:07.124Z",
       "data": {
         "workflowId": "engineering.request.v1",
-        "executionId": "ex-cc9418f4cbeb",
+        "executionId": "ex-1e6e93957ade",
         "status": "completed",
-        "at": "2026-12-19T18:09:38.0481263+00:00"
+        "at": "2026-12-21T21:05:07.1243194+00:00"
       }
     }
   ],
   "result": {
     "kind": "workflow",
     "workflowId": "engineering.request.v1",
-    "executionId": "ex-cc9418f4cbeb",
+    "executionId": "ex-1e6e93957ade",
     "summary": "4 etapa(s). Stacks detectadas: 1. Trechos: 4.",
     "stacks": [
       "dotnet"
@@ -196,10 +196,58 @@
       ]
     },
     "dependencyGraph": {
-      "schema": "engineering.impact.graph.v1",
+      "schema": "engineering.impact.graph.v2",
       "source": "index",
       "indexComplete": true,
       "readAt": "2026-01-01T00:00:00.000+00:00",
+      "depth": 2,
+      "graphRevision": 1,
+      "cut": {
+        "byDepth": [],
+        "byTotal": 0,
+        "omitted": 0
+      },
+      "blindSpots": [
+        {
+          "kind": "approximation",
+          "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+          "where": null
+        },
+        {
+          "kind": "behavior",
+          "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+          "where": null
+        },
+        {
+          "kind": "file_ceiling",
+          "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+          "where": null
+        },
+        {
+          "kind": "reflection",
+          "detail": "Reflexão (Type.GetType, Activator.CreateInstance) e atributos lidos em tempo de execução não ligam o tipo usado.",
+          "where": "csharp"
+        },
+        {
+          "kind": "assembly_scan",
+          "detail": "A injeção por varredura não nomeia o tipo no código, então a relação não existe no mapa. Vale para registro por varredura de assembly (AddMediatR, Scrutor, RegisterServicesFromAssembly).",
+          "where": "csharp"
+        },
+        {
+          "kind": "global_using",
+          "detail": "global using e ImplicitUsings só valem dentro do projeto do .csproj mais próximo; os declarados em Directory.Build.props ou em outro projeto não chegam.",
+          "where": "csharp"
+        },
+        {
+          "kind": "stale_unchecked",
+          "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+          "where": null
+        }
+      ],
+      "stale": {
+        "checked": false,
+        "files": []
+      },
       "files": [
         {
           "file": "src/Loja/Frete/Tabela.cs",
@@ -211,7 +259,11 @@
             "items": [
               {
                 "file": "src/Loja/Pedidos/Fechamento.cs",
-                "kind": "uses"
+                "kind": "uses",
+                "distance": 1,
+                "strength": "probable",
+                "pathConfidence": "inferred",
+                "via": "src/Loja/Frete/Tabela.cs"
               }
             ]
           },

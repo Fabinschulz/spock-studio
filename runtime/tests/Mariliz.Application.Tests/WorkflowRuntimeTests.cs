@@ -532,18 +532,18 @@ public class WorkflowRuntimeTests
     }
 
     [Fact]
-    public async Task Ack_real_do_runtime_respeita_o_schema_v2()
+    public async Task Ack_real_do_runtime_respeita_o_schema_v4()
     {
         using var project = TempProject.Dotnet();
         var lines = await RawWorkflowLinesAsync(project.DataDir);
         var ack = lines[^1];
-        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.ack.v3.schema.json"), ack), ack.ToJsonString());
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.ack.v4.schema.json"), ack), ack.ToJsonString());
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "engineering.plan.v1.schema.json"), ack["output"]!["plan"]));
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "engineering.impact.v1.schema.json"), ack["output"]!["impact"]));
     }
 
     [Fact]
-    public async Task Ack_real_com_dependencias_do_impacto_respeita_o_schema_v3()
+    public async Task Ack_real_com_dependencias_do_impacto_respeita_o_schema_v4_e_traz_o_transitivo_com_distancia_e_forca()
     {
         using var project = TempProject.Dotnet();
         var sources = new JsonArray(
@@ -552,12 +552,19 @@ public class WorkflowRuntimeTests
 
         var ack = (await RawWorkflowLinesAsync(project.DataDir, sources, "Fechamento Tabela"))[^1];
 
-        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.ack.v3.schema.json"), ack), ack.ToJsonString());
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.ack.v4.schema.json"), ack), ack.ToJsonString());
         var graph = ack["output"]!["dependencyGraph"]!;
-        Assert.Equal("engineering.impact.graph.v1", graph["schema"]!.GetValue<string>());
+        Assert.Null(graph["probability"]);
+        Assert.Equal("engineering.impact.graph.v2", graph["schema"]!.GetValue<string>());
+        Assert.Equal(2, graph["depth"]!.GetValue<int>());
+        Assert.NotEmpty(graph["blindSpots"]!.AsArray());
         var fechamento = graph["files"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Pedidos/Fechamento.cs")!;
         Assert.Equal("read", fechamento["state"]!.GetValue<string>());
         Assert.Equal("src/Loja/Frete/Tabela.cs", fechamento["dependencies"]!["items"]![0]!["file"]!.GetValue<string>());
+        // O Fechamento usa a Tabela por um namespace (using), que o mapa liga por convenção e não por arquivo: a um salto, mas provável, não forte.
+        var tabela = graph["files"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Frete/Tabela.cs")!;
+        var dependent = tabela["dependents"]!["items"]!.AsArray().Single(item => item!["file"]!.GetValue<string>() == "src/Loja/Pedidos/Fechamento.cs")!;
+        Assert.Equal((1, "probable", "src/Loja/Frete/Tabela.cs"), (dependent["distance"]!.GetValue<int>(), dependent["strength"]!.GetValue<string>(), dependent["via"]!.GetValue<string>()));
     }
 
     [Fact]

@@ -169,12 +169,12 @@ public static class ImpactTool
     {
         var reach = report.Reach;
         var header = ImpactText.Header(target, projectName, report);
-        var tail = string.Join("\n\n", new[] { ImpactText.Travel(reach.Cut), ImpactText.BlindSpots(reach.BlindSpots), ImpactText.Limits(report.Limitations) }.Where(part => part.Length > 0));
+        var tail = string.Join("\n\n", new[] { ImpactRendering.Travel(reach.Cut), ImpactRendering.BlindSpots(reach.BlindSpots), ImpactText.Limits(report.Limitations) }.Where(part => part.Length > 0));
         var notice = CutNotice(reach.Depth);
         var all = report.Dependents.Concat(reach.Tests).ToList();
         // Os limites e os pontos cegos sempre saem: são o que impede de ler "nenhum dependente" como "ninguém usa".
         var room = MaxChars - header.Length - tail.Length - notice.Length - ImpactText.TestsHeading.Length - 16;
-        var (kept, cut) = McpText.Split(all.Select(ImpactText.Block).ToList(), Math.Max(0, room));
+        var (kept, cut) = McpText.Split(all.Select(ImpactRendering.Block).ToList(), Math.Max(0, room));
         var shown = report.Dependents.Take(kept.Count).ToList();
         var shownTests = reach.Tests.Take(Math.Max(0, kept.Count - report.Dependents.Count)).ToList();
         var text = new StringBuilder(header);

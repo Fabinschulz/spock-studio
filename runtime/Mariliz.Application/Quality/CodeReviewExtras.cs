@@ -61,7 +61,7 @@ public sealed partial class CodeReviewService
         if (options.UseModel)
         {
             var outcome = modelReviewer is null ? new ModelReviewOutcome(new ModelRun("review", ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, "MODEL_NOT_CONFIGURED"), [])
-                                               : await modelReviewer.ReviewAsync(changes, await LoadFileContextAsync(root, changes, ct), await LoadCallersAsync(projectId, root, changes, limitations, ct), ct);
+                                               : await modelReviewer.ReviewAsync(changes, await LoadFileContextAsync(root, changes, ct), await LoadImpactAsync(projectId, root, changes, limitations, ct), ct);
             modelRuns.Add(outcome.Run);
             foreach (var found in outcome.Findings)
                 drafts.Add(new FindingDraft(ReviewRules.ModelFinding, found.Path, found.Line, found.Excerpt, EvidenceRelations.AddedLine, null, found.Explanation,
@@ -127,26 +127,27 @@ public sealed partial class CodeReviewService
         }
 
         // Leitura local do índice, sem enviar nada a ninguém: roda sempre que há o que julgar.
-        judges[JudgeIds.Dependency] = await DependencyImpactJudgeAsync(projectId, changes, limitations, ct);
+        judges[JudgeIds.Dependency] = await DependencyImpactJudgeAsync(projectId, root, changes, limitations, ct);
 
         return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan);
     }
 
-    private async Task<JudgeResult> DependencyImpactJudgeAsync(string projectId, ChangeSet changes, List<string> limitations, CancellationToken ct)
+    // O impacto do motor lê o índice e o disco, sem enviar nada a ninguém. Quando o mapa não responde, o juiz não roda e a revisão diz isso: nunca é exceção nem silêncio.
+    private async Task<JudgeResult> DependencyImpactJudgeAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
     {
         if (changes.Mode == ReviewModes.Commit) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.CommitReview);
         if (structure is null) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NoMapInSession);
         // Arquivo apagado entra: quem o usava é o que mais quebra.
-        var changed = changes.Files.Where(file => file.SkippedReason != SkipReasons.Generated && file.SkippedReason != SkipReasons.ThirdParty)
-            .Select(file => file.Path).Distinct(StringComparer.Ordinal).Take(MaxDependencyFiles).ToList();
+        var changed = ReviewImpactReader.Seeds(changes.Files.Where(file => file.SkippedReason != SkipReasons.Generated && file.SkippedReason != SkipReasons.ThirdParty)
+            .Select(file => file.Path).Distinct(StringComparer.Ordinal).Take(MaxDependencyFiles));
         if (changed.Count == 0) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NothingToLook);
-        if (await structure.DependentsAsync(projectId, changed, ct) is not { } map)
+        if (await new ReviewImpactReader(structure, filesFactory).ReadAsync(projectId, root, changed, ct) is not { } impact)
         {
             limitations.Add("O mapa de dependências do índice não estava disponível: o juiz de dependências não rodou.");
             return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.MapUnavailable);
         }
-        limitations.Add("O juiz de dependências lê o mapa do que foi indexado (quem importa, usa ou testa cada arquivo): um dependente novo ainda não indexado não aparece, e contratos, eventos e serviços entre repositórios não estão no mapa.");
-        return DependencyImpact.Judge(changed, map, changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
+        limitations.AddRange(DependencyImpact.Limitations(impact));
+        return DependencyImpact.Judge(impact, changed, changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
     }
 
     public const int MaxDependencyFiles = 100;
@@ -207,55 +208,27 @@ public sealed partial class CodeReviewService
         return contents;
     }
 
-    public const int MaxCallerFiles = 8;
-    public const int MaxCallersPerFile = 4;
+    public const int MaxImpactFiles = 8;
 
-    // Quem usa o arquivo alterado, para o caso em que o defeito está no chamador. Vem do mapa do índice (o que já foi indexado) e o texto
-    // do chamador é o da pasta de trabalho de hoje; o que não existe mais ou guarda credencial fica de fora. Sem mapa, a revisão segue como era.
-    private async Task<IReadOnlyList<CallerContext>> LoadCallersAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
+    // O impacto dos arquivos alterados, para o caso em que o defeito está em quem depende deles. Vem do mapa do índice (o que já foi indexado), com a força
+    // e a distância de cada um, e o texto é o da pasta de trabalho de hoje; o que não existe mais ou guarda credencial fica de fora. Sem mapa, a revisão segue como era.
+    private async Task<ImpactReport?> LoadImpactAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
     {
-        if (structure is null) return [];
-        var changed = changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0 && file.Status != FileStatuses.Deleted).Select(file => file.Path).Take(MaxCallerFiles).ToList();
-        if (changed.Count == 0) return [];
-        if (await structure.NeighborsAsync(projectId, changed, ct, root) is not { } neighbors)
+        if (structure is null) return null;
+        var changed = ReviewImpactReader.Seeds(changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0 && file.Status != FileStatuses.Deleted).Select(file => file.Path)
+            .Take(MaxImpactFiles));
+        if (changed.Count == 0) return null;
+        if (await new ReviewImpactReader(structure, filesFactory).ReadAsync(projectId, root, changed, ct) is not { } impact)
         {
-            limitations.Add("O mapa de dependências do índice não estava disponível: o modelo não viu quem usa os arquivos alterados.");
-            return [];
+            limitations.Add("O mapa de dependências do índice não estava disponível: o modelo não viu quem depende dos arquivos alterados.");
+            return null;
         }
-
-        var project = filesFactory.Open(root);
-        var alsoChanged = changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
-        var callers = new List<CallerContext>();
-        var staleCallers = 0;
-        foreach (var path in changed)
-        {
-            if (!neighbors.TryGetValue(path, out var found)) continue;
-            // O código de produção primeiro (é onde o defeito do chamador mora), depois os testes; arquivo que a própria alteração mexe já está no diff.
-            var chosen = found.Where(item => item.Direction == "in" && !alsoChanged.Contains(item.Path) && Mariliz.Application.Security.SensitiveFiles.Severity(item.Path) is null)
-                .OrderBy(item => item.Kind == MapKinds.Tests ? 1 : 0).ThenBy(item => item.Path, StringComparer.Ordinal).Take(MaxCallersPerFile);
-            foreach (var item in chosen)
-            {
-                var text = project.ReadText(item.Path);
-                if (text is not { Length: > 0 }) continue;
-                callers.Add(new CallerContext(path, item.Path, item.Kind, MentionLines(text, path)));
-                if (item.Stale == true) staleCallers++;
-            }
-        }
-        // O texto do chamador é o de hoje; a relação é a que o índice leu. Quando o trecho mudou, o modelo precisa saber que a ligação pode ser outra.
-        if (staleCallers > 0)
-            limitations.Add($"{staleCallers} dos chamadores mudou desde a indexação: a ligação deles com o arquivo alterado pode não ser mais a que o índice leu.");
-        if (callers.Count > 0)
-            limitations.Add($"O modelo também recebeu {callers.Count} chamador(es) de {callers.Select(caller => caller.ChangedPath).Distinct().Count()} arquivo(s) alterado(s), do mapa do índice (até {MaxCallersPerFile} por arquivo, trechos da pasta de trabalho de hoje, sem os com cara de segredo). O mapa é do que foi indexado: um chamador novo ainda não indexado não aparece.");
-        return callers;
-    }
-
-    // As linhas do chamador que citam o arquivo pelo nome (sem pasta nem extensão): o uso, não o arquivo inteiro.
-    private static IReadOnlyList<(int Line, string Text)> MentionLines(string text, string changedPath)
-    {
-        var stem = Path.GetFileNameWithoutExtension(changedPath);
-        if (stem.Length < 3) return [];
-        return [.. text.Replace("\r\n", "\n").Split('\n').Select((line, i) => (Line: i + 1, Text: line))
-            .Where(item => item.Text.Contains(stem, StringComparison.OrdinalIgnoreCase)).Take(ModelReviewer.MaxCallerLines)];
+        var shown = ReviewImpactSection.Render(impact, changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
+        if (shown.Length > 0)
+            limitations.Add($"O modelo também recebeu o impacto dos {changed.Count} arquivo(s) alterado(s), do mapa do índice (até {ReviewImpactReader.Depth} saltos, no máximo {ReviewImpactSection.MaxPerSeed} dependentes por arquivo e {ReviewImpactSection.MaxChars} caracteres; saem primeiro os mais distantes e de caminho mais fraco; trechos da pasta de trabalho de hoje, sem os com cara de segredo). O mapa é do que foi indexado: um dependente novo ainda não indexado não aparece, e a força do caminho não é probabilidade.");
+        if (impact.Reach.Stale.Files.Count > 0)
+            limitations.Add($"{impact.Reach.Stale.Files.Count} arquivo(s) do caminho mudaram desde a indexação: a ligação deles com o arquivo alterado pode não ser mais a que o índice leu.");
+        return impact;
     }
 
     // As regras do design system (QR-UI-001 a 004) rodam com a decisão de design system; as do formato (QR-UI-005 e 006), com a análise gravada;

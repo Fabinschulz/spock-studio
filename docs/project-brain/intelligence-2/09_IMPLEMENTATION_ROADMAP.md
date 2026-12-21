@@ -337,6 +337,23 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     com evidência por item), um custo declarado do caminho único. Arquivo comum (9 dependentes) 94 e 111 ms, 47 e 59 ms, 141 e 158 ms; folha
     77 e 85 ms, 77 e 88 ms, 76 e 79 ms. Detalhes na seção 7 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md) e na nota da seção 6 do
     [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` seguem na 4.7; a tela na 4.10.
+  - 4.7: consumidores da travessia. O juiz `DependencyImpact` lê o impacto do motor (`reach`, dois saltos) e diz quem depende por distância e força,
+    com os pontos cegos e o corte nas limitações da revisão; é puro (`Judge(impact, changed, inChange)`) e continua **sem reprovar** por impacto
+    (teste percorre as combinações). Com só dependentes diretos fortes o veredito é idêntico ao de antes (equivalência com a cópia do juiz antigo, no
+    teste); a chamada ao motor fica na borda e a falha dele vira "o mapa não respondeu", visível, sem exceção. A seção `<callers>` do prompt virou o
+    resumo do impacto do diff: arquivos alterados como sementes (até 8), dependentes por distância e força com a rota e as linhas lidas do disco, no
+    máximo 5 por semente, teto de 6.000 caracteres declarado, corte do mais distante e mais fraco primeiro, corte da travessia e pontos cegos sempre
+    presentes, segredo redigido, arquivo que as regras de conhecimento escondem nunca aparece, e sem mapa o prompt é o de antes, byte a byte. Uma
+    peça de texto (`ImpactRendering`) e um núcleo de pergunta (`ImpactTravel`) são compartilhados com a `spock_impact` (nada duplicado).
+    `ai.ack.v4`: grafo `engineering.impact.graph.v2` com `distance`, `strength`, `pathConfidence`, `via`, `depth`, `cut`, `blindSpots` e `stale`, sem
+    probabilidade; schema, 24 fixtures (válidas e inválidas), emissão em Python (`reach_graph.py`), leitura em C# e em `workflow.ts`. O `ai.ack.v3`
+    **continua aceito na leitura** (teste) e o retrato guardado com o grafo v1 também; o v3 só sai do código numa entrega futura. Diferenças de
+    comportamento declaradas na nota do [documento 6](06_IMPACT_ANALYSIS_SPEC.md) (dois saltos entram no aviso; dependente alcançável por duas
+    sementes aparece uma vez; o teto do motor conta como corte; a ordem dos citados; testes misturados por distância na seção; seção omitida sem
+    dependente de fora). `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` não mudaram. Medido com o Python de verdade no Spock,
+    em ms, frio / quente: diff típico (3 arquivos) 611 a 699 / 378 a 401 (antes, um salto: 122); um arquivo muito usado 448 a 455 / 352 a 375; diff
+    grande (100 arquivos) 1.711 a 2.009 / 458 a 523, **acima de 1,5 s no frio** (o `reach` de 100 sementes a dois saltos custa cerca de 1,3 a 1,5 s
+    fora do cache; antes, 439 ms). Máquina dividida com outras sessões: são tetos. Nenhuma tela nova (a 4.10 segue aberta).
   - 4.8: camada de qualidade, sem subir o esquema (continua 12; o índice não é refeito): extrator `quality` versão 1 (C#, TypeScript, JavaScript e Python), `REVISION` e `ExtractorRevision` em `ae90232a4b19`, métricas por arquivo e método
     (linhas de código, métodos, o mais longo, decisões por símbolo e aninhamento) em `index_meta` com chave `metrics:<caminho>`, lidas por `Slice.metrics()`. Sinais novos na `attention`, `size` (500 linhas de código ou mais) e `complexity`
     (método com 100 linhas, 20 decisões ou 5 níveis), **informativos**: aparecem e desempatam, nunca mudam a faixa, porque o ganho medido (churn 5,8 e 3,3 vezes maior em quem dispara) é confundido pelo tamanho e não há gabarito de
@@ -344,7 +361,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     Dependência desatualizada ou vulnerável **não virou sinal**: `DependencyScanner` e OSV só leem o diff, a pedido, com rede; fica ponto cego (`quality_dependencies`) e follow-up descrito. No Spock dispararam `size` em 15 de 2.907
     arquivos e `complexity` em 236; amostra manual de 24 disparos com 28 de 28 conferências corretas. Custo: edição de 1, 10 e 132 arquivos sem diferença mensurável, índice +0,5%, **`sync` inteiro cerca de 15% mais lento (+3,5 a
     3,8 s em 25 s), acima do que a entrega aceitava como "mensurável"**, e por isso declarado. Números nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md) (seção 7.5).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.6 e a 4.8 estão **feitas**; as demais não foram iniciadas por esta sessão.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.8 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

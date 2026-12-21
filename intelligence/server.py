@@ -211,7 +211,7 @@ def make_handler(token: str):
             except BrokenPipeError, ConnectionResetError, ConnectionAbortedError:
                 lines.close()
             except Exception as error:
-                # Sem o ai.ack.v3 no fim, o motor trata a resposta como fora do contrato.
+                # Sem o ai.ack.v4 no fim, o motor trata a resposta como fora do contrato.
                 _log_failure("stream", error)
                 lines.close()
                 try:
