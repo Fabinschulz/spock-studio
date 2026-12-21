@@ -16,7 +16,9 @@ from pathlib import Path
 # 7: as arestas do esquema 6 passam a gravar extrator, confiança e evidência reais; as linhas da versão 6 tinham valores provisórios.
 # 8: a linha do tempo do grafo (graph_revisions, edge_events e edge_events_monthly) e as revisões reais em nodes e graph_edges. O histórico não
 #    atravessa uma mudança de esquema: o índice é refeito e a numeração recomeça na revisão 1.
-SCHEMA_VERSION = 8
+# 9: o módulo de um arquivo vem do manifesto mais próximo (``knowledge.modules``), e ``documents`` ganha ``edges_dropped``, as arestas que o corte
+#    de ``MAX_EDGES`` tirou. Um índice da versão 8 tem a regra de pasta e nenhum sinal de corte.
+SCHEMA_VERSION = 9
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -92,7 +94,8 @@ SCHEMA = """
             language TEXT NOT NULL,
             module TEXT NOT NULL,
             indexed_at TEXT NOT NULL,
-            technologies TEXT NOT NULL DEFAULT ''
+            technologies TEXT NOT NULL DEFAULT '',
+            edges_dropped INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS chunks (
             chunk_id TEXT PRIMARY KEY,

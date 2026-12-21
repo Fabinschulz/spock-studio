@@ -41,6 +41,24 @@ def related(index_root: str, project_id: str, paths: list[str]) -> dict[str, dic
         return _outgoing(conn, wanted)
 
 
+def cuts(index_root: str, project_id: str, paths: list[str]) -> dict[str, int]:
+    """
+    Os arquivos cujas arestas o extrator cortou (``MAX_EDGES``) e quantas arestas distintas ele tirou: ``related`` mostra só as que
+    ficaram, e um arquivo ausente aqui não perdeu nenhuma. Arquivo fora do índice não aparece.
+    """
+    wanted = list(dict.fromkeys(paths))
+    file = store.index_file(index_root, project_id)
+    if not wanted or not file.exists():
+        return {}
+    found: dict[str, int] = {}
+    with store.session(file) as conn:
+        for start in range(0, len(wanted), _BATCH):
+            batch = wanted[start : start + _BATCH]
+            marks = ",".join("?" * len(batch))
+            found.update(dict(conn.execute(f"SELECT path, edges_dropped FROM documents WHERE edges_dropped > 0 AND path IN ({marks})", batch)))
+    return found
+
+
 def neighbors(index_root: str, project_id: str, path: str, limit: int = 50) -> list[dict]:
     """
     Os vizinhos de um salto: de quem o arquivo depende (``out``) e quem depende dele (``in``). Um teste que depende de um
@@ -258,7 +276,8 @@ def summary(index_root: str, project_id: str) -> dict:
     """
     file = store.index_file(index_root, project_id)
     empty = {
-        "files": 0, "relations": {IMPORTS: 0, USES: 0, TESTS: 0}, "unmapped": [], "dependentsCut": 0, "commits": 0, "touches": 0,
+        "files": 0, "relations": {IMPORTS: 0, USES: 0, TESTS: 0}, "unmapped": [], "dependentsCut": 0, "edgesCut": 0, "edgesDropped": 0,
+        "commits": 0, "touches": 0,
         "links": {kind: 0 for kind in index.LINK_KINDS}, "runs": 0, "reviews": 0, "releases": 0,
     }
     if not file.exists():
@@ -282,6 +301,9 @@ def summary(index_root: str, project_id: str) -> dict:
             "relations": relations,
             "unmapped": [{"language": name, "files": count} for name, count in sorted(unmapped.items(), key=lambda item: (-item[1], item[0]))],
             "dependentsCut": _cut(conn),
+            # Os arquivos cujas arestas o extrator cortou, e quantas arestas foram (``cuts``).
+            "edgesCut": conn.execute("SELECT COUNT(*) FROM documents WHERE edges_dropped > 0 AND path NOT LIKE '@%'").fetchone()[0],
+            "edgesDropped": conn.execute("SELECT COALESCE(SUM(edges_dropped), 0) FROM documents WHERE path NOT LIKE '@%'").fetchone()[0],
             "commits": sum(1 for path, _ in documents if path.startswith(index.ACTIVITY_PREFIX)),
             "touches": conn.execute("SELECT COUNT(*) FROM edges WHERE kind = ?", (index.TOUCHES,)).fetchone()[0],
             # As arestas que os documentos do motor trazem (violação, pull request, execução ou revisão, versão) e quantos há de cada um.
@@ -414,12 +436,15 @@ def _evidence_fields(found: dict[str, int] | None) -> dict[str, int]:
 
 
 def _overview(conn: sqlite3.Connection) -> dict:
-    rows = conn.execute("SELECT path, language, module, indexed_at FROM documents WHERE path NOT LIKE '@%'").fetchall()
-    module_of = {path: _module_id(module) for path, _, module, _ in rows}
+    rows = conn.execute("SELECT path, language, module, indexed_at, edges_dropped FROM documents WHERE path NOT LIKE '@%'").fetchall()
+    module_of = {path: _module_id(module) for path, _, module, _, _ in rows}
     modules: dict[str, dict] = {}
-    for path, language, module, at in rows:
-        entry = modules.setdefault(_module_id(module), {"id": _module_id(module), "files": 0, "unmapped": 0, "internal": 0, "indexedAt": at})
+    for path, language, module, at, dropped in rows:
+        entry = modules.setdefault(
+            _module_id(module), {"id": _module_id(module), "files": 0, "unmapped": 0, "internal": 0, "edgesCut": 0, "indexedAt": at}
+        )
         entry["files"] += 1
+        entry["edgesCut"] += dropped > 0
         entry["unmapped"] += _unmapped_name(path, language) is not None
         entry["indexedAt"] = max(entry["indexedAt"], at)
     counts: dict[tuple[str, str, str], int] = {}
@@ -450,7 +475,7 @@ def _overview(conn: sqlite3.Connection) -> dict:
 def _detail(conn: sqlite3.Connection, module: str) -> dict:
     stored = "" if module == ROOT_MODULE else module
     rows = conn.execute(
-        "SELECT path, language, indexed_at FROM documents WHERE module = ? AND path NOT LIKE '@%' ORDER BY path", (stored,)
+        "SELECT path, language, indexed_at, edges_dropped FROM documents WHERE module = ? AND path NOT LIKE '@%' ORDER BY path", (stored,)
     ).fetchall()
     if not rows:
         return _empty_detail(module)
@@ -488,11 +513,12 @@ def _detail(conn: sqlite3.Connection, module: str) -> dict:
             leaving[key] = leaving.get(key, 0) + 1
     marks = ",".join("?" * len(shown))
     evidence = _evidence(conn, "e.target", f"AND e.target IN ({marks})", tuple(shown))
-    by_path = {path: (language, at) for path, language, at in rows}
+    by_path = {path: (language, at) for path, language, at, _ in rows}
+    dropped = {path: count for path, _, _, count in rows}
     files = [
         {
             "path": path, "language": by_path[path][0], "indexedAt": by_path[path][1], "degree": degree[path],
-            "test": is_test_path(path), "unmapped": _unmapped_name(path, by_path[path][0]) is not None,
+            "test": is_test_path(path), "unmapped": _unmapped_name(path, by_path[path][0]) is not None, "edgesDropped": dropped[path],
             **_evidence_fields(evidence.get(path)),
         }
         for path in sorted(shown, key=lambda path: (-degree[path], path))
@@ -735,5 +761,5 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
 
 
 __all__ = [
-    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "definitions", "dependents", "depends", "neighbors", "not_read", "of_files", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "around", "cuts", "definitions", "dependents", "depends", "neighbors", "not_read", "of_files", "pairs", "related", "series", "snapshot", "stats", "summary", "users",
 ]

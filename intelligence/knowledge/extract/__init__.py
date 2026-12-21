@@ -17,11 +17,12 @@ from knowledge.chunking import language_of
 from knowledge.extract.base import Extractor
 from knowledge.extract.dart import DartExtractor, DartPackageExtractor
 from knowledge.extract.lexical import LexicalExtractor
+from knowledge.extract.manifest import ManifestExtractor
 from knowledge.extract.tsconfig import TsconfigExtractor
 from knowledge.structure import MAX_EDGES, Relations
 
 # A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto.
-LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor())
+LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor(), ManifestExtractor())
 
 
 def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -> Relations:
@@ -34,13 +35,18 @@ def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -
             merged.provides.extend(found.provides)
             merged.edges.extend(found.edges)
             merged.scopes.extend(found.scopes)
+            merged.dropped += found.dropped
             for edge in found.edges:
                 if origin not in merged.origins.setdefault(edge, []):
                     merged.origins[edge].append(origin)
             for edge, span in found.lines.items():
                 structure.mark(merged, *edge, *span)
     merged.provides = list(dict.fromkeys(merged.provides))
-    merged.edges = list(dict.fromkeys(merged.edges))[:MAX_EDGES]
+    distinct = list(dict.fromkeys(merged.edges))
+    # Soma o que cada camada já cortou e o que o corte do conjunto tira; só uma camada produz arestas por linguagem hoje, então não há
+    # aresta contada duas vezes.
+    merged.dropped += max(0, len(distinct) - MAX_EDGES)
+    merged.edges = distinct[:MAX_EDGES]
     merged.scopes = list(dict.fromkeys(merged.scopes))
     # Só as arestas que ficaram depois do corte têm origem e posição.
     kept = set(merged.edges)
@@ -64,4 +70,4 @@ def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | Non
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-__all__ = ["LAYERS", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]
+__all__ = ["LAYERS", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]

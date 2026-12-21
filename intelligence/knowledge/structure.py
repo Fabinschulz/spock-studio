@@ -124,6 +124,8 @@ class Relations:
     # (``nome@versão``) que produziram a aresta, preenchidos por ``knowledge.extract.extract``.
     lines: dict[tuple[str, str], tuple[int, int]] = field(default_factory=dict, compare=False)
     origins: dict[tuple[str, str], list[str]] = field(default_factory=dict, compare=False)
+    # Quantas arestas distintas o corte de ``MAX_EDGES`` tirou. Fora da igualdade pelo mesmo motivo: o conjunto de arestas é o mesmo.
+    dropped: int = field(default=0, compare=False)
 
 
 def mark(relations: Relations, kind: str, target: str, start: int, end: int | None = None) -> None:
@@ -168,7 +170,9 @@ def extract(path: str, text: str) -> Relations:
         _jvm(text, relations)
     convention(path, relations)
     relations.provides = list(dict.fromkeys(relations.provides))
-    relations.edges = list(dict.fromkeys(relations.edges))[:MAX_EDGES]
+    distinct = list(dict.fromkeys(relations.edges))
+    relations.dropped = max(0, len(distinct) - MAX_EDGES)
+    relations.edges = distinct[:MAX_EDGES]
     relations.scopes = list(dict.fromkeys(relations.scopes))
     return relations
 

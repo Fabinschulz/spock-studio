@@ -34,7 +34,7 @@ sintático ou semântico, **P** leitor de projeto ou configuração, **R** regra
 
 | Camada | Nós | Fonte | Observação |
 | --- | --- | --- | --- |
-| Estrutural | `solution`, `project` (.csproj, pacote), `module`, `namespace`, `package`, `folder`, `file` | P, E | módulo passa a vir de `.csproj`, `package.json` e workspaces, com a pasta de primeiro nível como último recurso |
+| Estrutural | `solution`, `project` (.csproj, pacote), `module`, `namespace`, `package`, `folder`, `file` | P, E | módulo vem de `.csproj`, `package.json` e workspaces, com a pasta de primeiro nível como último recurso (entrega 3.8, ver o desenho abaixo) |
 | Estrutural | `class`, `interface`, `struct`, `enum`, `method`, `property`, `function`, `component` | E | nível 1 por declaração; `resolved` quando a camada 2 existir |
 | Arquitetural | `layer`, `controller`, `endpoint`, `handler`, `repository`, `application_service`, `event`, `command`, `query` | R | por convenção e por herança ou atributo (por exemplo `[ApiController]`, `IRequestHandler<>`), com a regra citada |
 | Arquitetural | `bounded_context`, `aggregate`, `entity`, `value_object`, `domain_service`, `pattern` | A (candidato por R) | **nunca automático**: o extrator sugere, a pessoa aprova; evita rótulos DDD inventados |
@@ -338,6 +338,51 @@ revisão atual, diferenças desde uma revisão e o estado do índice. Consultar 
 diz que o **peso** ou a **confiança** mudou (só a existência); a ligação na consulta continua sendo feita fora do grafo gravado, então
 um `cs:Pedido` que passa a ter outro destino porque o arquivo de lá mudou não é evento (a aresta é a mesma chave bruta).
 
+### Desenho da entrega 3.8: módulo pelo manifesto e sinal de corte
+
+> Decisão técnica de 2026-12-21, dentro da DD-PBI-1 e da DD-PBI-3 (nenhuma dependência nativa nova). Não depende de decisão do dono.
+
+**O módulo.** Até a 3.7, `documents.module` e `nodes.module_id` vinham da pasta de primeiro nível (duas pastas em `src`, `web`, `app`, `lib`,
+`packages` e `apps`). Esse valor só existe no Python: o motor C# lê o mapa pronto (`graph.snapshot`) e só confere `IndexSchema`. A regra mora
+em um lugar, `knowledge/modules.py`, e o mapa, a busca (`module` de cada trecho) e a evidência por módulo leem a mesma coluna.
+
+Alternativas: (1) o extrator de cada arquivo olhar os manifestos acima dele, o que quebra a regra de um arquivo só; (2) calcular o módulo na
+consulta, o que tira a coluna de `WHERE module = ?` e põe uma função Python no caminho de cada leitor; (3) **o manifesto oferece o que declara
+e o índice atribui na gravação, refazendo o módulo de todos quando o conjunto de manifestos muda (escolhida)**, o desenho do `tsconfig` e do
+`dart-package`.
+
+- A camada `manifest` (`extract/manifest.py`, versão 1) faz `.csproj`, `package.json`, `pubspec.yaml`, `pyproject.toml`, `setup.cfg` e
+  `pnpm-workspace.yaml` oferecerem `manifest:module` (o nome, no `scope`) e `manifest:workspace` (um padrão de pasta). Nome do `.csproj`: o
+  `AssemblyName` quando é simples, senão o nome do arquivo. Manifesto ilegível, ou sem nome, não oferece módulo e não derruba o `sync`.
+- `ModuleMap` (`modules.py`) lê essas chaves do índice. Vale o manifesto mais próximo acima do arquivo; na mesma pasta, a ordem `.csproj`,
+  `package.json`, `pubspec.yaml`, `pyproject.toml`, `setup.cfg`. **Um manifesto na raiz do índice nunca dá módulo** (o projeto inteiro viraria um
+  módulo só, pior do que a pasta de hoje). Um `package.json` dentro de um workspace que nenhum padrão do workspace alcança não é um pacote
+  dele. Dois manifestos com o mesmo nome viram `nome (pasta)`. Sem manifesto, a regra de pasta de sempre: nada que funcionava piora.
+- `sync` carrega o `ModuleMap`, grava o módulo no documento e nos nós do arquivo, e recarrega o mapa depois de gravar ou remover um manifesto.
+  No fim, se a assinatura do mapa (pastas, nomes e padrões) mudou em relação ao começo, refaz o módulo de todos os arquivos do índice e
+  atualiza só os que diferem. Editar um manifesto sem mudar o que ele declara (uma dependência nova no `package.json`) não refaz nada. O
+  resultado não depende da ordem em que os arquivos chegam.
+- Fora do alcance, de propósito: soluções (`.sln` e `.slnx` listam projetos que os `.csproj` já cobrem), `Directory.Build.props`, `Cargo.toml`,
+  `pom.xml` e `build.gradle`.
+
+**O corte.** O extrator corta o conjunto de arestas de cada arquivo em `MAX_EDGES = 400`, na camada léxica e na união das camadas. Agora
+`Relations.dropped` conta as arestas distintas que o corte tirou (soma o que cada camada cortou e o que o corte da união tira; hoje só uma
+camada produz arestas por linguagem, então a conta é exata), e `documents.edges_dropped` guarda o número (`0` é "nada cortado"). O conjunto de
+arestas gravado é o mesmo de antes. A coluna segue o arquivo: a regravação a recalcula, e remover o arquivo a leva junto.
+
+A consulta diz: `graph.cuts(índice, projeto, caminhos)` devolve só os arquivos cortados, com a contagem; `graph.summary` ganha `edgesCut`
+(arquivos) e `edgesDropped` (arestas); o mapa em dois níveis traz `edgesCut` em cada módulo e `edgesDropped` em cada arquivo do módulo; o
+resultado do `sync` traz `edgesCut`. Ficou de fora de propósito o `graph.of_files`, que alimenta o grafo de dependências do impacto
+(contrato `ai.ack.v3`, estrito): acrescentar o campo lá é a 3.9, junto com a troca de leitura. O motor C# e a tela ainda não repassam os campos
+novos (o `System.Text.Json` e o `zod` ignoram o que não conhecem).
+
+**O limite.** Fica em 400. No repositório do Spock (5.369 arquivos, 59.880 arestas) nenhum arquivo passa de 400 (o maior tem 346) e, nas
+bibliotecas Python vendoradas (1.270 arquivos), o maior tem 225. Sem arquivo cortado não há custo medido a pagar nem ganho a mostrar; subir o
+limite aumentaria o índice sem nenhum arquivo que o justifique. Quem achar o limite curto agora tem o número por arquivo para decidir.
+
+**Esquema.** `SCHEMA_VERSION` 9 (e `IndexSchema` 9 no motor): o índice de versão 8 não tem a coluna, e o módulo dos documentos já gravados era o
+da pasta. O índice é reconstruído, como a cada mudança de esquema.
+
 ## 7. Consultas que o modelo precisa responder
 
 ```sql
@@ -377,11 +422,11 @@ Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como
 - **Falsos positivos** em `inferred` (token que parece tipo, convenção de nome): por isso entram como "provável" e nunca em gate.
 - **Falsos negativos** estruturais (reflexão, injeção por varredura, configuração por string): por isso toda resposta traz
   `blindSpots`, e a camada 2 é opcional mas **medida**: o ganho dela sobre a 1 é uma métrica da fase 2.
-- **Explosão de arestas** de chamada em projeto denso: tetos por arquivo com **sinal** de corte (hoje 400 arestas cortam em silêncio,
-  o que deve virar contagem exposta), e consulta sempre por fatia.
+- **Explosão de arestas** de chamada em projeto denso: tetos por arquivo com **sinal** de corte (feito na 3.8: o arquivo que passa de 400
+  arestas guarda quantas foram cortadas, e a consulta e o mapa dizem), e consulta sempre por fatia.
 - **Dependência de gramática**: cada linguagem nova é um extrator com versão, gabarito e custo de manutenção; entra uma por vez.
 
-## 10. Custo medido do esquema 6 (entregas 3.5, 3.6 e 3.7)
+## 10. Custo medido do esquema 6 (entregas 3.5 a 3.8)
 
 > Medido em 2026-12-20, no repositório do Spock na revisão `b5af9087` (5.248 arquivos de texto, as mesmas fontes que o motor envia),
 > em rodadas de três execuções, intercaladas entre o código anterior (quatro rodadas) e o desenho final desta entrega (duas), numa máquina Windows local. Medianas.
@@ -468,3 +513,51 @@ Uma alternativa, não adotada, é tratar a primeira revisão de um índice vazio
 a regra "a primeira sincronização não tem `added`", e quem pedir `since(0)` não veria o grafo inteiro. Fica para o dono decidir se o
 tamanho incomoda; com a janela de 200 revisões, a revisão 1 sai do detalhe e vira resumo mensal sozinha. O que **não** foi medido: máquina de disco lento, projeto
 de 10.000 arquivos densos e a poda com a janela cheia no projeto real (os testes cobrem a poda com 230 revisões; cada poda é uma agregação e um `DELETE` por índice de revisão).
+
+### Entrega 3.8: módulo pelo manifesto e sinal de corte
+
+> Medido em 2026-12-21 no repositório do Spock, na revisão fixa `1bc44408` (5.369 arquivos de texto, 59.880 arestas), antes (esta revisão sem a
+> entrega) e depois, em três sincronizações inteiras de um índice novo cada, **em sequência e não intercaladas**, na mesma máquina Windows, com
+> as duas rodadas sem outro trabalho pesado em paralelo. Cada rodada faz também sete sincronizações sem mudança e uma com 132 arquivos
+> alterados. O tempo vem como as três medidas (CPU do processo); o tamanho e as contagens são exatos. Nada aqui é meta.
+
+| Medida | Antes (3.7) | Depois (3.8) | Diferença |
+| --- | --- | --- | --- |
+| Tamanho de `index.sqlite` | 226,32 MB | 226,51 MB | +0,19 MB (+0,08%) |
+| Sincronização inteira, CPU | 14,06, 14,16 e 14,39 s | 14,05, 14,06 e 14,53 s | dentro da variação |
+| Sincronização inteira, tempo de parede | 14,43, 14,68 e 15,21 s | 14,80, 14,95 e 15,35 s | cerca de +0,3 s, dentro da variação |
+| Sincronização sem mudança | 0,053 a 0,056 s | 0,053 a 0,058 s | nenhuma |
+| Sincronização de 132 arquivos alterados, CPU | 8,16, 8,22 e 8,45 s | 7,98, 8,09 e 8,20 s | nenhuma mensurável |
+| Arestas (`edges`), com o resumo de `(source, kind, target)` ordenado | 59.880, `1f423e2d3305…` | 59.880, `1f423e2d3305…` | idênticas |
+
+**Módulos.** De 10 módulos distintos para 23. **4.189 dos 5.369 arquivos (78%) mudaram de módulo**, e nenhuma das mudanças junta o que estava
+separado:
+
+| Antes | Depois | Arquivos |
+| --- | --- | --- |
+| `desktop` | `@mariliz/desktop-ui` | 2.234 |
+| `runtime` | `Mariliz.Application` | 1.119 |
+| `runtime` | `Mariliz.Application.Tests` | 482 |
+| `runtime` | `Mariliz.Infrastructure` | 140 |
+| `desktop` | `@mariliz/desktop-host` | 114 |
+| `runtime` | `Mariliz.Core` | 52 |
+| `runtime` | `Mariliz.Runtime.IntegrationTests`, `Mariliz.Infrastructure.Cloud`, `Mariliz.Runtime`, `Mariliz.Cli`, `Mariliz.Browser` | 14, 11, 11, 6 e 3 |
+| `intelligence` | `oracle` e `oracle_dart` (os dois projetos de apoio da medição de Dart e de C#) | 2 e 1 |
+
+Exemplos: `runtime/Mariliz.Browser/PlaywrightAdapter.cs` deixa de estar em `runtime` (1.839 arquivos de nove projetos) e passa a `Mariliz.Browser`;
+`runtime/tests/Mariliz.Application.Tests/AckStatusTests.cs` passa a ser do projeto de testes, e a ligação dele com o código de produção passa a
+cruzar módulos (antes ficava toda dentro de `runtime`); `desktop/ui/eslint.config.js` e os demais 2.233 arquivos da tela passam a
+`@mariliz/desktop-ui`, separados de `@mariliz/desktop-host`; `intelligence/evaluations/poc/oracles/roslyn/Program.cs` sai de `intelligence`.
+Ficaram como estavam os arquivos sem manifesto acima (`contracts`, `docs`, `scripts`, `.github`, a raiz) e os do Rust de `desktop/launcher`, que
+não tem leitor de manifesto (`Cargo.toml` fica fora do alcance).
+
+**Corte.** No Spock nenhum arquivo passa de 400 arestas: `edges_dropped` é 0 em todos os 5.369 (o maior arquivo tem 346). Nas bibliotecas Python
+vendoradas de `intelligence/packages` (1.270 arquivos de código, 16.953 arestas, fora do índice do produto) o maior tem 225. Com um limite de 200 seriam 3
+arquivos e 361 arestas no Spock; com 400, 800 ou mais, nenhum. Por isso o limite fica em 400: sem arquivo cortado não há o que o aumento
+compre, e o aumento custa índice. Os testes cobrem o corte com arquivos sintéticos (no limite, 37 e 50 arestas acima dele, e a camada de Dart).
+
+O custo do sinal é uma coluna inteira por documento e o mapa de manifestos lido uma vez por `sync` (uma consulta sobre as chaves `manifest:`).
+A atribuição de módulo de todo o índice só roda quando o conjunto de manifestos muda: na primeira sincronização ela refaz o módulo do que foi
+gravado antes do manifesto; nas seguintes, só quando um manifesto é criado, apagado ou muda de nome ou de lista de workspaces. O que **não** foi
+medido: máquina de disco lento, projeto de 10.000 arquivos densos, e um repositório com centenas de manifestos que mudam juntos (a reatribuição
+é uma passada pelos documentos com `UPDATE` só nos que diferem).

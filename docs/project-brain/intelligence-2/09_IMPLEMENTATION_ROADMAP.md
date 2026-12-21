@@ -82,7 +82,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       de compatibilidade; os leitores continuam lendo `edges`.
     - **3.6 Confiança e evidência (feita):** cada aresta com extrator, confiança e posição do trecho (sem o trecho).
     - **3.7 Revisões (feita):** `graph_revisions` e `edge_events` com a retenção da DD-PBI-4.
-    - **3.8 Módulo e corte:** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
+    - **3.8 Módulo e corte (feita):** módulo vindo de `.csproj`, `package.json` e workspaces; sinal de corte no lugar do corte silencioso
       de `MAX_EDGES`.
     - **3.9 Troca de leitura e reextração por linguagem:** os leitores passam a ler `graph_edges` pela visão de compatibilidade;
       reextração por linguagem quando a versão do extrator muda; reconciliação por amostragem.
@@ -131,16 +131,26 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     `monthly`), sem consumidor. `SCHEMA_VERSION` 8 (e `IndexSchema` 8 no motor): o índice é reconstruído e a linha do tempo recomeça na
     revisão 1. `head` fica vazio enquanto o motor não o enviar. Custo: +7,0 MB (+3,3%, quase tudo a revisão 1), sem diferença mensurável
     de tempo (seção 10 do documento 4).
+  - 3.8: a camada `manifest` (`extract/manifest.py`) faz `.csproj`, `package.json`, `pubspec.yaml`, `pyproject.toml`, `setup.cfg` e
+    `pnpm-workspace.yaml` oferecerem o nome e os padrões de workspace, e `knowledge/modules.py` dá a cada arquivo o módulo do manifesto mais
+    próximo acima dele (manifesto da raiz nunca dá módulo; `package.json` fora dos padrões do workspace não é fronteira; nome repetido leva a
+    pasta; sem manifesto, a regra de pasta de sempre). O módulo é gravado no documento e nos nós, e refeito para todos quando o conjunto de
+    manifestos muda, em qualquer ordem de chegada. O corte de `MAX_EDGES` deixa de ser silencioso: `Relations.dropped` e `documents.edges_dropped`
+    contam as arestas tiradas, expostas em `graph.cuts`, `graph.summary`, no mapa em dois níveis e no resultado do `sync`; o limite fica em 400
+    (nenhum arquivo do Spock passa de 346). `SCHEMA_VERSION` 9 (e `IndexSchema` 9 no motor). No Spock: 10 para 23 módulos, 78% dos arquivos
+    mudam de módulo (o projeto `runtime` vira nove módulos, `desktop` vira dois), as arestas ficam idênticas, +0,19 MB e nenhuma diferença de
+    tempo mensurável (seção 10 do documento 4). Fica para a 3.9: o campo de corte no `graph.of_files` (contrato do impacto) e a passagem
+    pelo motor C# e pela tela.
 - **Riscos:** migração de esquema em índices existentes (reconstrução, como já ocorre ao mudar a versão); peso do instalador;
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
 - **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
   camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.4** (C#: `global using`, nome qualificado e extensão), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
-  ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8). Desenho na seção 5 do
+  ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8) e **3.8** (módulo do arquivo vindo do manifesto de projeto mais próximo, e sinal de corte de arestas no lugar do corte silencioso; `SCHEMA_VERSION` 9). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável. Faltam a
-  3.8 (módulo e corte) e a 3.9 (troca de leitura).
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável; a 3.8, +0,19 MB e nenhuma diferença de tempo mensurável. Falta a
+  3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural
 
