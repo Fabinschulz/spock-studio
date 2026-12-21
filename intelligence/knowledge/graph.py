@@ -11,9 +11,18 @@ import re
 import sqlite3
 from typing import Callable
 
-from knowledge import index, store, tsalias
+from knowledge import csproject, index, store, tsalias
 from knowledge.chunking import is_test_path
-from knowledge.structure import ALIAS_PREFIX, IMPORTS, MAPPED_LANGUAGES, TESTS, UNMAPPED_EXTENSIONS, USES
+from knowledge.structure import (
+    ALIAS_PREFIX,
+    EXTENSION_PREFIX,
+    IMPORTS,
+    MAPPED_LANGUAGES,
+    QUALIFIED_PREFIX,
+    TESTS,
+    UNMAPPED_EXTENSIONS,
+    USES,
+)
 
 OUT = "out"
 IN = "in"
@@ -575,12 +584,17 @@ def _incoming(conn: sqlite3.Connection, path: str) -> dict[str, str]:
 def _outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, dict[str, str]]:
     resolved: dict[str, dict[str, str]] = {}
     aliases: tsalias.Aliases | None = None
+    globals_ = csproject.Globals.load(conn)
     for start in range(0, len(sources), _BATCH):
         batch = sources[start : start + _BATCH]
         marks = ",".join("?" * len(batch))
         scopes: dict[str, set[str]] = {}
         for path, namespace in conn.execute(f"SELECT path, namespace FROM scopes WHERE path IN ({marks})", batch):
             scopes.setdefault(path, set()).add(namespace)
+        if globals_ is not None:
+            for path in batch:
+                if path in scopes:
+                    scopes[path] |= globals_.namespaces(path)
         providers: dict[tuple[str, str, str], list[tuple[str, str]]] = {}
         for source, kind, target, path, scope in conn.execute(
             f"""
@@ -666,6 +680,13 @@ def _drop_redundant_packages(targets: dict[str, str]) -> None:
 def _choose(source: str, target: str, found: list[tuple[str, str]], scopes: set[str]) -> list[str]:
     if target.startswith("cs:"):
         return [path for path, scope in found if scope in scopes]
+    if target.startswith(QUALIFIED_PREFIX):
+        # O namespace vem escrito na chave, e é ele quem prova o tipo: não depende de ``using``.
+        return [path for path, _ in found]
+    if target.startswith(EXTENSION_PREFIX):
+        # Um método de extensão só vale quando um único arquivo o declara com o namespace à vista: com dois, não há como saber qual vale.
+        visible = list(dict.fromkeys(path for path, scope in found if scope in scopes))
+        return visible if len(visible) == 1 else []
     if target.startswith("py:"):
         return _python(source, target[3:], [path for path, _ in found])
     return [path for path, _ in found]

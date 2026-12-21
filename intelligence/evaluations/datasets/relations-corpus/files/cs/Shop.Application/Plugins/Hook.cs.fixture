@@ -1,0 +1,6 @@
+namespace Shop.Application.Plugins;
+
+public class Hook
+{
+    public decimal Fee(Money money) => money.Amount;
+}

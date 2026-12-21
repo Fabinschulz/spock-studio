@@ -1,0 +1,6 @@
+namespace Shop.Application.Pricing;
+
+public class Summary
+{
+    public Money Sum(IEnumerable<Money> lines) => lines.Total();
+}

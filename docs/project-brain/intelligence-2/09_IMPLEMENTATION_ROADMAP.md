@@ -75,8 +75,8 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **Trilha A, lacunas medidas (só mudam o que se extrai; independem do esquema):**
     - **3.2 Dart (feita):** diretivas `import`, `export` e `part`, com `package:` e relativo; entra no corpus e no piso por linguagem.
     - **3.3 TypeScript (feita):** alias `@/` e `paths` lidos do `tsconfig.json` mais próximo, o que recupera os imports de `tests/`.
-    - **3.4 C#:** membros herdados de classe base, `global using` e extensão; é a mais delicada porque a precisão não pode cair
-      (limiar da DD-PBI-6).
+    - **3.4 C# (feita):** `global using`, nome totalmente qualificado e método de extensão; os membros herdados de classe base ficaram
+      de fora porque a medição mostrou precisão de 0,10 (limiar da DD-PBI-6, seção 9 do [documento 11](11_PHASE2_POC_RESULT.md)).
   - **Trilha B, esquema 6 (cadeia sequencial):**
     - **3.5 Esquema 6:** `SCHEMA_VERSION` 6 com `nodes`, `graph_edges` e `edge_evidence` ao lado de `edges`; gravação dupla e visão
       de compatibilidade; os leitores continuam lendo `edges`.
@@ -115,6 +115,15 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     extrator; `SCHEMA_VERSION` 7 (e `IndexSchema` 7 no motor). Fica para a 3.9: `ambiguous` na consulta (`len(chosen) > 1` em
     `graph._outgoing`) e a leitura de `stale` pelo hash do trecho; `resolved` é só de análise semântica. Custo: +6,4 MB (+3,2%) e +9% de
     CPU na sincronização inteira (seção 10 do documento 4).
+  - 3.4: o extrator léxico (versão 3) ganhou três chaves, todas `inferred` e sem virar nó: `csglobal:<namespace>` (o `global using` não
+    estático; a consulta o estende aos arquivos do mesmo projeto, pela pasta do `.csproj` mais próxima, em `knowledge/csproject.py`, e sem
+    `.csproj` indexado nada se propaga), `csq:<namespace>.<Tipo>` (tipo citado pelo nome totalmente qualificado, sem `using`; comentário e
+    texto não contam) e `csx:<Receptor>.<Método>` (método de extensão chamado num receptor de tipo declarado no mesmo arquivo; só liga
+    quando um único arquivo com o namespace à vista o declara, ambíguo não gera aresta). No projeto real medido pelo Roslyn (`runtime/`,
+    1.810 arquivos C#, 16.992 relações): recall 0,8637 para 0,8794 e precisão 0,9872 para 0,9874, 266 arestas novas todas confirmadas
+    (229 de nome qualificado, 37 de extensão, 0 erradas), e zero ganho de `global using` porque esse projeto não tem nenhum. Custo na
+    sincronização do mesmo projeto: cerca de +16% de tempo e +5,9% no índice (a extensão sozinha responde por +8% de tempo e +3,5% de
+    tamanho, para +0,22 ponto de recall). Regras medidas e descartadas, com os números, na seção 9 do documento 11.
   - 3.7: `graph_revisions` (uma revisão por `sync` que mudou o grafo, nenhuma quando nada mudou), `edge_events` (`added` e `removed`, só as
     diferenças, calculadas por arquivo na regravação ou remoção) e `edge_events_monthly` (o resumo do que saiu das últimas 200 revisões, na
     mesma transação). `first_revision` e `last_revision` de `nodes` e `graph_edges` ganham a revisão real. Uma aresta que só muda de
@@ -126,11 +135,11 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   regressão de desempenho no JOIN de arestas.
 - **Complexidade:** G a MG. **Benefício:** base de toda a inteligência seguinte.
 - **Estado (2026-12-20): em andamento**, em entregas 3.1 a 3.9 aprovadas pelo dono. Feitas: **3.1** (interface de extrator em
-  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
+  camadas e camada léxica, sem mudar resultado, PR #910), **3.2** (extrator de Dart, PR #913), **3.3** (alias de TypeScript pelo `tsconfig.json`), **3.4** (C#: `global using`, nome qualificado e extensão), **3.5** (esquema 6 do grafo: `nodes`, `graph_edges`, `edge_evidence` e a
   visão `edges_compat` gravados ao lado de `edges`, `provides` e `scopes`, no mesmo passo e por arquivo; a aresta guarda a chave bruta e a
   ligação continua na consulta; `SCHEMA_VERSION` 6) **3.6** (extrator, classe de confiança e evidência reais em cada aresta, no lugar dos valores provisórios da 3.5; `SCHEMA_VERSION` 7) e **3.7** (revisões do grafo e linha do tempo de arestas com a retenção da DD-PBI-4; `SCHEMA_VERSION` 8). Desenho na seção 5 do
   [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md) e custo medido na seção 10: a 3.5 custou +21,7 MB (+12,3%) no índice do próprio repositório, sem diferença
-  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável. Faltam a 3.4, a
+  mensurável de sincronização e de `graph.related`, e sem regressão no JOIN de arestas; a 3.6 custou mais +6,4 MB (+3,2%) e cerca de +9% de CPU na sincronização inteira; a 3.7, +7,0 MB (+3,3%) e nenhuma diferença de tempo mensurável. Faltam a
   3.8 (módulo e corte) e a 3.9 (troca de leitura).
 
 ## Fase 4: Inteligência arquitetural

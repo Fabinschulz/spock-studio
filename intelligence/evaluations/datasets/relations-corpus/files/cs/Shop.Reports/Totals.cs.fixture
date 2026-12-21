@@ -1,0 +1,6 @@
+namespace Shop.Reports;
+
+public class Totals
+{
+    public decimal Of(Money money) => money.Amount;
+}

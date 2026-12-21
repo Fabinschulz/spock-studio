@@ -12,20 +12,28 @@ static async Task Run(string csproj, string output)
 {
     using var workspace = MSBuildWorkspace.Create();
     workspace.WorkspaceFailed += (_, e) => Console.Error.WriteLine("ws: " + e.Diagnostic.Message);
-    var project = await workspace.OpenProjectAsync(csproj);
-    var compilation = await project.GetCompilationAsync() ?? throw new Exception("sem compilacao");
-    var errors = compilation.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error);
+    // Uma solucao (.sln) mede todos os projetos de uma vez, com as arestas entre eles; um .csproj mede so o projeto.
+    var projects = new List<Project>();
+    if (csproj.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)) projects.AddRange((await workspace.OpenSolutionAsync(csproj)).Projects);
+    else projects.Add(await workspace.OpenProjectAsync(csproj));
+    var compilations = new List<Compilation>();
+    foreach (var project in projects) compilations.Add(await project.GetCompilationAsync() ?? throw new Exception("sem compilacao"));
+    var errors = compilations.Sum(c => c.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error));
     Console.Error.WriteLine($"erros de compilacao: {errors}");
+    foreach (var group in compilations.SelectMany(c => c.GetDiagnostics()).Where(d => d.Severity == DiagnosticSeverity.Error).GroupBy(d => d.Id).OrderByDescending(g => g.Count()).Take(5))
+        Console.Error.WriteLine($"  {group.Key} x{group.Count()}: {group.First().GetMessage()} ({group.First().Location.GetLineSpan().Path})");
     var root = Path.GetDirectoryName(Path.GetFullPath(csproj))!;
     string Rel(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
     var edges = new Dictionary<string, Dictionary<string, int>>();
     var files = new List<string>();
-    foreach (var tree in compilation.SyntaxTrees)
+    var seen = new HashSet<string>();
+    foreach (var (compilation, tree) in compilations.SelectMany(c => c.SyntaxTrees.Select(t => (c, t))))
     {
         if (!tree.FilePath.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
         var from = Rel(tree.FilePath);
-        if (from.StartsWith("obj/") || from.StartsWith("bin/")) continue;
+        if (from.StartsWith("obj/") || from.Contains("/obj/") || from.StartsWith("bin/") || from.Contains("/bin/")) continue;
+        if (!seen.Add(from)) continue;
         files.Add(from);
         var model = compilation.GetSemanticModel(tree);
         var node = await tree.GetRootAsync();
@@ -41,7 +49,7 @@ static async Task Run(string csproj, string output)
                 {
                     if (!location.IsInSource || location.SourceTree is null) continue;
                     var to = Rel(location.SourceTree.FilePath);
-                    if (to == from || to.StartsWith("obj/") || to.StartsWith("bin/")) continue;
+                    if (to == from || to.StartsWith("obj/") || to.Contains("/obj/") || to.StartsWith("bin/") || to.Contains("/bin/")) continue;
                     if (!edges.TryGetValue(from, out var set)) edges[from] = set = new();
                     set[to] = set.GetValueOrDefault(to) + 1;
                 }

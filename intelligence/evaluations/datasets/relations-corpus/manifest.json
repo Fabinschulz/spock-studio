@@ -29,11 +29,11 @@
       "uses": []
     },
     "cs/Shop.Application/Audit/OrderAudit.cs": {
-      "uses": [],
-      "gap": {
-        "cs/Shop.Domain/Orders/Order.cs": "nome totalmente qualificado sem using",
-        "cs/Shop.Domain/Orders/OrderStatus.cs": "nome totalmente qualificado sem using"
-      }
+      "uses": [
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Orders/OrderStatus.cs"
+      ],
+      "note": "Nome totalmente qualificado sem using: o namespace escrito por inteiro prova o tipo."
     },
     "cs/Shop.Application/CartService.cs": {
       "uses": [
@@ -42,25 +42,75 @@
       ],
       "note": "Tipo partial: o tipo Cart é declarado nas duas partes."
     },
-    "cs/Shop.Application/Catalog/ProductService.cs": {
+    "cs/Shop.Application/Catalog/LegacySlug.cs": {
+      "uses": [
+        "cs/Shop.Common/LegacyNames.cs"
+      ],
+      "reject": [
+        "cs/Shop.Common/StringExtensions.cs"
+      ],
+      "note": "Slugify aqui é método estático comum, chamado pelo tipo."
+    },
+    "cs/Shop.Application/Catalog/Loud.cs": {
       "uses": [],
-      "gap": {
-        "cs/Shop.Common/StringExtensions.cs": "método de extensão: o nome da classe nunca aparece"
-      }
+      "reject": [
+        "cs/Shop.TextA/ShoutA.cs",
+        "cs/Shop.TextB/ShoutB.cs"
+      ],
+      "note": "Duas extensões homônimas com os dois namespaces à vista: não há como saber qual vale, e não vira aresta."
+    },
+    "cs/Shop.Application/Catalog/NoUsingSlug.cs": {
+      "uses": [],
+      "reject": [
+        "cs/Shop.Common/StringExtensions.cs"
+      ],
+      "note": "O namespace da extensão não está à vista."
+    },
+    "cs/Shop.Application/Catalog/ProductService.cs": {
+      "uses": [
+        "cs/Shop.Common/StringExtensions.cs"
+      ],
+      "note": "Método de extensão chamado num parâmetro string: o tipo do receptor está escrito no arquivo."
+    },
+    "cs/Shop.Application/Catalog/ProductSlug.cs": {
+      "uses": [
+        "cs/Shop.Domain/Product.cs"
+      ],
+      "reject": [
+        "cs/Shop.Common/StringExtensions.cs"
+      ],
+      "note": "Slugify é método de instância de Product: o receptor não é string."
+    },
+    "cs/Shop.Application/Catalog/Quiet.cs": {
+      "uses": [
+        "cs/Shop.TextA/ShoutA.cs"
+      ],
+      "reject": [
+        "cs/Shop.TextB/ShoutB.cs"
+      ]
     },
     "cs/Shop.Application/Dtos/OrderDto.cs": {
       "uses": []
     },
+    "cs/Shop.Application/Fulfilment/Packer.cs": {
+      "uses": [
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Orders/OrderStatus.cs"
+      ],
+      "note": "Os dois tipos vêm do global using de outro arquivo."
+    },
     "cs/Shop.Application/GlobalUsings.cs": {
-      "uses": []
+      "uses": [
+        "cs/Shop.Domain/MoneyMath.cs"
+      ],
+      "note": "global using static cita o tipo; o global using comum não cria dependência por si."
     },
     "cs/Shop.Application/Mapping/OrderMapper.cs": {
       "uses": [
-        "cs/Shop.Domain/Orders/Order.cs"
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Application/Dtos/OrderDto.cs"
       ],
-      "gap": {
-        "cs/Shop.Application/Dtos/OrderDto.cs": "alias using com nome totalmente qualificado"
-      }
+      "note": "Alias using com nome totalmente qualificado cita o tipo por inteiro."
     },
     "cs/Shop.Application/Orders/PlaceOrderHandler.cs": {
       "uses": [
@@ -72,17 +122,43 @@
       ],
       "note": "A pasta (Orders) e o namespace (UseCases) não coincidem."
     },
-    "cs/Shop.Application/Pricing/Discount.cs": {
+    "cs/Shop.Application/Plugins/Hook.cs": {
       "uses": [],
-      "gap": {
-        "cs/Shop.Domain/Money.cs": "global using em outro arquivo (GlobalUsings.cs)"
-      }
+      "reject": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "Projeto aninhado com .csproj próprio: o global using do projeto de fora não vale."
+    },
+    "cs/Shop.Application/Pricing/Discount.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "Global using em outro arquivo (GlobalUsings.cs), no projeto do .csproj."
     },
     "cs/Shop.Application/Pricing/Rounding.cs": {
       "uses": [
         "cs/Shop.Domain/Money.cs",
         "cs/Shop.Domain/MoneyMath.cs"
       ]
+    },
+    "cs/Shop.Application/Pricing/Summary.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs",
+        "cs/Shop.Domain/MoneyExtensions.cs"
+      ],
+      "note": "Extensão de IEnumerable<Money> chamada num parâmetro com o tipo escrito."
+    },
+    "cs/Shop.Application/Pricing/Surcharge.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "gap": {
+        "cs/Shop.Domain/MoneyMath.cs": "global using static: o nome da classe nunca aparece, só o método chamado"
+      }
+    },
+    "cs/Shop.Application/Usings/OrderUsings.cs": {
+      "uses": [],
+      "note": "Segundo arquivo de globais do mesmo projeto."
     },
     "cs/Shop.Application/Validation/OrderValidator.cs": {
       "uses": []
@@ -91,6 +167,9 @@
       "uses": [
         "cs/Shop.Domain/Money.cs"
       ]
+    },
+    "cs/Shop.Common/LegacyNames.cs": {
+      "uses": []
     },
     "cs/Shop.Common/StringExtensions.cs": {
       "uses": []
@@ -133,6 +212,11 @@
     "cs/Shop.Domain/Money.cs": {
       "uses": []
     },
+    "cs/Shop.Domain/MoneyExtensions.cs": {
+      "uses": [
+        "cs/Shop.Domain/Money.cs"
+      ]
+    },
     "cs/Shop.Domain/MoneyMath.cs": {
       "uses": [
         "cs/Shop.Domain/Money.cs"
@@ -154,6 +238,9 @@
     "cs/Shop.Domain/Orders/OrderStatus.cs": {
       "uses": []
     },
+    "cs/Shop.Domain/Product.cs": {
+      "uses": []
+    },
     "cs/Shop.Infrastructure/DependencyInjection.cs": {
       "uses": [
         "cs/Shop.Domain/Orders/IOrderRepository.cs",
@@ -161,12 +248,29 @@
       ],
       "note": "Registro explícito por tipo genérico."
     },
+    "cs/Shop.Infrastructure/Persistence/AuditedRepository.cs": {
+      "uses": [
+        "cs/Shop.Infrastructure/Persistence/CachedOrderRepository.cs"
+      ],
+      "gap": {
+        "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs": "membro herdado do ancestral da classe base: o nome do ancestral nunca aparece"
+      }
+    },
     "cs/Shop.Infrastructure/Persistence/CachedOrderRepository.cs": {
       "uses": [
         "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs",
         "cs/Shop.Domain/Orders/Order.cs",
         "cs/Shop.Domain/Orders/IOrderRepository.cs"
       ]
+    },
+    "cs/Shop.Infrastructure/Persistence/ReadOnlyRepository.cs": {
+      "uses": [
+        "cs/Shop.Infrastructure/Persistence/CachedOrderRepository.cs"
+      ],
+      "reject": [
+        "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs"
+      ],
+      "note": "Herda de quem herda, mas não usa nenhum membro do ancestral: ligar todo ancestral da cadeia erra."
     },
     "cs/Shop.Infrastructure/Persistence/RepositoryBase.cs": {
       "uses": []
@@ -177,6 +281,14 @@
         "cs/Shop.Domain/Orders/Order.cs"
       ]
     },
+    "cs/Shop.Reports/Docs.cs": {
+      "uses": [],
+      "reject": [
+        "cs/Shop.Domain/Orders/Order.cs",
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "O nome qualificado só aparece em comentário e em string."
+    },
     "cs/Shop.Reports/InvoiceReport.cs": {
       "uses": [
         "cs/Shop.Billing/Invoice.cs"
@@ -185,6 +297,20 @@
         "cs/Shop.Shipping/Invoice.cs"
       ],
       "note": "O using escolhe o Invoice de Billing."
+    },
+    "cs/Shop.Reports/MixedInvoices.cs": {
+      "uses": [
+        "cs/Shop.Shipping/Invoice.cs",
+        "cs/Shop.Billing/Invoice.cs"
+      ],
+      "note": "Invoice por using (Shipping) e Shop.Billing.Invoice por inteiro."
+    },
+    "cs/Shop.Reports/Totals.cs": {
+      "uses": [],
+      "reject": [
+        "cs/Shop.Domain/Money.cs"
+      ],
+      "note": "O global using é de outro projeto (outro .csproj): não vale aqui."
     },
     "cs/Shop.Shipping/Invoice.cs": {
       "uses": []
@@ -197,6 +323,12 @@
         "cs/Shop.Billing/Invoice.cs"
       ],
       "note": "Homônimo: Invoice existe em Billing e em Shipping."
+    },
+    "cs/Shop.TextA/ShoutA.cs": {
+      "uses": []
+    },
+    "cs/Shop.TextB/ShoutB.cs": {
+      "uses": []
     },
     "dart/lib/docs/notes.dart": {
       "uses": [

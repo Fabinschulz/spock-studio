@@ -1,0 +1,9 @@
+using Shop.TextA;
+using Shop.TextB;
+
+namespace Shop.Application.Catalog;
+
+public class Loud
+{
+    public string Say(string text) => text.Shout();
+}

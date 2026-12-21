@@ -1,0 +1,6 @@
+namespace Shop.Domain;
+
+public static class MoneyExtensions
+{
+    public static Money Total(this IEnumerable<Money> lines) => new(lines.Sum(line => line.Amount), "USD");
+}

@@ -1,0 +1,6 @@
+namespace Shop.Application.Catalog;
+
+public class NoUsingSlug
+{
+    public string UrlFor(string name) => name.Slugify();
+}

@@ -1,0 +1,6 @@
+namespace Shop.Application.Pricing;
+
+public class Surcharge
+{
+    public Money Apply(Money price) => Round(price);
+}

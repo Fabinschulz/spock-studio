@@ -150,3 +150,49 @@ nativo, o frontend legado além das diretivas, e os arquivos Python do frontend 
 3. **Graphify não entra** como extrator; fica como ponto de comparação.
 4. **Impacto transitivo entra com profundidade 2 ou 3 e ordenação**, em CTE até 10 mil arquivos e com cálculo prévio acima disso.
 5. O legado Dart é hoje **invisível** ao Brain (0 arestas): a fase 5 depende do item 1.
+
+## 9. Entrega 3.4: lacunas de C# fechadas, medidas contra o Roslyn
+
+Medido em 2026-12-21 no serviço .NET da seção 1 (1.810 arquivos C#, 9 projetos), com o oráculo do Roslyn lendo a solução inteira (16.992
+relações de tipo entre arquivos). O oráculo tem um limite: 415 erros de compilação, 410 deles do gerador de código de expressão regular
+(`[GeneratedRegex]`, que o Roslyn avulso não roda) e alguns de sintaxe mais nova que a do pacote usado. Os tipos desses arquivos podem
+faltar no oráculo, o que só pode **subestimar** a precisão.
+
+| | Antes | Depois |
+|---|---|---|
+| Recall | 0,8637 | 0,8794 (+0,0157) |
+| Precisão | 0,9872 | 0,9874 |
+| Arestas do extrator | 14.866 | 15.132 |
+| Arestas a mais que o Roslyn não confirma | 190 | 190 |
+
+Das 266 arestas novas, o Roslyn confirma todas: **229 de nome totalmente qualificado** (`Shop.Domain.Money` escrito por inteiro, sem
+`using`) e **37 de método de extensão**; 0 erradas. O `global using` não rendeu nada **neste projeto**, porque ele não tem nenhum
+(só usa `ImplicitUsings` e `<Using Include>` nos `.csproj` de teste); o ganho dele está provado no corpus, não aqui.
+
+**Corpus de fixtures (C#)**, o antigo contra o novo, mesmo código novo: recall 0,7647 para 1,0; `recallWithGaps` 0,7222 para 0,9444;
+precisão 0,9873 para 0,9903; 75 casos e 102 relações esperadas, 6 lacunas conhecidas restantes. No repositório do Spock na revisão
+fixada, C# foi a recall e precisão 1,0 (o piso de `recallWithGaps` era 0,97).
+
+**Custo** na sincronização do mesmo projeto (melhor de 5, máquina parada): antes 7,87 s e 106,1 MB; depois 9,12 s (+16%) e 112,4 MB (+5,9%).
+Sem a extensão (só `global using` e nome qualificado): 8,43 s (+7%) e 108,6 MB (+2,3%). A extensão custa +8% de tempo e +3,5% de
+tamanho para +0,22 ponto de recall, porque cada chamada num receptor tipado grava uma aresta `csx:` que quase nunca encontra provedor
+(cerca de 5.600 linhas, 37 úteis). Ficou, porque a precisão é 1,0 e o desenho já está pronto para o caso em que o projeto usa muito
+extensão; é a primeira candidata a sair se o custo pesar mais que o ganho.
+
+**Regras medidas e descartadas** (simulação contra o mesmo oráculo, nenhuma entrou):
+
+| Regra | Arestas novas | Certas | Precisão |
+|---|---|---|---|
+| Membro herdado, cadeia de herança (profundidade 1, 3 e 6) | 52 | 5 | 0,10 |
+| Classes `partial` do mesmo tipo em outros arquivos | 296 | 87 | 0,29 |
+| Extensão sem filtro (qualquer receptor) | 133 | 49 | 0,37 |
+| Extensão com receptor em minúscula | 66 | 47 | 0,71 |
+| Extensão sem colisão de nome | 28 | 28 | 1,0 (menos que a regra adotada) |
+| Extensão com receptor de tipo declarado (a adotada) | 38 | 38 | 1,0 |
+
+Não entraram também: `global using static` (sem os nomes dos membros chamados, nada prova quem usa); `enum` fora da lista de herança
+(nenhuma amostra separável); base genérica (não reproduzida no projeto medido); `<Using Include>` do `.csproj` e `Directory.Build.props`
+(fora do alcance, documentado em `knowledge/csproject.py`). Das 2.316 relações que ainda faltam, cerca de 1.750 a 1.800 não têm nome
+de tipo nenhum no texto (`var`, membro herdado, cadeia de propriedades) e só a análise semântica alcança: confirma a leitura da seção 4.
+
+**Correção à seção 8, item 1:** os membros herdados em C# **não** são uma lacuna barata. A leitura pelo texto dá precisão de 0,10.

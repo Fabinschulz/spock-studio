@@ -1,0 +1,6 @@
+namespace Shop.Common;
+
+public static class LegacyNames
+{
+    public static string Slugify(string value) => value.Trim();
+}

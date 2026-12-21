@@ -14,7 +14,9 @@ class LexicalExtractor:
     name = "lexical"
     # Sobe quando o que ``structure.extract`` devolve muda.
     # 2: o import de TypeScript e JavaScript que não é relativo vira a aresta ``ts:<texto>`` (o alias do ``@/`` passou para a consulta).
-    version = 2
+    # 3: C# lê o ``global using`` (``csglobal:``), o nome totalmente qualificado (``csq:``) e a extensão chamada num receptor de tipo
+    #    escrito no arquivo (``csx:``).
+    version = 3
     languages = structure.LEXICAL_LANGUAGES
 
     def extract(self, path: str, text: str) -> Relations:
