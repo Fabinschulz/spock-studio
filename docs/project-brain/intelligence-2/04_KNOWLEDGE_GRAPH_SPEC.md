@@ -716,6 +716,40 @@ Estes números do PoC indexam o `HEAD` para todos os commits. A régua formal da
 baseline de 1 salto, índice da revisão anterior a cada mudança, piso e ratchet) está no [documento 6](06_IMPACT_ANALYSIS_SPEC.md), seções 7.1 a 7.3: com os
 tetos padrão `reach` a 3 saltos ganha +0,07 de recall sobre o 1 salto (C# +0,04, TypeScript +0,08), abaixo dos 0,10 da DD-PBI-6.
 
+### Entrega 4.3: ciclos, centralidade e a operação `attention`
+
+> Feita em 2026-12-21. O pedido, a resposta e as faixas estão no documento 6 (seções 4.1 e 5.1); aqui ficam o desenho dos módulos e a medida.
+
+**Grafo inteiro em memória.** Ciclo e centralidade só têm sentido no projeto inteiro, então `Slice.project()` lê todos os documentos de código
+(teto de 20.000; o corte é declarado em `cut.filesNotLoaded`) e as relações de `graph.outgoing`, a mesma ligação de chave bruta que `users`
+e `reach` usam. O escopo do pedido (projeto, módulo ou lista de arquivos) só filtra o que aparece. Continua sendo o único módulo de
+`analysis/` que lê o banco.
+
+| Módulo | Papel |
+|---|---|
+| `digraph.py` | Grafo dirigido imutável (`successors`, `predecessors`); só relações estruturais (`imports`, `uses`), sem `tests` e sem `ambiguous` ou `broken`; versão entre módulos |
+| `cycles.py` | Tarjan **iterativo** (sem recursão, para não estourar a pilha em 10 mil nós); componentes fortemente conexos, tamanho, nós e um ciclo de exemplo curto por componente; autorreferência conta como ciclo |
+| `centrality.py` | Grau de entrada e de saída, PageRank por iteração de potência (amortecimento 0,85, tolerância 1e-6, no máximo 100 iterações, massa dos nós sem saída espalhada por igual) e betweenness aproximada de Brandes |
+| `history.py` | Mudança recente e mudança conjunta a partir das arestas `touches` do índice de atividade; janela de 90 dias que termina no último commit indexado (e não em hoje, para o resultado ser determinístico) |
+| `attention.py` | Sinais, faixas e texto da regra; ordena e resume os hubs |
+| `survey.py` | Composição e a forma da resposta |
+
+**Pivôs sem sorteio.** A betweenness usa 100 pivôs escolhidos de forma sistemática (espaçados por igual sobre os nós em ordem de caminho,
+deslocados por `PIVOT_SEED`), então duas execuções sobre o mesmo índice dão o mesmo resultado, sem gerador aleatório. Com 100 pivôs ou mais
+que nós a conta é exata. Nenhuma biblioteca de grafos foi adicionada (DD-PBI-3).
+
+**Medida** (mediana; Python puro; script fora do repositório, porque `evaluations/` é da entrega 4.2):
+
+| Cenário | Tarjan | PageRank | Betweenness, 100 pivôs | Operação inteira |
+|---|---|---|---|---|
+| Repositório do Spock (3.950 arquivos de código) | 0,008 s | 0,026 s | 0,012 s | 1,27 s |
+| 10.000 nós, grau 4 | 0,011 s | 0,025 s | 0,035 s (sem ciclo), 0,344 s (maior grupo cíclico com 4.523 nós) | 1,01 s |
+| 10.000 nós, grau 12 | 0,025 s | 0,03 a 0,06 s | 0,25 s (sem ciclo), 1,29 s (grupo com 8.480 nós) | 2,41 s |
+
+O PoC com networkx marcava Tarjan 0,07 a 0,09 s, PageRank 0,7 s e betweenness com 100 pivôs 1,1 a 3,1 s: a versão em Python puro ficou abaixo
+nos três. A parte mais cara da operação é ler o índice e ligar as relações (0,63 s no repositório do Spock, 0,93 s com 117 mil relações), não
+os algoritmos; guardar o resultado por revisão do grafo é a entrega 4.4.
+
 ## 8. Métricas de qualidade do conhecimento
 
 Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como portão de CI nos gabaritos:

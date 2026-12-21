@@ -7,6 +7,9 @@
 A fatia lê **por demanda**: pedir quem depende de um arquivo custa uma consulta e fica guardado, de modo que uma travessia só paga pelos arquivos
 que de fato visita. Ler por demanda, e não a profundidade inteira de uma vez, é o que impede um concentrador (um tipo usado pelo projeto todo) de
 puxar milhares de arquivos que o teto da travessia vai descartar. Não grava nada.
+
+A exceção declarada é ``project``: ciclo e centralidade olham o projeto inteiro e não existem por demanda, então ele lê todos os arquivos de código
+de uma vez (até ``MAX_PROJECT_FILES``), junto dos commits indexados e das violações de arquitetura que a atenção cruza com eles.
 """
 
 from __future__ import annotations
@@ -15,10 +18,16 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from knowledge import graph, graph_rows, store
-from knowledge.analysis.records import Edge, Evidence, FileFacts
+from knowledge import activity, graph, graph_rows, store
+from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
+from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
 from knowledge.structure import MAPPED_LANGUAGES
 
+# Os arquivos que entram no grafo do projeto: os de linguagem que algum extrator lê, menos o JSON, que só oferece o caminho e nunca depende de nada.
+CODE_LANGUAGES = MAPPED_LANGUAGES - {"json"}
+# O teto de arquivos que ``project`` carrega. A fase 2 mediu os algoritmos em 10 mil nós; o dobro dá folga a um projeto grande sem deixar a leitura
+# crescer sem limite, e quem passa dele recebe o corte dito (``ProjectGraph.cut``).
+MAX_PROJECT_FILES = 20_000
 # O limite de variáveis de uma consulta do SQLite é 999; as listas daqui são menores, e o lote só garante que um teto novo não o quebre.
 _BATCH = 300
 # Uma chave ambígua mostra os primeiros candidatos e o total, como ``graph.neighbors``.
@@ -70,6 +79,46 @@ class Slice:
             for path, language, dropped in self._conn.execute(f"SELECT path, language, edges_dropped FROM documents WHERE path IN ({marks})", batch):
                 rows[path] = (language, dropped)
         return {path: self._facts(path, rows.get(path)) for path in wanted}
+
+    def project(self, limit: int = MAX_PROJECT_FILES) -> ProjectGraph:
+        """
+        O grafo do projeto inteiro: os arquivos de código (os ``limit`` primeiros por caminho; ``cut`` diz o que ficou de fora), o módulo de cada um
+        (``documents.module``) e as relações entre eles, na ligação de ``graph.outgoing``. Relação para arquivo que não entrou na fatia some.
+        Lê tudo de uma vez, porque ciclo e centralidade não se calculam por demanda: a fatia por demanda de ``incoming`` não serve a elas.
+        """
+        marks = ",".join("?" * len(CODE_LANGUAGES))
+        rows = self._conn.execute(
+            f"SELECT path, module, language FROM documents WHERE language IN ({marks}) AND path NOT LIKE ? ORDER BY path",
+            (*sorted(CODE_LANGUAGES), _ENGINE_PREFIX + "%"),
+        ).fetchall()
+        kept = rows[:limit]
+        files = tuple(path for path, _, _ in kept)
+        known = set(files)
+        found = graph.outgoing(self._conn, list(files))
+        edges = tuple(
+            Edge(source, item.path, item.kind, item.note.confidence, None, tuple(sorted(item.note.candidates)[:MAX_CANDIDATES]), len(item.note.candidates))
+            for source in files for item in found.get(source, ()) if item.path in known
+        )
+        return ProjectGraph(
+            files, {path: module or graph.ROOT_MODULE for path, module, _ in kept}, edges, tuple(sorted({language for _, _, language in kept})), len(rows)
+        )
+
+    def commits(self) -> tuple[Commit, ...]:
+        """Os commits que o índice guarda (``@activity/``), do mais antigo ao mais novo, com os arquivos que cada um tocou. Commit sem a linha ``Data:`` não entra."""
+        days: dict[str, str] = {}
+        for path, body in self._conn.execute("SELECT path, body FROM chunks WHERE path LIKE ? ORDER BY path, start_line", (ACTIVITY_PREFIX + "%",)):
+            day = activity.day_of(body)
+            if day and path not in days:
+                days[path] = day
+        touched: dict[str, list[str]] = {}
+        for owner, target in self._conn.execute("SELECT DISTINCT owner_file, target_key FROM graph_edges WHERE kind = ? AND owner_file LIKE ?", (TOUCHES, ACTIVITY_PREFIX + "%")):
+            if owner in days:
+                touched.setdefault(owner, []).append(target)
+        return tuple(sorted((Commit(days[owner], tuple(sorted(files))) for owner, files in touched.items()), key=lambda commit: (commit.day, commit.files)))
+
+    def violations(self) -> dict[str, int]:
+        """Por arquivo, em quantos documentos do motor (análises de arquitetura) uma aresta ``violates`` aponta para ele."""
+        return dict(self._conn.execute("SELECT target_key, COUNT(DISTINCT owner_file) FROM graph_edges WHERE kind = ? GROUP BY target_key", (VIOLATES,)))
 
     def unmapped_languages(self) -> dict[str, int]:
         """Quantos arquivos do projeto estão em linguagem de código que nenhum extrator lê: quem depende de um arquivo assim nunca aparece."""
