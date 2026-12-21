@@ -28,6 +28,9 @@ public sealed record KnowledgeMapHistory(int Commits, int Touches, string? Head,
 
 /// <param name="Unmapped">Linguagens de código no índice para as quais nenhum extrator liga arquivos: o mapa não vê as relações delas.</param>
 /// <param name="DependentsCut">Arquivos com dependentes demais: o índice mostra só os primeiros <paramref name="DependentsLimit"/>.</param>
+/// <param name="EdgesCut">Arquivos que passaram do teto de arestas do extrator: o índice guarda só as primeiras de cada um.</param>
+/// <param name="EdgesDropped">Quantas arestas esse corte tirou, somando os arquivos.</param>
+/// <param name="Ambiguous">Relações cuja chave leva a mais de um arquivo: o mapa as mostra, mas não sabe qual é a verdadeira.</param>
 public sealed record ProjectKnowledgeMap(
     string ProjectId,
     string State,
@@ -40,7 +43,10 @@ public sealed record ProjectKnowledgeMap(
     int Runs,
     int Reviews,
     int Releases,
-    KnowledgeMapHistory History);
+    KnowledgeMapHistory History,
+    int EdgesCut = 0,
+    int EdgesDropped = 0,
+    int Ambiguous = 0);
 
 /// <param name="State">Como em <see cref="ProjectKnowledgeMap"/>: <c>read</c>, <c>unavailable</c> ou <c>notIndexed</c>.</param>
 /// <param name="Overview">Os módulos e as relações entre eles; só quando nenhum módulo foi pedido.</param>
@@ -69,7 +75,8 @@ public sealed class ProjectMapService(WorkspaceAuthorizer workspace, IAiRuntime 
         return new ProjectKnowledgeMap(projectId, KnowledgeMapStates.Read, summary.Files,
             new KnowledgeMapRelations(summary.Imports, summary.Uses, summary.Tests), summary.Unmapped, summary.DependentsCut, ProjectStructureMap.MaxDependents,
             new KnowledgeMapLinks(Link(summary, "changes"), Link(summary, "violates"), Link(summary, "anchors"), Link(summary, "includes")),
-            summary.Runs, summary.Reviews, summary.Releases, new KnowledgeMapHistory(summary.Commits, summary.Touches, head, scan?.ActivityReadAt));
+            summary.Runs, summary.Reviews, summary.Releases, new KnowledgeMapHistory(summary.Commits, summary.Touches, head, scan?.ActivityReadAt),
+            summary.EdgesCut, summary.EdgesDropped, summary.Ambiguous);
     }
 
     /// <summary>

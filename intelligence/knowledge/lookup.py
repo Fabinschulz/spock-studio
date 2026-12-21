@@ -89,7 +89,7 @@ def _graph(request: SearchRequest) -> dict:
         return {"definitions": graph.definitions(root, project, list(request.graph_paths))}
     if request.graph_op == "dependents":
         return {"dependents": graph.users(root, project, list(request.graph_paths))}
-    return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH) for path in request.graph_paths}}
+    return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH, request.graph_root or None) for path in request.graph_paths}}
 
 
 def _hit(hit: dict, body: str, indexed_at: str | None) -> dict:

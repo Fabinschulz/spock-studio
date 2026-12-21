@@ -217,7 +217,7 @@ public sealed partial class CodeReviewService
         if (structure is null) return [];
         var changed = changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0 && file.Status != FileStatuses.Deleted).Select(file => file.Path).Take(MaxCallerFiles).ToList();
         if (changed.Count == 0) return [];
-        if (await structure.NeighborsAsync(projectId, changed, ct) is not { } neighbors)
+        if (await structure.NeighborsAsync(projectId, changed, ct, root) is not { } neighbors)
         {
             limitations.Add("O mapa de dependências do índice não estava disponível: o modelo não viu quem usa os arquivos alterados.");
             return [];
@@ -226,6 +226,7 @@ public sealed partial class CodeReviewService
         var project = filesFactory.Open(root);
         var alsoChanged = changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
         var callers = new List<CallerContext>();
+        var staleCallers = 0;
         foreach (var path in changed)
         {
             if (!neighbors.TryGetValue(path, out var found)) continue;
@@ -237,8 +238,12 @@ public sealed partial class CodeReviewService
                 var text = project.ReadText(item.Path);
                 if (text is not { Length: > 0 }) continue;
                 callers.Add(new CallerContext(path, item.Path, item.Kind, MentionLines(text, path)));
+                if (item.Stale == true) staleCallers++;
             }
         }
+        // O texto do chamador é o de hoje; a relação é a que o índice leu. Quando o trecho mudou, o modelo precisa saber que a ligação pode ser outra.
+        if (staleCallers > 0)
+            limitations.Add($"{staleCallers} dos chamadores mudou desde a indexação: a ligação deles com o arquivo alterado pode não ser mais a que o índice leu.");
         if (callers.Count > 0)
             limitations.Add($"O modelo também recebeu {callers.Count} chamador(es) de {callers.Select(caller => caller.ChangedPath).Distinct().Count()} arquivo(s) alterado(s), do mapa do índice (até {MaxCallersPerFile} por arquivo, trechos da pasta de trabalho de hoje, sem os com cara de segredo). O mapa é do que foi indexado: um chamador novo ainda não indexado não aparece.");
         return callers;

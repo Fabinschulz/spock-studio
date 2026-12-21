@@ -191,6 +191,36 @@ public class ProjectMapEndToEndTests
         foreach (var personal in new[] { "Fulano", "example.com", "id_rsa_loja" }) Assert.DoesNotContain(personal, graphText);
     }
 
+    [ToolFact("git")]
+    public async Task Uma_chave_que_leva_a_mais_de_um_arquivo_chega_a_tela_como_ambigua_com_os_candidatos_e_nunca_como_resolvida()
+    {
+        using var s = new Setup();
+        s.Project.Write("src/Loja/Frete/Tabela.Regras.cs", "namespace Loja.Frete;\n\npublic partial class Tabela\n{\n    public int Padrao => 1;\n}\n");
+        s.Project.Write("src/Loja/Frete/Tabela.Cache.cs", "namespace Loja.Frete;\n\npublic partial class Tabela\n{\n    public int Guardado => 2;\n}\n");
+        s.Project.Write("src/Loja/Pedidos/Fechamento.cs",
+            "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => new Tabela().Padrao;\n}\n");
+        s.Project.Git("init", "-q", "-b", "main");
+        s.Project.Git("config", "core.autocrlf", "false");
+        Commit(s.Project, "Cria o frete em duas partes");
+
+        await s.Service.RefreshAsync(s.ProjectId, CancellationToken.None);
+
+        var detail = s.Graph("src/Loja")["module"]!.AsObject();
+        var ambiguous = detail["links"]!.AsArray().Select(item => item!.AsObject()).Where(item => item["confidence"]!.GetValue<string>() == "ambiguous").ToList();
+        Assert.NotEmpty(ambiguous);
+        // Um link por arquivo que a chave alcança, e cada um diz a lista toda: a tela mostra "pode ser A, B" em qualquer dos dois.
+        var uses = ambiguous.Where(item => item["kind"]!.GetValue<string>() == "uses").ToList();
+        Assert.Equal(["src/Loja/Frete/Tabela.Cache.cs", "src/Loja/Frete/Tabela.Regras.cs"], uses.Select(item => item["target"]!.GetValue<string>()).Order());
+        foreach (var link in uses)
+        {
+            Assert.Equal("src/Loja/Pedidos/Fechamento.cs", link["source"]!.GetValue<string>());
+            Assert.Equal(["src/Loja/Frete/Tabela.Cache.cs", "src/Loja/Frete/Tabela.Regras.cs"], link["candidates"]!.AsArray().Select(item => item!.GetValue<string>()).Order());
+            Assert.Equal(2, link["candidatesTotal"]!.GetValue<int>());
+        }
+        Assert.DoesNotContain("resolved", detail.ToJsonString());
+        Assert.True(s.Map()["ambiguous"]!.GetValue<int>() >= 1);
+    }
+
     // O módulo de cada arquivo deste projeto de teste, como o índice o guarda: a conferência contra o git não pode usar o próprio índice.
     private static string? ModuleOf(string path) =>
         new[] { "src/Loja", "tests", "web/src", "legado" }.FirstOrDefault(module => path.StartsWith(module + "/", StringComparison.Ordinal));

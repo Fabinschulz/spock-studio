@@ -22,6 +22,12 @@
           "type": "array",
           "maxItems": 100,
           "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "A pasta do projeto no disco, só para neighbors: com ela, cada relação que tem evidência traz stale, se o trecho gravado deixou de ser o do arquivo de hoje. Sem ela nada é lido do disco e a resposta não tem stale."
         }
       },
       "additionalProperties": false

@@ -104,6 +104,13 @@ export interface BrainEdge {
   proof: BrainProof;
   /** Quantos pares de arquivos a aresta resume (módulo com módulo); 1 nas demais. */
   count: number;
+  /** A classe de confiança que o índice deu à relação entre dois arquivos (`extracted`, `inferred`, `declared` ou `ambiguous`). Ausente nas demais. */
+  confidence?: string;
+  /** Só quando `ambiguous`: os arquivos que a mesma chave alcança (a lista é curta) e quantos são de verdade. */
+  candidates?: readonly string[];
+  candidatesTotal?: number;
+  /** Só em aresta de módulo com módulo: quantos dos pares de arquivos têm mais de um destino possível. */
+  ambiguous?: number;
 }
 
 /** Uma lacuna do mapa contada uma vez, com o motivo em palavras: `code` a identifica e `count` diz quantos itens ela cobre. */

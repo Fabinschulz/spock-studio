@@ -101,7 +101,7 @@ def neighbors(index_root: str, project_id: str, path: str, limit: int = 50, root
         found.sort(key=lambda item: (item["direction"] != OUT, item["kind"], item["path"]))
         found = found[:limit]
         if root:
-            _mark_stale(conn, Path(root), path, found, out_notes.get(path, {}), in_notes)
+            _mark_stale(conn, Path(root).resolve(), path, found, out_notes.get(path, {}), in_notes)
     return found
 
 

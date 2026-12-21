@@ -11,8 +11,10 @@ import { impactOf } from '../../domain/brain/brain-impact';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
 import { INDEXING_LABEL } from '../../domain/brain/brain-table';
 import {
+  ambiguityText,
   brokenLabel,
   CATEGORY_LABEL,
+  confidenceLabel,
   filesText,
   proofLabel,
   RELATION_INVERSE_LABEL,
@@ -232,6 +234,12 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
                         {edge.proof === 'broken' ? (
                           <StatusChip tone="warning">{brokenLabel(edge.kind)}</StatusChip>
                         ) : null}
+                        {edge.confidence === 'ambiguous' ? (
+                          <StatusChip tone="warning">Relação {confidenceLabel(edge.confidence)}</StatusChip>
+                        ) : edge.confidence ? (
+                          <span className={styles.muted}> · {confidenceLabel(edge.confidence)}</span>
+                        ) : null}
+                        {ambiguityText(edge) ? <span className={styles.muted}> {ambiguityText(edge)}</span> : null}
                         <span className="visually-hidden"> {proofLabel(edge.kind, edge.proof)}</span>
                       </li>
                     ))}

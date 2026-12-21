@@ -17,7 +17,8 @@
         "commits": 2,
         "violations": 0,
         "anchored": 2,
-        "pullRequests": 0
+        "pullRequests": 0,
+        "edgesDropped": 0
       },
       {
         "path": "src/Loja/Frete/Tabela.cs",
@@ -29,14 +30,18 @@
         "commits": 1,
         "violations": 0,
         "anchored": 0,
-        "pullRequests": 0
+        "pullRequests": 0,
+        "edgesDropped": 0
       }
     ],
     "links": [
       {
         "source": "src/Loja/Pedidos/Fechamento.cs",
         "target": "src/Loja/Frete/Tabela.cs",
-        "kind": "uses"
+        "kind": "uses",
+        "confidence": "inferred",
+        "candidates": [],
+        "candidatesTotal": 0
       }
     ],
     "external": [
