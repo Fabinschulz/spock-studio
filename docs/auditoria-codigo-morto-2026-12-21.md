@@ -59,18 +59,18 @@ Cada item tem evidência de zero leitura em motor, testes, UI, Python, JSON e fi
 
 **Contratos e arquivos**
 
-1. `contracts/schemas/intelligence/ai.agent.result.v1.schema.json` e as duas fixtures dele: sem produtor nem consumidor em nenhuma linguagem (já anotado como "contrato morto" em `docs/ai-engineering-platform/SPOCK_CURRENT_STATE.md`). Não removido por ser contrato versionado e citado em ADR.
+1. **Removido na segunda rodada.** `contracts/schemas/intelligence/ai.agent.result.v1.schema.json` e as duas fixtures dele: sem produtor nem consumidor em nenhuma linguagem (anotado como "contrato morto" em `docs/ai-engineering-platform/SPOCK_CURRENT_STATE.md`). O ADR 0001 ganhou a nota da remoção, sem mudar a decisão que registra.
 2. `contracts/schemas/ai/workflow.failed.data.schema.json` e `workflow.resume.result.schema.json`: o evento existe, mas só há o schema, sem teste nem fixture.
-3. `intelligence/evaluations/poc/classify_new_edges_cs.py`: nenhum importador, teste ou doc (nem consta no `poc/README.md`).
-4. `intelligence/evaluations/index_scale.py`: CLI citada só em docs do Project Brain.
+3. **Removido na segunda rodada.** `intelligence/evaluations/poc/classify_new_edges_cs.py`: nenhum importador, teste ou doc (nem constava no `poc/README.md`).
+4. **Mantido.** `intelligence/evaluations/index_scale.py`: CLI citada em docs do Project Brain como o medidor de escala do índice (`docs/project-brain/README.md` e `intelligence-2/01_CURRENT_STATE_AUDIT.md`); sair deixaria a medição registrada sem como ser repetida, e a frente de Project Brain 2.0 ainda mede escala.
 5. `scripts/journey-from-idea.py`: funciona (os métodos de protocolo existem) mas nada o referencia.
 6. Ícones `Square*Logo.png`, `StoreLogo.png`, `64x64.png` do host: saída padrão do `tauri icon`, formatos de loja que o alvo (NSIS e deb) não usa.
 7. Ramo `.exe` inalcançável no passo de sidecar de `ci.yml`, entrada `pnpm-lock.yaml` em `desktop/ui/.prettierignore` e `runtime/publish-runtime/` no `.gitignore`: inócuos, mantidos por convenção.
-8. `MARILIZ_FETCH_PYTHON_EMBED` em `scripts/build-runtime.ps1`: apelido de `MARILIZ_FETCH_PYTHON`, sem uso em docs nem CI.
+8. **Removido na segunda rodada.** `MARILIZ_FETCH_PYTHON_EMBED` em `scripts/build-runtime.ps1`: apelido de `MARILIZ_FETCH_PYTHON`, sem uso em docs nem CI.
 
 **Código usado só por teste**
 
-9. Exports da interface exercitados só por teste: `askNextStep`, `nextSetupStep`, `planFileCount`, `totalsScenarioCount`, `stageTab`, `gatesDurationMs`, `callsLabel`, `runsLabel`, `lightOverlay`, `computeLayout`, `MIN_TEXT_RATIO`, `minAlpha`. Removê-los exige apagar ou reescrever os testes.
+9. Exports da interface exercitados só por teste. **Removidos na segunda rodada, junto com as asserções que só os exercitavam:** `askNextStep`, `nextSetupStep`, `planFileCount`, `totalsScenarioCount`, `stageTab` (e a tabela `STAGE_TAB`), `gatesDurationMs`, `callsLabel`, `runsLabel`. **Mantidos:** `computeLayout` (auxiliar de teste declarado como tal, usado por oito testes do layout do Brain), e `MIN_TEXT_RATIO`, `minAlpha` e `lightOverlay`, que sustentam os testes de contraste e de paridade do tema com os tokens (apagá-los tiraria uma garantia de acessibilidade, não código morto).
 10. Campos de record C# escritos e nunca lidos, todos internos ou em memória: `PrConfirmation.IssuedAt`, `LlamaGpuDevice.FreeBytes`, `DiffLine.OldNumber`, `Context.ContextOmitted` (privado), `WireLaunch.StepTimeoutMs` (fio entre dois executáveis do mesmo build). Mudam construtores posicionais; ficam para um passo com decisão.
 11. Campos persistidos e nunca lidos (`CheckAuthorization.AuthorizedBy`, `CheckEvidence.LogHash`) e cerca de 30 campos que a interface declara no esquema e nunca lê: tirar do motor quebra o parse e os registros em disco; o caminho seguro é primeiro torná-los opcionais na interface.
 12. Classes CSS sem uso (`project-page.module.scss`, `integrations-page.module.scss`, `brain.module.scss`, `panels.module.scss` e outras): o arquivo é vivo, só há regras sem consumidor. O `brain.module.scss` tem `shape_*` e `line_*` que podem ser montados por texto.
