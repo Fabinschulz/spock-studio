@@ -82,5 +82,7 @@ omitidos nem preenchidos com padrão.
 - Fixture e schema de saída por ferramenta; teste de contrato no motor e na interface.
 - Compatibilidade: `spock_impact` sem os campos novos devolve o mesmo resultado de hoje (teste de regressão).
 - Toda resposta com evidência, classe de confiança, pontos cegos e revisão (teste que falha se faltar).
-- Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3; fixado na
-  fase 4 depois da medição.
+- Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3. **Fixado na entrega 4.2
+  para a travessia `reach`** (a que `impact` vai usar): orçamento de p95 de 70 ms na profundidade 1, 650 ms na 2 e 1.000 ms na 3, medido em projeto
+  sintético denso de 10.000 arquivos (p95 de 26 ms, 376 ms e 0,6 s) e no Spock (p95 de 43 ms, 334 ms e 0,63 s); documento 6, seção 7.3, e teste
+  opt-in `SPOCK_IMPACT_BUDGET=1`. A meta de 1 s vale, com folga de cerca de 1,5, para a profundidade 3. `dependencies` não foi medida aqui.

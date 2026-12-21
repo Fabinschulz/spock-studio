@@ -120,6 +120,29 @@ impact {
 }
 ```
 
+**Nota de implementação (entrega 4.5, cliente C#).** `ProjectStructureMap.ReachAsync` pergunta ao motor a operação `reach` (a 4.1) e devolve
+`ReachResult`, em `runtime/Mariliz.Application/Context/` (`ProjectReach.cs`: records e vocabulários; `ReachWire.cs`: o pedido e a leitura da
+resposta, puros e `internal`). Regras do cliente:
+
+- **Pedido validado antes de sair.** Semente vazia, com `\`, com `..` ou acima de 500 caracteres, `kinds` fora de `imports`, `uses` e `tests`
+  e piso de confiança que não seja vazio, `extracted` ou `inferred` lançam `ArgumentException` (erro de quem chama, nada sai). Profundidade e
+  tetos fora dos limites do contrato (`ReachQuery.MaxDepth` 6, tetos 1.000 por salto e 2.000 no total) são trazidos para o limite, e o resultado
+  diz a profundidade usada. Sem sementes não pergunta e devolve nulo. O objeto `graph.reach` sai sempre completo, com o padrão à vista.
+- **Mesmo tratamento de erro das outras perguntas do mapa.** Sem índice, sem runtime, motor fora do ar ou recusando o pedido, ack de outro
+  schema ou resposta que não é a do contrato: `null`, nunca exceção.
+- **Leitura estrita no que o contrato exige e tolerante ao que vier a mais.** Campo novo, em qualquer nível, é ignorado. Faltando ou fora do tipo
+  um campo obrigatório, ou uma força fora de `strong`, `probable` e `possible`, ou um tipo de relação fora de `imports`, `uses` e `tests`, ou
+  `blindSpots` ou `limitations` vazios, a resposta inteira é recusada (nulo): descartar um item calado esconderia um arquivo afetado, e uma
+  resposta sem ponto cego pareceria uma garantia que o mapa não dá. Um tipo de ponto cego que o cliente não conhece chega como texto.
+- **Sem probabilidade.** Nenhum record tem campo numérico de chance; a força é a faixa nomeada `ImpactStrength`. Um teste de forma falha se
+  alguém acrescentar um. Os vocabulários (`ImpactStrength`, `BlindSpotKinds`, `ReachSeedStates`) e os limites são escritos à mão dos dois
+  lados e conferidos contra `strength.py`, `blind_spots.py`, `graph.py` e `contracts/messages.py` por `ProjectReachVocabularyTests`.
+- `tests[]` do contrato lógico não tem tipo próprio no cliente: são os itens de `Affected` com `Kind` igual a `tests` (o motor repete a lista
+  só por conveniência). `entryPoints` e `capabilities` ainda não existem no motor, e `stale` é `{ checked, files }`: `checked` falso é "não
+  conferido", não "nada mudou".
+- O cliente da operação `attention` (4.3) entra depois, em PR próprio, pela mesma `ProjectStructureMap` e pelo mesmo caminho de `AskAsync`
+  (o objeto de opções da operação vai em `graph.<op>`).
+
 ### 5.1 A operação `attention` (entrega 4.3, feita em 2026-12-21)
 
 A lista `attention[]` do contrato lógico acima é entregue, sozinha, pela operação `attention` de `ai.knowledge.search.v1`
@@ -220,6 +243,138 @@ Sem rótulo manual: usar o próprio histórico.
 
 Limite a declarar: mudança conjunta mede **co-alteração**, que mistura dependência real com hábito de commit; por isso é um proxy,
 não verdade absoluta. **[H]**
+
+### 7.1 A régua formal (entrega 4.2)
+
+Implementada em `intelligence/evaluations/` e travada em `intelligence/tests/test_impact_gate.py`. Um módulo por responsabilidade:
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `impact_cases.py` | Monta os casos a partir do git (puro sobre o texto do `git log`) e lê e grava o gabarito |
+| `impact_score.py` | Recall e precisão por força e por linguagem, e o critério de aceite (funções puras sobre conjuntos de arquivos) |
+| `impact.py` | Percorre os casos com o índice de cada base, roda os métodos, guarda a medição e imprime o relatório (`python -m evaluations.impact`) |
+| `impact_budget.py` | Projeto sintético denso, medição de tempo e orçamento (seção 7.3) |
+
+**O gabarito** (`datasets/impact-cases.json`, só caminhos e revisões do repositório do Spock, sem texto de arquivo) tem 80 casos, fixados na
+revisão `6653dd7b`:
+
+- **40 PRs mergeados** (`kind: pr`): os mais recentes que servem entre os últimos 400 merges de primeiro pai da `master`. A base é o pai do
+  primeiro commit do PR, as sementes são os arquivos de código desse primeiro commit e a verdade é o que os demais commits do PR alteraram. O PR
+  de um commit só (a maioria no Spock) não tem o que prever e não entra.
+- **40 commits como proxy** (`kind: commit`): o critério do PoC, commits sem merge com 2 a 30 arquivos de código existentes. A base é o pai do
+  commit, a semente é um arquivo escolhido por hash do commit e do caminho (sem viés para concentrador) e a verdade são os outros arquivos.
+- Só entram arquivos de código de linguagem mapeada que **já existiam** na base (um arquivo criado pela mudança não está no índice da base) e
+  fora dos gerados (`.d.ts`, `.g.cs`, `Migrations`) e dos dados do próprio medidor (`datasets/`). PR com mais de 60 arquivos de código sai
+  (refatoração mecânica).
+- Refazer: `python -m evaluations.impact --build [--pinned=SHA] [--prs=N] [--commits=N]`.
+
+**O índice de cada caso é o da revisão anterior à mudança**, sem olhar o futuro: a árvore da base, lida dos objetos do git, passa pelo mesmo
+`knowledge.index.sync` do produto. O PoC medido no documento 4, seção 7, indexava o `HEAD` para todos os commits, o que inclui as arestas que o
+próprio commit criou. Um índice por revisão pesaria cerca de 200 MiB cada (80 casos, 16 GiB), então um único índice acompanha os casos em ordem de
+data da base e só reextrai o que mudou de uma base para a seguinte. Custo: cerca de 15 s para o primeiro índice e pouco mais de 2 s por base, ao
+todo 3 a 4 minutos para os 80 casos. O gate guarda a medição em `%TEMP%/spock-impact-cache`, por impressão digital do gabarito, do medidor e de
+`knowledge/` e `contracts/`: enquanto nada disso muda, o teste responde na hora; um clone raso, sem as revisões, pula o gate.
+
+**Métodos medidos por caso:** o 1 salto de hoje (`graph.users`, o que o `spock_impact` devolve) e `reach` nas profundidades 1, 2 e 3 com os tetos
+padrão do contrato (100 por salto e 300 no total, o que o usuário recebe); e as mesmas três profundidades com os tetos no máximo do contrato (1.000
+e 2.000, sufixo `Max`), para separar o que a profundidade traz do que o teto corta.
+
+**Como se calcula.** Por caso, `recall` é o que o método achou da verdade sobre a verdade, e a média entre os casos é o `recall` do recorte (cada
+caso pesa igual, então uma refatoração grande não decide sozinha). `precisão` é por item: acertos somados sobre itens previstos somados. Por
+força, o recall é quanto da verdade os itens daquela força trouxeram (as três somam o recall) e a precisão é a só deles. Por linguagem, cada
+arquivo conta no recorte da linguagem dele, na verdade e no previsto. Nenhuma saída é probabilidade.
+
+**O critério de aceite da fase 4** (DD-PBI-6): `reach` a 2 ou 3 saltos supera o 1 salto em recall por pelo menos **0,10 absoluto**, **sem perder
+precisão por item** além de uma tolerância declarada. A tolerância é **relativa**: a precisão por item fica com pelo menos **0,75** da do 1 salto.
+Absoluta ela não serve: a precisão do 1 salto é de 0,02 (o previsto é muito maior que a mudança), e uma tolerância absoluta de 0,02 aprovaria
+qualquer queda. O 0,75 é um número escolhido, não medido; o veredito abaixo só mudaria com uma tolerância acima de 59%. Uma linguagem com menos
+de 8 casos com verdade fica "Sem dado".
+
+**Limite que a medida carrega.** Co-alteração mede o que mudou junto, não o que depende: mistura acoplamento real com hábito de commit (dois
+arquivos sem ligação alguma que um PR altera juntos contam como impacto perdido), e dependência real que ninguém precisou mudar naquele PR nunca
+aparece como acerto. A medida serve para comparar métodos entre si sobre o mesmo gabarito, não como verdade absoluta nem como previsão de defeitos.
+
+### 7.2 Resultado da régua (2026-12-21, extrator `51bf4b8f2b71`, esquema 11)
+
+80 casos (40 PRs e 40 commits), 653 arquivos a achar: C# 38 casos com 244 arquivos, TypeScript 56 casos com 388, Python 7 casos com 21 (Python fica
+"Sem dado" no veredito). Cada célula é recall / precisão por item; entre parênteses, o tamanho médio do resultado em arquivos.
+
+| Recorte | 1 salto (`graph.users`) | `reach` 1 | `reach` 2 | `reach` 3 | `reach` 2 `Max` | `reach` 3 `Max` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Todos | 0,118 / 0,018 (32,6) | 0,099 / 0,027 (19,6) | 0,156 / 0,017 (53,2) | 0,185 / 0,014 (84,2) | 0,192 / 0,009 (106,0) | 0,228 / 0,007 (178,0) |
+| C# | 0,189 / 0,018 (22,9) | 0,148 / 0,028 (12,5) | 0,207 / 0,021 (25,8) | 0,229 / 0,015 (44,1) | 0,250 / 0,011 (53,4) | 0,278 / 0,008 (95,3) |
+| TypeScript | 0,054 / 0,017 (9,4) | 0,054 / 0,024 (6,7) | 0,103 / 0,014 (26,5) | 0,135 / 0,013 (38,8) | 0,126 / 0,007 (51,7) | 0,166 / 0,007 (81,5) |
+| Python | 0,071 / 0,032 (0,4) | 0,071 / 0,032 (0,4) | 0,071 / 0,013 (0,9) | 0,071 / 0,010 (1,3) | 0,071 / 0,013 (0,9) | 0,071 / 0,010 (1,3) |
+
+Por tipo de caso (todos os recortes): PRs, 1 salto 0,137 / 0,011, `reach` 3 0,200 / 0,011 e `reach` 3 `Max` 0,286 / 0,006; commits, 1 salto
+0,100 / 0,101, `reach` 3 0,171 / 0,027 e `reach` 3 `Max` 0,171 / 0,021.
+
+Por força, `reach` 3 com os tetos padrão (recall / precisão): em todos, `strong` 0,096 / 0,013, `probable` 0,090 / 0,015, `possible` 0,000 / 0,000;
+em C# nada é `strong` (a relação `uses` é `inferred` por desenho, então todo caminho de C# é `probable`: 0,229 / 0,015); em TypeScript tudo é `strong`
+(0,135 / 0,013). Os itens `possible` (dependente por chave ambígua) existem no C# e não acertaram nenhum arquivo.
+
+**O critério de aceite não foi atendido** em nenhuma linguagem:
+
+| Recorte | Tetos padrão (`reach` 3) | Tetos no máximo (`reach` 3 `Max`) |
+| --- | --- | --- |
+| Todos | recall +0,067, precisão 0,78 da do 1 salto: não atendido | recall +0,110, precisão 0,43: não atendido |
+| C# | +0,040, 0,84: não atendido | +0,089, 0,45: não atendido |
+| TypeScript | +0,081, 0,74: não atendido | +0,112, 0,41: não atendido |
+| Python | Sem dado (7 casos) | Sem dado |
+
+O que os números dizem, sem arredondar a conclusão:
+
+1. **Com os tetos padrão, o ganho de recall a 3 saltos fica entre +0,04 (C#) e +0,08 (TypeScript), abaixo dos 0,10 da DD-PBI-6**, com a precisão por
+   item em 0,74 a 0,84 da do 1 salto. A 2 saltos o ganho é de +0,04 (todos) e +0,05 (TypeScript).
+2. **Com os tetos no máximo do contrato, o recall passa de 0,10 no total (+0,110) e em TypeScript (+0,112)**, e C# fica em +0,089. Mas a precisão cai
+   para cerca de 0,41 a 0,45 da do 1 salto: o resultado médio vai de 33 para 178 arquivos e os acertos de 46 para 107. Ganho de recall a esse preço
+   não é "sem perder precisão". O veredito só muda com uma tolerância acima de 59%.
+3. **O número do PoC era maior** (documento 4, seção 7: C# +0,11 a 3 saltos contra o reverso de 1 salto). A régua formal difere em três pontos, e
+   não medi o peso de cada um: o PoC indexava o `HEAD` (com as arestas que o próprio commit criou), usava uma semente por par e tetos abertos.
+4. **`reach` a 1 salto com os tetos padrão devolve menos que o 1 salto de hoje** (recall 0,099 contra 0,118; em C# 0,148 contra 0,189), porque o
+   teto de 100 por salto é menor que os 200 dependentes que `graph.users` mostra. Com os tetos no máximo, a profundidade 1 coincide com o 1 salto
+   nos quatro recortes (é a prova da compatibilidade da seção 9 do documento 6). **Aviso para a 4.6:** manter o padrão de profundidade 1 igual ao
+   resultado de hoje exige teto por salto de pelo menos 200 nesse caso.
+5. **O teto cortou algo em 28 dos 80 casos na profundidade 3** com os padrão e em nenhum com os máximos.
+6. **Força:** em C# todo achado é `probable` e em TypeScript todo achado é `strong`; dentro de uma linguagem só há uma faixa com acertos, então a
+   régua ainda não mostra se `strong` acerta mais que `probable`.
+
+Consequência para a fase: o impacto transitivo entrega mais recall que o 1 salto, mas a medida não mostra ganho de 0,10 que se pague sem custo
+de precisão; a 4.6 pode ampliar a ferramenta com `depth` opcional e o padrão 1, como planejado, e deve apresentar o alcance mais fundo como o que ele
+é (mais arquivos, com a força dita, em ordem de proximidade), não como previsão. Os pisos do gate registram os números de hoje.
+
+### 7.3 Orçamento de tempo de `reach`
+
+Medido por `evaluations/impact_budget.py` (`python -m evaluations.impact --budget`), no extrator `51bf4b8f2b71`. O projeto sintético passa pelo esquema real (texto de C# e de
+TypeScript, `knowledge.index.sync`): 10.000 arquivos, metade de cada linguagem, em 50 pastas, 14 dependências por arquivo com cauda longa
+(concentradores com centenas de dependentes), cerca de 135 mil arestas, **13,5 por arquivo contra 11 do Spock**. Cada semente leva a mediana de 3
+chamadas inteiras de `reach.reach` com os tetos padrão; o p95 é tirado entre 40 sementes (os 5 maiores concentradores de cada linguagem e 15
+arquivos comuns sorteados por linguagem), o que pesa os concentradores mais do que uma pergunta real pesaria.
+
+| Projeto | Profundidade | p50 | p95 | Máximo |
+| --- | --- | --- | --- | --- |
+| Sintético, 10.000 arquivos, 135.305 arestas | 1 | 7 a 8 ms | 26 a 27 ms | 27 ms |
+| | 2 | 22 ms | 376 ms | 400 a 407 ms |
+| | 3 | 70 a 72 ms | 591 a 615 ms | 635 a 636 ms |
+| Spock na revisão fixada, 5.398 arquivos, 60.115 arestas (60 sementes) | 1 | 6 ms | 42 a 45 ms | 47 a 49 ms |
+| | 2 | 14 a 15 ms | 334 ms | 466 a 470 ms |
+| | 3 | 32 a 33 ms | 628 a 632 ms | 783 a 785 ms |
+
+(Duas execuções seguidas, em máquina sem outra carga; numa execução anterior o sintético chegou a p95 de 404 ms na profundidade 2 e 631 ms na 3, e o
+Spock a 662 ms na 3.) Nos 80 casos reais do gabarito, com as sementes dos PRs e dos commits, o p95 foi de 97 ms, 232 ms e 348 ms nas profundidades 1,
+2 e 3, e o pior caso, 527 ms. O índice do sintético leva cerca de 13 s e o do Spock cerca de 14 s.
+
+**A regra.** O orçamento (p95, em ms) é o maior p95 observado vezes 1,5 (folga para máquina mais lenta ou ocupada), arredondado para cima:
+**profundidade 1, 70 ms; profundidade 2, 650 ms; profundidade 3, 1.000 ms** em projeto de 10.000 arquivos. O de profundidade 3 é a meta de 1 s do
+documento 8, seção 6, e a medição a cumpre com folga (p95 de 0,6 s a 0,66 s). O teste `test_reach_cabe_no_orcamento_em_10_mil_arquivos_e_no_spock`
+falha se o p95 passar, no sintético ou no Spock; é opt-in por `SPOCK_IMPACT_BUDGET=1` (mede 10.000 arquivos, cerca de 1,5 minuto). Os valores
+ficam em `impact_budget.BUDGET_MS`.
+
+**A causa do tempo, e o que a 4.4 resolve.** No hub C# do Spock, que levou 867 ms na profundidade 3 na entrega 4.1, o tempo é da ligação do
+alvo por arquivo expandido (`graph._outgoing`, cerca de 6 ms por arquivo; 87 mil chamadas de `_link` para 201 expansões): a aresta guarda a chave
+bruta (`cs:Pedido`) e a ligação é feita na consulta, então cada arquivo da fronteira paga a ligação dos alvos dele. A entrega 4.4 guarda o
+resultado por revisão do grafo, o que tira o custo das perguntas repetidas sobre a mesma revisão; a primeira pergunta sobre um hub continua pagando
+a ligação. Nada disso foi otimizado aqui.
 
 ## 8. Falsos positivos e negativos
 
