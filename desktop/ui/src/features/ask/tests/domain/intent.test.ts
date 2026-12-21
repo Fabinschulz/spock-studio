@@ -1,7 +1,7 @@
 import askRouting from '@contracts/fixtures/boot/ask-routing.json';
 import { describe, expect, it } from 'vitest';
 
-import { askNextStep, askNotice, looksLikeRequest, rankAskOptions, suggestAskKind } from '../../domain/intent';
+import { askNotice, looksLikeRequest, rankAskOptions, suggestAskKind } from '../../domain/intent';
 
 describe('entrada de pedidos · para onde o texto vai', () => {
   it.each([
@@ -84,18 +84,5 @@ describe('entrada de pedidos · o que o caminho escolhido precisa', () => {
 
     expect(askNotice('request', missing)).toBeNull();
     expect(askNotice('idea', missing)).toBeNull();
-  });
-});
-
-describe('entrada de pedidos · prévia do próximo passo', () => {
-  it('com preparo na Home, diz que o plano aparece antes de abrir a tela', () => {
-    expect(askNextStep('request', { preparesOnHome: true })).toMatch(/interpreta o pedido.*plano.*próximo passo/i);
-    expect(askNextStep('request', { preparesOnHome: true, kindExplicit: true })).toMatch(
-      /Prepara nesta Home como pedido de engenharia.*plano.*próximo passo/i
-    );
-  });
-
-  it('sem preparo na Home, aponta a tela de destino', () => {
-    expect(askNextStep('assistant', { preparesOnHome: false })).toMatch(/^Abre Pergunta sobre o andamento:/);
   });
 });

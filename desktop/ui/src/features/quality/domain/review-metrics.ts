@@ -200,9 +200,6 @@ export function formatReviewDuration(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s`;
 }
 
-export const gatesDurationMs = (review: Review): number | null =>
-  (review.gates ?? []).length === 0 ? null : (review.gates ?? []).reduce((sum, gate) => sum + gate.durationMs, 0);
-
 /** Os problemas da revisão: o que o motor provou mais o que pede conferência. Recomendação não entra. */
 export const problemCount = (counts: Pick<Review['counts'], 'confirmed' | 'needsCheck'>): number =>
   counts.confirmed + counts.needsCheck;

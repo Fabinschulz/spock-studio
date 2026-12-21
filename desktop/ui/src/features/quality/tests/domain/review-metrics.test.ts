@@ -10,7 +10,6 @@ import {
   dimensions,
   evolution,
   formatReviewDuration,
-  gatesDurationMs,
   historyWith,
   isOpen,
   previousComparable,
@@ -206,11 +205,6 @@ describe('tempo', () => {
     [125_000, '2 min 05 s']
   ])('%i ms vira %s', (ms, text) => {
     expect(formatReviewDuration(ms)).toBe(text);
-  });
-
-  it('o tempo das verificações do projeto só existe quando elas rodaram', () => {
-    expect(gatesDurationMs(review)).toBeNull();
-    expect(gatesDurationMs({ ...review, gates: [gate('a', 'passed', 1500), gate('b', 'failed', 500)] })).toBe(2000);
   });
 });
 
