@@ -194,6 +194,78 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   probabilidade, com pontos cegos em 100% das respostas; tempos dentro do orçamento fixado.
 - **Riscos:** hubs inflando o alcance; análise lenta em projeto denso (cálculo por revisão e cache).
 - **Complexidade:** G. **Benefício:** primeira entrega visível ao assistente e à revisão.
+- **Estado real do código antes da fase (mapeado em 2026-12-21):** não existe ciclo, centralidade nem comunidade em produção, só o PoC e os
+  documentos; `ProjectImpact` (C#) olha 1 salto e ignora a confiança que o mapa já devolve; `ArchitectureAnalyzer` recalcula a cada chamada e
+  a análise de React lê o texto por expressão regular, sem usar o mapa do índice; o juiz `DependencyImpact` e a seção `<callers>` da revisão
+  são de 1 salto; nenhum resultado de análise é persistido; `networkx` e `igraph` não são dependências; a tela tem um segundo grau calculado
+  no cliente (`brain-impact.ts`). A divisão abaixo parte disso, para reaproveitar e não duplicar.
+- **Decisões de desenho da fase (propostas, sem bloquear):**
+  - **Algoritmos próprios, em Python puro, sem `networkx`:** Tarjan iterativo, PageRank por iteração de potência e betweenness aproximado
+    por pivôs amostrados são poucas dezenas de linhas cada, medidos na fase 2 (Tarjan 0,07 a 0,09 s, PageRank 0,7 s, betweenness com 100
+    pivôs 1,1 a 3,1 s em 10 mil nós) e evitam uma dependência nova com inventário de licenças (DD-PBI-3).
+  - **Comunidades ficam por último e condicionadas (DD-PBI-11):** Louvain em Python puro levou 29 a 144 s em 10 mil nós, não é interativo; Leiden
+    nativo (`igraph`) é dependência nativa nova e não foi medido. A partição por módulos da 3.8 já cobre o uso imediato; nenhuma outra
+    entrega depende das comunidades.
+  - **Uma só travessia e uma só lista de pontos cegos**, no motor Python, devolvidas pelo contrato: o impacto de 1 salto de
+    `ProjectImpact`, o juiz `DependencyImpact`, a seção `<callers>` e o segundo grau da tela passam a consumi-las, em vez de cada um ter a sua.
+- **Padrões obrigatórios em toda entrega da fase (SRP, DRY, KISS e SOLID, no molde do projeto):**
+  - **Python (`knowledge/analysis/`):** um módulo por responsabilidade (`slice.py` carrega a fatia do SQLite e é o único que lê o banco;
+    `traversal.py`, `strength.py`, `blind_spots.py`, `cycles.py`, `centrality.py`, `attention.py`, `cache.py`), funções puras sobre
+    estruturas em memória, `@dataclass(frozen=True)` para registros, tipos modernos, constantes em maiúsculas com o motivo, docstring de
+    abertura dizendo o papel e o que o módulo não faz, consulta que nunca grava (só `cache.py` grava), nenhuma consulta de grafo repetida
+    fora de `slice.py`. Operação nova do contrato entra por uma tabela de operações (aberto para extensão), não por mais um `if` em cadeia.
+  - **C# (`Mariliz.Application`):** serviços `sealed` por capacidade na pasta da feature, construtor primário, detectores e juízes puros
+    `internal static`, portas em `Ports/` ou `*/Interfaces/` com adaptador em `Mariliz.Infrastructure`, composição manual em
+    `Mariliz.Runtime/Program.cs` (o projeto não usa contêiner de injeção), records posicionais para os DTOs, vocabulários fechados em
+    classes de constantes, limites como `const`, `Limitations` sempre presente; contrato MCP com schema e hash em
+    `contracts/schemas/mcp/versions.json`, fixture e teste de contrato nos dois lados.
+  - **UI:** `zod` em `shared/schema`, domínio e hooks separados dos componentes, kit `@mariliz/ui-kit`, texto além da cor.
+  - **Régua:** cada entrega de análise publica os números no PR (recall e precisão por força e por linguagem, tempo e tamanho); nenhuma
+    saída tem campo numérico de probabilidade; faixas nomeadas com o texto da regra; pontos cegos em 100% das respostas.
+- **Divisão em entregas (proposta, cada uma um PR coeso com a régua verde):**
+  - **Trilha A, motor de análise (Python):**
+    - **4.1 Fatia e impacto transitivo.** `analysis/slice.py`, `traversal.py`, `strength.py` e `blind_spots.py`; operação `reach` em
+      `GRAPH_OPS` e em `lookup`. Travessia reversa até a profundidade pedida (padrão 3, teto 6) pelas relações do documento 6, confiança do
+      caminho igual à menor classe, `ambiguous` não atravessada (os candidatos viram pontos de atenção), tetos por salto e total com `cut`.
+      Reproduz todos os dependentes diretos de hoje. CTE recursiva ou BFS sobre a fatia, escolhida pelo número medido.
+    - **4.2 Régua do impacto.** `evaluations/impact.py` promove `poc/impact_cochange.py` a gate: sementes do primeiro commit e arquivos
+      realmente alterados, em PRs mergeados do próprio Spock e em commits como proxy; recall e precisão por força e por linguagem contra o
+      baseline de 1 salto; piso e ratchet em `test_impact_gate.py`; fixa o orçamento de tempo (p95 em 10.000 arquivos).
+    - **4.3 Sinais de atenção.** `cycles.py` (Tarjan iterativo), `centrality.py` (grau, PageRank, betweenness aproximado), `attention.py`
+      (churn, mudança conjunta, `violates`, sem teste direto) com faixas `baixa`, `média` e `alta atenção` e o texto da regra; operação
+      `attention`. Tempo medido em 10 mil nós.
+    - **4.4 Persistência por revisão.** `analysis/cache.py` e a tabela `analysis_results` (revisão, tipo, escopo, carga), `SCHEMA_VERSION`
+      12: a análise pesada é calculada uma vez por revisão do grafo, a revisão nova invalida, a poda acompanha a retenção das revisões.
+  - **Trilha B, motor C# e consumidores:**
+    - **4.5 Contrato e cliente.** Cliente das operações novas em `ProjectStructureMap`, records tipados, vocabulários fechados, schemas e
+      fixtures; nenhum comportamento visível muda.
+    - **4.6 `spock_impact` ampliada.** `ProjectImpact` passa a usar a travessia e a confiança: `depth` (o padrão 1 preserva o resultado de
+      hoje), `include` (testes, pontos de entrada, capacidades), força por item, `blindSpots`, `cut` e `stale`; a lista fixa de
+      `ProjectImpact.cs` vem do motor; schema do MCP em versão nova, com teste de regressão do comportamento atual e teste que falha sem
+      pontos cegos.
+    - **4.7 Consumidores da travessia.** Juiz `DependencyImpact` (continua sem reprovar por impacto), seção `<callers>` da revisão trocada
+      por um resumo do impacto do diff com teto de caracteres e pontos cegos, e `ai.ack.v4` (grafo de impacto do workflow com transitivo e
+      confiança; schema, fixtures, Python, C# e `workflow.ts`).
+  - **Qualidade e arquitetura:**
+    - **4.8 Camada de qualidade.** Sem teste (aresta `tests`), tamanho e complexidade aproximada por arquivo e método na camada léxica
+      (versão nova do extrator, com `extract.REVISION` e `ExtractorRevision` no mesmo commit), dependência desatualizada ou vulnerável
+      reaproveitando `DependencyScanner` e a fonte OSV existente; só smells determinísticos e medidos; tudo entra como sinal da 4.3.
+    - **4.9 Arquitetura sobre o grafo de módulos.** `DotnetArchitecture` e `FrontendArchitecture` passam a ler o mapa do índice (módulo da
+      3.8 e `graph_edges`) em vez de texto por expressão regular; relatório persistido por revisão e versionado atrás de uma porta
+      (`IArchitectureReportStore`, adaptador de arquivo), e `spock_architecture_state` lê o persistido.
+  - **Tela e condicional:**
+    - **4.10 Impacto do motor na tela.** O painel do mapa mostra o impacto do motor (por força, caminho, pontos cegos e cortes) no lugar
+      do cálculo de `brain-impact.ts`; texto além da cor, `zod` em `shared/schema`, testes de interface. Lentes e desenho novo seguem na fase 7.
+    - **4.11 Comunidades (opcional, DD-PBI-11).** Mede Leiden nativo contra o algoritmo próprio em 10 mil nós e propõe a decisão ao dono;
+      sem decisão, vale a partição por módulos.
+  - **Ordem:** 4.1 sozinha primeiro (cria o pacote, a fatia e a operação). Depois 4.2, 4.3 e 4.5 em paralelo (arquivos diferentes:
+    `evaluations/`, `analysis/` e o cliente C#). 4.4 depois da 4.3; 4.6 depois da 4.5 e da 4.2 (a régua prova o ganho antes de a
+    ferramenta ser ampliada); 4.7 depois da 4.6; 4.8 depois da 4.3; 4.9 depois da 4.4 e da 4.5; 4.10 depois da 4.6; 4.11 por último e
+    independente. Só a 4.4 sobe o esquema.
+  - **Cuidados:** 4.8 sobe a versão da camada léxica (a reextração por linguagem da 3.9 refaz só o necessário); mudança de contrato MCP
+    é versionada e o comportamento antigo continua valendo sem os campos novos; índices e app já instalados continuam lendo o que leem hoje.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta, à espera de aprovação do dono; nada implementado. Decisão nova: DD-PBI-11
+  (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade
 
@@ -260,6 +332,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | Aberta; não bloqueia a fase 3 |
 | DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono | **Decidida (2026-12-19):** serviço .NET, frontend legado Dart e frontend moderno TypeScript |
 | DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto | **Feita** (#907) |
+| DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
 
 ## Riscos transversais
 
