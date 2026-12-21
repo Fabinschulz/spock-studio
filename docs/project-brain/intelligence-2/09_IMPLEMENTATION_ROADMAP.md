@@ -279,6 +279,17 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     expandido (cerca de 6 ms), não da fatia. Recall contra commits (PoC): na profundidade 1 o `reach` coincide com a referência reversa,
     salvo onde o índice corta em 200; em 2 e 3 saltos perde um pouco de recall (ambíguo não atravessado, teto de hub) e ganha precisão por
     item. Números completos no PR e no [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md), seção 7.
+  - 4.3: ciclos, centralidade e a operação `attention` no pacote `knowledge/analysis/` (`digraph.py`, `cycles.py` com Tarjan iterativo,
+    `centrality.py` com grau, PageRank e betweenness aproximada por pivôs sistemáticos, `history.py`, `attention.py` e `survey.py`;
+    `Slice.project()` carrega o grafo inteiro e continua o único leitor do banco). Contrato: `attention` em `GRAPH_OPS` e `graph.attention`
+    (`module` ou `paths`, `top`, `signal`) com schema, fixtures válidas e inválidas e o teste do contrato em C# verde. Cada arquivo sai com
+    `signals[]` (nome, valor legível, texto da regra), faixa `baixa`, `média` ou `alta atenção` e `ruleText`; sem campo de probabilidade nem
+    nota única; limiares como constantes com o motivo; só a centralidade nunca leva à faixa mais alta; hubs (mais de 100 dependentes)
+    resumidos e o corte declarado; pontos cegos em 100% das respostas. Python puro, sem biblioteca de grafos (DD-PBI-3). Medido: nenhum
+    algoritmo passa de 0,35 s com 10 mil nós e grau 4 (1,3 s no pior caso, grau 12 com grupo cíclico de 8.480 nós); operação inteira 1,27 s
+    no Spock e 1,0 a 2,4 s em 10 mil arquivos indexados, abaixo do PoC com networkx. Operação `cycles` separada não foi feita (o resumo de
+    ciclos já vai na resposta). Números no PR e nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md)
+    (seções 4.1 e 5.1).
   - 4.5: cliente C# da operação `reach`, sem mudar nenhum comportamento visível: `ProjectStructureMap.ReachAsync`, com os records `ReachResult`,
     `ReachAffected`, `ReachCut`, `ReachBlindSpot` e `ReachStale`, os vocabulários fechados `ImpactStrength`, `BlindSpotKinds` e `ReachSeedStates`
     e os limites como `const` em `ReachQuery`. Pedido validado do lado C# (semente, tipo, piso, profundidade e tetos), resposta lida de forma
@@ -287,7 +298,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     operação mudou. Desenho e regras na nota de implementação da seção 5 do [documento 6](06_IMPACT_ANALYSIS_SPEC.md). Testes: pedido, resposta,
     vocabulários presos ao motor e ponta a ponta com o Python de verdade. `spock_impact`, `ProjectImpact`, o juiz `DependencyImpact` e a seção
     `<callers>` não foram tocados (4.6 e 4.7).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 e a 4.5 estão **feitas**, as demais não foram iniciadas aqui.
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1, a 4.3 e a 4.5 estão **feitas**; as demais não foram iniciadas por esta sessão (a 4.2 corre em paralelo, ver o PR dela).
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

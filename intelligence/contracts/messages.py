@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 RUN_ID = re.compile(r"^run-[0-9a-f]{12}$")
 EXECUTION_ID = re.compile(r"^ex-[0-9a-f]{12}$")
@@ -119,6 +120,27 @@ class ReachOptions:
     max_total: int = REACH_DEFAULT_TOTAL
 
 
+# ``attention`` (sinais que ordenam o que olhar primeiro, documento 6, seção 4). ``top`` limita quantos arquivos a lista traz; o resto vem contado em ``cut``.
+# Os nomes dos sinais são os de ``knowledge.analysis.attention``, e o teste do contrato confere os dois.
+ATTENTION_DEFAULT_TOP = 30
+ATTENTION_MAX_TOP = 200
+ATTENTION_MAX_MODULE = 200
+ATTENTION_SIGNALS = ("centrality", "cycle", "churn", "cochange", "violation", "untested")
+_ATTENTION_FIELDS = {"module", "top", "signal"}
+
+
+@dataclass(frozen=True)
+class AttentionOptions:
+    """
+    O que a lista de atenção traz: de um ``module`` (vazio: o projeto, ou os arquivos de ``graph.paths``), os ``top`` primeiros, e só os que têm o sinal
+    ``signal`` (vazio: qualquer um). A centralidade é sempre a do projeto inteiro; o escopo só escolhe o que a resposta mostra.
+    """
+
+    module: str = ""
+    top: int = ATTENTION_DEFAULT_TOP
+    signal: str = ""
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -135,6 +157,8 @@ class SearchRequest:
     graph_root: str = ""
     # As opções de ``reach`` (profundidade, tipos, piso de confiança e tetos); só existe com ``graph_op == "reach"``.
     graph_reach: ReachOptions | None = None
+    # As opções de ``attention`` (módulo, quantos e que sinal); só existe com ``graph_op == "attention"``.
+    graph_attention: AttentionOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -151,12 +175,12 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
-# Sem caminhos, ``summary``, ``snapshot`` e ``series`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
+# Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
 # arquivos) e ``series`` e ``language`` nenhum.
-GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language")
+GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention")
 GRAPH_MAX_PATHS = 100
 
 
@@ -270,7 +294,7 @@ def parse_search(payload: object) -> SearchRequest:
     if body.get("schema") != SEARCH_SCHEMA:
         raise ContractError("schema")
     query, limit, root = body.get("query"), body.get("limit"), _text(body.get("knowledgeRoot"))
-    graph_op, graph_paths, graph_root, graph_reach = _graph(body.get("graph"))
+    graph = _graph(body.get("graph"))
     if not isinstance(query, str) or not 0 < len(query.strip()) <= SEARCH_MAX_QUERY:
         raise ContractError("query")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= SEARCH_MAX_LIMIT:
@@ -292,10 +316,11 @@ def parse_search(payload: object) -> SearchRequest:
         limit=limit,
         technologies=_technologies(body.get("filters")),
         touching=touching,
-        graph_op=graph_op,
-        graph_paths=graph_paths,
-        graph_root=graph_root,
-        graph_reach=graph_reach,
+        graph_op=graph.op,
+        graph_paths=graph.paths,
+        graph_root=graph.root,
+        graph_reach=graph.reach,
+        graph_attention=graph.attention,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -365,9 +390,30 @@ def _reach(value: object) -> ReachOptions:
     )
 
 
-def _graph(value: object) -> tuple[str, tuple[str, ...], str, ReachOptions | None]:
+def _attention(value: object, paths: list) -> AttentionOptions:
+    if not isinstance(value, dict) or set(value) - _ATTENTION_FIELDS:
+        raise ContractError("graph.attention")
+    module, signal = value.get("module", ""), value.get("signal", "")
+    if not isinstance(module, str) or len(module) > ATTENTION_MAX_MODULE or (module and paths):
+        raise ContractError("graph.attention.module")
+    if not isinstance(signal, str) or (signal and signal not in ATTENTION_SIGNALS):
+        raise ContractError("graph.attention.signal")
+    return AttentionOptions(module=module, top=_bounded_int(value.get("top", ATTENTION_DEFAULT_TOP), 1, ATTENTION_MAX_TOP, "graph.attention.top"), signal=signal)
+
+
+class _Graph(NamedTuple):
+    """O objeto ``graph`` do pedido, já validado: a operação, os caminhos e as opções da operação que as tem."""
+
+    op: str = ""
+    paths: tuple[str, ...] = ()
+    root: str = ""
+    reach: ReachOptions | None = None
+    attention: AttentionOptions | None = None
+
+
+def _graph(value: object) -> _Graph:
     if value is None:
-        return "", (), "", None
+        return _Graph()
     body = _object(value, "graph")
     root = body.get("root", "")
     if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach")):
@@ -377,9 +423,12 @@ def _graph(value: object) -> tuple[str, tuple[str, ...], str, ReachOptions | Non
         raise ContractError("graph.op")
     if op != "reach" and "reach" in body:
         raise ContractError("graph.reach")
+    if op != "attention" and "attention" in body:
+        raise ContractError("graph.attention")
     reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
+    attention = _attention(body["attention"], paths) if "attention" in body else AttentionOptions() if op == "attention" else None
     if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language") and paths):
         raise ContractError("graph.paths")
     for path in paths:
@@ -387,7 +436,7 @@ def _graph(value: object) -> tuple[str, tuple[str, ...], str, ReachOptions | Non
             raise ContractError("graph.paths")
         if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
-    return op, tuple(dict.fromkeys(paths)), root, reach
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, attention)
 
 
 def parse_sync(payload: object) -> SyncRequest:

@@ -755,6 +755,28 @@ def incoming(conn: sqlite3.Connection, path: str) -> list[Dependent]:
     ]
 
 
+class Dependency(NamedTuple):
+    """De quem um arquivo depende: o destino, o tipo como ``neighbors`` o mostra e a nota da aresta que o ligou."""
+
+    path: str
+    kind: str
+    note: Note
+
+
+def outgoing(conn: sqlite3.Connection, sources: list[str]) -> dict[str, list[Dependency]]:
+    """
+    De quem cada arquivo de ``sources`` depende, na mesma ligação de ``related`` e ``neighbors``, com a classe de confiança de cada relação. Arquivo
+    sem relação provada não aparece. É a leitura de muitos arquivos de uma vez: a ligação por linguagem roda em lotes, e não uma vez por arquivo.
+    """
+    notes: dict[str, dict[str, Note]] = {}
+    found = _outgoing(conn, sources, notes)
+    return {
+        source: [Dependency(target, seen_kind(source, target, kind), notes.get(source, {}).get(target) or Note(graph_rows.INFERRED, (), kind, ""))
+                 for target, kind in sorted(targets.items())]
+        for source, targets in found.items()
+    }
+
+
 def _incoming(conn: sqlite3.Connection, path: str, notes: dict[str, dict[str, Note]] | None = None) -> dict[str, str]:
     keys = _keys_of(conn, path)
     if not keys:
@@ -962,7 +984,7 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
 
 
 __all__ = [
-    "IMPORTS", "IN", "OUT", "TESTS", "USES", "Dependent", "Note", "around", "changed_since_index", "cuts", "definitions", "dependents", "depends",
-    "incoming", "incoming_cut", "neighbors", "not_read", "of_files", "pairs", "related", "seen_kind", "series", "snapshot", "stats", "summary",
-    "unmapped_name", "users",
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "Dependency", "Dependent", "Note", "around", "changed_since_index", "cuts", "definitions", "dependents",
+    "depends", "incoming", "incoming_cut", "neighbors", "not_read", "of_files", "outgoing", "pairs", "related", "seen_kind", "series", "snapshot",
+    "stats", "summary", "unmapped_name", "users",
 ]

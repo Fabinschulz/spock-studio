@@ -56,6 +56,55 @@ O resultado é uma **lista ordenada com os motivos de cada posição** ("alto gr
 em 90 dias"). **Não há nota numérica** (regra vigente do mapa); há faixas nomeadas (`baixa`, `média`, `alta atenção`) calculadas por
 regras visíveis e documentadas, com o texto da regra no painel.
 
+### 4.1 Como a atenção é calculada (entrega 4.3, feita em 2026-12-21)
+
+Implementada em `intelligence/knowledge/analysis/`, em Python puro e sem dependência nova (nem `networkx`, nem `igraph`: DD-PBI-3). Cada módulo
+tem uma responsabilidade, trabalha sobre estruturas em memória e só `slice.py` lê o banco.
+
+| Módulo | Papel |
+|---|---|
+| `slice.py` | `project()` carrega o grafo do projeto (arquivos de código, módulo de `documents.module`, relações), `commits()` os commits indexados e `violations()` as arestas `violates`; teto de 20.000 arquivos, e o corte sai dito |
+| `digraph.py` | Grafo dirigido numerado em ordem de caminho; escolhe as relações que contam (`imports` e `uses`, sem `ambiguous` nem `broken`, sem `tests`) e agrega por módulo |
+| `cycles.py` | Tarjan **iterativo** (sem recursão: 20 mil nós em cadeia não estouram a pilha), componentes cíclicos e um ciclo curto de exemplo por componente; vale para arquivos e para módulos |
+| `centrality.py` | Grau, PageRank por iteração de potência (amortecimento 0,85, tolerância `n x 1e-6`, teto de 100 iterações, massa dos nós sem dependência repartida por igual) e betweenness aproximado por 100 pivôs |
+| `history.py` | Churn na janela de 90 dias que termina no commit mais novo do índice, e mudança conjunta por par de arquivos |
+| `attention.py` | Cruza os sinais, aplica as regras das faixas e ordena; os limiares são constantes com o motivo ao lado |
+| `survey.py` | Composição e forma da resposta da operação `attention` |
+
+**Determinismo.** Os nós são numerados por caminho e nenhuma etapa sorteia: os pivôs do betweenness são nós espaçados por igual nessa ordem e a
+semente (`PIVOT_SEED`) só desloca o primeiro. O mesmo índice dá a mesma resposta, e com todos os nós como pivô o resultado é o valor exato.
+
+**Os sinais** (nome no contrato: regra):
+
+| Sinal | Vale quando | Por que esse limiar |
+|---|---|---|
+| `centrality` | 10 ou mais dependentes diretos; ou, com 3 ou mais dependentes, posição entre os 2% primeiros em PageRank; ou posição entre os 2% primeiros em betweenness (ponte) | dez dependentes é onde a lista deixa de caber numa revisão; o topo é relativo para acompanhar o tamanho do projeto |
+| `cycle` | o arquivo está num componente cíclico de dependência estrutural, ou é ponta (tem uma dependência que cruza a fronteira) de um ciclo entre módulos | um ciclo impede mudar uma parte sem a outra |
+| `churn` | 5 ou mais commits na janela de 90 dias; commit que toca mais de 30 arquivos não conta | mais de uma mudança por quinzena num trimestre |
+| `cochange` | mudou junto de outro arquivo em 4 ou mais commits e em metade ou mais das vezes em que mudou, **sem** dependência direta entre os dois | acoplamento que o mapa não vê |
+| `violation` | uma análise de arquitetura indexada aponta o arquivo (`violates`) | regra do projeto contradita |
+| `untested` | o arquivo tem dependentes e nenhum teste aponta para ele (`tests`) | cobertura **estrutural**, não de linhas |
+
+**As faixas** (sem nota; o texto da regra vai em toda resposta, em `rules`, e o da faixa de cada arquivo em `ruleText`):
+
+| Faixa (`band`) | Regra |
+|---|---|
+| `alta atenção` | 3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal |
+| `média` | 2 sinais; ou 1 sinal de ciclo, violação ou mudança recente |
+| `baixa` | nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta |
+
+Centralidade e falta de teste, sozinhas ou juntas, nunca passam de `média`. A lista traz só os arquivos com sinal (ou os que foram pedidos pelo
+nome), ordenados por faixa, depois por número de sinais, por sinais de estado (ciclo, violação, churn, mudança conjunta), por dependentes e
+por caminho. Arquivos de teste não entram.
+
+**Hubs.** Um arquivo com mais de 100 dependentes diretos é hub: aparece em `hubs` (total, os 10 primeiros e quantos ficaram de fora) e o seu
+sinal de centralidade diz que os dependentes não são listados. Ciclo e centralidade são sempre os do projeto inteiro; o escopo pedido (módulo
+ou arquivos) só escolhe o que a resposta mostra.
+
+**O que a resposta diz que não vê** (`blindSpots`, em 100% das respostas): a lista fixa do documento de impacto por linguagem, mais arquivos
+cortados pelo teto, relações ambíguas deixadas de fora dos ciclos, commits em massa descartados, PageRank que não convergiu, ausência de
+histórico, a convenção de nome que sustenta `untested` e a origem de `violation`.
+
 ## 5. Saída (contrato lógico)
 
 ```
@@ -93,6 +142,82 @@ resposta, puros e `internal`). Regras do cliente:
   conferido", não "nada mudou".
 - O cliente da operação `attention` (4.3) entra depois, em PR próprio, pela mesma `ProjectStructureMap` e pelo mesmo caminho de `AskAsync`
   (o objeto de opções da operação vai em `graph.<op>`).
+
+### 5.1 A operação `attention` (entrega 4.3, feita em 2026-12-21)
+
+A lista `attention[]` do contrato lógico acima é entregue, sozinha, pela operação `attention` de `ai.knowledge.search.v1`
+(`graph.op = "attention"`). Ela não precisa de sementes: ordena o projeto, um módulo ou uma lista de arquivos.
+
+Pedido (`graph.attention` é opcional; `module` e `paths` não se combinam; `top` vai de 1 a 200, padrão 30; `signal` é um de `centrality`,
+`cycle`, `churn`, `cochange`, `violation`, `untested` e mostra só quem o tem):
+
+```json
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "atencao",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "attention",
+    "attention": { "module": "src", "top": 2 }
+  }
+}
+```
+
+Resposta (`graph.attention`, cortada para o exemplo; `rules`, `blindSpots` e `limitations` vêm completos):
+
+```json
+{
+  "graphRevision": 1,
+  "generatedAt": "2026-12-21T18:23:23Z",
+  "scope": { "kind": "module", "module": "src", "files": [] },
+  "signal": null,
+  "attention": [
+    {
+      "file": "src/a.ts",
+      "module": "src",
+      "band": "alta atenção",
+      "signals": [
+        { "name": "centrality", "value": "1 dependentes diretos; ponte entre partes do projeto (betweenness na posição 1 de 17)", "rule": "10 ou mais dependentes diretos; ou ..." },
+        { "name": "cycle", "value": "faz parte de um grupo de 2 arquivos que dependem uns dos outros em ciclo (exemplo de ciclo do grupo: src/a.ts -> src/b.ts -> src/a.ts)", "rule": "O arquivo está num grupo de arquivos que se alcançam ..." },
+        { "name": "untested", "value": "nenhum teste aponta para ele; 1 dependentes diretos", "rule": "O arquivo tem dependentes e nenhum arquivo de teste aponta para ele ..." }
+      ],
+      "ruleText": "alta atenção: 3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal. Neste arquivo: centrality, cycle, untested."
+    }
+  ],
+  "cut": { "total": 7, "omitted": 5, "filesNotLoaded": 0 },
+  "hubs": { "threshold": 100, "total": 0, "omitted": 0, "listed": [] },
+  "cycles": {
+    "files": { "total": 1, "omitted": 0, "components": [ { "size": 2, "nodes": ["src/a.ts", "src/b.ts"], "nodesOmitted": 0, "example": ["src/a.ts", "src/b.ts"] } ] },
+    "modules": { "total": 0, "omitted": 0, "components": [] }
+  },
+  "measured": {
+    "files": 22, "relations": 16,
+    "pagerank": { "iterations": 19, "converged": true },
+    "betweenness": { "pivots": 22 },
+    "history": { "since": "2026-09-06", "until": "2026-12-05", "commits": 9, "windowDays": 90 }
+  },
+  "rules": { "bands": [], "signals": [] },
+  "blindSpots": [ { "kind": "tests_convention", "detail": "..." } ],
+  "limitations": []
+}
+```
+
+Não há campo de probabilidade nem nota única: a faixa vem da contagem e do tipo dos sinais, e cada sinal traz o valor legível e a regra.
+Sem índice, a resposta vem vazia, com o ponto cego `not_indexed` e `measured` nulo.
+
+**Medição** (entrega 4.3; PoC com networkx: Tarjan 0,07 a 0,09 s, PageRank 0,7 s, betweenness com 100 pivôs 1,1 a 3,1 s). Máquina de
+desenvolvimento, Python puro, mediana de repetições:
+
+| Cenário | Tarjan | PageRank | Betweenness (100 pivôs) | Operação inteira | Pico de memória |
+| --- | --- | --- | --- | --- | --- |
+| Repositório do Spock (3.950 arquivos de código, 14.013 relações estruturais) | 0,008 s | 0,026 s (13 iterações) | 0,012 s | 1,27 s | 14,6 MiB na fatia |
+| 10.000 nós sintéticos, grau 4 (≈39,8 mil relações) | 0,011 s | 0,025 s | 0,035 s (grafo sem ciclo), 0,344 s (com ciclos) | 1,01 s indexado | 24,7 MiB |
+| 10.000 nós sintéticos, grau 12 (≈117 mil relações) | 0,025 s | 0,03 a 0,06 s | 0,25 s (sem ciclo), 1,29 s (com ciclos) | 2,41 s indexado | 63 MiB na fatia |
+
+Nenhum algoritmo passou de 5 s com 10 mil nós; o maior custo da operação é ler o índice e montar a fatia, não o cálculo. O índice é
+reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 
 ## 6. Consumidores
 
