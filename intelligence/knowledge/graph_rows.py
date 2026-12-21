@@ -8,6 +8,9 @@ alternativas estão em ``docs/project-brain/intelligence-2/04_KNOWLEDGE_GRAPH_SP
 Cada aresta grava o extrator que a produziu (``nome@versão``), a classe de confiança que a gravação pode afirmar e, onde o extrator sabe,
 a posição do trecho em ``edge_evidence`` (arquivo, linhas e hash do trecho, nunca o trecho). Nenhum leitor lê estas tabelas ainda: a visão
 ``edges_compat`` prova que elas reproduzem ``edges``, e a entrega 3.9 troca a leitura.
+
+Quem passa um ``timeline.Recorder`` também grava a linha do tempo: as linhas do arquivo ganham ``first_revision`` e ``last_revision``
+reais e a diferença de arestas vira ``edge_events`` (``knowledge.timeline``). Sem ele os carimbos são ``NO_REVISION`` e nada é gravado.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 
+from knowledge import timeline
 from knowledge.structure import Relations
 
 FILE = "file"
@@ -47,7 +51,7 @@ DEFAULT_CONFIDENCE = INFERRED
 ENGINE_EXTRACTOR = "engine-links@1"
 # Uma ``Relations`` montada à mão, sem passar por ``knowledge.extract``, não diz quem a produziu.
 UNATTRIBUTED_EXTRACTOR = "unattributed@0"
-# Ainda não existe revisão do grafo: é a entrega 3.7.
+# O carimbo de quem grava sem linha do tempo (``write`` sem ``Recorder``).
 NO_REVISION = 0
 LIVE = "live"
 
@@ -85,25 +89,25 @@ def write(
     relations: Relations,
     path_edges: list[tuple[str, str]],
     text: str = "",
+    previous: timeline.Previous | None = None,
+    recorder: timeline.Recorder | None = None,
 ) -> None:
     """
     ``relations.edges`` são arestas por chave (``target_id`` nulo, ligadas na consulta); ``path_edges`` são as que já apontam para um
     caminho (commit para arquivo, links do motor), e o destino delas é o nó de arquivo, de id determinístico e sem consulta.
     ``text`` é o mesmo texto de onde ``relations`` saiu: é dele que sai o hash do trecho da evidência.
-    Chame depois de ``delete``: as linhas antigas do arquivo já saíram.
+    Chame depois de ``delete``: as linhas antigas do arquivo já saíram, e ``previous`` (de ``timeline.previous_of``, lido antes de apagar)
+    diz quais eram.
     """
     source_id = file_id(path)
-    nodes: dict[str, tuple] = {
-        source_id: (source_id, FILE, path, path, None, None, module, language, NO_REVISION, NO_REVISION, LIVE)
-    }
+    nodes: dict[str, tuple] = {source_id: (source_id, FILE, path, path, None, None, module, language)}
     for key, scope in relations.provides:
         prefix, _, name = key.partition(":")
         if prefix not in SYMBOL_PREFIXES:
             continue
         node = f"{SYMBOL}:{path}#{key}@{scope}"
         qualified = f"{scope}.{name}" if scope else name
-        nodes.setdefault(node, (node, SYMBOL, qualified, path, None, None, module, language, NO_REVISION, NO_REVISION, LIVE))
-    conn.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes.values())
+        nodes.setdefault(node, (node, SYMBOL, qualified, path, None, None, module, language))
 
     # A mesma chave pode repetir no arquivo (listas de commits e de links não são deduplicadas na origem): ``weight`` conta.
     weights: dict[tuple[str, str, str | None], int] = {}
@@ -114,20 +118,35 @@ def write(
         weights[key] = weights.get(key, 0) + 1
     rows = []
     evidence = []
+    identity: dict[str, tuple[str, str, str]] = {}
     lines = text_lines(text) if relations.lines and text else []
     for (kind, target, target_id), weight in weights.items():
         identifier = edge_id(kind, source_id, target)
+        identity[identifier] = (kind, source_id, target)
         origins = relations.origins.get((kind, target)) if target_id is None else None
         extractor = ENGINE_EXTRACTOR if target_id is not None else ("+".join(origins) if origins else UNATTRIBUTED_EXTRACTOR)
-        rows.append((identifier, kind, source_id, target_id, target, CONFIDENCE_BY_KIND.get(kind, DEFAULT_CONFIDENCE), extractor,
-                     weight, NO_REVISION, NO_REVISION, path))
+        rows.append((identifier, kind, source_id, target_id, target, CONFIDENCE_BY_KIND.get(kind, DEFAULT_CONFIDENCE), extractor, weight))
         span = relations.lines.get((kind, target)) if target_id is None else None
         if span and 1 <= span[0] <= span[1] <= len(lines):
             evidence.append((identifier, path, span[0], span[1], snippet_hash(lines, *span)))
+    # Um arquivo que não mudou o grafo (mesmas arestas e mesmos nós) guarda os carimbos de antes; um que mudou carimba tudo com a
+    # revisão dele e preserva só o ``first_revision`` do que continua existindo.
+    prior = previous or timeline.Previous()
+    revision = recorder.settle(path, prior, set(nodes), identity) if recorder is not None else NO_REVISION
+
+    def stamps(known: tuple | None) -> tuple[int, int]:
+        if revision is None:
+            return known[0], known[1]
+        return (known[0] if known else revision), revision
+
+    conn.executemany(
+        "INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [(*node, *stamps(prior.nodes.get(node[0])), LIVE) for node in nodes.values()],
+    )
     conn.executemany(
         "INSERT INTO graph_edges(id, kind, source_id, target_id, target_key, confidence, extractor, weight, first_revision, last_revision, owner_file) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        rows,
+        [(*row, *stamps(prior.edges.get(row[0])), path) for row in rows],
     )
     conn.executemany("INSERT INTO edge_evidence(edge_id, file, start_line, end_line, snippet_hash) VALUES (?, ?, ?, ?, ?)", evidence)
 
