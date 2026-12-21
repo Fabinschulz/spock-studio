@@ -8,7 +8,6 @@ using Mariliz.Application.Network;
 using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
-using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Handoff;

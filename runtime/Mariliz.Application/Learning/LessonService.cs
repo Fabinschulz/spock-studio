@@ -137,7 +137,7 @@ public sealed class LessonService(
             if (lesson.State != LessonStates.Evaluated) throw StateInvalid(lesson, "versionar");
             var info = LessonLayers.Find(lesson.Layer)!;
             var evidence = lesson.Evidences.Last();
-            RequireProof(lesson, info, evidence);
+            RequireProof(info, evidence);
 
             var now = clock.UtcNow;
             var version = new LessonVersion(lesson.Versions.Count + 1, lesson.ContentHash, evidence.Id, now, actor);
@@ -172,7 +172,7 @@ public sealed class LessonService(
             if (!info.Promotable) throw new EngineException(LearningErrors.NotPromotable, $"A camada {info.Id} não se promove: a lição fica com a tarefa. Proponha uma lição de outra camada se ela deve valer além dela.");
             var version = lesson.Versions.LastOrDefault() ?? throw new EngineException(LearningErrors.NotProven, "A lição não tem versão registrada.");
             var evidence = lesson.Evidences.FirstOrDefault(item => item.Id == version.EvidenceId) ?? throw new EngineException(LearningErrors.NotProven, "A versão não aponta para uma evidência existente.");
-            RequireProof(lesson, info, evidence);
+            RequireProof(info, evidence);
             if (version.ContentHash != lesson.ContentHash) throw new EngineException(LearningErrors.NotProven, "A versão registrada não é do conteúdo atual da lição.");
 
             var now = clock.UtcNow;
@@ -265,7 +265,7 @@ public sealed class LessonService(
         return new LessonImpact(info.Id, info.Scope, artifacts, info.AffectsAllAgents, info.Scope is "agent" or "configuration" or "harness", note);
     }
 
-    private static void RequireProof(LessonRecord lesson, LayerInfo info, EvalEvidence evidence)
+    private static void RequireProof(LayerInfo info, EvalEvidence evidence)
     {
         if (info.EvalNotRequired && evidence.Verdict == EvalVerdicts.NotApplicable) return;
         switch (evidence.Verdict)

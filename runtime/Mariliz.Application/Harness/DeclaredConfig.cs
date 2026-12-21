@@ -1,4 +1,3 @@
-using Mariliz.Application.Discovery;
 using Mariliz.Application.Ports;
 using Mariliz.Core.Plan;
 using Mariliz.Core.Text;

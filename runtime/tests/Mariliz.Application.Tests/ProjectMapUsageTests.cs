@@ -1,6 +1,5 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;

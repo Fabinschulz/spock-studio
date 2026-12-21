@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Databases;
 using Mariliz.Application.Harness;
-using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;

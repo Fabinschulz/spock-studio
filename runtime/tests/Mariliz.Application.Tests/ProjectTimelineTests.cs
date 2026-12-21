@@ -9,7 +9,6 @@ using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Timeline;
-using Mariliz.Core.Discovery;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;

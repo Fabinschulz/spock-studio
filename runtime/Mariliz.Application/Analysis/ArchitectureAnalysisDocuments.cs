@@ -1,6 +1,5 @@
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
-using Mariliz.Core.Discovery;
 using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Analysis;

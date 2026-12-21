@@ -3,7 +3,6 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Quality;
 using Mariliz.Core.Text;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure;
 

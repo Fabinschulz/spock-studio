@@ -33,7 +33,6 @@ public static class PipelineCatalog
     private static readonly IReadOnlyList<string> Bugfix = [TaskKinds.Bugfix];
     private static readonly IReadOnlyList<string> Low = [TaskRisks.Low];
     private static readonly IReadOnlyList<string> Medium = [TaskRisks.Medium];
-    private static readonly IReadOnlyList<string> High = [TaskRisks.High];
 
     private const string NoChange = "Investigação não altera o projeto: não há mudança a planejar, validar, testar nem entregar.";
 

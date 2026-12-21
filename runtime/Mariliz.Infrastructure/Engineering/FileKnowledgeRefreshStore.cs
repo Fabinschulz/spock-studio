@@ -5,7 +5,6 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Protocol;
 using Mariliz.Core.Text;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Engineering;
 

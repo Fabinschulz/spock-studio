@@ -1,5 +1,4 @@
 using Mariliz.Application.Boot;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;

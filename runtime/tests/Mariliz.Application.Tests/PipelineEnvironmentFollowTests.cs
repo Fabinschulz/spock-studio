@@ -31,7 +31,7 @@ public sealed class PipelineEnvironmentFollowTests : IDisposable
         _store = new FilePipelineStore(_rig.Project.DataDir);
         var reader = new PipelineEvidenceReader(environments: _rig.Tasks);
         _service = new PipelineService(_rig.Workspace, _store, _rig.Clock, reader);
-        _cycle = new PipelineCycle(_service, _store, new PipelineAttachments(_store, _rig.Clock), new PipelineTrail(_rig.Audit), _rig.Clock);
+        _cycle = new PipelineCycle(_service, new PipelineAttachments(_store, _rig.Clock), new PipelineTrail(_rig.Audit));
     }
 
     public void Dispose() => _rig.Dispose();

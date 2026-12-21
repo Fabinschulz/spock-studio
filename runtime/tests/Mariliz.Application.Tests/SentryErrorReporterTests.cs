@@ -1,6 +1,5 @@
 using Mariliz.Application.Reporting;
 using Mariliz.Infrastructure.Reporting;
-using Sentry;
 using Sentry.Protocol;
 
 namespace Mariliz.Application.Tests;

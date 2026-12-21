@@ -10,7 +10,6 @@ using Mariliz.Application.PullRequestOps;
 using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure.Pipeline;
-using RiskKinds = Mariliz.Application.Quality.Delivery.RiskKinds;
 
 namespace Mariliz.Application.Tests;
 

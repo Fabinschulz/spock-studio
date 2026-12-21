@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Mariliz.Application.Models;
 
 // Só no diretório de dados do motor. Cada provedor tem a sua chave; guardar uma nunca mexe nas dos outros.

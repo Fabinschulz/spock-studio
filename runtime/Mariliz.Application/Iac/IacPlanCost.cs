@@ -90,7 +90,7 @@ public static class IacPlanCost
             "postgres" => "PostgreSQL",
             "mysql" => "MySQL",
             "mariadb" => "MariaDB",
-            var other => null
+            _ => null
         };
         if (engine is null || v("instance_class") is not { } instance) return ([], $"motor {v("engine")} sem preço na estimativa");
         var multiAz = v("multi_az") == "true";

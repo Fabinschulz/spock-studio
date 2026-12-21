@@ -4,7 +4,6 @@ using Mariliz.Application.Iteration;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Pipeline;
 using Mariliz.Core.Text;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Pipeline;
 

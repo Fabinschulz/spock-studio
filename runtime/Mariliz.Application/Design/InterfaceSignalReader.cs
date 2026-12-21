@@ -1,11 +1,9 @@
-using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Ports;
-using Mariliz.Core.Policy;
 using static Mariliz.Application.Ideas.IdeaChecks;
 
 namespace Mariliz.Application.Design;

@@ -1,5 +1,4 @@
 using Mariliz.Application.Boot;
-using Mariliz.Application.Tests;
 
 namespace Mariliz.Application.Tests.Support;
 

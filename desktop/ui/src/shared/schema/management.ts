@@ -304,7 +304,6 @@ export const projectTaskDeliverySchema = z.object({
 });
 
 export type TaskPullRequest = z.infer<typeof taskPullRequestSchema>;
-export type TaskPullRequestReview = z.infer<typeof taskPullRequestReviewSchema>;
 export type ProjectTaskDelivery = z.infer<typeof projectTaskDeliverySchema>;
 export type OpenWorkItem = z.infer<typeof openWorkItemSchema>;
 export type ProjectOpenItems = z.infer<typeof projectOpenItemsSchema>;

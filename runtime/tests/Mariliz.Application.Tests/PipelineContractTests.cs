@@ -25,7 +25,7 @@ public sealed class PipelineContractTests : IDisposable
         _projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
         var store = new FilePipelineStore(_project.DataDir);
         var service = new PipelineService(workspace, store, _clock);
-        var cycle = new PipelineCycle(service, store, new PipelineAttachments(store, _clock), new PipelineTrail(null), _clock);
+        var cycle = new PipelineCycle(service, new PipelineAttachments(store, _clock), new PipelineTrail(null));
         _handler = new PipelineRequestHandler(service, cycle);
     }
 

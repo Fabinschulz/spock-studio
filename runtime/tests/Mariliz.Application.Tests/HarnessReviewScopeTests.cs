@@ -1,4 +1,3 @@
-using Mariliz.Application.Audit;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;

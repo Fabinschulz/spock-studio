@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Checks;

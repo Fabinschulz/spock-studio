@@ -1,5 +1,4 @@
 using Mariliz.Core.Reporting;
-using Sentry;
 using Sentry.Protocol;
 
 namespace Mariliz.Infrastructure.Reporting;

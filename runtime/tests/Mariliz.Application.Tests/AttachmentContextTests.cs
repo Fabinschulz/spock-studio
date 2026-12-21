@@ -4,7 +4,6 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
-using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Mcp;

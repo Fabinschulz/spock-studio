@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Engineering;
-using Mariliz.Application.Harness;
 using Mariliz.Application.Quality.Conformance;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;

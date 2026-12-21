@@ -186,13 +186,6 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         return null;
     }
 
-    /// <summary>A branch que o <c>origin/HEAD</c> aponta (<c>origin/develop</c>), quando o repositório a conhece. Só leitura, sem rede.</summary>
-    public async Task<string?> RemoteDefaultAsync(string root, CancellationToken ct)
-    {
-        var result = await RunAsync(root, ct, ["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"]);
-        return result.ExitCode == 0 && result.StandardOutput.Trim() is { Length: > 0 } name && IsSafeRef(name) ? name : null;
-    }
-
     private async Task<string?> ResolveAsync(string root, string reference, CancellationToken ct)
     {
         var result = await RunAsync(root, ct, ["rev-parse", "--verify", "--quiet", "--end-of-options", reference.Trim() + "^{commit}"]);

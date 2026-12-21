@@ -9,7 +9,6 @@ using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Application.Tests;
 

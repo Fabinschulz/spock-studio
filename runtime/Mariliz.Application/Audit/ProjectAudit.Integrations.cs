@@ -1,5 +1,4 @@
-﻿using System.Text.Json.Nodes;
-using Mariliz.Application.Integrations;
+﻿using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Audit;
 

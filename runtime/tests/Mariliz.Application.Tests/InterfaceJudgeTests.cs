@@ -1,5 +1,3 @@
-using Mariliz.Application.Audit;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;

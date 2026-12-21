@@ -1,7 +1,6 @@
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Repositories;
-using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Intelligence;
 

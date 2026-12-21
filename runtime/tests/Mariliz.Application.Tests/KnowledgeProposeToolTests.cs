@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Registry;
 using Mariliz.Application.Tests.Support;
@@ -50,8 +49,6 @@ public class KnowledgeProposeToolTests : IDisposable
         McpContracts.ReplyAsync(Tool, new McpCall(args ?? Args(), client, CancellationToken.None));
 
     private McpServer Server() => new("test", _tool.Tools(), _harness.Audit);
-
-    private static string Code(Exception ex) => ((McpToolException)ex).Code;
 
     [Fact]
     public async Task A_sugestao_vira_candidato_inferido_com_a_origem_da_ide_e_nada_chega_ao_contexto()

@@ -23,7 +23,7 @@ public sealed class ProjectDiscoverer(IProcessRunner processRunner)
         if (stacks.Count == 0)
             warnings.Add(new(DiscoveryWarningCodes.NoStackDetected, "Nenhuma stack conhecida foi detectada pelos arquivos de configuração.", []));
 
-        var aiEnvironments = AiEnvironmentDetector.Detect(files, all, warnings);
+        var aiEnvironments = AiEnvironmentDetector.Detect(all, warnings);
         var inventory = HarnessInventoryReader.Read(files, all, managed, warnings);
 
         var specification = SpecificationInspector.Inspect(files);

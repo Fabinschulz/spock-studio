@@ -24,8 +24,6 @@ public static partial class PdfTextReader
     public const int MaxMapEntries = 70_000;
     public static readonly TimeSpan Budget = TimeSpan.FromSeconds(8);
 
-    private static readonly TimeSpan PatternTimeout = TimeSpan.FromSeconds(2);
-
     private sealed class LimitException : Exception;
 
     public static PdfTextResult Read(byte[] pdf)

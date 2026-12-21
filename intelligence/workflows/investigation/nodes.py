@@ -107,7 +107,7 @@ def hypothesize(state: dict, run: Run) -> dict:
             adopt, "INVESTIGATION_HYPOTHESES_FALLBACK", "As hipóteses não vieram do modelo.",
         )
 
-    _agent_call(state, run.segment, work)
+    _agent_call(run.segment, work)
     count = len(state.get("hypotheses") or [])
     asks = state["needs"]
     asked = _asked(asks, len(state["searches"]))
@@ -266,7 +266,7 @@ def conclude(state: dict, run: Run) -> dict:
                 adopt, "INVESTIGATION_CONCLUSION_FALLBACK", "A resposta veio das regras, não do modelo.",
             )
 
-        _agent_call(state, run.segment, work)
+        _agent_call(run.segment, work)
     if not written:
         state["answer"] = _signs_only(gathered, {group.name for group in run.request.catalog if "sign" in group.roles})
     detail = (
@@ -313,7 +313,7 @@ def _step(state: dict, step_id: str, title: str, detail: str, *, round: int = 0,
     ]
 
 
-def _agent_call(state: dict, segment: Segment, work: Callable[[], int]) -> None:
+def _agent_call(segment: Segment, work: Callable[[], int]) -> None:
     started = segment.clock()
     segment.emitter.emit("agent.started", {"agentVersion": agent.AGENT_VERSION}, agent.AGENT_ID)
     tokens = work()

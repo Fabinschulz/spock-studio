@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Mariliz.Application.Models;
 
 // Guardado ao lado da chave mas sem a chave: é só estado, um por provedor.

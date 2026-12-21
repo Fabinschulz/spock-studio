@@ -1,4 +1,3 @@
-using Mariliz.Application.Execution;
 using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;

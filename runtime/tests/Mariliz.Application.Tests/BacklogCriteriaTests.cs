@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Boot;
-using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Delivery;

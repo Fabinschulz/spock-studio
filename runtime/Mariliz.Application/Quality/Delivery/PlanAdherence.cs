@@ -1,5 +1,3 @@
-using Mariliz.Application.Quality.Git;
-
 namespace Mariliz.Application.Quality.Delivery;
 
 /// <summary>

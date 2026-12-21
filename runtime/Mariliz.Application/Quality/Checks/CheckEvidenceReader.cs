@@ -1,5 +1,4 @@
 using Mariliz.Application.Execution;
-using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality.Git;
 
 namespace Mariliz.Application.Quality.Checks;

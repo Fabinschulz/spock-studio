@@ -1,5 +1,4 @@
 using Mariliz.Application.Execution;
-using Mariliz.Application.Harness;
 using Mariliz.Application.Intelligence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;

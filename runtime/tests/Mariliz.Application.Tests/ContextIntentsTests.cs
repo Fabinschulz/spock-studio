@@ -11,7 +11,6 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
-using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Core.Discovery;
 using Mariliz.Infrastructure;

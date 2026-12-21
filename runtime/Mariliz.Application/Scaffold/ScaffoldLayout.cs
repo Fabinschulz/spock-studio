@@ -57,7 +57,7 @@ internal static class ScaffoldLayout
             (ScaffoldKit.ThemeFile, "Gravar o tema do kit com o roteador ligado", ScaffoldKit.Theme),
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
             (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.HomeTest : ScaffoldKit.HomeTest.Replace("from './index'", "from './home-page'")),
-            (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest(layout)),
+            (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest()),
             (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest())
         };
         files.AddRange(screens.Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
@@ -202,7 +202,7 @@ internal static class ScaffoldLayout
     private const string ViewportHelper =
         "function setViewport(wide: boolean) {\n  window.matchMedia = ((query: string) => ({\n    matches: wide, media: query, onchange: null,\n    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,\n  })) as typeof window.matchMedia\n}\n";
 
-    private static string LayoutTest(InterfaceLayout layout) =>
+    private static string LayoutTest() =>
         "import { Provider } from '@mariliz/ui-kit'\nimport { render, screen, within } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter, Route, Routes } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\n" +
         "import { AppLayout } from './app-layout'\nimport { homeItem, navigation } from './navigation'\nimport { accessibilityViolations } from '@/test/axe'\n\n" + ViewportHelper + "\n" +
         "function renderLayout() {\n  return render(\n    <Provider>\n      <MemoryRouter initialEntries={['/']}>\n        <Routes>\n          <Route element={<AppLayout />}>\n            <Route path=\"/\" element={<h1>Início</h1>} />\n          </Route>\n        </Routes>\n      </MemoryRouter>\n    </Provider>,\n  )\n}\n\n" +

@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Execution;
-using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Repositories;

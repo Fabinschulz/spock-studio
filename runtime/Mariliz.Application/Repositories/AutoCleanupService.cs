@@ -1,7 +1,4 @@
-using System.Text;
 using System.Text.Json;
-using Mariliz.Application.Execution;
-using Mariliz.Application.Persistence;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 

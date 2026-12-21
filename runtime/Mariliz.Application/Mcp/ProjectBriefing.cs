@@ -3,7 +3,6 @@ using Mariliz.Application.Discovery;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Management;
 using Mariliz.Application.Workspace;
-using Mariliz.Core.Discovery;
 
 namespace Mariliz.Application.Mcp;
 

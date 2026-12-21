@@ -107,7 +107,7 @@ export function deriveCycle({ task, readiness, iterations, syncItems = [] }: Cyc
     quality,
     byStage('pullRequest'),
     qaStage(task),
-    deliveryStage(task, iterations, quality.steps.find((row) => row.id === 'evidence_consolidation')?.state === 'done')
+    deliveryStage(iterations, quality.steps.find((row) => row.id === 'evidence_consolidation')?.state === 'done')
   ];
 }
 
@@ -463,7 +463,7 @@ function qaStage(task: PipelineTask): CycleStage {
   };
 }
 
-function deliveryStage(task: PipelineTask, iterations: IterationView | null, evaluationDone: boolean): CycleStage {
+function deliveryStage(iterations: IterationView | null, evaluationDone: boolean): CycleStage {
   const base = { id: 'delivery' as const, title: STAGE_TITLE.delivery, steps: [] as StepRow[], reason: null };
   if (iterations === null)
     return {

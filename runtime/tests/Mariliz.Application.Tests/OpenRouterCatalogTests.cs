@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;

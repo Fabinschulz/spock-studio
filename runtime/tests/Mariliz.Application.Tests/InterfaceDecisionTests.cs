@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Design;
 using Mariliz.Application.Ideas;
-using Xunit;
 
 namespace Mariliz.Application.Tests;
 

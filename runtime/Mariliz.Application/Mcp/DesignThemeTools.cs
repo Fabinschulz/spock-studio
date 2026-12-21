@@ -15,7 +15,6 @@ public sealed class DesignThemeTools(Func<WorkspaceAuthorizer> workspaces, IProj
 {
     public const string ReadTool = "spock_design_theme_read";
     private const int MaxArgument = 200;
-    private const int PreviewTokens = 12;
 
     public static readonly McpToolInfo Read = new(
         ReadTool, "Ler a identidade visual de um projeto de referência",

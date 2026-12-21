@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Mariliz.Application.Persistence;
 using Mariliz.Application.Settings;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure.Settings;
 

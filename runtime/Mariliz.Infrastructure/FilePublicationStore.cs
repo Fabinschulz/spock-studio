@@ -4,7 +4,6 @@ using Mariliz.Application.Persistence;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Quality.Assessment.Publication;
 using Mariliz.Core.Text;
-using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure;
 

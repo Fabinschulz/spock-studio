@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Design;
-using Mariliz.Application.Discovery;
 using Mariliz.Application.GitIgnore;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ideas;
@@ -145,7 +144,7 @@ public static partial class ScaffoldPlans
         // O .gitignore vem antes de qualquer arquivo gerado: o primeiro commit já nasce sem bin, obj, node_modules, dist nem .env.
         AddGitIgnore(steps, notes, files, backend, frontend);
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, auth, directory, name, folderName, byId, kit, layout);
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, folderName, byId, kit, layout);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
         verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
@@ -294,7 +293,7 @@ public static partial class ScaffoldPlans
     }
 
     private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
-        string name, string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceLayout? layout)
+        string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceLayout? layout)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
         var root = directory == RootDirectory;
@@ -315,7 +314,7 @@ public static partial class ScaffoldPlans
         steps.Add(new("F7", ScaffoldFrontend.Part, "Gravar a configuração do Vite com o alias @/ e o ambiente de testes", directory, null, ScaffoldFrontend.ViteConfigFile, ScaffoldFrontend.ViteConfig(api == FrontendApi.Existing)));
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
-        AddTests(steps, verification, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
+        AddTests(steps, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
         if (kit) AddKit(steps, directory, layout);
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
@@ -328,7 +327,7 @@ public static partial class ScaffoldPlans
     // O template do Vite não traz teste algum: Vitest com jsdom e Testing Library, versões exatas, o script test e dois testes
     // que provam o ambiente (a leitura do erro da API e um componente com o TanStack Query). Com chave em cabeçalho, a camada
     // de autenticação também sai testada.
-    private static void AddTests(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendAuth auth, string directory, Dictionary<string, ScaffoldTechnology> byId, bool structure)
+    private static void AddTests(List<ScaffoldStep> steps, FrontendAuth auth, string directory, Dictionary<string, ScaffoldTechnology> byId, bool structure)
     {
         var packages = ScaffoldFrontend.TestPackages.Select(package => $"{package.Package}@{byId[package.Id].Version}");
         steps.Add(new("T1", ScaffoldFrontend.TestPart, "Instalar o Vitest, o jsdom e o Testing Library nas versões do plano", directory,

@@ -350,7 +350,7 @@ public sealed class AssessmentPublicationService(
         {
             var before = text.Redactions;
             var attached = images.Where(image => image.Target == "summary").Select(image => image.Image).ToList();
-            var body = PublicationComposer.Summary(assessment, execution, plan, text, attached.Count);
+            var body = PublicationComposer.Summary(assessment, execution, text, attached.Count);
             items.Add(MakeItem("summary", PublicationItemKinds.Comment, options.TaskKey!, text.Line($"Resumo da avaliação {assessment.Id} em {options.TaskKey}"), null, body, [], attached, text.Redactions - before, history, integration.Id));
         }
 

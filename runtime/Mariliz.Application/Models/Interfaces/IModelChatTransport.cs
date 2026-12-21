@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Mariliz.Application.Models;
 
 // A implementação recusa destino fora da allowlist.

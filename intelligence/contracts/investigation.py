@@ -249,7 +249,7 @@ def conclusion_from_model(document: dict, known: set[str]) -> dict:
         raise Rejected("'summary' precisa ser um objeto com 'text'.")
     rejected: list[dict] = []
 
-    def keep(item: object, section: str) -> dict | None:
+    def keep(item: object) -> dict | None:
         claim = _claim(item, known)
         if claim is None:
             rejected.append({"text": _clip(item.get("text") if isinstance(item, dict) else "") or "(sem texto)", "reason": "malformed"})
@@ -259,13 +259,13 @@ def conclusion_from_model(document: dict, known: set[str]) -> dict:
             return None
         return claim
 
-    accepted_summary = keep(summary, "summary")
+    accepted_summary = keep(summary)
     sections: dict[str, list[dict]] = {}
     for name in SECTIONS:
         raw = document.get(name, [])
         if not isinstance(raw, list):
             raise Rejected(f"'{name}' precisa ser uma lista.")
-        sections[name] = [claim for item in raw[:MAX_PER_SECTION] if (claim := keep(item, name))]
+        sections[name] = [claim for item in raw[:MAX_PER_SECTION] if (claim := keep(item))]
         rejected.extend({"text": _clip(item.get("text")) or "(sem texto)", "reason": "too_many"} for item in raw[MAX_PER_SECTION:] if isinstance(item, dict))
     unavailable = document.get("unavailable", [])
     if not isinstance(unavailable, list):

@@ -1,7 +1,6 @@
 using System.Text;
 using Mariliz.Application.Execution;
 using Mariliz.Application.GitIgnore;
-using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;
@@ -25,8 +24,6 @@ public sealed class GitIgnoreTests
     private static MemoryProjectFiles Frontend(string where = "") => Project(($"{where}package.json", """{ "dependencies": { "react": "19.0.0" } }"""));
 
     private static MemoryProjectFiles Backend(string where = "") => Project(($"{where}Api.csproj", "<Project />"));
-
-    private static IReadOnlyList<string> Rules(GitIgnoreProposal proposal) => proposal.Added;
 
     [Fact]
     public void Projeto_so_de_frontend_nasce_com_node_dist_coverage_e_env_mas_sem_bin_nem_obj()

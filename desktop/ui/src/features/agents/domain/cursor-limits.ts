@@ -56,10 +56,3 @@ export function honestyLimits(
   if (ideId === 'cursor') return CURSOR_LIMITS;
   return [];
 }
-
-/** @deprecated Prefer `honestyLimits('cursor', …)`. Mantido para chamadas Cursor-only. */
-export function cursorHonestyLimits(
-  capabilities: readonly IdeCapabilityDeclaration[] | undefined
-): readonly HonestyLimitCard[] {
-  return honestyLimits('cursor', capabilities);
-}

@@ -5,7 +5,6 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
-using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;

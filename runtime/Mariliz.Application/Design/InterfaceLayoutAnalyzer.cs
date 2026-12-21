@@ -18,7 +18,7 @@ public static class InterfaceLayoutAnalyzer
         var resources = signals.Resources.Select(resource => Resource(resource, signals)).ToList();
 
         var (kind, kindWhy) = Kind(signals, questions);
-        var navigation = Navigation(signals, kind, resources);
+        var navigation = Navigation(signals, kind);
         AskOpenQuestions(signals, kind, questions);
 
         var origin = InterfaceLayout.Recommended;
@@ -80,7 +80,7 @@ public static class InterfaceLayoutAnalyzer
             "as telas são trocadas no cliente depois do login, os dados vêm por consulta e nenhuma página precisa ser lida por buscador." + realtime);
     }
 
-    private static NavigationLayout Navigation(InterfaceSignals signals, string kind, IReadOnlyList<ResourceLayout> resources)
+    private static NavigationLayout Navigation(InterfaceSignals signals, string kind)
     {
         var destinations = signals.Destinations;
         var areas = Areas(signals);

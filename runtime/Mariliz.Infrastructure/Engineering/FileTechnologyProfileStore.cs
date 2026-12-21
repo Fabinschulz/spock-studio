@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;

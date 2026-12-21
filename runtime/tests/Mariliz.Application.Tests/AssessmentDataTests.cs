@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Databases;
 using Mariliz.Application.Execution;
-using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Network;
 using Mariliz.Application.Protocol;

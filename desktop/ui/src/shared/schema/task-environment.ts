@@ -73,7 +73,6 @@ export const agentActivitySchema = z.object({
 export const agentActivityResultSchema = z.object({ agent: agentActivitySchema });
 
 export type AgentActivity = z.infer<typeof agentActivitySchema>;
-export type AgentStatus = AgentActivity['status'];
 
 /**
  * O harness que o projeto já tem, lido do disco pelo motor (instruções para o agente, skills, agentes, regras, gates, ciclo de

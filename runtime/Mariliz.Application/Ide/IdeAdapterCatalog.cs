@@ -1,5 +1,3 @@
-using Mariliz.Application.Mcp;
-
 namespace Mariliz.Application.Ide;
 
 /// <summary>Registro dos adaptadores tipados; a matriz viva não se inventa a partir de arquivos gerados.</summary>

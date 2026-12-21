@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
-using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
 
