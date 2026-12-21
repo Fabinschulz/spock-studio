@@ -23,11 +23,6 @@ export function executionGlanceSummary(execution: AssessmentExecution): string {
   return `${parts.join('; ')}.`;
 }
 
-export function totalsScenarioCount(execution: AssessmentExecution): number {
-  const { totals } = execution;
-  return totals.passed + totals.failed + totals.blocked + totals.inconclusive + totals.notRun;
-}
-
 export function failureClassHintLine(execution: AssessmentExecution): string | null {
   const byClass = failureCounts(execution, FAILURE_CLASS_ORDER);
   if (byClass.length === 0) return null;

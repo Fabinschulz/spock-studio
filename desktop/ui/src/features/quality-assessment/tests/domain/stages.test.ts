@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { environmentReady, nextStep, stageTab } from '../../domain/stages';
+import { environmentReady, nextStep } from '../../domain/stages';
 
 const NAMES = ['environment', 'understanding', 'planning', 'approval', 'data', 'execution', 'judgment', 'report'];
 
@@ -47,11 +47,6 @@ describe('Qualidade · próximo passo da avaliação', () => {
 
   it('avaliação cancelada não tem próximo passo', () => {
     expect(nextStep(stagesWith({}), true)).toBeNull();
-  });
-
-  it('cada etapa do motor leva a uma aba, e uma etapa desconhecida cai no resumo', () => {
-    expect(NAMES.map(stageTab)).toEqual(['summary', 'map', 'plan', 'plan', 'data', 'execution', 'execution', 'report']);
-    expect(stageTab('algo-novo')).toBe('summary');
   });
 });
 
