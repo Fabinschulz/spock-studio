@@ -337,7 +337,24 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     com evidência por item), um custo declarado do caminho único. Arquivo comum (9 dependentes) 94 e 111 ms, 47 e 59 ms, 141 e 158 ms; folha
     77 e 85 ms, 77 e 88 ms, 76 e 79 ms. Detalhes na seção 7 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md) e na nota da seção 6 do
     [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` seguem na 4.7; a tela na 4.10.
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.6 estão **feitas**; as demais não foram iniciadas por esta sessão.
+  - 4.7: consumidores da travessia. O juiz `DependencyImpact` lê o impacto do motor (`reach`, dois saltos) e diz quem depende por distância e força,
+    com os pontos cegos e o corte nas limitações da revisão; é puro (`Judge(impact, changed, inChange)`) e continua **sem reprovar** por impacto
+    (teste percorre as combinações). Com só dependentes diretos fortes o veredito é idêntico ao de antes (equivalência com a cópia do juiz antigo, no
+    teste); a chamada ao motor fica na borda e a falha dele vira "o mapa não respondeu", visível, sem exceção. A seção `<callers>` do prompt virou o
+    resumo do impacto do diff: arquivos alterados como sementes (até 8), dependentes por distância e força com a rota e as linhas lidas do disco, no
+    máximo 5 por semente, teto de 6.000 caracteres declarado, corte do mais distante e mais fraco primeiro, corte da travessia e pontos cegos sempre
+    presentes, segredo redigido, arquivo que as regras de conhecimento escondem nunca aparece, e sem mapa o prompt é o de antes, byte a byte. Uma
+    peça de texto (`ImpactRendering`) e um núcleo de pergunta (`ImpactTravel`) são compartilhados com a `spock_impact` (nada duplicado).
+    `ai.ack.v4`: grafo `engineering.impact.graph.v2` com `distance`, `strength`, `pathConfidence`, `via`, `depth`, `cut`, `blindSpots` e `stale`, sem
+    probabilidade; schema, 24 fixtures (válidas e inválidas), emissão em Python (`reach_graph.py`), leitura em C# e em `workflow.ts`. O `ai.ack.v3`
+    **continua aceito na leitura** (teste) e o retrato guardado com o grafo v1 também; o v3 só sai do código numa entrega futura. Diferenças de
+    comportamento declaradas na nota do [documento 6](06_IMPACT_ANALYSIS_SPEC.md) (dois saltos entram no aviso; dependente alcançável por duas
+    sementes aparece uma vez; o teto do motor conta como corte; a ordem dos citados; testes misturados por distância na seção; seção omitida sem
+    dependente de fora). `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` não mudaram. Medido com o Python de verdade no Spock,
+    em ms, frio / quente: diff típico (3 arquivos) 611 a 699 / 378 a 401 (antes, um salto: 122); um arquivo muito usado 448 a 455 / 352 a 375; diff
+    grande (100 arquivos) 1.711 a 2.009 / 458 a 523, **acima de 1,5 s no frio** (o `reach` de 100 sementes a dois saltos custa cerca de 1,3 a 1,5 s
+    fora do cache; antes, 439 ms). Máquina dividida com outras sessões: são tetos. Nenhuma tela nova (a 4.10 segue aberta).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.7 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

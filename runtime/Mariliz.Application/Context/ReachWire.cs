@@ -16,10 +16,14 @@ internal static class ReachRequest
     {
         var wanted = seeds.Distinct(StringComparer.Ordinal).ToList();
         foreach (var seed in wanted)
-            if (string.IsNullOrEmpty(seed) || seed.Length > MaxSeedLength || seed.Contains('\\') || seed.Split('/').Contains(".."))
+            if (!IsSeed(seed))
                 throw new ArgumentException("A semente do impacto é um caminho relativo do projeto, com '/', sem '..' e de até 500 caracteres.", nameof(seeds));
         return wanted;
     }
+
+    /// <summary>A regra de <see cref="Seeds"/> para quem tem caminhos que não escolheu (os de um diff) e prefere pular o que não serve a recusar o pedido.</summary>
+    public static bool IsSeed(string seed) =>
+        !string.IsNullOrEmpty(seed) && seed.Length <= MaxSeedLength && !seed.Contains('\\') && !seed.Split('/').Contains("..");
 
     /// <summary>O objeto <c>graph.reach</c>, sempre com todos os campos: o padrão fica à vista no pedido e não no motor.</summary>
     public static JsonObject Options(ReachQuery query)

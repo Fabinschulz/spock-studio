@@ -97,13 +97,23 @@ def impact_ok(impact: object, evidence: object) -> bool:
     return all(isinstance(ref, str) and ref in known for ref in refs)
 
 
-GRAPH_SCHEMA = "engineering.impact.graph.v1"
+GRAPH_SCHEMA = "engineering.impact.graph.v2"
 GRAPH_STATES = {"read", "unmapped", "noExtractor", "notIndexed", "notRead"}
 GRAPH_KINDS = {"imports", "uses", "tests"}
+GRAPH_STRENGTHS = {"strong", "probable", "possible"}
+# As classes que o motor devolve como confiança do caminho (``knowledge.analysis.strength``); ``broken`` nunca é atravessada.
+GRAPH_CLASSES = {"resolved", "extracted", "declared", "approved", "inferred", "ambiguous"}
 # O teto do contrato do impacto: 8 trechos citados, então no máximo 8 arquivos.
 MAX_GRAPH_FILES = 8
 MAX_GRAPH_NEIGHBORS = 20
+MAX_GRAPH_DEPTH = 6
+# Uma lista de pontos cegos maior que isto esconde os que importam: o excesso vira uma linha de contagem (``more``).
+MAX_BLIND_SPOTS = 40
+MAX_BLIND_DETAIL = 400
+MAX_STALE_FILES = 100
 _MAX_GRAPH_PATH = 500
+_BLIND_KIND = re.compile(r"^[a-z][a-z_]*$")
+_NODE_KEYS = {"file", "kind", "distance", "strength", "pathConfidence", "via"}
 
 
 def _safe_relative(value: object) -> bool:
@@ -114,7 +124,26 @@ def _safe_relative(value: object) -> bool:
     return all(part not in ("", ".", "..") for part in value.split("/"))
 
 
-def _side_ok(side: object, keys: set[str], read: bool) -> bool:
+def _count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _neighbor_ok(item: object, depth: int) -> bool:
+    return isinstance(item, dict) and set(item) == {"file", "kind"} and item["kind"] in GRAPH_KINDS and _safe_relative(item["file"])
+
+
+def _node_ok(item: object, depth: int) -> bool:
+    if not isinstance(item, dict) or set(item) != _NODE_KEYS or item["kind"] not in GRAPH_KINDS:
+        return False
+    distance = item["distance"]
+    if not isinstance(distance, int) or isinstance(distance, bool) or not 1 <= distance <= depth:
+        return False
+    if item["strength"] not in GRAPH_STRENGTHS or item["pathConfidence"] not in GRAPH_CLASSES:
+        return False
+    return _safe_relative(item["file"]) and _safe_relative(item["via"])
+
+
+def _side_ok(side: object, keys: set[str], read: bool, item_ok, depth: int) -> bool:
     if not isinstance(side, dict) or set(side) != keys:
         return False
     total, items = side.get("total"), side.get("items")
@@ -124,23 +153,69 @@ def _side_ok(side: object, keys: set[str], read: bool) -> bool:
         return False
     if len(items) > MAX_GRAPH_NEIGHBORS or (not read and (total or items or side.get("cut"))):
         return False
-    return all(
-        isinstance(item, dict) and set(item) == {"file", "kind"} and item["kind"] in GRAPH_KINDS and _safe_relative(item["file"])
-        for item in items
-    )
+    return all(item_ok(item, depth) for item in items)
+
+
+def _cut_ok(cut: object, depth: int) -> bool:
+    if not isinstance(cut, dict) or set(cut) != {"byDepth", "byTotal", "omitted"}:
+        return False
+    steps = cut["byDepth"]
+    if not isinstance(steps, list) or len(steps) > depth or not _count(cut["byTotal"]) or not _count(cut["omitted"]):
+        return False
+    for step in steps:
+        if not isinstance(step, dict) or set(step) != {"depth", "omitted"} or not _count(step["omitted"]):
+            return False
+        if not isinstance(step["depth"], int) or isinstance(step["depth"], bool) or not 1 <= step["depth"] <= depth:
+            return False
+    return cut["omitted"] == cut["byTotal"] + sum(step["omitted"] for step in steps)
+
+
+def _blind_spots_ok(spots: object) -> bool:
+    """Nunca vazia: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."""
+    if not isinstance(spots, list) or not 1 <= len(spots) <= MAX_BLIND_SPOTS:
+        return False
+    for spot in spots:
+        if not isinstance(spot, dict) or set(spot) != {"kind", "detail", "where"}:
+            return False
+        kind, detail, where = spot["kind"], spot["detail"], spot["where"]
+        if not isinstance(kind, str) or not _BLIND_KIND.match(kind):
+            return False
+        if not isinstance(detail, str) or not 0 < len(detail) <= MAX_BLIND_DETAIL:
+            return False
+        if where is not None and not _safe_relative(where):
+            return False
+    return True
+
+
+def _stale_ok(stale: object) -> bool:
+    if not isinstance(stale, dict) or set(stale) != {"checked", "files"} or not isinstance(stale["checked"], bool):
+        return False
+    files = stale["files"]
+    return isinstance(files, list) and len(files) <= MAX_STALE_FILES and all(_safe_relative(name) for name in files)
+
+
+_GRAPH_KEYS = {"schema", "source", "indexComplete", "readAt", "depth", "graphRevision", "files", "cut", "blindSpots", "stale"}
 
 
 def graph_ok(graph: object, evidence: object) -> bool:
     """
-    As dependências gravadas no momento da execução. Só valem para arquivos que o resultado cita como evidência, com vocabulário
-    fechado e caminhos relativos; ``read`` com listas vazias quer dizer que o mapa não registrou relação, não que não há.
+    As dependências gravadas no momento da execução, com o transitivo: cada dependente traz distância, força e a classe de confiança do
+    caminho, e o grafo traz o corte e os pontos cegos. Só valem para arquivos que o resultado cita como evidência, com vocabulário
+    fechado e caminhos relativos; ``read`` com listas vazias quer dizer que o mapa não registrou relação, não que não há. Nenhum campo é
+    número de chance: a força é uma faixa nomeada.
     """
     if not isinstance(graph, dict) or graph.get("schema") != GRAPH_SCHEMA:
         return False
-    if set(graph) != {"schema", "source", "indexComplete", "readAt", "files"} or forbidden(graph) or graph.get("source") != "index":
+    if set(graph) != _GRAPH_KEYS or forbidden(graph) or graph.get("source") != "index":
         return False
-    read_at, files = graph.get("readAt"), graph.get("files")
+    read_at, files, depth, revision = graph.get("readAt"), graph.get("files"), graph.get("depth"), graph.get("graphRevision")
     if not isinstance(graph.get("indexComplete"), bool) or not isinstance(read_at, str) or len(read_at) < 20:
+        return False
+    if not isinstance(depth, int) or isinstance(depth, bool) or not 1 <= depth <= MAX_GRAPH_DEPTH:
+        return False
+    if revision is not None and not _count(revision):
+        return False
+    if not _cut_ok(graph.get("cut"), depth) or not _blind_spots_ok(graph.get("blindSpots")) or not _stale_ok(graph.get("stale")):
         return False
     if not isinstance(files, list) or not files or len(files) > MAX_GRAPH_FILES:
         return False
@@ -156,10 +231,11 @@ def graph_ok(graph: object, evidence: object) -> bool:
             return False
         seen.add(name)
         read = state == "read"
-        if not _side_ok(entry["dependents"], {"total", "cut", "items"}, read) or not _side_ok(entry["dependencies"], {"total", "items"}, read):
+        if not _side_ok(entry["dependents"], {"total", "cut", "items"}, read, _node_ok, depth):
+            return False
+        if not _side_ok(entry["dependencies"], {"total", "items"}, read, _neighbor_ok, depth):
             return False
     return True
-
 
 class Rejected(Exception):
     """A mensagem é nossa (nunca texto do modelo) e pode voltar a ele."""

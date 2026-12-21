@@ -126,11 +126,14 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
         return hashes;
     }
 
+    // O v3 (grafo de impacto de um salto) segue aceito: um runtime de IA de antes da 4.7 continua entendido; o v4 traz o grafo com distância e força.
+    internal static readonly string[] WorkflowAckSchemas = ["ai.ack.v3", "ai.ack.v4"];
+
     public async Task<WorkflowAck> StartAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct) =>
-        AiWire.ReadAck(await StreamAsync("v1/workflows", request, onEvent, "ai.ack.v3", ct));
+        AiWire.ReadAck(await StreamAsync("v1/workflows", request, onEvent, WorkflowAckSchemas, ct));
 
     public async Task<WorkflowAck> ResumeAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct) =>
-        AiWire.ReadAck(await StreamAsync($"v1/workflows/{Uri.EscapeDataString(request.Text("runId"))}/resume", request, onEvent, "ai.ack.v3", ct));
+        AiWire.ReadAck(await StreamAsync($"v1/workflows/{Uri.EscapeDataString(request.Text("runId"))}/resume", request, onEvent, WorkflowAckSchemas, ct));
 
     public async Task<JsonObject> PreviewContextAsync(JsonObject request, CancellationToken ct)
     {
@@ -157,7 +160,7 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
     }
 
     public Task<JsonObject> InvestigateAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct) =>
-        StreamAsync("v1/investigations", request, onEvent, "ai.investigation.ack.v1", ct);
+        StreamAsync("v1/investigations", request, onEvent, ["ai.investigation.ack.v1"], ct);
 
     public async Task CancelAsync(string runId, string? projectId = null, string? executionRoot = null)
     {
@@ -175,7 +178,7 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
     }
 
     // A última linha precisa ser o ack do schema esperado; se o fluxo terminar sem ele, a resposta está fora do contrato.
-    private async Task<JsonObject> StreamAsync(string path, JsonObject body, Action<JsonObject> onEvent, string ackSchema, CancellationToken ct)
+    private async Task<JsonObject> StreamAsync(string path, JsonObject body, Action<JsonObject> onEvent, IReadOnlyCollection<string> ackSchemas, CancellationToken ct)
     {
         await EnsureReadyAsync(ct);
         HttpClient? http;
@@ -200,7 +203,7 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
                 if (line.Length > MaxLine || JsonNode.Parse(line) is not JsonObject item)
                     throw EngineErrors.AiRuntimeInvalidResponse();
                 var schema = item.Text("schema");
-                if (schema == ackSchema) return item;
+                if (ackSchemas.Contains(schema)) return item;
                 if (schema is not "ai.event.v1") throw EngineErrors.AiRuntimeInvalidResponse();
                 onEvent(item);
             }

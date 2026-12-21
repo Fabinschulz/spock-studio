@@ -29,7 +29,7 @@ Estado: Implementado · Parcial · Ausente · Com falhas.
 | Contexto de projeto | Parcial | Context Engine (`bootstrap`), perfil de stacks, decisões, prévia de contexto; desde o W0-1 o agente recebe o trecho inteiro | `context_builder` vazio; só a intenção `bootstrap` |
 | Provedores de IA | Implementado | Proxy único no motor; OpenAI, Anthropic, Google; chave no cofre; modelo por finalidade | Finalidades grossas (3); nenhum provedor local; nunca validado com chave real |
 | Workflows | Parcial | `engineering.request`, `management.investigation` (LangGraph) | Engenharia linear, sem replanejamento; nenhum workflow de análise de arquitetura, modernização ou criação de projeto |
-| Execuções | Implementado | 10 tipos de execução, `ai.ack.v3`, telas `/runs` e `/execution/:id` | Investigação sem pausa |
+| Execuções | Implementado | 10 tipos de execução, `ai.ack.v4` (o v3 segue aceito na leitura), telas `/runs` e `/execution/:id` | Investigação sem pausa |
 | Checkpoints | Parcial | `SqliteSaver` por projeto, `durability="exit"` | Só na pausa; queda no meio perde a execução |
 | Aprovações humanas | Implementado | `interrupt()`, `APPROVAL_MISMATCH`, padrão "não executar" | Uma ação aprovável só |
 | Memória | Parcial | `@decision/` e `@external/` no índice, isolamento por projeto | Nada entre projetos; nenhuma memória da organização (onde um catálogo de referência viveria) |

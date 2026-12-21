@@ -224,8 +224,10 @@ reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 - **Harness**: o planejamento recebe o impacto da tarefa (sementes vindas do pedido e dos arquivos citados) e inclui "testes a
   rodar" e "pontos cegos" no plano; mudança com `attention = alta` em núcleo central exige passo de refatoração prévia **sugerido**.
 - **Juízes**: o juiz `DependencyImpact` (hoje de 1 salto, só pede conferência) passa a usar a travessia completa; continua **sem
-  reprovar** por impacto, porque o impacto é incerto por natureza; reprova só violações determinísticas (regra existente).
+  reprovar** por impacto, porque o impacto é incerto por natureza; reprova só violações determinísticas (regra existente). **Feito na
+  entrega 4.7** (nota abaixo): dois saltos, com distância, força e pontos cegos.
 - **Revisão de código**: a seção `<callers>` é substituída por um resumo do impacto do diff, com teto de caracteres e pontos cegos.
+  **Feito na entrega 4.7** (nota abaixo).
 - **Agente da IDE**: ferramenta `spock_impact` ampliada (documento 8) antes de implementar.
 - **Tela**: caminho destacado no mapa (documento 7), tabela alternativa por distância.
 
@@ -249,6 +251,54 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
 - **O símbolo vale pelos arquivos que o declaram.** `target` de nome de código é resolvido como hoje (símbolo, arquivos declarantes) e a
   travessia parte desses arquivos: o alcance é o do arquivo inteiro, não só do símbolo, e um diff ainda não é alvo. A saída diz isso nas
   limitações quando se pede mais que o padrão.
+
+**Nota de implementação (entrega 4.7, juiz de dependências, seção da revisão e `ai.ack.v4`).** O que mudou e o que não mudou:
+
+- **Uma pergunta ao motor, três consumidores.** `ImpactTravel` é o núcleo que `ProjectImpact` (a ferramenta) e o novo `ReviewImpactReader` (a
+  revisão) compartilham: pergunta o `reach`, aplica a política de visibilidade e seleciona. O leitor da revisão fixa a profundidade em 2 (o grafo
+  do juiz e do prompt é leitura de apoio; a análise completa, até 6 saltos, é a `spock_impact`) e devolve o mesmo `ImpactReport` da ferramenta. O
+  texto por dependente, o corte da travessia e os pontos cegos vêm de uma peça só (`ImpactRendering`), usada pela ferramenta e pela revisão: as duas
+  dizem força, distância e o que o mapa não vê com as mesmas palavras. Não há segundo renderizador.
+- **Juiz `DependencyImpact`.** Puro e testável com um `ImpactReport` fornecido (`Judge(impact, changed, inChange)`); a chamada ao motor fica na
+  borda (`CodeReviewService`). **Continua sem reprovar por impacto**: o veredito máximo é `approved_with_warnings` (há teste que percorre as
+  combinações de distância e força e exige que nunca saia `rejected`). Quando todos os dependentes de fora são diretos e fortes, o texto do veredito é
+  o mesmo de antes; quando há dependente indireto, provável ou possível, o texto acrescenta "Por distância e força: ..." com a contagem por salto.
+  Falha do motor (índice ausente, erro, resposta fora do contrato) é o motivo de não ter rodado, `MapUnavailable`, e uma limitação visível na
+  revisão ("O mapa de dependências do índice não estava disponível..."): nunca exceção nem silêncio. Pontos cegos, corte e arquivos que mudaram
+  depois da indexação vão para as limitações da revisão em toda revisão em que o juiz rodou, mesmo sem dependente, para "nenhum dependente" não
+  parecer "ninguém usa".
+- **Seção `<callers>` do prompt.** Os arquivos alterados são as sementes (até 8); o texto lista os dependentes por distância e força, com a rota
+  quando passa por outro arquivo e as linhas lidas do disco hoje, no máximo 5 por semente, e cabe em 6.000 caracteres. O corte tira primeiro o mais
+  distante e o de caminho mais fraco (a ordem em que o impacto já vem) e o aviso de corte diz quantos arquivos ficaram de fora; o corte da
+  travessia e os pontos cegos saem **sempre**. Texto de arquivo passa pela redação de segredo do diff, e o arquivo que as regras de conhecimento não
+  deixam citar (sensível, ignorado pelo git) já saiu do impacto, então não aparece nem no caminho nem nos pontos cegos. Sem dependente fora do diff a
+  seção não entra no prompt, e sem mapa o prompt é byte a byte o de antes.
+- **`ai.ack.v4`.** Grafo de impacto do workflow de engenharia `engineering.impact.graph.v2`: cada dependente é um nó com `distance`, `strength`,
+  `pathConfidence` e `via`; o grafo traz `depth`, `graphRevision`, `cut`, `blindSpots` (nunca vazio) e `stale`; nenhum campo é probabilidade. O Python
+  emite só o v4 (`reach` por arquivo citado, dois saltos); o motor C# lê o `ai.ack.v3` e o v4 (um runtime de IA de antes continua entendido) e
+  `WorkflowResult.TryDependencyGraph` lê o grafo v1 e o v2 (o retrato guardado de antes continua v1). O leitor reconstrói o grafo campo a campo:
+  nó sem distância, força ou `via` seguro sai, ponto cego fora do padrão sai, e `cut.omitted` é recontado. A interface lê as duas versões do grafo
+  (`workflow.ts`). Detalhes do contrato e da emissão no [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md), seção da entrega 4.7.
+- **Diferenças de comportamento declaradas.** (1) O juiz agora vê dependentes de 2 saltos: um arquivo que só um intermediário usa entra no aviso e
+  no texto por distância. (2) Um dependente alcançável por duas sementes aparece uma vez. (3) O teto de 200 por salto do motor conta como corte
+  ("o mapa cortou"), além do corte do índice. (4) Os três citados no veredito seguem a ordem distância, força, caminho (antes, só caminho). (5) Na
+  seção do prompt, testes e código de produção se misturam pela distância e pela força (antes, produção primeiro). (6) As linhas do dependente direto
+  citam a semente por palavra inteira (antes, trecho do nome sem diferença de caixa). (7) A seção some quando não há dependente fora do diff. Com
+  só dependentes diretos fortes, o veredito do juiz é idêntico ao de antes (teste de equivalência com a cópia do juiz antigo).
+- **O que não mudou.** `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync` de um salto; o resultado
+  da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
+- **Quanto custa (medido em 2026-12-21, motor e Python de verdade, índice do Spock com cerca de 5.300 arquivos).** O teste
+  `ReviewImpactMeasurementTests` (só roda com `MARILIZ_MEASURE=1`) pergunta o que a revisão pergunta, na ordem dela: a seção do prompt (até 8
+  arquivos) e depois o juiz (até 100). "Frio" é a primeira pergunta, com o `reach` ainda fora do cache do índice (a primeira revisão depois de o
+  índice mudar); "quente" é a mediana de 7 repetições, que só custa o lado C#. A máquina estava dividida com outras sessões de teste, então os números
+  são um teto, não um piso. Duas rodadas, em milissegundos, frio / quente, soma da seção e do juiz: **diff típico (3 arquivos)** 611 e 699 / 378 e 401;
+  **um arquivo muito usado** 448 e 455 / 352 e 375; **diff grande (100 arquivos)** 1.711 e 2.009 / 458 e 523 (o juiz sozinho, frio, 1.310 e 1.535). A
+  pergunta de um salto que o juiz fazia antes custava, no mesmo diff grande, 439 e 434 ms. Numa rodada com a máquina mais livre o diff típico somou 219
+  ms e o grande 308 (quente). **O diff grande, frio, passa de 1,5 s**: é o custo do `reach` de 100 sementes a dois saltos (a régua da 4.2 mede o
+  orçamento de uma semente, 650 ms a dois saltos em 10 mil arquivos). Acontece uma vez por revisão de 100 arquivos logo depois de o índice mudar; a
+  repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
+- **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
+  de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
 
 ## 7. Como medir se acerta **[R]**
 
