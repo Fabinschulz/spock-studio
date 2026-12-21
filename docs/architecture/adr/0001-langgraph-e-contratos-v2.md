@@ -61,7 +61,7 @@ O `langsmith` e o `httpx` são importados pelo `langchain-core`, mas ficam ocios
    em `contracts/fixtures/intelligence/`:
    - `ai.workflow.start.v2` e `ai.workflow.resume.v2` (motor → inteligência);
    - `ai.event.v1` (uma linha NDJSON por evento durante a execução) e `ai.ack.v2` (última linha);
-   - `ai.agent.result.v1`, o envelope comum dos agentes;
+   - `ai.agent.result.v1`, o envelope comum dos agentes (removido em 2026-12-21: nenhum agente o produziu nem o leu);
    - `ai.model.request.v1` e `ai.model.response.v1`, para o proxy de modelo do motor;
    - `engineering.plan.v1` e `engineering.impact.v1`, que formalizam o que o código já valida.
 

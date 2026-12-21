@@ -1,4 +1,4 @@
-import type { ConfigurationPlan, Discovery, HarnessStatus } from '@/shared/schema';
+import type { Discovery, HarnessStatus } from '@/shared/schema';
 
 import type { JourneyState, JourneyStepId } from './journey';
 import { stepProgress } from './run-progress';
@@ -88,9 +88,4 @@ export function configureGlanceSummary(counts: ConfigureGlanceCounts): string {
         ? 'Sem validacao nesta visita.'
         : `${counts.validationPassed} de ${counts.validationTotal} validacoes passaram.`;
   }
-}
-
-/** Helpers exportados para testes unitarios de contagem de plano. */
-export function planFileCount(plan: ConfigurationPlan): number {
-  return plan.changes.filter((change) => change.action !== 'preserve').length;
 }

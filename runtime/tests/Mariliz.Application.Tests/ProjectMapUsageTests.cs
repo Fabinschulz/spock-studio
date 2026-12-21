@@ -11,37 +11,12 @@ using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Application.Tests;
 
-// Quem consome o mapa do índice: a revisão (chamadores no que o modelo recebe) e a busca (dependência que mudou), com o Python de verdade.
+// Quem consome o mapa do índice: a revisão (impacto do diff no que o modelo recebe) e a busca (dependência que mudou), com o Python de verdade.
 public class ProjectMapUsageTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 4, 9, 0, 0, TimeSpan.Zero);
     private const string Frete = "export function calcular(valor) {\n  return valor * 2;\n}\n";
     private const string Pedido = "import { calcular } from './frete';\n\nexport const total = (valor) => calcular(valor) + 1;\n";
-
-    [Fact]
-    public void A_secao_de_chamadores_agrupa_por_arquivo_redige_segredo_e_corta_no_teto()
-    {
-        var token = "ghp_" + new string('k', 36);
-        var callers = new List<CallerContext>
-        {
-            new("src/frete.js", "src/pedido.js", "imports", [(1, "import { calcular } from './frete';"), (3, $"const chave = \"{token}\";")]),
-            new("src/frete.js", "tests/frete.test.js", "tests", [(2, "calcular(2)")])
-        };
-
-        var section = ModelReviewer.CallersSection(callers);
-
-        Assert.Contains("### src/frete.js é usado por:", section, StringComparison.Ordinal);
-        Assert.Contains("- src/pedido.js (importa)", section, StringComparison.Ordinal);
-        Assert.Contains("- tests/frete.test.js (teste)", section, StringComparison.Ordinal);
-        Assert.DoesNotContain(token, section, StringComparison.Ordinal);
-
-        var many = Enumerable.Range(0, 80).Select(n => new CallerContext($"src/f{n}.js", $"src/c{n}.js", "uses", [(1, new string('x', 120))])).ToList();
-        var cut = ModelReviewer.CallersSection(many);
-        Assert.True(cut.Length <= ModelReviewer.MaxCallerChars + 200);
-        Assert.Contains("(restante dos chamadores cortado)", cut, StringComparison.Ordinal);
-        Assert.Equal("", ModelReviewer.CallersSection(null));
-        Assert.Equal("", ModelReviewer.CallersSection([]));
-    }
 
     private sealed class Setup : IDisposable
     {
@@ -102,15 +77,16 @@ public class ProjectMapUsageTests
         var promptWithout = s.Prompt;
 
         Assert.Contains("<callers>", promptWithMap, StringComparison.Ordinal);
-        Assert.Contains("### src/frete.js é usado por:", promptWithMap, StringComparison.Ordinal);
-        Assert.Contains("src/pedido.js (importa)", promptWithMap, StringComparison.Ordinal);
+        Assert.Contains("Arquivos alterados: src/frete.js", promptWithMap, StringComparison.Ordinal);
+        Assert.Contains("- src/pedido.js [imports] (strong)", promptWithMap, StringComparison.Ordinal);
         Assert.Contains("import { calcular } from './frete';", promptWithMap, StringComparison.Ordinal);
-        // Produção antes do teste, e o texto do chamador vem da pasta de trabalho.
-        Assert.True(promptWithMap.IndexOf("src/pedido.js", StringComparison.Ordinal) < promptWithMap.IndexOf("tests/frete.test.js", StringComparison.Ordinal));
-        // Sem o mapa nada do que já ia ao modelo muda: o que vem antes dos chamadores é igual, byte a byte.
+        Assert.Contains("## Pontos cegos", promptWithMap, StringComparison.Ordinal);
+        // O teste que usa o arquivo entra pela mesma lista, com a força do caminho, e o texto vem da pasta de trabalho.
+        Assert.Contains("- tests/frete.test.js [tests]", promptWithMap, StringComparison.Ordinal);
+        // Sem o mapa nada do que já ia ao modelo muda: o que vem antes da seção é igual, byte a byte.
         Assert.DoesNotContain("<callers>", promptWithout, StringComparison.Ordinal);
         Assert.Equal(promptWithout, promptWithMap[..promptWithMap.IndexOf("\n<callers>", StringComparison.Ordinal)]);
-        Assert.Contains(withMap.Limitations, item => item.Contains("recebeu 2 chamador(es) de 1 arquivo(s)", StringComparison.Ordinal));
+        Assert.Contains(withMap.Limitations, item => item.Contains("recebeu o impacto dos 1 arquivo(s)", StringComparison.Ordinal));
     }
 
     [ToolFact("git")]

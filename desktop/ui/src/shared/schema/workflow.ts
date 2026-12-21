@@ -62,8 +62,16 @@ const graphNeighborSchema = z.object({ file: z.string(), kind: z.enum(['imports'
  */
 const graphStateSchema = z.enum(['read', 'unmapped', 'noExtractor', 'notIndexed', 'notRead']).catch('notRead');
 
+/** O que cada arquivo gravado tem em comum nas duas versões do grafo; só os dependentes mudam de forma. */
+const graphFileCommon = {
+  file: z.string(),
+  state: graphStateSchema,
+  indexedAt: z.string().nullable(),
+  dependencies: z.object({ total: z.number(), items: z.array(graphNeighborSchema) })
+};
+
 /** As dependências dos arquivos que o impacto cita, como o mapa as registrava quando a execução rodou (engineering.impact.graph.v1). */
-const dependencyGraphSchema = z.object({
+const dependencyGraphV1Schema = z.object({
   schema: z.literal('engineering.impact.graph.v1'),
   source: z.literal('index'),
   /** Falso quando o índice da execução tinha parte do projeto por indexar, inválida ou cortada. */
@@ -71,17 +79,67 @@ const dependencyGraphSchema = z.object({
   readAt: z.string(),
   files: z.array(
     z.object({
-      file: z.string(),
-      state: graphStateSchema,
-      indexedAt: z.string().nullable(),
+      ...graphFileCommon,
       /** `total` é a contagem verdadeira; `cut` diz que o índice cortou os dependentes antes disso. */
-      dependents: z.object({ total: z.number(), cut: z.boolean(), items: z.array(graphNeighborSchema) }),
-      dependencies: z.object({ total: z.number(), items: z.array(graphNeighborSchema) })
+      dependents: z.object({ total: z.number(), cut: z.boolean(), items: z.array(graphNeighborSchema) })
     })
   )
 });
 
+/**
+ * A faixa do caminho até um dependente (nunca uma probabilidade). Uma faixa que esta versão não conhece vale como `possible`, a mais fraca:
+ * nunca sobe a certeza de um caminho.
+ */
+export const pathStrengthSchema = z.enum(['strong', 'probable', 'possible']).catch('possible');
+
+export type PathStrength = z.infer<typeof pathStrengthSchema>;
+
+/** Um dependente alcançado pela travessia: `distance` saltos do arquivo gravado, passando por `via` no último salto. */
+const graphNodeSchema = z.object({
+  file: z.string(),
+  kind: z.enum(['imports', 'uses', 'tests']),
+  distance: z.number(),
+  strength: pathStrengthSchema,
+  /** A menor classe de confiança do caminho, como o índice a guarda; um valor novo do motor chega como texto. */
+  pathConfidence: z.string(),
+  via: z.string()
+});
+
+/** O que o mapa não enxerga na leitura; `where` é um arquivo, uma linguagem ou nulo (vale para a leitura inteira). */
+const blindSpotSchema = z.object({ kind: z.string(), detail: z.string(), where: z.string().nullable() });
+
+/**
+ * O grafo com o transitivo (engineering.impact.graph.v2, do `ai.ack.v4`): cada dependente traz distância, força e classe do caminho, e o
+ * grafo traz o corte, os pontos cegos (sempre pelo menos um) e o que mudou depois da indexação.
+ */
+const dependencyGraphV2Schema = z.object({
+  schema: z.literal('engineering.impact.graph.v2'),
+  source: z.literal('index'),
+  indexComplete: z.boolean(),
+  readAt: z.string(),
+  /** Até quantos saltos a travessia foi. */
+  depth: z.number(),
+  graphRevision: z.number().nullable(),
+  files: z.array(
+    z.object({
+      ...graphFileCommon,
+      dependents: z.object({ total: z.number(), cut: z.boolean(), items: z.array(graphNodeSchema) })
+    })
+  ),
+  cut: z.object({
+    byDepth: z.array(z.object({ depth: z.number(), omitted: z.number() })),
+    byTotal: z.number(),
+    omitted: z.number()
+  }),
+  blindSpots: z.array(blindSpotSchema),
+  stale: z.object({ checked: z.boolean(), files: z.array(z.string()) })
+});
+
+/** Execuções guardadas antes do `ai.ack.v4` têm o v1; as novas, o v2. As duas se leem. */
+const dependencyGraphSchema = z.discriminatedUnion('schema', [dependencyGraphV1Schema, dependencyGraphV2Schema]);
+
 export type DependencyGraph = z.infer<typeof dependencyGraphSchema>;
+export type DependencyGraphV2 = z.infer<typeof dependencyGraphV2Schema>;
 
 /** A opinião do juiz por modelo (EV-JUDGE-001) não é veredito. */
 const judgmentSchema = z.object({

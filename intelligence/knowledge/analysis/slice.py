@@ -10,7 +10,7 @@ puxar milhares de arquivos que o teto da travessia vai descartar. Não grava nad
 que ``knowledge.analysis.cache`` guarda por revisão e que o ``sync`` apaga.
 
 A exceção declarada é ``project``: ciclo e centralidade olham o projeto inteiro e não existem por demanda, então ele lê todos os arquivos de código
-de uma vez (até ``MAX_PROJECT_FILES``), junto dos commits indexados e das violações de arquitetura que a atenção cruza com eles.
+de uma vez (até ``MAX_PROJECT_FILES``), junto dos commits indexados, das violações de arquitetura e das medidas de tamanho e complexidade que a atenção cruza com eles.
 """
 
 from __future__ import annotations
@@ -19,9 +19,10 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from knowledge import activity, graph, graph_rows, modules, store
+from knowledge import activity, graph, graph_rows, metrics_rows, modules, store
 from knowledge.analysis import cache
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
+from knowledge.code_metrics import FileMetrics
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
 from knowledge.structure import MAPPED_LANGUAGES
 
@@ -122,6 +123,10 @@ class Slice:
     def violations(self) -> dict[str, int]:
         """Por arquivo, em quantos documentos do motor (análises de arquitetura) uma aresta ``violates`` aponta para ele."""
         return dict(self._conn.execute("SELECT target_key, COUNT(DISTINCT owner_file) FROM graph_edges WHERE kind = ? GROUP BY target_key", (VIOLATES,)))
+
+    def metrics(self) -> dict[str, FileMetrics]:
+        """O tamanho e a complexidade de cada arquivo que o extrator mediu (``knowledge.extract.quality``); arquivo sem linha não foi medido."""
+        return metrics_rows.read_all(self._conn)
 
     def unmapped_languages(self) -> dict[str, int]:
         """Quantos arquivos do projeto estão em linguagem de código que nenhum extrator lê: quem depende de um arquivo assim nunca aparece."""

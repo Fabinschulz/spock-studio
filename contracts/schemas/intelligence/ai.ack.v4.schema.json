@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.ack.v4.schema.json",
+  "title": "Inteligência → motor: fim de uma etapa do workflow (última linha do NDJSON)",
+  "description": "nextActions são intenções, não ações: o agente diz o quê e com que evidências, e o motor aplica a política, escolhe o alvo, escreve o conteúdo e exige a aprovação. O texto livre do pedido não volta aqui.",
+  "type": "object",
+  "required": ["schema", "workflowId", "workflowVersion", "runId", "executionId", "projectId", "status", "startedAt", "completedAt", "warnings", "errors", "output", "agents", "usage", "nextActions"],
+  "properties": {
+    "schema": { "const": "ai.ack.v4" },
+    "workflowId": { "type": "string", "pattern": "^[a-z]+([.][a-z]+)*$" },
+    "workflowVersion": { "type": "string", "pattern": "^[0-9]+$" },
+    "runId": { "type": "string", "pattern": "^run-[0-9a-f]{12}$" },
+    "executionId": { "type": "string", "pattern": "^ex-[0-9a-f]{12}$" },
+    "projectId": { "type": "string", "pattern": "^p-[0-9a-f]{12}$" },
+    "status": { "enum": ["completed", "interrupted", "failed"] },
+    "startedAt": { "type": "string", "minLength": 20 },
+    "completedAt": { "type": "string", "minLength": 20 },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/notice" } },
+    "errors": { "type": "array", "items": { "$ref": "#/$defs/notice" } },
+    "output": {
+      "type": "object",
+      "required": ["summary", "plan", "stacks", "evidence", "retrievalAttempted"],
+      "properties": {
+        "summary": { "type": "string", "maxLength": 2000 },
+        "plan": {
+          "description": "engineering.plan.v1 (contracts/schemas/intelligence/engineering.plan.v1.schema.json).",
+          "type": "object",
+          "required": ["schema", "steps"],
+          "properties": { "schema": { "const": "engineering.plan.v1" } }
+        },
+        "stacks": { "type": "array", "items": { "type": "string" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "retrievalAttempted": { "type": "boolean" },
+        "impact": {
+          "description": "engineering.impact.v1 (contracts/schemas/intelligence/engineering.impact.v1.schema.json).",
+          "type": "object",
+          "required": ["schema"],
+          "properties": { "schema": { "const": "engineering.impact.v1" } }
+        },
+        "dependencyGraph": { "$ref": "#/$defs/dependencyGraph" },
+        "evaluation": {
+          "description": "O veredito é sempre determinístico; o juiz por modelo (EV-JUDGE-001) só registra uma opinião. Com judge passed ou failed, a opinião vem em 'judgment'; com not_run, não vem.",
+          "type": "object",
+          "required": ["schema", "verdict", "judge", "tokens"],
+          "properties": {
+            "schema": { "const": "engineering.evaluation.v1" },
+            "verdict": { "const": "deterministic" },
+            "judge": { "enum": ["not_run", "passed", "failed"] },
+            "tokens": { "type": "integer", "minimum": 0 },
+            "judgment": {
+              "type": "object",
+              "required": ["schema", "criteriaVersion", "scores", "rationale", "evidence", "model", "modelVersion"],
+              "properties": {
+                "schema": { "const": "engineering.judgment.v1" },
+                "criteriaVersion": { "type": "string", "pattern": "^[0-9]+$" },
+                "scores": {
+                  "type": "object",
+                  "minProperties": 3,
+                  "maxProperties": 4,
+                  "propertyNames": { "enum": ["plan_quality", "context_fit", "request_fit", "architecture_coherence"] },
+                  "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 5 }
+                },
+                "rationale": { "type": "string", "minLength": 1, "maxLength": 300 },
+                "evidence": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1 } },
+                "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "modelVersion": { "type": "string", "minLength": 1, "maxLength": 100 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "allOf": [
+            { "if": { "properties": { "judge": { "enum": ["passed", "failed"] } }, "required": ["judge"] }, "then": { "required": ["judgment"] } },
+            { "if": { "properties": { "judge": { "const": "not_run" } }, "required": ["judge"] }, "then": { "not": { "required": ["judgment"] } } }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agentId", "agentVersion", "status", "durationMs", "tokens"],
+        "properties": {
+          "agentId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+          "agentVersion": { "type": "string", "pattern": "^[0-9]+$" },
+          "status": { "enum": ["completed", "failed", "skipped"] },
+          "durationMs": { "type": "integer", "minimum": 0 },
+          "tokens": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "usage": {
+      "type": "object",
+      "required": ["modelCalls", "inputTokens", "outputTokens", "costUsd"],
+      "properties": {
+        "modelCalls": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "costUsd": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "nextActions": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/action" } },
+    "approval": {
+      "type": "object",
+      "required": ["interruptId", "actionIds"],
+      "properties": {
+        "interruptId": { "type": "string", "pattern": "^int-[0-9a-f]{12}$" },
+        "actionIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^act-[0-9a-z-]{1,32}$" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "interrupted" } } },
+      "then": { "required": ["approval"] },
+      "else": { "not": { "required": ["approval"] } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "properties": { "errors": { "minItems": 1 } } }
+    }
+  ],
+  "$defs": {
+    "notice": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "message": { "type": "string", "maxLength": 300 }
+      },
+      "additionalProperties": false
+    },
+    "dependencyGraph": {
+      "description": "engineering.impact.graph.v2: o que o mapa do projeto registrava, no momento da execução, das dependências dos arquivos que o impacto cita, com o transitivo até 'depth' saltos. Cada dependente traz distância, força (faixa nomeada, nunca probabilidade) e a classe de confiança do caminho; o grafo traz o corte, os pontos cegos (sempre pelo menos um) e o que mudou depois da indexação. 'read' com listas vazias quer dizer que o mapa não registrou relação, nunca que o arquivo não tem dependências; 'notIndexed' e 'notRead' querem dizer que não se sabe. Só existe com impacto, e cada 'file' é o filePath de uma evidência do mesmo resultado.",
+      "type": "object",
+      "required": ["schema", "source", "indexComplete", "readAt", "depth", "graphRevision", "files", "cut", "blindSpots", "stale"],
+      "properties": {
+        "schema": { "const": "engineering.impact.graph.v2" },
+        "source": { "const": "index" },
+        "indexComplete": { "type": "boolean" },
+        "readAt": { "type": "string", "minLength": 20 },
+        "depth": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "graphRevision": { "type": ["integer", "null"], "minimum": 0 },
+        "files": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/graphFile" } },
+        "cut": { "$ref": "#/$defs/graphCut" },
+        "blindSpots": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/blindSpot" } },
+        "stale": {
+          "type": "object",
+          "required": ["checked", "files"],
+          "properties": {
+            "checked": { "type": "boolean" },
+            "files": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/relativePath" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphFile": {
+      "type": "object",
+      "required": ["file", "state", "indexedAt", "dependents", "dependencies"],
+      "properties": {
+        "file": { "$ref": "#/$defs/relativePath" },
+        "state": { "enum": ["read", "unmapped", "noExtractor", "notIndexed", "notRead"] },
+        "indexedAt": { "type": ["string", "null"], "minLength": 20 },
+        "dependents": {
+          "description": "Quem depende do arquivo, até 'depth' saltos, do mais perto e firme ao mais longe e fraco. 'total' é quantos a travessia viu (os mostrados mais os que o teto cortou); 'cut' diz que o índice ou a travessia deixou dependentes de fora.",
+          "type": "object",
+          "required": ["total", "cut", "items"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "cut": { "type": "boolean" },
+            "items": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/graphNode" } }
+          },
+          "additionalProperties": false
+        },
+        "dependencies": {
+          "description": "De quem o arquivo depende, um salto só.",
+          "type": "object",
+          "required": ["total", "items"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "items": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/graphNeighbor" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphNeighbor": {
+      "type": "object",
+      "required": ["file", "kind"],
+      "properties": {
+        "file": { "$ref": "#/$defs/relativePath" },
+        "kind": { "enum": ["imports", "uses", "tests"] }
+      },
+      "additionalProperties": false
+    },
+    "graphNode": {
+      "description": "Um dependente alcançado pela travessia. 'strength' é uma faixa nomeada pela menor classe de confiança do caminho (strong: todas explícitas no código; probable: alguma inferida; possible: há dúvida), nunca uma probabilidade. 'via' é o arquivo de que este depende no último salto; com 'distance' o leitor refaz o caminho.",
+      "type": "object",
+      "required": ["file", "kind", "distance", "strength", "pathConfidence", "via"],
+      "properties": {
+        "file": { "$ref": "#/$defs/relativePath" },
+        "kind": { "enum": ["imports", "uses", "tests"], "description": "A relação do último salto." },
+        "distance": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "strength": { "enum": ["strong", "probable", "possible"] },
+        "pathConfidence": { "enum": ["resolved", "extracted", "declared", "approved", "inferred", "ambiguous"] },
+        "via": { "$ref": "#/$defs/relativePath" }
+      },
+      "additionalProperties": false
+    },
+    "graphCut": {
+      "description": "O que os tetos da travessia tiraram, somando os arquivos do grafo. 'omitted' é 'byTotal' mais a soma de 'byDepth'; zero é 'nada cortado'.",
+      "type": "object",
+      "required": ["byDepth", "byTotal", "omitted"],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["depth", "omitted"],
+            "properties": { "depth": { "type": "integer", "minimum": 1, "maximum": 6 }, "omitted": { "type": "integer", "minimum": 0 } },
+            "additionalProperties": false
+          }
+        },
+        "byTotal": { "type": "integer", "minimum": 0 },
+        "omitted": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "blindSpot": {
+      "description": "O que o mapa não enxerga nesta leitura. 'where' é um arquivo do projeto, uma linguagem ou nulo quando vale para a leitura inteira. Um tipo novo do motor chega como texto: o vocabulário não é recusado aqui.",
+      "type": "object",
+      "required": ["kind", "detail", "where"],
+      "properties": {
+        "kind": { "type": "string", "pattern": "^[a-z][a-z_]*$" },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "where": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/relativePath" }] }
+      },
+      "additionalProperties": false
+    },
+    "relativePath": {
+      "description": "Caminho relativo à raiz do projeto, com barras normais: nunca absoluto, com unidade, com '..' ou documento virtual do motor ('@...').",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![/@])(?![A-Za-z]:)(?!.*\\\\)(?!.*(^|/)[.]{1,2}(/|$))[^\\u0000-\\u001f]+$"
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["documentId", "chunkId", "filePath", "hash", "score", "excerpt"],
+      "properties": {
+        "documentId": { "type": "string", "minLength": 1 },
+        "chunkId": { "type": "string", "minLength": 1 },
+        "filePath": { "type": "string", "minLength": 1 },
+        "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "score": { "type": "number" },
+        "excerpt": { "type": "string", "maxLength": 160 }
+      },
+      "additionalProperties": false
+    },
+    "action": {
+      "description": "Intenção de efeito. Não carrega alvo, resumo, comando nem conteúdo a gravar: o motor deriva o que for preciso. O id só liga a pausa e a retomada à proposta.",
+      "type": "object",
+      "required": ["id", "intent", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^act-[0-9a-z-]{1,32}$" },
+        "intent": { "enum": ["record-decision"] },
+        "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

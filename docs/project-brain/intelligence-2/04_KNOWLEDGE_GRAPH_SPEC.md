@@ -797,6 +797,74 @@ O PoC com networkx marcava Tarjan 0,07 a 0,09 s, PageRank 0,7 s e betweenness co
 nos três. A parte mais cara da operação é ler o índice e ligar as relações (0,63 s no repositório do Spock, 0,93 s com 117 mil relações), não
 os algoritmos; guardar o resultado por revisão do grafo é a entrega 4.4.
 
+### Entrega 4.7: o grafo de impacto do resultado, `ai.ack.v4` e `engineering.impact.graph.v2`
+
+O fim de cada etapa do workflow de engenharia passa a sair como `ai.ack.v4` (schema em `contracts/schemas/intelligence/ai.ack.v4.schema.json`).
+**O que mudou** é só o `output.dependencyGraph`, que passa de `engineering.impact.graph.v1` para `engineering.impact.graph.v2`. O resto do ack
+(plano, impacto, evidências, juiz, ações, uso) é o do v3, campo a campo.
+
+| | `graph.v1` (ack v3) | `graph.v2` (ack v4) |
+| --- | --- | --- |
+| Dependentes de um arquivo citado | só os diretos, com o tipo da relação | até `depth` saltos (2), cada um com `distance`, `strength`, `pathConfidence` e `via` |
+| Dependências de um arquivo citado | um salto | um salto (igual) |
+| Pontos cegos | não havia | `blindSpots`, sempre pelo menos um (`kind`, `detail`, `where`) |
+| Corte | só `cut` por arquivo (índice) | `cut` por arquivo (índice ou travessia) e `cut` do grafo (`byDepth`, `byTotal`, `omitted`) |
+| Frescor | não havia | `stale` (`checked`, `files`) |
+| Revisão do grafo | não havia | `graphRevision`, `depth` |
+
+Cada dependente é um nó `{file, kind, distance, strength, pathConfidence, via}`: `kind` é a relação do último salto, `strength` é a faixa
+nomeada (`strong`, `probable`, `possible`) pela menor classe de confiança do caminho, `pathConfidence` é essa classe como o índice a guarda
+(`resolved`, `extracted`, `declared`, `approved`, `inferred` ou `ambiguous`) e `via` é o arquivo de que o nó depende no último salto (com a
+distância, a rota se refaz). **Nenhum campo é probabilidade**; o validador (`contracts.engineering.graph_ok`) recusa chave de comando,
+caminho, escrita e qualquer campo fora da lista. Um nó sem `distance`, com força fora do vocabulário, com `via` absoluto ou com distância 0
+é recusado, e as fixtures inválidas provam cada caso.
+
+**Como o grafo é montado** (`workflows/engineering/reach_graph.py`, chamado por `dependencies.py`): `graph.of_files` continua dando o estado e as
+dependências de um salto de cada arquivo citado; para os arquivos `read`, a operação `reach` do motor (sem passar pelo contrato de busca,
+em memória) devolve os dependentes até `GRAPH_DEPTH` (2: a régua da 4.2 mostrou que o terceiro salto custa mais tempo e perde precisão por item, e o
+grafo do resultado é uma leitura de apoio, não a análise completa da `spock_impact`, que vai até 6). Os pontos cegos de todas as sementes são
+unidos sem repetição (teto de 40, o excesso vira uma linha `more`), os cortes se somam por salto e o `total` de cada arquivo é o que a travessia
+viu (mostrados mais os que o teto cortou). O fluxo não tem a pasta do projeto no disco, então `stale.checked` é falso e o ponto cego
+`stale_unchecked` diz isso; o frescor por arquivo continua sendo calculado pelo motor C# na leitura do retrato. Arquivo que o mapa não lê
+(`unmapped`, `noExtractor`, `notIndexed`) sai sem itens e com o ponto cego que explica; arquivo que ficou sem tempo ou cuja leitura falhou sai
+`notRead` com um ponto cego `not_indexed` (por arquivo no tempo; da leitura inteira, com `where` nulo, quando o índice falha). Nunca sai
+lista de pontos cegos vazia.
+
+**Transição.** O Python emite só `ai.ack.v4`. O `ai.ack.v3` **não foi removido**: o schema, as fixtures e o leitor do motor C# o aceitam, e quem ainda
+recebe um v3 (ou um retrato guardado com `engineering.impact.graph.v1`) continua funcionando; a interface lê as duas versões do grafo. Um grafo v1
+que sobreviva num checkpoint de antes da troca é descartado na hora de montar o ack (o v2 é o único que passa na conferência), e a execução
+segue sem o campo, como segue sem ele quando não há impacto. O v3 sai do código em uma entrega futura, depois de nenhum índice nem retrato guardado
+depender dele.
+
+### Entrega 4.8: camada de qualidade (tamanho e complexidade por arquivo e método)
+
+Uma camada nova do extrator, `quality` versão 1 (`extract/quality.py`), separada da `lexical` (versão 3) para a reextração por linguagem da 3.9 tocar só o que precisa: ela cobre C#, TypeScript, JavaScript e Python,
+então subir a versão refaz essas quatro linguagens e deixa JSON, Java, Kotlin e Dart como estão. `extract.REVISION` e `ExtractorRevision` (C#) mudaram juntos para `ae90232a4b19`. **O esquema continua 12**: nenhuma
+tabela nem coluna nova, o índice **não** é refeito; os documentos das quatro linguagens são reextraídos em lotes quando a revisão do extrator muda.
+
+**Onde fica.** Uma linha de `index_meta` por arquivo medido, chave `metrics:<caminho>`, valor JSON versionado `{"v":1,"l","c","m","lo","br","de","g"}` (linhas, linhas de código, métodos, e o mais longo, o mais
+ramificado e o mais aninhado com nome e linha; `g` marca gerado). `metrics_rows.py` grava, apaga e lê o intervalo de chaves; formato desconhecido volta como "sem medida", nunca erro. É metadado derivado do arquivo
+e some com ele (`_delete`). Se uma entrega futura precisar filtrar por esses números em SQL, a coluna em `documents` pede subir o esquema.
+
+**O contador** (`code_metrics.py`, sem árvore sintática nativa nem dependência nova, DD-PBI-3). Máscara de comentários e textos que preserva as quebras de linha; em C# e TypeScript, uma pilha de chaves classifica cada bloco
+(tipo, método, controle, função anônima, outro); métodos são disjuntos (função local e lambda ficam dentro do método de fora e somam aninhamento); decisões são `if`, `for`, `foreach`, `while`, `case`, `catch`, `&&`, `||`,
+`??` e ternário contados por símbolo; em Python vale o `ast` da biblioteca padrão. Arquivo gerado (`<auto-generated`, `@generated`, `.g.cs`, `.designer.cs`, `.d.ts`) é marcado e não dispara sinal; acima de 200.000
+caracteres só as linhas são contadas. É aproximação, e as respostas dizem isso.
+
+**Custo medido** (Spock, 5.440 arquivos, 3.995 de código; mediana de 3 rodadas, máquina de desenvolvimento).
+
+| Medida | Sem a camada | Com a camada |
+|---|---|---|
+| `sync` de 1 arquivo alterado | 0,081 s | 0,081 s |
+| `sync` de 10 arquivos alterados | 0,113 s | 0,115 s |
+| `sync` de 132 arquivos alterados | 0,831 s | 0,943 s |
+| `sync` inteiro (índice do zero), tempo total | 25,3 s e 23,4 s | 28,8 s e 27,2 s |
+| `index.sqlite` | 232,27 MB | 233,4 MB (+0,5%) |
+
+O contador sozinho leva 2,6 s nos 3.995 arquivos de código (0,65 ms por arquivo); no `sync` inteiro a camada soma cerca de 3,5 a 3,8 s (a extração passa de 5,1 a 5,4 s para 8,7 a 8,9 s e a gravação das 3.986 linhas,
+440.551 bytes de carga, leva 0,27 s). **Isso é cerca de 15% a mais no `sync` inteiro**, que só acontece na primeira indexação e na reextração por subida de extrator; a edição de arquivos soltos, que é o que acontece
+o tempo todo, não mudou. O índice cresce 0,5%, abaixo do teto de 3% da entrega. Um corte de custo possível, não feito, é medir só no primeiro acesso a `attention` em vez de na extração, ao preço de a consulta passar a escrever.
+
 ## 8. Métricas de qualidade do conhecimento
 
 Medidas por revisão, publicadas no painel de saúde (documento 7) e usadas como portão de CI nos gabaritos:

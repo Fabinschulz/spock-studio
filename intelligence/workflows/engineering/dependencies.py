@@ -1,5 +1,5 @@
 """As dependências dos arquivos que o impacto cita, lidas do mapa no momento da execução e gravadas no resultado: o mapa de depois
-pode ser outro, e quem revê a execução precisa do que valia quando ela rodou."""
+pode ser outro, e quem revê a execução precisa do que valia quando ela rodou. A leitura (um salto e o transitivo) é de ``reach_graph``."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from contracts.engineering import GRAPH_SCHEMA, MAX_GRAPH_FILES, impact_ok
 from infrastructure.events import now
 from knowledge import graph as knowledge_graph
 from knowledge.index import KnowledgeError
+from workflows.engineering import reach_graph
 from workflows.engineering.state import Segment, limit
 
 IMPACT_GRAPH_NOT_READ = "IMPACT_GRAPH_NOT_READ"
@@ -45,18 +46,18 @@ def impact_graph(state: dict, segment: Segment) -> dict:
         return segment.work_ms() + _RESERVE_MS >= segment.max_milliseconds
 
     try:
-        entries = knowledge_graph.of_files(root, state["project_id"], files, stop=out_of_time)
+        body = reach_graph.read(root, state["project_id"], files, out_of_time)
     except (KnowledgeError, sqlite3.Error, OSError) as ex:
         cause = type(ex.__cause__).__name__ if ex.__cause__ else type(ex).__name__
         print(f"[ai] mapa indisponível nas dependências do impacto: {cause}", file=sys.stderr, flush=True)
-        entries = knowledge_graph.not_read(files)
+        body = reach_graph.unread(files)
     state["impact_graph"] = {
         "schema": GRAPH_SCHEMA,
         "source": "index",
         "indexComplete": not any(item.get("code") in INDEX_INCOMPLETE for item in state.get("limitations") or []),
         "readAt": now(),
-        "files": entries,
+        **body,
     }
-    if any(entry["state"] == knowledge_graph.NOT_READ for entry in entries):
+    if any(entry["state"] == knowledge_graph.NOT_READ for entry in body["files"]):
         limit(state, IMPACT_GRAPH_NOT_READ, "As dependências de parte dos arquivos citados não foram lidas do mapa (tempo ou falha do índice).")
     return state

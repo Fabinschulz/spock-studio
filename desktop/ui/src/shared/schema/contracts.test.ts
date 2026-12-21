@@ -325,11 +325,71 @@ describe('contrato do motor (fixtures golden)', () => {
   it('retrato com impacto traz as dependências gravadas na execução, e o sem impacto segue sem o campo', () => {
     const parsed = workflowSnapshotSchema.parse(workflowSnapshotImpact);
     const graph = parsed.result?.dependencyGraph;
-    expect(graph?.schema).toBe('engineering.impact.graph.v1');
+    // O motor grava o grafo v2 (ai.ack.v4): quem depende vem com a distância, a força e o arquivo por onde o caminho passou.
+    expect(graph?.schema).toBe('engineering.impact.graph.v2');
     expect(graph?.source).toBe('index');
     expect(graph?.files.map((file) => file.state)).toEqual(['read', 'read']);
-    expect(graph?.files[0]?.dependents.items[0]).toEqual({ file: 'src/Loja/Pedidos/Fechamento.cs', kind: 'uses' });
+    expect(graph?.files[0]?.dependents.items[0]).toMatchObject({
+      file: 'src/Loja/Pedidos/Fechamento.cs',
+      kind: 'uses',
+      distance: 1,
+      via: 'src/Loja/Frete/Tabela.cs'
+    });
+    if (graph?.schema !== 'engineering.impact.graph.v2') throw new Error('esperava o v2');
+    expect(graph.blindSpots.length).toBeGreaterThan(0);
     expect(workflowSnapshotSchema.parse(workflowSnapshot).result?.dependencyGraph).toBeUndefined();
+  });
+
+  it('dependências gravadas no v2: lê distância, força, via, corte e pontos cegos, e uma força nova do motor vale como a mais fraca', () => {
+    const v2 = (edit: (node: Record<string, unknown>) => void = () => undefined) => {
+      const snapshot = structuredClone(workflowSnapshotImpact) as {
+        result: { dependencyGraph: Record<string, unknown> };
+      };
+      const graph = snapshot.result.dependencyGraph as {
+        files: { dependents: { items: Record<string, unknown>[] } }[];
+      };
+      const node = {
+        file: 'src/Loja/Relatorios/Mensal.cs',
+        kind: 'uses',
+        distance: 2,
+        strength: 'probable',
+        pathConfidence: 'inferred',
+        via: 'src/Loja/Pedidos/Fechamento.cs'
+      };
+      edit(node);
+      graph.files[0]!.dependents.items = [node];
+      Object.assign(graph, {
+        schema: 'engineering.impact.graph.v2',
+        depth: 2,
+        graphRevision: 7,
+        cut: { byDepth: [{ depth: 2, omitted: 3 }], byTotal: 1, omitted: 4 },
+        blindSpots: [{ kind: 'approximation', detail: 'O mapa é uma aproximação.', where: null }],
+        stale: { checked: false, files: [] }
+      });
+      return snapshot;
+    };
+
+    const graph = workflowSnapshotSchema.parse(v2()).result?.dependencyGraph;
+    expect(graph?.schema).toBe('engineering.impact.graph.v2');
+    if (graph?.schema !== 'engineering.impact.graph.v2') throw new Error('esperava o v2');
+    expect(graph.files[0]?.dependents.items[0]).toEqual({
+      file: 'src/Loja/Relatorios/Mensal.cs',
+      kind: 'uses',
+      distance: 2,
+      strength: 'probable',
+      pathConfidence: 'inferred',
+      via: 'src/Loja/Pedidos/Fechamento.cs'
+    });
+    expect(graph.cut.omitted).toBe(4);
+    expect(graph.blindSpots[0]).toEqual({ kind: 'approximation', detail: 'O mapa é uma aproximação.', where: null });
+
+    const unknownStrength = workflowSnapshotSchema.parse(v2((node) => (node.strength = 'quase-certa'))).result
+      ?.dependencyGraph;
+    expect(
+      unknownStrength?.schema === 'engineering.impact.graph.v2' &&
+        unknownStrength.files[0]?.dependents.items[0]?.strength
+    ).toBe('possible');
+    expect(workflowSnapshotSchema.safeParse(v2((node) => delete node.distance)).success).toBe(false);
   });
 
   it('dependências gravadas: estado que o motor ainda não conhece vale como não lido, e tipo desconhecido recusa o retrato', () => {

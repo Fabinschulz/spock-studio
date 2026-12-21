@@ -13,7 +13,7 @@ namespace Mariliz.Application.Context;
 /// </summary>
 /// <remarks>
 /// Orquestra e nada mais: o alvo vira sementes em <see cref="ImpactTargets"/>, a travessia é do motor (<see cref="ProjectStructureMap.ReachAsync"/>), a
-/// escolha do que mostrar é de <see cref="ImpactDependents"/> e as linhas são de <see cref="ImpactLines"/>. Um salto e a travessia são a mesma pergunta
+/// escolha do que mostrar é de <see cref="ImpactDependents"/> (pedida por <see cref="ImpactTravel"/>, que a revisão também usa) e as linhas são de <see cref="ImpactLines"/>. Um salto e a travessia são a mesma pergunta
 /// ao motor, com o teto por salto de um salto igual ao que o índice guarda (<see cref="ProjectStructureMap.MaxDependents"/>), para o padrão não perder
 /// dependente que a lista de antes mostrava.
 /// </remarks>
@@ -41,9 +41,9 @@ public sealed class ProjectImpact(IProjectFilesFactory files, IKnowledgeSearchRu
         query = query with { Depth = Math.Clamp(query.Depth, 1, ReachQuery.MaxDepth) };
 
         var scan = ImpactLines.IsGeneric(found.Name) && found.Mode == ImpactModes.File ? null : ImpactLines.Word(found.Name);
-        var reach = await map.ReachAsync(projectId, found.Seeds, ct, AsReach(query), root);
-        var visible = reach is null ? null : ImpactVisibility.Read(disk, reach, found.Seeds);
-        var selection = reach is null ? ImpactSelection.Empty : ImpactDependents.Select(reach, visible!, query, scan);
+        var travel = await ImpactTravel.ReadAsync(map, disk, projectId, root, found.Seeds, query, _ => scan, ct);
+        var reach = travel.Result;
+        var selection = travel.Selection;
 
         var shown = new List<ImpactDependent>(selection.Dependents);
         var total = selection.Total;
@@ -60,13 +60,8 @@ public sealed class ProjectImpact(IProjectFilesFactory files, IKnowledgeSearchRu
 
         var withheld = found.Withheld + selection.Withheld;
         var limitations = Limitations(found, reach, query, scan, mentionLimitations, hasMentions, selection, withheld);
-        return new ImpactReport(found.Mode, true, found.Definitions, shown, total, withheld, [.. limitations.Distinct(StringComparer.Ordinal)], Reach(reach, visible, selection, query));
+        return new ImpactReport(found.Mode, true, found.Definitions, shown, total, withheld, [.. limitations.Distinct(StringComparer.Ordinal)], travel.ToReach(query));
     }
-
-    // Um salto pede o teto do índice (200); mais de um usa os tetos que a régua do impacto mediu (100 por salto, 300 no total), que é o que dá o tempo.
-    private static ReachQuery AsReach(ImpactQuery query) => query.Depth == 1
-        ? new ReachQuery(1, null, query.MinConfidence, ProjectStructureMap.MaxDependents, ProjectStructureMap.MaxDependents)
-        : new ReachQuery(query.Depth, null, query.MinConfidence);
 
     // A ordem é a de sempre num salto: a frase do mapa e a das linhas na frente, o que cada situação disse depois, e o resto no fim.
     private static List<string> Limitations(
@@ -96,14 +91,6 @@ public sealed class ProjectImpact(IProjectFilesFactory files, IKnowledgeSearchRu
         }
         return limitations;
     }
-
-    private static ImpactReach Reach(ReachResult? reach, ImpactVisibility? visible, ImpactSelection selection, ImpactQuery query) =>
-        reach is null || visible is null
-            ? ImpactReach.NothingSearched("O mapa estrutural não respondeu: nada foi procurado nele.")
-            : new ImpactReach(
-                reach.Depth, reach.GraphRevision, selection.Tests, selection.TestsTotal, reach.Cut,
-                new ReachStale(reach.Stale.Checked, [.. reach.Stale.Files.Where(visible.Allows)]),
-                [.. reach.BlindSpots.Where(spot => !ImpactVisibility.IsAboutFile(spot) || visible.Allows(spot.Where!))]);
 
     private async Task<(IReadOnlyList<ImpactDependent> Found, int Stale)> MentionsAsync(WorkspaceAuthorizer workspace, string projectId, string name, Regex scan,
         IReadOnlySet<string> definitions, IReadOnlySet<string> related, CancellationToken ct)

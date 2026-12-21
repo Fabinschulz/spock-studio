@@ -9,26 +9,15 @@ using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
-// O juiz de dependências entre componentes: roda quando o mapa do índice responde e há arquivo alterado, e quando não roda diz a causa observada.
+// O juiz de dependências entre componentes lendo o impacto do motor: roda quando o mapa do índice responde e há arquivo alterado, e quando não roda diz a causa observada.
 public class DependencyJudgeTests
 {
-    private sealed class FakeIndex(Func<JsonObject, JsonObject> reply) : IKnowledgeSearchRuntime
+    // O mapa falso responde ao reach com as mesmas regras do motor, sobre as relações de Dependents.
+    private static FakeMap Map(params (string Path, (string Path, string Kind)[] Dependents, bool Cut)[] entries)
     {
-        public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct) => Task.FromResult(reply(request));
-
-        public static JsonObject Answer(params (string Path, (string Path, string Kind)[] Dependents, bool Cut)[] entries)
-        {
-            var byPath = new JsonObject();
-            foreach (var (path, dependents, cut) in entries)
-                byPath[path] = new JsonObject
-                {
-                    ["dependents"] = new JsonArray([.. dependents.Select(item => (JsonNode)new JsonObject { ["path"] = item.Path, ["kind"] = item.Kind })]),
-                    ["cut"] = cut
-                };
-            return new JsonObject { ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = true, ["graph"] = new JsonObject { ["dependents"] = byPath } };
-        }
-
-        public static JsonObject NotIndexed() => new() { ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = false };
+        var map = new FakeMap();
+        foreach (var (path, dependents, cut) in entries) map.Dependents[path] = ([.. dependents], cut);
+        return map;
     }
 
     private sealed class Setup : IDisposable
@@ -67,7 +56,7 @@ public class DependencyJudgeTests
     {
         using var s = new Setup();
         s.ChangeFrete();
-        var index = new FakeIndex(_ => FakeIndex.Answer(("src/frete.js", [("src/pedido.js", "imports")], false)));
+        var index = Map(("src/frete.js", [("src/pedido.js", "imports")], false));
 
         var review = await s.Review(index).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
@@ -83,7 +72,7 @@ public class DependencyJudgeTests
     {
         using var s = new Setup();
         s.ChangeFrete();
-        var index = new FakeIndex(_ => FakeIndex.Answer(("src/frete.js", [("tests/frete.test.js", "tests")], false)));
+        var index = Map(("src/frete.js", [("tests/frete.test.js", "tests")], false));
 
         var review = await s.Review(index).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
@@ -97,7 +86,7 @@ public class DependencyJudgeTests
         using var s = new Setup();
         s.ChangeFrete();
         s.Project.Write("src/pedido.js", "import { calcular } from './frete';\nexport const total = (v) => calcular(v) + 2;\n");
-        var index = new FakeIndex(_ => FakeIndex.Answer(("src/frete.js", [("src/pedido.js", "imports")], false), ("src/pedido.js", [], false)));
+        var index = Map(("src/frete.js", [("src/pedido.js", "imports")], false), ("src/pedido.js", [], false));
 
         var review = await s.Review(index).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
@@ -121,10 +110,11 @@ public class DependencyJudgeTests
         using var s = new Setup();
         s.ChangeFrete();
 
-        var notIndexed = await s.Review(new FakeIndex(_ => FakeIndex.NotIndexed())).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
-        var down = await s.Review(new FakeIndex(_ => throw new EngineException("RUNTIME_DOWN", "fora do ar"))).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+        var notIndexed = await s.Review(new FakeReachEngine { Indexed = false }).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+        var down = await s.Review(new FakeReachEngine { Fails = new EngineException("RUNTIME_DOWN", "fora do ar") }).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+        var outOfContract = await s.Review(new FakeReachEngine { RawGraph = new JsonObject { ["reach"] = new JsonObject { ["depth"] = 2 } } }).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
-        foreach (var review in new[] { notIndexed, down })
+        foreach (var review in new[] { notIndexed, down, outOfContract })
         {
             Assert.Equal((ReviewVerdicts.NotRun, DependencyImpact.NotRunReasons.MapUnavailable), (Dependency(review).Verdict, Dependency(review).Reason));
             Assert.Contains(review.Limitations, text => text.Contains("juiz de dependências não rodou", StringComparison.Ordinal));
@@ -135,13 +125,12 @@ public class DependencyJudgeTests
     public async Task Sem_arquivo_alterado_o_motivo_e_nao_haver_o_que_procurar_e_o_mapa_nem_e_consultado()
     {
         using var s = new Setup();
-        var asked = false;
-        var index = new FakeIndex(_ => { asked = true; return FakeIndex.NotIndexed(); });
+        var index = new FakeReachEngine();
 
         var review = await s.Review(index).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
         Assert.Equal((ReviewVerdicts.NotRun, DependencyImpact.NotRunReasons.NothingToLook), (Dependency(review).Verdict, Dependency(review).Reason));
-        Assert.False(asked);
+        Assert.Empty(index.Requests);
     }
 
     [ToolFact("git")]
@@ -151,23 +140,51 @@ public class DependencyJudgeTests
         s.ChangeFrete();
         s.Project.Git("add", "-A");
         s.Project.Git("-c", "commit.gpgsign=false", "commit", "-m", "muda frete");
-        var index = new FakeIndex(_ => FakeIndex.Answer());
+        var index = Map();
 
         var review = await s.Review(index).ReviewCommitAsync(s.ProjectId, "HEAD", ReviewOptions.Default, CancellationToken.None);
 
         Assert.Equal((ReviewVerdicts.NotRun, DependencyImpact.NotRunReasons.CommitReview), (Dependency(review).Verdict, Dependency(review).Reason));
     }
 
-    [Fact]
-    public void Lista_cortada_pelo_indice_nao_aprova_e_o_motivo_vem_de_um_conjunto_fechado()
+    [ToolFact("git")]
+    public async Task O_juiz_pergunta_uma_vez_ao_motor_com_dois_saltos_e_diz_distancia_e_forca_de_quem_depende_de_forma_indireta()
     {
-        var map = new Dictionary<string, MapDependents> { ["a.cs"] = new([], true) };
+        using var s = new Setup();
+        s.Project.Write("src/relatorio.js", "import { total } from './pedido';\nexport const r = total(1);\n");
+        s.Project.Git("add", "-A");
+        s.Project.Git("-c", "commit.gpgsign=false", "commit", "-m", "relatorio");
+        s.ChangeFrete();
+        var map = Map(("src/frete.js", [("src/pedido.js", "imports")], false), ("src/pedido.js", [("src/relatorio.js", "uses")], false));
+        map.Confidence[("src/pedido.js", "src/relatorio.js")] = MapConfidence.Inferred;
 
-        var judge = DependencyImpact.Judge(["a.cs"], map, new HashSet<string> { "a.cs" });
+        var review = await s.Review(map).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
 
+        var options = Assert.Single(map.Reaches);
+        Assert.Equal(2, options["depth"]!.GetValue<int>());
+        var judge = Dependency(review);
         Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, judge.Verdict);
-        Assert.Contains("dependentes demais", judge.Reason, StringComparison.Ordinal);
-        Assert.All(DependencyImpact.NotRunReasonsAll, reason => Assert.Equal(ReviewVerdicts.NotRun, DependencyImpact.NotRun(reason).Verdict));
-        Assert.Equal(4, DependencyImpact.NotRunReasonsAll.Distinct().Count());
+        Assert.Contains("src/pedido.js, src/relatorio.js", judge.Reason, StringComparison.Ordinal);
+        Assert.Contains("1 a 1 salto (1 strong); 1 a 2 saltos (1 probable)", judge.Reason, StringComparison.Ordinal);
+        Assert.Contains(review.Limitations, text => text.StartsWith("Pontos cegos do mapa neste diff:", StringComparison.Ordinal));
+    }
+
+    [ToolFact("git")]
+    public async Task O_corte_dos_tetos_do_motor_vira_ressalva_da_revisao_e_o_juiz_continua_sem_reprovar()
+    {
+        using var s = new Setup();
+        var map = Map(("src/frete.js", [.. Enumerable.Range(0, 130).Select(n => ($"src/muitos/usa{n:000}.js", "uses"))], false));
+        foreach (var n in Enumerable.Range(0, 130)) s.Project.Write($"src/muitos/usa{n:000}.js", "// usa\n");
+        // Arquivo novo sem commit entraria na própria alteração e deixaria de ser dependente de fora.
+        s.Project.Git("add", "-A");
+        s.Project.Git("-c", "commit.gpgsign=false", "commit", "-m", "dependentes");
+        s.ChangeFrete();
+
+        var review = await s.Review(map).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, Dependency(review).Verdict);
+        Assert.Contains("o mapa cortou a lista de algum deles", Dependency(review).Reason, StringComparison.Ordinal);
+        Assert.Contains(review.Limitations, text => text.Contains("viu 30 arquivo(s) a mais", StringComparison.Ordinal));
+        Assert.NotEqual(ReviewVerdicts.Rejected, review.Verdict);
     }
 }

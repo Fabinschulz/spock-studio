@@ -75,7 +75,7 @@ class ContractTests(unittest.TestCase):
                 "decision": {"approvalId": "apr-dddddddddddd", "approved": True, "actionIds": []},
                 "context": {"executionRoot": tmp},
             }))
-        ack_schema = _schema("ai.ack.v3")
+        ack_schema = _schema("ai.ack.v4")
         event_schema = _schema("ai.event.v1")
         for ack in (paused, resumed[-1]):
             self.assertTrue(set(ack_schema["required"]) <= set(ack), ack["status"])
@@ -96,22 +96,36 @@ class ContractTests(unittest.TestCase):
 
     def test_grafo_do_impacto_passa_na_conferencia_so_nas_fixtures_validas(self) -> None:
         def output(kind: str, name: str) -> dict:
-            return json.loads((FIXTURES / kind / f"ai.ack.v3--{name}.json").read_text(encoding="utf-8"))["output"]
+            return json.loads((FIXTURES / kind / f"ai.ack.v4--{name}.json").read_text(encoding="utf-8"))["output"]
 
-        valid = output("valid", "com-grafo")
-        self.assertTrue(engineering.graph_ok(valid["dependencyGraph"], valid["evidence"]))
-        for name in ("grafo-com-tipo-fora-do-vocabulario", "grafo-com-caminho-absoluto", "grafo-com-chave-path"):
+        for name in ("com-grafo", "com-grafo-transitivo"):
+            valid = output("valid", name)
+            self.assertTrue(engineering.graph_ok(valid["dependencyGraph"], valid["evidence"]), name)
+        invalid_names = (
+            "grafo-com-tipo-fora-do-vocabulario", "grafo-com-caminho-absoluto", "grafo-com-chave-path", "grafo-sem-pontos-cegos",
+            "grafo-com-probabilidade", "no-sem-distancia", "forca-fora-do-vocabulario", "via-com-caminho-absoluto", "distancia-zero",
+        )
+        for name in invalid_names:
             invalid = output("invalid", name)
             self.assertFalse(engineering.graph_ok(invalid["dependencyGraph"], invalid["evidence"]), name)
 
+    def test_o_v3_continua_no_repositorio_e_o_grafo_v1_nao_passa_na_conferencia_do_v2(self) -> None:
+        old = json.loads((FIXTURES / "valid" / "ai.ack.v3--com-grafo.json").read_text(encoding="utf-8"))
+        self.assertEqual("ai.ack.v3", old["schema"])
+        self.assertEqual("engineering.impact.graph.v1", old["output"]["dependencyGraph"]["schema"])
+        self.assertFalse(engineering.graph_ok(old["output"]["dependencyGraph"], old["output"]["evidence"]))
+
     def test_grafo_do_impacto_so_vale_para_arquivo_da_evidencia_e_dentro_dos_tetos(self) -> None:
-        valid = json.loads((FIXTURES / "valid" / "ai.ack.v3--com-grafo.json").read_text(encoding="utf-8"))["output"]
+        valid = json.loads((FIXTURES / "valid" / "ai.ack.v4--com-grafo-transitivo.json").read_text(encoding="utf-8"))["output"]
         evidence = valid["evidence"]
 
         def changed(edit) -> dict:
             copy = json.loads(json.dumps(valid["dependencyGraph"]))
             edit(copy)
             return copy
+
+        def node(graph: dict) -> dict:
+            return graph["files"][1]["dependents"]["items"][0]
 
         cases = {
             "arquivo fora da evidência": lambda g: g["files"][0].update(file="outro/arquivo.cs"),
@@ -122,14 +136,34 @@ class ContractTests(unittest.TestCase):
             "estado desconhecido": lambda g: g["files"][0].update(state="lido"),
             "lista vazia com estado sem leitura trazendo item": lambda g: g["files"][0]["dependencies"].update(total=1, items=[{"file": "a.cs", "kind": "uses"}]),
             "itens acima do total": lambda g: g["files"][1]["dependencies"].update(total=0),
-            "itens acima do teto": lambda g: g["files"][1]["dependents"].update(total=21, items=[{"file": f"t/{n}.cs", "kind": "tests"} for n in range(21)]),
+            "itens acima do teto": lambda g: g["files"][1]["dependents"].update(
+                total=21, items=[{**node(g), "file": f"t/{n}.cs"} for n in range(21)]),
             "corte que não é booleano": lambda g: g["files"][1]["dependents"].update(cut="sim"),
             "campo a mais": lambda g: g.update(extra=1),
             "sem arquivos": lambda g: g.update(files=[]),
             "origem desconhecida": lambda g: g.update(source="git"),
+            "dependente com caminho (path)": lambda g: node(g).update(path=["a", "b"]),
+            "dependente sem via": lambda g: node(g).pop("via"),
+            "dependente além da profundidade": lambda g: node(g).update(distance=3),
+            "distância booleana": lambda g: node(g).update(distance=True),
+            "classe de confiança desconhecida": lambda g: node(g).update(pathConfidence="provavel"),
+            "profundidade acima do teto": lambda g: g.update(depth=7),
+            "revisão negativa": lambda g: g.update(graphRevision=-1),
+            "corte que não soma": lambda g: g["cut"].update(omitted=99),
+            "salto do corte fora da profundidade": lambda g: g["cut"]["byDepth"][0].update(depth=5),
+            "sem pontos cegos": lambda g: g.update(blindSpots=[]),
+            "ponto cego com tipo fora do formato": lambda g: g["blindSpots"][0].update(kind="Aproximacao"),
+            "ponto cego sem texto": lambda g: g["blindSpots"][0].update(detail=""),
+            "ponto cego com texto acima do teto": lambda g: g["blindSpots"][0].update(detail="x" * 401),
+            "ponto cego com arquivo absoluto": lambda g: g["blindSpots"][0].update(where="/etc/passwd"),
+            "pontos cegos acima do teto": lambda g: g.update(blindSpots=[{"kind": "x", "detail": "d", "where": None}] * 41),
+            "stale sem conferência": lambda g: g["stale"].pop("checked"),
+            "stale com arquivo absoluto": lambda g: g["stale"].update(files=["C:/a.cs"]),
+            "grafo sem stale": lambda g: g.pop("stale"),
         }
         for name, edit in cases.items():
             self.assertFalse(engineering.graph_ok(changed(edit), evidence), name)
+        self.assertTrue(engineering.graph_ok(changed(lambda g: g.update(graphRevision=None)), evidence))
         self.assertFalse(engineering.graph_ok(None, evidence))
         self.assertFalse(engineering.graph_ok(valid["dependencyGraph"], []))
 

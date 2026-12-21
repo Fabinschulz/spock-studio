@@ -6,20 +6,6 @@ interface StageLike {
   reason: string | null;
 }
 
-/** A aba onde cada etapa do motor se resolve. Aprovar e relatar não têm aba própria: moram no Plano e no Relatório. */
-const STAGE_TAB: Record<string, AssessmentTab> = {
-  environment: 'summary',
-  understanding: 'map',
-  planning: 'plan',
-  approval: 'plan',
-  data: 'data',
-  execution: 'execution',
-  judgment: 'execution',
-  report: 'report'
-};
-
-export const stageTab = (name: string): AssessmentTab => STAGE_TAB[name] ?? 'summary';
-
 export interface NextStep {
   /** O que a pessoa faz agora, em uma frase. */
   text: string;

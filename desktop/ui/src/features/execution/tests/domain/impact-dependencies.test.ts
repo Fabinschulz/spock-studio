@@ -177,6 +177,47 @@ describe('recordedDependencies', () => {
     expect(recorded?.files[0]?.dependents.neighbors).toHaveLength(1);
   });
 
+  it('lê o grafo v2 com o transitivo: a lista segue a mesma, com o corte, e o v1 guardado continua legível', () => {
+    const node = (path: string, distance: number, via: string, strength = 'strong') => ({
+      file: path,
+      kind: 'uses',
+      distance,
+      strength,
+      pathConfidence: strength === 'strong' ? 'extracted' : 'inferred',
+      via
+    });
+    const graph = workflowResultSchema.parse({
+      kind: 'workflow',
+      dependencyGraph: {
+        schema: 'engineering.impact.graph.v2',
+        source: 'index',
+        indexComplete: true,
+        readAt: '2026-11-02T19:00:00.000+00:00',
+        depth: 2,
+        graphRevision: 7,
+        files: [
+          file('src/A.cs', 'read', {
+            total: 5,
+            cut: true,
+            items: [node('src/B.cs', 1, 'src/A.cs'), node('src/C.cs', 2, 'src/B.cs', 'probable')]
+          })
+        ],
+        cut: { byDepth: [{ depth: 2, omitted: 3 }], byTotal: 0, omitted: 3 },
+        blindSpots: [{ kind: 'approximation', detail: 'O mapa é uma aproximação.', where: null }],
+        stale: { checked: false, files: [] }
+      }
+    }).dependencyGraph;
+
+    expect(graph?.schema).toBe('engineering.impact.graph.v2');
+    const recorded = recordedDependencies(graph);
+    expect(recorded?.files[0]?.dependents.neighbors).toEqual([
+      { label: 'src/B.cs', scope: 'file', relation: 'uses' },
+      { label: 'src/C.cs', scope: 'file', relation: 'uses' }
+    ]);
+    expect(recorded?.files[0]?.dependents).toMatchObject({ total: 5, atLeast: true });
+    expect(parse([file('src/A.cs', 'read')])?.schema).toBe('engineering.impact.graph.v1');
+  });
+
   it('lista vazia de arquivo lido fica vazia, sem virar "sem dependências"', () => {
     const [only] = recordedDependencies(parse([file('src/A.cs', 'read')]))!.files;
 

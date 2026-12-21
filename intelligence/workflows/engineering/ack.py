@@ -35,7 +35,7 @@ def build_ack(state: dict, status: str, pending: dict | None = None) -> dict:
     if (evaluation := public_evaluation(state)) is not None:
         output["evaluation"] = evaluation
     ack = {
-        "schema": "ai.ack.v3",
+        "schema": "ai.ack.v4",
         "workflowId": WORKFLOW_ID,
         "workflowVersion": WORKFLOW_VERSION,
         "runId": state.get("run_id") or "",

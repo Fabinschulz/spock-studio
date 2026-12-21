@@ -112,7 +112,8 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
     public const int MaxDependents = 200;
     private const string SearchSchema = "ai.knowledge.search.v1";
     private const string SearchAck = "ai.knowledge.search.ack.v1";
-    private const int MaxPaths = 100;
+    /// <summary>Quantos caminhos uma pergunta ao mapa leva (o motor ignora o resto): quem tem mais, como um diff grande, escolhe antes de perguntar.</summary>
+    public const int MaxPaths = 100;
 
     public static readonly IReadOnlyList<string> LinkKinds = ["changes", "violates", "anchors", "includes"];
 

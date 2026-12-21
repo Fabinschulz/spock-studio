@@ -84,6 +84,8 @@ semente (`PIVOT_SEED`) só desloca o primeiro. O mesmo índice dá a mesma respo
 | `cochange` | mudou junto de outro arquivo em 4 ou mais commits e em metade ou mais das vezes em que mudou, **sem** dependência direta entre os dois | acoplamento que o mapa não vê |
 | `violation` | uma análise de arquitetura indexada aponta o arquivo (`violates`) | regra do projeto contradita |
 | `untested` | o arquivo tem dependentes e nenhum teste aponta para ele (`tests`) | cobertura **estrutural**, não de linhas |
+| `size` (entrega 4.8) | 500 ou mais linhas de código no arquivo (sem linhas em branco, comentário nem documentação) | no Spock isso pega 15 de 2.907 arquivos (0,5%), o piso de onde um arquivo deixa de caber numa leitura; **informativo** |
+| `complexity` (entrega 4.8) | um método com 100 ou mais linhas, ou 20 ou mais pontos de decisão (`if`, `for`, `while`, `case`, `catch`, `&&`, `\|\|`, `??`, ternário), ou 5 ou mais níveis de aninhamento | os três limites pegam a cauda de cada linguagem no Spock (percentil 95 do método mais longo: 59 a 130 linhas; das decisões: 19 a 37; do aninhamento: 2 a 5); 236 arquivos (8,1%); **informativo** |
 
 **As faixas** (sem nota; o texto da regra vai em toda resposta, em `rules`, e o da faixa de cada arquivo em `ruleText`):
 
@@ -92,6 +94,8 @@ semente (`PIVOT_SEED`) só desloca o primeiro. O mesmo índice dá a mesma respo
 | `alta atenção` | 3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal |
 | `média` | 2 sinais; ou 1 sinal de ciclo, violação ou mudança recente |
 | `baixa` | nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta |
+
+**Sinais informativos (entrega 4.8).** `size` e `complexity` aparecem na lista, no texto da regra e no desempate dentro da faixa, mas **não entram na contagem que decide a faixa** (`rules.informative` diz isso em toda resposta). A seção 7.5 mostra o porquê: o ganho existe, mas é confundido com o tamanho do arquivo e não foi medido contra defeito. Um arquivo com só esses sinais fica em `baixa`. A contagem aproximada vem da camada léxica (comentários e textos são mascarados; sem árvore sintática nativa, DD-PBI-3), e toda resposta diz isso em `blindSpots` (`quality_approximate`), junto com as linguagens não medidas (`quality_languages`), os arquivos gerados (`quality_generated`), os grandes demais para medir (`quality_oversize`, teto de 200.000 caracteres) e a dependência desatualizada ou vulnerável, que ainda não é sinal (`quality_dependencies`).
 
 Centralidade e falta de teste, sozinhas ou juntas, nunca passam de `média`. A lista traz só os arquivos com sinal (ou os que foram pedidos pelo
 nome), ordenados por faixa, depois por número de sinais, por sinais de estado (ciclo, violação, churn, mudança conjunta), por dependentes e
@@ -149,7 +153,7 @@ A lista `attention[]` do contrato lógico acima é entregue, sozinha, pela opera
 (`graph.op = "attention"`). Ela não precisa de sementes: ordena o projeto, um módulo ou uma lista de arquivos.
 
 Pedido (`graph.attention` é opcional; `module` e `paths` não se combinam; `top` vai de 1 a 200, padrão 30; `signal` é um de `centrality`,
-`cycle`, `churn`, `cochange`, `violation`, `untested` e mostra só quem o tem):
+`cycle`, `churn`, `cochange`, `violation`, `untested`, `size`, `complexity` e mostra só quem o tem):
 
 ```json
 {
@@ -240,8 +244,10 @@ as arestas que o índice afirma: uma ligação `ambiguous` ou `broken` nunca ent
 - **Harness**: o planejamento recebe o impacto da tarefa (sementes vindas do pedido e dos arquivos citados) e inclui "testes a
   rodar" e "pontos cegos" no plano; mudança com `attention = alta` em núcleo central exige passo de refatoração prévia **sugerido**.
 - **Juízes**: o juiz `DependencyImpact` (hoje de 1 salto, só pede conferência) passa a usar a travessia completa; continua **sem
-  reprovar** por impacto, porque o impacto é incerto por natureza; reprova só violações determinísticas (regra existente).
+  reprovar** por impacto, porque o impacto é incerto por natureza; reprova só violações determinísticas (regra existente). **Feito na
+  entrega 4.7** (nota abaixo): dois saltos, com distância, força e pontos cegos.
 - **Revisão de código**: a seção `<callers>` é substituída por um resumo do impacto do diff, com teto de caracteres e pontos cegos.
+  **Feito na entrega 4.7** (nota abaixo).
 - **Agente da IDE**: ferramenta `spock_impact` ampliada (documento 8) antes de implementar.
 - **Tela**: caminho destacado no mapa (documento 7), tabela alternativa por distância.
 
@@ -265,6 +271,54 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
 - **O símbolo vale pelos arquivos que o declaram.** `target` de nome de código é resolvido como hoje (símbolo, arquivos declarantes) e a
   travessia parte desses arquivos: o alcance é o do arquivo inteiro, não só do símbolo, e um diff ainda não é alvo. A saída diz isso nas
   limitações quando se pede mais que o padrão.
+
+**Nota de implementação (entrega 4.7, juiz de dependências, seção da revisão e `ai.ack.v4`).** O que mudou e o que não mudou:
+
+- **Uma pergunta ao motor, três consumidores.** `ImpactTravel` é o núcleo que `ProjectImpact` (a ferramenta) e o novo `ReviewImpactReader` (a
+  revisão) compartilham: pergunta o `reach`, aplica a política de visibilidade e seleciona. O leitor da revisão fixa a profundidade em 2 (o grafo
+  do juiz e do prompt é leitura de apoio; a análise completa, até 6 saltos, é a `spock_impact`) e devolve o mesmo `ImpactReport` da ferramenta. O
+  texto por dependente, o corte da travessia e os pontos cegos vêm de uma peça só (`ImpactRendering`), usada pela ferramenta e pela revisão: as duas
+  dizem força, distância e o que o mapa não vê com as mesmas palavras. Não há segundo renderizador.
+- **Juiz `DependencyImpact`.** Puro e testável com um `ImpactReport` fornecido (`Judge(impact, changed, inChange)`); a chamada ao motor fica na
+  borda (`CodeReviewService`). **Continua sem reprovar por impacto**: o veredito máximo é `approved_with_warnings` (há teste que percorre as
+  combinações de distância e força e exige que nunca saia `rejected`). Quando todos os dependentes de fora são diretos e fortes, o texto do veredito é
+  o mesmo de antes; quando há dependente indireto, provável ou possível, o texto acrescenta "Por distância e força: ..." com a contagem por salto.
+  Falha do motor (índice ausente, erro, resposta fora do contrato) é o motivo de não ter rodado, `MapUnavailable`, e uma limitação visível na
+  revisão ("O mapa de dependências do índice não estava disponível..."): nunca exceção nem silêncio. Pontos cegos, corte e arquivos que mudaram
+  depois da indexação vão para as limitações da revisão em toda revisão em que o juiz rodou, mesmo sem dependente, para "nenhum dependente" não
+  parecer "ninguém usa".
+- **Seção `<callers>` do prompt.** Os arquivos alterados são as sementes (até 8); o texto lista os dependentes por distância e força, com a rota
+  quando passa por outro arquivo e as linhas lidas do disco hoje, no máximo 5 por semente, e cabe em 6.000 caracteres. O corte tira primeiro o mais
+  distante e o de caminho mais fraco (a ordem em que o impacto já vem) e o aviso de corte diz quantos arquivos ficaram de fora; o corte da
+  travessia e os pontos cegos saem **sempre**. Texto de arquivo passa pela redação de segredo do diff, e o arquivo que as regras de conhecimento não
+  deixam citar (sensível, ignorado pelo git) já saiu do impacto, então não aparece nem no caminho nem nos pontos cegos. Sem dependente fora do diff a
+  seção não entra no prompt, e sem mapa o prompt é byte a byte o de antes.
+- **`ai.ack.v4`.** Grafo de impacto do workflow de engenharia `engineering.impact.graph.v2`: cada dependente é um nó com `distance`, `strength`,
+  `pathConfidence` e `via`; o grafo traz `depth`, `graphRevision`, `cut`, `blindSpots` (nunca vazio) e `stale`; nenhum campo é probabilidade. O Python
+  emite só o v4 (`reach` por arquivo citado, dois saltos); o motor C# lê o `ai.ack.v3` e o v4 (um runtime de IA de antes continua entendido) e
+  `WorkflowResult.TryDependencyGraph` lê o grafo v1 e o v2 (o retrato guardado de antes continua v1). O leitor reconstrói o grafo campo a campo:
+  nó sem distância, força ou `via` seguro sai, ponto cego fora do padrão sai, e `cut.omitted` é recontado. A interface lê as duas versões do grafo
+  (`workflow.ts`). Detalhes do contrato e da emissão no [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md), seção da entrega 4.7.
+- **Diferenças de comportamento declaradas.** (1) O juiz agora vê dependentes de 2 saltos: um arquivo que só um intermediário usa entra no aviso e
+  no texto por distância. (2) Um dependente alcançável por duas sementes aparece uma vez. (3) O teto de 200 por salto do motor conta como corte
+  ("o mapa cortou"), além do corte do índice. (4) Os três citados no veredito seguem a ordem distância, força, caminho (antes, só caminho). (5) Na
+  seção do prompt, testes e código de produção se misturam pela distância e pela força (antes, produção primeiro). (6) As linhas do dependente direto
+  citam a semente por palavra inteira (antes, trecho do nome sem diferença de caixa). (7) A seção some quando não há dependente fora do diff. Com
+  só dependentes diretos fortes, o veredito do juiz é idêntico ao de antes (teste de equivalência com a cópia do juiz antigo).
+- **O que não mudou.** `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync` de um salto; o resultado
+  da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
+- **Quanto custa (medido em 2026-12-21, motor e Python de verdade, índice do Spock com cerca de 5.300 arquivos).** O teste
+  `ReviewImpactMeasurementTests` (só roda com `MARILIZ_MEASURE=1`) pergunta o que a revisão pergunta, na ordem dela: a seção do prompt (até 8
+  arquivos) e depois o juiz (até 100). "Frio" é a primeira pergunta, com o `reach` ainda fora do cache do índice (a primeira revisão depois de o
+  índice mudar); "quente" é a mediana de 7 repetições, que só custa o lado C#. A máquina estava dividida com outras sessões de teste, então os números
+  são um teto, não um piso. Duas rodadas, em milissegundos, frio / quente, soma da seção e do juiz: **diff típico (3 arquivos)** 611 e 699 / 378 e 401;
+  **um arquivo muito usado** 448 e 455 / 352 e 375; **diff grande (100 arquivos)** 1.711 e 2.009 / 458 e 523 (o juiz sozinho, frio, 1.310 e 1.535). A
+  pergunta de um salto que o juiz fazia antes custava, no mesmo diff grande, 439 e 434 ms. Numa rodada com a máquina mais livre o diff típico somou 219
+  ms e o grande 308 (quente). **O diff grande, frio, passa de 1,5 s**: é o custo do `reach` de 100 sementes a dois saltos (a régua da 4.2 mede o
+  orçamento de uma semente, 650 ms a dois saltos em 10 mil arquivos). Acontece uma vez por revisão de 100 arquivos logo depois de o índice mudar; a
+  repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
+- **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
+  de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
 
 ## 7. Como medir se acerta **[R]**
 
@@ -412,6 +466,43 @@ alvo por arquivo expandido (`graph._outgoing`, cerca de 6 ms por arquivo; 87 mil
 bruta (`cs:Pedido`) e a ligação é feita na consulta, então cada arquivo da fronteira paga a ligação dos alvos dele. A entrega 4.4 guarda o
 resultado por revisão do grafo, o que tira o custo das perguntas repetidas sobre a mesma revisão; a primeira pergunta sobre um hub continua pagando
 a ligação. Nada disso foi otimizado aqui.
+
+### 7.5 A régua da camada de qualidade (entrega 4.8)
+
+Medida em 2026-12-21 no repositório do Spock (2.907 arquivos de código sem os de teste, 934 commits até essa data, extrator `quality` versão 1). `python -m evaluations.quality` mede a relação `tests` e
+`python -m evaluations.quality --census` o censo abaixo; o corpus tem gate em `tests/test_quality_gate.py`. Co-alteração continua sendo proxy (seção 7), e aqui nada é defeito medido.
+
+**Sem teste (`untested`).** O sinal é a ausência da relação `tests`, então o que erra é a relação. No gabarito de `relations` a direção `tests` tem 8 assuntos no corpus e 5 casos no Spock:
+recall 1,0 nos dois (nenhum arquivo testado deixa de ser ligado ao seu teste, ou seja, **taxa de falso "sem teste" 0 no gabarito**); precisão da relação 0,8889 no corpus (sobra de um teste ligado a quem
+não testa, o que suja a lista de testes citados mas não cria "sem teste") e 1,0 no Spock. O gabarito só diz quais arquivos **têm** teste, não quais não têm, então a precisão do "sem teste" vem de
+amostra manual: de 40 arquivos sorteados entre os 1.287 que disparam (44% dos arquivos), nos 20 com métodos quase nenhum tinha teste que citasse o nome (as citações achadas eram menções incidentais), e os 20 sem métodos
+eram barris de `index.ts`, interfaces, `record`, `enum` e classes estáticas sem corpo. É leitura de amostra, não número fechado. Esses 332 arquivos sem método (26% dos disparos) são o único refinamento candidato (calar o sinal quando não há método), e
+**não foi feito**: a contagem de métodos por chaves não vê membros com corpo de expressão (`=>`), então "zero métodos" não é prova de que não há o que testar, e o ganho de precisão não foi demonstrado
+sem esse risco. O sinal ficou como estava. Ele também aponta para o lado contrário do churn (arquivos sem teste mudam menos que os testados: 0,46 vezes na taxa de churn), o que só reforça que ele fala de
+cobertura estrutural e não de onde o código muda.
+
+**Tamanho e complexidade.** O que há para medir é quantos arquivos disparam, se a contagem está certa e se quem dispara muda mais.
+
+| Sinal | Dispara | C# | TypeScript | Python | Mudou na janela (dispara / não) | Churn alto (dispara / não) |
+|---|---|---|---|---|---|---|
+| `size` | 15 (0,5%) | 8 | 2 | 5 | 1,00 / 0,56 (razão 1,79) | 0,53 / 0,09 (razão 5,82) |
+| `complexity` | 236 (8,1%) | 77 | 131 | 28 | 0,665 / 0,553 (razão 1,20) | 0,259 / 0,080 (razão 3,25) |
+| `untested` | 1.287 (44%) | 360 | 918 | 9 | razão 0,66 | razão 0,46 |
+
+**Amostra manual conferida por mim (acerto contado).** 24 disparos sorteados com semente fixa (6 de tamanho e 18 de complexidade, estes com 22 limites estourados), recontados por um caminho independente
+(casamento de chaves e expressão regular para C# e TypeScript, `ast` do Python): linhas do arquivo, linhas do método e pontos de decisão. **Acertos: 28 de 28** conferências (tolerância de 3 linhas ou 15%). A contagem
+bate exata em 26 e difere de 2 em 2 (60 contra 62 decisões numa tela de 271 linhas, 1.171 contra 1.173 linhas num script); o único caso que parecia errado (717 contra 859 linhas num módulo Python) era o critério:
+o contador tira comentário e documentação, a recontagem crua não. Isso prova que **o contador conta o que diz contar**, não que o arquivo grande é um problema.
+
+**Leitura honesta e a decisão.** Arquivos grandes mudam mais (razão de churn 5,8) e métodos complexos também (3,3), mas isso é confundido pelo tamanho: arquivo maior tem mais motivos para mudar, e a medida
+não separa defeito de atividade. Não há gabarito de defeito no Spock que permita dizer que o sinal aponta para o que quebra. Pela regra da entrega ("sem ganho medido, o sinal não dispara a faixa alta"), `size` e
+`complexity` ficam **informativos**: aparecem, explicam e desempatam, nunca mudam a faixa. Promover um deles pede um gabarito de defeito (por exemplo commits de correção ligados ao arquivo pela medição SZZ da
+Quality Intelligence) e uma régua nova; isso é follow-up, não parte desta entrega. No censo, 2.359 dos 2.907 arquivos ficam em `baixa`, 467 em `média` e 81 em `alta atenção`.
+
+**Dependência desatualizada ou vulnerável: não é sinal ainda.** `DependencyScanner` e a fonte OSV (C#, `Quality/`) só olham as dependências do diff, a pedido da pessoa (mandam a lista de pacotes a um
+serviço público) e dizem "vulnerável", não "desatualizada". Trazer isso para dentro de uma consulta ao índice exigiria rede no caminho de leitura e uma dependência do motor C# no Python, as duas coisas
+proibidas. Fica declarado como ponto cego (`quality_dependencies`). Follow-up descrito: o motor C# grava o resultado do scanner numa fonte de conhecimento (`@dependencies`, por manifesto e versão) quando a pessoa pede a
+análise, e `attention` lê essa fonte sem rede.
 
 ## 8. Falsos positivos e negativos
 

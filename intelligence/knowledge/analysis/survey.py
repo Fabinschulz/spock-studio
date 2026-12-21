@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from contracts.messages import AttentionOptions
-from knowledge.analysis import attention, blind_spots, centrality, cycles, digraph, history
+from knowledge.analysis import attention, blind_spots, centrality, cycles, digraph, history, quality
 from knowledge.analysis import slice as graph_slice
 from knowledge.analysis.records import ProjectGraph
 from knowledge.chunking import is_test_path
@@ -37,10 +37,13 @@ LIMITATIONS = (
     "Ciclo e centralidade são do projeto inteiro, e só contam relações estruturais (imports e uses) que o índice afirma; relação ambígua fica de fora.",
     "Um ciclo que passa por uma relação uses depende do nome do tipo que o mapa ligou (classe inferred): o exemplo do grupo mostra o caminho para conferir.",
     "Churn e mudança conjunta vêm dos commits indexados e terminam no commit mais novo do índice, não na data de hoje.",
-    "Complexidade, tamanho, dependência desatualizada e testes por histórico ainda não são sinais desta versão.",
+    "Tamanho e complexidade são contagem aproximada por texto, só em C#, TypeScript, JavaScript e Python, e aparecem como informação: não mudam a faixa.",
+    "Dependência desatualizada ou vulnerável e testes por histórico ainda não são sinais desta versão.",
 )
 
 _STATIC_SPOTS = (
+    quality.APPROXIMATION,
+    quality.NO_DEPENDENCY_SIGNAL,
     blind_spots.BlindSpot(TESTS_CONVENTION, "Sem teste direto vem da relação tests, que só existe onde o extrator liga o teste ao arquivo pela convenção de nome: em linguagem ou pasta sem essa convenção, todo arquivo aparece sem teste."),
     blind_spots.BlindSpot(VIOLATIONS_SOURCE, "Violação de arquitetura só aparece para o que a última análise de arquitetura indexada apontou; sem a análise no índice, o sinal não existe."),
 )
@@ -65,24 +68,31 @@ def _question(paths: Sequence[str], options: AttentionOptions) -> dict:
     return {"paths": list(paths), "module": options.module, "top": options.top, "signal": options.signal}
 
 
-def _measure(found: graph_slice.Slice, paths: Sequence[str], options: AttentionOptions) -> dict:
+def evidence_of(found: graph_slice.Slice) -> attention.Evidence:
+    """Tudo o que as análises medem do projeto inteiro, lido da fatia: é a entrada de ``attention.assess`` e o que a régua de qualidade também precisa."""
     project = found.project()
     structure = digraph.dependencies(project)
-    evidence = attention.Evidence(
+    return attention.Evidence(
         project=project,
         structure=structure,
         file_cycles=cycles.find(structure),
         module_cycles=cycles.find(digraph.between_modules(project)),
         centrality=centrality.profile(structure),
         history=history.analyse(found.commits(), [path for path in project.files if not is_test_path(path)]),
-        violations=found.violations(),
+        violations=found.violations(), quality=found.metrics(),
     )
+
+
+def _measure(found: graph_slice.Slice, paths: Sequence[str], options: AttentionOptions) -> dict:
+    evidence = evidence_of(found)
+    project = evidence.project
     dropped_files, dropped_edges = found.dropped()
     observed = blind_spots.Observed(
         seeds=tuple(found.facts(paths).values()), unmapped=tuple(sorted(found.unmapped_languages().items(), key=lambda item: (-item[1], item[0]))),
         dropped_files=dropped_files, dropped_edges=dropped_edges, languages=project.languages,
     )
-    spots = (*blind_spots.build(observed), *_spots(evidence), *_STATIC_SPOTS, *_unknown_module(project, options))
+    code = [path for path in project.files if not is_test_path(path)]
+    spots = (*blind_spots.build(observed), *_spots(evidence), *quality.coverage(code, evidence.quality), *_STATIC_SPOTS, *_unknown_module(project, options))
     return _answer(options, paths, found.revision, _Findings(evidence, attention.assess(evidence), attention.hubs(evidence)), spots)
 
 
@@ -146,6 +156,7 @@ def _answer(options: AttentionOptions, paths: Sequence[str], revision: int | Non
         "rules": {
             "bands": [{"band": band, "rule": attention.BAND_RULES[band]} for band in reversed(attention.BANDS)],
             "signals": [{"name": name, "rule": attention.SIGNAL_RULES[name]} for name in attention.SIGNALS],
+            "informative": {"signals": sorted(attention.INFORMATIVE), "rule": attention.INFORMATIVE_RULE},
         },
         "blindSpots": [{"kind": spot.kind, "detail": spot.detail, "where": spot.where} for spot in spots],
         "limitations": list(LIMITATIONS),
