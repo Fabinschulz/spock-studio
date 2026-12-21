@@ -16,6 +16,9 @@ public static class ImpactStrength
     public const string Possible = "possible";
 
     public static readonly IReadOnlyList<string> All = [Strong, Probable, Possible];
+
+    /// <summary>Para ordenar do mais firme (0) para o mais fraco.</summary>
+    public static int Order(string strength) => strength == Strong ? 0 : strength == Probable ? 1 : 2;
 }
 
 /// <summary>
@@ -43,6 +46,12 @@ public static class BlindSpotKinds
 
     /// <summary>Uma linha de contagem no lugar dos arquivos que passaram do teto de itens por situação.</summary>
     public const string More = "more";
+
+    /// <summary>
+    /// Os tipos cujo <see cref="ReachBlindSpot.Where"/> é um arquivo do projeto (os outros dizem uma linguagem ou nada): só estes passam pelas regras de
+    /// conhecimento antes de sair, porque o arquivo pode ser um que elas não deixam citar.
+    /// </summary>
+    public static readonly IReadOnlySet<string> PerFile = new HashSet<string>(StringComparer.Ordinal) { NotIndexed, NoExtractor, EdgesCut, DependentsCut, StaleMap };
 }
 
 /// <summary>O estado de leitura de um arquivo semente no índice (<c>knowledge.graph</c>).</summary>

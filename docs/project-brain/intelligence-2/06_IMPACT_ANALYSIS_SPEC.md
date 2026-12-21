@@ -229,6 +229,27 @@ reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 - **Agente da IDE**: ferramenta `spock_impact` ampliada (documento 8) antes de implementar.
 - **Tela**: caminho destacado no mapa (documento 7), tabela alternativa por distância.
 
+**Nota de implementação (entrega 4.6, `ProjectImpact` pela travessia).** `ProjectImpact` virou o orquestrador de três peças, cada uma com uma
+razão para mudar: `ImpactTargets` (do pedido ao alvo: caminho de arquivo ou nome de código, o símbolo resolvido pelos arquivos que o declaram,
+alvo ausente ou índice vazio), `ImpactDependents` (a seleção sobre o `ReachResult`: arquivos que a política de visibilidade deixa passar, ordem,
+linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, com teto de 8.000 caracteres). Regras:
+
+- **Um caminho só.** O padrão (profundidade 1) passa pelo `reach` com teto de 200 por salto e no total, que é o teto de dependentes que a lista
+  antiga tinha (`ProjectStructureMap.MaxDependents`); com o teto padrão do motor (100 por salto) o um salto devolveria menos do que hoje. De
+  profundidade 2 em diante valem os tetos padrão (100 por salto, 300 no total), para ficar no orçamento de tempo da 4.2; o que sobra fica em `cut`.
+  A equivalência é um teste (`ImpactEquivalenceTests`): a cópia do código de antes (`LegacyImpact`, só no teste) e o caminho novo devolvem os
+  mesmos dependentes, tipos, ordem, linhas lidas do disco, total, retidos e limitações, com um mapa falso e com o Python de verdade.
+- **`ImpactReport` compatível.** Todos os campos de antes continuam, com o mesmo significado; o que a 4.6 acrescenta vem em `Reach`
+  (profundidade, revisão, testes, corte, `stale` e `blindSpots`) e em `Way` por dependente (distância, força, confiança do caminho, rota,
+  evidência e candidatos). `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync(..., limit, ...)`
+  de sempre, que é profundidade 1, e não mudaram.
+- **A lista fixa de limites veio do motor.** A frase de aproximação que era texto fixo em `ProjectImpact.cs` é o ponto cego `approximation` do
+  motor, igual palavra por palavra; os pontos cegos do motor chegam todos à saída (`blindSpots`, sempre presente, `not_indexed` quando não
+  há mapa) e os de arquivo (`stale_map`, `edges_cut` e afins) só com arquivos que a política de visibilidade deixa mostrar.
+- **O símbolo vale pelos arquivos que o declaram.** `target` de nome de código é resolvido como hoje (símbolo, arquivos declarantes) e a
+  travessia parte desses arquivos: o alcance é o do arquivo inteiro, não só do símbolo, e um diff ainda não é alvo. A saída diz isso nas
+  limitações quando se pede mais que o padrão.
+
 ## 7. Como medir se acerta **[R]**
 
 Sem rótulo manual: usar o próprio histórico.

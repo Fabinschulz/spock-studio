@@ -81,7 +81,11 @@ public sealed class McpStructuredOutputTests
         ["search_project"] = ["endLine", "score", "channel"],
         ["spock_search_project"] = ["endLine", "score", "channel"],
         ["spock_boot"] = ["brief", "selection", "toolsConsulted", "model", "judges", "requestAttachments", "attachmentRefs", "harness", "verdicts"],
-        ["spock_delivery_check"] = ["evaluation"]
+        ["spock_delivery_check"] = ["evaluation"],
+        // Versão 2 de spock_impact (a travessia): tudo é enviado sempre. Só blindSpots é obrigatório, de propósito: é a garantia da versão, e por isso o
+        // JSON da versão 1 (que não o tem) deixa de valer; os demais campos são opcionais.
+        ["spock_impact"] =
+            ["depth", "graphRevision", "tests", "testsTotal", "cut", "stale", "distance", "strength", "pathConfidence", "route", "evidence", "candidates", "candidatesTotal"]
     };
 
     // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e

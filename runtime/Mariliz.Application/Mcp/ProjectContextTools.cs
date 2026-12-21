@@ -374,13 +374,13 @@ public sealed partial class ProjectContextTools(
     {
         var target = McpArguments.Text(call.Arguments, "target", ProjectImpact.MaxTarget);
         if (ProjectImpact.Check(target) is { } problem) throw new McpToolException(problem);
-        var limit = McpArguments.Number(call.Arguments, "limit", ProjectImpact.DefaultLimit, 1, ProjectImpact.MaxLimit);
+        var query = ImpactTool.Query(call.Arguments);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
         if (search is null || indexRoot is null) throw new McpToolException("O mapa do índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
         var mentions = new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared);
-        var report = await new ProjectImpact(files, search, indexRoot, mentions).AnalyzeAsync(workspace, project.ProjectId, target!, limit, call.Ct);
+        var report = await new ProjectImpact(files, search, indexRoot, mentions).AnalyzeAsync(workspace, project.ProjectId, target!, query, call.Ct);
         var notes = new List<string>();
         if (IndexNote(upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked).Trim() is { Length: > 0 } upkeepNote)
             notes.Add(upkeepNote);
@@ -389,8 +389,8 @@ public sealed partial class ProjectContextTools(
         if (notes.Count > 0)
             report = report with { Limitations = [.. report.Limitations, .. notes] };
         // A trilha guarda os arquivos entregues, não o alvo pedido.
-        Audit(project.ProjectId, ImpactTool.Name, call.Client, report.Dependents.Count,
-            [.. report.Definitions.Select(item => item.Path), .. report.Dependents.Select(item => item.Path)]);
+        Audit(project.ProjectId, ImpactTool.Name, call.Client, report.Dependents.Count + report.Reach.Tests.Count,
+            [.. report.Definitions.Select(item => item.Path), .. report.Dependents.Select(item => item.Path), .. report.Reach.Tests.Select(item => item.Path)]);
         return ImpactTool.Reply(project.ProjectId, project.DisplayName, target!, report);
     }
 

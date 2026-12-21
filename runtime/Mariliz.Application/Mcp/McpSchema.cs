@@ -38,10 +38,10 @@ internal static class McpSchema
 
     public static JsonObject List(JsonObject item, string description) => new() { ["type"] = "array", ["items"] = item, ["description"] = description };
 
-    public static JsonObject Root(JsonObject properties) => new()
+    public static JsonObject Root(JsonObject properties, params string[] optional) => new()
     {
         ["type"] = "object",
-        ["required"] = new JsonArray(properties.Select(pair => (JsonNode)pair.Key).ToArray()),
+        ["required"] = new JsonArray(properties.Select(pair => pair.Key).Where(key => !optional.Contains(key)).Select(key => (JsonNode)key).ToArray()),
         ["properties"] = properties,
         ["additionalProperties"] = false
     };
