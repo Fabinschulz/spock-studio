@@ -411,7 +411,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato, com `impact` opcional (distância, força, rota, corte, pontos cegos, `stale`); a revisão grava o resumo e a entrega o lê,
   sem outra travessia, e o risco residual ganha `dependents_without_test`, informativo, sem mudar gate nem estado. Sem `impact` o comportamento é o de antes (teste de regressão).
   Não entregue: `attention` na revisão (o cliente C# da 6.1 ainda não está na `master`, e a regra é não criar outro); `seeds[]` e `diff` como alvo de `spock_impact` (documento 8, seção 7),
-  que ficam para a entrega seguinte junto com o contrato 3 daquela ferramenta; os outros juízes de `Delivery/*`. Detalhes: documento 8, seção 9, e documento 6, seção 6.
+  que ficam para a entrega seguinte junto com o contrato 3 daquela ferramenta; os outros juízes de `Delivery/*`. Medido: o resumo custa cerca de 0,18 ms e não há consulta nova ao mapa, mas a revisão de commit passa a fazer a pergunta do juiz; o diff de 100 arquivos, frio, segue acima de 1,5 s, e limitar as sementes fica proposto, não aplicado. Detalhes: documento 8, seção 9, e documento 6, seção 6.
 
 ## Fase 7: Experiência visual 2.0
 
