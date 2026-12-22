@@ -42,8 +42,9 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             ["summary"] = McpSchema.Text("O estado em português, sem o trecho de nenhuma regra. Não verificada ou não rodada nunca é aprovação."),
             ["notice"] = McpSchema.Text("O que a conformidade mede e o que não mede.")
         }, nullable: true),
-        ["limitations"] = McpSchema.Strings("O que esta revisão não fez.")
-    });
+        ["limitations"] = McpSchema.Strings("O que esta revisão não fez."),
+        [ReviewImpactView.Key] = ReviewImpactView.Schema()
+    }, ReviewImpactView.Key);
 
     public static readonly McpToolInfo Info = new(
         Name, "Revisar as alterações locais",
@@ -51,7 +52,8 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         "comando do projeto: o relatório fica na pasta de dados do Spock e nada é gravado no projeto. Se o veredito for rejected, corrija " +
         "e chame de novo. Com alterações não commitadas, revisa só elas; com a pasta limpa e commits na branch da tarefa, revisa o diff da branch " +
         "contra a base (a do ambiente da tarefa, ou a que você informar em 'base'), então vale chamar antes ou depois do commit. " +
-        "spock_delivery_check só lê uma revisão já gravada; esta ferramenta é a que a dispara.",
+        "spock_delivery_check só lê uma revisão já gravada; esta ferramenta é a que a dispara. A resposta traz também o impacto dos arquivos alterados no mapa do índice " +
+        "(impact): quem depende deles e ficou fora da alteração, a distância e a força, quais o mapa não liga a um teste e os pontos cegos. É fato do mapa, informa e não muda o veredito.",
         new JsonObject
         {
             ["type"] = "object",
@@ -66,7 +68,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema(), ContractVersion: 2);
+        OutputSchema: OutputSchema(), ContractVersion: 3);
 
     // Na falta de uma base registrada: a que o repositório aponta como padrão e, depois, as de sempre, na ordem em que o Spock corta uma tarefa (develop, master, main).
     private static readonly string[] DefaultBases = ["origin/HEAD", "origin/develop", "origin/master", "origin/main", "develop", "master", "main"];
@@ -91,6 +93,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         IReadOnlyList<ReviewFinding> shown = [];
         IReadOnlyList<string> limitations = [];
         ConformanceLine? conformance = null;
+        ReviewImpact? impact = null;
         var reviewedCommits = false;
         try
         {
@@ -107,6 +110,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             shown = record.Findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).Take(MaxFindings).ToList();
             limitations = record.Limitations;
             conformance = ConformanceLine.Of(record);
+            impact = record.Impact;
         }
         catch (EngineException ex)
         {
@@ -122,26 +126,31 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             prefix.Add("Revisão das alterações ainda não commitadas dessa pasta; os commits da branch da tarefa só entram quando a pasta está limpa, contra a base (veja os commits em spock_git_changes).");
         limitations = [.. prefix, .. limitations];
 
-        var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance);
-        return new McpReply(Text(review, shown, conformance), structured);
+        var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance, impact);
+        return new McpReply(Text(review, shown, conformance, impact), structured);
     }
 
-    private static JsonObject Structure(string projectId, string name, JournalReview review, IReadOnlyList<ReviewFinding> findings, IReadOnlyList<string> limitations, ConformanceLine? conformance) => new()
+    private static JsonObject Structure(string projectId, string name, JournalReview review, IReadOnlyList<ReviewFinding> findings, IReadOnlyList<string> limitations, ConformanceLine? conformance, ReviewImpact? impact)
     {
-        ["projectId"] = projectId,
-        ["name"] = name,
-        ["verdict"] = review.Verdict,
-        ["reviewId"] = review.ReviewId,
-        ["summary"] = review.Summary,
-        ["blocking"] = review.Blocking,
-        ["error"] = review.Error,
-        ["findings"] = new JsonArray(findings.Select(Finding).ToArray()),
-        ["conformance"] = conformance is null ? null : new JsonObject
+        var structured = new JsonObject
         {
-            ["state"] = conformance.State, ["summary"] = conformance.ToSentence(), ["notice"] = conformance.Notice
-        },
-        ["limitations"] = McpSchema.StringArray(limitations)
-    };
+            ["projectId"] = projectId,
+            ["name"] = name,
+            ["verdict"] = review.Verdict,
+            ["reviewId"] = review.ReviewId,
+            ["summary"] = review.Summary,
+            ["blocking"] = review.Blocking,
+            ["error"] = review.Error,
+            ["findings"] = new JsonArray(findings.Select(Finding).ToArray()),
+            ["conformance"] = conformance is null ? null : new JsonObject
+            {
+                ["state"] = conformance.State, ["summary"] = conformance.ToSentence(), ["notice"] = conformance.Notice
+            },
+            ["limitations"] = McpSchema.StringArray(limitations)
+        };
+        ReviewImpactView.Add(structured, impact);
+        return structured;
+    }
 
     private static JsonObject Finding(ReviewFinding finding) => new()
     {
@@ -152,7 +161,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         ["line"] = finding.StartLine
     };
 
-    private static string Text(JournalReview review, IReadOnlyList<ReviewFinding> findings, ConformanceLine? conformance)
+    private static string Text(JournalReview review, IReadOnlyList<ReviewFinding> findings, ConformanceLine? conformance, ReviewImpact? impact)
     {
         var text = new StringBuilder();
         text.Append("Veredito: ").Append(review.Verdict).Append(". ").Append(review.Summary);
@@ -163,6 +172,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             text.Append(": ").Append(finding.Title);
         }
         if (conformance is not null) text.Append('\n').Append(conformance.ToSentence());
+        if (impact is not null) text.Append('\n').Append(ReviewImpactView.Sentence(impact));
         if (review.Verdict == ReviewVerdicts.Rejected)
             text.Append("\nCorrija o que bloqueia e chame spock_review_changes de novo antes de dizer que terminou.");
         return text.ToString();

@@ -157,6 +157,43 @@ export const reviewOriginSchema = z.object({
   syncedAsOf: z.string().nullable()
 });
 
+/** Um ponto cego do mapa: o que ele não enxerga no diff. Um tipo novo do motor chega como texto. */
+export const reviewImpactBlindSpotSchema = z.object({
+  kind: z.string(),
+  detail: z.string(),
+  where: z.string().nullable()
+});
+
+/**
+ * O impacto do diff no mapa do índice, como a revisão o leu: quem depende dos arquivos alterados e ficou fora da alteração, se o mapa mostra um teste direto
+ * de cada um, o corte e os pontos cegos. É fato do mapa, nunca entra no veredito. Nulo nas revisões anteriores à versão 3 do contrato.
+ */
+export const reviewImpactSchema = z.object({
+  state: z.enum(['read', 'not_run', 'unavailable']),
+  reason: z.string().nullable(),
+  seeds: z.number(),
+  depth: z.number(),
+  graphRevision: z.number().nullable(),
+  total: z.number(),
+  dependents: z.array(
+    z.object({
+      path: z.string(),
+      kind: z.string(),
+      distance: z.number(),
+      strength: z.enum(['strong', 'probable', 'possible']),
+      route: z.array(z.string()),
+      test: z.enum(['direct', 'none', 'not_verifiable'])
+    })
+  ),
+  withoutTest: z.number(),
+  withoutTestPaths: z.array(z.string()),
+  notVerifiable: z.number(),
+  cutOmitted: z.number(),
+  blindSpots: z.array(reviewImpactBlindSpotSchema),
+  staleChecked: z.boolean(),
+  staleFiles: z.array(z.string())
+});
+
 /** O que a revisão leu do harness do projeto e do diff, mais o lint do harness quando a pessoa autorizou rodá-lo: só fatos. */
 export const projectHarnessReportSchema = z.object({
   detected: z.enum(['configured', 'minimal', 'absent']),
@@ -207,7 +244,9 @@ export const reviewSchema = z.object({
   /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas por motor que já registra a identidade. */
   treeId: z.string().nullish(),
   /** Hash só do conteúdo alterado, sem o commit de partida: deixa uma revisão feita antes do commit valer depois dele se o conteúdo não mudou. Nulo nas revisões de commit e nas antigas. */
-  contentId: z.string().nullish()
+  contentId: z.string().nullish(),
+  /** O impacto do diff no mapa do índice; só nas revisões feitas com a versão 3 do contrato das ferramentas de revisão. */
+  impact: reviewImpactSchema.nullish()
 });
 
 export const findingDecisionSchema = z.object({

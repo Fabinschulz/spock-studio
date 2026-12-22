@@ -180,3 +180,29 @@ Contrato versão 2 de `spock_context_bootstrap`, em `runtime/Mariliz.Application
 - **Estados:** sem índice, o estado vai como limitação; mapa fora do ar ou fora do contrato vira aviso visível e o pacote não é guardado; os pontos cegos e o que o teto deixou de fora saem em toda resposta.
 - **Orçamento:** padrão de 4.000 tokens para `architecture`. O corte continua estrito por prioridade (`Fit()` não mudou).
 - **Não entregue:** a seção de atenção (depende do cliente `AttentionAsync` da 6.1), o uso de `reach` (a intenção não tem sementes) e a cobertura por pasta ou feature.
+
+## 10. Estado de `spock_review_changes` e `spock_delivery_check` (entrega 6.9)
+
+Contrato versão 3 das duas ferramentas, com o campo novo `impact` opcional na saída; sem ele o payload é o da versão 2 e quem lia a 2 continua lendo.
+
+**Entregue**
+
+- **Uma leitura, dois consumidores.** A revisão grava o resumo do impacto no próprio `ReviewRecord` (`Impact`, nulo em registro antigo). `spock_review_changes` devolve o que acabou de gravar e
+  `spock_delivery_check` lê o mesmo registro: a entrega não consulta o mapa de novo e continua só de leitura.
+- **Revisão de commit com impacto.** A lista de arquivos do commit são as sementes, pelo mesmo `ReviewImpactReader` da revisão da pasta de trabalho. O índice descreve a pasta de trabalho de hoje,
+  não o commit revisado, e a revisão diz isso numa limitação (`CommitNote`); antes, o juiz `DependencyImpact` nem rodava em commit.
+- **O juiz diz o fato, sem reprovar.** `DependencyImpact` acrescenta à frase de antes a lista dos dependentes de código de produção, fora da mudança, que não têm teste direto, a regra usada e o
+  que ela não enxerga. O veredito do juiz e o final não mudam por causa disso (DD-PBI-13); um teste percorre as combinações de veredito e prova a igualdade.
+- **Regra do teste direto.** Um teste (tipo `tests` no mapa) cuja rota é `semente, ..., D, T` testa `D`, o penúltimo da rota. Dependente na distância máxima da travessia é `not_verifiable`
+  (o teste dele estaria um salto além); o que não tem teste no alcance é `none`; o que tem é `direct`. Corte e itens retidos qualificam a afirmação. Ponto cego declarado: teste que só importa o
+  arquivo sem seguir a convenção de nome de teste não é visto.
+- **`impact` na saída**: `state` (`read`, `not_run`, `unavailable`) e `reason`, `seeds`, `depth`, `graphRevision`, `total`, `dependents[]` (caminho, tipo, distância, força, rota, `test`), `withoutTest`,
+  `withoutTestPaths`, `notVerifiable`, `cutOmitted`, `blindSpots` (nunca vazio quando lido) e `staleChecked` com `staleFiles`. Os dois vetores têm teto de 15 itens; a contagem diz o total.
+  Nenhum campo é probabilidade.
+- **Entrega.** `Delivery/*` usa o mesmo resumo para o risco residual: `residual-risk/2`, item novo `dependents_without_test`, **informativo**. Os gates e o estado da entrega não mudam.
+
+**Não entregue**
+
+- `attention` como sinal informativo da revisão: o cliente C# de `attention` (entrega 6.1) ainda não está na `master`, e a regra é não criar outro. Segue como follow-up da revisão, depois da 6.1.
+- `seeds[]` e `diff` como alvo de `spock_impact` (seção 7): ficam para a entrega seguinte, junto com o contrato versão 3 daquela ferramenta (6.1). A 6.9 não mexe no contrato de `spock_impact`.
+- Os outros juízes de `Delivery/*` não consomem o impacto; só o risco residual.

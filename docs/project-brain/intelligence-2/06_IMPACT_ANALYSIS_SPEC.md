@@ -317,6 +317,22 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   ms e o grande 308 (quente). **O diff grande, frio, passa de 1,5 s**: é o custo do `reach` de 100 sementes a dois saltos (a régua da 4.2 mede o
   orçamento de uma semente, 650 ms a dois saltos em 10 mil arquivos). Acontece uma vez por revisão de 100 arquivos logo depois de o índice mudar; a
   repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
+- **Revisão em modo commit e dependente sem teste (entrega 6.9).** O juiz `DependencyImpact` passou a rodar também na revisão de commit, com os arquivos do commit como
+  sementes do mesmo `ReviewImpactReader`; o índice descreve a pasta de trabalho de hoje, não o commit, e a limitação diz isso. Ao texto de antes o juiz acrescenta, como fato e
+  sem reprovar (DD-PBI-13), os dependentes de código de produção fora da mudança que não têm teste direto, com a regra e o que ela não enxerga. Regra: um item do tipo `tests`
+  cuja rota é `semente, ..., D, T` testa `D`; dependente na distância máxima da travessia é `not_verifiable`, porque o teste dele estaria um salto além; sem teste no alcance é
+  `none`. Teste que só importa o arquivo, sem a convenção de nome de teste, não é visto (ponto cego). O resumo (`ReviewImpact`) é gravado no `ReviewRecord` e lido por
+  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato (documento 8, seção 10); a entrega usa o mesmo resumo para o risco residual, sem outra consulta ao
+  mapa. O veredito do juiz e o final não mudam por impacto: um teste percorre as combinações de veredito e prova.
+  **Quanto custa a mais (6.9, medido em 2026-12-22 com o mesmo `ReviewImpactMeasurementTests`).** Não há consulta nova ao mapa: o relatório que o juiz já lê alimenta o resumo, que é
+  C# puro e leva cerca de 0,18 ms com 100 sementes e 300 dependentes. O que a 6.9 acrescenta de tempo é uma consulta só: a revisão de commit, que antes não perguntava ao mapa,
+  agora faz a pergunta do juiz (até 100 arquivos do commit). A rodada de 2026-12-22 foi feita com a máquina a 100% de CPU por outras sessões e **não serve como régua**: a pergunta antiga de
+  um salto, que na 4.7 levava 439 ms no diff grande, mediu 4,7 s frio e 954 ms quente no mesmo momento. Nela, em milissegundos (frio / quente), seção do prompt mais juiz: diff típico de
+  3 arquivos 4.532 / 2.590, um arquivo muito usado 2.041 / 1.404, diff de 100 arquivos 7.415 / 1.911; só o juiz no diff de 100 arquivos, 4.831 / 1.005, contra 4.717 / 954 da pergunta antiga
+  de um salto. Valem como referência os números da 4.7, de uma máquina menos carregada: diff típico 611 e 699 / 378 e 401, diff de 100 arquivos 1.711 e 2.009 / 458 e 523, e o juiz
+  sozinho, frio, 1.310 e 1.535. **O diff de 100 arquivos, frio, continua acima de 1,5 s**, e o commit com 100 arquivos entra nessa conta. Saída proposta, **não aplicada**: limitar as
+  sementes da pergunta do juiz (por exemplo 30, as de código de produção primeiro) e dizer no corte quantos arquivos do diff ficaram sem consulta. Depende de decisão do dono, porque
+  troca recall por tempo num caso raro, e vale repetir a medição numa máquina livre antes de escolher o limite.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
 
