@@ -68,7 +68,7 @@ public sealed class EngineComposition : IDisposable
     /// hook de sessão chama a cada abertura, não monta nada disto. A gestão é a da IDE (fonte fechada nem entra nos números), e a IaC
     /// não recebe a cloud, como no servidor MCP: layout e histórico não leem conta nenhuma.
     /// </summary>
-    /// <param name="search">O runtime do índice, para a evidência do foco. Sem ele (ou sem <paramref name="files"/>), o foco diz que não há busca.</param>
+    /// <param name="search">O runtime do índice, para a evidência do foco e para o mapa da intenção architecture. Sem ele (ou sem <paramref name="files"/>), o foco diz que não há busca; sem ele, a arquitetura diz que não há mapa.</param>
     /// <param name="files">Para o foco conferir o caminho e para a linha do tempo ler as revisões do Harness.</param>
     /// <summary>
     /// Quem grava cada busca por texto no registro do projeto. Todo ponto que monta um <see cref="ProjectIndexSearch"/> usa o mesmo, para a busca
@@ -95,7 +95,9 @@ public sealed class EngineComposition : IDisposable
             // Só revisões do Harness e execuções: integrações e riscos têm política própria por vínculo, que a linha do tempo não aplica.
             projectId => new ProjectTimelineService(workspace, _clock, runs, files is null ? null : new HarnessRevisionService(workspace, files, runs))
                 .Read(projectId, [TimelineKinds.Harness, TimelineKinds.Run], ContextEngine.InvestigationChanges, null),
-            knowledge);
+            knowledge,
+            // O mesmo cliente do impacto e da análise de arquitetura, sobre o mesmo runtime e a mesma pasta de dados do índice: um caminho só até o motor.
+            search is null ? null : new ProjectStructureMap(search, DataRoot));
     }
 
     public void Dispose()

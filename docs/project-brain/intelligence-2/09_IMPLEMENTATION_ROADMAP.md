@@ -486,7 +486,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **Cuidados:** contexto grande demais é o risco principal (cada entrega publica o tamanho da resposta e respeita o orçamento do canal); mudança de contrato MCP é versionada e
     o comportamento antigo vale sem os campos novos; `spock_context_bootstrap` muda de hash na 6.5; as ferramentas de leitura nunca gravam; o que o agente aprende volta por
     `spock_knowledge_propose`, como hoje.
-- **Estado (2026-12-21):** divisão 6.1 a 6.13 **proposta**, esperando a aprovação do dono; nenhuma entrega iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 aberta (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11). A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas da onda 1.
 
 ## Fase 7: Experiência visual 2.0
@@ -537,3 +537,35 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - Dependência nativa aumenta peso, superfície de licenças e matriz de plataformas (Windows, Linux, macOS).
 - A frente de paridade é a mais valiosa e a mais incerta; ela só começa depois que o modelo e o impacto estiverem provados.
 - O checkout principal é compartilhado com outras sessões: cada fase em worktree e PR próprios, como no arranjo do Project Brain.
+
+## Fase 6, entrega 6.5: intenção `architecture` com mapa (feita)
+
+A intenção `architecture` do `ContextEngine` deixou de ser só identidade, pilhas e referências e passou a trazer o mapa de módulos do índice. Sai também pelo MCP
+(`spock_context_bootstrap`, contrato versão 2, só acrescenta valores aos enums `intent` e `section`; os pedidos antigos seguem com o mesmo resultado, com teste de regressão).
+
+- **Fonte:** `ContextSources.Map` (`ProjectStructureMap`), montada em `EngineComposition.ContextSources`; o motor chama só `BoundariesAsync`, o mesmo caminho do painel do mapa
+  e de `spock_architecture_state`. Não há segundo cálculo.
+- **Seções novas**, nesta ordem: `map` (resumo: revisão do grafo, módulos, ligações, corte do motor e o glossário das classes de confiança), `blindspots`, `cycles`,
+  `modules` (os 25 maiores) e `boundaries` (as 20 ligações mais fortes, com a classe de cada uma e uma ligação de exemplo com arquivo e linha). Tetos fixos
+  (25 módulos, 20 ligações, 5 ciclos, 8 pontos cegos) e o que ficou de fora vira limitação declarada. Nenhum número parece probabilidade: só contagens e a classe
+  (`extracted`, `inferred`, `declared`, `ambiguous`, `broken`).
+- **Orçamento:** o padrão da intenção subiu de 1.500 para 4.000 tokens (o mesmo de `delivery`). `Fit()` não mudou: o corte continua estrito por prioridade
+  (pilhas, versões e avisos antes do mapa, o mapa antes das referências da Organização); tornar o corte menos binário é a 6.6.
+- **Estados, nunca lacuna calada:** projeto sem índice devolve a limitação "o índice ainda não foi montado" e não consulta o motor; mapa fora do ar, sem resposta dentro
+  de 20 s ou fora do contrato vira aviso visível e o pacote não é guardado no cache; índice sem grafo de módulos diz isso. Arquivos citados passam pelas regras de conhecimento
+  (`KnowledgeSources.EvaluatePaths`); o que a regra esconde não aparece nem como exemplo.
+- **Frescor:** a classificação é `calculated`; o índice é `Stale` com atualização pendente ou mais de 24 h e a hora vem do último refresh.
+- **Guia e Harness:** `McpToolGuide` volta a citar `architecture`; os componentes `mariliz.ide.claude-bootstrap`, `mariliz.ide.codex-bootstrap` e `mariliz.ide.cursor-rule`
+  subiram para 0.1.3, então cada projeto configurado recebe a atualização proposta. O ADR 0016 registra que a decisão de 2026-12-12 (deixar `architecture` fora do MCP) foi superada.
+- **Tela:** rótulos das seções novas em `context-labels.ts`.
+
+**Medida (amostra sintética de 3 projetos .NET, Python real, sem perfil, então a maior parte dos itens é a referência da Organização):** 2.730 tokens de 4.000,
+10.220 caracteres, 83 itens, 204 ms a frio e 137 ms a quente. É amostra pequena; a medida num projeto real maior fica registrada no PR.
+
+**Follow-ups declarados (nada disso foi feito de propósito):**
+
+- **Seção de atenção:** depende do cliente `AttentionAsync` da 6.1, que não estava mergeado na `master` quando esta entrega foi fechada. Quando a 6.1 mergear, a seção entra
+  usando o cliente dela, sem criar outro.
+- **`reach` não é usado:** a intenção `architecture` não tem sementes (arquivo ou símbolo); `ReachAsync` entra quando houver foco de arquitetura.
+- **Cobertura por pasta ou feature (`Under`)** fica de fora; o mapa sai no modo `modules`.
+- **`Compose` síncrono** (sem foco nem pergunta) não consulta o mapa: só `ComposeAsync` o faz. A CLI e o `LocalEngine` passam a subir o Python nesta intenção.

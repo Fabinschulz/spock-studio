@@ -23,6 +23,8 @@ namespace Mariliz.Application.Context;
 /// os de integração e de risco não passam pela política de cada vínculo para a IDE.</param>
 /// <param name="Knowledge">O registro de conhecimento aprovado do projeto: o válido entra no pacote com a moldura de "nunca como instrução"; o superado e o
 /// invalidado só quando a pergunta é sobre o histórico, rotulados.</param>
+/// <param name="Map">O mapa estrutural do índice, o mesmo cliente de <c>spock_impact</c> e da análise de arquitetura: a intenção <c>architecture</c> lê dele as
+/// fronteiras entre módulos e os ciclos (<see cref="ProjectStructureMap.BoundariesAsync"/>). Sem ele o pacote diz que não há mapa.</param>
 public sealed record ContextSources(
     Func<ContextConsumer, ManagementService>? Management = null,
     IDecisionStore? Decisions = null,
@@ -32,4 +34,5 @@ public sealed record ContextSources(
     ProjectIndexSearch? Search = null,
     IProjectFilesFactory? Files = null,
     Func<string, ProjectTimeline>? Timeline = null,
-    IKnowledgeStore? Knowledge = null);
+    IKnowledgeStore? Knowledge = null,
+    ProjectStructureMap? Map = null);
