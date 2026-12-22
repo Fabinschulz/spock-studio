@@ -23,7 +23,8 @@ public static class ImpactKinds
 /// <param name="Depth">Quantos saltos para trás (dependentes dos dependentes), de 1 a <see cref="ReachQuery.MaxDepth"/>.</param>
 /// <param name="IncludeTests">Os testes que a travessia alcançou saem numa lista própria (<see cref="ImpactReach.Tests"/>), fora de <see cref="ImpactReport.Dependents"/>.</param>
 /// <param name="MinConfidence">Vazio (todas as relações), <see cref="MapConfidence.Extracted"/> ou <see cref="MapConfidence.Inferred"/>: a classe mínima de uma aresta atravessada.</param>
-public sealed record ImpactQuery(int Limit = ProjectImpact.DefaultLimit, int Depth = 1, bool IncludeTests = false, string MinConfidence = "")
+/// <param name="IncludeAttention">Pergunta ao motor a faixa de atenção do alvo e dos arquivos mostrados (<see cref="ImpactReport.Attention"/>). Não muda a travessia, por isso não entra em <see cref="IsDefault"/>.</param>
+public sealed record ImpactQuery(int Limit = ProjectImpact.DefaultLimit, int Depth = 1, bool IncludeTests = false, string MinConfidence = "", bool IncludeAttention = false)
 {
     /// <summary>Só a travessia de um salto com tudo no padrão, que é o resultado que existia antes de <c>depth</c>.</summary>
     public bool IsDefault => Depth == 1 && !IncludeTests && MinConfidence.Length == 0;
@@ -70,6 +71,8 @@ public sealed record ImpactReach(
 /// <param name="Indexed">O projeto tem índice (e o motor respondeu).</param>
 /// <param name="Total">Quantos dependentes distintos a análise achou, antes do limite.</param>
 /// <param name="Withheld">Arquivos que o mapa liga e que saíram das regras de conhecimento de agora ou não existem mais.</param>
+/// <param name="Attention">Só com <see cref="ImpactQuery.IncludeAttention"/>: a faixa e os sinais do alvo e dos arquivos mostrados, na ordem de atenção; nulo é "não pedido" (e uma lista vazia, "pedido e sem resposta para estes arquivos").</param>
+/// <param name="AttentionRules">As regras dos sinais e das faixas que aparecem em <paramref name="Attention"/>; vazio sem o pedido.</param>
 public sealed record ImpactReport(
     string Mode, bool Indexed, IReadOnlyList<ImpactDefinition> Definitions, IReadOnlyList<ImpactDependent> Dependents, int Total, int Withheld,
-    IReadOnlyList<string> Limitations, ImpactReach Reach);
+    IReadOnlyList<string> Limitations, ImpactReach Reach, IReadOnlyList<AttentionEntry>? Attention = null, IReadOnlyList<AttentionSignalRule>? AttentionRules = null);

@@ -25,12 +25,12 @@
 | --- | --- | --- | --- | --- |
 | `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | nova | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
-| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
+| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 9) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
 | `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
-| `spock_brain_debt` | `identify_technical_debt` | nova | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
-| `spock_brain_critical` | `find_critical_components` | nova | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
+| `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 9) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
+| `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 9) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
 | `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
 | `spock_brain_explain` | `explain_component_relationships` | nova | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
 | `spock_brain_revision` | (novo) | nova | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
@@ -168,3 +168,45 @@ nenhum (o apelido do `tsconfig` e a dependência só de código passavam sem ser
 
 **Não entregue**: o ponto de atenção por relação ambígua não tem cliente C# para a operação `attention` (ficou para a tela, 4.10); os outros consumidores de `ArchitectureAnalyzer` não usam o índice;
 `survey.py` ainda tem o seu próprio cálculo de componentes (o `cycles.summarize` novo poderia servir a ele).
+
+## 9. Estado de `spock_brain_critical`, `spock_brain_debt` e da atenção no impacto (entrega 6.1)
+
+Código em `runtime/Mariliz.Application/Mcp/BrainAttentionTools.cs` (as duas ferramentas novas, versão 1), `BrainEnvelope.cs` (o envelope da seção 3, comum às `spock_brain_*`), `ProjectContextTools.Brain.cs`
+(a ligação ao vínculo de projeto) e `ImpactTool.cs` (versão 3). O cliente do motor é `ProjectStructureMap.AttentionAsync` (`Context/ProjectAttention.cs`, `AttentionWire.cs`), no mesmo molde de `ReachAsync` e
+`BoundariesAsync`: registros tipados, vocabulários fechados, pedido validado antes de sair e resposta fora do contrato recusada inteira. Schemas e fixture em `contracts/schemas/mcp/` e
+`contracts/fixtures/ide/connection.json`, gerados pelo motor (`MARILIZ_UPDATE_GOLDEN=1`).
+
+**Entregue**
+
+- **`spock_brain_critical`** (`project?`, `scope?`, `top?`, padrão 10 e teto 50): a ordem de atenção, por arquivo a faixa (`baixa`, `média`, `alta atenção`), os sinais com o fato visto no arquivo e o texto da regra;
+  na raiz do resultado, as regras só das faixas e sinais que aparecem, os hubs e o número de ciclos. É a operação `attention` do documento 6, seção 5.1, sem cálculo no C#.
+- **`spock_brain_debt`** (`project?`, `scope?`, `top?` por regra, padrão 5 e teto 20): a mesma fonte vista como dívida, só as cinco regras determinísticas (ciclo, violação, sem teste direto, tamanho e complexidade), sempre as
+  cinco na ordem, cada item com a regra, o motivo e a faixa do arquivo. Sem nota única. Tamanho e complexidade vêm marcados como informativos. Dependência desatualizada ou vulnerável não é regra: é o ponto cego
+  `quality_dependencies`, que o motor declara em toda resposta de atenção. A dívida olha os arquivos que o motor listou (até 200, os de maior atenção); quando há mais com sinal, o ponto cego `debt_window` diz.
+- **Uma pergunta só ao motor.** As duas ferramentas pedem sempre `top` 200 e recortam no C#, então a resposta que o motor guarda por revisão (documento 6, 4.4) serve às duas e a qualquer `top`.
+- **`spock_impact` versão 3**: `include` aceita `attention` (junto de `tests`). Acrescenta `attention[]` (arquivo, módulo, faixa e sinais do alvo e dos arquivos listados) e `attentionRules[]` (a regra de cada sinal que aparece),
+  os dois **opcionais** no schema. Sem o pedido, a resposta é a da versão 2, campo a campo (teste de regressão). A pergunta ao motor é uma só, com os arquivos do alvo, os listados e os testes; o motor mede o projeto
+  inteiro e guarda só a resposta da mesma lista de arquivos, então **cada alvo novo paga o cálculo** (ver o medido abaixo): por isso o pedido é opt-in.
+- **Envelope comum** (seção 3) em `result` mais os campos da raiz: `projectId`, `name`, `graphRevision`, `generatedAt`, `indexState` (os estados de `IndexStates` e `not_indexed`), `confidence`, `evidence[]`, `blindSpots[]`,
+  `cut` e `stale`. `confidence` é a **menor classe** entre os sinais mostrados (`churn` e `violation` são `extracted`; os demais, `inferred`); nulo quando nada é afirmado. `evidence[]` tem um item por arquivo
+  mostrado, com as linhas nulas ("Sem dado": a atenção não vem de uma linha). `blindSpots` é sempre presente e nunca vazio: o próprio envelope soma o ponto cego `stale_unchecked`, porque a atenção vem só do índice e o disco
+  não é conferido (`stale` é `{checked: false, files: []}`, e não `filesChangedSinceIndex` como no exemplo da seção 3: é a forma que `spock_impact` já usa). `cut` é `{byDepth: [], byTotal, omitted, byOutput}`.
+- **Política por vínculo.** Um arquivo que as regras de conhecimento do projeto barram (fora do `.gitignore`, segredo, inexistente) não sai da lista nem do texto dos sinais: o valor que cita um arquivo barrado é trocado
+  por um aviso, e `withheld` conta o que ficou de fora. Hubs e pontos cegos de arquivo passam pelo mesmo filtro. Nada é conteúdo de arquivo.
+- **Sem índice, estado e não erro.** `not_indexed`, resultado vazio, ponto cego `not_indexed`. Resposta do motor fora do contrato vira o mesmo estado. Entrada inválida (`top` fora de 1 a 20 ou 1 a 50, `scope` com `..`)
+  é erro de quem chama, dito com o motivo, e o motor nem é perguntado.
+- **Teto de 10.000 caracteres** de texto, com o corte em `cut.byOutput` e no texto. O texto é o resumo: o valor de cada sinal vai recortado em 160 caracteres, as regras de sinal em 130 e os limites em 170; o
+  JSON traz tudo inteiro. A cauda (regras, hubs, pontos cegos, limites) nunca é cortada. O teto é maior que os 8.000 de `spock_impact` porque, na resposta real do Spock, a cauda sozinha ocupa cerca de 3.000
+  caracteres, e com 8.000 só dois arquivos cabiam.
+- **Testes**: motor falso (`ProjectAttentionTests`, `McpBrainAttentionTests`, `McpImpactAttentionTests`) e motor de verdade (`ProjectAttentionEndToEndTests`); um teste percorre a resposta e falha se aparecer número
+  fracionário ou campo chamado nota, risco ou probabilidade, ou se faltar `blindSpots`; a interface confere a lista de ferramentas da fixture.
+
+**Medido** (Spock, índice com 4.033 arquivos de código e 14.320 relações, motor de verdade; **a máquina estava a 86% a 100% de CPU por outras sessões**, então os tempos são teto, não p95):
+a primeira pergunta de `attention` à revisão levou 9,0 s (o documento 6, 5.1, mediu 1,27 s numa máquina parada, com 3.950 arquivos, e 1,0 a 2,4 s com 10.000 nós sintéticos), as perguntas repetidas (cache) levam
+6 a 15 ms, e uma pergunta diferente (outro `top` ou uma lista de arquivos) recalcula: 2,8 a 5,1 s sob a mesma carga. No C#, repetindo a resposta bruta do motor (265 KB) para isolar o que o cliente soma, as
+ferramentas levam 190 a 630 ms por chamada depois da primeira (3,3 s, com a compilação), lendo até 200 arquivos para a política. Tamanho da resposta: `critical` padrão, 9,5 mil caracteres de texto e 20 KB de JSON (10
+arquivos); `debt` padrão, 8,7 mil e 15 KB, e com `top` 20, 9,6 mil e 18 KB. **Não medido**: p95 com a máquina parada e com 10.000 arquivos (a meta de 1 s do documento, seção 6, vale para o caminho com cache;
+a primeira pergunta e o impacto com `attention` de um alvo novo custam o cálculo inteiro, de 1 a 2,4 s na medição parada do documento 6).
+
+**Não entregue**: o ponto de entrada `spock_brain_overview` e as demais ferramentas da seção 2; a atenção como parte de `spock_review_changes`; sinal de dependência desatualizada ou vulnerável (segue como ponto cego);
+a tela de atenção a partir destas ferramentas.

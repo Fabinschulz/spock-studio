@@ -184,6 +184,20 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         return await AskAsync(projectId, "boundaries", [], ct, options: options) is { } graph && graph["boundaries"] is JsonObject answer ? BoundaryResponse.Read(answer) : null;
     }
 
+    /// <summary>
+    /// O que pede atenção primeiro: os arquivos de código do projeto, de um módulo (<see cref="AttentionQuery.Module"/>) ou os <paramref name="paths"/> pedidos
+    /// (mesmo sem sinal nenhum), do que mais ao que menos pede, com os sinais, a faixa e o texto da regra de cada um, os hubs, os ciclos, o corte e os pontos
+    /// cegos. Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato, como as outras perguntas. Sinal fora do vocabulário, módulo
+    /// junto de arquivos ou caminho fora do formato lança <see cref="ArgumentException"/>: é erro de quem chama. Lista de arquivos vazia vale como sem lista.
+    /// </summary>
+    /// <remarks>O motor guarda a resposta por revisão (um pedido igual no mesmo índice não refaz o cálculo): <see cref="AttentionQuery.Top"/> entra na chave.</remarks>
+    public async Task<AttentionMap?> AttentionAsync(string projectId, CancellationToken ct, AttentionQuery? query = null, IEnumerable<string>? paths = null)
+    {
+        IReadOnlyList<string> wanted = paths is null ? [] : ReachRequest.Seeds(paths);
+        var options = AttentionRequest.Options(query ?? new AttentionQuery(), wanted.Count > 0);
+        return await AskAsync(projectId, "attention", wanted, ct, options: options) is { } graph && graph["attention"] is JsonObject answer ? AttentionResponse.Read(answer) : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -261,7 +275,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot" or "series" or "boundaries") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
         if (op is "neighbors" or "reach" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;

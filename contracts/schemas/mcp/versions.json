@@ -44,6 +44,16 @@
     "input": "3a050f1abc750565",
     "output": "148b7dddb390f432"
   },
+  "spock_brain_critical": {
+    "version": 1,
+    "input": "3958781fa0771632",
+    "output": "2a18d3e3b5e1e414"
+  },
+  "spock_brain_debt": {
+    "version": 1,
+    "input": "17054b2c027bd23c",
+    "output": "146ba7b0f9ce287b"
+  },
   "spock_cloud_connections": {
     "version": 1,
     "input": "1b7cb4450678994c",
@@ -130,9 +140,9 @@
     "output": "b0b43d940f398a53"
   },
   "spock_impact": {
-    "version": 2,
-    "input": "75364e635fd652d3",
-    "output": "32b06b4401d62d87"
+    "version": 3,
+    "input": "aae45db2840a975c",
+    "output": "9d29e2764ed3cdad"
   },
   "spock_knowledge_propose": {
     "version": 1,

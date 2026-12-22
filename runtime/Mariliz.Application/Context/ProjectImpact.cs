@@ -60,7 +60,31 @@ public sealed class ProjectImpact(IProjectFilesFactory files, IKnowledgeSearchRu
 
         var withheld = found.Withheld + selection.Withheld;
         var limitations = Limitations(found, reach, query, scan, mentionLimitations, hasMentions, selection, withheld);
-        return new ImpactReport(found.Mode, true, found.Definitions, shown, total, withheld, [.. limitations.Distinct(StringComparer.Ordinal)], travel.ToReach(query));
+        var report = new ImpactReport(found.Mode, true, found.Definitions, shown, total, withheld, [.. limitations.Distinct(StringComparer.Ordinal)], travel.ToReach(query));
+        return query.IncludeAttention ? await WithAttentionAsync(map, disk, projectId, report, selection.Tests, ct) : report;
+    }
+
+    // A pergunta é uma só, sobre o alvo e os arquivos que a resposta mostra (a de atenção do projeto inteiro é a das ferramentas spock_brain_*): o motor mede o projeto todo
+    // uma vez por revisão e guarda, então só a primeira pergunta de um conjunto novo de arquivos paga o cálculo. Nada é recalculado aqui.
+    private static async Task<ImpactReport> WithAttentionAsync(
+        ProjectStructureMap map, IProjectFiles disk, string projectId, ImpactReport report, IReadOnlyList<ImpactDependent> tests, CancellationToken ct)
+    {
+        var paths = report.Definitions.Select(item => item.Path).Concat(report.Dependents.Select(item => item.Path)).Concat(tests.Select(item => item.Path))
+            .Distinct(StringComparer.Ordinal).Take(ProjectStructureMap.MaxPaths).ToList();
+        if (paths.Count == 0 || await map.AttentionAsync(projectId, ct, paths: paths) is not { } attention)
+            return report with { Attention = [], AttentionRules = [], Limitations = [.. report.Limitations, "A atenção dos arquivos não foi calculada: o mapa estrutural não respondeu."] };
+
+        var gate = new AttentionGate(disk);
+        gate.Load(attention.Entries.SelectMany(entry => entry.Signals.SelectMany(signal => AttentionView.Cited(signal.Value))).Concat(attention.Entries.Select(entry => entry.File)));
+        var entries = attention.Entries.Where(entry => gate.Allows(entry.File)).Select(entry => AttentionView.Redact(gate, entry)).ToList();
+        var seen = report.Reach.BlindSpots.Select(spot => (spot.Kind, spot.Detail, spot.Where)).ToHashSet();
+        var spots = AttentionView.BlindSpots(gate, attention.BlindSpots).Where(spot => seen.Add((spot.Kind, spot.Detail, spot.Where)));
+        var present = entries.SelectMany(entry => entry.Signals.Select(signal => signal.Name)).ToHashSet(StringComparer.Ordinal);
+        return report with
+        {
+            Attention = entries, AttentionRules = [.. attention.Rules.Signals.Where(rule => present.Contains(rule.Name))],
+            Reach = report.Reach with { BlindSpots = [.. report.Reach.BlindSpots, .. spots] }
+        };
     }
 
     // A ordem é a de sempre num salto: a frase do mapa e a das linhas na frente, o que cada situação disse depois, e o resto no fim.

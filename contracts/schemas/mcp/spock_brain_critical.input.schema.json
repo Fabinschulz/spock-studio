@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_critical.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Um módulo do mapa do projeto (a pasta de primeiro nível como o índice a guarda, por exemplo src/Loja; '.' para os arquivos da raiz). Sem ele, o projeto todo. A centralidade e os ciclos continuam sendo os do projeto inteiro: o escopo só escolhe o que a resposta mostra."
+    },
+    "top": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Quantos arquivos trazer (padrão 10)."
+    }
+  },
+  "additionalProperties": false
+}
