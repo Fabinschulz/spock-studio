@@ -35,7 +35,7 @@ internal static class ImpactRendering
               $"{(cut.ByTotal > 0 ? $"{(cut.ByDepth.Count > 0 ? " e" : "")} pelo teto total ({cut.ByTotal})" : "")}; saem primeiro os de menor força.]";
 
     // A frase de aproximação já abre os limites: repeti-la aqui gastaria texto à toa.
-    public static string BlindSpots(IReadOnlyList<ReachBlindSpot> spots, int maxChars = MaxBlindSpotChars)
+    public static string BlindSpots(IReadOnlyList<ReachBlindSpot> spots, int maxChars = MaxBlindSpotChars, string whereRest = "só no JSON de saída (blindSpots)")
     {
         var lines = new List<string>();
         foreach (var group in spots.Where(spot => spot.Kind != BlindSpotKinds.Approximation).GroupBy(spot => (spot.Kind, spot.Detail)))
@@ -54,7 +54,7 @@ internal static class ImpactRendering
             text.Append('\n').Append(line);
             shown++;
         }
-        if (shown < lines.Count) text.Append($"\n- Mais {lines.Count - shown} ponto(s) cego(s) só no JSON de saída (blindSpots).");
+        if (shown < lines.Count) text.Append($"\n- Mais {lines.Count - shown} ponto(s) cego(s) {whereRest}.");
         return text.ToString();
     }
 }

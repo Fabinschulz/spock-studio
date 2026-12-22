@@ -266,6 +266,15 @@ public sealed partial class ContextEngine(
     private static List<ContextOmission> ClosedLinks(Reading r) => [.. r.AllLinks.Where(link => r.Links.All(open => open.Id != link.Id)).Select(link =>
         new ContextOmission("policies", link.Id, "A política do vínculo fecha esta fonte para a IDE.", OmissionCodes.IdeClosed))];
 
+    // Cada seção da esquerda só se lê com a da direita: os indicadores pedem as fontes com a data, os riscos pedem os indicadores, o que foi apurado pede o
+    // estado da entrega, e nada do mapa aparece sem o que ele não vê.
+    private static readonly Dictionary<string, string> SectionNeeds = new(StringComparer.Ordinal)
+    {
+        ["flow"] = "sources", ["risks"] = "flow", ["items"] = "risks", ["milestones"] = "sources",
+        ["pending"] = "state", ["unverifiable"] = "state", ["verified"] = "state",
+        ["blindspots"] = "map", ["cycles"] = "blindspots", ["modules"] = "blindspots", ["boundaries"] = "blindspots"
+    };
+
     private ContextPackage Fit(Reading r, PackageDraft draft, ContextFocusInfo? focus)
     {
         var (sections, limitations, budget) = (draft.Sections, draft.Limitations, r.Request.Budget);
@@ -273,14 +282,19 @@ public sealed partial class ContextEngine(
         var title = $"# Contexto do projeto {r.Project.DisplayName} ({r.Request.Intent})";
         var kept = new List<ContextItem>();
         var omitted = new List<ContextOmission>();
-        // A ordem dos candidatos é a prioridade, e ela é estrita: depois do primeiro que não cabe, nada de prioridade menor entra,
-        // mesmo que coubesse no que sobrou. Senão um aviso curto tomava o lugar de uma política que ficou de fora.
-        var full = false;
+        // A ordem dos candidatos é a prioridade, estrita dentro de cada seção: depois do primeiro que não cabe, nada da mesma seção entra, mesmo que coubesse.
+        // As outras seções seguem, na ordem, com o que sobrou: um bloco grande não leva junto o conhecimento, as decisões e os avisos que vêm depois.
+        // A exceção são as seções que só se leem junto com outra (SectionNeeds): sem ela, ficam de fora também.
+        var closed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in draft.Candidates)
         {
-            full = full || counter.Count(Render(title, sections, [.. kept, item], limitations)) > budget;
-            if (full) omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
-            else kept.Add(item);
+            var open = !closed.Contains(item.Section) && !(SectionNeeds.TryGetValue(item.Section, out var needed) && closed.Contains(needed));
+            if (open && counter.Count(Render(title, sections, [.. kept, item], limitations)) <= budget) kept.Add(item);
+            else
+            {
+                closed.Add(item.Section);
+                omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
+            }
         }
         // O aviso do que ficou de fora também gasta tokens: se ele estourar o orçamento, sai mais um item do fim.
         var text = Render(title, sections, kept, limitations, omitted.Count);

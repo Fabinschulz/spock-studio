@@ -178,7 +178,7 @@ Contrato versão 2 de `spock_context_bootstrap`, em `runtime/Mariliz.Application
   os 25 maiores módulos e as 20 ligações mais fortes, cada uma com a classe (`extracted`, `inferred`, `declared`, `ambiguous`, `broken`) e uma ligação de exemplo com arquivo e linha. Nenhum campo é probabilidade.
 - **Um caminho só:** a fonte é a mesma `boundaries` do painel do mapa e de `spock_architecture_state`; não há segunda travessia.
 - **Estados:** sem índice, o estado vai como limitação; mapa fora do ar ou fora do contrato vira aviso visível e o pacote não é guardado; os pontos cegos e o que o teto deixou de fora saem em toda resposta.
-- **Orçamento:** padrão de 4.000 tokens para `architecture`. O corte continua estrito por prioridade (`Fit()` não mudou).
+- **Orçamento:** padrão de 4.000 tokens para `architecture`. Na 6.5 o corte era estrito por prioridade; desde a 6.6 ele é estrito dentro de cada seção, e as seções do mapa continuam só depois dos pontos cegos (documento 9, entrega 6.6).
 - **Não entregue:** a seção de atenção (depende do cliente `AttentionAsync` da 6.1), o uso de `reach` (a intenção não tem sementes) e a cobertura por pasta ou feature.
 
 ## 10. Estado de `spock_review_changes` e `spock_delivery_check` (entrega 6.9)

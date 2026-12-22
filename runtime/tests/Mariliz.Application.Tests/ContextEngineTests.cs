@@ -150,28 +150,29 @@ public sealed class ContextEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task Depois_do_primeiro_item_que_nao_cabe_nada_de_prioridade_menor_entra()
+    public async Task Depois_do_primeiro_item_que_nao_cabe_so_o_resto_da_mesma_secao_fica_de_fora()
     {
         await SeedAsync();
         var engine = Engine();
         var everything = engine.Compose(_h.ProjectId, ContextIntents.Bootstrap, ContextEngine.MaxBudget);
         Assert.Empty(everything.Omitted);
         var order = everything.Items.Select(item => (item.Section, item.Ref)).ToList();
-        var cuts = new HashSet<int>();
+        var laterSectionEntered = false;
 
-        // Token a token: em algum orçamento o item da vez não cabe e um mais curto, de uma seção posterior, caberia no que sobrou.
+        // Token a token: em algum orçamento o item da vez não cabe e um mais curto, de uma seção posterior, entra no que sobrou.
         for (var budget = ContextEngine.MinBudget; budget < everything.UsedTokens; budget++)
         {
             var package = engine.Compose(_h.ProjectId, ContextIntents.Bootstrap, budget);
 
-            cuts.Add(package.Items.Count);
-            Assert.Equal(order.Take(package.Items.Count), package.Items.Select(item => (item.Section, item.Ref)));
-            Assert.Equal(order.Skip(package.Items.Count), package.Omitted.Select(item => (item.Section, item.Ref)));
+            var kept = package.Items.Select(item => (item.Section, item.Ref)).ToList();
+            Assert.Equal(order.Where(kept.Contains), kept);
+            foreach (var section in order.GroupBy(item => item.Section))
+                Assert.Equal(section.Take(kept.Count(item => item.Section == section.Key)), kept.Where(item => item.Section == section.Key));
             Assert.InRange(package.UsedTokens, 1, budget);
+            laterSectionEntered |= !order.Take(kept.Count).SequenceEqual(kept);
         }
 
-        Assert.Contains(cuts, cut => everything.Items.Skip(cut + 1).Any(later =>
-            later.Section != everything.Items[cut].Section && later.Text.Length < everything.Items[cut].Text.Length / 2));
+        Assert.True(laterSectionEntered);
     }
 
     [Fact]
