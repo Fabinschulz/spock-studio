@@ -169,7 +169,19 @@ nenhum (o apelido do `tsconfig` e a dependência só de código passavam sem ser
 **Não entregue**: o ponto de atenção por relação ambígua não tem cliente C# para a operação `attention` (ficou para a tela, 4.10); os outros consumidores de `ArchitectureAnalyzer` não usam o índice;
 `survey.py` ainda tem o seu próprio cálculo de componentes (o `cycles.summarize` novo poderia servir a ele).
 
-## 9. Estado de `spock_review_changes` e `spock_delivery_check` (entrega 6.9)
+## 9. `spock_context_bootstrap` e a intenção `architecture` (entrega 6.5)
+
+Contrato versão 2 de `spock_context_bootstrap`, em `runtime/Mariliz.Application/Mcp/ContextBootstrapTool.cs`, com os esquemas em `contracts/schemas/mcp/`. A versão só **acrescenta**: o enum `intent` ganha
+`architecture` e o enum `section` ganha `map`, `blindspots`, `cycles`, `modules`, `boundaries` e `references`; os pedidos das outras intenções devolvem as mesmas seções na mesma ordem (teste de regressão).
+
+- **Conteúdo:** além de identidade, pilhas, versões e avisos, o pacote traz o resumo do mapa (revisão do grafo, contagens, corte do motor e o glossário das classes de confiança), os pontos cegos, os ciclos,
+  os 25 maiores módulos e as 20 ligações mais fortes, cada uma com a classe (`extracted`, `inferred`, `declared`, `ambiguous`, `broken`) e uma ligação de exemplo com arquivo e linha. Nenhum campo é probabilidade.
+- **Um caminho só:** a fonte é a mesma `boundaries` do painel do mapa e de `spock_architecture_state`; não há segunda travessia.
+- **Estados:** sem índice, o estado vai como limitação; mapa fora do ar ou fora do contrato vira aviso visível e o pacote não é guardado; os pontos cegos e o que o teto deixou de fora saem em toda resposta.
+- **Orçamento:** padrão de 4.000 tokens para `architecture`. O corte continua estrito por prioridade (`Fit()` não mudou).
+- **Não entregue:** a seção de atenção (depende do cliente `AttentionAsync` da 6.1), o uso de `reach` (a intenção não tem sementes) e a cobertura por pasta ou feature.
+
+## 10. Estado de `spock_review_changes` e `spock_delivery_check` (entrega 6.9)
 
 Contrato versão 3 das duas ferramentas, com o campo novo `impact` opcional na saída; sem ele o payload é o da versão 2 e quem lia a 2 continua lendo.
 

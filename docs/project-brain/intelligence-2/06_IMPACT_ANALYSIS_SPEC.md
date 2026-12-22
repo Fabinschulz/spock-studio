@@ -322,7 +322,7 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   sem reprovar (DD-PBI-13), os dependentes de código de produção fora da mudança que não têm teste direto, com a regra e o que ela não enxerga. Regra: um item do tipo `tests`
   cuja rota é `semente, ..., D, T` testa `D`; dependente na distância máxima da travessia é `not_verifiable`, porque o teste dele estaria um salto além; sem teste no alcance é
   `none`. Teste que só importa o arquivo, sem a convenção de nome de teste, não é visto (ponto cego). O resumo (`ReviewImpact`) é gravado no `ReviewRecord` e lido por
-  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato (documento 8, seção 9); a entrega usa o mesmo resumo para o risco residual, sem outra consulta ao
+  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato (documento 8, seção 10); a entrega usa o mesmo resumo para o risco residual, sem outra consulta ao
   mapa. O veredito do juiz e o final não mudam por impacto: um teste percorre as combinações de veredito e prova.
   **Quanto custa a mais (6.9, medido em 2026-12-22 com o mesmo `ReviewImpactMeasurementTests`).** Não há consulta nova ao mapa: o relatório que o juiz já lê alimenta o resumo, que é
   C# puro e leva cerca de 0,18 ms com 100 sementes e 300 dependentes. O que a 6.9 acrescenta de tempo é uma consulta só: a revisão de commit, que antes não perguntava ao mapa,
@@ -335,6 +335,44 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   troca recall por tempo num caso raro, e vale repetir a medição numa máquina livre antes de escolher o limite.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
+
+### 6.1 O fluxo de impacto de mudança grande (entrega 6.11, feita em 2026-12-22)
+
+Um fluxo LangGraph novo, `engineering.change_impact` (`intelligence/workflows/impact/`), que responde "o que esta mudança alcança" para uma mudança descrita por **arquivos e/ou módulos**
+mais um texto curto. Só lê: nada é gravado no projeto, e o índice só ganha o cache de resultados de análise que `reach`, `attention` e `boundaries` já gravam (4.4).
+
+- **Rota e contrato.** `POST /v1/impact-analyses` (NDJSON: `workflow.started`, os eventos do agente e, por último, o ack). Início `ai.impact.start.v1` e ack `ai.impact.ack.v1`
+  (`contracts/schemas/intelligence/`, 9 fixtures válidas e 21 inválidas), a mesma validação do lado Python (`contracts/impact_flow.py`) e do lado C# (`ChangeImpactWire`). O pedido traz a pasta do
+  índice e os nomes, nunca texto de arquivo; o motor decide se o modelo é permitido e entrega o proxy (sem modelo, o proxy não pode vir).
+- **Nós determinísticos, um caminho só.** `scope` (arquivos pedidos mais os arquivos de código de cada módulo pedido, até 400 sementes; o teto vira corte dito) → `reach` (3 saltos,
+  uma travessia; o corte de 2 saltos é a distância dos mesmos nós, sem segunda travessia) → `attention` (sementes mais os 100 dependentes mais próximos) → `boundaries` → montagem → explicação.
+  O fluxo chama as operações do motor em memória, como `workflows/engineering/reach_graph.py`, e reaproveita dele a montagem do nó do grafo, a fusão e o corte dos pontos cegos
+  (`graph_node`, `merge_spots`, `blind_spot` passaram a públicos, sem mudar comportamento).
+- **O modelo só explica e ordena.** O agente `impact-explainer` recebe os fatos do motor e devolve `engineering.impact.narrative.v1`: resumo com evidência, "olhar primeiro", "testes primeiro" e quais
+  pontos cegos importam. Cada nome citado precisa estar na lista que ele recebeu (arquivo, teste ou tipo de ponto cego); arquivo de fora, inclusive escrito no meio do texto, recusa a resposta, que
+  volta uma vez ao modelo e, falhando de novo, vira o resultado sem narrativa. A ordem de atenção do motor nunca é alterada pela do modelo.
+- **Sem modelo o resultado continua inteiro.** Modelo fora do ar, sem chave, sem orçamento ou recusado: o ack traz o mesmo grafo, a mesma ordem, os mesmos testes e pontos cegos, com
+  `narrative.source = "none"` e o aviso `IMPACT_NO_MODEL` ou `IMPACT_NARRATIVE_FALLBACK` (mais o código do motivo) em `limitations`.
+- **O ack.** `change` (o que o pedido virou), `graph` (profundidade, sementes e seu estado de leitura, contagem por distância, dependentes com distância, força, classe do caminho e `via`;
+  o grafo é o `engineering.impact.graph.v2` onde cabe, com a mesma forma de nó), `attention` (ordem com faixa nomeada e sinais, as regras de cada faixa, sinal e força **em texto**, arquivos sem
+  teste, ciclos), `boundaries` (ligações entre módulos), `tests` (a rodar, do mais perto ao mais longe), `cut` (o que cada teto deixou de fora), `blindSpots` (**sempre** pelo menos um; o limite do
+  escopo `scope_limits` está em todo resultado), `narrative`, `limitations` e `usage`. Nenhum campo é probabilidade ou nota: o schema fecha os objetos e a faixa e a força são nomes fechados.
+- **Falhas ditas.** Sem nenhuma semente (módulo que o índice não conhece e nenhum arquivo) `IMPACT_NO_SEEDS`; índice ilegível `INDEX_UNAVAILABLE`; sem índice o resultado sai com as sementes
+  `notIndexed` e o ponto cego `not_indexed`; o tempo estourado depois do alcance pula a atenção e as fronteiras e diz isso (`IMPACT_STEP_SKIPPED_*`, ponto cego `analysis_skipped`).
+- **Cliente C# e interface.** `IChangeImpactRuntime` (porta), `LoopbackAiRuntime.AnalyzeImpactAsync`, `ChangeImpactClient` (abre a concessão de modelo do motor quando há modelo configurado e a
+  fecha sempre) e `ChangeImpactWire` (monta o pedido e confere o ack: vocabulário fechado, caminho relativo, trechos limitados; recusa e falha viram `IMPACT_REJECTED` e `IMPACT_FAILED`). O esquema
+  da interface está em `workflow.ts` (`changeImpactAckSchema`). **Nenhuma tela nova, nenhum método do protocolo do motor e nenhum serviço a registrar**: quem pedir o fluxo (a 6.12, a tela da 6.10 ou o
+  Harness) chama o cliente.
+- **Quanto custa (medido em 2026-12-22, índice do Spock com 5.518 arquivos e 224 MB, máquina dividida com outras sessões, então os tempos são um teto).** "Frio" é a primeira pergunta depois de o
+  cache de resultados esvaziar (a primeira depois de o índice mudar), "quente" é a mediana de 5 repetições. **Sem modelo:** um arquivo muito usado, frio 1,2 s (a `attention`, que calcula a centralidade
+  do projeto, é 1,0 s; o `reach` 0,13 s), quente 0,14 s; três arquivos de três linguagens, quente 0,11 s; um módulo inteiro (1.951 arquivos, cortados em 400 sementes), frio 6,3 s (`reach` 1,5 s,
+  `attention` 4,5 s), quente 0,12 s. **Com modelo falso** (responde na hora; o tempo da chamada real ao modelo não está na conta): 0,14 a 0,29 s quentes. **Tamanho do ack:** 25,6 KiB (1 arquivo, 63
+  dependentes), 59,2 KiB (3 arquivos, 806 dependentes, 100 listados e o resto contado no corte) e 58,3 KiB (módulo, 400 sementes); a narrativa soma menos de 1 KiB. Os tetos de lista (100 dependentes,
+  60 na ordem, 60 testes, 30 sem teste, 30 ligações, 40 pontos cegos) mantêm o ack abaixo de cerca de 65 KiB.
+- **Achado da medição.** A primeira versão expandia o módulo com `Slice.project()`, que lê as arestas do projeto inteiro: um módulo levava de 3 a 30 s mesmo com o cache quente. A expansão passou a usar
+  `Slice.module_files`, uma consulta só aos documentos, e o módulo inteiro quente caiu para 0,12 s.
+- **O que ficou de fora.** Tela, método do protocolo e consumo pelo Harness ou pelo `ContextEngine` (6.5, 6.10 e 6.12); o fluxo de engenharia reversa (6.13); o histórico do ack (o motor guarda
+  o que quiser). O fluxo não mede se o impacto acerta (a régua da seção 7 continua sendo a medida) nem se o texto do modelo ajuda a pessoa: isso é da rodada real da 6.12.
 
 ## 7. Como medir se acerta **[R]**
 

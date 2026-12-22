@@ -1,0 +1,405 @@
+{
+  "schema": "ai.impact.ack.v1",
+  "impactId": "imp-aaaaaaaaaaaa",
+  "executionId": "ex-bbbbbbbbbbbb",
+  "projectId": "p-cccccccccccc",
+  "status": "completed",
+  "workflowId": "engineering.change_impact",
+  "workflowVersion": "1",
+  "startedAt": "2026-12-21T10:00:00.000+00:00",
+  "completedAt": "2026-12-21T10:00:00.250+00:00",
+  "change": {
+    "files": 2,
+    "modules": 0,
+    "seeds": 2,
+    "fromModules": 0,
+    "unknownModules": []
+  },
+  "graph": {
+    "depth": 3,
+    "graphRevision": 1,
+    "seeds": {
+      "total": 2,
+      "items": [
+        {
+          "file": "Loja/Pedido.cs",
+          "state": "read"
+        },
+        {
+          "file": "src/core.ts",
+          "state": "read"
+        }
+      ]
+    },
+    "byDistance": [
+      {
+        "distance": 1,
+        "total": 2
+      },
+      {
+        "distance": 2,
+        "total": 3
+      },
+      {
+        "distance": 3,
+        "total": 1
+      }
+    ],
+    "dependents": {
+      "total": 6,
+      "cut": false,
+      "items": [
+        {
+          "file": "src/a.ts",
+          "kind": "imports",
+          "distance": 0,
+          "strength": "strong",
+          "pathConfidence": "extracted",
+          "via": "src/core.ts"
+        },
+        {
+          "file": "Loja/Fecha.cs",
+          "kind": "uses",
+          "distance": 1,
+          "strength": "probable",
+          "pathConfidence": "inferred",
+          "via": "Loja/Pedido.cs"
+        },
+        {
+          "file": "src/b.ts",
+          "kind": "imports",
+          "distance": 2,
+          "strength": "strong",
+          "pathConfidence": "extracted",
+          "via": "src/a.ts"
+        },
+        {
+          "file": "tests/a.test.ts",
+          "kind": "tests",
+          "distance": 2,
+          "strength": "strong",
+          "pathConfidence": "extracted",
+          "via": "src/a.ts"
+        },
+        {
+          "file": "Loja/Relatorio.cs",
+          "kind": "uses",
+          "distance": 2,
+          "strength": "probable",
+          "pathConfidence": "inferred",
+          "via": "Loja/Fecha.cs"
+        },
+        {
+          "file": "src/c.ts",
+          "kind": "imports",
+          "distance": 3,
+          "strength": "strong",
+          "pathConfidence": "extracted",
+          "via": "src/b.ts"
+        }
+      ]
+    },
+    "stale": {
+      "checked": false,
+      "files": []
+    }
+  },
+  "attention": {
+    "order": [
+      {
+        "file": "src/b.ts",
+        "role": "dependent",
+        "module": "src",
+        "band": "média",
+        "signals": [
+          {
+            "name": "centrality",
+            "value": "1 dependentes diretos; ponte entre partes do projeto (betweenness na posição 1 de 10)"
+          },
+          {
+            "name": "untested",
+            "value": "nenhum teste aponta para ele; 1 dependentes diretos"
+          }
+        ]
+      },
+      {
+        "file": "Loja/Fecha.cs",
+        "role": "dependent",
+        "module": "Loja",
+        "band": "baixa",
+        "signals": [
+          {
+            "name": "untested",
+            "value": "nenhum teste aponta para ele; 1 dependentes diretos"
+          }
+        ]
+      },
+      {
+        "file": "Loja/Pedido.cs",
+        "role": "changed",
+        "module": "Loja",
+        "band": "baixa",
+        "signals": [
+          {
+            "name": "untested",
+            "value": "nenhum teste aponta para ele; 1 dependentes diretos"
+          }
+        ]
+      },
+      {
+        "file": "src/c.ts",
+        "role": "dependent",
+        "module": "src",
+        "band": "baixa",
+        "signals": [
+          {
+            "name": "untested",
+            "value": "nenhum teste aponta para ele; 1 dependentes diretos"
+          }
+        ]
+      },
+      {
+        "file": "src/core.ts",
+        "role": "changed",
+        "module": "src",
+        "band": "baixa",
+        "signals": [
+          {
+            "name": "untested",
+            "value": "nenhum teste aponta para ele; 1 dependentes diretos"
+          }
+        ]
+      },
+      {
+        "file": "src/a.ts",
+        "role": "dependent",
+        "module": "src",
+        "band": "baixa",
+        "signals": []
+      },
+      {
+        "file": "Loja/Relatorio.cs",
+        "role": "dependent",
+        "module": "Loja",
+        "band": "baixa",
+        "signals": []
+      }
+    ],
+    "withoutTests": {
+      "total": 5,
+      "files": [
+        "src/b.ts",
+        "Loja/Fecha.cs",
+        "Loja/Pedido.cs",
+        "src/c.ts",
+        "src/core.ts"
+      ]
+    },
+    "cycles": {
+      "files": {
+        "total": 0,
+        "omitted": 0,
+        "components": []
+      },
+      "modules": {
+        "total": 0,
+        "omitted": 0,
+        "components": []
+      }
+    },
+    "rules": {
+      "bands": [
+        {
+          "band": "alta atenção",
+          "rule": "3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal."
+        },
+        {
+          "band": "média",
+          "rule": "2 sinais; ou 1 sinal de ciclo, violação ou mudança recente."
+        },
+        {
+          "band": "baixa",
+          "rule": "nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta."
+        }
+      ],
+      "signals": [
+        {
+          "name": "centrality",
+          "rule": "10 ou mais dependentes diretos; ou, com ao menos 3 dependentes, estar entre os 2% primeiros do projeto em PageRank; ou estar entre os 2% primeiros em betweenness (ponte entre partes do projeto). Com mais de 100 dependentes o arquivo é um hub."
+        },
+        {
+          "name": "untested",
+          "rule": "O arquivo tem dependentes e nenhum arquivo de teste aponta para ele por relação tests (convenção de nome do teste somada a importação ou uso). Não é cobertura de linhas."
+        }
+      ],
+      "informative": "Os sinais complexity e size são informativos: aparecem no arquivo e na ordem dentro da faixa, mas não contam para a faixa.",
+      "strengths": [
+        {
+          "strength": "strong",
+          "rule": "Todas as relações do caminho estão explícitas no código (importação ou declaração)."
+        },
+        {
+          "strength": "probable",
+          "rule": "Alguma relação do caminho foi inferida pelo nome do tipo usado, sem importação explícita."
+        },
+        {
+          "strength": "possible",
+          "rule": "Há dúvida: a chave leva a mais de um arquivo, e a travessia não segue por este dependente."
+        }
+      ]
+    }
+  },
+  "boundaries": {
+    "crossings": {
+      "total": 0,
+      "items": []
+    }
+  },
+  "tests": {
+    "total": 1,
+    "items": [
+      {
+        "file": "tests/a.test.ts",
+        "reason": "transitive",
+        "strength": "strong"
+      }
+    ]
+  },
+  "cut": {
+    "reach": {
+      "byDepth": [],
+      "byTotal": 0,
+      "omitted": 0
+    },
+    "listed": {
+      "seeds": 0,
+      "dependents": 0,
+      "order": 0,
+      "tests": 0,
+      "withoutTests": 0,
+      "crossings": 0
+    },
+    "seedsDropped": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "approximation",
+      "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "where": null
+    },
+    {
+      "kind": "behavior",
+      "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+      "where": null
+    },
+    {
+      "kind": "file_ceiling",
+      "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+      "where": null
+    },
+    {
+      "kind": "reflection",
+      "detail": "Reflexão (Type.GetType, Activator.CreateInstance) e atributos lidos em tempo de execução não ligam o tipo usado.",
+      "where": "csharp"
+    },
+    {
+      "kind": "assembly_scan",
+      "detail": "A injeção por varredura não nomeia o tipo no código, então a relação não existe no mapa. Vale para registro por varredura de assembly (AddMediatR, Scrutor, RegisterServicesFromAssembly).",
+      "where": "csharp"
+    },
+    {
+      "kind": "global_using",
+      "detail": "global using e ImplicitUsings só valem dentro do projeto do .csproj mais próximo; os declarados em Directory.Build.props ou em outro projeto não chegam.",
+      "where": "csharp"
+    },
+    {
+      "kind": "dynamic_import",
+      "detail": "import() com expressão, require com variável e alias de empacotador que o tsconfig não declara não são ligados.",
+      "where": "typescript"
+    },
+    {
+      "kind": "unmapped_languages",
+      "detail": "O projeto tem arquivos em linguagem sem extrator (go: 1): se algum usa o alvo, o mapa não vê.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    },
+    {
+      "kind": "no_history",
+      "detail": "O índice não tem commits indexados com arquivos de código: churn e mudança conjunta não foram calculados.",
+      "where": null
+    },
+    {
+      "kind": "ambiguous_left_out",
+      "detail": "2 relação(ões) estrutural(is) ambígua(s) ou quebrada(s) ficaram fora dos ciclos e da centralidade.",
+      "where": null
+    },
+    {
+      "kind": "quality_approximate",
+      "detail": "Tamanho e complexidade são contagem por texto, sem árvore: corpo de método com => e sem chaves, if ou laço sem chaves (não soma aninhamento), cada braço de switch expression e acessor get/set com corpo não entram; o ? de tipo anulável colado ao nome não conta como ternário.",
+      "where": null
+    },
+    {
+      "kind": "quality_dependencies",
+      "detail": "Dependência desatualizada ou vulnerável não é sinal desta versão: a consulta de atenção não acessa a rede, e a análise de composição (OSV) só roda a pedido, sobre o que o diff mudou.",
+      "where": null
+    },
+    {
+      "kind": "tests_convention",
+      "detail": "Sem teste direto vem da relação tests, que só existe onde o extrator liga o teste ao arquivo pela convenção de nome: em linguagem ou pasta sem essa convenção, todo arquivo aparece sem teste.",
+      "where": null
+    },
+    {
+      "kind": "violations_source",
+      "detail": "Violação de arquitetura só aparece para o que a última análise de arquitetura indexada apontou; sem a análise no índice, o sinal não existe.",
+      "where": null
+    },
+    {
+      "kind": "scope_limits",
+      "detail": "O impacto lido aqui é o estrutural que o índice liga (importação, uso e teste por convenção de nome): não prevê defeito, não mede comportamento e não vê o que o índice não liga.",
+      "where": null
+    }
+  ],
+  "narrative": {
+    "source": "model",
+    "summary": {
+      "text": "A mudança no núcleo chega a quatro arquivos de código e a um teste; nenhum teste aponta direto para o núcleo.",
+      "evidence": [
+        "src/core.ts",
+        "tests/a.test.ts"
+      ]
+    },
+    "lookFirst": [
+      {
+        "file": "src/core.ts",
+        "reason": "É o arquivo alterado e tem dependentes diretos sem teste apontando para ele."
+      },
+      {
+        "file": "src/b.ts",
+        "reason": "É o dependente mais central da travessia."
+      }
+    ],
+    "testsFirst": [
+      {
+        "file": "tests/a.test.ts",
+        "reason": "Único teste alcançado pela travessia."
+      }
+    ],
+    "blindSpots": [
+      {
+        "kind": "approximation",
+        "reason": "O mapa liga por importação e nome; uma chamada por reflexão não aparece."
+      }
+    ]
+  },
+  "limitations": [],
+  "usage": {
+    "modelCalls": 1,
+    "inputTokens": 100,
+    "outputTokens": 50,
+    "tokens": 150
+  }
+}

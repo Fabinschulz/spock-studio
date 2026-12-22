@@ -134,7 +134,6 @@ public sealed class McpContextBootstrapTests : IDisposable
     }
 
     [Theory]
-    [InlineData("architecture")]
     [InlineData("qualquer")]
     public void Intent_que_o_servidor_nao_oferece_volta_como_erro_da_ferramenta_sem_json(string intent)
     {
@@ -144,7 +143,7 @@ public sealed class McpContextBootstrapTests : IDisposable
 
         Assert.True(result["isError"]!.GetValue<bool>());
         Assert.Null(result["structuredContent"]);
-        Assert.Contains("'intent' é uma destas: bootstrap, development, management, infrastructure, delivery, investigation", result["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Contains("'intent' é uma destas: bootstrap, development, management, infrastructure, delivery, investigation, architecture", result["content"]![0]!["text"]!.GetValue<string>());
     }
 
     [Fact]
@@ -152,7 +151,7 @@ public sealed class McpContextBootstrapTests : IDisposable
     {
         var input = McpWire.Tools(Server())[0]!["inputSchema"]!["properties"]!;
 
-        Assert.Equal(["bootstrap", "development", "management", "infrastructure", "delivery", "investigation"],
+        Assert.Equal(["bootstrap", "development", "management", "infrastructure", "delivery", "investigation", "architecture"],
             input["intent"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()));
         Assert.Contains("development 6000", input["budget_tokens"]!["description"]!.GetValue<string>());
     }
@@ -181,6 +180,97 @@ public sealed class McpContextBootstrapTests : IDisposable
             new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock,
             sources: new ContextSources(Search: new ProjectIndexSearch(new TestFilesFactory(), new FileDecisionStore(_project.DataDir), index, _project.DataDir),
                 Files: new TestFilesFactory()))).Tools());
+
+    private McpServer ServerWithMap(FakeBoundariesEngine map) => new("1.2.3", new ProjectContextTools(
+        Workspace, new TestFilesFactory(), _clock, new FileTechnologyProfileStore(_project.DataDir), new FileDecisionStore(_project.DataDir),
+        _project.Root, McpScope.For(_project.Root), audit: _audit,
+        context: workspace => new ContextEngine(workspace, new HarnessStatusService(workspace, new TestFilesFactory(), _clock),
+            new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock,
+            sources: new ContextSources(Map: new ProjectStructureMap(map, _project.DataDir)))).Tools());
+
+    // 6.5: a arquitetura sai pelo MCP com o mapa; o contrato versionado (v2) a aceita e o pacote vem com a classe de cada ligação e o que o mapa não vê.
+    [Fact]
+    public void Architecture_pela_ferramenta_traz_o_mapa_e_cumpre_o_contrato()
+    {
+        Workspace().Authorize(_project.Root);
+        var map = new FakeBoundariesEngine
+        {
+            Modules = BoundarySamples.Graph("modules",
+                BoundarySamples.Items(BoundarySamples.Unit("src/Loja", "src/Loja/Loja.csproj", 12), BoundarySamples.Unit("src/Dados", "src/Dados/Dados.csproj", 8)),
+                BoundarySamples.Items(
+                    BoundarySamples.Link("src/Loja", "src/Dados", 0, BoundarySamples.Edge("src/Loja/A.cs", "src/Dados/B.cs", MapConfidence.Extracted, 4)),
+                    BoundarySamples.Link("src/Dados", "src/Loja", 0, BoundarySamples.Edge("src/Dados/B.cs", "src/Loja/A.cs", MapConfidence.Inferred, 9))),
+                BoundarySamples.Items(BoundarySamples.Cycle("src/Dados", "src/Loja")))
+        };
+
+        var result = Call(ServerWithMap(map), new JsonObject { ["intent"] = "architecture" })["result"]!;
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        var structured = result["structuredContent"]!;
+        Assert.Equal(("architecture", 4000), (structured["intent"]!.GetValue<string>(), structured["budgetTokens"]!.GetValue<int>()));
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_context_bootstrap.output.schema.json"), structured), structured.ToJsonString());
+        var sections = structured["items"]!.AsArray().Select(item => item!["section"]!.GetValue<string>()).Distinct().ToList();
+        Assert.All(new[] { "map", "blindspots", "cycles", "modules", "boundaries" }, section => Assert.Contains(section, sections));
+        var text = result["content"]![0]!["text"]!.GetValue<string>();
+        Assert.Contains("(architecture)", text);
+        Assert.Contains("src/Loja usa src/Dados: 1 relações (extracted 1)", text);
+        Assert.Contains("Ciclo 1 de 1", text);
+        Assert.Single(map.Requests);
+        Assert.Contains("\"intent\":\"architecture\"", Assert.Single(_audit.Entries).Detail);
+    }
+
+    [Fact]
+    public void Architecture_pela_ferramenta_sem_indice_devolve_o_estado_e_nao_erro()
+    {
+        Workspace().Authorize(_project.Root);
+        var map = new FakeBoundariesEngine { Indexed = false };
+
+        var result = Call(ServerWithMap(map), new JsonObject { ["intent"] = "architecture" })["result"]!;
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        var structured = result["structuredContent"]!;
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_context_bootstrap.output.schema.json"), structured), structured.ToJsonString());
+        Assert.Contains(structured["limitations"]!.AsArray(), node => node!.GetValue<string>().Contains("O mapa do projeto não respondeu agora", StringComparison.Ordinal));
+        Assert.DoesNotContain(structured["items"]!.AsArray(), item => item!["section"]!.GetValue<string>() is "map" or "boundaries" or "cycles");
+    }
+
+    // O contrato sobe de versão (1 para 2) só acrescentando: tudo o que a v1 aceitava e devolvia continua valendo, na mesma ordem, sem os campos novos.
+    [Fact]
+    public void A_versao_2_so_acrescenta_ao_contrato_da_versao_1_e_o_comportamento_antigo_nao_muda()
+    {
+        string[] oldIntents = ["bootstrap", "development", "management", "infrastructure", "delivery", "investigation"];
+        string[] oldSections = ["identity", "versions", "policies", "connections", "harness", "warnings", "focus", "evidence", "history", "releases", "relations", "knowledge",
+            "retired", "shared", "stacks", "commands", "decisions", "sources", "flow", "risks", "items", "milestones", "iac", "state", "origin", "pending", "unverifiable",
+            "verified", "changes"];
+        var info = McpCatalog.Fixed.Single(item => item.Name == ContextBootstrapTool.Name);
+
+        var input = info.InputSchema["properties"]!["intent"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
+        var output = ContextBootstrapTool.OutputSchema();
+        var outputIntents = output["properties"]!["intent"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
+        var sections = output["properties"]!["items"]!["items"]!["properties"]!["section"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
+
+        Assert.Equal(2, info.ContractVersion);
+        Assert.Equal(oldIntents, input.Take(oldIntents.Length));
+        Assert.Equal(oldIntents, outputIntents.Take(oldIntents.Length));
+        Assert.Equal(oldSections, sections.Take(oldSections.Length));
+        Assert.Equal(["architecture"], input.Skip(oldIntents.Length));
+        foreach (var key in new[] { "projectId", "stableId", "intent", "contextVersion", "budgetTokens", "usedTokens", "composedAt", "items", "omitted", "limitations", "selection", "focus" })
+            Assert.True(((JsonObject)output["properties"]!).ContainsKey(key), key);
+    }
+
+    [Fact]
+    public void Os_pedidos_antigos_seguem_com_o_mesmo_padrao_de_orcamento_e_o_mesmo_resultado()
+    {
+        Workspace().Authorize(_project.Root);
+
+        var bootstrap = Call(Server())["result"]!["structuredContent"]!;
+        var development = Call(Server(), new JsonObject { ["intent"] = "development" })["result"]!["structuredContent"]!;
+
+        Assert.Equal(("bootstrap", 1500), (bootstrap["intent"]!.GetValue<string>(), bootstrap["budgetTokens"]!.GetValue<int>()));
+        Assert.Equal(("development", 6000), (development["intent"]!.GetValue<string>(), development["budgetTokens"]!.GetValue<int>()));
+        Assert.DoesNotContain(bootstrap["items"]!.AsArray(), item => item!["section"]!.GetValue<string>() is "map" or "boundaries" or "cycles" or "blindspots" or "modules");
+        Assert.DoesNotContain(development["items"]!.AsArray(), item => item!["section"]!.GetValue<string>() is "map" or "boundaries" or "cycles" or "blindspots" or "modules");
+    }
 
     [Fact]
     public void A_entrada_da_ferramenta_oferece_o_focus_e_o_schema_de_saida_o_descreve()
