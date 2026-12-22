@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Mariliz.Application.Design;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Ports;
 
 namespace Mariliz.Application.Quality;
 
@@ -17,16 +18,17 @@ internal static partial class InterfaceDetectors
     /// <paramref name="decision"/> é o design system decidido e <paramref name="layout"/> o formato gravado: cada um liga o seu grupo de regras, e o juiz só aparece
     /// quando há ao menos um deles.
     /// </summary>
-    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, InterfaceDecision? decision, InterfaceLayout? layout = null)
+    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, InterfaceDecision? decision, InterfaceLayout? layout, IProjectFiles files, List<string> limitations)
     {
         var drafts = new List<FindingDraft>();
-        if (decision is not null) DesignSystemRules(changes, decision, drafts);
+        if (decision is not null) DesignSystemRules(changes, decision, files, drafts);
+        if (decision is { UsesKit: true }) UiQualityDetectors.Run(changes, decision, files, drafts, limitations);
         if (layout is not null) LayoutDetectors.Run(changes, layout, drafts);
         if (layout?.Structure is { } structure) StructureDetectors.Run(changes, structure, drafts);
         return drafts;
     }
 
-    private static void DesignSystemRules(ChangeSet changes, InterfaceDecision decision, List<FindingDraft> drafts)
+    private static void DesignSystemRules(ChangeSet changes, InterfaceDecision decision, IProjectFiles files, List<FindingDraft> drafts)
     {
         var screens = changes.Files.Where(file => file.Analyzable && IsScreenFile(file.Path)).ToList();
         var created = screens.Where(file => file.Status is FileStatuses.Added or FileStatuses.Untracked && HasMarkup(file) && !IsEntry(file.Path)).ToList();
@@ -36,7 +38,7 @@ internal static partial class InterfaceDetectors
             foreach (var file in screens)
             {
                 RawElements(file, drafts);
-                if (IsEntry(file.Path)) MissingProvider(file, drafts);
+                if (IsEntry(file.Path)) MissingProvider(file, files, drafts);
             }
             foreach (var file in created.Where(file => !file.AddedLines.Any(line => KitImport().IsMatch(line.Text))))
                 drafts.Add(new(ReviewRules.UiKitNotUsed, file.Path, null, file.Path, EvidenceRelations.ChangedFile, null,
@@ -83,13 +85,41 @@ internal static partial class InterfaceDetectors
     }
 
     // Reescrever o render do app sem o Provider tira o tema de tudo: só vale quando a linha que monta a raiz foi escrita nesta alteração.
-    private static void MissingProvider(ChangedFile file, List<FindingDraft> drafts)
+    // O Provider costuma morar num componente que a raiz importa (App, AppProvider): um nível de importação é seguido.
+    private static void MissingProvider(ChangedFile file, IProjectFiles files, List<FindingDraft> drafts)
     {
         var added = file.AddedLines.ToList();
         var root = added.FirstOrDefault(line => RenderRoot().IsMatch(line.Text) && !IsComment(line.Text));
-        if (root is null || added.Any(line => ProviderTag().IsMatch(line.Text))) return;
+        if (root is null || added.Any(line => ProviderTag().IsMatch(line.Text)) || ImportsProvider(file.Path, files)) return;
         drafts.Add(new(ReviewRules.UiWithoutProvider, file.Path, root.NewNumber, ChangeDetectors.Excerpt(root.Text), EvidenceRelations.AddedLine, null,
             $"A alteração monta a raiz do app sem o Provider de {DesignSystemChoices.KitPackage}: sem ele não há tema nem CssBaseline.", "ui-provider"));
+    }
+
+    private static bool ImportsProvider(string path, IProjectFiles files)
+    {
+        var entry = path.Replace('\\', '/');
+        if (files.ReadText(entry) is not { } content) return false;
+        var folder = entry.LastIndexOf('/') is var slash and > 0 ? entry[..slash] : "";
+        var source = entry.LastIndexOf("src/", StringComparison.Ordinal) is var at and >= 0 ? entry[..(at + 4)] : "src/";
+        foreach (Match import in LocalImport().Matches(content))
+        {
+            var target = import.Groups[1].Value;
+            var resolved = target.StartsWith("@/", StringComparison.Ordinal) ? source + target[2..] : Resolve(folder, target);
+            string[] candidates = [resolved, resolved + ".tsx", resolved + ".jsx", resolved + "/index.tsx"];
+            if (candidates.Select(files.ReadText).FirstOrDefault(text => text is not null) is { } module && ProviderTag().IsMatch(module)) return true;
+        }
+        return false;
+    }
+
+    private static string Resolve(string folder, string relative)
+    {
+        var parts = new List<string>(folder.Length == 0 ? [] : folder.Split('/'));
+        foreach (var segment in relative.Split('/'))
+        {
+            if (segment == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
+            else if (segment is not ("." or "")) parts.Add(segment);
+        }
+        return string.Join('/', parts);
     }
 
     private static bool AddsAccessibilityTest(ChangedFile file) =>
@@ -116,6 +146,9 @@ internal static partial class InterfaceDetectors
 
     [GeneratedRegex(@"<Provider[\s>]")]
     private static partial Regex ProviderTag();
+
+    [GeneratedRegex(@"from\s+['""]((?:\.{1,2}|@)/[^'""]+)['""]")]
+    private static partial Regex LocalImport();
 
     [GeneratedRegex(@"\baxe\b|axe-core|jest-axe|vitest-axe|toHaveNoViolations|a11y", RegexOptions.IgnoreCase)]
     private static partial Regex AccessibilityCheck();

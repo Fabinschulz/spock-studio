@@ -9,7 +9,7 @@ namespace Mariliz.Application.Tests;
 // sem ela, a revisão é a de sempre. Cada achado é um ponto para conferir, nunca um defeito provado, e o juiz nunca bloqueia sozinho.
 public sealed class InterfaceJudgeTests : IDisposable
 {
-    private const string KitDecision = """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão.", "requirements": ["NFR-02"]}, "accessibilityRequired": true}""";
+    private const string KitDecision = """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão.", "requirements": ["NFR-02"], "theme": {"proposal": "kit", "mode": "system", "density": "comfortable", "chosenBy": "pessoa"}}, "accessibilityRequired": true}""";
     private const string OtherDecision = """{"designSystem": {"choice": "other", "identity": "Guia de marca", "reason": "x", "requirements": ["NFR-02"]}, "accessibilityRequired": true}""";
 
     private readonly TempProject _project = new();
@@ -78,7 +78,7 @@ public sealed class InterfaceJudgeTests : IDisposable
         import { createRoot } from 'react-dom/client'
         import { Orders } from './screens/Orders'
 
-        createRoot(document.getElementById('root')!).render(<Provider><Orders /></Provider>)
+        createRoot(document.getElementById('root')!).render(<Provider theme={theme}><Orders /></Provider>)
         """;
 
     private const string AxeTest = """

@@ -28,12 +28,13 @@ internal static class IdeaDocuments
     public static string InterfaceFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + InterfaceName;
 
     // Fim de linha fixo: o mesmo documento dá o mesmo hash, e o mesmo plano, em qualquer sistema.
-    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming, InterfaceLayout? layout = null)
+    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming, InterfaceLayout? layout = null,
+        InterfaceTheme? theme = null)
     {
         var documents = new List<(string Path, string Content)>
         {
             (SpecificationFile(naming), Specification(artifacts.Idea, artifacts.Specification!, artifacts.Scope).ReplaceLineEndings("\n")),
-            (ArchitectureFile(naming), Architecture(artifacts.Architecture!, layout).ReplaceLineEndings("\n")),
+            (ArchitectureFile(naming), Architecture(artifacts.Architecture!, layout, theme).ReplaceLineEndings("\n")),
             (BacklogFile(naming), Backlog(artifacts.Backlog!).ReplaceLineEndings("\n"))
         };
         if (artifacts.Scope is { } scope)
@@ -47,7 +48,7 @@ internal static class IdeaDocuments
         {
             var node = decision is null
                 ? new JsonObject { ["accessibilityRequired"] = false }
-                : (decision with { AccessibilityRequired = InterfaceChecks.QualityRequirementIds(artifacts.Specification ?? new JsonObject()).Count > 0 }).ToJson();
+                : (decision with { AccessibilityRequired = InterfaceChecks.QualityRequirementIds(artifacts.Specification ?? new JsonObject()).Count > 0, Theme = theme }).ToJson();
             if (layout is not null) node["layout"] = layout.ToJson();
             documents.Add((InterfaceFile(naming), node.ToJsonString(new System.Text.Json.JsonSerializerOptions
             {
@@ -74,7 +75,7 @@ internal static class IdeaDocuments
         return Lf(text);
     }
 
-    private static string Architecture(JsonObject architecture, InterfaceLayout? layout)
+    private static string Architecture(JsonObject architecture, InterfaceLayout? layout, InterfaceTheme? theme)
     {
         var text = new StringBuilder();
         text.AppendLine("# Arquitetura").AppendLine();
@@ -87,7 +88,7 @@ internal static class IdeaDocuments
         Bullets(text, "Fatores da escolha", Objects(architecture, "factors").Select(item =>
             $"**{Text(item, "id")}** ({Text(item, "criterion")}, favorece {Text(item, "favors")}): {Text(item, "fact")}"));
         if (InterfaceDecision.From(architecture["designSystem"] as JsonObject) is { } design)
-            Bullets(text, "Design system", [DesignSystemLine(design)]);
+            Bullets(text, "Design system", theme is null ? [DesignSystemLine(design)] : [DesignSystemLine(design), ThemeLine(theme)]);
         if (layout is not null) Bullets(text, "Formato da interface", InterfaceLayoutGuidance.ArchitectureLines(layout));
         Bullets(text, "Dados", Strings(architecture, "data"));
         Bullets(text, "Integrações", Strings(architecture, "integrations"));
@@ -110,6 +111,10 @@ internal static class IdeaDocuments
         if (Text(item, "exception") is { Length: > 0 } exception) line.Append($" Exceção: {exception}");
         return line.ToString();
     }
+
+    private static string ThemeLine(InterfaceTheme theme) =>
+        $"Tema escolhido pela pessoa: {theme.Name}{(theme.Brand is null ? "" : $", com a cor de marca {theme.Brand}")}; modo {theme.Mode}, " +
+        $"densidade {theme.Density}, raio de {theme.Radius}px. As cores estão em interface.json e só entram no código pelo arquivo de tema.";
 
     private static string DesignSystemLine(InterfaceDecision design)
     {

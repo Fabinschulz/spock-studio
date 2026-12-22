@@ -289,6 +289,42 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 - **Ajuste na biblioteca para limpar o app (2026-12-09):** a UI ganhou skeleton na carga e tinta seletiva nos ícones de conteúdo (métricas com `iconTone`, tile por tipo na biblioteca de capacidades, categorias de Rotinas, tile teal no `ActionCard`), sem mexer nos ícones do menu. Parte disso ficou no Spock (`MetricItem.iconTone`, `CatalogCard.iconTone`, SCSS por `data-kind`) porque a ui-kit ainda não oferece o vocabulário canônico. **Pendente na lib:** ícone com tom (`Tone`) e tile opcional; `EmptyState` com slot de ícone; alinhar `LoadingState` vs skeleton de carga inicial (REF-R10); rever a cor da ajuda do `TextField` (já citada em Configurações). Depois disso, o app só consome a API da lib e remove o SCSS/props locais equivalentes. Fonte: [workspace-unificado.md §10](redesign/workspace-unificado.md).
 
+### Qualidade de UI e UX nos projetos que o Spock desenha, gera e revisa (2026-12-22)
+
+- **Origem:** um painel React feito inteiro pelo ciclo do Spock passou em QR-UI-001 a 006 e saiu ruim (tema nunca escolhido,
+  menu refeito à mão, campo e botão desalinhados, conteúdo sem largura máxima, espaçamento solto, erro e vazio como texto,
+  campo de endereço sem explicação); refeito, ainda mostrou o que jsdom não vê: tema escuro sem `color-scheme`, vão ao lado
+  do menu, tabela cortada em 1366px, campo único esticado, gaveta por cima do menu do kit e texto de ajuda destoante.
+- **Feito, por etapa da criação:**
+  - *Desenho e `interface.json`:* a pessoa escolhe o tema na etapa de Arquitetura (propostas, inclusive grafite neutro, claro
+    e escuro, cor de marca, raio, densidade), gravado em `designSystem.theme`; o que modelo ou agente escrever ali é
+    descartado.
+  - *Esqueleto:* um arquivo de tema com toda a paleta, `color-scheme` e teste de contraste 4,5:1; menu do kit com largura
+    medida e itens proporcionados; gaveta em tela estreita; foco no título, atalho para o conteúdo e página não encontrada;
+    modelo de página (contexto, superfícies, campo com até 400px) e colunas de tabela por tipo.
+  - *Regra do Harness e pedido ao agente:* inventário do kit lido das declarações do pacote, navegação, teclado, tabelas,
+    estados e a conferência na tela em 1366x820 e 390x800 nos dois temas antes de entregar.
+  - *Revisão:* QR-UI-011 a QR-UI-020, só com o kit como design system; há teste de que o esqueleto gerado não recebe achado.
+- **Provado:** telas do padrão abertas no navegador em 1366x820 e 390x800, claro e escuro, com o `@mariliz/ui-kit` 0.11.2
+  (campo e botão com 40px, sem rolagem horizontal da página, sem vão ao lado do menu aberto ou recolhido, foco no título).
+  **Só com teste automático:** a escolha do tema na tela do Spock.
+- **Falta:**
+  - Ver a escolha do tema no aplicativo real e rodar a correção do painel pelo Spock.
+  - **Conferência visual pelo motor não entregue:** o navegador do motor é um executável opcional, fora do instalador, com
+    vocabulário fechado e sem medição de geometria, e o app precisa estar no ar com sessão e dados. Hoje quem confere é o
+    agente, pela regra. Próximo passo, se o dono quiser: comando de medição (altura dos controles, cortes, sobreposição).
+  - **Gate de entrega sem a conferência na tela:** a avaliação final só conhece critérios, revisão e testes observados; não há
+    evidência de tela para cobrar. Depende do comando de medição acima. Os achados QR-UI já entram pelo gate de revisão.
+  - **Perguntas do desenho:** contexto global (tenant, conta) e tabelas principais não são perguntados; a regra só diz onde
+    ficam quando existem.
+  - **Teclado e leitor de tela não conferidos** no esqueleto nem no painel, além do foco no título e do atalho: lacuna aberta.
+- **Limites dos juízes:** olham o texto das linhas adicionadas; erro escondido em componente do projeto, linha montada por
+  outro componente, largura de coluna calculada ou estilo em arquivo à parte passam sem aviso.
+- **Pendente na lib (`@mariliz/ui-kit`):** `TextField` ignora `size` e fica em 56px; `overrides` de `initializeTheme` com
+  `spacing` numérico apaga `theme.spacing` e deixa a tela em branco; o `Menu` informa em `drawerWidthMain` largura diferente
+  da gaveta, tem itens desproporcionais e 650px de altura mínima (correção em andamento; o esqueleto mede a gaveta); o submenu
+  aninha controles e reprova no axe.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,

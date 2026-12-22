@@ -2,8 +2,10 @@ import { Disclosure, InlineNotice, PageSection, StatusChip } from '@/shared/comp
 import type { IdeaDraft, IdeaStage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
+import { brandError, savedTheme, themeProposals, type ThemeForm } from '../domain/theme-choice';
 import { ArtifactView } from './artifact-view';
 import styles from './stage.module.scss';
+import { ThemeChoice } from './theme-choice';
 
 export const STAGE_LABELS: Record<IdeaStage, string> = {
   specification: 'Especificação',
@@ -20,6 +22,9 @@ interface StageCardProps {
   /** No modo Sessão, quem escreveu foi o agente da pessoa: sem tentativas nem tokens do Spock, e refazer é ler de novo. */
   bySession?: boolean;
   busy: boolean;
+  /** O tema que a pessoa escolheu nesta tela (só a etapa de arquitetura o usa). */
+  theme?: ThemeForm | null;
+  onThemeChange?: (theme: ThemeForm) => void;
   onApprove: () => void;
   onRetry: () => void;
 }
@@ -31,6 +36,8 @@ export function StageCard({
   canApprove = true,
   bySession = false,
   busy,
+  theme = null,
+  onThemeChange,
   onApprove,
   onRetry
 }: StageCardProps) {
@@ -39,6 +46,11 @@ export function StageCard({
     : draft.valid
       ? { tone: 'info', label: 'Passou nas verificações' }
       : { tone: 'danger', label: 'Não passou' };
+
+  const proposals = draft.stage === 'architecture' && draft.artifact ? themeProposals(draft.artifact) : [];
+  const chosen = theme ?? (draft.artifact ? savedTheme(draft.artifact) : null);
+  // Sem a escolha (ou com cor de marca mal escrita), o motor recusaria a gravação: a aprovação espera aqui.
+  const themeMissing = proposals.length > 0 && (chosen === null || brandError(chosen.brand) !== null);
 
   return (
     <PageSection
@@ -65,13 +77,29 @@ export function StageCard({
         </InlineNotice>
       )}
       {draft.artifact ? <ArtifactView stage={draft.stage} artifact={draft.artifact} /> : null}
+      {proposals.length > 0 ? (
+        <ThemeChoice
+          proposals={proposals}
+          value={chosen}
+          disabled={busy || approved}
+          onChange={(next) => onThemeChange?.(next)}
+        />
+      ) : null}
+      {themeMissing && !approved && draft.valid ? (
+        <p className={styles.meta}>Escolha o tema para aprovar a arquitetura.</p>
+      ) : null}
       {approved ? null : (
         <div className={styles.actions}>
           <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onRetry}>
             {bySession ? 'Ler de novo' : 'Gerar de novo'}
           </Button>
           {draft.valid ? (
-            <Button type="button" variant="contained" disabled={busy || !canApprove} onClick={onApprove}>
+            <Button
+              type="button"
+              variant="contained"
+              disabled={busy || !canApprove || themeMissing}
+              onClick={onApprove}
+            >
               Aprovar e seguir
             </Button>
           ) : null}

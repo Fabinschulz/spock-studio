@@ -341,7 +341,104 @@
               },
               "architectureTest": "src/architecture.test.ts"
             }
-          }
+          },
+          "themeProposals": [
+            {
+              "id": "kit",
+              "name": "Azul do design system",
+              "summary": "O padrão do kit: azul, fundo branco no claro e azul profundo no escuro. Cantos pouco arredondados e campos folgados.",
+              "radius": 4,
+              "density": "comfortable",
+              "light": {
+                "primary": "#0762ED",
+                "primaryContrast": "#FFFFFF",
+                "background": "#FFFFFF",
+                "paper": "#FFFFFF"
+              },
+              "dark": {
+                "primary": "#5A8FF5",
+                "primaryContrast": "#0B1224",
+                "background": "#0B1224",
+                "paper": "#111B33"
+              }
+            },
+            {
+              "id": "neutro",
+              "name": "Grafite neutro",
+              "summary": "Preto e cinzas, sem cor de marca, no claro e no escuro. Cantos discretos e densidade compacta, para painel de operação.",
+              "radius": 8,
+              "density": "compact",
+              "light": {
+                "primary": "#1C1C1E",
+                "primaryContrast": "#FFFFFF",
+                "background": "#F5F5F7",
+                "paper": "#FFFFFF"
+              },
+              "dark": {
+                "primary": "#F4F4F5",
+                "primaryContrast": "#111113",
+                "background": "#0C0C0D",
+                "paper": "#151517"
+              }
+            },
+            {
+              "id": "petroleo",
+              "name": "Petróleo e cinza frio",
+              "summary": "Verde-azulado sóbrio sobre cinzas frios. Cantos médios e campos folgados, para uso prolongado.",
+              "radius": 8,
+              "density": "comfortable",
+              "light": {
+                "primary": "#0F6E6A",
+                "primaryContrast": "#FFFFFF",
+                "background": "#F4F7F8",
+                "paper": "#FFFFFF"
+              },
+              "dark": {
+                "primary": "#4FC1B8",
+                "primaryContrast": "#0E1516",
+                "background": "#0E1516",
+                "paper": "#172123"
+              }
+            },
+            {
+              "id": "grafite",
+              "name": "Índigo e grafite",
+              "summary": "Índigo sobre grafite neutro. Cantos discretos e densidade compacta, para telas com muita tabela.",
+              "radius": 6,
+              "density": "compact",
+              "light": {
+                "primary": "#4338CA",
+                "primaryContrast": "#FFFFFF",
+                "background": "#F5F5F7",
+                "paper": "#FFFFFF"
+              },
+              "dark": {
+                "primary": "#A5A1F7",
+                "primaryContrast": "#111114",
+                "background": "#111114",
+                "paper": "#1B1B21"
+              }
+            },
+            {
+              "id": "terracota",
+              "name": "Terracota e areia",
+              "summary": "Cor quente sobre tons de areia. Cantos mais arredondados e campos folgados, para produto voltado ao público.",
+              "radius": 12,
+              "density": "comfortable",
+              "light": {
+                "primary": "#9A3B12",
+                "primaryContrast": "#FFFFFF",
+                "background": "#FAF6F0",
+                "paper": "#FFFFFF"
+              },
+              "dark": {
+                "primary": "#F2A67A",
+                "primaryContrast": "#17120F",
+                "background": "#17120F",
+                "paper": "#231C17"
+              }
+            }
+          ]
         },
         "checks": [
           {

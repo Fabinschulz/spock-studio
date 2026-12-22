@@ -51,6 +51,9 @@ internal static partial class InterfaceChecks
             if (decision.Choice == DesignSystemChoices.Other && decision.Identity is null) problems.Add("com outra identidade, \"designSystem.identity\" diz qual");
             if (decision.UsesKit && !UsesReact(architecture)) problems.Add("o @mariliz/ui-kit é para React; com outro framework, escolha outra identidade e diga qual");
 
+            if (decision.UsesKit && node!["theme"] is not null && decision.Theme is null)
+                problems.Add("\"designSystem.theme\" tem proposta, modo, densidade, raio ou cor (#RRGGBB) que o Spock não aceita");
+
             var known = Objects(spec, "nonFunctional").Select(item => Text(item, "id")).ToHashSet(StringComparer.Ordinal);
             var unknown = decision.Requirements.Where(id => !known.Contains(id)).ToList();
             if (unknown.Count > 0) problems.Add($"\"designSystem.requirements\" cita requisito não funcional que não existe ({string.Join(", ", unknown)})");

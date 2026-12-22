@@ -63,6 +63,16 @@ public static class ReviewRules
     public const string StructureServiceEffect = "QR-UI-008";
     public const string StructureCrossFeatureImport = "QR-UI-009";
     public const string StructureDuplicatedHelper = "QR-UI-010";
+    public const string UiThemeNotChosen = "QR-UI-011";
+    public const string UiThemeNotApplied = "QR-UI-012";
+    public const string UiLooseColor = "QR-UI-013";
+    public const string UiKitReimplemented = "QR-UI-014";
+    public const string UiUnevenProportion = "QR-UI-015";
+    public const string UiUnboundedContent = "QR-UI-016";
+    public const string UiLooseSpacing = "QR-UI-017";
+    public const string UiLooseFeedback = "QR-UI-018";
+    public const string UiUnexplainedAddress = "QR-UI-019";
+    public const string UiShellWithoutSkipLink = "QR-UI-020";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -135,7 +145,28 @@ public static class ReviewRules
         new(StructureCrossFeatureImport, "Feature importa arquivo interno de outra feature", FindingCategories.Architecture, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
             "Uma feature nunca importa arquivo interno de outra, e shared nunca importa de features; o reuso passa por shared.", "Suba para shared o que as duas features usam (uma cópia só) e importe de lá; se shared precisava da feature, inverta a dependência."),
         new(StructureDuplicatedHelper, "Função, schema ou componente repetido entre features", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "O que duas ou mais features usam vive em shared, uma vez só; ao subir, a duplicação some.", "Promova a função, o schema ou o componente para shared, apague as cópias e importe do barrel; se as regras são diferentes, dê nomes diferentes.")
+            "O que duas ou mais features usam vive em shared, uma vez só; ao subir, a duplicação some.", "Promova a função, o schema ou o componente para shared, apague as cópias e importe do barrel; se as regras são diferentes, dê nomes diferentes."),
+        // De 011 a 019 só com o kit como design system: tema, reuso do kit, proporção, espaçamento, estados e campos, tudo pelo que o diff mostra.
+        new(UiThemeNotChosen, "Tema do produto sem escolha da pessoa", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Cores, modo, raio e densidade do produto são escolhidos pela pessoa e gravados no desenho.", "Escolha o tema em Da ideia ao projeto, etapa Arquitetura, e grave o desenho de novo; o padrão do kit também vale, desde que escolhido."),
+        new(UiThemeNotApplied, "Tema escolhido não é o que o app usa", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O app aplica o tema escolhido, com initializeTheme e overrides, no Provider.", "Monte o tema em src/shared/ui/theme.ts a partir de designSystem.theme e passe-o ao Provider."),
+        new(UiLooseColor, "Cor escrita direto numa tela", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Toda cor vem do tema, e o claro e o escuro continuam legíveis.", "Use a paleta (color, bgcolor com o nome da cor do tema); cor nova entra no arquivo do tema."),
+        new(UiKitReimplemented, "Componente do design system refeito na tela", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O que o kit instalado exporta é usado dele, não refeito nem trazido do @mui/material.", "Use o componente do kit; se ele não atende o caso, diga o que falta."),
+        new(UiUnevenProportion, "Campos e botões desproporcionais ou seleção esticada", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Controles da mesma linha têm a mesma altura e o mesmo alinhamento, e um filtro tem a largura do que mostra.", "Ponha a linha no ControlRow do modelo de página e use fullWidth={false} na seleção de filtro."),
+        new(UiUnboundedContent, "Conteúdo sem largura máxima", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O conteúdo principal tem largura máxima e fica centralizado.", "Crie o modelo de página (PageContainer, PageHeader, ControlRow, Section) em src/shared/ui/page e use-o em toda tela."),
+        new(UiLooseSpacing, "Espaçamento decidido tela a tela", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O respiro vem do modelo de página, numa escala única.", "Tire os valores de p, m e gap da tela e use o PageContainer e a Section."),
+        new(UiLooseFeedback, "Erro ou vazio como texto solto", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Erro e vazio aparecem nos componentes de retorno do kit, com o que a pessoa pode fazer.", "Use ErrorState, EmptyState ou Alert do kit, com a ação para tentar de novo ou começar."),
+        new(UiUnexplainedAddress, "Campo opcional de endereço sem explicação", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Um campo opcional de endereço diz quando deixá-lo vazio e o formato, e o erro de conexão cita o endereço tentado.", "Acrescente helperText, valide o formato do endereço e mostre no erro qual endereço falhou."),
+        new(UiShellWithoutSkipLink, "Navegação sem atalho para o conteúdo", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "A casca com menu oferece um link que pula para o conteúdo principal, como o primeiro item do teclado.", "Acrescente o link \"Pular para o conteúdo\" apontando para o id do elemento main.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);
