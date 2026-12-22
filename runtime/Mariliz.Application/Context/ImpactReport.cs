@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Mariliz.Application.Context;
 
 public static class ImpactModes
@@ -72,7 +74,9 @@ public sealed record ImpactReach(
 /// <param name="Total">Quantos dependentes distintos a análise achou, antes do limite.</param>
 /// <param name="Withheld">Arquivos que o mapa liga e que saíram das regras de conhecimento de agora ou não existem mais.</param>
 /// <param name="Attention">Só com <see cref="ImpactQuery.IncludeAttention"/>: a faixa e os sinais do alvo e dos arquivos mostrados, na ordem de atenção; nulo é "não pedido" (e uma lista vazia, "pedido e sem resposta para estes arquivos").</param>
-/// <param name="AttentionRules">As regras dos sinais e das faixas que aparecem em <paramref name="Attention"/>; vazio sem o pedido.</param>
+/// <param name="AttentionRules">As regras dos sinais e das faixas que aparecem em <paramref name="Attention"/>; nulo sem o pedido. Os dois campos ficam fora do JSON quando nulos: a resposta que a tela lê continua a mesma sem o pedido.</param>
 public sealed record ImpactReport(
     string Mode, bool Indexed, IReadOnlyList<ImpactDefinition> Definitions, IReadOnlyList<ImpactDependent> Dependents, int Total, int Withheld,
-    IReadOnlyList<string> Limitations, ImpactReach Reach, IReadOnlyList<AttentionEntry>? Attention = null, IReadOnlyList<AttentionSignalRule>? AttentionRules = null);
+    IReadOnlyList<string> Limitations, ImpactReach Reach,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AttentionEntry>? Attention = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AttentionSignalRule>? AttentionRules = null);
