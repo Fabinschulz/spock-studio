@@ -76,6 +76,27 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(lines[-1]["status"], "completed_with_limitations")
         self.assertEqual(self.call("/v1/investigations", {"schema": "x"})[0], 200)
 
+    def test_o_impacto_de_mudanca_responde_em_ndjson_e_termina_no_ack(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            body = {
+                "schema": "ai.impact.start.v1", "impactId": "imp-aaaaaaaaaaaa", "executionId": "ex-bbbbbbbbbbbb", "projectId": "p-aaaaaaaaaaaa",
+                "knowledgeRoot": root, "change": {"files": ["src/a.ts"], "modules": []}, "policy": {"modelAllowed": False},
+                "limits": {"maxMilliseconds": 60000, "maxTokens": 0},
+            }
+            request = urllib.request.Request(self.base + "/v1/impact-analyses", data=json.dumps(body).encode("utf-8"), method="POST")
+            request.add_header("Authorization", "Bearer " + TOKEN)
+            with urllib.request.urlopen(request, timeout=10) as response:
+                self.assertEqual(response.headers["Content-Type"], "application/x-ndjson; charset=utf-8")
+                lines = [json.loads(line) for line in response.read().decode("utf-8").splitlines() if line]
+
+            self.assertEqual(lines[0]["type"], "workflow.started")
+            self.assertEqual(lines[-1]["schema"], "ai.impact.ack.v1")
+            self.assertEqual(lines[-1]["status"], "completed_with_limitations")
+            self.assertEqual(self.call("/v1/impact-analyses", {"schema": "x"})[0], 200)
+            self.assertEqual(self.call("/v1/impact-analyses", body, token="x" * 32)[0], 401)
+
     def test_previa_de_contexto_responde_json_e_recusa_pedido_invalido(self) -> None:
         import tempfile
 

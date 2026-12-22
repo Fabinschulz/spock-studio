@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
@@ -33,6 +34,15 @@ public sealed class ReviewChangesTests : IDisposable
         () => _workspace,
         authorizer => new CodeReviewService(authorizer, new GitChangeReader(new SystemProcessRunner(), new TestFilesFactory()), _store, new SystemClock(), new TestFilesFactory(), _audit),
         _project.Root, McpScope.Of(_projectId)).Tools(), _audit);
+
+    private McpServer Server(IKnowledgeSearchRuntime index) => new("1.2.3", new ReviewChangesTool(
+        () => _workspace,
+        authorizer => new CodeReviewService(authorizer, new GitChangeReader(new SystemProcessRunner(), new TestFilesFactory()), _store, new SystemClock(), new TestFilesFactory(), _audit,
+            structure: new ProjectStructureMap(index, _project.DataDir)),
+        _project.Root, McpScope.Of(_projectId)).Tools(), _audit);
+
+    private JsonObject Call(IKnowledgeSearchRuntime index) => McpWire.Exchange(Server(index), McpWire.Initialize(client: "cursor"), McpWire.Initialized,
+        McpWire.Request(1, "tools/call", new JsonObject { ["name"] = ReviewChangesTool.Name, ["arguments"] = new JsonObject() }))[^1]["result"]!.AsObject();
 
     private JsonObject Call() => McpWire.Exchange(Server(), McpWire.Initialize(client: "cursor"), McpWire.Initialized,
         McpWire.Request(1, "tools/call", new JsonObject { ["name"] = ReviewChangesTool.Name, ["arguments"] = new JsonObject() }))[^1]["result"]!.AsObject();
@@ -78,5 +88,41 @@ public sealed class ReviewChangesTests : IDisposable
         Assert.Equal("REVIEW_NOT_A_REPOSITORY", structured["error"]!.GetValue<string>());
         Assert.Empty(structured["findings"]!.AsArray());
         Assert.Null(structured["conformance"]);
+    }
+
+    [Fact]
+    public void Com_o_mapa_a_resposta_traz_o_impacto_com_o_teste_direto_os_pontos_cegos_e_o_veredito_e_o_de_sempre()
+    {
+        _project.Git("init", "-b", "main");
+        _project.Write("src/frete.js", "export const calcular = (v) => v * 2;\n");
+        _project.Write("src/pedido.js", "import { calcular } from './frete';\nexport const total = (v) => calcular(v) + 1;\n");
+        _project.Write("src/taxa.js", "import { calcular } from './frete';\nexport const taxa = calcular(1);\n");
+        _project.Write("src/pedido.test.js", "import { total } from './pedido';\ntotal(1);\n");
+        _project.Git("add", "-A");
+        _project.Git("-c", "commit.gpgsign=false", "commit", "-m", "inicio");
+        _project.Write("src/frete.js", "export const calcular = (v) => v * 3;\n");
+        var map = new FakeMap();
+        map.Dependents["src/frete.js"] = ([("src/pedido.js", "imports"), ("src/taxa.js", "imports")], false);
+        map.Dependents["src/pedido.js"] = ([("src/pedido.test.js", "tests")], false);
+
+        var withMap = Call(map);
+        var structured = withMap["structuredContent"]!;
+        McpContracts.AssertValid(ReviewChangesTool.Name, structured);
+
+        var impact = structured["impact"]!;
+        Assert.Equal(ReviewImpactStates.Read, impact["state"]!.GetValue<string>());
+        Assert.Equal(["src/taxa.js"], impact["withoutTestPaths"]!.AsArray().Select(path => path!.GetValue<string>()));
+        var direct = impact["dependents"]!.AsArray().Single(item => item!["path"]!.GetValue<string>() == "src/pedido.js")!;
+        Assert.Equal((1, "strong", DependentTestStates.Direct), (direct["distance"]!.GetValue<int>(), direct["strength"]!.GetValue<string>(), direct["test"]!.GetValue<string>()));
+        Assert.Equal(["src/frete.js", "src/pedido.js"], direct["route"]!.AsArray().Select(path => path!.GetValue<string>()));
+        Assert.NotEmpty(impact["blindSpots"]!.AsArray());
+        Assert.Contains("Impacto: 2 dependente(s)", withMap["content"]![0]!["text"]!.GetValue<string>(), StringComparison.Ordinal);
+
+        // Sem o mapa o veredito é o mesmo, e o contrato sem o campo opcional continua valendo.
+        var withoutMap = Call();
+        Assert.Equal(structured["verdict"]!.GetValue<string>(), withoutMap["structuredContent"]!["verdict"]!.GetValue<string>());
+        var older = withoutMap["structuredContent"]!.DeepClone();
+        older.AsObject().Remove("impact");
+        McpContracts.AssertValid(ReviewChangesTool.Name, older);
     }
 }

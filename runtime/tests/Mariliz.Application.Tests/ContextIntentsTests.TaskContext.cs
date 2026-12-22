@@ -185,6 +185,8 @@ public sealed partial class ContextIntentsTests
         Assert.All(context.Omitted, item => Assert.Equal(OmissionCodes.Limit, item.Code));
         Assert.False(context.ImpactChecked);
         Assert.Contains(context.Limitations, text => text.Contains("spock_impact"));
+        Assert.Equal(BlindSpotKinds.NotIndexed, Assert.Single(context.BlindSpots).Kind);
+        Assert.Equal((0, false), (context.ImpactDepth, context.Stale.Checked));
         var record = Assert.Single(DeliveryStore().List(_h.ProjectId));
         Assert.Equal(("ex-0123456789ab", "APP-123"), (record.RunId, record.TaskKey));
         Assert.Equal(ContextChannels.Handoff, record.Destination.Channel);

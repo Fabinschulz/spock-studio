@@ -35,14 +35,17 @@ public class DependencyImpactJudgeTests
 
     [Theory]
     [MemberData(nameof(LegacyCases))]
-    public void Com_so_dependentes_diretos_fortes_o_veredito_e_o_motivo_sao_os_de_sempre(string name)
+    public void Com_so_dependentes_diretos_fortes_o_veredito_e_o_motivo_sao_os_de_sempre_e_o_fato_dos_testes_vem_depois(string name)
     {
         var (changed, map, inChange) = Case(name);
 
         var before = LegacyDependencyJudge.Judge(changed, map, inChange);
         var after = DependencyImpact.Judge(LegacyDependencyJudge.AsImpact(changed, map), changed, inChange);
 
-        Assert.Equal((before.Verdict, before.Reason, before.Criteria, before.Deterministic), (after.Verdict, after.Reason, after.Criteria, after.Deterministic));
+        // A 6.9 acrescenta ao fim do motivo o fato dos testes e um critério: o que já era dito continua dito, palavra por palavra, e o veredito é o mesmo.
+        Assert.Equal((before.Verdict, before.Deterministic), (after.Verdict, after.Deterministic));
+        Assert.StartsWith(before.Reason, after.Reason, StringComparison.Ordinal);
+        Assert.Equal(before.Criteria, after.Criteria.Take(before.Criteria.Count));
     }
 
     [Fact]
@@ -150,9 +153,9 @@ public class DependencyImpactJudgeTests
     }
 
     [Fact]
-    public void Os_motivos_de_nao_rodar_continuam_um_conjunto_fechado_de_quatro()
+    public void Os_motivos_de_nao_rodar_sao_um_conjunto_fechado_de_tres_e_a_revisao_de_commit_nao_e_um_deles()
     {
         Assert.All(DependencyImpact.NotRunReasonsAll, reason => Assert.Equal(ReviewVerdicts.NotRun, DependencyImpact.NotRun(reason).Verdict));
-        Assert.Equal(4, DependencyImpact.NotRunReasonsAll.Distinct().Count());
+        Assert.Equal(3, DependencyImpact.NotRunReasonsAll.Distinct().Count());
     }
 }

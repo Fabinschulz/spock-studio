@@ -9,34 +9,40 @@ namespace Mariliz.Application.Context;
 /// <summary>O trecho do índice que o pacote da tarefa trouxe: de onde começar a ler, não o arquivo.</summary>
 public sealed record TaskEvidence(string Path, int Line, string? Heading, string Excerpt, bool Stale);
 
-/// <param name="Kind"><c>uses</c>, <c>imports</c>, <c>tests</c> ou <c>mention</c> (<see cref="ProjectImpact"/>).</param>
-public sealed record TaskDependent(string Path, string Kind, int? Line, string Of);
-
 /// <param name="TicketFound">Algum item da integração entrou no foco (a chave existe numa fonte liberada à IDE e já sincronizada).</param>
+/// <param name="Dependents">Quem usa os arquivos da evidência, do mais perto e firme ao mais longe e fraco (sem os testes).</param>
+/// <param name="Tests">Os testes a rodar: os dos arquivos da evidência e os dos dependentes, à parte dos <paramref name="Dependents"/>.</param>
 /// <param name="ImpactChecked">O mapa de dependentes respondeu para ao menos um arquivo da evidência.</param>
+/// <param name="ImpactDepth">Os saltos que a travessia seguiu; zero quando o mapa não foi consultado.</param>
+/// <param name="Cut">O que ficou fora das listas de dependentes e testes.</param>
+/// <param name="Stale">O que mudou depois da indexação; <c>Checked</c> falso é "não conferido", não "nada mudou".</param>
+/// <param name="BlindSpots">O que o mapa não enxerga. Nunca vem vazio: sem resposta do mapa, o ponto cego é o próprio motivo.</param>
 /// <param name="OmittedCount">Quantos itens ficaram de fora ao todo; <paramref name="Omitted"/> traz os primeiros.</param>
 public sealed record TaskContext(
     string ProjectId, string? TaskKey, string? RunId, string Role, string ContextVersion, int BudgetTokens, int UsedTokens, bool TicketFound,
     IReadOnlyList<TaskEvidence> Evidence, IReadOnlyList<TaskDependent> Dependents, IReadOnlyList<TaskDependent> Tests, bool ImpactChecked,
-    int OmittedCount, IReadOnlyList<ContextDeliveryOmission> Omitted, IReadOnlyList<string> Limitations);
+    int OmittedCount, IReadOnlyList<ContextDeliveryOmission> Omitted, IReadOnlyList<string> Limitations, int ImpactDepth, TaskImpactCut Cut, ReachStale Stale,
+    IReadOnlyList<ReachBlindSpot> BlindSpots);
 
 /// <summary>
 /// O recorte do projeto para uma tarefa, para ir dentro do pedido ao agente: o pacote de desenvolvimento do ContextEngine com a chave do ticket como foco
 /// (a mesma entrega que a IDE recebe de spock_context_bootstrap, registrada com a execução e a tarefa) e, para os arquivos que a evidência aponta,
-/// o que o mapa estrutural diz de quem os usa e dos testes deles (o que spock_impact devolveria). Sem modelo: o mesmo índice e o mesmo orçamento dão o mesmo recorte.
+/// o que o mapa estrutural diz de quem os usa, até dois saltos, e dos testes a rodar (o que spock_impact devolveria com depth e include tests), com a força de cada
+/// caminho, o corte e os pontos cegos. Sem modelo: o mesmo índice e o mesmo orçamento dão o mesmo recorte.
 /// </summary>
 public sealed partial class TaskContextService(WorkspaceAuthorizer workspace, ContextEngine engine, ProjectImpact? impact = null)
 {
+    private readonly TaskImpactReader _impact = new(workspace, impact);
+
     public const string Client = "agent-handoff";
 
     // O pedido ao agente é um texto que a pessoa cola: o pacote entra por extração, então o orçamento é o do canal, não o de um prompt de modelo.
     public const int BudgetTokens = 3_000;
     public const int MaxEvidence = 5;
-    public const int MaxImpactFiles = 3;
-    public const int MaxDependents = 8;
-    public const int MaxTests = 5;
+    public const int MaxImpactFiles = TaskImpactReader.MaxFiles;
+    public const int MaxDependents = TaskImpactReader.MaxDependents;
+    public const int MaxTests = TaskImpactReader.MaxTests;
     public const int MaxOmitted = 12;
-    private const int ImpactPerFile = 8;
     private const int MaxExcerpt = 180;
 
     public async Task<TaskContext> ComposeAsync(string projectId, string? runId, string? taskKey, string goal, ContextRole role, CancellationToken ct)
@@ -53,57 +59,12 @@ public sealed partial class TaskContextService(WorkspaceAuthorizer workspace, Co
 
         var limitations = package.Limitations.ToList();
         var evidence = package.Items.Where(item => item.Section == "evidence").Select(Evidence).OfType<TaskEvidence>().Take(MaxEvidence).ToList();
-        var (dependents, tests, impactChecked) = await ImpactAsync(projectId, evidence, limitations, ct);
+        var mapped = await _impact.ReadAsync(projectId, evidence, limitations, ct);
 
         var omitted = package.Omitted.Concat(package.Skipped ?? []).Select(item => new ContextDeliveryOmission(item.Section, item.Ref, item.Code, item.Reason)).ToList();
         return new TaskContext(projectId, task?.TaskKey, task?.RunId, ContextRoles.NameOf(role), package.ContextVersion, package.BudgetTokens, package.UsedTokens,
-            package.Items.Any(item => item.Section == "focus" && item.Source != "spock"), evidence, dependents, tests, impactChecked,
-            omitted.Count, [.. omitted.Take(MaxOmitted)], limitations);
-    }
-
-    // Dos primeiros arquivos que a evidência aponta: quem os usa, quem os importa e os testes. Cada arquivo conta uma vez, na primeira vez que aparece.
-    private async Task<(IReadOnlyList<TaskDependent> Dependents, IReadOnlyList<TaskDependent> Tests, bool Checked)> ImpactAsync(
-        string projectId, IReadOnlyList<TaskEvidence> evidence, List<string> limitations, CancellationToken ct)
-    {
-        if (evidence.Count == 0) return ([], [], false);
-        if (impact is null)
-        {
-            limitations.Add("O mapa de dependentes não está disponível nesta montagem do motor: antes de editar, chame spock_impact para os arquivos da evidência.");
-            return ([], [], false);
-        }
-
-        var targets = evidence.Select(item => item.Path).Distinct(StringComparer.Ordinal).Where(path => ProjectImpact.Check(path) is null).Take(MaxImpactFiles).ToList();
-        var dependents = new List<TaskDependent>();
-        var tests = new List<TaskDependent>();
-        var seen = new HashSet<string>(targets, StringComparer.Ordinal);
-        var answered = false;
-        foreach (var target in targets)
-        {
-            ImpactReport report;
-            try
-            {
-                report = await impact.AnalyzeAsync(workspace, projectId, target, ImpactPerFile, ct);
-            }
-            catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
-            {
-                limitations.Add($"Não foi possível ler o mapa de dependentes de {target} agora: chame spock_impact antes de editá-lo.");
-                continue;
-            }
-            if (!report.Indexed || report.Mode == ImpactModes.None) continue;
-            answered = true;
-            foreach (var dependent in report.Dependents)
-            {
-                if (!seen.Add(dependent.Path + "|" + dependent.Kind)) continue;
-                var line = dependent.Lines.Count > 0 ? dependent.Lines[0].Line : (int?)null;
-                var entry = new TaskDependent(dependent.Path, dependent.Kind, line, target);
-                if (dependent.Kind == MapKinds.Tests) { if (tests.Count < MaxTests) tests.Add(entry); }
-                else if (dependents.Count < MaxDependents) dependents.Add(entry);
-            }
-            limitations.AddRange(report.Limitations.Take(1));
-        }
-        if (targets.Count > 0 && !answered && limitations.All(text => !text.StartsWith("Não foi possível ler o mapa", StringComparison.Ordinal)))
-            limitations.Add("O índice não tem o mapa dos arquivos da evidência: chame spock_impact antes de editá-los.");
-        return (dependents, tests, answered);
+            package.Items.Any(item => item.Section == "focus" && item.Source != "spock"), evidence, mapped.Dependents, mapped.Tests, mapped.Checked,
+            omitted.Count, [.. omitted.Take(MaxOmitted)], limitations, mapped.Depth, mapped.Cut, mapped.Stale, mapped.BlindSpots);
     }
 
     // O texto do item é "<arquivo>:<linha> (<título>)[, no foco]: "<trecho>"[ (aviso)]" e a referência é "<arquivo>#L<linha>": a ordem do índice fica.
@@ -138,6 +99,10 @@ public sealed partial class TaskContextService(WorkspaceAuthorizer workspace, Co
         ["dependents"] = Dependents(context.Dependents),
         ["tests"] = Dependents(context.Tests),
         ["impactChecked"] = context.ImpactChecked,
+        ["impactDepth"] = context.ImpactDepth,
+        ["cut"] = new JsonObject { ["omitted"] = context.Cut.Omitted, ["dependents"] = context.Cut.Dependents, ["tests"] = context.Cut.Tests },
+        ["stale"] = new JsonObject { ["checked"] = context.Stale.Checked, ["files"] = new JsonArray(context.Stale.Files.Select(file => (JsonNode)file).ToArray()) },
+        ["blindSpots"] = new JsonArray(context.BlindSpots.Select(spot => (JsonNode)new JsonObject { ["kind"] = spot.Kind, ["detail"] = spot.Detail, ["where"] = spot.Where }).ToArray()),
         ["omittedCount"] = context.OmittedCount,
         ["omitted"] = new JsonArray(context.Omitted.Select(item => (JsonNode)new JsonObject
         {
@@ -148,6 +113,6 @@ public sealed partial class TaskContextService(WorkspaceAuthorizer workspace, Co
 
     private static JsonArray Dependents(IReadOnlyList<TaskDependent> items) => new(items.Select(item => (JsonNode)new JsonObject
     {
-        ["path"] = item.Path, ["kind"] = item.Kind, ["line"] = item.Line, ["of"] = item.Of
+        ["path"] = item.Path, ["kind"] = item.Kind, ["line"] = item.Line, ["of"] = item.Of, ["distance"] = item.Distance, ["strength"] = item.Strength
     }).ToArray());
 }

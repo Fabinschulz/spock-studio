@@ -421,7 +421,7 @@ describe('recorte da tarefa no pedido ao agente', () => {
     expect(text).toContain('src/Http/Cliente.cs:7: Timeout = 5s [mudou depois da indexação');
     expect(text).toContain('- src/Pedidos/Lote.cs:18 [usa] src/Pedidos/Fechamento.cs');
     expect(text).toContain('- src/Api/Controller.cs [importa]');
-    expect(text).toContain('Testes relacionados:');
+    expect(text).toContain('Testes a rodar:');
     expect(text).toContain('- tests/FechamentoTests.cs (de src/Pedidos/Fechamento.cs)');
     expect(text).toContain('evidence/src/A.cs#L1 (acima do limite do foco)');
     expect(text).toContain('policies/il-1 (fonte fechada à IDE)');
@@ -433,7 +433,9 @@ describe('recorte da tarefa no pedido ao agente', () => {
 
     expect(text).toContain('spock_context_bootstrap (intent: development, focus: APP-123)');
     expect(text).toContain('spock_boot com o pedido da tarefa (tipo, risco e plano mínimo)');
-    expect(text).toContain('spock_impact em cada arquivo que pretende mudar');
+    expect(text).toContain(
+      'spock_impact em cada arquivo que pretende mudar, com depth (2 ou mais, até 6) e include: ["tests"]'
+    );
   });
 
   it('sem chave de ticket não põe foco na chamada do contexto', () => {
@@ -514,5 +516,156 @@ describe('recorte da tarefa no pedido ao agente', () => {
     expect(text).toContain('Não faça merge');
     expect(text).toContain('spock_review_changes e depois spock_delivery_check');
     expect(text).toContain('LEITURA OBRIGATÓRIA, ANTES DE QUALQUER EDIÇÃO');
+  });
+
+  describe('com o impacto de dois saltos', () => {
+    const mapped: TaskContext = {
+      ...sliceContext,
+      dependents: [
+        {
+          path: 'src/Pedidos/Lote.cs',
+          kind: 'uses',
+          line: 18,
+          of: 'src/Pedidos/Fechamento.cs',
+          distance: 1,
+          strength: 'strong'
+        },
+        {
+          path: 'src/Api/Controller.cs',
+          kind: 'imports',
+          line: null,
+          of: 'src/Pedidos/Fechamento.cs',
+          distance: 2,
+          strength: 'probable'
+        },
+        {
+          path: 'src/Web/Tela.cs',
+          kind: 'mention',
+          line: 3,
+          of: 'src/Pedidos/Fechamento.cs',
+          distance: null,
+          strength: 'possible'
+        }
+      ],
+      tests: [
+        {
+          path: 'tests/FechamentoTests.cs',
+          kind: 'tests',
+          line: 9,
+          of: 'src/Pedidos/Fechamento.cs',
+          distance: 1,
+          strength: 'strong'
+        },
+        {
+          path: 'tests/ControllerTests.cs',
+          kind: 'tests',
+          line: null,
+          of: 'src/Pedidos/Fechamento.cs',
+          distance: 2,
+          strength: 'possible'
+        }
+      ],
+      impactDepth: 2,
+      cut: { omitted: 0, dependents: 0, tests: 0 },
+      stale: { checked: true, files: [] },
+      blindSpots: [
+        { kind: 'approximation', detail: 'O mapa liga arquivos por importação.', where: null },
+        { kind: 'reflection', detail: 'Reflexão não liga o tipo.', where: 'csharp' },
+        { kind: 'reflection', detail: 'Outra frase da mesma família.', where: 'csharp' },
+        { kind: 'tipo_novo', detail: 'Algo que esta versão não conhece.', where: null }
+      ]
+    };
+    const sliceOf = (context: TaskContext): string => {
+      const text = buildAgentPrompt({ ...base, taskContext: context });
+      return text.slice(text.indexOf('RECORTE DO SPOCK'), text.indexOf('LEITURA OBRIGATÓRIA'));
+    };
+
+    it('diz a distância e a força em palavras, não só em cor, e não inventa distância para uma menção', () => {
+      const slice = sliceOf(mapped);
+
+      expect(slice).toContain('- src/Pedidos/Lote.cs:18 [usa, 1 salto, forte] src/Pedidos/Fechamento.cs');
+      expect(slice).toContain('- src/Api/Controller.cs [importa, 2 saltos, provável] src/Pedidos/Fechamento.cs');
+      expect(slice).toContain('- src/Web/Tela.cs:3 [cita o nome] src/Pedidos/Fechamento.cs');
+      expect(slice).toContain('uma faixa, não uma probabilidade');
+    });
+
+    it('lista os testes a rodar à parte, com a distância e a força, sem misturar com quem usa', () => {
+      const slice = sliceOf(mapped);
+
+      expect(slice).toContain('Testes a rodar:');
+      expect(slice).toContain('- tests/FechamentoTests.cs:9 (de src/Pedidos/Fechamento.cs, 1 salto, forte)');
+      expect(slice).toContain('- tests/ControllerTests.cs (de src/Pedidos/Fechamento.cs, 2 saltos, possível)');
+      expect(slice.indexOf('Testes a rodar:')).toBeGreaterThan(slice.indexOf('src/Web/Tela.cs'));
+    });
+
+    it('leva os pontos cegos em palavras, uma vez cada tipo, e o tipo novo do motor pelo próprio nome', () => {
+      const slice = sliceOf(mapped);
+
+      expect(slice).toContain('Pontos cegos do mapa (o que ele não vê também pode mudar): ');
+      expect(slice).toContain('o mapa é aproximação, não análise de chamadas; reflexão; tipo_novo.');
+      expect(slice.match(/reflexão/g)).toHaveLength(1);
+    });
+
+    it('manda ir além com depth e testes, e diz o que ficou fora das listas', () => {
+      const cut = sliceOf({ ...mapped, cut: { omitted: 4, dependents: 3, tests: 2 } });
+      expect(cut).toContain('Ficaram fora desta lista: 3 dependente(s) e 2 teste(s).');
+      expect(cut).toContain('chame spock_impact com depth (até 6) e include: ["tests"]');
+
+      const whole = sliceOf(mapped);
+      expect(whole).not.toContain('Ficaram fora desta lista');
+      expect(whole).toContain('Para ir além, chame spock_impact com depth (até 6) e include: ["tests"]');
+    });
+
+    it('diz o que mudou depois da indexação e quando o disco não foi conferido', () => {
+      expect(sliceOf({ ...mapped, stale: { checked: true, files: ['src/Api/Controller.cs'] } })).toContain(
+        'Mudaram depois da indexação (o mapa pode estar velho para eles): src/Api/Controller.cs.'
+      );
+      expect(sliceOf({ ...mapped, stale: { checked: false, files: [] } })).toContain('O disco não foi conferido');
+    });
+
+    it('os pontos cegos e o caminho para ir além sobrevivem ao corte de tamanho, que tira o resto do fim', () => {
+      const wide: TaskContext = {
+        ...mapped,
+        evidence: Array.from({ length: 5 }, (_, i) => ({
+          path: `src/${'d'.repeat(200)}/Arquivo${i}.cs`,
+          line: i + 1,
+          heading: 'h'.repeat(300),
+          excerpt: 'y'.repeat(200),
+          stale: false
+        })),
+        dependents: Array.from({ length: 30 }, (_, i) => ({
+          path: `src/Dep${i}.cs`,
+          kind: 'uses',
+          line: i + 1,
+          of: 'src/Arquivo0.cs',
+          distance: 2,
+          strength: 'possible' as const
+        })),
+        limitations: ['l'.repeat(400), 'm'.repeat(400)]
+      };
+      const slice = sliceOf(wide);
+
+      expect(slice).toContain('recorte cortado pelo limite de tamanho');
+      expect(slice).toContain('Pontos cegos do mapa');
+      expect(slice).toContain('Ficaram fora desta lista: 22 dependente(s)');
+      expect(slice).toContain('include: ["tests"]');
+      expect(slice.length).toBeLessThan(3000);
+    });
+
+    it('sem o mapa não há ponto cego para listar e a linha de chamar o impacto continua sendo a de antes', () => {
+      const slice = sliceOf({ ...mapped, impactChecked: false });
+
+      expect(slice).toContain('o mapa não respondeu');
+      expect(slice).not.toContain('Pontos cegos do mapa');
+    });
+
+    it('um recorte de antes dos campos novos continua legível, sem distância nem pontos cegos', () => {
+      const slice = sliceOf(sliceContext);
+
+      expect(slice).toContain('- src/Pedidos/Lote.cs:18 [usa] src/Pedidos/Fechamento.cs');
+      expect(slice).toContain('- tests/FechamentoTests.cs (de src/Pedidos/Fechamento.cs)');
+      expect(slice).not.toContain('Pontos cegos do mapa');
+      expect(slice).toContain('Para ir além, chame spock_impact');
+    });
   });
 });

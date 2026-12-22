@@ -104,11 +104,12 @@ Contagem dos achados da revisão por regra, por gravidade e por confiança, sepa
 descartado como falso positivo ou risco aceito pela pessoa, a mesma regra do motor). Junto, o estado de cada juiz da revisão.
 Sem nota, sem média. Zero achados é ausência do que as regras procuram, não prova de que o código é bom.
 
-### 3.5 Risco residual (`residual-risk/1`)
+### 3.5 Risco residual (`residual-risk/2`)
 
 Uma **lista explícita**, não um número. Uma entrada para cada: achado bloqueante em aberto, achado que pede conferência em aberto,
 critério sem evidência, juiz da revisão que não rodou, arquivo em escopo extra, revisão que não vale para a pasta de agora,
-testes não observados ou que falharam, indicador não mensurável. Ordem fixa (tipo, depois referência). Lista vazia não é
+testes não observados ou que falharam, indicador não mensurável e, numa só entrada, os dependentes de código fora da alteração que o
+mapa não liga a nenhum teste (lido do impacto que a revisão gravou; é fato do mapa, informa e não reprova nem entra em gate). Ordem fixa (tipo, depois referência). Lista vazia não é
 aprovação: o que o Spock não olha (comportamento em produção, fluxo dos dados, desempenho) não aparece e não está em risco zero.
 
 ### 3.6 Confiança da avaliação (`evaluation-confidence/1`)

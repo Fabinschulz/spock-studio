@@ -34,7 +34,8 @@ internal sealed record Extras(
     DependencyScan? DependencyScan,
     bool DependencyScanRan,
     Conformance.ConformanceReport? Conformance,
-    bool ConformanceRan);
+    bool ConformanceRan,
+    ReviewImpact? Impact);
 
 public sealed partial class CodeReviewService
 {
@@ -127,28 +128,34 @@ public sealed partial class CodeReviewService
         }
 
         // Leitura local do índice, sem enviar nada a ninguém: roda sempre que há o que julgar.
-        judges[JudgeIds.Dependency] = await DependencyImpactJudgeAsync(projectId, root, changes, limitations, ct);
+        var (dependency, impact) = await DependencyImpactAsync(projectId, root, changes, limitations, ct);
+        judges[JudgeIds.Dependency] = dependency;
 
-        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan);
+        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan, impact);
     }
 
     // O impacto do motor lê o índice e o disco, sem enviar nada a ninguém. Quando o mapa não responde, o juiz não roda e a revisão diz isso: nunca é exceção nem silêncio.
-    private async Task<JudgeResult> DependencyImpactJudgeAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
+    // O juiz e o resumo que a revisão grava leem o mesmo impacto (uma pergunta só ao mapa), em qualquer modo: na revisão de commit o mapa é o de hoje, e o relatório diz isso.
+    private async Task<(JudgeResult Judge, ReviewImpact Impact)> DependencyImpactAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
     {
-        if (changes.Mode == ReviewModes.Commit) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.CommitReview);
-        if (structure is null) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NoMapInSession);
+        if (structure is null) return NotRead(DependencyImpact.NotRunReasons.NoMapInSession, ReviewImpactStates.NotRun, 0);
         // Arquivo apagado entra: quem o usava é o que mais quebra.
         var changed = ReviewImpactReader.Seeds(changes.Files.Where(file => file.SkippedReason != SkipReasons.Generated && file.SkippedReason != SkipReasons.ThirdParty)
             .Select(file => file.Path).Distinct(StringComparer.Ordinal).Take(MaxDependencyFiles));
-        if (changed.Count == 0) return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.NothingToLook);
+        if (changed.Count == 0) return NotRead(DependencyImpact.NotRunReasons.NothingToLook, ReviewImpactStates.NotRun, 0);
         if (await new ReviewImpactReader(structure, filesFactory).ReadAsync(projectId, root, changed, ct) is not { } impact)
         {
             limitations.Add("O mapa de dependências do índice não estava disponível: o juiz de dependências não rodou.");
-            return DependencyImpact.NotRun(DependencyImpact.NotRunReasons.MapUnavailable);
+            return NotRead(DependencyImpact.NotRunReasons.MapUnavailable, ReviewImpactStates.Unavailable, changed.Count);
         }
         limitations.AddRange(DependencyImpact.Limitations(impact));
-        return DependencyImpact.Judge(impact, changed, changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal));
+        if (changes.Mode == ReviewModes.Commit) limitations.Add(DependencyImpact.CommitNote);
+        var inChange = changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        return (DependencyImpact.Judge(impact, changed, inChange), ReviewImpactSummary.Of(impact, inChange));
     }
+
+    private static (JudgeResult, ReviewImpact) NotRead(string reason, string state, int seeds) =>
+        (DependencyImpact.NotRun(reason), ReviewImpactSummary.NotRead(state, reason, seeds));
 
     public const int MaxDependencyFiles = 100;
 

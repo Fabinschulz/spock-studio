@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_review_changes.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_review_changes.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -137,6 +137,218 @@
         "type": "string"
       },
       "description": "O que esta revisão não fez."
+    },
+    "impact": {
+      "type": "object",
+      "description": "O impacto dos arquivos alterados no mapa do índice, como a revisão o leu. Só aparece nas revisões feitas a partir da versão 3 do contrato.",
+      "required": [
+        "state",
+        "reason",
+        "seeds",
+        "depth",
+        "graphRevision",
+        "total",
+        "dependents",
+        "withoutTest",
+        "withoutTestPaths",
+        "notVerifiable",
+        "cut",
+        "blindSpots",
+        "stale",
+        "notice"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "read",
+            "unavailable",
+            "not_run"
+          ],
+          "description": "read (o mapa respondeu), unavailable (o mapa foi consultado e não respondeu) ou not_run (o mapa não foi consultado: sem mapa nesta sessão ou nenhum arquivo de código alterado)."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Por que o mapa não respondeu; nulo quando respondeu."
+        },
+        "seeds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos arquivos alterados foram perguntados ao mapa."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos saltos a travessia seguiu (0 quando o mapa não respondeu)."
+        },
+        "graphRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "A revisão do grafo que respondeu; nula quando não houve resposta do motor."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos dependentes de código, fora da alteração, o mapa alcançou. 'dependents' traz os primeiros."
+        },
+        "dependents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um dependente fora da alteração.",
+            "required": [
+              "path",
+              "kind",
+              "distance",
+              "strength",
+              "route",
+              "test"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Arquivo do projeto."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "uses",
+                  "imports"
+                ],
+                "description": "A relação do último salto: uses (usa o nome) ou imports (importa)."
+              },
+              "distance": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantos saltos o separam do arquivo alterado (1 é dependente direto)."
+              },
+              "strength": {
+                "type": "string",
+                "enum": [
+                  "strong",
+                  "probable",
+                  "possible"
+                ],
+                "description": "A faixa do caminho: strong (todas as relações explícitas no código), probable (alguma inferida) ou possible (há dúvida). É faixa, não probabilidade."
+              },
+              "route": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Do arquivo alterado até o dependente, os arquivos do caminho (os dois pontas incluídas)."
+              },
+              "test": {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "none",
+                  "not_verifiable"
+                ],
+                "description": "direct (o mapa liga um teste a ele), none (a travessia chegou até onde o teste dele apareceria e não achou) ou not_verifiable (está no último salto: o teste dele ficaria além da profundidade lida)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Até 15, do mais perto e firme ao mais longe e fraco."
+        },
+        "withoutTest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos dependentes o mapa não liga a nenhum teste, dentro do que a travessia alcançou."
+        },
+        "withoutTestPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Os primeiros deles (até 15), do mais perto e firme ao mais longe e fraco."
+        },
+        "notVerifiable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos dependentes estão no último salto e por isso não dá para dizer se têm teste."
+        },
+        "cut": {
+          "type": "object",
+          "description": "O que os tetos do motor cortaram.",
+          "required": [
+            "omitted"
+          ],
+          "properties": {
+            "omitted": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Arquivos que a travessia viu e não mostrou, os de menor força primeiro. Zero é 'nada cortado'; com corte, um teste que não apareceu pode existir."
+            }
+          },
+          "additionalProperties": false
+        },
+        "blindSpots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o mapa não enxerga neste diff.",
+            "required": [
+              "kind",
+              "detail",
+              "where"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "O tipo (approximation, reflection, stale_map, dependents_cut, not_indexed e outros que o motor declara)."
+              },
+              "detail": {
+                "type": "string",
+                "description": "A frase que diz o que não é visto."
+              },
+              "where": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para o diff inteiro."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+        },
+        "stale": {
+          "type": "object",
+          "description": "Se o mapa conferiu o disco e o que mudou depois da indexação.",
+          "required": [
+            "checked",
+            "files"
+          ],
+          "properties": {
+            "checked": {
+              "type": "boolean",
+              "description": "A análise conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Arquivos do caminho que mudaram depois da indexação: a relação que o mapa tem deles pode estar velha."
+            }
+          },
+          "additionalProperties": false
+        },
+        "notice": {
+          "type": "string",
+          "description": "O que o resumo mede e o que não mede."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
