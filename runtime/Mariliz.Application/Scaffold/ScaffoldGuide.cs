@@ -17,7 +17,9 @@ internal static class ScaffoldGuide
 
     private const string KitRule =
         "- A interface usa o @mariliz/ui-kit (decisão de design system do projeto): telas com Button, TextFormField, SelectFormField, EmptyState, LoadingState,\n" +
-        "  ErrorState e os demais componentes do kit, nunca button, input, select, textarea ou table crus. O Provider e o tema já estão no main.tsx; formulários\n" +
+        "  ErrorState e os demais componentes do kit, nunca button, input, select, textarea ou table crus, e sem reescrever o que o kit já traz (o menu é o Menu dele).\n" +
+        "  O tema que a pessoa escolheu fica só em src/shared/ui/theme.ts: nenhuma cor escrita fora dele. Toda tela nasce do modelo de página em src/shared/ui/page\n" +
+        "  (PageContainer, PageHeader, ControlRow e Section), sem espaçamento próprio. O Provider já está no src/shared/ui/app-provider.tsx; formulários\n" +
         "  usam FormProvider com zodResolver; links e abas navegam por href. Toda tela que busca dados trata carregando, vazio e erro, e todo teste de tela\n" +
         "  inclui a verificação de acessibilidade (src/test/axe.ts). Não desligue o Provider nem troque a fonte.\n";
 

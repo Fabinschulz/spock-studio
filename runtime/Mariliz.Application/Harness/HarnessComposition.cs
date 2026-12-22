@@ -392,7 +392,8 @@ internal sealed partial class HarnessComposition(
         }
         // A interface segue a decisão de design system gravada em Da ideia ao projeto; sem decisão, o kit é oferecido, não imposto nem calado.
         if (profile == PatternRuleProfiles.React)
-            notes.AddRange(UiKitGuidance.RuleNotes(InterfaceDecision.Read(files), report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"), detected.Count > 0));
+            notes.AddRange(UiKitGuidance.RuleNotes(InterfaceDecision.Read(files), report.Frameworks.Any(framework => framework.Id == "mariliz-ui-kit"), detected.Count > 0,
+                UiKitInventory.Read(files)));
         // O formato da interface (SPA ou site, menu, gaveta, janela, lista e formulário) é decidido do escopo, sem a pessoa pedir: o agente recebe a análise.
         if (profile == PatternRuleProfiles.React) AddInterfaceLayoutNote(notes, files, detected.Count > 0);
 

@@ -183,6 +183,87 @@ describe('Da ideia ao projeto', () => {
     // O fluxo inteiro, das três etapas ao desfazer, passa de dezenas de cliques.
   }, 20_000);
 
+  const colors = { primary: '#0F6E6A', background: '#F4F7F8' };
+  const proposal = (id: string, name: string, density: string) => ({
+    id,
+    name,
+    summary: 'Cores da proposta',
+    radius: 8,
+    density,
+    light: colors,
+    dark: colors
+  });
+  const withThemes =
+    (extra: object = {}) =>
+    (stage: string) =>
+      stage === 'architecture'
+        ? {
+            ...drafts.architecture,
+            artifact: {
+              ...drafts.architecture.artifact,
+              designSystem: { choice: 'kit' },
+              themeProposals: [
+                proposal('kit', 'Padrão do kit', 'comfortable'),
+                proposal('petroleo', 'Petróleo', 'compact')
+              ],
+              ...extra
+            }
+          }
+        : drafts[stage as keyof typeof drafts];
+
+  async function reachArchitecture() {
+    await describeIdea();
+    const spec = await screen.findByRole('region', { name: '1. Especificação' });
+    await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar arquitetura' }));
+    return screen.findByRole('region', { name: '2. Arquitetura' });
+  }
+
+  it('só aprova a arquitetura depois que a pessoa escolhe o tema, e a escolha segue marcada como dela', async () => {
+    const engine = fakeEngine({ draft: withThemes() });
+    const { container } = renderPage(engine.client);
+    const architecture = await reachArchitecture();
+
+    const approve = within(architecture).getByRole('button', { name: 'Aprovar e seguir' });
+    expect(approve).toBeDisabled();
+    expect(
+      within(architecture)
+        .getAllByRole('radio')
+        .filter((radio) => (radio as HTMLInputElement).checked)
+    ).toEqual([]);
+
+    await userEvent.click(within(architecture).getByRole('radio', { name: /Petróleo/ }));
+    const brand = within(architecture).getByLabelText('Cor da marca (opcional)');
+    await userEvent.type(brand, 'azul');
+    expect(approve).toBeDisabled();
+    expect(architecture).toHaveTextContent('Use o formato #RRGGBB');
+    await userEvent.clear(brand);
+    await expectNoA11yViolations(container);
+    await userEvent.click(approve);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar backlog' }));
+    const sent = engine.calls.filter((call) => call.method === 'idea.draft')[2]!.params.architecture as Record<
+      string,
+      unknown
+    >;
+    expect(sent.designSystem).toEqual({
+      choice: 'kit',
+      theme: { proposal: 'petroleo', mode: 'system', density: 'compact', chosenBy: 'pessoa' }
+    });
+    expect(sent).not.toHaveProperty('themeProposals');
+  });
+
+  it('traz marcado o tema que a pessoa já tinha gravado no projeto', async () => {
+    const savedTheme = { proposal: 'petroleo', mode: 'dark', density: 'compact', brand: '#123456' };
+    const engine = fakeEngine({ draft: withThemes({ savedTheme }) });
+    renderPage(engine.client);
+    const architecture = await reachArchitecture();
+
+    expect(within(architecture).getByRole('radio', { name: /Petróleo/ })).toBeChecked();
+    expect(within(architecture).getByLabelText('Cor da marca (opcional)')).toHaveValue('#123456');
+    expect(within(architecture).getByRole('button', { name: 'Aprovar e seguir' })).toBeEnabled();
+  });
+
   it('etapa que não passou nas verificações não pode ser aprovada e pode ser gerada de novo', async () => {
     const failing = {
       ...draftFixture,
@@ -409,6 +490,7 @@ describe('Escopo do projeto', () => {
 function withoutAnalysis(artifact: unknown) {
   const rest = { ...(artifact as Record<string, unknown>) };
   delete rest.interfaceAnalysis;
+  delete rest.themeProposals;
   return rest;
 }
 
@@ -446,6 +528,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     // As três etapas chegam juntas, mas a aprovação segue a ordem.
     expect(within(architecture).getByRole('button', { name: 'Aprovar e seguir' })).toBeDisabled();
     await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+    await userEvent.click(within(architecture).getByRole('radio', { name: /Grafite neutro/ }));
     await userEvent.click(within(architecture).getByRole('button', { name: 'Aprovar e seguir' }));
     const backlog = screen.getByRole('region', { name: '3. Backlog' });
     await userEvent.click(within(backlog).getByRole('button', { name: 'Aprovar e seguir' }));
@@ -459,7 +542,10 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(await screen.findByText('Documentos gravados')).toBeInTheDocument();
     expect(engine.calls.find((call) => call.method === 'idea.save')?.params).toMatchObject({
       idea: designFixture.design.idea,
-      architecture: withoutAnalysis(validDesign().design.stages[1]!.artifact)
+      architecture: {
+        ...withoutAnalysis(validDesign().design.stages[1]!.artifact),
+        designSystem: { theme: { proposal: 'neutro', chosenBy: 'pessoa' } }
+      }
     });
     // A análise do formato é calculada pelo motor: a tela não a devolve como se fosse decisão.
     expect(JSON.stringify(engine.calls.find((call) => call.method === 'idea.save')?.params)).not.toContain(

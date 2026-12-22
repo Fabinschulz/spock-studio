@@ -43,8 +43,10 @@ public static class ProjectDesigns
             checks.Add(new("scope", "O escopo (o que criar, o sistema existente e o repositório) é válido", scopeProblems.Count == 0,
                 scopeProblems.Count == 0 ? null : string.Join(" ", scopeProblems)));
         var specification = json[IdeaStages.Specification] as JsonObject;
+        InterfaceAnalysis.DiscardThemeChoice(json[IdeaStages.Architecture] as JsonObject);
         var stages = IdeaStages.All.Select(stage => Stage(stage, json[stage] as JsonObject, specification, scope)).ToList();
         AttachInterfaceAnalysis(idea, scope, stages, files);
+        if (stages.FirstOrDefault(item => item.Stage == IdeaStages.Architecture)?.Artifact is { } architecture) InterfaceAnalysis.AttachTheme(architecture, files);
         return new(path, true, idea.Length > 0 ? idea : null, checks, stages, checks.All(check => check.Passed) && stages.All(stage => stage.Valid), scope?.ToJson());
     }
 

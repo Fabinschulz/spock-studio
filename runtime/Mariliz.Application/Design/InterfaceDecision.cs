@@ -42,6 +42,9 @@ public sealed record InterfaceDecision(string Choice, string? Identity, string R
 {
     public bool UsesKit => Choice == DesignSystemChoices.Kit;
 
+    /// <summary>O tema do produto; nulo enquanto a pessoa não escolheu.</summary>
+    public InterfaceTheme? Theme { get; init; }
+
     public static string FileIn(HarnessNaming naming) => IdeaDocuments.InterfaceFile(naming);
 
     public static InterfaceDecision? Read(IProjectFiles files) => Parse(files.ReadText(FileIn(files.Naming())));
@@ -86,7 +89,7 @@ public sealed record InterfaceDecision(string Choice, string? Identity, string R
         var identity = IdeaChecks.Text(node, "identity");
         var verification = IdeaChecks.Text(node, "verification");
         return new(choice, identity.Length == 0 ? null : identity, IdeaChecks.Text(node, "reason"), IdeaChecks.Strings(node, "requirements"),
-            verification.Length == 0 ? null : verification);
+            verification.Length == 0 ? null : verification) { Theme = InterfaceTheme.From(node["theme"] as JsonObject) };
     }
 
     public JsonObject ToJson()
@@ -100,6 +103,7 @@ public sealed record InterfaceDecision(string Choice, string? Identity, string R
             ["requirements"] = new JsonArray(Requirements.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()),
             ["verification"] = Verification
         };
+        if (Theme is not null) node["theme"] = Theme.ToJson();
         return new JsonObject { ["designSystem"] = node, ["accessibilityRequired"] = AccessibilityRequired };
     }
 }

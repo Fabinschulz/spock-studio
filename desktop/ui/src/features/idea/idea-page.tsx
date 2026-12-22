@@ -191,6 +191,8 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
             canApprove={index === 0 || approved[IDEA_STAGES[index - 1]!] !== undefined}
             bySession={bySession}
             busy={busy !== null}
+            theme={flow.state.theme ?? null}
+            onThemeChange={flow.chooseTheme}
             onApprove={() => flow.approve(stage)}
             onRetry={() => (bySession ? void flow.readDesign() : generate(stage))}
           />
