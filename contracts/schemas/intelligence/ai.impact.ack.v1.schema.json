@@ -1,0 +1,1219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.impact.ack.v1.schema.json",
+  "title": "Inteligência → motor: o impacto de uma mudança grande (última linha NDJSON)",
+  "description": "O grafo de impacto (dependentes a até 3 saltos, com distância, força e classe do caminho), a ordem de atenção com a faixa e o texto da regra, os testes a rodar, as fronteiras de módulo cruzadas, os ciclos, o corte e os pontos cegos (sempre pelo menos um). Nenhum campo é probabilidade ou nota: a força e a atenção são faixas nomeadas. 'narrative' é texto do modelo, só ordena e explica o que o motor devolveu; sem ela ('none') o resultado continua válido e as limitações dizem por quê. Somente leitura.",
+  "type": "object",
+  "required": [
+    "schema",
+    "impactId",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.impact.ack.v1"
+    },
+    "impactId": {
+      "type": "string",
+      "pattern": "^(imp-[0-9a-f]{12})?$"
+    },
+    "executionId": {
+      "type": "string",
+      "pattern": "^ex-[0-9a-f]{12}$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^p-[0-9a-f]{12}$"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "completed_with_limitations",
+        "failed",
+        "rejected"
+      ]
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "field": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "workflowId": {
+      "const": "engineering.change_impact"
+    },
+    "workflowVersion": {
+      "const": "1"
+    },
+    "startedAt": {
+      "type": "string",
+      "minLength": 20
+    },
+    "completedAt": {
+      "type": "string",
+      "minLength": 20
+    },
+    "change": {
+      "description": "O que foi analisado: contagens do pedido e das sementes (arquivos pedidos mais os dos módulos), e os módulos que o índice não conhece.",
+      "type": "object",
+      "required": [
+        "files",
+        "modules",
+        "seeds",
+        "fromModules",
+        "unknownModules"
+      ],
+      "properties": {
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seeds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromModules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownModules": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "graph": {
+      "description": "A travessia de 'reach' a 'depth' saltos, uma só: o recorte de dois saltos é a soma dos dois primeiros de 'byDistance'. 'dependents.total' é quantos a travessia viu (os mostrados mais os que o teto cortou); 'byDistance' conta os alcançados por salto, com o que o teto por salto cortou.",
+      "type": "object",
+      "required": [
+        "depth",
+        "graphRevision",
+        "seeds",
+        "byDistance",
+        "dependents",
+        "stale"
+      ],
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "graphRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "seeds": {
+          "type": "object",
+          "required": [
+            "total",
+            "items"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "state"
+                ],
+                "properties": {
+                  "file": {
+                    "$ref": "#/$defs/relativePath"
+                  },
+                  "state": {
+                    "enum": [
+                      "read",
+                      "unmapped",
+                      "noExtractor",
+                      "notIndexed"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "byDistance": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "distance",
+              "total"
+            ],
+            "properties": {
+              "distance": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "dependents": {
+          "type": "object",
+          "required": [
+            "total",
+            "cut",
+            "items"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cut": {
+              "type": "boolean"
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/$defs/graphNode"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "stale": {
+          "type": "object",
+          "required": [
+            "checked",
+            "files"
+          ],
+          "properties": {
+            "checked": {
+              "type": "boolean"
+            },
+            "files": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/$defs/relativePath"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "attention": {
+      "description": "A ordem de atenção do motor sobre os arquivos alterados e os dependentes mostrados, da faixa mais alta para a mais baixa. Cada faixa e cada sinal têm o texto da regra em 'rules', uma vez só; 'withoutTests' são os arquivos com o sinal 'untested' (nenhum teste aponta para eles).",
+      "type": "object",
+      "required": [
+        "order",
+        "withoutTests",
+        "cycles",
+        "rules"
+      ],
+      "properties": {
+        "order": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "role",
+              "module",
+              "band",
+              "signals"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "role": {
+                "enum": [
+                  "changed",
+                  "dependent"
+                ]
+              },
+              "module": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "band": {
+                "enum": [
+                  "baixa",
+                  "média",
+                  "alta atenção"
+                ]
+              },
+              "signals": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "properties": {
+                    "name": {
+                      "enum": [
+                        "centrality",
+                        "cycle",
+                        "churn",
+                        "cochange",
+                        "violation",
+                        "untested",
+                        "size",
+                        "complexity"
+                      ]
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "withoutTests": {
+          "type": "object",
+          "required": [
+            "total",
+            "files"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "files": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "$ref": "#/$defs/relativePath"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "cycles": {
+          "type": "object",
+          "required": [
+            "files",
+            "modules"
+          ],
+          "properties": {
+            "files": {
+              "type": "object",
+              "required": [
+                "total",
+                "omitted",
+                "components"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "omitted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "components": {
+                  "type": "array",
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "size",
+                      "nodes",
+                      "nodesOmitted",
+                      "example"
+                    ],
+                    "properties": {
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "nodes": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "nodesOmitted": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "example": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "modules": {
+              "type": "object",
+              "required": [
+                "total",
+                "omitted",
+                "components"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "omitted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "components": {
+                  "type": "array",
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "size",
+                      "nodes",
+                      "nodesOmitted",
+                      "example"
+                    ],
+                    "properties": {
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "nodes": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "nodesOmitted": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "example": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "object",
+          "required": [
+            "bands",
+            "signals",
+            "informative",
+            "strengths"
+          ],
+          "properties": {
+            "bands": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "band",
+                  "rule"
+                ],
+                "properties": {
+                  "band": {
+                    "enum": [
+                      "baixa",
+                      "média",
+                      "alta atenção"
+                    ]
+                  },
+                  "rule": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "signals": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "rule"
+                ],
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "centrality",
+                      "cycle",
+                      "churn",
+                      "cochange",
+                      "violation",
+                      "untested",
+                      "size",
+                      "complexity"
+                    ]
+                  },
+                  "rule": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "informative": {
+              "type": "string"
+            },
+            "strengths": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "strength",
+                  "rule"
+                ],
+                "properties": {
+                  "strength": {
+                    "enum": [
+                      "strong",
+                      "probable",
+                      "possible"
+                    ]
+                  },
+                  "rule": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "boundaries": {
+      "description": "As ligações entre módulos por onde a mudança passa: um módulo que depende de um módulo alterado, com a contagem de relações por classe de confiança.",
+      "type": "object",
+      "required": [
+        "crossings"
+      ],
+      "properties": {
+        "crossings": {
+          "type": "object",
+          "required": [
+            "total",
+            "items"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "required": [
+                  "dependentModule",
+                  "changedModule",
+                  "relations",
+                  "byConfidence"
+                ],
+                "properties": {
+                  "dependentModule": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "changedModule": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "relations": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "byConfidence": {
+                    "type": "object",
+                    "propertyNames": {
+                      "enum": [
+                        "resolved",
+                        "extracted",
+                        "declared",
+                        "approved",
+                        "inferred",
+                        "ambiguous",
+                        "broken"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "tests": {
+      "description": "Os testes que a travessia alcançou, os diretos primeiro: os que valem rodar antes de aceitar a mudança.",
+      "type": "object",
+      "required": [
+        "total",
+        "items"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "reason",
+              "strength"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "reason": {
+                "enum": [
+                  "direct",
+                  "transitive"
+                ]
+              },
+              "strength": {
+                "enum": [
+                  "strong",
+                  "probable",
+                  "possible"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "cut": {
+      "description": "O que ficou de fora, em contagem; zero é nada cortado. 'reach' é o que a travessia viu e o teto dela cortou; 'listed' é o que a própria resposta deixou de listar pelos tetos de cada lista; 'seedsDropped' são as sementes acima do teto, que nem foram analisadas.",
+      "type": "object",
+      "required": [
+        "reach",
+        "listed",
+        "seedsDropped"
+      ],
+      "properties": {
+        "reach": {
+          "$ref": "#/$defs/graphCut"
+        },
+        "listed": {
+          "type": "object",
+          "required": [
+            "seeds",
+            "dependents",
+            "order",
+            "tests",
+            "withoutTests",
+            "crossings"
+          ],
+          "properties": {
+            "seeds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dependents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tests": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "withoutTests": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "crossings": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "seedsDropped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "blindSpots": {
+      "description": "O que o mapa não enxerga, de 'reach', 'attention' e 'boundaries' e do próprio fluxo. Nunca vazio.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/blindSpot"
+      }
+    },
+    "narrative": {
+      "description": "Texto do modelo que só ordena e explica o que o motor devolveu: todo arquivo, teste e tipo de ponto cego citado é um dos que ele recebeu. 'none' é o resultado sem modelo ou com o modelo fora do ar.",
+      "type": "object",
+      "required": [
+        "source",
+        "summary",
+        "lookFirst",
+        "testsFirst",
+        "blindSpots"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "model",
+            "none"
+          ]
+        },
+        "summary": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "text",
+                "evidence"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "lookFirst": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "reason"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "testsFirst": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "reason"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "blindSpots": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z_]*$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "none"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "summary": {
+                "type": "null"
+              },
+              "lookFirst": {
+                "maxItems": 0
+              },
+              "testsFirst": {
+                "maxItems": 0
+              },
+              "blindSpots": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "model"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "summary": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "usage": {
+      "type": "object",
+      "required": [
+        "modelCalls",
+        "inputTokens",
+        "outputTokens",
+        "tokens"
+      ],
+      "properties": {
+        "modelCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "completed_with_limitations"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "executionId",
+          "projectId",
+          "workflowId",
+          "workflowVersion",
+          "startedAt",
+          "completedAt",
+          "change",
+          "graph",
+          "attention",
+          "boundaries",
+          "tests",
+          "cut",
+          "blindSpots",
+          "narrative",
+          "limitations",
+          "usage"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed_with_limitations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "executionId",
+          "projectId",
+          "workflowId",
+          "workflowVersion",
+          "startedAt",
+          "completedAt",
+          "failure",
+          "limitations",
+          "usage"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure",
+          "field"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "narrative"
+        ],
+        "properties": {
+          "narrative": {
+            "properties": {
+              "source": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "relativePath": {
+      "description": "Caminho relativo à raiz do projeto, com barras normais: nunca absoluto, com unidade, com '..' ou documento virtual do motor ('@...').",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![/@])(?![A-Za-z]:)(?!.*\\\\)(?!.*(^|/)[.]{1,2}(/|$))[^\\u0000-\\u001f]+$"
+    },
+    "blindSpot": {
+      "description": "O que o mapa não enxerga nesta leitura. 'where' é um arquivo do projeto, uma linguagem ou nulo quando vale para a leitura inteira. Um tipo novo do motor chega como texto: o vocabulário não é recusado aqui.",
+      "type": "object",
+      "required": [
+        "kind",
+        "detail",
+        "where"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z_]*$"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "where": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/relativePath"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphNode": {
+      "description": "Um dependente alcançado pela travessia. 'strength' é uma faixa nomeada pela menor classe de confiança do caminho (strong: todas explícitas no código; probable: alguma inferida; possible: há dúvida), nunca uma probabilidade. 'via' é o arquivo de que este depende no último salto; com 'distance' o leitor refaz o caminho.",
+      "type": "object",
+      "required": [
+        "file",
+        "kind",
+        "distance",
+        "strength",
+        "pathConfidence",
+        "via"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "kind": {
+          "enum": [
+            "imports",
+            "uses",
+            "tests"
+          ],
+          "description": "A relação do último salto."
+        },
+        "distance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "strength": {
+          "enum": [
+            "strong",
+            "probable",
+            "possible"
+          ]
+        },
+        "pathConfidence": {
+          "enum": [
+            "resolved",
+            "extracted",
+            "declared",
+            "approved",
+            "inferred",
+            "ambiguous"
+          ]
+        },
+        "via": {
+          "$ref": "#/$defs/relativePath"
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphCut": {
+      "description": "O que os tetos da travessia tiraram, somando os arquivos do grafo. 'omitted' é 'byTotal' mais a soma de 'byDepth'; zero é 'nada cortado'.",
+      "type": "object",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

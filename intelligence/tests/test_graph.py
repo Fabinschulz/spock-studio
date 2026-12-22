@@ -363,9 +363,9 @@ class ImpactGraphTests(unittest.TestCase):
 
     def test_pontos_cegos_repetidos_somem_e_o_excesso_vira_uma_linha_de_contagem(self) -> None:
         same = {"kind": "behavior", "detail": "d", "where": None}
-        self.assertEqual([same], reach_graph._merge_spots([same, dict(same)]))
+        self.assertEqual([same], reach_graph.merge_spots([same, dict(same)]))
         many = [{"kind": "stale_map", "detail": "d", "where": f"src/{n}.cs"} for n in range(MAX_BLIND_SPOTS + 5)]
-        merged = reach_graph._merge_spots(many)
+        merged = reach_graph.merge_spots(many)
         self.assertEqual(MAX_BLIND_SPOTS, len(merged))
         self.assertEqual("more", merged[-1]["kind"])
         self.assertIn("Mais 6 ", merged[-1]["detail"])

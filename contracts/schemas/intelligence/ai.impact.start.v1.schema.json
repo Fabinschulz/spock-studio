@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.impact.start.v1.schema.json",
+  "title": "Motor → inteligência: iniciar o impacto de uma mudança grande",
+  "description": "O que mudou, por arquivos e módulos do projeto, e um texto curto que só o modelo lê. O índice do projeto é o que o motor mantém: o pedido traz a pasta dele, nunca o texto de um arquivo. O motor decide se o modelo é permitido e dá o proxy; sem modelo, o proxy não pode vir. Somente leitura.",
+  "type": "object",
+  "required": [
+    "schema",
+    "impactId",
+    "executionId",
+    "projectId",
+    "knowledgeRoot",
+    "change",
+    "policy",
+    "limits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.impact.start.v1"
+    },
+    "impactId": {
+      "type": "string",
+      "pattern": "^imp-[0-9a-f]{12}$"
+    },
+    "executionId": {
+      "type": "string",
+      "pattern": "^ex-[0-9a-f]{12}$"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^p-[0-9a-f]{12}$"
+    },
+    "knowledgeRoot": {
+      "description": "A raiz do índice do projeto, mantida pelo motor.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "change": {
+      "description": "Arquivos e módulos que mudam. 'files' são arquivos do projeto (relativos, sem '..' nem documento do motor); 'modules' são ids de módulo do índice, que viram os arquivos de código de cada um. Ao menos um dos dois. 'text' é o que a pessoa disse da mudança e só o modelo lê.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/relativePath"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "files"
+          ],
+          "properties": {
+            "files": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "modules"
+          ],
+          "properties": {
+            "modules": {
+              "minItems": 1
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "modelAllowed"
+      ],
+      "properties": {
+        "modelAllowed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "maxMilliseconds",
+        "maxTokens"
+      ],
+      "properties": {
+        "maxMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      },
+      "additionalProperties": false
+    },
+    "broker": {
+      "type": "object",
+      "required": [
+        "url",
+        "token"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^http://127\\.0\\.0\\.1:[0-9]{1,5}/v1/model$"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "policy": {
+            "properties": {
+              "modelAllowed": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "broker"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "policy": {
+            "properties": {
+              "modelAllowed": {
+                "const": false
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "broker"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "relativePath": {
+      "description": "Caminho relativo à raiz do projeto, com barras normais: nunca absoluto, com unidade, com '..' ou documento virtual do motor ('@...').",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![/@])(?![A-Za-z]:)(?!.*\\\\)(?!.*(^|/)[.]{1,2}(/|$))[^\\u0000-\\u001f]+$"
+    }
+  }
+}

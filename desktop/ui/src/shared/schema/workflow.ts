@@ -188,3 +188,138 @@ export const workflowResultSchema = z.object({
 export const workflowSnapshotSchema = snapshotOf(workflowResultSchema);
 
 export type WorkflowSnapshot = z.infer<typeof workflowSnapshotSchema>;
+
+/**
+ * O resultado do fluxo de impacto de mudança grande (`ai.impact.ack.v1`, última linha do fluxo `engineering.change_impact`). Só leitura e sem
+ * tela ainda: o motor entrega o resultado já conferido e este esquema é a forma que a tela vai ler. Não há campo de probabilidade nem de nota:
+ * faixa e força são nomes fechados, cada um com a regra em texto no próprio resultado.
+ */
+export const attentionBandSchema = z.enum(['baixa', 'média', 'alta atenção']);
+
+export type AttentionBand = z.infer<typeof attentionBandSchema>;
+
+const impactLimitationSchema = z.object({ code: z.string(), message: z.string() });
+
+const impactUsageSchema = z.object({
+  modelCalls: z.number(),
+  inputTokens: z.number(),
+  outputTokens: z.number(),
+  tokens: z.number()
+});
+
+const impactNarrativeItemSchema = z.object({ file: z.string(), reason: z.string() });
+
+const impactAckCommon = {
+  impactId: z.string(),
+  executionId: z.string(),
+  projectId: z.string(),
+  workflowId: z.literal('engineering.change_impact'),
+  workflowVersion: z.string(),
+  startedAt: z.string(),
+  completedAt: z.string(),
+  usage: impactUsageSchema
+};
+
+const impactCompletedSchema = z.object({
+  schema: z.literal('ai.impact.ack.v1'),
+  ...impactAckCommon,
+  status: z.enum(['completed', 'completed_with_limitations']),
+  /** O que o motor entendeu do pedido: quantos arquivos e módulos vieram, quantas sementes saíram e quais módulos o índice não conhece. */
+  change: z.object({
+    files: z.number(),
+    modules: z.number(),
+    seeds: z.number(),
+    fromModules: z.number(),
+    unknownModules: z.array(z.string())
+  }),
+  graph: z.object({
+    depth: z.number(),
+    graphRevision: z.number().nullable(),
+    seeds: z.object({ total: z.number(), items: z.array(z.object({ file: z.string(), state: graphStateSchema })) }),
+    byDistance: z.array(z.object({ distance: z.number(), total: z.number() })),
+    dependents: z.object({ total: z.number(), cut: z.boolean(), items: z.array(graphNodeSchema) }),
+    stale: z.object({ checked: z.boolean(), files: z.array(z.string()) })
+  }),
+  attention: z.object({
+    /** Da faixa mais alta para a mais baixa; dentro da faixa, a ordem que o motor calculou. */
+    order: z.array(
+      z.object({
+        file: z.string(),
+        role: z.enum(['changed', 'dependent']),
+        module: z.string(),
+        band: attentionBandSchema,
+        signals: z.array(z.object({ name: z.string(), value: z.string() }))
+      })
+    ),
+    withoutTests: z.object({ total: z.number(), files: z.array(z.string()) }),
+    /** A regra de cada faixa, de cada sinal e de cada força, no texto do motor. */
+    rules: z.object({
+      bands: z.array(z.object({ band: attentionBandSchema, rule: z.string() })),
+      signals: z.array(z.object({ name: z.string(), rule: z.string() })),
+      strengths: z.array(z.object({ strength: pathStrengthSchema, rule: z.string() })),
+      informative: z.string()
+    })
+  }),
+  boundaries: z.object({
+    crossings: z.object({
+      total: z.number(),
+      items: z.array(
+        z.object({
+          dependentModule: z.string(),
+          changedModule: z.string(),
+          relations: z.number(),
+          byConfidence: z.record(z.string(), z.number())
+        })
+      )
+    })
+  }),
+  tests: z.object({
+    total: z.number(),
+    items: z.array(z.object({ file: z.string(), reason: z.string(), strength: pathStrengthSchema }))
+  }),
+  /** O que o corte deixou de fora, para a tela dizer "mostrando X de Y" sem recontar. */
+  cut: z.object({
+    reach: z.object({
+      byDepth: z.array(z.object({ depth: z.number(), omitted: z.number() })),
+      byTotal: z.number(),
+      omitted: z.number()
+    }),
+    listed: z.record(z.string(), z.number()),
+    seedsDropped: z.number()
+  }),
+  /** Sempre pelo menos um: o mapa nunca diz que não há nada que não enxerga. */
+  blindSpots: z.array(blindSpotSchema).min(1),
+  /** `none` é o resultado sem modelo: sem texto, com o aviso em `limitations`. O que o modelo escreve só cita arquivos que o motor devolveu. */
+  narrative: z.object({
+    source: z.enum(['none', 'model']),
+    summary: z.object({ text: z.string(), evidence: z.array(z.string()) }).nullable(),
+    lookFirst: z.array(impactNarrativeItemSchema),
+    testsFirst: z.array(impactNarrativeItemSchema),
+    blindSpots: z.array(z.object({ kind: z.string(), reason: z.string() }))
+  }),
+  limitations: z.array(impactLimitationSchema)
+});
+
+const impactFailedSchema = z.object({
+  schema: z.literal('ai.impact.ack.v1'),
+  ...impactAckCommon,
+  status: z.literal('failed'),
+  failure: z.string(),
+  limitations: z.array(impactLimitationSchema)
+});
+
+const impactRejectedSchema = z.object({
+  schema: z.literal('ai.impact.ack.v1'),
+  impactId: z.string(),
+  status: z.literal('rejected'),
+  failure: z.string(),
+  field: z.string()
+});
+
+export const changeImpactAckSchema = z.discriminatedUnion('status', [
+  impactCompletedSchema,
+  impactFailedSchema,
+  impactRejectedSchema
+]);
+
+export type ChangeImpactAck = z.infer<typeof changeImpactAckSchema>;
