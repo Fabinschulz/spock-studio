@@ -243,3 +243,60 @@
   padding-top: var(--space-4);
   border-top: var(--border-width-divider) solid var(--color-divider);
 }
+
+// --- escolha do tema ---
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.themeLegend {
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.themeOption {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.swatches {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.25rem;
+  border: var(--border-width-divider) solid;
+  border-radius: var(--radius-md);
+
+  > span {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+  }
+}
+
+.themeFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+
+  > * {
+    flex: 1 1 14rem;
+    max-width: 22rem;
+  }
+}

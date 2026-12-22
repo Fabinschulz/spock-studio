@@ -714,23 +714,28 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitDecision);
         var plan = Read().Plan;
         var steps = plan.Steps.ToDictionary(step => step.Id);
+        var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10"], KitSteps(plan));
-        Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.1 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
+        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14"], KitSteps(plan));
+        Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.2 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
             (steps["K1"].Directory, steps["K1"].Command));
         Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
         Assert.Equal("npm install --save-exact --save-dev axe-core@4.14.1 @testing-library/user-event@14.6.15", steps["K3"].Command);
         Assert.All(ScaffoldKit.All, item => Assert.DoesNotContain("^", item.Version));
         var main = steps["H13"].Content!;
         Assert.Equal("src/main.tsx", steps["H13"].File);
-        Assert.Contains("<Provider theme={theme}>", main);
+        Assert.Contains("<AppProvider>", main);
+        Assert.Contains("<Provider theme={themes[mode]}>", files[ScaffoldKit.AppProviderFile]);
         Assert.Contains("@fontsource/lato/400.css", main);
         Assert.Contains("<BrowserRouter>", main);
         Assert.Contains("QueryClientProvider", main);
-        Assert.Contains("MuiButtonBase: { defaultProps: { LinkComponent: LinkBehavior } }", steps["K6"].Content);
-        Assert.Contains("zodResolver(schema)", steps["K8"].Content);
-        Assert.Contains("EmptyState", steps["K8"].Content);
-        Assert.Contains("accessibilityViolations(container)", steps["K10"].Content);
+        Assert.Contains("LinkComponent: LinkBehavior", files[ScaffoldKit.ThemeFile]);
+        Assert.Contains("colorScheme: mode", files[ScaffoldKit.ThemeFile]);
+        Assert.Contains("contraste de", files[ScaffoldKit.ThemeTestFile]);
+        Assert.Contains("title=\"Página não encontrada\"", files[ScaffoldKit.AppFile]);
+        Assert.Contains("zodResolver(schema)", files[ScaffoldKit.HomeFile]);
+        Assert.Contains("EmptyState", files[ScaffoldKit.HomeFile]);
+        Assert.Contains("accessibilityViolations(container)", files[ScaffoldKit.HomeTestFile]);
         Assert.Contains(plan.Notes, note => note.StartsWith("Interface: a decisão do projeto é o @mariliz/ui-kit.", StringComparison.Ordinal));
         Assert.DoesNotContain(plan.Steps.Where(step => step.File is not null), step => step.Content!.Contains("<button", StringComparison.Ordinal) || step.Content.Contains("<input", StringComparison.Ordinal));
     }
@@ -807,15 +812,17 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 28).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 35).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
-        Assert.Contains("component=\"aside\"", layout);
+        Assert.Contains("<Menu items={items} open={expanded}", layout);
+        Assert.Contains("useFocusTitle(pathname)", layout);
         Assert.Contains("aria-label=\"Navegação principal\"", layout);
         Assert.Contains("Pular para o conteúdo", layout);
-        Assert.Contains("Expandir menu", layout);
         Assert.Contains("<Breadcrumb", layout);
         Assert.Contains("<Drawer", layout);
-        Assert.DoesNotContain("<Menu ", layout);
+        Assert.Contains("aria-current=\"page\"", files["src/shared/layout/menu-styles.ts"].Replace("[aria-current=\"page\"]", "aria-current=\"page\""));
+        Assert.Contains(".MuiDrawer-paper", files["src/shared/layout/use-menu-width.ts"]);
+        Assert.DoesNotContain("drawerWidthMain={", layout);
         var navigation = files["src/shared/layout/navigation.ts"];
         Assert.Contains("title: \"Recrutamento\"", navigation);
         Assert.Contains("path: \"/recrutamento\"", navigation);
@@ -825,7 +832,8 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
         var page = files["src/features/recrutamento/vagas/index.tsx"];
         Assert.Contains("criar em página própria", page);
-        Assert.Contains("variant=\"h4\" component=\"h1\"", page);
+        Assert.Contains("<PageHeader title={\"Vagas\"} />", page);
+        Assert.Contains("variant=\"h4\" component=\"h1\" tabIndex={-1}", files[ScaffoldKit.PageModelFile]);
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/routes.test.tsx", files.Keys);
         Assert.DoesNotContain("<main>", files["src/features/home/index.tsx"]);
@@ -851,7 +859,7 @@ public sealed class ScaffoldTests : IDisposable
         var layout = Read().Plan.Steps.Single(step => step.File == "src/shared/layout/app-layout.tsx").Content!;
 
         Assert.Contains("component=\"header\"", layout);
-        Assert.DoesNotContain("Expandir menu", layout);
+        Assert.DoesNotContain("<Menu ", layout);
         Assert.DoesNotContain("<Breadcrumb", layout);
     }
 
@@ -875,7 +883,7 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitDecision);
         var plan = Read().Plan;
 
-        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10"], KitSteps(plan));
+        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14"], KitSteps(plan));
         Assert.DoesNotContain(plan.Steps, step => step.File == "src/shared/layout/app-layout.tsx");
         Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Formato da interface:", StringComparison.Ordinal));
     }

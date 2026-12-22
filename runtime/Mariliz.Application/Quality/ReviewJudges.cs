@@ -49,7 +49,8 @@ internal static class ReviewJudges
         "Botão, campo, seleção, área de texto e tabela não são HTML cru.",
         "Cada tela nova vem com um teste de acessibilidade.",
         "Criar, editar, detalhe, lista e filtros seguem o formato de interface decidido para o recurso.",
-        "O código segue a estrutura de pastas decidida: tela e service separados por feature, service sem efeito de interface, nenhuma importação entre features e nada duplicado."]);
+        "O código segue a estrutura de pastas decidida: tela e service separados por feature, service sem efeito de interface, nenhuma importação entre features e nada duplicado.",
+        "Com o kit: o tema é o escolhido pela pessoa, nada do kit é refeito, controles se alinham, o conteúdo tem largura máxima, erro e vazio usam o kit e campos opcionais se explicam."]);
 
     public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)
     {

@@ -261,8 +261,25 @@ export const interfaceAnalysisView = z.object({
   codeStructure: codeStructureView.optional().catch(undefined)
 });
 
+const themeColorsView = z.object({ primary: text, background: text });
+
+export const themeProposalView = z.object({
+  id: text,
+  name: text,
+  summary: text,
+  radius: z.number().catch(0),
+  density: text,
+  light: themeColorsView,
+  dark: themeColorsView
+});
+
 export const ideaArchitectureView = z.object({
   interfaceAnalysis: interfaceAnalysisView.optional().catch(undefined),
+  themeProposals: z.array(themeProposalView).optional().catch(undefined),
+  savedTheme: z
+    .object({ proposal: text, mode: text, density: text, brand: z.string().nullish() })
+    .optional()
+    .catch(undefined),
   style: text,
   summary: text,
   components: z.array(z.object({ id: text, name: text, responsibility: text, requirements: texts })).catch([]),
@@ -310,4 +327,5 @@ export type ProjectScaffold = z.infer<typeof projectScaffoldSchema>['scaffold'];
 export type IdeaSaveResult = z.infer<typeof ideaSaveResultSchema>;
 export type IdeaArtifact = Record<string, unknown>;
 export type InterfaceAnalysis = z.infer<typeof interfaceAnalysisView>;
+export type ThemeProposalView = z.infer<typeof themeProposalView>;
 export type CodeStructureView = z.infer<typeof codeStructureView>;

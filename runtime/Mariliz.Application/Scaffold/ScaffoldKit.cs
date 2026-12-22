@@ -1,13 +1,19 @@
+using Mariliz.Application.Design;
+
 namespace Mariliz.Application.Scaffold;
 
 // O que um frontend React novo traz quando a decisão de design system do projeto é o @mariliz/ui-kit: o kit e as peers em versão exata, o
-// Provider com o tema, a fonte Lato, o roteador ligado ao tema, o formulário com validação e uma tela mínima com o teste de acessibilidade
-// que prova o resultado. Os arquivos saem prontos do motor e foram instalados, compilados e testados de verdade antes de entrar aqui.
+// Provider com o tema escolhido pela pessoa, a fonte Lato, o roteador ligado ao tema, o modelo de página, o formulário com validação e uma
+// tela mínima com o teste de acessibilidade que prova o resultado. Os arquivos saem prontos do motor e foram instalados, compilados e testados de verdade antes de entrar aqui.
 internal static class ScaffoldKit
 {
     public const string Part = "interface";
 
-    public const string ThemeFile = "src/shared/ui/theme.ts";
+    public const string ThemeFile = UiKitGuidance.ThemeFile;
+    public const string AppProviderFile = "src/shared/ui/app-provider.tsx";
+    public const string PageModelFile = UiKitGuidance.PageModelFolder + "/index.tsx";
+    public const string ColumnsFile = UiKitGuidance.PageModelFolder + "/columns.ts";
+    public const string ThemeTestFile = "src/shared/ui/theme.test.ts";
     public const string LinkBehaviorFile = "src/shared/ui/link-behavior.tsx";
     public const string AppFile = "src/App.tsx";
     // A tela de partida é a primeira feature: pasta própria, a página no index.tsx e o teste ao lado.
@@ -23,7 +29,7 @@ internal static class ScaffoldKit
     /// </summary>
     public static readonly IReadOnlyList<(string Package, string Version)> Runtime =
     [
-        ("@mariliz/ui-kit", "0.11.1"), ("@mui/material", "9.6.0"), ("@mui/x-data-grid", "9.19.0"), ("@emotion/react", "11.14.0"),
+        ("@mariliz/ui-kit", "0.11.2"), ("@mui/material", "9.6.0"), ("@mui/x-data-grid", "9.19.0"), ("@emotion/react", "11.14.0"),
         ("@emotion/styled", "11.14.1"), ("react-hook-form", "7.93.0")
     ];
 
@@ -51,24 +57,23 @@ internal static class ScaffoldKit
         import '@fontsource/lato/300.css'
         import '@fontsource/lato/400.css'
         import '@fontsource/lato/700.css'
-        import { Provider } from '@mariliz/ui-kit'
         import { QueryClientProvider } from '@tanstack/react-query'
         import { StrictMode } from 'react'
         import { createRoot } from 'react-dom/client'
         import { BrowserRouter } from 'react-router-dom'
         import App from './App.tsx'
         import { queryClient } from '@/shared/query/query-client'
-        import { theme } from '@/shared/ui/theme'
+        import { AppProvider } from '@/shared/ui/app-provider'
 
         createRoot(document.getElementById('root')!).render(
           <StrictMode>
-            <Provider theme={theme}>
+            <AppProvider>
               <QueryClientProvider client={queryClient}>
                 <BrowserRouter>
                   <App />
                 </BrowserRouter>
               </QueryClientProvider>
-            </Provider>
+            </AppProvider>
           </StrictMode>,
         )
 
@@ -86,31 +91,319 @@ internal static class ScaffoldKit
 
         """;
 
-    public const string Theme = """
-        import { initializeTheme } from '@mariliz/ui-kit'
-        import { LinkBehavior } from './link-behavior'
+    /// <summary>O único arquivo do projeto com cor escrita: a escolha da pessoa aplicada com initializeTheme e overrides.</summary>
+    public static string Theme(InterfaceTheme? chosen)
+    {
+        var theme = chosen ?? InterfaceTheme.From(new() { ["proposal"] = InterfaceThemes.Proposals[0].Id })!;
+        var sizes = theme.Density == ThemeDensities.Compact
+            ? "\n        MuiFormControl: { defaultProps: { size: 'small' } },"
+            : "";
+        var textSize = theme.Density == ThemeDensities.Compact ? "\n          defaultProps: { size: 'small' }," : "";
+        var origin = chosen is null
+            ? "// A pessoa ainda não escolheu o tema no desenho: este é o padrão do kit. Peça a escolha em Da ideia ao projeto, etapa Arquitetura."
+            : $"// Tema escolhido pela pessoa no desenho: {theme.Name} (.spock/arquitetura/interface.json, designSystem.theme).";
+        return $$"""
+            import { initializeTheme } from '@mariliz/ui-kit'
+            import { alpha, createTheme } from '@mui/material/styles'
+            import type {} from '@mui/x-data-grid/themeAugmentation'
+            import { LinkBehavior } from './link-behavior'
 
-        // Para outra identidade visual, troque os tokens em `overrides` (por exemplo palette.primary.main): os componentes não mudam.
-        export const theme = initializeTheme({
-          overrides: {
-            components: {
-              MuiLink: { defaultProps: { component: LinkBehavior } },
-              MuiButtonBase: { defaultProps: { LinkComponent: LinkBehavior } },
-            },
-          },
+            {{origin}}
+            // É a única fonte de cor, raio e densidade: as telas usam as chaves da paleta.
+            export const themeMode: 'system' | 'light' | 'dark' = '{{theme.Mode}}'
+
+            /** A altura de campo e de botão: os dois ficam alinhados na mesma linha. */
+            export const controlHeight = {{theme.ControlHeight}}
+
+            const palettes = {
+              light: {{Tokens(ThemeTokens.From(theme.Light, darkMode: false))}},
+              dark: {{Tokens(ThemeTokens.From(theme.Dark, darkMode: true))}},
+            }
+
+            type Mode = keyof typeof palettes
+
+            // Todas as chaves de cor do kit (neutral, brand e action inclusive), para não sobrar cor do padrão dele.
+            function palette(mode: Mode) {
+              const t = palettes[mode]
+              const tone = (main: string) => ({ light: main, main, dark: main, contrastText: t.onStatus })
+              return {
+                primary: { light: t.primary, main: t.primary, dark: t.primaryStrong, contrastText: t.onPrimary },
+                secondary: { light: t.textSecondary, main: t.textSecondary, dark: t.textSecondary, contrastText: t.paper },
+                neutral: {
+                  lightest: t.paper,
+                  light: t.border,
+                  medium: t.textSecondary,
+                  dark: t.text,
+                  darkest: t.text,
+                  primaryShade: {
+                    '10': alpha(t.primary, 0.06), '15': alpha(t.primary, 0.08), '20': t.selection, '30': t.selection,
+                    '45': t.textDisabled, '87': t.textSecondary,
+                  },
+                },
+                brand: { lightest: t.selection, light: t.textSecondary, medium: t.primary, dark: t.primaryStrong, darkest: t.text },
+                error: tone(t.error),
+                warning: tone(t.warning),
+                success: tone(t.success),
+                info: tone(t.info),
+                background: { default: t.background, paper: t.paper },
+                text: { primary: t.text, secondary: t.textSecondary, disabled: t.textDisabled },
+                divider: t.border,
+                action: {
+                  hover: alpha(t.text, 0.05),
+                  selected: t.selection,
+                  focus: alpha(t.text, 0.12),
+                  active: t.textSecondary,
+                  disabled: t.textDisabled,
+                  disabledBackground: t.selection,
+                },
+              }
+            }
+
+            function buildTheme(mode: Mode) {
+              const t = palettes[mode]
+              return initializeTheme({
+                mode,
+                overrides: {
+                  palette: palette(mode),
+                  shape: { borderRadius: {{theme.Radius}} },
+                  // O kit junta os overrides ao tema já criado: aqui vai a função de espaçamento, um número a apagaria.
+                  spacing: createTheme({ spacing: {{theme.SpacingUnit}} }).spacing,
+                  components: {
+                    MuiLink: { defaultProps: { component: LinkBehavior } },
+                    MuiButtonBase: {
+                      defaultProps: { LinkComponent: LinkBehavior },
+                      // O foco do teclado tem contorno, além do efeito de onda.
+                      styleOverrides: { root: { '&.Mui-focusVisible': { outline: `2px solid ${t.primary}`, outlineOffset: 2 } } },
+                    },
+                    // Sem o respiro vertical do kit o botão fica com a altura exata do campo, e um rótulo de duas linhas ainda cresce.
+                    MuiButton: { styleOverrides: { root: { '&.MuiButton-root': { minHeight: controlHeight, paddingTop: 0, paddingBottom: 0 } } } },{{sizes}}
+                    MuiTextField: {{{textSize}}
+                      styleOverrides: {
+                        root: {
+                          // O campo do kit tem altura própria: o seletor mais específico o iguala ao botão (texto de várias linhas fica de fora).
+                          '& .MuiInputBase-root input.MuiInputBase-input': { height: controlHeight, boxSizing: 'border-box', padding: '8px 14px' },
+                          // Ajuda alinhada à borda do campo, no estilo secundário.
+                          '& .MuiFormHelperText-root.MuiFormHelperText-root': { margin: '4px 0 0', fontSize: '0.875rem' },
+                          '& .MuiFormHelperText-root.MuiFormHelperText-root:not(.Mui-error)': { color: t.textSecondary },
+                        },
+                      },
+                    },
+                    // Barra de rolagem e controles nativos acompanham o tema.
+                    MuiCssBaseline: { styleOverrides: { html: { colorScheme: mode } } },
+                    // No escuro o MUI clareia superfícies elevadas: aqui a superfície é sempre a do tema.
+                    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+                    // Texto longo quebra em vez de ser cortado com reticências.
+                    MuiDataGrid: {
+                      styleOverrides: {
+                        columnHeaderTitle: { whiteSpace: 'normal', lineHeight: 1.25 },
+                        cell: {
+                          '&.MuiDataGrid-cell': { display: 'flex', alignItems: 'center', whiteSpace: 'normal', lineHeight: 1.4, overflowWrap: 'anywhere' },
+                        },
+                      },
+                    },
+                  },
+                },
+              })
+            }
+
+            export const themes = { light: buildTheme('light'), dark: buildTheme('dark') }
+
+            """;
+    }
+
+    private static string Tokens(ThemeTokens t) =>
+        $$"""
+        {
+            primary: '{{t.Primary}}', primaryStrong: '{{t.PrimaryStrong}}', onPrimary: '{{t.OnPrimary}}', background: '{{t.Background}}', paper: '{{t.Paper}}',
+            text: '{{t.Text}}', textSecondary: '{{t.TextSecondary}}', textDisabled: '{{t.TextDisabled}}', border: '{{t.Border}}', selection: '{{t.Selection}}',
+            error: '{{t.Error}}', warning: '{{t.Warning}}', success: '{{t.Success}}', info: '{{t.Info}}', onStatus: '{{t.OnStatus}}',
+          }
+        """;
+
+    public const string ThemeTest = """
+        import { getContrastRatio } from '@mui/material/styles'
+        import { describe, expect, it } from 'vitest'
+        import { themes } from './theme'
+
+        const sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
+
+        describe.each(['light', 'dark'] as const)('tema (%s)', (mode) => {
+          const { background, text, primary, action, neutral, error, warning, success, info } = themes[mode].palette
+
+          it.each([
+            ['texto no fundo', text.primary, background.default],
+            ['texto na superfície', text.primary, background.paper],
+            ['texto na seleção', text.primary, action.selected],
+            ['texto secundário no fundo', text.secondary, background.default],
+            ['texto secundário na superfície', text.secondary, background.paper],
+            ['botão preenchido', primary.contrastText, primary.main],
+            ['botão preenchido com o cursor em cima', primary.contrastText, primary.dark],
+            ['item do menu', neutral.medium, background.paper],
+            ['erro', error.main, background.paper],
+            ['aviso', warning.main, background.paper],
+            ['sucesso', success.main, background.paper],
+            ['informação', info.main, background.paper],
+          ])('contraste de %s é de pelo menos 4,5:1', (_name, foreground, surface) => {
+            expect(getContrastRatio(foreground, surface)).toBeGreaterThanOrEqual(4.5)
+          })
+        })
+
+        describe('cores numa única fonte', () => {
+          it('nenhum arquivo fora do tema tem cor solta', () => {
+            const offenders = Object.entries(sources)
+              .filter(([path]) => !/\.test\.tsx?$/.test(path) && path !== '/src/shared/ui/theme.ts')
+              .filter(([, source]) => /['"`]#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})['"`]|\b(?:rgba?|hsla?)\(/i.test(source))
+              .map(([path]) => path)
+            expect(offenders).toEqual([])
+          })
         })
 
         """;
 
+    public const string Columns = """
+        import type { GridColDef, GridValidRowModel } from '@mui/x-data-grid'
+
+        // Colunas do DataTable: o kit centraliza a que não diz o alinhamento. Texto à esquerda, número à direita, e flex em vez de largura fixa,
+        // para a tabela caber na tela sem rolagem horizontal.
+        export const textColumn = <R extends GridValidRowModel>(field: string, headerName: string, minWidth = 110): GridColDef<R> => ({
+          field, headerName, minWidth, flex: 1, align: 'left', headerAlign: 'left',
+        })
+
+        /** Frases (mensagem, descrição): o dobro do espaço livre. */
+        export const longTextColumn = <R extends GridValidRowModel>(field: string, headerName: string, minWidth = 160): GridColDef<R> => ({
+          ...textColumn<R>(field, headerName, minWidth), flex: 2,
+        })
+
+        export const numberColumn = <R extends GridValidRowModel>(field: string, headerName: string, minWidth = 100): GridColDef<R> => ({
+          ...textColumn<R>(field, headerName, minWidth), type: 'number', align: 'right', headerAlign: 'right',
+        })
+
+        """;
+
+    public const string AppProvider = """
+        import { Provider } from '@mariliz/ui-kit'
+        import { useMediaQuery } from '@mui/material'
+        import type { ReactNode } from 'react'
+        import { themeMode, themes } from './theme'
+
+        /** Tema e CssBaseline do kit; no modo "system" o claro ou o escuro segue o sistema da pessoa. */
+        export function AppProvider({ children }: { children: ReactNode }) {
+          const prefersDark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true })
+          const mode = themeMode === 'system' ? (prefersDark ? 'dark' : 'light') : themeMode
+          return <Provider theme={themes[mode]}>{children}</Provider>
+        }
+
+        """;
+
+    public const string PageModel = """
+        import { Typography } from '@mariliz/ui-kit'
+        import { Box, Paper, Stack } from '@mui/material'
+        import { useId, type ReactNode } from 'react'
+        import { controlHeight } from '@/shared/ui/theme'
+
+        // O modelo de página: toda tela nasce destas peças, e a largura e o espaçamento saem só daqui.
+
+        /** Um campo sozinho esticado na tela inteira é difícil de ler. */
+        export const FIELD_MAX_WIDTH = 400
+
+        /** Limita a largura do conteúdo e o centraliza. */
+        export function PageWidth({ children }: { children: ReactNode }) {
+          return <Box sx={{ width: '100%', maxWidth: 1200, mx: 'auto', px: { xs: 2, md: 3 } }}>{children}</Box>
+        }
+
+        /** A tela inteira: largura máxima e o mesmo respiro entre os blocos. */
+        export function PageContainer({ children }: { children: ReactNode }) {
+          return (
+            <PageWidth>
+              <Stack spacing={3} sx={{ py: 3 }}>
+                {children}
+              </Stack>
+            </PageWidth>
+          )
+        }
+
+        /** O único título de nível 1 (recebe o foco ao trocar de área), o contexto ativo dos dados e as ações da página. */
+        export function PageHeader({ title, context, actions }: { title: string; context?: ReactNode; actions?: ReactNode }) {
+          return (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+              <Stack spacing={1}>
+                <Typography variant="h4" component="h1" tabIndex={-1}>
+                  {title}
+                </Typography>
+                {context && (
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {context}
+                  </Typography>
+                )}
+              </Stack>
+              {actions && (
+                <Stack direction="row" spacing={1}>
+                  {actions}
+                </Stack>
+              )}
+            </Stack>
+          )
+        }
+
+        /** Campos e botões na mesma linha, com a mesma altura e o campo com largura contida; em tela estreita empilham. */
+        export function ControlRow({ children }: { children: ReactNode }) {
+          return (
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                flexWrap: 'wrap',
+                gap: 2,
+                alignItems: { xs: 'stretch', sm: 'flex-start' },
+                '& > .MuiFormControl-root': { flex: { sm: '1 1 240px' }, maxWidth: { sm: FIELD_MAX_WIDTH } },
+                '& > .MuiButton-root': { minHeight: controlHeight },
+              }}
+            >
+              {children}
+            </Box>
+          )
+        }
+
+        /** Uma superfície da tela, com o próprio título. */
+        export function Section({ title, children }: { title: string; children: ReactNode }) {
+          const id = useId()
+          return (
+            <Paper variant="outlined" component="section" aria-labelledby={id} sx={{ p: 3 }}>
+              <Stack spacing={2}>
+                <Typography id={id} variant="h6" component="h2">
+                  {title}
+                </Typography>
+                {children}
+              </Stack>
+            </Paper>
+          )
+        }
+
+        """;
+
     public const string App = """
+        import { EmptyState } from '@mariliz/ui-kit'
+        import { Box } from '@mui/material'
         import { Route, Routes } from 'react-router-dom'
         import { HomePage } from '@/features/home'
+        import { PageContainer, PageHeader } from '@/shared/ui/page'
 
         export default function App() {
           return (
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-            </Routes>
+            <Box component="main">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route
+                  path="*"
+                  element={
+                    <PageContainer>
+                      <PageHeader title="Página não encontrada" />
+                      <EmptyState title="Este endereço não existe">Confira o endereço digitado.</EmptyState>
+                    </PageContainer>
+                  }
+                />
+              </Routes>
+            </Box>
           )
         }
 
@@ -118,9 +411,10 @@ internal static class ScaffoldKit
 
     public const string Home = """
         import { zodResolver } from '@hookform/resolvers/zod'
-        import { Button, EmptyState, FormProvider, SuccessState, TextFormField, Typography } from '@mariliz/ui-kit'
+        import { Button, EmptyState, FormProvider, SuccessState, TextFormField } from '@mariliz/ui-kit'
         import { useState } from 'react'
         import { z } from 'zod'
+        import { ControlRow, PageContainer, PageHeader, Section } from '@/shared/ui/page'
 
         const schema = z.object({ nome: z.string().trim().min(1, 'Informe o nome.') })
 
@@ -129,20 +423,24 @@ internal static class ScaffoldKit
           const [nome, setNome] = useState<string | null>(null)
 
           return (
-            <main>
-              <Typography variant="h1">Bem-vindo</Typography>
-              <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>
-                <>
-                  <TextFormField name="nome" label="Nome" required />
-                  <Button type="submit">Cumprimentar</Button>
-                </>
-              </FormProvider>
-              {nome ? (
-                <SuccessState>Olá, {nome}.</SuccessState>
-              ) : (
-                <EmptyState title="Nada por aqui ainda">Digite um nome e envie para ver o resultado.</EmptyState>
-              )}
-            </main>
+            <PageContainer>
+              <PageHeader title="Bem-vindo" />
+              <Section title="Cumprimento">
+                <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>
+                  <ControlRow>
+                    <TextFormField name="nome" label="Nome" required helperText="Como você quer ser chamado." />
+                    <Button type="submit" variant="contained">
+                      Cumprimentar
+                    </Button>
+                  </ControlRow>
+                </FormProvider>
+                {nome ? (
+                  <SuccessState>Olá, {nome}.</SuccessState>
+                ) : (
+                  <EmptyState title="Nada por aqui ainda">Digite um nome e envie para ver o resultado.</EmptyState>
+                )}
+              </Section>
+            </PageContainer>
           )
         }
 
@@ -163,21 +461,21 @@ internal static class ScaffoldKit
         """;
 
     public const string HomeTest = """
-        import { Provider } from '@mariliz/ui-kit'
         import { render, screen } from '@testing-library/react'
         import userEvent from '@testing-library/user-event'
         import { MemoryRouter } from 'react-router-dom'
         import { describe, expect, it } from 'vitest'
         import { HomePage } from './index'
+        import { AppProvider } from '@/shared/ui/app-provider'
         import { accessibilityViolations } from '@/test/axe'
 
         function renderPage() {
           return render(
-            <Provider>
+            <AppProvider>
               <MemoryRouter>
                 <HomePage />
               </MemoryRouter>
-            </Provider>,
+            </AppProvider>,
           )
         }
 

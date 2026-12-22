@@ -9,12 +9,15 @@ import {
 } from '@/shared/schema';
 import { useCallback, useState } from 'react';
 
+import { savedTheme, withTheme, type ThemeForm } from '../domain/theme-choice';
 import type { ApprovedIdea, IdeaApi } from '../service/idea-api';
 
-/** A análise do formato da interface é calculada pelo motor e só mostrada: o que a tela aprova e devolve não a leva junto. */
+/** A análise do formato e as propostas de tema são calculadas pelo motor e só mostradas: o que a tela aprova e devolve não as leva junto. */
 function withoutDerived<T extends Record<string, unknown>>(artifact: T): T {
   const rest = { ...artifact };
   delete rest.interfaceAnalysis;
+  delete rest.themeProposals;
+  delete rest.savedTheme;
   return rest as T;
 }
 
@@ -26,6 +29,8 @@ export type IdeaSource = 'model' | 'session';
 export interface IdeaFlowState {
   approved: ApprovedIdea;
   source: IdeaSource;
+  /** O tema que a pessoa escolheu nesta tela; nulo até ela escolher. */
+  theme?: ThemeForm | null;
   /** A última leitura do arquivo do agente, para dizer o que falta quando ele não serve. */
   design: ProjectDesign | null;
   drafts: Partial<Record<IdeaStage, IdeaDraft>>;
@@ -123,9 +128,16 @@ export function useIdeaFlow(api: IdeaApi, projectId: string) {
     setState((current) => {
       const artifact = current.drafts[stage];
       if (!artifact?.valid || !artifact.artifact) return current;
-      return { ...current, approved: { ...current.approved, [stage]: withoutDerived(artifact.artifact) } };
+      const theme = stage === 'architecture' ? (current.theme ?? savedTheme(artifact.artifact)) : null;
+      const content = withoutDerived(artifact.artifact);
+      return {
+        ...current,
+        approved: { ...current.approved, [stage]: theme ? withTheme(content, theme) : content }
+      };
     });
   }, []);
+
+  const chooseTheme = useCallback((theme: ThemeForm) => setState((current) => ({ ...current, theme })), []);
 
   const review = useCallback(
     () =>
@@ -167,5 +179,5 @@ export function useIdeaFlow(api: IdeaApi, projectId: string) {
   const restart = useCallback(() => setState(EMPTY), []);
   const cancelReview = useCallback(() => setState((current) => ({ ...current, plan: null })), []);
 
-  return { state, draft, readDesign, approve, review, save, revert, restart, cancelReview };
+  return { state, draft, readDesign, approve, chooseTheme, review, save, revert, restart, cancelReview };
 }

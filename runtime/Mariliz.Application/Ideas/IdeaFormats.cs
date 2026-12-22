@@ -52,6 +52,8 @@ internal static class IdeaFormats
         o @mariliz/ui-kit (MUI, tema claro e escuro, fonte Lato); a alternativa é outra identidade (diga qual) ou nenhum (diga por quê).
         Nunca deixe a identidade visual ou o design system como pergunta em aberto: decida aqui, com o motivo, e cite em "requirements" o
         requisito não funcional de qualidade que a decisão atende (responsivo, acessível por teclado, contraste), dizendo em "verification" como ele se prova.
+        O tema (cores claras e escuras, cor de marca, neutros, raio e densidade) é decisão da pessoa, que escolhe na tela entre as propostas do Spock:
+        não escreva "designSystem.theme" e não deixe o tema como pergunta em aberto.
         O formato da interface (SPA ou site, menu lateral ou barra superior, gaveta, janela ou página para criar e editar) o motor calcula sozinho dos sinais do
         escopo e mostra para a pessoa aprovar: nunca o deixe como pergunta em aberto. Em "interfaceLayout" (opcional) escreva só o que você decide de modo
         diferente da recomendação, sempre com o motivo em "reason"; a lista dos recursos (as entidades que a pessoa lista e edita) fica em "data" e "components".
