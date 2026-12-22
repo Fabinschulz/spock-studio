@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_impact.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_impact.input.schema.json",
   "type": "object",
   "properties": {
     "target": {
@@ -30,10 +30,11 @@
       "items": {
         "type": "string",
         "enum": [
-          "tests"
+          "tests",
+          "attention"
         ]
       },
-      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou. Pontos de entrada e capacidades ainda não existem no motor e o pedido deles é recusado."
+      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou; 'attention' traz a faixa de atenção e os sinais do alvo e dos arquivos listados (a primeira pergunta de um conjunto novo de arquivos mede o projeto inteiro e leva alguns segundos num projeto grande). Pontos de entrada e capacidades ainda não existem no motor e o pedido deles é recusado."
     },
     "minConfidence": {
       "type": "string",

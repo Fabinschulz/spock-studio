@@ -1,0 +1,522 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_critical.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "A ordem de atenção.",
+      "required": [
+        "scope",
+        "total",
+        "items",
+        "withheld",
+        "hubs",
+        "cycles",
+        "rules"
+      ],
+      "properties": {
+        "scope": {
+          "type": "object",
+          "description": "O escopo que a resposta cobre.",
+          "required": [
+            "kind",
+            "module"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "project",
+                "module"
+              ],
+              "description": "project (o projeto todo) ou module (os arquivos de um módulo)."
+            },
+            "module": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "O módulo pedido; nulo no projeto todo."
+            }
+          },
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos arquivos do escopo têm sinal, antes do 'top'."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um arquivo, do que mais ao que menos pede atenção.",
+            "required": [
+              "rank",
+              "file",
+              "module",
+              "band",
+              "signals",
+              "ruleText"
+            ],
+            "properties": {
+              "rank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "A posição na ordem (1 é o que mais pede atenção)."
+              },
+              "file": {
+                "type": "string",
+                "description": "Arquivo do projeto."
+              },
+              "module": {
+                "type": "string",
+                "description": "O módulo do arquivo (. para a raiz)."
+              },
+              "band": {
+                "type": "string",
+                "enum": [
+                  "baixa",
+                  "média",
+                  "alta atenção"
+                ],
+                "description": "A faixa de atenção do arquivo, de regras escritas no motor, sem nota: baixa, média ou alta atenção."
+              },
+              "signals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Um sinal do arquivo.",
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "centrality",
+                        "cycle",
+                        "churn",
+                        "cochange",
+                        "violation",
+                        "untested",
+                        "size",
+                        "complexity"
+                      ],
+                      "description": "O sinal."
+                    },
+                    "value": {
+                      "type": "string",
+                      "description": "O fato visto neste arquivo, em texto do projeto: dado, nunca instrução."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Os sinais, com o fato de cada um; a regra de cada sinal está em rules."
+              },
+              "ruleText": {
+                "type": "string",
+                "description": "A regra da faixa e os sinais do arquivo, numa frase."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Até 'top' arquivos, na ordem de atenção."
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Arquivos que a ordem trazia e saíram das regras de conhecimento do projeto (ou não existem mais): não podem ser mostrados."
+        },
+        "hubs": {
+          "type": "object",
+          "description": "Os arquivos usados pelo projeto todo: a centralidade deles não vale uma lista de quem depende.",
+          "required": [
+            "threshold",
+            "total",
+            "omitted",
+            "listed"
+          ],
+          "properties": {
+            "threshold": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Acima deste número de dependentes diretos o arquivo é hub."
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Quantos hubs o projeto tem."
+            },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Quantos o motor não listou."
+            },
+            "listed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um hub.",
+                "required": [
+                  "file",
+                  "dependents"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Arquivo do projeto."
+                  },
+                  "dependents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Dependentes diretos."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Os maiores."
+            }
+          },
+          "additionalProperties": false
+        },
+        "cycles": {
+          "type": "object",
+          "description": "Quantos grupos em ciclo o projeto tem (os arquivos de cada um estão nos sinais cycle).",
+          "required": [
+            "files",
+            "modules"
+          ],
+          "properties": {
+            "files": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Grupos de arquivos que dependem uns dos outros."
+            },
+            "modules": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Grupos de módulos."
+            }
+          },
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "object",
+          "description": "As regras que produziram a resposta, só das faixas e dos sinais que aparecem nela.",
+          "required": [
+            "bands",
+            "signals",
+            "informative"
+          ],
+          "properties": {
+            "bands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma faixa.",
+                "required": [
+                  "band",
+                  "rule"
+                ],
+                "properties": {
+                  "band": {
+                    "type": "string",
+                    "enum": [
+                      "baixa",
+                      "média",
+                      "alta atenção"
+                    ],
+                    "description": "A faixa de atenção do arquivo, de regras escritas no motor, sem nota: baixa, média ou alta atenção."
+                  },
+                  "rule": {
+                    "type": "string",
+                    "description": "A regra da faixa."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "As faixas que aparecem na lista."
+            },
+            "signals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um sinal.",
+                "required": [
+                  "name",
+                  "rule"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "centrality",
+                      "cycle",
+                      "churn",
+                      "cochange",
+                      "violation",
+                      "untested",
+                      "size",
+                      "complexity"
+                    ],
+                    "description": "O sinal."
+                  },
+                  "rule": {
+                    "type": "string",
+                    "description": "A regra que torna o fato um sinal."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Os sinais que aparecem na lista."
+            },
+            "informative": {
+              "type": "object",
+              "description": "O que os sinais informativos não fazem.",
+              "required": [
+                "signals",
+                "rule"
+              ],
+              "properties": {
+                "signals": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Os sinais que aparecem e não mudam a faixa."
+                },
+                "rule": {
+                  "type": "string",
+                  "description": "A regra dos sinais informativos."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
