@@ -405,6 +405,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+- **Entrega 6.1 feita (atenção e dívida):** spock_brain_critical e spock_brain_debt (versão 1) e ttention[] opcional em spock_impact (versão 3), sobre o cliente C# ProjectStructureMap.AttentionAsync, com o envelope comum do documento 8 (pontos cegos sempre, cut, stale, política por vínculo) e sem campo de probabilidade. Dependência desatualizada ou vulnerável segue como ponto cego; seeds[] e diff como alvo do impacto não entram. Números e decisões no documento 8, seção 9.
 
 ## Fase 7: Experiência visual 2.0
 
