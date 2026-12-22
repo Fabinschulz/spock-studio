@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Mariliz.Application.Planning;
+
 namespace Mariliz.Application.Pipeline;
 
 /// <param name="Basis"><c>declared</c> (quem criou disse), <c>derived</c> (saiu do texto do pedido pela mesma leitura do Boot) ou <c>default</c> (nada se sabia).</param>
@@ -40,6 +43,7 @@ public sealed record PipelineStep(
 /// <param name="Source">O adaptador que leu (<see cref="ArtifactSources"/>) ou <c>declared</c>.</param>
 /// <param name="Facts">Fatos curtos que o critério do passo lê (<c>result=passed</c>).</param>
 /// <param name="Superseded">Verdadeiro quando o passo foi reaberto: o artefato fica no histórico e não conta mais.</param>
+/// <param name="Impact">Só nos artefatos que o Spock leu do mapa do índice (impacto e plano técnico): os testes a rodar, os pontos cegos, o corte e os arquivos velhos. Arquivos do projeto e faixas, nunca trecho de código.</param>
 public sealed record PipelineArtifact(
     string Id,
     string StepId,
@@ -51,7 +55,8 @@ public sealed record PipelineArtifact(
     IReadOnlyDictionary<string, string> Facts,
     DateTimeOffset RegisteredAt,
     string RegisteredBy,
-    bool Superseded);
+    bool Superseded,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemImpact? Impact = null);
 
 /// <param name="Kind"><c>create</c>, <c>step</c> (mudança de estado), <c>artifact</c>, <c>classification</c> ou <c>binding</c> (branch, worktree, PR).</param>
 public sealed record PipelineTransition(DateTimeOffset At, string Actor, string Kind, string? StepId, string? From, string? To, string Reason);

@@ -171,7 +171,7 @@ public sealed class PipelineService(
         var events = new List<PipelineTransition>();
         var bound = Bind(task, read, actor, now, events);
         var artifact = new PipelineArtifact($"a{task.Artifacts.Count + 1}", step.Id, read.Kind, read.Hash, read.Ref, basis, source,
-            read.Facts.OrderBy(fact => fact.Key, StringComparer.Ordinal).ToDictionary(fact => fact.Key, fact => fact.Value, StringComparer.Ordinal), now, actor, false);
+            read.Facts.OrderBy(fact => fact.Key, StringComparer.Ordinal).ToDictionary(fact => fact.Key, fact => fact.Value, StringComparer.Ordinal), now, actor, false, read.Impact);
         events.Insert(0, new(now, actor, "artifact", step.Id, null, read.Kind, $"Artefato '{read.Kind}' registrado ({basis}, {source}); hash {read.Hash[..12]}."));
         if (lead is not null) events.Insert(0, lead);
 

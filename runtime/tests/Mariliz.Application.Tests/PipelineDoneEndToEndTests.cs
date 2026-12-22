@@ -391,8 +391,15 @@ public sealed class PipelineImpactEndToEndTests
             var artifact = Assert.Single(again.View.Task.Artifacts, item => item.Kind == ArtifactKinds.ImpactMap);
             Assert.Equal((ArtifactBasis.Observed, ArtifactSources.ContextImpact, PipelineActors.Engine), (artifact.Basis, artifact.Source, artifact.RegisteredBy));
             Assert.Matches("^[0-9a-f]{64}$", artifact.Hash);
-            Assert.True(int.Parse(artifact.Facts["dependents"]) >= 1);
-            Assert.True(int.Parse(artifact.Facts["tests"]) >= 1);
+            // O mapa de dois saltos separa o teste dos dependentes e leva a lista concreta e os pontos cegos, não só contagens. A menção por texto (Pedido cita o nome)
+            // não é aresta do mapa e não entra: o ponto de partida do plano técnico é o que o mapa liga.
+            Assert.Equal("1", artifact.Facts["tests"]);
+            Assert.Equal("2", artifact.Facts["depth"]);
+            var detail = Assert.IsType<Mariliz.Application.Planning.ItemImpact>(artifact.Impact);
+            Assert.Equal("tests/Loja.Tests/FreteTests.cs", Assert.Single(detail.Tests).Path);
+            Assert.Equal(detail.BlindSpots.Count, int.Parse(artifact.Facts["blind_spots"]));
+            Assert.Contains(detail.BlindSpots, spot => spot.Kind == Mariliz.Application.Context.BlindSpotKinds.Approximation);
+            Assert.DoesNotContain(detail.Reach.Dependents, file => file.Path == detail.Tests[0].Path);
         }
         finally
         {

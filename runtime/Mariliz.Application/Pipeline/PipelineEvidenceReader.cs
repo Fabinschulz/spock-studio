@@ -25,7 +25,8 @@ public sealed record PipelineEvidence(
     string? Branch = null,
     string? WorktreePath = null,
     int? PullRequestNumber = null,
-    string? PullRequestUrl = null);
+    string? PullRequestUrl = null,
+    ItemImpact? Impact = null);
 
 /// <param name="SourceId">O id do registro a ler (entrega, revisão, plano); nulo deixa o adaptador achar o da tarefa.</param>
 public sealed record EvidenceQuery(string? SourceId, int? Version, string? Branch);

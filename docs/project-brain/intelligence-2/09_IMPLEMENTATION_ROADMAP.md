@@ -508,8 +508,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   e o brief do `spock_boot` recomendando `spock_impact` com `depth` e testes. No Spock o acréscimo de mediana é de cerca de 0,3 a 0,4 s sobre o de um salto e o
   JSON tem de 6 a 7 KB (documento 6, seção 6). Fora desta entrega: `PlanningCodeSignals`, `PipelineEvidenceReader` (6.8), `ContextEngine` (6.5) e a prova de se o
   agente passa a citar os pontos cegos (6.12).
-- **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 aberta (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11). A 4.11 (comunidades, opcional) segue aberta e independente.
-  Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas da onda 1.
+- **Entrega 6.8, planejamento e pipeline com impacto (feita).** `PlanFiles` e o plano passam a trazer os testes a rodar, os pontos cegos e o
+  alcance (campos opcionais, hash e leitores antigos intactos); `ProjectPlanningSignals` e `PipelineEvidenceReader` deixam o um salto e leem o
+  `ImpactReport` a dois saltos com testes à parte, por `ImpactReading`; o artefato `impact` do ciclo guarda a lista (`PipelineArtifact.Impact`) e o
+  `tech_plan` vira `rules/2`; sem índice, o comportamento de antes com aviso visível. Medida no Spock inteiro: plano cerca de duas vezes maior (de 3,3 a 4,2 KB a mais
+  por tarefa) e planejar de 2 a 5 vezes a leitura de um salto, abaixo de 1,2 s. Detalhes na nota da 6.8 no
+  [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O contrato de planejamento é do protocolo, não do MCP: o documento 8 não muda.
+- **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); ondas 2 a 4 não iniciadas. A 4.11 (comunidades, opcional) segue aberta e independente.
+  Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Mariliz.Application.Planning;
 
 /// <summary>A versão do formato do plano gravado. Um registro de outra versão não é lido.</summary>
@@ -146,12 +148,33 @@ public static class BlockerKinds
 
 public sealed record PlanBlocker(string Kind, string Reason, IReadOnlyList<PlanEvidence> Evidence);
 
+/// <param name="Path">Arquivo do projeto, relativo à raiz.</param>
+/// <param name="Distance">Quantos saltos o separam do arquivo citado (1 é dependente direto).</param>
+/// <param name="Strength">Uma faixa de <c>ImpactStrength</c> (<c>strong</c>, <c>probable</c> ou <c>possible</c>): nunca probabilidade.</param>
+public sealed record PlanImpactFile(string Path, int Distance, string Strength);
+
+/// <summary>Uma coisa que o mapa não vê, com o texto que o motor deu; o <c>Where</c> é um arquivo ou uma linguagem, quando o ponto cego tem lugar.</summary>
+public sealed record PlanBlindSpot(string Kind, string Detail, string? Where);
+
+/// <param name="Depth">Até quantos saltos o mapa foi percorrido: um dependente a dois saltos não é o mesmo achado que um direto.</param>
+/// <param name="Omitted">Quantos arquivos os tetos do motor e deste plano deixaram de fora; a lista de dependentes é só o começo quando é maior que zero.</param>
+/// <param name="StaleChecked">O motor conferiu com o disco o que mudou depois da indexação; falso diz que não se sabe.</param>
+/// <param name="StaleFiles">Quantos arquivos citados ou alcançados mudaram depois da indexação (o mapa deles pode estar velho).</param>
+/// <param name="Dependents">Os mesmos arquivos de <see cref="PlanFiles.Impacted"/>, com a distância e a força de cada um.</param>
+public sealed record PlanReach(int Depth, int? GraphRevision, int Omitted, bool StaleChecked, int StaleFiles, IReadOnlyList<PlanImpactFile> Dependents);
+
 /// <param name="Cited">Caminhos que o texto do item cita e que existem no projeto (e que as regras de conhecimento deixam ler).</param>
 /// <param name="CitedMissing">Caminhos citados que não existem no projeto.</param>
 /// <param name="Probable">Arquivos que a busca no índice do projeto devolveu para o texto do item. É palpite.</param>
-/// <param name="Impacted">Arquivos que o mapa do índice liga aos citados (quem depende deles). É palpite.</param>
+/// <param name="Impacted">Arquivos que dependem dos citados pelo mapa do índice, sem os testes (que vão em <paramref name="Tests"/>). É palpite.</param>
+/// <param name="Tests">Os testes que o mapa liga aos citados, do mais perto e firme ao mais longe. Vazio quando o mapa respondeu e não achou teste; nulo quando o mapa não foi lido.</param>
+/// <param name="BlindSpots">O que o mapa não vê para estes arquivos. Presente em toda resposta em que o mapa foi lido, nunca vazio.</param>
+/// <param name="Reach">Profundidade, corte e arquivos velhos da leitura do mapa.</param>
 public sealed record PlanFiles(
-    IReadOnlyList<string> Cited, IReadOnlyList<string> CitedMissing, IReadOnlyList<string> Probable, IReadOnlyList<string> Impacted);
+    IReadOnlyList<string> Cited, IReadOnlyList<string> CitedMissing, IReadOnlyList<string> Probable, IReadOnlyList<string> Impacted,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PlanImpactFile>? Tests = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PlanBlindSpot>? BlindSpots = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanReach? Reach = null);
 
 public static class RiskKinds
 {

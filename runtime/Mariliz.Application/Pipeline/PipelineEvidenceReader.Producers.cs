@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Planning;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
@@ -16,8 +17,8 @@ public sealed partial class PipelineEvidenceReader
     /// <summary>A regra que lê a viabilidade da evidência da entrega de contexto. É uma regra escrita e conferível, não um parecer de modelo nem do agente.</summary>
     public const string FeasibilityMethod = "feasibility-rules/1";
 
-    /// <summary>A regra que monta o plano técnico mínimo (alvos, dependentes e testes) do que o Spock já leu.</summary>
-    public const string TechPlanMethod = "tech-plan-rules/1";
+    /// <summary>A regra que monta o plano técnico mínimo (alvos, dependentes e a lista concreta de testes e pontos cegos do mapa) do que o Spock já leu. A versão 2 carrega a lista; a 1 só contava.</summary>
+    public const string TechPlanMethod = "tech-plan-rules/2";
 
     /// <summary>O método que derivou tipo e risco do pedido: o leitor de sinais do Boot, sem o índice (o texto do pedido não é guardado, então a reavaliação com os módulos não se repete).</summary>
     public const string RiskMethod = "task-signals/1";
@@ -73,11 +74,19 @@ public sealed partial class PipelineEvidenceReader
             throw NotFound("A entrega de contexto desta tarefa não apontou arquivo na evidência: sem alvo não há plano a derivar. O agente declara o plano técnico (spock_task_register).");
 
         var map = PipelineGuard.LatestOf(task, ArtifactKinds.ImpactMap);
-        var tests = map is not null && map.Facts.TryGetValue("tests", out var found) && int.TryParse(found, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+        var impact = map?.Impact;
         var hash = Hashing.Sha256($"{TechPlanMethod}\n{task.TaskId}\n{string.Join('\n', targets.Order(StringComparer.Ordinal))}\n{map?.Hash ?? "no-impact-map"}");
+        // Sem mapa registrado, "0 testes" seria dizer que não há teste: o que o plano não sabe sai como "unknown", nunca como zero.
         return new(StepIds.TechPlan, ArtifactKinds.TechnicalPlan, hash, delivery.Id,
-            Facts(("files", targets.Count), ("tests", tests), ("steps", 3), ("rule", TechPlanMethod)));
+            Facts(("files", targets.Count), ("tests", TestsKnown(map, impact)), ("blind_spots", impact is null ? "unknown" : impact.BlindSpots.Count), ("steps", 3), ("rule", TechPlanMethod)),
+            Impact: impact);
     }
+
+    // O mapa que o agente declarou não traz a lista, só o fato de contagem que a política aceita; o que o Spock leu traz a lista.
+    private static object TestsKnown(PipelineArtifact? map, ItemImpact? impact) =>
+        impact is not null ? impact.Tests.Count
+            : map is not null && map.Facts.TryGetValue("tests", out var found) && int.TryParse(found, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed
+            : "unknown";
 
     // ------------------------------------------------------------------------------------------------------------------------------
     // Conhecimento e impacto (da entrega de contexto da tarefa)
@@ -104,7 +113,8 @@ public sealed partial class PipelineEvidenceReader
             Facts(("knowledge", sources.Count(item => item.Section == "knowledge")), ("decisions", sources.Count(item => item.Section == "decisions"))));
     }
 
-    // O mapa de quem usa e dos testes, para os arquivos que a evidência da entrega apontou: o mesmo que spock_impact devolve, lido do índice agora. Só lê.
+    // O mapa de quem usa e dos testes, para os arquivos que a evidência da entrega apontou: o mesmo que spock_impact devolve (dois saltos, testes à parte), lido do
+    // índice agora. Leva a lista concreta de testes a rodar e os pontos cegos, não só contagens. Só lê.
     private async Task<PipelineEvidence> ReadImpactAsync(PipelineTask task, EvidenceQuery query, CancellationToken ct)
     {
         if (impact is null || workspace is null) throw Unavailable("o mapa de dependentes");
@@ -113,36 +123,40 @@ public sealed partial class PipelineEvidenceReader
         if (targets.Count == 0)
             throw NotFound("A entrega de contexto desta tarefa não apontou arquivo na evidência: sem alvo o mapa não se calcula. Chame spock_impact para o arquivo que vai mudar e registre o passo (spock_task_register).");
 
-        var canonical = new StringBuilder();
-        var answered = 0;
-        var dependents = 0;
-        var tests = 0;
+        var asked = ImpactReading.QueryFor(ImpactPerTarget);
+        var reading = new ImpactReading();
         foreach (var target in targets)
         {
-            ImpactReport report;
             try
             {
-                report = await impact.AnalyzeAsync(workspace, task.ProjectId, target, ImpactPerTarget, ct);
+                reading.Add(await impact.AnalyzeAsync(workspace, task.ProjectId, target, asked, ct));
             }
             catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
             {
-                continue;
-            }
-            if (!report.Indexed || report.Mode == ImpactModes.None) continue;
-            answered++;
-            canonical.Append(target).Append('|').Append(report.Mode).Append('|').Append(report.Total).Append('\n');
-            foreach (var dependent in report.Dependents.OrderBy(item => item.Path, StringComparer.Ordinal).ThenBy(item => item.Kind, StringComparer.Ordinal))
-            {
-                canonical.Append(dependent.Path).Append('|').Append(dependent.Kind).Append('\n');
-                if (dependent.Kind == MapKinds.Tests) tests++;
-                else dependents++;
+                reading.Silent(target);
             }
         }
-        if (answered == 0)
+        if (reading.Answered == 0)
             throw NotFound("O índice não tem o mapa dos arquivos da evidência (sem índice, ou o arquivo é novo): atualize o índice ou chame spock_impact e registre o passo.");
 
-        return new(StepIds.Impact, ArtifactKinds.ImpactMap, Hashing.Sha256(canonical.ToString()), delivery.Id,
-            Facts(("targets", answered), ("dependents", dependents), ("tests", tests)));
+        var summary = reading.Build(targets);
+        var reach = summary.Reach;
+        return new(StepIds.Impact, ArtifactKinds.ImpactMap, Hashing.Sha256(Canonical(reading.Answered, summary)), delivery.Id,
+            Facts(("targets", reading.Answered), ("dependents", reach.Dependents.Count), ("tests", summary.Tests.Count), ("blind_spots", summary.BlindSpots.Count),
+                ("depth", reach.Depth), ("omitted", reach.Omitted), ("stale", reach.StaleFiles)),
+            Impact: summary);
+    }
+
+    // O que o mapa respondeu, em ordem estável: mudar um teste listado, a distância de um dependente ou um ponto cego muda o hash, e o passo é registrado de novo.
+    private static string Canonical(int answered, ItemImpact summary)
+    {
+        var text = new StringBuilder().Append("targets|").Append(answered).Append("|depth|").Append(summary.Reach.Depth).Append("|omitted|").Append(summary.Reach.Omitted)
+            .Append("|stale|").Append(summary.Reach.StaleFiles).Append('\n');
+        foreach (var file in summary.Reach.Dependents) text.Append("D|").Append(file.Path).Append('|').Append(file.Distance).Append('|').Append(file.Strength).Append('\n');
+        foreach (var file in summary.Tests) text.Append("T|").Append(file.Path).Append('|').Append(file.Distance).Append('|').Append(file.Strength).Append('\n');
+        foreach (var spot in summary.BlindSpots.OrderBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Where, StringComparer.Ordinal))
+            text.Append("B|").Append(spot.Kind).Append('|').Append(spot.Where).Append('\n');
+        return text.ToString();
     }
 
     private static List<string> EvidenceTargets(ContextDeliveryRecord delivery) =>

@@ -1,11 +1,13 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Planning;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Planning;
 
 namespace Mariliz.Application.Tests;
@@ -16,6 +18,7 @@ public sealed class PlanningContractTests : IDisposable
     private readonly TempProject _project = new();
     private readonly string _projectId;
     private readonly PlanningRequestHandler _handler;
+    private readonly WorkspaceAuthorizer _workspace;
 
     public PlanningContractTests()
     {
@@ -24,6 +27,7 @@ public sealed class PlanningContractTests : IDisposable
         _project.Git("init", "-b", "main");
         _project.Write("src/Billing/Invoice.cs", "class Invoice {}\n");
         _project.Write("web/Checkout/Cart.tsx", "export const Cart = 1;\n");
+        _workspace = workspace;
         var signals = new ProjectPlanningSignals(workspace, new TestFilesFactory(), new SystemProcessRunner());
         _handler = new PlanningRequestHandler(new PlanningService(workspace, signals, new FilePlanStore(_project.DataDir), new FakeClock()));
     }
@@ -85,6 +89,37 @@ public sealed class PlanningContractTests : IDisposable
         Assert.Equal("independent", items["ABC-1"]["classification"]!.GetValue<string>());
 
         GoldenFixtures.Check("planning-analyze", Normalized(response, _projectId));
+    }
+
+    // Com o mapa do índice respondendo: testes a rodar e dependentes separados, a distância de cada um, os pontos cegos e o alcance. É o contrato novo; os golden sem
+    // mapa acima seguem como estão (quem lia o contrato antigo continua lendo, os campos novos só aparecem quando o mapa foi lido).
+    [Fact]
+    public async Task Analisar_com_o_mapa_devolve_os_testes_a_rodar_os_pontos_cegos_e_o_alcance()
+    {
+        _project.Write("src/Billing/Checkout.cs", "class Checkout { Invoice i; }\n");
+        _project.Write("src/Billing/Report.cs", "class Report { Checkout c; }\n");
+        _project.Write("tests/InvoiceTests.cs", "class InvoiceTests { Invoice i; }\n");
+        var map = new FakeMap();
+        map.Dependents["src/Billing/Invoice.cs"] = ([("src/Billing/Checkout.cs", "imports"), ("tests/InvoiceTests.cs", "tests")], false);
+        map.Dependents["src/Billing/Checkout.cs"] = ([("src/Billing/Report.cs", "uses")], false);
+        map.Confidence[("src/Billing/Checkout.cs", "src/Billing/Report.cs")] = MapConfidence.Inferred;
+        var files = new TestFilesFactory();
+        var search = new ProjectIndexSearch(files, new FileDecisionStore(_project.DataDir), map, _project.DataDir);
+        var signals = new ProjectPlanningSignals(_workspace, files, new SystemProcessRunner(), search, new ProjectImpact(files, map, _project.DataDir));
+        var handler = new PlanningRequestHandler(new PlanningService(_workspace, signals, new FilePlanStore(_project.DataDir), new FakeClock()));
+
+        var response = await handler.HandleAsync(ProtocolMethods.PlanningAnalyze, new RequestParams(Params(new JsonObject
+        {
+            ["items"] = new JsonArray(Item("ABC-1", Criteria + "\nMexe em src/Billing/Invoice.cs.")),
+            ["options"] = new JsonObject { ["maxParallel"] = 2 }
+        })), CancellationToken.None);
+
+        var files1 = response["plan"]!["content"]!["items"]![0]!["files"]!.AsObject();
+        Assert.Equal(["src/Billing/Checkout.cs", "src/Billing/Report.cs"], files1["impacted"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Equal("tests/InvoiceTests.cs", Assert.Single(files1["tests"]!.AsArray())!["path"]!.GetValue<string>());
+        Assert.NotEmpty(files1["blindSpots"]!.AsArray());
+        Assert.Equal(2, files1["reach"]!["depth"]!.GetValue<int>());
+        GoldenFixtures.Check("planning-analyze-impact", Normalized(response, _projectId));
     }
 
     [Fact]
