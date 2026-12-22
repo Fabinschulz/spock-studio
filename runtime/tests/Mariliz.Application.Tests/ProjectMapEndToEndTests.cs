@@ -65,7 +65,7 @@ public class ProjectMapEndToEndTests
             var feed = new KnowledgeFeed(engine.Files, work: new SpockWorkMemory(engine.Workspace, Runs, Reviews), releases: new ReleaseDocuments(engine.Runner));
             Service = new KnowledgeRefreshService(engine.Workspace, feed, Runtime, Runtime, Store, Project.DataDir, clock, Store,
                 new GitTrackedReader(engine.Runner), new GitHistoryReader(engine.Runner));
-            var map = new ProjectMapService(engine.Workspace, Runtime, new ProjectStructureMap(Runtime, Project.DataDir), Store);
+            var map = new ProjectMapService(engine.Workspace, Runtime, new ProjectStructureMap(Runtime, Project.DataDir), new ProjectImpact(engine.Files, Runtime, Project.DataDir), Store);
             MapService = map;
             var profiles = new TechnologyProfileService(engine.Configure, null!, engine.Workspace, null!, clock);
             Session = new EngineSession("test", profiles: profiles, knowledgeMap: map);
@@ -84,6 +84,18 @@ public class ProjectMapEndToEndTests
                 ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeMap,
                 ["params"] = new JsonObject { ["projectId"] = ProjectId }
             }.ToJsonString()).Response["result"]!.AsObject();
+
+        public JsonObject Reach(string target, int? depth = null) => ReachResponse(target, depth)["result"]!.AsObject();
+
+        public JsonObject ReachResponse(string target, int? depth = null)
+        {
+            var args = new JsonObject { ["projectId"] = ProjectId, ["target"] = target };
+            if (depth is not null) args["depth"] = depth;
+            return Session.Handle(new JsonObject
+            {
+                ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeReach, ["params"] = args
+            }.ToJsonString()).Response;
+        }
 
         public JsonObject Graph(string? module = null) => GraphResponse(module)["result"]!.AsObject();
 
@@ -344,6 +356,53 @@ public class ProjectMapEndToEndTests
             var response = s.GraphResponse(bad);
             Assert.Equal("INVALID_ARGUMENT", response["error"]!["code"]!.GetValue<string>());
         }
+    }
+
+    [ToolFact("git")]
+    public async Task O_impacto_de_um_arquivo_chega_a_tela_com_distancia_forca_rota_testes_e_pontos_cegos()
+    {
+        using var s = new Setup();
+        WriteProject(s.Project);
+        s.Project.Git("init", "-q", "-b", "main");
+        s.Project.Git("config", "core.autocrlf", "false");
+        Commit(s.Project, "Cria o fechamento de pedidos");
+        await s.Service.RefreshAsync(s.ProjectId, CancellationToken.None);
+
+        var reach = s.Reach("src/Loja/Frete/Tabela.cs");
+
+        Assert.Equal("read", reach["state"]!.GetValue<string>());
+        var report = reach["report"]!.AsObject();
+        Assert.Equal(("file", true, 3), (report["mode"]!.GetValue<string>(), report["indexed"]!.GetValue<bool>(), report["reach"]!["depth"]!.GetValue<int>()));
+        var direct = Assert.Single(report["dependents"]!.AsArray())!.AsObject();
+        Assert.Equal(("src/Loja/Pedidos/Fechamento.cs", 1), (direct["path"]!.GetValue<string>(), direct["way"]!["distance"]!.GetValue<int>()));
+        Assert.Equal(["src/Loja/Frete/Tabela.cs", "src/Loja/Pedidos/Fechamento.cs"], direct["way"]!["route"]!.AsArray().Select(item => item!.GetValue<string>()));
+        Assert.Contains(direct["way"]!["strength"]!.GetValue<string>(), ImpactStrength.All);
+        Assert.NotEmpty(direct["way"]!["evidence"]!.AsArray());
+        var test = Assert.Single(report["reach"]!["tests"]!.AsArray())!.AsObject();
+        Assert.Equal(("tests/Loja.Tests/FechamentoTests.cs", 2), (test["path"]!.GetValue<string>(), test["way"]!["distance"]!.GetValue<int>()));
+        // O ponto cego nunca vem vazio: "nenhum dependente" não pode parecer "ninguém usa".
+        Assert.Contains(report["reach"]!["blindSpots"]!.AsArray(), spot => spot!["kind"]!.GetValue<string>() == BlindSpotKinds.Approximation);
+        Assert.True(report["reach"]!["stale"]!["checked"]!.GetValue<bool>());
+        Golden("knowledge-reach.json", reach, s.ProjectId, "0123456789");
+
+        // Um salto é o dependente direto, e a profundidade pedida vale.
+        var oneHop = s.Reach("src/Loja/Frete/Tabela.cs", depth: 1)["report"]!;
+        Assert.Equal(1, oneHop["reach"]!["depth"]!.GetValue<int>());
+        Assert.Empty(oneHop["reach"]!["tests"]!.AsArray());
+    }
+
+    [Fact]
+    public void O_impacto_diz_indisponivel_sem_a_inteligencia_local_e_recusa_um_alvo_que_nao_serve()
+    {
+        using var s = new Setup();
+
+        var stopped = s.Reach("src/Loja/Frete/Tabela.cs");
+        Assert.Equal("unavailable", stopped["state"]!.GetValue<string>());
+        Assert.Null(stopped["report"]);
+        Assert.NotEqual("ready", s.Runtime.Probe());
+
+        foreach (var bad in new[] { "../fora.cs", "src//x.cs", "C:/fora.cs", new string('x', ProjectImpact.MaxTarget + 1) })
+            Assert.Equal("INVALID_ARGUMENT", s.ReachResponse(bad)["error"]!["code"]!.GetValue<string>());
     }
 
     [Fact]

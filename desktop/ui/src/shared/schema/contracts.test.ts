@@ -59,6 +59,7 @@ import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/kno
 import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import engineeringKnowledgeSearch from '@contracts/fixtures/engineering/knowledge-search.json';
 import engineeringKnowledgeSearchAreas from '@contracts/fixtures/engineering/knowledge-search-areas.json';
+import engineeringKnowledgeReach from '@contracts/fixtures/engineering/knowledge-reach.json';
 import engineeringKnowledgeSeries from '@contracts/fixtures/engineering/knowledge-series.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
@@ -258,6 +259,7 @@ import {
   projectKnowledgeSchema,
   knowledgeGraphSchema,
   knowledgeSearchSchema,
+  knowledgeReachSchema,
   knowledgeSeriesSchema,
   knowledgeMapSchema,
   portfolioAnswerSchema,
@@ -758,6 +760,47 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
         languageNote: null
       }).hits
     ).toEqual([]);
+  });
+});
+
+describe('contrato do impacto de um arquivo do mapa (fixture do motor)', () => {
+  const report = () => structuredClone(engineeringKnowledgeReach.report);
+
+  it('traz distância, força, rota, evidência, testes, corte, o que mudou e pontos cegos, sem nenhum campo de probabilidade', () => {
+    const parsed = knowledgeReachSchema.parse(engineeringKnowledgeReach);
+    expect(parsed.state).toBe('read');
+    const direct = parsed.report?.dependents[0];
+    expect(direct?.way).toMatchObject({ distance: 1, strength: 'probable', pathConfidence: 'inferred' });
+    expect(direct?.way.route).toEqual(['src/Loja/Frete/Tabela.cs', 'src/Loja/Pedidos/Fechamento.cs']);
+    expect(parsed.report?.reach.tests[0]?.way.distance).toBe(2);
+    expect(parsed.report?.reach.stale).toEqual({ checked: true, files: [] });
+    expect(parsed.report?.reach.blindSpots.length).toBeGreaterThan(0);
+    // A força é uma faixa nomeada: nada na resposta se chama chance, probabilidade ou pontuação.
+    expect(JSON.stringify(engineeringKnowledgeReach)).not.toMatch(/probability|chance|score|confidenceValue/i);
+  });
+
+  it('uma faixa que esta versão não conhece vale como a mais fraca e uma relação fora do vocabulário é recusada', () => {
+    const odd = report();
+    odd.dependents[0]!.way.strength = 'certain' as never;
+    expect(
+      knowledgeReachSchema.parse({ ...engineeringKnowledgeReach, report: odd }).report?.dependents[0]?.way.strength
+    ).toBe('possible');
+
+    const mention = report();
+    mention.dependents[0]!.kind = 'mention' as never;
+    expect(knowledgeReachSchema.safeParse({ ...engineeringKnowledgeReach, report: mention }).success).toBe(false);
+  });
+
+  it('recusa uma resposta sem ponto cego: ela pareceria uma garantia que o mapa não dá', () => {
+    const empty = report();
+    empty.reach.blindSpots = [];
+    expect(knowledgeReachSchema.safeParse({ ...engineeringKnowledgeReach, report: empty }).success).toBe(false);
+  });
+
+  it('aceita a resposta sem índice e sem inteligência local, sem relatório', () => {
+    for (const state of ['notIndexed', 'unavailable'] as const) {
+      expect(knowledgeReachSchema.parse({ projectId: 'p-1', state, report: null }).report).toBeNull();
+    }
   });
 });
 

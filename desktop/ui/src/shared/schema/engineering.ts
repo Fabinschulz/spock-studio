@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { blindSpotSchema, pathStrengthSchema } from './workflow';
+
 /** Categoria e cobertura do Harness vêm prontas do motor. */
 export const technologyProfileSchema = z.object({
   projectId: z.string(),
@@ -278,6 +280,71 @@ export const knowledgeSeriesSchema = z.object({
   /** Módulos com commit que ficaram fora de `modules` por passar do limite. */
   modulesCut: z.number()
 });
+/** Um arquivo alcançado pela travessia: a rota até ele, onde o extrator viu cada relação e a faixa do caminho (nunca uma probabilidade). */
+const reachItemSchema = z.object({
+  path: z.string(),
+  /** A relação do último salto; `tests` é um teste que alcança o arquivo. */
+  kind: z.enum(['imports', 'uses', 'tests']),
+  /** Até 3 linhas do arquivo no disco de agora: num dependente direto, onde o nome aparece; num transitivo, onde o extrator viu a relação. Vazio quando o arquivo mudou depois da indexação. */
+  lines: z.array(z.object({ line: z.number(), text: z.string() })),
+  way: z.object({
+    /** Quantos saltos separam o arquivo do pedido (1 é dependente direto). */
+    distance: z.number().int().min(1),
+    strength: pathStrengthSchema,
+    /** A menor classe de confiança do caminho, como o índice a guarda; um valor novo do motor chega como texto. */
+    pathConfidence: z.string(),
+    /** Do arquivo pedido até este, passando pelos arquivos do caminho (as duas pontas incluídas). */
+    route: z.array(z.string()),
+    /** Onde o extrator viu cada relação do caminho: o arquivo e as linhas, nunca o trecho. */
+    evidence: z.array(z.object({ file: z.string(), startLine: z.number(), endLine: z.number() })),
+    /** Só quando a chave é ambígua (`possible`): os arquivos a que ela pode levar; a travessia não segue por ela. */
+    candidates: z.array(z.string()),
+    candidatesTotal: z.number()
+  })
+});
+
+/**
+ * O impacto de um arquivo do mapa (`engineering.knowledge.reach`): quem depende dele, até a profundidade pedida, com a distância, a força, a rota
+ * e a evidência de cada um, os testes alcançados, o que os tetos cortaram, o que mudou depois da indexação e os pontos cegos. É a travessia da
+ * `spock_impact`. Nenhum campo é probabilidade, e `blindSpots` nunca vem vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá.
+ * `report` vem nulo quando o `state` não é `read`.
+ */
+export const knowledgeReachSchema = z.object({
+  projectId: z.string(),
+  state: z.enum(['read', 'unavailable', 'notIndexed']),
+  report: z
+    .object({
+      /** `file` (o arquivo pedido), `symbol` (um nome de código) ou `none` (nada no índice responde ao pedido). */
+      mode: z.enum(['file', 'symbol', 'none']),
+      indexed: z.boolean(),
+      /** Do mais perto ao mais longe e, em cada distância, do mais firme ao mais fraco; no máximo 30. */
+      dependents: z.array(reachItemSchema),
+      /** Quantos dependentes a análise achou, antes do limite de `dependents`. */
+      total: z.number(),
+      /** Arquivos que o mapa liga e que saíram das regras de conhecimento de agora ou não existem mais. */
+      withheld: z.number(),
+      limitations: z.array(z.string()),
+      reach: z.object({
+        /** A profundidade que a travessia usou. */
+        depth: z.number(),
+        graphRevision: z.number().nullable(),
+        /** Os testes que a travessia alcançou, do mais perto e firme ao mais longe e fraco. */
+        tests: z.array(reachItemSchema),
+        testsTotal: z.number(),
+        /** O que os tetos da travessia tiraram: `omitted` é a soma, e zero é "nada cortado". */
+        cut: z.object({
+          byDepth: z.array(z.object({ depth: z.number(), omitted: z.number() })),
+          byTotal: z.number(),
+          omitted: z.number()
+        }),
+        /** `checked` falso é "o disco não foi conferido", não "nada mudou"; `files` mudaram depois da indexação. */
+        stale: z.object({ checked: z.boolean(), files: z.array(z.string()) }),
+        blindSpots: z.array(blindSpotSchema).min(1)
+      })
+    })
+    .nullable()
+});
+
 /**
  * A busca por conteúdo do mapa (`engineering.knowledge.search`): os melhores trechos do índice que casam com o texto, até dez. Só caminho, linha e título do
  * trecho; o corpo não sai do motor. `withheld` conta o que casou e ficou de fora por o arquivo ter saído das regras de conhecimento ou não existir mais.
@@ -501,6 +568,9 @@ export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema
 export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
 export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
 export type KnowledgeSeries = z.infer<typeof knowledgeSeriesSchema>;
+export type KnowledgeReach = z.infer<typeof knowledgeReachSchema>;
+export type KnowledgeReachReport = NonNullable<KnowledgeReach['report']>;
+export type KnowledgeReachItem = KnowledgeReachReport['dependents'][number];
 export type KnowledgeSearch = z.infer<typeof knowledgeSearchSchema>;
 export type KnowledgeSearchHit = KnowledgeSearch['hits'][number];
 export type KnowledgeSearchCounts = NonNullable<KnowledgeSearch['counts']>;

@@ -109,6 +109,7 @@ public static class ProtocolMethods
     public const string EngineeringKnowledgeMap = "engineering.knowledge.map";
     public const string EngineeringKnowledgeGraph = "engineering.knowledge.graph";
     public const string EngineeringKnowledgeSeries = "engineering.knowledge.series";
+    public const string EngineeringKnowledgeReach = "engineering.knowledge.reach";
     public const string EngineeringKnowledgeSearch = "engineering.knowledge.search";
     public const string EngineeringKnowledgeExcerpts = "engineering.knowledge.excerpts";
     public const string EngineeringHarness = "engineering.harness";
@@ -614,5 +615,5 @@ public static class ProtocolMethods
     // Tarefa impedida: perguntas por regra (e, se a pessoa pedir, por modelo) até a tarefa ficar implementável. Só a interface responde e dispensa.
     public static readonly IReadOnlyList<string> TaskReadiness = [TaskReadinessGet, TaskReadinessEvaluate, TaskReadinessAnswer, TaskReadinessDismiss, TaskReadinessTicketPreview, TaskReadinessTicketRegister];
 
-    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
+    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeReach, EngineeringKnowledgeSearch, EngineeringKnowledgeExcerpts, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

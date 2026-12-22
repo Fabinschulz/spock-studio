@@ -6,7 +6,13 @@ import { Disclosure } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
-import { contentNodeIds, contentOutsideMap, locateHits, type LocatedHit } from '../../domain/brain/brain-content';
+import {
+  contentNodeIds,
+  contentOutsideMap,
+  locateFile,
+  locateHits,
+  type LocatedHit
+} from '../../domain/brain/brain-content';
 import { activityScope } from '../../domain/brain/brain-activity';
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
@@ -34,6 +40,7 @@ import styles from './brain.module.scss';
 import { BrainCanvas } from './brain-canvas';
 import { BrainContentHits } from './brain-content-hits';
 import { BrainEvolution } from './brain-evolution';
+import { BrainImpact } from './brain-impact';
 import { BrainIndicatorsView } from './brain-indicators-view';
 import { BrainOutline } from './brain-outline';
 import { BrainPanel } from './brain-panel';
@@ -293,6 +300,19 @@ export function BrainWorkspace({
         isolated: filters.maxDepth === 1,
         toggle: () => setFilters({ ...filters, maxDepth: filters.maxDepth === 1 ? null : 1 })
       }}
+      impact={
+        selected.category === 'file' && selected.detail ? (
+          <BrainImpact
+            key={selected.id}
+            client={client}
+            projectId={projectId}
+            path={selected.detail}
+            indexToken={indexToken}
+            locate={(path) => locateFile(index, path)}
+            onChoose={chooseHit}
+          />
+        ) : null
+      }
     />
   ) : null;
 

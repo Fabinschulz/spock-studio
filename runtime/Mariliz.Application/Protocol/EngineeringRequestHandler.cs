@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
@@ -32,6 +33,8 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringKnowledgeGraph => IntegrationJson.Node(await Map().GraphAsync(p.Str("projectId"), p.OptionalStr("module"), ct))!.AsObject(),
         // Commits por mês (projeto e módulos) para a vista Evolução: só contagem, lida do índice, sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeSeries => IntegrationJson.Node(await Map().SeriesAsync(p.Str("projectId"), ct))!.AsObject(),
+        // O impacto de um arquivo do mapa (quem depende dele, até a profundidade pedida, com força, caminho, pontos cegos e corte): a mesma travessia da spock_impact, só leitura do índice.
+        ProtocolMethods.EngineeringKnowledgeReach => IntegrationJson.Node(await Map().ReachAsync(p.Str("projectId"), p.Str("target"), p.OptionalInt("depth") ?? ReachQuery.DefaultDepth, ct))!.AsObject(),
         // A busca por conteúdo para marcar no mapa: os melhores trechos do índice, sem o corpo, e também sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeSearch => IntegrationJson.Node(await ContentSearch().SearchAsync(p.Str("projectId"), p.Str("query"), ct, p.StringList("areas")))!.AsObject(),
         ProtocolMethods.EngineeringKnowledgeExcerpts => IntegrationJson.Node(await ContentSearch().ExcerptsAsync(p.Str("projectId"), p.Str("query"), ct))!.AsObject(),

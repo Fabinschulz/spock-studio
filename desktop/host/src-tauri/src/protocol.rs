@@ -110,6 +110,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "engineering.knowledge.map",
     "engineering.knowledge.graph",
     "engineering.knowledge.series",
+    "engineering.knowledge.reach",
     "engineering.knowledge.search",
     "engineering.knowledge.excerpts",
     "engineering.harness",

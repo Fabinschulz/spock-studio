@@ -106,7 +106,7 @@ const graphNodeSchema = z.object({
 });
 
 /** O que o mapa não enxerga na leitura; `where` é um arquivo, uma linguagem ou nulo (vale para a leitura inteira). */
-const blindSpotSchema = z.object({ kind: z.string(), detail: z.string(), where: z.string().nullable() });
+export const blindSpotSchema = z.object({ kind: z.string(), detail: z.string(), where: z.string().nullable() });
 
 /**
  * O grafo com o transitivo (engineering.impact.graph.v2, do `ai.ack.v4`): cada dependente traz distância, força e classe do caminho, e o

@@ -3,11 +3,11 @@ import { useCopyToClipboard } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { askText } from '../../domain/brain/brain-ask';
 import { ancestorsOf, linksOf, type BrainIndex, type BrainLink } from '../../domain/brain/brain-graph';
-import { impactOf } from '../../domain/brain/brain-impact';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
 import { INDEXING_LABEL } from '../../domain/brain/brain-table';
 import {
@@ -37,6 +37,8 @@ interface PanelProps {
   onViewInMap?: () => void;
   /** Mostra só o nó e os vizinhos diretos (o filtro de profundidade em 1), e volta a mostrar tudo. */
   neighborhood: { isolated: boolean; toggle: () => void };
+  /** A seção do impacto, que quem sabe falar com o motor monta; ausente quando o nó não é um arquivo. */
+  impact?: ReactNode;
 }
 
 /** Onde a tela do próprio registro mora, para quem quer editar ou aprovar em vez de só ler. */
@@ -57,12 +59,20 @@ function byKind(links: BrainLink[]): [BrainRelation, BrainLink[]][] {
 }
 
 /**
- * O que o Spock sabe do nó escolhido, e só isso: cada seção some quando não há o que dizer. Relações e impacto vêm do mapa do
- * índice e dizem que só mostram o que o mapa enxerga.
+ * O que o Spock sabe do nó escolhido, e só isso: cada seção some quando não há o que dizer. As relações vêm do mapa do índice e o impacto
+ * (`impact`, só para arquivo) é calculado pelo motor; os dois dizem que só mostram o que o mapa enxerga.
  */
-export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewInMap, neighborhood }: PanelProps) {
+export function BrainPanel({
+  index,
+  node,
+  onSelect,
+  onOpenArea,
+  modules,
+  onViewInMap,
+  neighborhood,
+  impact
+}: PanelProps) {
   const links = linksOf(index, node.id);
-  const impact = impactOf(index, node.id);
   const anchoredBy = links.in.filter((link) => link.edge.kind === 'anchors');
   const relations = {
     out: byKind(links.out),
@@ -310,23 +320,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
         </div>
       ) : null}
 
-      {impact.direct.length > 0 ? (
-        <div className={styles.section}>
-          <h4 className={styles.sectionTitle}>Impacto</h4>
-          <p className={`${styles.text} ${styles.muted}`}>
-            Só o que o mapa enxerga: {count(impact.direct.length, 'dependente direto', 'dependentes diretos')}
-            {impact.second.length > 0 ? ` e ${count(impact.second.length, 'de segundo grau', 'de segundo grau')}` : ''}.
-          </p>
-          <ul className={styles.list}>
-            {[...impact.direct, ...impact.second].map((other) => (
-              <li key={other.id}>
-                {linkButton(other)}
-                {impact.second.includes(other) ? ' · segundo grau' : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {impact}
     </section>
   );
 }

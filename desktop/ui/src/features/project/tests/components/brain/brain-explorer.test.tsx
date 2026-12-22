@@ -7,6 +7,7 @@ import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
 import graphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import graphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
+import reachFixture from '@contracts/fixtures/engineering/knowledge-reach.json';
 import searchFixture from '@contracts/fixtures/engineering/knowledge-search.json';
 import seriesFixture from '@contracts/fixtures/engineering/knowledge-series.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
@@ -47,19 +48,39 @@ const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath:
 /** O nome de um item da árvore traz o apoio visível depois do rótulo (WCAG 2.5.3): o rótulo abre o nome. */
 const named = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
 
+/** A fixture é o impacto de Tabela.cs; qualquer outro arquivo responde o mesmo mapa sem dependentes. */
+const reachOf = (target?: string) =>
+  target === reachFixture.report.definitions[0]?.path
+    ? reachFixture
+    : {
+        ...reachFixture,
+        report: {
+          ...reachFixture.report,
+          dependents: [],
+          total: 0,
+          reach: { ...reachFixture.report.reach, tests: [], testsTotal: 0 }
+        }
+      };
+
 function fakeEngine({
   failing = [] as string[],
   search = searchFixture as unknown,
   series = seriesFixture as unknown
 } = {}) {
   const request = vi.fn(
-    async (method: string, params: { module?: string }, schema: { parse(value: unknown): unknown }) => {
+    async (
+      method: string,
+      params: { module?: string; target?: string },
+      schema: { parse(value: unknown): unknown }
+    ) => {
       if (failing.includes(method)) throw new Error('falhou');
       switch (method) {
         case 'engineering.knowledge.search':
           return schema.parse(search);
         case 'engineering.knowledge.series':
           return schema.parse(series);
+        case 'engineering.knowledge.reach':
+          return schema.parse(reachOf(params.target));
         case 'engineering.knowledge':
           return schema.parse(knowledgeFixture);
         case 'engineering.knowledge.map':
@@ -194,10 +215,41 @@ describe('Mapa do projeto · exploração', () => {
     const panel = await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' });
     expect(within(panel).getByText('src/Loja/Pedidos/Fechamento.cs')).toBeVisible();
     expect(within(panel).getByRole('button', { name: 'Tabela.cs' })).toBeVisible();
-    // O módulo de testes aparece como relação (é testado por) e de novo como dependente no impacto.
-    expect(within(panel).getAllByRole('button', { name: 'tests' })).toHaveLength(2);
+    // O módulo de testes é uma relação (é testado por); o impacto do arquivo é o que o motor responde.
+    expect(within(panel).getByRole('button', { name: 'tests' })).toBeVisible();
     expect(within(panel).getByText(/2 commits tocaram aqui/)).toBeVisible();
-    expect(within(panel).getByText(/Só o que o mapa enxerga: 1 dependente direto/)).toBeVisible();
+    expect(await within(panel).findByText(/Nenhum arquivo do mapa depende deste/)).toBeVisible();
+  });
+
+  it('o impacto do arquivo vem do motor, com a força em palavras e o que o mapa não vê', async () => {
+    const { user, request } = await openMap();
+    await openLoja(user);
+    await user.click(screen.getByRole('treeitem', { name: named('Tabela.cs') }));
+    const panel = await screen.findByRole('region', { name: 'Detalhe de Tabela.cs' });
+
+    expect(
+      await within(panel).findByText(/Só o que o mapa enxerga: 1 arquivo depende deste até 3 saltos/)
+    ).toBeVisible();
+
+    expect(request).toHaveBeenCalledWith(
+      'engineering.knowledge.reach',
+      { projectId: project.projectId, target: 'src/Loja/Frete/Tabela.cs', depth: 3 },
+      expect.anything()
+    );
+    expect(within(panel).getByRole('button', { name: 'src/Loja/Pedidos/Fechamento.cs' })).toBeVisible();
+    expect(within(panel).getAllByText('Caminho provável').length).toBeGreaterThan(0);
+    expect(within(panel).getByRole('heading', { name: 'O que o mapa não vê' })).toBeVisible();
+  });
+
+  it('com o motor sem resposta, o painel diz que o mapa não respondeu e deixa tentar de novo', async () => {
+    const { user } = await openMap(['engineering.knowledge.reach']);
+    await user.click(await openLoja(user));
+    const panel = await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' });
+
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
+      'O mapa não respondeu: O impacto não pôde ser lido.'
+    );
+    expect(within(panel).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
   });
 
   it('seguir uma relação do painel muda a seleção para o outro nó', async () => {

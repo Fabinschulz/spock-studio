@@ -8,7 +8,6 @@ import { harnessCatalogSchema, harnessRevisionsSchema, harnessStatusSchema, type
 import { buildBrainGraph, type HarnessSources, type MapModule } from '../../../domain/brain/brain-adapter';
 import { applyFilters, applyViewMode, NO_FILTERS } from '../../../domain/brain/brain-filters';
 import { indexGraph } from '../../../domain/brain/brain-graph';
-import { impactOf } from '../../../domain/brain/brain-impact';
 import { brainIndicators } from '../../../domain/brain/brain-indicators';
 import { nodeIds, PROJECT_NODE_ID } from '../../../domain/brain/brain-model';
 import { brokenLabel, proofLabel } from '../../../domain/brain/brain-text';
@@ -250,14 +249,11 @@ describe('Harness no mapa', () => {
     expect(node.harness?.revisions).toEqual({ count: 2, lastAt: '2026-11-01T12:00:00+00:00' });
   });
 
-  it('o grau do arquivo e o impacto dele não contam o Harness', () => {
+  it('o grau do arquivo não conta o Harness', () => {
     const open = new Map([['.claude', claudeModule('.claude/agents/spock-verifier.md')]]);
     const graph = build(read(), { modules: open });
     const file = graph.nodes.find((node) => node.id === nodeIds.file('.claude/agents/spock-verifier.md'))!;
     expect(file.degree).toBe(lojaModule.files[0]!.degree);
-    const impact = impactOf(indexGraph(graph), file.id);
-    expect(impact.direct).toEqual([]);
-    expect(impact.second).toEqual([]);
   });
 
   it('o Harness não liga a conhecimento nem a outro componente', () => {
