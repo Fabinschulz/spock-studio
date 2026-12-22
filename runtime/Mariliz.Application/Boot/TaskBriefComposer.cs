@@ -1,3 +1,4 @@
+using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 
 namespace Mariliz.Application.Boot;
@@ -71,7 +72,11 @@ public static class TaskBriefComposer
         if (kind == TaskKinds.Investigation) return new TaskBriefPlan(steps, required, optional);
 
         var target = existing.Count > 0 ? existing[0] : focus;
-        var impactArgs = target is null ? null : new Dictionary<string, string> { ["target"] = target };
+        // Dois saltos e os testes numa lista própria: é o que o plano precisa para dizer o que rodar, e a força de cada arquivo diz o quanto confiar.
+        var impactArgs = new Dictionary<string, string>();
+        if (target is not null) impactArgs["target"] = target;
+        impactArgs["depth"] = TaskImpactReader.Depth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        impactArgs["include"] = "tests";
 
         if (kind == TaskKinds.Refactor)
             Add(new("architecture_reference", "spock_architecture_reference", TaskBriefWhen.BeforeEdit, "Os padrões da Organização para o que será reorganizado: quando usar e quando evitar."), false);
@@ -83,6 +88,7 @@ public static class TaskBriefComposer
             var why = read.PublicContract ? "Contrato público: quem depende dele, com a linha, antes de mudar."
                 : kind == TaskKinds.Security ? "Área sensível: quem depende do código que será corrigido, para a correção não quebrar quem o usa."
                 : "Mais de um módulo: quem depende do que será mudado, com a linha e os testes.";
+            why += " Com depth segue os dependentes dos dependentes (cada arquivo vem com a distância e a força do caminho, que é uma faixa e não uma probabilidade) e com include tests traz os testes a rodar; leia os pontos cegos da resposta.";
             if (target is null) why += " Informe `target` com o arquivo assim que souber qual é.";
             Add(new("impact", "spock_impact", TaskBriefWhen.BeforeEdit, why, impactArgs),
                 multi || read.PublicContract || kind == TaskKinds.Security && target is not null);

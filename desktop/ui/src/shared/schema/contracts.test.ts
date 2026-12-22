@@ -34,6 +34,7 @@ import iacStatusFixture from '@contracts/fixtures/iac/status.json';
 import contextReviewFixture from '@contracts/fixtures/context/review.json';
 import ideConnectionFixture from '@contracts/fixtures/ide/connection.json';
 import ideDiagnosticsGolden from '@contracts/fixtures/golden/ide-diagnostics.json';
+import contextTaskGolden from '@contracts/fixtures/golden/context-task-context.json';
 import ideaDraftFixture from '@contracts/fixtures/idea/draft.json';
 import scaffoldFixture from '@contracts/fixtures/engineering/scaffold.json';
 import ideaDesignFixture from '@contracts/fixtures/idea/design.json';
@@ -222,6 +223,7 @@ import {
   bootListSchema,
   bootResponseSchema,
   contextReviewSchema,
+  taskContextSchema,
   routineListSchema,
   securityPlanSchema,
   securityReportSchema,
@@ -1841,6 +1843,60 @@ describe('contrato do diagnóstico de IDE (golden do motor)', () => {
       'POLICY_DENIED',
       'PROJECT_NOT_FOUND'
     ]);
+  });
+});
+
+describe('contrato do recorte da tarefa (golden do motor)', () => {
+  it('a resposta que o motor gera passa pelo schema e traz distância, força, testes à parte, corte, stale e pontos cegos', () => {
+    const parsed = taskContextSchema.parse(contextTaskGolden);
+
+    expect(parsed.impactChecked).toBe(true);
+    expect(parsed.impactDepth).toBe(2);
+    expect(parsed.dependents.every((item) => item.kind !== 'tests')).toBe(true);
+    expect(parsed.tests.every((item) => item.kind === 'tests')).toBe(true);
+    expect(parsed.dependents.map((item) => item.strength)).toEqual(expect.arrayContaining(['probable']));
+    expect(parsed.dependents[0]?.distance).toBe(1);
+    expect(parsed.cut).toEqual({ omitted: 0, dependents: 0, tests: 0 });
+    expect(parsed.stale).toEqual({ checked: true, files: [] });
+    expect(parsed.blindSpots?.length).toBeGreaterThan(0);
+  });
+
+  it('quem lia a versão antiga continua lendo: sem os campos novos o recorte passa e eles ficam ausentes', () => {
+    // O motor de antes não mandava estes campos: tira-os de uma cópia da resposta de agora.
+    const legacy = structuredClone(contextTaskGolden) as Record<string, unknown> & {
+      dependents: Record<string, unknown>[];
+      tests: Record<string, unknown>[];
+    };
+    for (const key of ['impactDepth', 'cut', 'stale', 'blindSpots']) delete legacy[key];
+    for (const item of [...legacy.dependents, ...legacy.tests]) {
+      delete item.distance;
+      delete item.strength;
+    }
+
+    const parsed = taskContextSchema.parse(legacy);
+
+    expect(parsed.dependents[0]).toEqual({
+      path: 'src/Loja/Pedidos/FechamentoDoPedido.cs',
+      kind: 'uses',
+      line: 7,
+      of: 'src/Loja/Frete/CalculadoraDeFrete.cs'
+    });
+    expect(parsed.blindSpots).toBeUndefined();
+  });
+
+  it('uma faixa que esta versão não conhece vale como a mais fraca, e o ponto cego novo do motor chega como texto', () => {
+    const parsed = taskContextSchema.parse({
+      ...contextTaskGolden,
+      dependents: [{ ...contextTaskGolden.dependents[0], strength: 'certain' }],
+      blindSpots: [{ kind: 'tipo_novo', detail: 'algo que o mapa não vê', where: null }]
+    });
+
+    expect(parsed.dependents[0]?.strength).toBe('possible');
+    expect(parsed.blindSpots?.[0]?.kind).toBe('tipo_novo');
+  });
+
+  it('nenhum campo do recorte é probabilidade', () => {
+    expect(JSON.stringify(contextTaskGolden)).not.toMatch(/"(probability|score|confidence)"/);
   });
 });
 

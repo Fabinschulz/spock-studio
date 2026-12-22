@@ -500,6 +500,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   Não entregue: `attention` na revisão (o cliente C# da 6.1 ainda não estava na `master` quando a 6.9 foi fechada, e a regra é não criar outro); `seeds[]` e `diff` como alvo de `spock_impact` (documento 8, seção 7),
   que ficam para a entrega seguinte junto com o contrato 3 daquela ferramenta; os outros juízes de `Delivery/*`. Medido: o resumo custa cerca de 0,18 ms e não há consulta nova ao mapa, mas a revisão de commit passa a fazer a pergunta do juiz; o diff de 100 arquivos, frio, segue acima de 1,5 s, e limitar as sementes fica proposto, não aplicado. Detalhes: documento 8, seção 10, e documento 6, seção 6.
 - **Entrega 6.1 feita (atenção e dívida):** `spock_brain_critical` e `spock_brain_debt` (versão 1) e `attention[]` opcional em `spock_impact` (versão 3), sobre o cliente C# `ProjectStructureMap.AttentionAsync`, com o envelope comum do documento 8 (pontos cegos sempre, `cut`, `stale`, política por vínculo) e sem campo de probabilidade. Dependência desatualizada ou vulnerável segue como ponto cego; `seeds[]` e `diff` como alvo do impacto não entram. Números e decisões no documento 8, seção 11.
+- **Entrega 6.7 (plano da tarefa com impacto), feita em 2026-12-21:** `TaskContextService` passou à `ImpactQuery` (dois saltos e testes) por um leitor próprio,
+  `TaskImpactReader`, sobre o mesmo `ProjectImpact` da `spock_impact`. O `context.taskContext` leva, por dependente e por teste, distância e faixa de força, e na raiz
+  os testes a rodar (à parte dos dependentes), `impactDepth`, `cut`, `stale` e `blindSpots` (sempre); `impactChecked` falso e o ponto cego `not_indexed` quando o mapa
+  não responde, nunca erro (`ImpactReach.Answered` separa "mapa mudo" de "ninguém usa"). Contrato `zod` com os campos novos opcionais (quem lia a versão antiga
+  continua lendo), golden `context-task-context`, `agent-handoff.ts` com distância e força em palavras, testes a rodar e pontos cegos fora do corte de caracteres,
+  e o brief do `spock_boot` recomendando `spock_impact` com `depth` e testes. No Spock o acréscimo de mediana é de cerca de 0,3 a 0,4 s sobre o de um salto e o
+  JSON tem de 6 a 7 KB (documento 6, seção 6). Fora desta entrega: `PlanningCodeSignals`, `PipelineEvidenceReader` (6.8), `ContextEngine` (6.5) e a prova de se o
+  agente passa a citar os pontos cegos (6.12).
 - **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 aberta (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11). A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas da onda 1.
 
