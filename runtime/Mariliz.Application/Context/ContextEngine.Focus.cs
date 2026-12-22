@@ -25,7 +25,7 @@ public sealed partial class ContextEngine
     /// <param name="Focus">Em ordem de prioridade: o que o foco é e, no item, o que a fonte diz dele.</param>
     /// <param name="Evidence">Os trechos do índice, o mais relevante primeiro.</param>
     /// <param name="Complete">Falso quando a busca no índice falhou agora: o pacote sai sem evidência e não é reaproveitado.</param>
-    /// <param name="Relations">O mapa estrutural em volta do arquivo ou pasta do foco (quem usa e o que usa).</param>
+    /// <param name="Relations">O mapa estrutural em volta do arquivo ou pasta do foco: o resumo de impacto de quem depende dele e o que ele usa.</param>
     /// <param name="KnowledgeIds">Os conhecimentos aprovados que a busca achou, para virem na frente dos mais recentes.</param>
     /// <param name="Shared">Os conhecimentos de outros projetos da pessoa que a busca achou (só com o consumo ligado), como referência.</param>
     private sealed record FocusResolution(ContextFocusInfo? Info, IReadOnlyList<ContextItem> Focus, IReadOnlyList<ContextItem> Evidence,
@@ -60,10 +60,10 @@ public sealed partial class ContextEngine
         var parsed = focus is null ? null : ContextFocusInput.Parse(focus, workspace.RequireRoot(projectId));
         // A versão sai do pedido antes da busca: com o pacote em memória e nada mudado, o índice nem é consultado.
         var reading = Read(new PackageRequest(projectId, intent, budget, consumer, target, parsed, asked, note, role, task));
-        return Reused(reading) ?? Delivered(reading, await ResolveFocusAsync(projectId, intent, parsed, asked, ct));
+        return Reused(reading) ?? Delivered(reading, await ResolveFocusAsync(projectId, intent, parsed, asked, budget, ct));
     }
 
-    private async Task<FocusResolution> ResolveFocusAsync(string projectId, string intent, ContextFocusInput.Parsed? focus, string? question, CancellationToken ct)
+    private async Task<FocusResolution> ResolveFocusAsync(string projectId, string intent, ContextFocusInput.Parsed? focus, string? question, int budget, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var limit = intent == ContextIntents.Investigation ? InvestigationEvidence : FocusEvidence;
@@ -71,7 +71,7 @@ public sealed partial class ContextEngine
         if (focus is null) return await ResolveQuestionAsync(projectId, question!, limit, stacks, ct);
         return focus.IsItem
             ? await ResolveItemAsync(projectId, focus.Value, question, limit, stacks, now, ct)
-            : await ResolvePathAsync(projectId, focus.Value, limit, stacks, now, ct);
+            : await ResolvePathAsync(projectId, focus.Value, limit, stacks, now, budget, ct);
     }
 
     // Sem foco: a pergunta é a consulta. O que a busca acha (trechos, conhecimento aprovado, conhecimento de outros projetos) vem como no foco.
@@ -87,7 +87,7 @@ public sealed partial class ContextEngine
 
     // ---------- arquivo e pasta ----------
 
-    private async Task<FocusResolution> ResolvePathAsync(string projectId, string path, int limit, IReadOnlyList<string> stacks, DateTimeOffset now, CancellationToken ct)
+    private async Task<FocusResolution> ResolvePathAsync(string projectId, string path, int limit, IReadOnlyList<string> stacks, DateTimeOffset now, int budget, CancellationToken ct)
     {
         var kind = ContextFocusKinds.Path;
         var limitations = new List<string>();
@@ -115,12 +115,12 @@ public sealed partial class ContextEngine
         var found = await EvidenceAsync(projectId, PathQuery(path, kind), limit, stacks, path, ct);
         // "Por que mudou" só faz sentido para um arquivo: uma pasta tem commits demais para citar.
         var (history, historyLimits, historyComplete) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, ct) : ([], [], true);
-        // O mapa vale para o arquivo e para a pasta (o módulo): quem usa e o que usa, lidos do índice.
-        var (relations, relationLimits, relationsComplete) = kind is ContextFocusKinds.File or ContextFocusKinds.Folder
-            ? await RelationsAsync(projectId, path, ct)
-            : ([], [], true);
-        return new FocusResolution(info, [statement], found.Items, [.. limitations, .. found.Limitations, .. historyLimits, .. relationLimits],
-            found.Complete && historyComplete && relationsComplete, history, relations, found.KnowledgeIds, found.Shared, found.Skipped);
+        // O mapa vale para o arquivo e para a pasta (o módulo): quem depende dele, com o impacto, e o que ele usa.
+        var relations = kind is ContextFocusKinds.File or ContextFocusKinds.Folder
+            ? await RelationsAsync(projectId, path, kind, budget, ct)
+            : new RelationsResult([], [], [], true);
+        return new FocusResolution(info, [statement], found.Items, [.. limitations, .. found.Limitations, .. historyLimits, .. relations.Limitations],
+            found.Complete && historyComplete && relations.Complete, history, relations.Items, found.KnowledgeIds, found.Shared, [.. found.Skipped, .. relations.Skipped]);
     }
 
     // Os termos do nome do foco: o do arquivo sem extensão, e a pasta dele quando o nome sozinho não diz nada (index.ts, Program.cs).

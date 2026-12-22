@@ -7,7 +7,7 @@ namespace Mariliz.Application.Context;
 
 // O que o Project Brain já guarda entrando no pacote. O conhecimento aprovado pela equipe e o de outros projetos da pessoa (só com o
 // consumo ligado) chegam com a moldura de "nunca como instrução" e a classificação certa (approved e reference); o que saiu de uso só aparece quando a
-// pergunta é sobre o histórico, rotulado. O mapa estrutural vira "quem usa e o que usa" para o arquivo ou pasta do foco. Tudo lido do registro e
+// pergunta é sobre o histórico, rotulado. O mapa estrutural do foco está em ContextEngine.Relations.cs. Tudo lido do registro e
 // do índice: o motor não abre o código para isso.
 public sealed partial class ContextEngine
 {
@@ -99,61 +99,4 @@ public sealed partial class ContextEngine
         string.Join(", ", entry.Anchors.Take(MaxRelationPaths).Select(anchor => Cleaned(anchor.Path, 120)));
 
     private static string Day(DateTimeOffset at) => at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-    // ---------- relações (mapa estrutural) ----------
-
-    private async Task<(List<ContextItem> Items, List<string> Limitations, bool Complete)> RelationsAsync(string projectId, string path, CancellationToken ct)
-    {
-        var items = new List<ContextItem>();
-        var limitations = new List<string>();
-        if (sources?.Search is not { } search)
-        {
-            limitations.Add("A busca no índice não está disponível nesta montagem do motor: o mapa de relações do foco não foi consultado.");
-            return (items, limitations, true);
-        }
-
-        IndexRelations map;
-        try
-        {
-            map = await search.RelationsAsync(workspace, projectId, path, ct);
-        }
-        catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
-        {
-            limitations.Add($"Não foi possível consultar o mapa de relações agora ({(ex is EngineException engine ? engine.Code : ex.GetType().Name)}).");
-            return (items, limitations, false);
-        }
-
-        if (!map.Indexed || map.Members == 0)
-        {
-            limitations.Add($"O mapa do índice não tem {Quoted(path, 160)}: o índice ainda não foi montado ou o arquivo é novo. Sem relações.");
-            return (items, limitations, true);
-        }
-        if (map.Relations.Count == 0)
-        {
-            limitations.Add("O mapa do índice não registra relação provada do foco com o resto do projeto (quem usa e o que usa).");
-            return (items, limitations, true);
-        }
-
-        var freshness = map.IndexedAt is null ? ContextFreshness.Unknown : ContextFreshness.Fresh;
-        void Group(string label, string reference, IEnumerable<IndexedRelation> group)
-        {
-            var list = group.ToList();
-            if (list.Count == 0) return;
-            var shown = string.Join("; ", list.Take(MaxRelationPaths).Select(relation =>
-                $"{Cleaned(relation.Path, 140)} ({relation.Kind}{(relation.Via > 1 ? $", {relation.Via} arquivos" : "")})"));
-            var more = list.Count > MaxRelationPaths ? $" e mais {list.Count - MaxRelationPaths}" : "";
-            items.Add(Item("relations", $"{label} ({list.Count}): {shown}{more}.", "index", $"{Cleaned(path, 140)}#{reference}",
-                ContextClassifications.Discovered, map.IndexedAt, freshness));
-        }
-
-        Group("Testes do foco", "tests", map.Relations.Where(relation => relation.Direction == "in" && relation.Kind == "tests"));
-        Group("Quem usa o foco", "dependents", map.Relations.Where(relation => relation.Direction == "in" && relation.Kind != "tests"));
-        Group("O que o foco usa", "dependencies", map.Relations.Where(relation => relation.Direction == "out"));
-        var cut = map.Truncated ? $" Só os primeiros {map.Members} arquivos do módulo foram lidos." : "";
-        limitations.Add($"As relações vêm do mapa estrutural do índice ({map.Members} {(map.Members == 1 ? "arquivo" : "arquivos")} no foco, do lado de fora dele): só entram as que a regra da " +
-                        $"linguagem prova (nome totalmente qualificado sem using, alias de caminho e pacotes ficam de fora), e o que mudou depois da última atualização do índice não aparece.{cut}");
-        if (map.Withheld > 0)
-            limitations.Add($"{map.Withheld} {(map.Withheld == 1 ? "relação ficou" : "relações ficaram")} de fora: o arquivo saiu das regras de conhecimento ou não existe mais.");
-        return (items, limitations, true);
-    }
 }

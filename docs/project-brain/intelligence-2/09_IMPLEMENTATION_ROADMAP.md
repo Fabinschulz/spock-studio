@@ -514,7 +514,31 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   `tech_plan` vira `rules/2`; sem índice, o comportamento de antes com aviso visível. Medida no Spock inteiro: plano cerca de duas vezes maior (de 3,3 a 4,2 KB a mais
   por tarefa) e planejar de 2 a 5 vezes a leitura de um salto, abaixo de 1,2 s. Detalhes na nota da 6.8 no
   [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O contrato de planejamento é do protocolo, não do MCP: o documento 8 não muda.
-- **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); ondas 2 a 4 não iniciadas. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Entrega 6.6, relações com impacto (feita em 2026-12-22).** Com foco em arquivo ou pasta, a seção `relations` de `development` e `investigation` sai da mesma travessia da `spock_impact`
+  (`ImpactTravel`, dois saltos e testes) e da mesma peça de texto (`ImpactRendering`); não há segunda travessia. Ordem: resumo (quantos dependem, quantos testes e quantos aparecem), pontos
+  cegos (sempre, a fatia da seção não os corta), dependentes diretos, testes a rodar, o que o foco usa (um salto, do mapa do índice, sentido em que o impacto não anda) e dependentes
+  indiretos. A força é uma faixa em palavras; nenhum número é probabilidade. O `TaskImpactReader` da 6.7 não serviu: ele junta até três evidências por arquivo e perde a rota.
+  A seção leva até 25% do orçamento já limitado pelo teto do canal, e o que passa sai em `skipped` com o código de limite. De uma pasta, as sementes são os arquivos de código dela (até 100,
+  o resto declarado) e só conta quem é de fora. Sem resposta do mapa (montagem sem ele, fora do ar ou fora do prazo) ficam as relações diretas de antes, com aviso, e o pacote não é guardado
+  no cache quando a falha é passageira; sem índice, o aviso de antes, sem consultar o impacto. O contrato de `spock_context_bootstrap` não muda (versão 2, mesmo esquema): mudam os textos e
+  as referências dos itens.
+  - **Mudança de comportamento em `Fit()`, para todas as intenções:** o primeiro item que não cabe fecha só a seção dele; as seções seguintes continuam com o que sobrou, menos as que só
+    se leem junto com outra (indicadores e fontes, riscos e indicadores, itens e riscos, marcos e fontes, apurado e estado da entrega, ciclos, módulos, fronteiras e pontos cegos do mapa).
+    Com folga o pacote é o mesmo; apertado, leva o que levava e mais o que coube (teste de regressão nas sete intenções, em muitos orçamentos).
+  - **Medido no Spock** (índice de 5.495 documentos, máquina carregada, CPU entre 57% e 67% com outras sessões rodando; chamada sem cache). "Antes" é o mesmo código sem o mapa na
+    montagem, que cai nas relações diretas de antes com o aviso a mais.
+
+    | Foco, intenção e canal | Antes | Depois |
+    | --- | --- | --- |
+    | `ImpactRendering.cs`, `development`, ferramenta (6.000) | 963 tokens, 3.753 caracteres, 0,8 s | 2.250 tokens, 8.848 caracteres, 0,5 s |
+    | `ContextPackage.cs`, `investigation`, ferramenta (8.000) | 1.159 tokens, 4.929 caracteres, 0,4 s | 2.016 tokens, 8.156 caracteres, 1,2 s |
+    | pasta `runtime/Mariliz.Application/Context`, `development` | 728 tokens, 2.840 caracteres, 1,2 s | 1.520 tokens, 5.879 caracteres, 2,5 s (1,3 s na segunda) |
+    | pasta `desktop/ui/src`, `development` | 637 tokens, 2.596 caracteres, 0,4 s | cerca de 560 tokens, 2.100 caracteres, 1,0 s |
+    | `ContextPackage.cs`, `development`, gancho de sessão (2.000) | 899 tokens, 3.783 caracteres, 0,3 s | 1.177 tokens, 4.612 caracteres, 0,7 s |
+
+    Na pasta `desktop/ui/src`, 1.850 arquivos de código passam do teto de 100 sementes: o resumo diz isso e não afirma que ninguém depende dela.
+  - **Não entregue:** o que o foco usa continua em um salto (o sentido contrário é da 6.2); a atenção não entra na seção; a ferramenta `spock_impact` não muda.
+- **Estado (2026-12-22):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); da onda 2, a 6.6 feita; ondas 3 e 4 não iniciadas. A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0
