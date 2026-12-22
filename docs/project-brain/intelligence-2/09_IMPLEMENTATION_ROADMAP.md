@@ -404,6 +404,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Aceite:** contratos e fixtures; compatibilidade de `spock_impact`; rodada real com uma IDE de verdade chamando as ferramentas
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
+- **Entrega 6.11, fluxo de impacto de mudança grande (feita em 2026-12-22, PR aberto).** Fluxo LangGraph `engineering.change_impact` (`intelligence/workflows/impact/`) com nós determinísticos sobre
+  `reach` (3 saltos, uma travessia), `attention` e `boundaries` e o modelo só para explicar e ordenar; contratos `ai.impact.start.v1` e `ai.impact.ack.v1` com schemas e fixtures, rota
+  `POST /v1/impact-analyses` em `server.py`, cliente C# (`ChangeImpactClient`) e esquema `changeImpactAckSchema` em `workflow.ts`. Sem modelo o resultado sai inteiro, sem narrativa e com o aviso.
+  Sem tela, sem método do protocolo e sem serviço: o consumo é da 6.12 e da 6.10. Contrato, custo medido no índice do Spock (1,2 s frio e 0,14 s quente para um arquivo; ack de 26 a 59 KiB) e o que
+  ficou de fora estão no [documento 6](06_IMPACT_ANALYSIS_SPEC.md), seção 6.1. A divisão da fase 6 em entregas (6.1 a 6.13) está no PR da divisão e, quando ele entrar, esta nota vira o item 6.11 dela.
+
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
 
 ## Fase 7: Experiência visual 2.0

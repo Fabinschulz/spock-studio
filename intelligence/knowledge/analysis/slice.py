@@ -107,6 +107,22 @@ class Slice:
             files, {path: module or graph.ROOT_MODULE for path, module, _ in kept}, edges, tuple(sorted({language for _, _, language in kept})), len(rows)
         )
 
+    def module_files(self, modules: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
+        """Os arquivos de código de cada módulo pedido, por caminho, sem ler relação nenhuma: só a lista que ``project`` montaria, a um custo que não cresce com as arestas."""
+        if not modules:
+            return {}
+        languages = ",".join("?" * len(CODE_LANGUAGES))
+        names = ",".join("?" * len(modules))
+        rows = self._conn.execute(
+            f"SELECT path, COALESCE(NULLIF(module, ''), ?) AS unit FROM documents WHERE language IN ({languages}) AND path NOT LIKE ? "
+            f"AND unit IN ({names}) ORDER BY path",
+            (graph.ROOT_MODULE, *sorted(CODE_LANGUAGES), _ENGINE_PREFIX + "%", *modules),
+        ).fetchall()
+        found: dict[str, list[str]] = {}
+        for path, unit in rows:
+            found.setdefault(unit, []).append(path)
+        return {unit: tuple(paths) for unit, paths in found.items()}
+
     def commits(self) -> tuple[Commit, ...]:
         """Os commits que o índice guarda (``@activity/``), do mais antigo ao mais novo, com os arquivos que cada um tocou. Commit sem a linha ``Data:`` não entra."""
         days: dict[str, str] = {}
