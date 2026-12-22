@@ -242,7 +242,7 @@ as arestas que o índice afirma: uma ligação `ambiguous` ou `broken` nunca ent
 ## 6. Consumidores
 
 - **Harness**: o planejamento recebe o impacto da tarefa (sementes vindas do pedido e dos arquivos citados) e inclui "testes a
-  rodar" e "pontos cegos" no plano; mudança com `attention = alta` em núcleo central exige passo de refatoração prévia **sugerido**.
+  rodar" e "pontos cegos" no plano (o recorte da tarefa no pedido ao agente **feito na entrega 6.7**, nota abaixo; o planejamento e a evidência do pipeline são a 6.8); mudança com `attention = alta` em núcleo central exige passo de refatoração prévia **sugerido**.
 - **Juízes**: o juiz `DependencyImpact` (hoje de 1 salto, só pede conferência) passa a usar a travessia completa; continua **sem
   reprovar** por impacto, porque o impacto é incerto por natureza; reprova só violações determinísticas (regra existente). **Feito na
   entrega 4.7** (nota abaixo): dois saltos, com distância, força e pontos cegos.
@@ -263,8 +263,8 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   mesmos dependentes, tipos, ordem, linhas lidas do disco, total, retidos e limitações, com um mapa falso e com o Python de verdade.
 - **`ImpactReport` compatível.** Todos os campos de antes continuam, com o mesmo significado; o que a 4.6 acrescenta vem em `Reach`
   (profundidade, revisão, testes, corte, `stale` e `blindSpots`) e em `Way` por dependente (distância, força, confiança do caminho, rota,
-  evidência e candidatos). `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync(..., limit, ...)`
-  de sempre, que é profundidade 1, e não mudaram.
+  evidência e candidatos). `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamavam o mesmo `AnalyzeAsync(..., limit, ...)`
+  de sempre, que é profundidade 1, e não mudaram na 4.6 (o `TaskContextService` passou à `ImpactQuery` na 6.7).
 - **A lista fixa de limites veio do motor.** A frase de aproximação que era texto fixo em `ProjectImpact.cs` é o ponto cego `approximation` do
   motor, igual palavra por palavra; os pontos cegos do motor chegam todos à saída (`blindSpots`, sempre presente, `not_indexed` quando não
   há mapa) e os de arquivo (`stale_map`, `edges_cut` e afins) só com arquivos que a política de visibilidade deixa mostrar.
@@ -305,8 +305,8 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   seção do prompt, testes e código de produção se misturam pela distância e pela força (antes, produção primeiro). (6) As linhas do dependente direto
   citam a semente por palavra inteira (antes, trecho do nome sem diferença de caixa). (7) A seção some quando não há dependente fora do diff. Com
   só dependentes diretos fortes, o veredito do juiz é idêntico ao de antes (teste de equivalência com a cópia do juiz antigo).
-- **O que não mudou.** `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync` de um salto; o resultado
-  da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
+- **O que não mudou.** `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync` de um salto (o `TaskContextService` passou à
+  `ImpactQuery` na 6.7); o resultado da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
 - **Quanto custa (medido em 2026-12-21, motor e Python de verdade, índice do Spock com cerca de 5.300 arquivos).** O teste
   `ReviewImpactMeasurementTests` (só roda com `MARILIZ_MEASURE=1`) pergunta o que a revisão pergunta, na ordem dela: a seção do prompt (até 8
   arquivos) e depois o juiz (até 100). "Frio" é a primeira pergunta, com o `reach` ainda fora do cache do índice (a primeira revisão depois de o
@@ -319,6 +319,34 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
+
+**Nota de implementação (entrega 6.7, recorte da tarefa com impacto).** O `context.taskContext`, que vai dentro do pedido ao agente, deixou de olhar um salto
+sem dizer o que não vê. Regras:
+
+- **A mesma pergunta da `spock_impact`.** `TaskImpactReader` (novo, em `Context/`) pergunta a `ProjectImpact` com `ImpactQuery(limit 8, depth 2, tests)` nos
+  três primeiros arquivos da evidência; não há segunda travessia. Dois saltos porque é o círculo que traz os testes dos dependentes e o que a régua da
+  seção 7.3 mediu em orçamento.
+- **O que o `TaskContext` ganhou (todos opcionais para quem lê, sempre presentes na saída do motor).** Por dependente e por teste, `distance` (saltos até o
+  arquivo da evidência; nulo numa menção por texto) e `strength` (`strong`, `probable` ou `possible`, faixa e não probabilidade); na raiz, `impactDepth`, `cut`
+  (`omitted` pelos tetos do motor, `dependents` e `tests` pelo limite do recorte, zero é "nada cortado"), `stale` (`checked` falso é "disco não conferido",
+  não "nada mudou") e `blindSpots`, **sempre presente**: sem resposta do mapa, o ponto cego `not_indexed` é o próprio motivo. `tests` passou a ser a lista
+  dos **testes a rodar** (os dos arquivos citados e os dos dependentes), à parte de `dependents`, que nunca leva teste.
+- **Cada arquivo conta uma vez.** Um arquivo que dois alvos alcançam fica com a menor distância e a faixa mais firme; as listas saem do mais perto e firme ao
+  mais longe e fraco, e a menção por texto vem depois de tudo o que o mapa ligou. Os pontos cegos iguais saem uma vez (teto de 10, o resto vira uma
+  linha `more`). Listas de até 8 dependentes e 8 testes; o que passar disso é dito em `cut`.
+- **O mapa mudo não vira "ninguém usa".** `ImpactReach.Answered` (novo, padrão verdadeiro) diz se o motor respondeu à travessia; sem resposta o recorte
+  devolve o estado de antes (sem dependentes nem testes, `impactChecked` falso) com o ponto cego, nunca erro.
+- **O impacto informa, não reprova.** Nada na tarefa é barrado por ele. A prontidão da tarefa (`TaskReadinessService`) continua lendo as contagens de
+  `dependents` e `tests`, que agora incluem o segundo salto.
+- **O texto ao agente** (`agent-handoff.ts`) diz a distância e a força em palavras, lista "Testes a rodar", e põe no fim, fora do corte de 2.600
+  caracteres, os pontos cegos em poucas palavras, o que mudou depois da indexação, o que ficou fora das listas e a chamada `spock_impact` com `depth` e
+  `include: ["tests"]` para ir além. O brief do `spock_boot` recomenda `spock_impact` com `depth=2` e `include=tests`.
+- **Quanto custa (medido em 2026-12-21, motor e Python de verdade, cópia do Spock com 5.413 fontes, máquina dividida com outras sessões, então os números são
+  um teto).** O teste `TaskContextMeasurementTests` (só roda com `MARILIZ_MEASURE_TASKCONTEXT=1`) mede a chamada inteira, só o impacto de agora e o de
+  antes (um salto, três arquivos). Em milissegundos, primeira chamada / mediana / p95 de 15: impacto de antes 868 / 893 / 1.225 e 776 / 757 / 1.607 nas duas
+  tarefas com evidência; impacto de agora 660 / 1.326 / 1.806 e 736 / 1.081 / 2.782; chamada inteira 1.361 / 1.275 / 2.036 e 1.109 / 1.065 / 1.317. O acréscimo
+  de mediana é de cerca de 0,3 a 0,4 s sobre o de um salto. Payload do JSON: 6,2 e 7,1 KB com evidência (4,0 KB na fixture), dos quais cerca de um terço são
+  os pontos cegos; 1,3 KB sem evidência.
 
 ## 7. Como medir se acerta **[R]**
 

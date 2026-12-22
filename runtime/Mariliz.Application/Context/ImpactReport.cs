@@ -57,13 +57,15 @@ public sealed record ImpactDefinition(string Path, int Line, string? Heading);
 /// <param name="Depth">A profundidade usada pelo motor.</param>
 /// <param name="Tests">Só com <see cref="ImpactQuery.IncludeTests"/>: os testes alcançados, do mais próximo e firme ao mais distante e fraco.</param>
 /// <param name="TestsTotal">Quantos testes a travessia alcançou, antes do limite.</param>
+/// <param name="Answered">O motor respondeu à travessia. Falso é "ninguém perguntou ou o mapa ficou mudo", não "nenhum dependente": quem conta resultado confere isto antes.</param>
 /// <param name="Cut">O que os tetos do motor tiraram; a lista de <see cref="ImpactReport.Dependents"/> pode ter ainda menos, pelo limite e pelo orçamento de texto.</param>
 public sealed record ImpactReach(
-    int Depth, int? GraphRevision, IReadOnlyList<ImpactDependent> Tests, int TestsTotal, ReachCut Cut, ReachStale Stale, IReadOnlyList<ReachBlindSpot> BlindSpots)
+    int Depth, int? GraphRevision, IReadOnlyList<ImpactDependent> Tests, int TestsTotal, ReachCut Cut, ReachStale Stale, IReadOnlyList<ReachBlindSpot> BlindSpots,
+    bool Answered = true)
 {
     /// <summary>A resposta de quem não chegou a perguntar ao motor (sem índice, alvo que não existe): o ponto cego é o próprio motivo.</summary>
     public static ImpactReach NothingSearched(string reason) =>
-        new(1, null, [], 0, new ReachCut([], 0, 0), new ReachStale(false, []), [new ReachBlindSpot(BlindSpotKinds.NotIndexed, reason, null)]);
+        new(1, null, [], 0, new ReachCut([], 0, 0), new ReachStale(false, []), [new ReachBlindSpot(BlindSpotKinds.NotIndexed, reason, null)], Answered: false);
 }
 
 /// <param name="Mode">Um de <see cref="ImpactModes"/>.</param>

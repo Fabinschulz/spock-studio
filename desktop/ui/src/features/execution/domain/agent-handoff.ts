@@ -33,6 +33,8 @@ const MAX_DEPENDENTS = 8;
 const MAX_TESTS = 5;
 const MAX_OMITTED = 4;
 const MAX_EXCERPT = 160;
+const MAX_SPOTS = 6;
+const MAX_SPOT_DETAIL = 110;
 const MAX_SLICE_CHARS = 2600;
 
 /** O pedido aberto pela lista de tarefas do Início ("Atuar na tarefa APP-123: título") leva a chave da tarefa. */
@@ -151,6 +153,41 @@ const KIND_LABEL: Readonly<Record<string, string>> = {
   mention: 'cita o nome'
 };
 
+const STRENGTH_LABEL: Readonly<Record<string, string>> = {
+  strong: 'forte',
+  probable: 'provável',
+  possible: 'possível'
+};
+
+// O ponto cego em poucas palavras: o texto inteiro de cada um sai da spock_impact, que o pedido manda chamar. Tipo que esta versão não conhece
+// entra como o próprio nome, para nunca sumir.
+const BLIND_SPOT_LABEL: Readonly<Record<string, string>> = {
+  approximation: 'o mapa é aproximação, não análise de chamadas',
+  behavior: 'mede alcance, não comportamento',
+  reflection: 'reflexão',
+  assembly_scan: 'injeção por varredura',
+  global_using: 'global using',
+  dynamic_import: 'import dinâmico',
+  component_scan: 'varredura de componentes',
+  file_ceiling: 'arquivo acima do teto do índice',
+  not_indexed: 'arquivo fora do índice',
+  no_extractor: 'linguagem sem extrator',
+  unmapped_languages: 'linguagem sem mapa',
+  edges_cut: 'relações cortadas',
+  dependents_cut: 'dependentes cortados pelo índice',
+  stale_map: 'arquivo mudou depois da indexação',
+  stale_unchecked: 'disco não conferido',
+  ambiguous_edges: 'relação ambígua',
+  more: 'há mais pontos cegos'
+};
+
+/** A distância e a força, quando o mapa as mediu: `2 saltos, provável`. Uma menção por texto não tem distância. */
+function reachOf(item: TaskContext['dependents'][number]): string[] {
+  if (item.distance == null) return [];
+  const strength = item.strength ? STRENGTH_LABEL[item.strength] : undefined;
+  return [`${item.distance} ${item.distance === 1 ? 'salto' : 'saltos'}`, ...(strength ? [strength] : [])];
+}
+
 /** O arquivo com a linha, como o agente o abre: `src/a.ts:42`. */
 function place(path: string, line: number | null): string {
   return line && line > 0 ? `${path}:${line}` : path;
@@ -188,16 +225,19 @@ function taskSlice(context: TaskContext | null): string[] {
     const dependents = context.dependents.slice(0, MAX_DEPENDENTS);
     lines.push(
       dependents.length > 0
-        ? 'Quem usa os arquivos acima (spock_impact):'
+        ? 'Quem usa os arquivos acima (até 2 saltos; a força é uma faixa, não uma probabilidade):'
         : 'Quem usa os arquivos acima: nenhum achado no mapa.'
     );
     for (const item of dependents) {
-      lines.push(`- ${place(item.path, item.line)} [${KIND_LABEL[item.kind] ?? item.kind}] ${clip(item.of)}`);
+      lines.push(
+        `- ${place(item.path, item.line)} [${[KIND_LABEL[item.kind] ?? item.kind, ...reachOf(item)].join(', ')}] ${clip(item.of)}`
+      );
     }
     const tests = context.tests.slice(0, MAX_TESTS);
     if (tests.length > 0) {
-      lines.push('Testes relacionados:');
-      for (const item of tests) lines.push(`- ${place(item.path, item.line)} (de ${clip(item.of)})`);
+      lines.push('Testes a rodar:');
+      for (const item of tests)
+        lines.push(`- ${place(item.path, item.line)} (${['de ' + clip(item.of), ...reachOf(item)].join(', ')})`);
     }
   }
   if (context.omittedCount > 0) {
@@ -210,7 +250,51 @@ function taskSlice(context: TaskContext | null): string[] {
   }
   for (const limitation of context.limitations.slice(0, 2)) lines.push(`Aviso: ${clip(limitation)}`);
 
-  return fit(lines, MAX_SLICE_CHARS);
+  // Os pontos cegos, o corte e como ir além não saem pelo limite de tamanho: um recorte sem eles parece uma garantia que o mapa não dá.
+  const closing = impactClosing(context);
+  const kept = fit(lines, MAX_SLICE_CHARS - closing.reduce((sum, line) => sum + line.length + 1, 0));
+  return [...kept, ...closing];
+}
+
+/** O que o mapa não vê, o que ficou fora das listas, o que mudou depois da indexação e a chamada que vai além do recorte. */
+function impactClosing(context: TaskContext): string[] {
+  if (!context.impactChecked) return [];
+  const closing: string[] = [];
+  const spots = context.blindSpots ?? [];
+  if (spots.length > 0) {
+    const labels = [
+      ...new Set(
+        spots.map((spot) =>
+          spot.kind === 'not_indexed' && spot.where === null
+            ? clip(spot.detail.slice(0, MAX_SPOT_DETAIL))
+            : (BLIND_SPOT_LABEL[spot.kind] ?? spot.kind)
+        )
+      )
+    ];
+    const shown = labels.slice(0, MAX_SPOTS);
+    const rest = labels.length - shown.length;
+    closing.push(
+      `Pontos cegos do mapa (o que ele não vê também pode mudar): ${shown.join('; ')}${rest > 0 ? `; mais ${rest}` : ''}.`
+    );
+  }
+  const stale = context.stale;
+  if (stale && stale.files.length > 0) {
+    const files = stale.files.slice(0, 3).join(', ');
+    const more = stale.files.length > 3 ? ` e mais ${stale.files.length - 3}` : '';
+    closing.push(`Mudaram depois da indexação (o mapa pode estar velho para eles): ${files}${more}.`);
+  } else if (stale && !stale.checked) {
+    closing.push('O disco não foi conferido: o mapa pode estar defasado.');
+  }
+  const hiddenDependents = Math.max(0, context.dependents.length - MAX_DEPENDENTS) + (context.cut?.dependents ?? 0);
+  const hiddenTests = Math.max(0, context.tests.length - MAX_TESTS) + (context.cut?.tests ?? 0);
+  const hidden = [
+    hiddenDependents > 0 ? `${hiddenDependents} dependente(s)` : null,
+    hiddenTests > 0 ? `${hiddenTests} teste(s)` : null
+  ].filter(Boolean);
+  closing.push(
+    `${hidden.length > 0 ? `Ficaram fora desta lista: ${hidden.join(' e ')}. ` : ''}Para ir além, chame spock_impact com depth (até 6) e include: ["tests"] em cada arquivo que for mudar.`
+  );
+  return closing;
 }
 
 /** Mantém as linhas, em ordem, enquanto couberem; a que estoura o limite e as seguintes saem, e o corte é dito. */
@@ -337,7 +421,7 @@ export function buildAgentPrompt({
     workspacePath
       ? `2. O Spock já preparou uma pasta de trabalho isolada para esta tarefa, na branch ${branch}: ${workspacePath}. Trabalhe só nela, sem criar outra branch nem mexer na pasta principal do projeto. Se as ferramentas do Spock não aparecerem aí, o arquivo de MCP do projeto não está versionado: use a análise abaixo e siga.`
       : `2. Crie a branch ${branch} a partir da branch principal atualizada e trabalhe só nela.`,
-    '3. Analise e planeje antes de editar: dependências, impactos e riscos; os critérios de aceite da tarefa; os passos pequenos em que vai trabalhar. Chame spock_boot com o pedido da tarefa (tipo, risco e plano mínimo) e spock_impact em cada arquivo que pretende mudar (quem o usa e os testes dele), além do que o recorte acima já mostra. Se o projeto tem harness (CLAUDE.md, AGENTS.md, regras, skills, decisões de arquitetura, .specs), ele manda: siga-o e passe por ele.',
+    '3. Analise e planeje antes de editar: dependências, impactos e riscos; os critérios de aceite da tarefa; os passos pequenos em que vai trabalhar. Chame spock_boot com o pedido da tarefa (tipo, risco e plano mínimo) e spock_impact em cada arquivo que pretende mudar, com depth (2 ou mais, até 6) e include: ["tests"] (quem o usa, a distância e a força de cada um, os testes a rodar e os pontos cegos), além do que o recorte acima já mostra. Se o projeto tem harness (CLAUDE.md, AGENTS.md, regras, skills, decisões de arquitetura, .specs), ele manda: siga-o e passe por ele.',
     '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',

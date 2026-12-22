@@ -215,6 +215,22 @@ public sealed class McpTaskBriefTests : IDisposable
     }
 
     [Fact]
+    public void O_passo_do_impacto_recomenda_depth_e_testes_e_leva_o_alvo_so_quando_o_brief_o_sabe()
+    {
+        var withTarget = Plain(MultiModule, new TaskBriefEvidence("runtime/Mariliz.Application/Context/A.cs", 1, null),
+            new TaskBriefEvidence("desktop/ui/src/B.tsx", 4, "Busca"), new TaskBriefEvidence("runtime/Mariliz.Infrastructure/C.cs", 9, null));
+        var noTarget = Plain("alterar o endpoint publico de pedidos e o contrato da API");
+
+        var known = withTarget.Plan.Steps.Single(step => step.Id == "impact");
+        Assert.Equal("runtime/Mariliz.Application", known.Args!["target"]);
+        Assert.Equal(("2", "tests"), (known.Args["depth"], known.Args["include"]));
+        Assert.Contains("pontos cegos", known.Why);
+        var open = noTarget.Plan.Steps.Single(step => step.Id == "impact");
+        Assert.False(open.Args!.ContainsKey("target"));
+        Assert.Equal(("2", "tests"), (open.Args["depth"], open.Args["include"]));
+    }
+
+    [Fact]
     public void Contrato_publico_pede_impacto_obrigatorio_e_entrega_conferida()
     {
         var brief = Plain("alterar o endpoint publico de pedidos e o contrato da API");

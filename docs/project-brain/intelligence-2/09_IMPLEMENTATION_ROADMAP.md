@@ -405,6 +405,14 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+- **Entrega 6.7 (plano da tarefa com impacto), feita em 2026-12-21:** `TaskContextService` passou à `ImpactQuery` (dois saltos e testes) por um leitor próprio,
+  `TaskImpactReader`, sobre o mesmo `ProjectImpact` da `spock_impact`. O `context.taskContext` leva, por dependente e por teste, distância e faixa de força, e na raiz
+  os testes a rodar (à parte dos dependentes), `impactDepth`, `cut`, `stale` e `blindSpots` (sempre); `impactChecked` falso e o ponto cego `not_indexed` quando o mapa
+  não responde, nunca erro (`ImpactReach.Answered` separa "mapa mudo" de "ninguém usa"). Contrato `zod` com os campos novos opcionais (quem lia a versão antiga
+  continua lendo), golden `context-task-context`, `agent-handoff.ts` com distância e força em palavras, testes a rodar e pontos cegos fora do corte de caracteres,
+  e o brief do `spock_boot` recomendando `spock_impact` com `depth` e testes. No Spock o acréscimo de mediana é de cerca de 0,3 a 0,4 s sobre o de um salto e o
+  JSON tem de 6 a 7 KB (documento 6, seção 6). Fora desta entrega: `PlanningCodeSignals`, `PipelineEvidenceReader` (6.8), `ContextEngine` (6.5) e a prova de se o
+  agente passa a citar os pontos cegos (6.12). O texto da divisão 6.1 a 6.13 está no PR #937 e este bullet vale até ele entrar.
 
 ## Fase 7: Experiência visual 2.0
 
