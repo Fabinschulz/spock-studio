@@ -223,7 +223,7 @@ desenvolvimento, Python puro, mediana de repetições:
 Nenhum algoritmo passou de 5 s com 10 mil nós; o maior custo da operação é ler o índice e montar a fatia, não o cálculo. O índice é
 reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 
-**Cliente em C# (entrega 6.1).** ProjectStructureMap.AttentionAsync pergunta esta operação (module, 	op, signal e, opcionalmente, paths) e lê a resposta de forma estrita: campo obrigatório que falta, faixa ou sinal fora do vocabulário, resposta sem lindSpots ou sem cut viram resposta recusada inteira, nunca um arquivo descartado calado. As ferramentas spock_brain_critical, spock_brain_debt e a versão 3 de spock_impact (documento 8, seção 11) consomem esse cliente; a resposta é guardada por (revisão, escopo, 	op, signal, arquivos), então só a mesma pergunta repetida vem do cache.
+**Cliente em C# (entrega 6.1).** `ProjectStructureMap.AttentionAsync` pergunta esta operação (`module`, `top`, `signal` e, opcionalmente, `paths`) e lê a resposta de forma estrita: campo obrigatório que falta, faixa ou sinal fora do vocabulário, resposta sem `blindSpots` ou sem `cut` viram resposta recusada inteira, nunca um arquivo descartado calado. As ferramentas `spock_brain_critical`, `spock_brain_debt` e a versão 3 de `spock_impact` (documento 8, seção 11) consomem esse cliente; a resposta é guardada por (revisão, escopo, `top`, `signal`, arquivos), então só a mesma pergunta repetida vem do cache.
 
 ### 5.2 A operação `boundaries` (entrega 4.9, feita em 2026-12-21)
 
