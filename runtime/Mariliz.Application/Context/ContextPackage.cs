@@ -34,15 +34,16 @@ public static class ContextIntents
     // Qualquer nome que não esteja aqui é erro, não um pacote vazio.
     public static readonly IReadOnlyList<string> Available = [Bootstrap, Architecture, Development, Management, Infrastructure, Delivery, Investigation];
 
-    // O que o spock_context_bootstrap oferece à IDE. A arquitetura continua pelas ferramentas dela e pela CLI.
-    public static readonly IReadOnlyList<string> ForMcp = [Bootstrap, Development, Management, Infrastructure, Delivery, Investigation];
+    // O que o spock_context_bootstrap oferece à IDE. A arquitetura entrou na 6.5, com o mapa; a ordem antiga fica e a nova vai ao fim.
+    public static readonly IReadOnlyList<string> ForMcp = [Bootstrap, Development, Management, Infrastructure, Delivery, Investigation, Architecture];
 
-    // Orçamentos padrão do estudo (CONTEXT_ENGINE.md §4). O bootstrap e a arquitetura ficam em 1.500, o que o hook de sessão assume.
+    // Orçamentos padrão do estudo (CONTEXT_ENGINE.md §4). O bootstrap fica em 1.500, o que o hook de sessão assume. A arquitetura passou a levar o mapa
+    // (módulos, ligações, ciclos e pontos cegos) e saiu de 1.500 para o mesmo que a entrega.
     public static int DefaultBudget(string intent) => intent switch
     {
         Investigation => 8000,
         Development => 6000,
-        Delivery => 4000,
+        Delivery or Architecture => 4000,
         Management or Infrastructure => 3000,
         _ => ContextEngine.DefaultBootstrapBudget
     };

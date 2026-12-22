@@ -47,7 +47,10 @@ public sealed partial class ContextEngine
         ContextRole role = ContextRole.Implementer, ContextTaskRef? task = null)
     {
         var asked = ContextQuestions.Normalize(question);
-        if (focus is null && asked is null) return Compose(projectId, intent, budgetTokens, consumer, destination, role, task);
+        if (focus is null && asked is null)
+            return intent == ContextIntents.Architecture
+                ? await ComposeArchitectureAsync(projectId, budgetTokens, consumer, destination ?? ContextDestination.Unspecified, role, task, ct)
+                : Compose(projectId, intent, budgetTokens, consumer, destination, role, task);
         var target = destination ?? ContextDestination.Unspecified;
         var (budget, note) = Check(projectId, intent, budgetTokens, target);
         if (intent is not (ContextIntents.Development or ContextIntents.Investigation))

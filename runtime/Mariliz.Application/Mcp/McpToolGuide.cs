@@ -14,7 +14,7 @@ public static class McpToolGuide
     public static IReadOnlyList<McpToolGuideEntry> Entries { get; } =
     [
         new("spock_context_bootstrap", McpGuideTier.Core,
-            "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `delivery`, `investigation`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
+            "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `architecture`, para decidir estrutura com o mapa de módulos, fronteiras e ciclos, `delivery`, `investigation`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
         new("spock_project_briefing", McpGuideTier.Core, "antes de planejar uma mudança: o que o projeto é e por onde começar."),
         new("spock_search_project", McpGuideTier.Core,
             "para achar código, documentos e decisões de um assunto. A busca confere o índice sozinha; se a resposta disser que o índice está atrás do git, chame `spock_boot` com `capabilityId` `engineering.knowledge_refresh`."),

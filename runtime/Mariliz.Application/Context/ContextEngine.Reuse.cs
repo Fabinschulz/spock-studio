@@ -45,9 +45,9 @@ public sealed partial class ContextEngine
         return package;
     }
 
-    private ContextPackage Delivered(Reading reading, FocusResolution? focus)
+    private ContextPackage Delivered(Reading reading, FocusResolution? focus, ArchitectureMap? map = null)
     {
-        var draft = Draft(reading, focus);
+        var draft = Draft(reading, focus, map);
         var package = Fit(reading, draft, focus?.Info);
         if (draft.Complete) cache?.Store(KeyOf(reading.Request), package, IndexGeneration(reading.Index));
         Record(reading, package, reused: false);
