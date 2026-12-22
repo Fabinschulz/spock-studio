@@ -126,6 +126,19 @@ public class ProjectRelationsEndToEndTests
         Assert.Contains(apart["blindSpots"]!.AsArray(), spot => spot!["kind"]!.GetValue<string>() == BlindSpotKinds.NoKnownPath);
     }
 
+    [ToolFact("git")]
+    public async Task O_nome_de_um_modulo_vale_antes_de_um_nome_de_codigo_igual()
+    {
+        using var s = new Setup();
+        s.Project.Write("src/nome.js", "export function tests() {\n  return 1;\n}\n");
+        await s.Index();
+
+        var result = s.Tool(BrainRelationTools.DependenciesName, new JsonObject { ["target"] = "tests" });
+
+        Assert.Equal("module", result["result"]!["mode"]!.GetValue<string>());
+        Assert.Equal(["tests/frete.test.js"], result["result"]!["files"]!.AsArray().Select(seed => seed!["file"]!.GetValue<string>()));
+    }
+
     private static string TextOf(JsonObject result) => result["content"]![0]!["text"]!.GetValue<string>();
 
     [ToolFact("git")]
@@ -215,6 +228,8 @@ public class ProjectRelationsEndToEndTests
         Assert.Equal(100 - shown, structured["cut"]!["byOutput"]!.GetValue<int>());
         Assert.True(structured["cut"]!["byDepth"]![0]!["omitted"]!.GetValue<int>() >= 20);
         Assert.Contains("Cortado", TextOf(result));
+        // O resumo conta quem o motor achou, e não só os 100 que ele listou: 120 consumidores, o pedido e o teste.
+        Assert.Contains("122 arquivo(s) dependem do alvo", TextOf(result));
         McpContracts.AssertValid(BrainRelationTools.DependenciesName, structured);
     }
 

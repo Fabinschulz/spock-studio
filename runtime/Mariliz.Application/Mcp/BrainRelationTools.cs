@@ -215,9 +215,11 @@ public static class BrainRelationTools
 
         var groups = (cycles?.Components ?? []).Select(group => Shown(gate, group, ref withheld)).Where(group => group.Nodes.Count > 0).ToList();
 
+        // O resumo conta o que o motor achou, inclusive o que passou dos tetos dele; o que as regras barram fica de fora.
+        int Found(string side, ReachCut? cut) => edges.Count(edge => edge.Side == side) + (cut?.Omitted ?? 0);
         var header = $"# Dependências · {name} · {target.Name}\n{Described(target)}\n" +
-                     $"Sentido {direction}, até {reach.Depth} salto(s): {edges.Count(edge => edge.Side == RelationDirections.In)} arquivo(s) dependem do alvo e " +
-                     $"o alvo depende de {edges.Count(edge => edge.Side == RelationDirections.Out)}.";
+                     $"Sentido {direction}, até {reach.Depth} salto(s): {Found(RelationDirections.In, direction == RelationDirections.Out ? null : reach.Cut)} arquivo(s) dependem do alvo e " +
+                     $"o alvo depende de {Found(RelationDirections.Out, reach.DependenciesCut)}.";
         var spots = new List<ReachBlindSpot>(reach.BlindSpots);
         spots.AddRange((cycles?.BlindSpots ?? []).Where(spot => !spots.Any(seen => seen.Kind == spot.Kind && seen.Where == spot.Where)));
         if (cycles is null)

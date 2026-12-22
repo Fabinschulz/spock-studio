@@ -104,7 +104,7 @@ public sealed partial class ProjectContextTools
             : throw new McpToolException($"'{argument}': '{wanted}' é declarado em {target.Files.Count} arquivos ({string.Join(", ", target.Files)}). Informe o arquivo.");
     }
 
-    /// <summary>Arquivo, depois nome de código, depois módulo do mapa. Nulo quando o mapa não respondeu a quem precisava dele.</summary>
+    /// <summary>Arquivo, depois módulo do mapa, depois nome de código. Nulo quando o mapa não respondeu a quem precisava dele.</summary>
     private static async Task<RelationTarget?> ResolveTargetAsync(
         ProjectStructureMap map, string projectId, string wanted, AttentionGate gate, bool withModules, CancellationToken ct)
     {
@@ -112,21 +112,7 @@ public sealed partial class ProjectContextTools
         if (isFile && gate.Allows(wanted)) return new RelationTarget(BrainRelationTools.Modes.File, wanted, [wanted], 0, []);
 
         var withheld = 0;
-        if (!isFile && wanted != ".")
-        {
-            if (await map.DefinitionsAsync(projectId, [wanted], ct) is not { } declared) return null;
-            var paths = declared.Select(item => item.Path).Distinct(StringComparer.Ordinal).ToList();
-            var allowed = paths.Where(gate.Allows).ToList();
-            withheld = paths.Count - allowed.Count;
-            if (allowed.Count > 0)
-            {
-                List<string> limitations = allowed.Count > ImpactTargets.MaxDefinitions
-                    ? [$"Só os {ImpactTargets.MaxDefinitions} primeiros dos {allowed.Count} arquivos que declaram o nome entram na análise."]
-                    : [];
-                return new RelationTarget(BrainRelationTools.Modes.Symbol, wanted, [.. allowed.Take(ImpactTargets.MaxDefinitions)], withheld, limitations);
-            }
-        }
-
+        // O nome exato de um módulo vale antes do nome de código: em .NET o namespace raiz tem o nome do módulo, e só parte dos arquivos o declara.
         if (withModules)
         {
             if (await map.ModuleAsync(projectId, wanted, ct) is not { } module) return null;
@@ -136,12 +122,27 @@ public sealed partial class ProjectContextTools
             if (allowed.Count > 0)
             {
                 List<string> limitations = module.Members > allowed.Count
-                    ? [$"O módulo tem {module.Members} arquivos; a análise saiu de {allowed.Count} deles."]
+                    ? [$"O módulo tem {module.Members} arquivos; a análise saiu de {allowed.Count} deles, e os outros podem aparecer como ligados a ele."]
                     : [];
                 return new RelationTarget(BrainRelationTools.Modes.Module, wanted, allowed, barred, limitations);
             }
             // Um módulo sem nenhum arquivo que possa ser citado não é analisado nem descrito.
-            withheld += barred;
+            withheld = barred;
+        }
+
+        if (!isFile && wanted != ".")
+        {
+            if (await map.DefinitionsAsync(projectId, [wanted], ct) is not { } declared) return null;
+            var paths = declared.Select(item => item.Path).Distinct(StringComparer.Ordinal).ToList();
+            var allowed = paths.Where(gate.Allows).ToList();
+            withheld += paths.Count - allowed.Count;
+            if (allowed.Count > 0)
+            {
+                List<string> limitations = allowed.Count > ImpactTargets.MaxDefinitions
+                    ? [$"Só os {ImpactTargets.MaxDefinitions} primeiros dos {allowed.Count} arquivos que declaram o nome entram na análise."]
+                    : [];
+                return new RelationTarget(BrainRelationTools.Modes.Symbol, wanted, [.. allowed.Take(ImpactTargets.MaxDefinitions)], withheld, limitations);
+            }
         }
         return new RelationTarget(BrainRelationTools.Modes.None, wanted, [], withheld, []);
     }

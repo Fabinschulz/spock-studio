@@ -85,7 +85,7 @@ omitidos nem preenchidos com padrão.
 - Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3. **Fixado na entrega 4.2
   para a travessia `reach`** (a que `impact` vai usar): orçamento de p95 de 70 ms na profundidade 1, 650 ms na 2 e 1.000 ms na 3, medido em projeto
   sintético denso de 10.000 arquivos (p95 de 26 ms, 376 ms e 0,6 s) e no Spock (p95 de 43 ms, 334 ms e 0,63 s); documento 6, seção 7.3, e teste
-  opt-in `SPOCK_IMPACT_BUDGET=1`. A meta de 1 s vale, com folga de cerca de 1,5, para a profundidade 3. `dependencies` não foi medida aqui.
+  opt-in `SPOCK_IMPACT_BUDGET=1`. A meta de 1 s vale, com folga de cerca de 1,5, para a profundidade 3. `dependencies` não foi medida aqui: a medição dela, na entrega 6.2, está na seção 12.
 
 ## 7. Estado do `spock_impact` (entrega 4.6)
 
@@ -264,8 +264,8 @@ Código no motor Python em `intelligence/knowledge/analysis/` (`between.py`, `cy
   lista de arquivos do pedido.
 - **Ciclos.** Os mesmos da atenção (só relações que o índice afirma), sem a centralidade e o histórico que ela calcula junto, guardados por revisão; cada grupo vem com um dos menores ciclos que saem do
   arquivo pedido.
-- **`spock_brain_dependencies`** (`project?`, `target`, `direction` padrão `both`, `depth` padrão 1 e teto 6, `kinds?`, `minConfidence?`): o alvo é um arquivo, um nome de código (até 5 arquivos que o
-  declaram) ou um módulo do mapa (até 100 arquivos). Uma linha por arquivo alcançado, a última relação do menor caminho até ele, com o sentido, a distância, a faixa, a rota, o trecho (arquivo e linha) e os
+- **`spock_brain_dependencies`** (`project?`, `target`, `direction` padrão `both`, `depth` padrão 1 e teto 6, `kinds?`, `minConfidence?`): o alvo é um arquivo, um módulo do mapa pelo nome exato (até 100
+  arquivos) ou um nome de código (até 5 arquivos que o declaram), nesta ordem: em .NET o namespace raiz tem o nome do módulo e só parte dos arquivos o declara. Uma linha por arquivo alcançado, a última relação do menor caminho até ele, com o sentido, a distância, a faixa, a rota, o trecho (arquivo e linha) e os
   candidatos quando a chave é ambígua; e os ciclos que passam pelo alvo. Relações entre os próprios arquivos do alvo não são listadas, e os outros caminhos entre dois arquivos ficam com o `explain`.
 - **`spock_brain_explain`** (`project?`, `from`, `to`, `maxDepth?` até 6, `maxPaths?` padrão 5 e teto 20): os dois sentidos, do menor caminho para o maior, cada elo com classe e trecho. Sem caminho, o
   resultado diz "sem caminho conhecido" e o ponto cego `no_known_path` junto dos demais. Um nome declarado em mais de um arquivo é erro que lista os arquivos; `from` igual a `to` também.
@@ -278,7 +278,22 @@ Código no motor Python em `intelligence/knowledge/analysis/` (`between.py`, `cy
 
 **Medido**
 
-MEDIDO
+No Spock (5.508 arquivos no mapa, 7.423 importações, 14.224 usos; motor de verdade, dentro do processo), com a máquina **carregada** (CPU perto de 60% e pouca memória livre, sem outra suíte rodando).
+São tempos de ponta a ponta da ferramenta, a primeira chamada de cada pergunta e a mediana das três seguintes, e não um p95:
+
+| Pergunta | Primeira | Repetida | Texto e JSON | Mostrado |
+| --- | --- | --- | --- | --- |
+| `dependencies` de um arquivo muito usado, um salto | 2,4 s (calcula os ciclos da revisão) | 0,26 s | 9,7 mil car., 26 KB | 34 arestas, 43 cortadas |
+| o mesmo, dois saltos | 0,84 s | 0,30 s | 9,7 mil car., 26 KB | 34 arestas, 181 cortadas |
+| `dependencies` de um arquivo comum | 0,09 s | 0,07 s | 5,2 mil car., 12 KB | 13 de 13 |
+| `dependencies` de um nome de código | 0,31 s | 0,23 s | 9,9 mil car., 28 KB | 34 arestas |
+| `dependencies` de um módulo grande (100 arquivos analisados) | 3,7 s | 2,2 s | 9,8 mil car., 58 KB | 30 arestas, 951 cortadas |
+| `dependencies` de um módulo médio (100 arquivos analisados) | 1,9 s | 0,8 s | 9,8 mil car., 50 KB | 36 arestas, 462 cortadas |
+| `explain` de arquivos a dois saltos | 0,19 s | 0,04 s | 4,5 mil car., 8,5 KB | 5 caminhos |
+| `explain` de arquivos a quatro saltos, `maxPaths` 20 | 0,34 s | 0,06 s | 9,1 mil car., 19 KB | 8 caminhos |
+| `explain` sem caminho | 0,06 s | 0,03 s | 2,3 mil car., 3,4 KB | nenhum |
+
+O que não coube fica contado em `cut`. **A meta de 1 s da seção 6 não vale para módulo grande**: a travessia sai de 100 arquivos a cada chamada. **Não medido**: p95, máquina parada e projeto sintético denso de 10.000 arquivos.
 
 **Não entregue**: os caminhos por símbolo ou membro (o mapa liga arquivos), por ponto de entrada ou contrato; caminho maior que o menor mais dois saltos; a tela que usa as duas ferramentas; as demais
 ferramentas da seção 2.
