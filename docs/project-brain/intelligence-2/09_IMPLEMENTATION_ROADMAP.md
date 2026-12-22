@@ -405,6 +405,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+- **6.9 Revisão e entrega com impacto (feita).** A revisão em modo commit passa a ter impacto (os arquivos do commit são as sementes do mesmo `ReviewImpactReader`, com a
+  limitação de que o índice descreve a pasta de trabalho de hoje). O juiz `DependencyImpact` diz como fato, sem reprovar, quais dependentes alcançados não têm teste direto, com a regra
+  e o que ela não enxerga (DD-PBI-13: o impacto informa, não reprova; um teste percorre as combinações e prova que o veredito do juiz e o final não mudam).
+  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato, com `impact` opcional (distância, força, rota, corte, pontos cegos, `stale`); a revisão grava o resumo e a entrega o lê,
+  sem outra travessia, e o risco residual ganha `dependents_without_test`, informativo, sem mudar gate nem estado. Sem `impact` o comportamento é o de antes (teste de regressão).
+  Não entregue: `attention` na revisão (o cliente C# da 6.1 ainda não está na `master`, e a regra é não criar outro); `seeds[]` e `diff` como alvo de `spock_impact` (documento 8, seção 7),
+  que ficam para a entrega seguinte junto com o contrato 3 daquela ferramenta; os outros juízes de `Delivery/*`. Detalhes: documento 8, seção 9, e documento 6, seção 6.
 
 ## Fase 7: Experiência visual 2.0
 

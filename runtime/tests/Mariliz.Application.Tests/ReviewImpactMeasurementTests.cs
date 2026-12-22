@@ -60,7 +60,11 @@ public sealed class ReviewImpactMeasurementTests(ITestOutputHelper output)
                 var judge = await TimeAsync(async () =>
                 {
                     var impact = await reader.ReadAsync(projectId, root, ReviewImpactReader.Seeds(seeds), CancellationToken.None);
-                    if (impact is not null) DependencyImpact.Judge(impact, seeds, new HashSet<string>(seeds));
+                    if (impact is not null)
+                    {
+                        DependencyImpact.Judge(impact, seeds, new HashSet<string>(seeds));
+                        ReviewImpactSummary.Of(impact, new HashSet<string>(seeds));
+                    }
                     return impact;
                 });
                 report.Append($"| {name} | {seeds.Count} | {Show(before)} | {Show(section)} | {Show(judge)} | {section.First + judge.First} / {section.Median + judge.Median} |\n");

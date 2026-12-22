@@ -190,7 +190,9 @@ public sealed record ReviewRecord(
     string? TreeId = null,
     // Identidade só do conteúdo alterado, sem o commit de partida (ver TreeIdentity.ContentOf); nula nas revisões de commit e nas revisões antigas.
     // É o que deixa uma revisão feita antes do commit valer depois dele, se o conteúdo for o mesmo.
-    string? ContentId = null);
+    string? ContentId = null,
+    // O impacto do diff no mapa do índice, como a revisão o leu (ver ReviewImpact); nulo nas revisões antigas. Informa e nunca entra no veredito.
+    ReviewImpact? Impact = null);
 
 public static class DependencyScanStates
 {

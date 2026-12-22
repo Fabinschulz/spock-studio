@@ -317,6 +317,13 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   ms e o grande 308 (quente). **O diff grande, frio, passa de 1,5 s**: é o custo do `reach` de 100 sementes a dois saltos (a régua da 4.2 mede o
   orçamento de uma semente, 650 ms a dois saltos em 10 mil arquivos). Acontece uma vez por revisão de 100 arquivos logo depois de o índice mudar; a
   repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
+- **Revisão em modo commit e dependente sem teste (entrega 6.9).** O juiz `DependencyImpact` passou a rodar também na revisão de commit, com os arquivos do commit como
+  sementes do mesmo `ReviewImpactReader`; o índice descreve a pasta de trabalho de hoje, não o commit, e a limitação diz isso. Ao texto de antes o juiz acrescenta, como fato e
+  sem reprovar (DD-PBI-13), os dependentes de código de produção fora da mudança que não têm teste direto, com a regra e o que ela não enxerga. Regra: um item do tipo `tests`
+  cuja rota é `semente, ..., D, T` testa `D`; dependente na distância máxima da travessia é `not_verifiable`, porque o teste dele estaria um salto além; sem teste no alcance é
+  `none`. Teste que só importa o arquivo, sem a convenção de nome de teste, não é visto (ponto cego). O resumo (`ReviewImpact`) é gravado no `ReviewRecord` e lido por
+  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato (documento 8, seção 9); a entrega usa o mesmo resumo para o risco residual, sem outra consulta ao
+  mapa. O veredito do juiz e o final não mudam por impacto: um teste percorre as combinações de veredito e prova.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
 

@@ -134,17 +134,59 @@ public class DependencyJudgeTests
     }
 
     [ToolFact("git")]
-    public async Task Na_revisao_de_commit_o_juiz_diz_que_o_indice_e_da_pasta_de_hoje()
+    public async Task Na_revisao_de_commit_o_juiz_roda_com_os_arquivos_do_commit_e_diz_que_o_indice_e_da_pasta_de_hoje()
     {
         using var s = new Setup();
         s.ChangeFrete();
         s.Project.Git("add", "-A");
         s.Project.Git("-c", "commit.gpgsign=false", "commit", "-m", "muda frete");
-        var index = Map();
+        var index = Map(("src/frete.js", [("src/pedido.js", "imports")], false));
 
         var review = await s.Review(index).ReviewCommitAsync(s.ProjectId, "HEAD", ReviewOptions.Default, CancellationToken.None);
 
-        Assert.Equal((ReviewVerdicts.NotRun, DependencyImpact.NotRunReasons.CommitReview), (Dependency(review).Verdict, Dependency(review).Reason));
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, Dependency(review).Verdict);
+        Assert.Contains("src/pedido.js", Dependency(review).Reason, StringComparison.Ordinal);
+        Assert.Contains(DependencyImpact.CommitNote, review.Limitations);
+        Assert.Equal(ReviewImpactStates.Read, review.Impact!.State);
+        Assert.Single(index.Reaches);
+    }
+
+    [ToolFact("git")]
+    public async Task A_revisao_grava_o_resumo_do_impacto_com_o_teste_direto_de_cada_dependente()
+    {
+        using var s = new Setup();
+        s.Project.Write("src/relatorio.js", "import { calcular } from './frete';\nexport const r = calcular(1);\n");
+        s.Project.Write("src/pedido.test.js", "import { total } from './pedido';\ntotal(1);\n");
+        s.Project.Git("add", "-A");
+        s.Project.Git("-c", "commit.gpgsign=false", "commit", "-m", "relatorio e teste");
+        s.ChangeFrete();
+        var index = Map(("src/frete.js", [("src/pedido.js", "imports"), ("src/relatorio.js", "uses")], false), ("src/pedido.js", [("src/pedido.test.js", "tests")], false));
+
+        var review = await s.Review(index).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+
+        var impact = review.Impact!;
+        Assert.Equal(ReviewImpactStates.Read, impact.State);
+        Assert.Equal(["src/pedido.js", "src/relatorio.js"], impact.Dependents.Select(item => item.Path));
+        Assert.Equal([DependentTestStates.Direct, DependentTestStates.None], impact.Dependents.Select(item => item.Test));
+        Assert.Equal(1, impact.WithoutTest);
+        Assert.Equal(["src/relatorio.js"], impact.WithoutTestPaths);
+        Assert.NotEmpty(impact.BlindSpots);
+        Assert.Contains("Sem teste direto no mapa: src/relatorio.js", Dependency(review).Reason, StringComparison.Ordinal);
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, Dependency(review).Verdict);
+    }
+
+    [ToolFact("git")]
+    public async Task Sem_mapa_o_resumo_diz_que_nao_foi_lido_e_o_ponto_cego_e_o_motivo()
+    {
+        using var s = new Setup();
+        s.ChangeFrete();
+
+        var review = await s.Review(null).ReviewWorkingTreeAsync(s.ProjectId, CancellationToken.None);
+
+        var impact = review.Impact!;
+        Assert.Equal((ReviewImpactStates.NotRun, DependencyImpact.NotRunReasons.NoMapInSession), (impact.State, impact.Reason));
+        Assert.Equal(BlindSpotKinds.NotIndexed, Assert.Single(impact.BlindSpots).Kind);
+        Assert.Empty(impact.Dependents);
     }
 
     [ToolFact("git")]
