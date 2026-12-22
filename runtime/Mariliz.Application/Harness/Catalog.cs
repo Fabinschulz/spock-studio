@@ -10,6 +10,7 @@ public static class Catalog
     // 0.1.1: o Harness Engineer e os cabeçalhos dizem Spock, e o hook protege os nomes spock e mariliz.
     // 0.1.1 também no bloco do CLAUDE.md e do AGENTS.md e na regra do Cursor: o guia deixou de citar a intenção `architecture`, que o bootstrap recusa.
     // 0.1.3 nos mesmos três: o guia volta a citar `architecture`, que o bootstrap agora atende com o mapa de módulos.
+    // 0.1.4 nos mesmos três: o guia ficou mais curto e passou a dizer o impacto na revisão, na entrega e a atenção.
     public const string ComponentVersion = "0.1.0";
 
     public const string AgentHarnessEngineer = "mariliz.agent.harness-engineer";
@@ -87,14 +88,14 @@ public static class Catalog
         new(HookSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão"),
         new(HookPrompt, ComponentKind.Hook, ComponentVersion, "Hook por prompt"),
         new(HookStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno"),
-        new(IdeClaudeBootstrap, ComponentKind.Rule, "0.1.3", "Bloco do Spock no CLAUDE.md"),
+        new(IdeClaudeBootstrap, ComponentKind.Rule, "0.1.4", "Bloco do Spock no CLAUDE.md"),
         new(IdeMcpServer, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock"),
-        new(IdeCodexBootstrap, ComponentKind.Rule, "0.1.3", "Bloco do Spock no AGENTS.md"),
+        new(IdeCodexBootstrap, ComponentKind.Rule, "0.1.4", "Bloco do Spock no AGENTS.md"),
         new(IdeCodexMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Codex"),
         new(HookCodexSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Codex"),
         new(HookCodexPrompt, ComponentKind.Hook, ComponentVersion, "Hook por prompt do Codex"),
         new(HookCodexStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno do Codex"),
-        new(IdeCursorRule, ComponentKind.Rule, "0.1.3", "Regra do Spock no Cursor"),
+        new(IdeCursorRule, ComponentKind.Rule, "0.1.4", "Regra do Spock no Cursor"),
         new(IdeCursorMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Cursor"),
         new(HookCursorSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Cursor"),
         new(HookCursorStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno do Cursor"),
