@@ -234,7 +234,8 @@
         "verdict": "not_run",
         "reason": "Esta sessão do motor não tem o mapa estrutural do índice: não há como saber quem usa o que mudou.",
         "criteria": [
-          "Os arquivos que importam ou usam o que mudou foram identificados no mapa do índice, e os que ficaram fora da alteração estão listados para conferência."
+          "Os arquivos que importam ou usam o que mudou foram identificados no mapa do índice, e os que ficaram fora da alteração estão listados para conferência.",
+          "Dos que ficaram fora da alteração, o relatório diz quais o mapa não liga a nenhum teste, como fato do mapa e sem mudar o veredito."
         ],
         "findingIds": [],
         "deterministic": true
@@ -326,7 +327,29 @@
       "specCycleTouched": false
     },
     "treeId": "tree-3ba01d3db434a121",
-    "contentId": "content-9aa07de8f45059c2"
+    "contentId": "content-9aa07de8f45059c2",
+    "impact": {
+      "state": "not_run",
+      "reason": "Esta sessão do motor não tem o mapa estrutural do índice: não há como saber quem usa o que mudou.",
+      "seeds": 0,
+      "depth": 0,
+      "graphRevision": null,
+      "total": 0,
+      "dependents": [],
+      "withoutTest": 0,
+      "withoutTestPaths": [],
+      "notVerifiable": 0,
+      "cutOmitted": 0,
+      "blindSpots": [
+        {
+          "kind": "not_indexed",
+          "detail": "Esta sessão do motor não tem o mapa estrutural do índice: não há como saber quem usa o que mudou.",
+          "where": null
+        }
+      ],
+      "staleChecked": false,
+      "staleFiles": []
+    }
   },
   "decisions": [],
   "status": {

@@ -78,7 +78,8 @@ public sealed class ContextArchitectureTests : IDisposable
     [Fact]
     public void Sem_perfil_o_aviso_cabe_mesmo_quando_as_referencias_nao_cabem()
     {
-        var package = Engine().Compose(_h.ProjectId, ContextIntents.Architecture);
+        // O padrão da arquitetura subiu para 4.000 com o mapa (6.5); o aperto que este teste quer é o de 1.500, o de antes.
+        var package = Engine().Compose(_h.ProjectId, ContextIntents.Architecture, ContextEngine.DefaultBootstrapBudget);
 
         Assert.NotEmpty(package.Omitted);
         Assert.Contains(package.Items, item => item.Section == "warnings" && item.Text.Contains("todas as stacks", StringComparison.Ordinal));

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workflows;
@@ -38,8 +39,14 @@ public sealed class ReviewImpactMeasurementTests(ITestOutputHelper output)
             var engine = LocalEngine.Create(project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
             var projectId = engine.Workspace.Authorize(root).Project!.ProjectId;
             var indexing = Stopwatch.StartNew();
-            var refresh = await new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files), runtime, runtime, new FileKnowledgeRefreshStore(project.DataDir), project.DataDir, new FakeClock { UtcNow = Now })
-                .RefreshAsync(projectId, CancellationToken.None);
+            var refresher = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files), runtime, runtime, new FileKnowledgeRefreshStore(project.DataDir), project.DataDir, new FakeClock { UtcNow = Now });
+            // Cada rodada do índice tem prazo curto; com a máquina cheia uma rodada pode estourar, e a atualização seguinte retoma de onde o índice parou.
+            KnowledgeRefresh? refresh = null;
+            for (var attempt = 1; refresh is null; attempt++)
+            {
+                try { refresh = await refresher.RefreshAsync(projectId, CancellationToken.None); }
+                catch (EngineException) when (attempt < 12) { }
+            }
             indexing.Stop();
 
             var map = new ProjectStructureMap(runtime, project.DataDir);
@@ -60,7 +67,11 @@ public sealed class ReviewImpactMeasurementTests(ITestOutputHelper output)
                 var judge = await TimeAsync(async () =>
                 {
                     var impact = await reader.ReadAsync(projectId, root, ReviewImpactReader.Seeds(seeds), CancellationToken.None);
-                    if (impact is not null) DependencyImpact.Judge(impact, seeds, new HashSet<string>(seeds));
+                    if (impact is not null)
+                    {
+                        DependencyImpact.Judge(impact, seeds, new HashSet<string>(seeds));
+                        ReviewImpactSummary.Of(impact, new HashSet<string>(seeds));
+                    }
                     return impact;
                 });
                 report.Append($"| {name} | {seeds.Count} | {Show(before)} | {Show(section)} | {Show(judge)} | {section.First + judge.First} / {section.Median + judge.Median} |\n");

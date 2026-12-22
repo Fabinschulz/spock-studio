@@ -211,7 +211,8 @@ public sealed partial class CodeReviewService(
             extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance,
             MeasureHarness(projectId, files, changes),
             changes.Mode == ReviewModes.WorkingTree ? TreeIdentity.Of(changes) : null,
-            changes.Mode == ReviewModes.Commit ? null : TreeIdentity.ContentOf(changes));
+            changes.Mode == ReviewModes.Commit ? null : TreeIdentity.ContentOf(changes),
+            extras.Impact);
 
         store.Save(record);
         Prune(projectId);

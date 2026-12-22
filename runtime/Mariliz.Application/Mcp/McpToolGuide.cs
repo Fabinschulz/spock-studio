@@ -14,7 +14,7 @@ public static class McpToolGuide
     public static IReadOnlyList<McpToolGuideEntry> Entries { get; } =
     [
         new("spock_context_bootstrap", McpGuideTier.Core,
-            "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `delivery`, `investigation`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
+            "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `architecture`, para decidir estrutura com o mapa de módulos, fronteiras e ciclos, `delivery`, `investigation`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
         new("spock_project_briefing", McpGuideTier.Core, "antes de planejar uma mudança: o que o projeto é e por onde começar."),
         new("spock_search_project", McpGuideTier.Core,
             "para achar código, documentos e decisões de um assunto. A busca confere o índice sozinha; se a resposta disser que o índice está atrás do git, chame `spock_boot` com `capabilityId` `engineering.knowledge_refresh`."),
@@ -24,10 +24,10 @@ public static class McpToolGuide
         new("spock_version_check", McpGuideTier.Core,
             "antes de concluir uma tarefa que mexeu em código ou configuração: aponta versão trocada sem pedido e combinação incompatível."),
         new("spock_review_changes", McpGuideTier.Core,
-            "antes de encerrar um turno em que você alterou arquivo: revisa as alterações não commitadas com juízes determinísticos, sem modelo; com a pasta limpa, revisa os commits da branch contra a base (`base` escolhe outra). Vale antes ou depois do commit. Se `rejected`, corrija e chame de novo."),
+            "antes de encerrar um turno em que você alterou arquivo: revisa as alterações não commitadas com juízes determinísticos, sem modelo; com a pasta limpa, revisa os commits da branch contra a base (`base` escolhe outra). Vale antes ou depois do commit. Se `rejected`, corrija e chame de novo. Traz `impact`: quem depende do que você alterou e ficou fora da alteração, quais o mapa não liga a um teste e os pontos cegos; confira os sem teste, que isso não muda o veredito."),
         new("spock_git_changes", McpGuideTier.Core, "antes de dar a tarefa por pronta: o que mudou no git (branch, commits, arquivos, worktrees; nunca o conteúdo)."),
         new("spock_delivery_check", McpGuideTier.Core,
-            "se a tarefa veio de um item de trabalho, confira a entrega (`item`, ou `story` quando o pedido cita uma história do backlog). Só lê a revisão já feita; ela vale depois do commit se o conteúdo não mudou. Teste só conta se o Spock o executou (`spock_run_checks`)."),
+            "se a tarefa veio de um item de trabalho, confira a entrega (`item`, ou `story` quando o pedido cita uma história do backlog). Só lê a revisão já feita; ela vale depois do commit se o conteúdo não mudou. Teste só conta se o Spock o executou (`spock_run_checks`). O `impact` gravado na revisão vem junto, e os dependentes sem teste direto entram no risco residual sem bloquear."),
         new("spock_run_checks", McpGuideTier.Core,
             "para o teste da tarefa contar na entrega (DG-004): `kind` `test` roda o que a pessoa autorizou na tela Qualidade, e é o Spock quem executa. Sem autorização ele diz o que a pessoa deve fazer; não informe resultado."),
         new("spock_pull_request_status", McpGuideTier.Core, "se há pull request: o estado dele que o Spock já sincronizou (arquivos, revisões, checks)."),

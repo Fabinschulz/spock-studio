@@ -58,12 +58,18 @@ public sealed partial class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    // O agente recebe o índice dos padrões que valem para a stack (id e uma linha); o texto ele busca quando precisa.
+    // O agente recebe o mapa do índice (módulos, ligações com a classe de confiança, ciclos e o que o mapa não vê) e o índice dos padrões que valem para a
+    // stack (id e uma linha); o texto dos padrões ele busca quando precisa. A ordem é a do texto; a prioridade do orçamento é a de Draft.
     private static readonly (string Id, string Title)[] ArchitectureSections =
     [
         ("identity", "Identidade"),
         ("stacks", "Tecnologias do projeto"),
         ("versions", "Restrições de versão"),
+        ("map", "Mapa do projeto"),
+        ("blindspots", "O que o mapa não vê"),
+        ("cycles", "Ciclos entre módulos"),
+        ("modules", "Módulos"),
+        ("boundaries", "Fronteiras entre módulos (quem usa quem)"),
         ("references", "Referências da Organização"),
         ("warnings", "Avisos")
     ];
@@ -196,7 +202,7 @@ public sealed partial class ContextEngine(
     private static List<ReferencePattern> ArchitecturePatterns(IReadOnlyList<ContextItem> stacks) =>
         [.. OrganizationReferences.Patterns.Where(pattern => pattern.AppliesTo(stacks.Select(item => item.Ref).ToHashSet()))];
 
-    private PackageDraft Draft(Reading r, FocusResolution? focus)
+    private PackageDraft Draft(Reading r, FocusResolution? focus, ArchitectureMap? map = null)
     {
         var intent = r.Request.Intent;
         var limitations = new List<string>();
@@ -206,12 +212,16 @@ public sealed partial class ContextEngine(
         if (intent == ContextIntents.Architecture)
         {
             var stacks = Stacks(r.Profile);
-            // O aviso entra antes das referências no orçamento (o texto o mostra no fim): sem perfil, ele explica por que não há filtro.
+            var mapped = map ?? MapNotConsulted();
+            // O aviso entra antes do mapa e das referências no orçamento (o texto o mostra no fim): sem perfil, ele explica por que não há filtro. O mapa é o
+            // que é deste projeto e vem antes das referências, que valem para qualquer projeto da stack; dentro dele, o que o mapa não vê e os ciclos vêm antes das ligações.
             candidates.AddRange(stacks);
             candidates.AddRange(r.Versions);
             candidates.AddRange(ArchitectureWarnings(r.Profile, r.Now));
+            candidates.AddRange(mapped.Items);
             candidates.AddRange(References(ArchitecturePatterns(stacks)));
-            return new PackageDraft(ArchitectureSections, candidates, limitations, true, ClosedLinks(r));
+            limitations.AddRange(mapped.Limitations);
+            return new PackageDraft(ArchitectureSections, candidates, limitations, mapped.Complete, [.. ClosedLinks(r), .. mapped.Skipped]);
         }
         if (intent is not ContextIntents.Bootstrap)
         {

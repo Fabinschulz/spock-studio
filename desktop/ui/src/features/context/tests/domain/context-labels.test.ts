@@ -12,6 +12,8 @@ describe('context-labels', () => {
   it('traduz a seção do item', () => {
     expect(sectionLabel('relations')).toBe('como os arquivos se relacionam');
     expect(sectionLabel('shared')).toBe('conhecimento de outros projetos');
+    expect(sectionLabel('boundaries')).toBe('fronteiras entre módulos');
+    expect(sectionLabel('blindspots')).toBe('o que o mapa não vê');
     expect(sectionLabel('algo-novo')).toBe('algo-novo');
   });
 

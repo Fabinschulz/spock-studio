@@ -1,0 +1,28 @@
+{
+  "schema": "ai.impact.ack.v1",
+  "impactId": "imp-aaaaaaaaaaaa",
+  "executionId": "ex-bbbbbbbbbbbb",
+  "projectId": "p-cccccccccccc",
+  "status": "failed",
+  "workflowId": "engineering.change_impact",
+  "workflowVersion": "1",
+  "startedAt": "2026-12-21T10:00:00.000+00:00",
+  "completedAt": "2026-12-21T10:00:00.250+00:00",
+  "failure": "IMPACT_NO_SEEDS",
+  "limitations": [
+    {
+      "code": "IMPACT_UNKNOWN_MODULE",
+      "message": "O índice não conhece 1 módulo(s) pedido(s): src."
+    },
+    {
+      "code": "IMPACT_NO_SEEDS",
+      "message": "Nenhum arquivo para analisar: os módulos pedidos não têm arquivo no índice."
+    }
+  ],
+  "usage": {
+    "modelCalls": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "tokens": 0
+  }
+}

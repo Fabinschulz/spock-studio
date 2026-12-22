@@ -25,12 +25,12 @@
 | --- | --- | --- | --- | --- |
 | `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | nova | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
-| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 9) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
+| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
 | `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
-| `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 9) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
-| `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 9) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
+| `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
+| `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
 | `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
 | `spock_brain_explain` | `explain_component_relationships` | nova | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
 | `spock_brain_revision` | (novo) | nova | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
@@ -169,7 +169,45 @@ nenhum (o apelido do `tsconfig` e a dependência só de código passavam sem ser
 **Não entregue**: o ponto de atenção por relação ambígua não tem cliente C# para a operação `attention` (ficou para a tela, 4.10); os outros consumidores de `ArchitectureAnalyzer` não usam o índice;
 `survey.py` ainda tem o seu próprio cálculo de componentes (o `cycles.summarize` novo poderia servir a ele).
 
-## 9. Estado de `spock_brain_critical`, `spock_brain_debt` e da atenção no impacto (entrega 6.1)
+## 9. `spock_context_bootstrap` e a intenção `architecture` (entrega 6.5)
+
+Contrato versão 2 de `spock_context_bootstrap`, em `runtime/Mariliz.Application/Mcp/ContextBootstrapTool.cs`, com os esquemas em `contracts/schemas/mcp/`. A versão só **acrescenta**: o enum `intent` ganha
+`architecture` e o enum `section` ganha `map`, `blindspots`, `cycles`, `modules`, `boundaries` e `references`; os pedidos das outras intenções devolvem as mesmas seções na mesma ordem (teste de regressão).
+
+- **Conteúdo:** além de identidade, pilhas, versões e avisos, o pacote traz o resumo do mapa (revisão do grafo, contagens, corte do motor e o glossário das classes de confiança), os pontos cegos, os ciclos,
+  os 25 maiores módulos e as 20 ligações mais fortes, cada uma com a classe (`extracted`, `inferred`, `declared`, `ambiguous`, `broken`) e uma ligação de exemplo com arquivo e linha. Nenhum campo é probabilidade.
+- **Um caminho só:** a fonte é a mesma `boundaries` do painel do mapa e de `spock_architecture_state`; não há segunda travessia.
+- **Estados:** sem índice, o estado vai como limitação; mapa fora do ar ou fora do contrato vira aviso visível e o pacote não é guardado; os pontos cegos e o que o teto deixou de fora saem em toda resposta.
+- **Orçamento:** padrão de 4.000 tokens para `architecture`. O corte continua estrito por prioridade (`Fit()` não mudou).
+- **Não entregue:** a seção de atenção (depende do cliente `AttentionAsync` da 6.1), o uso de `reach` (a intenção não tem sementes) e a cobertura por pasta ou feature.
+
+## 10. Estado de `spock_review_changes` e `spock_delivery_check` (entrega 6.9)
+
+Contrato versão 3 das duas ferramentas, com o campo novo `impact` opcional na saída; sem ele o payload é o da versão 2 e quem lia a 2 continua lendo.
+
+**Entregue**
+
+- **Uma leitura, dois consumidores.** A revisão grava o resumo do impacto no próprio `ReviewRecord` (`Impact`, nulo em registro antigo). `spock_review_changes` devolve o que acabou de gravar e
+  `spock_delivery_check` lê o mesmo registro: a entrega não consulta o mapa de novo e continua só de leitura.
+- **Revisão de commit com impacto.** A lista de arquivos do commit são as sementes, pelo mesmo `ReviewImpactReader` da revisão da pasta de trabalho. O índice descreve a pasta de trabalho de hoje,
+  não o commit revisado, e a revisão diz isso numa limitação (`CommitNote`); antes, o juiz `DependencyImpact` nem rodava em commit.
+- **O juiz diz o fato, sem reprovar.** `DependencyImpact` acrescenta à frase de antes a lista dos dependentes de código de produção, fora da mudança, que não têm teste direto, a regra usada e o
+  que ela não enxerga. O veredito do juiz e o final não mudam por causa disso (DD-PBI-13); um teste percorre as combinações de veredito e prova a igualdade.
+- **Regra do teste direto.** Um teste (tipo `tests` no mapa) cuja rota é `semente, ..., D, T` testa `D`, o penúltimo da rota. Dependente na distância máxima da travessia é `not_verifiable`
+  (o teste dele estaria um salto além); o que não tem teste no alcance é `none`; o que tem é `direct`. Corte e itens retidos qualificam a afirmação. Ponto cego declarado: teste que só importa o
+  arquivo sem seguir a convenção de nome de teste não é visto.
+- **`impact` na saída**: `state` (`read`, `not_run`, `unavailable`) e `reason`, `seeds`, `depth`, `graphRevision`, `total`, `dependents[]` (caminho, tipo, distância, força, rota, `test`), `withoutTest`,
+  `withoutTestPaths`, `notVerifiable`, `cutOmitted`, `blindSpots` (nunca vazio quando lido) e `staleChecked` com `staleFiles`. Os dois vetores têm teto de 15 itens; a contagem diz o total.
+  Nenhum campo é probabilidade.
+- **Entrega.** `Delivery/*` usa o mesmo resumo para o risco residual: `residual-risk/2`, item novo `dependents_without_test`, **informativo**. Os gates e o estado da entrega não mudam.
+
+**Não entregue**
+
+- `attention` como sinal informativo da revisão: o cliente C# de `attention` (entrega 6.1) ainda não estava na `master` quando a 6.9 foi fechada, e a regra é não criar outro. Segue como follow-up da revisão, depois da 6.1.
+- `seeds[]` e `diff` como alvo de `spock_impact` (seção 7): ficam para a entrega seguinte, junto com o contrato versão 3 daquela ferramenta (6.1). A 6.9 não mexe no contrato de `spock_impact`.
+- Os outros juízes de `Delivery/*` não consomem o impacto; só o risco residual.
+
+## 11. Estado de `spock_brain_critical`, `spock_brain_debt` e da atenção no impacto (entrega 6.1)
 
 Código em `runtime/Mariliz.Application/Mcp/BrainAttentionTools.cs` (as duas ferramentas novas, versão 1), `BrainEnvelope.cs` (o envelope da seção 3, comum às `spock_brain_*`), `ProjectContextTools.Brain.cs`
 (a ligação ao vínculo de projeto) e `ImpactTool.cs` (versão 3). O cliente do motor é `ProjectStructureMap.AttentionAsync` (`Context/ProjectAttention.cs`, `AttentionWire.cs`), no mesmo molde de `ReachAsync` e

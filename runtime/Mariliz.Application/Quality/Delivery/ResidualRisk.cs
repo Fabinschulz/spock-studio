@@ -9,14 +9,16 @@ namespace Mariliz.Application.Quality.Delivery;
 internal static class ResidualRisk
 {
     public const string Method =
-        "residual-risk/1: lista com uma entrada para cada (1) achado bloqueante em aberto, (2) achado que pede conferência em aberto, (3) critério sem evidência, "
-        + "(4) juiz da revisão que não rodou, (5) arquivo em escopo extra, (6) revisão que não vale para a pasta de agora, (7) testes não observados ou que falharam e "
-        + "(8) indicador não mensurável. Ordem: tipo na sequência acima, depois referência. Sem pontuação.";
+        "residual-risk/2: lista com uma entrada para cada (1) achado bloqueante em aberto, (2) achado que pede conferência em aberto, (3) critério sem evidência, "
+        + "(4) juiz da revisão que não rodou, (5) arquivo em escopo extra, (6) revisão que não vale para a pasta de agora, (7) testes não observados ou que falharam, "
+        + "(8) indicador não mensurável e (9) dependentes de código fora da alteração que o mapa não liga a nenhum teste, numa só entrada, lida do impacto que a revisão gravou "
+        + "(fato do mapa: informa e não reprova). Ordem: tipo na sequência acima, depois referência. Sem pontuação.";
 
     private static readonly string[] Kinds =
     [
         RiskKinds.OpenBlockingFinding, RiskKinds.OpenNeedsCheckFinding, RiskKinds.CriterionWithoutEvidence, RiskKinds.JudgeNotRun, RiskKinds.ExtraScope,
-        RiskKinds.ReviewNotFresh, RiskKinds.TestsFailed, RiskKinds.TestsNotObserved, RiskKinds.IndicatorNotMeasurable
+        RiskKinds.ReviewNotFresh, RiskKinds.TestsFailed, RiskKinds.TestsNotObserved, RiskKinds.IndicatorNotMeasurable,
+        RiskKinds.DependentsWithoutTest
     ];
 
     private static readonly string[] Limitations =
@@ -52,6 +54,11 @@ internal static class ResidualRisk
         else if (tests.Execution == TestExecutionStates.NotObserved) items.Add(new(RiskKinds.TestsNotObserved, IndicatorIds.Tests, "Nenhuma execução de testes foi observada (tests_not_observed)."));
         foreach (Indicator indicator in new Indicator[] { coverage, plan, tests }.Where(indicator => indicator.State == IndicatorStates.NotMeasurable))
             items.Add(new(RiskKinds.IndicatorNotMeasurable, indicator.Id, Clip(indicator.Reason ?? "Não mensurável.")));
+
+        // Só informa: nenhum gate lê esta entrada, e o impacto que o mapa não respondeu já aparece como juiz que não rodou.
+        if (review.Impact is { State: ReviewImpactStates.Read, WithoutTest: > 0 } impact)
+            items.Add(new(RiskKinds.DependentsWithoutTest, "impact", Clip(
+                $"{impact.WithoutTest} dependente(s) fora da alteração sem teste direto no mapa: {string.Join(", ", impact.WithoutTestPaths.Take(3))}{(impact.WithoutTest > 3 ? $" e mais {impact.WithoutTest - 3}" : "")}. É fato do mapa, não reprovação.")));
 
         var ordered = items.OrderBy(item => Array.IndexOf(Kinds, item.Kind)).ThenBy(item => item.Ref, StringComparer.Ordinal).ToList();
         var byKind = Kinds.Select(kind => new CountedItem(kind, ordered.Count(item => item.Kind == kind))).Where(item => item.Count > 0).ToList();

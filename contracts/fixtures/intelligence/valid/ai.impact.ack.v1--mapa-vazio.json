@@ -1,0 +1,200 @@
+{
+  "schema": "ai.impact.ack.v1",
+  "impactId": "imp-aaaaaaaaaaaa",
+  "executionId": "ex-bbbbbbbbbbbb",
+  "projectId": "p-cccccccccccc",
+  "status": "completed_with_limitations",
+  "workflowId": "engineering.change_impact",
+  "workflowVersion": "1",
+  "startedAt": "2026-12-21T10:00:00.000+00:00",
+  "completedAt": "2026-12-21T10:00:00.250+00:00",
+  "change": {
+    "files": 2,
+    "modules": 0,
+    "seeds": 2,
+    "fromModules": 0,
+    "unknownModules": []
+  },
+  "graph": {
+    "depth": 3,
+    "graphRevision": null,
+    "seeds": {
+      "total": 2,
+      "items": [
+        {
+          "file": "Loja/Pedido.cs",
+          "state": "notIndexed"
+        },
+        {
+          "file": "src/core.ts",
+          "state": "notIndexed"
+        }
+      ]
+    },
+    "byDistance": [
+      {
+        "distance": 1,
+        "total": 0
+      },
+      {
+        "distance": 2,
+        "total": 0
+      },
+      {
+        "distance": 3,
+        "total": 0
+      }
+    ],
+    "dependents": {
+      "total": 0,
+      "cut": false,
+      "items": []
+    },
+    "stale": {
+      "checked": false,
+      "files": []
+    }
+  },
+  "attention": {
+    "order": [],
+    "withoutTests": {
+      "total": 0,
+      "files": []
+    },
+    "cycles": {
+      "files": {
+        "total": 0,
+        "omitted": 0,
+        "components": []
+      },
+      "modules": {
+        "total": 0,
+        "omitted": 0,
+        "components": []
+      }
+    },
+    "rules": {
+      "bands": [
+        {
+          "band": "alta atenção",
+          "rule": "3 ou mais sinais, com ao menos um de ciclo, violação, mudança recente ou mudança conjunta; ou violação somada a qualquer outro sinal."
+        },
+        {
+          "band": "média",
+          "rule": "2 sinais; ou 1 sinal de ciclo, violação ou mudança recente."
+        },
+        {
+          "band": "baixa",
+          "rule": "nenhum sinal, ou 1 só de centralidade, sem teste direto ou mudança conjunta."
+        }
+      ],
+      "signals": [],
+      "informative": "Os sinais complexity e size são informativos: aparecem no arquivo e na ordem dentro da faixa, mas não contam para a faixa.",
+      "strengths": [
+        {
+          "strength": "strong",
+          "rule": "Todas as relações do caminho estão explícitas no código (importação ou declaração)."
+        },
+        {
+          "strength": "probable",
+          "rule": "Alguma relação do caminho foi inferida pelo nome do tipo usado, sem importação explícita."
+        },
+        {
+          "strength": "possible",
+          "rule": "Há dúvida: a chave leva a mais de um arquivo, e a travessia não segue por este dependente."
+        }
+      ]
+    }
+  },
+  "boundaries": {
+    "crossings": {
+      "total": 0,
+      "items": []
+    }
+  },
+  "tests": {
+    "total": 0,
+    "items": []
+  },
+  "cut": {
+    "reach": {
+      "byDepth": [],
+      "byTotal": 0,
+      "omitted": 0
+    },
+    "listed": {
+      "seeds": 0,
+      "dependents": 0,
+      "order": 0,
+      "tests": 0,
+      "withoutTests": 0,
+      "crossings": 0
+    },
+    "seedsDropped": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "approximation",
+      "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "where": null
+    },
+    {
+      "kind": "behavior",
+      "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+      "where": null
+    },
+    {
+      "kind": "file_ceiling",
+      "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+      "where": null
+    },
+    {
+      "kind": "not_indexed",
+      "detail": "O arquivo não está no índice: nada foi procurado para ele (índice velho, arquivo novo ou fora das fontes do projeto).",
+      "where": "Loja/Pedido.cs"
+    },
+    {
+      "kind": "not_indexed",
+      "detail": "O arquivo não está no índice: nada foi procurado para ele (índice velho, arquivo novo ou fora das fontes do projeto).",
+      "where": "src/core.ts"
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    },
+    {
+      "kind": "not_indexed",
+      "detail": "O projeto ainda não foi indexado: nada foi analisado.",
+      "where": null
+    },
+    {
+      "kind": "scope_limits",
+      "detail": "O impacto lido aqui é o estrutural que o índice liga (importação, uso e teste por convenção de nome): não prevê defeito, não mede comportamento e não vê o que o índice não liga.",
+      "where": null
+    }
+  ],
+  "narrative": {
+    "source": "none",
+    "summary": null,
+    "lookFirst": [],
+    "testsFirst": [],
+    "blindSpots": []
+  },
+  "limitations": [
+    {
+      "code": "IMPACT_NOT_INDEXED",
+      "message": "O projeto ainda não foi indexado: nada foi analisado além do que o pedido disse."
+    },
+    {
+      "code": "IMPACT_NO_MODEL",
+      "message": "Sem modelo, o resultado traz só o que o motor calculou: a explicação em texto não foi escrita."
+    }
+  ],
+  "usage": {
+    "modelCalls": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "tokens": 0
+  }
+}

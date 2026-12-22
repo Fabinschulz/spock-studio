@@ -2,6 +2,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Context;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
@@ -92,14 +93,14 @@ public sealed class DeliveryCheckTests : IDisposable
 
     private ReviewRecord Save(string? id = null, string verdict = ReviewVerdicts.Approved, int minutesAgo = 10, IReadOnlyList<ReviewFinding>? findings = null,
         IReadOnlyList<JudgeResult>? judges = null, IReadOnlyList<RequirementCheck>? requirements = null, IReadOnlyList<GateResult>? gates = null,
-        ReviewOrigin? origin = null, IReadOnlyList<string>? limitations = null, IReadOnlyList<ReviewFile>? files = null)
+        ReviewOrigin? origin = null, IReadOnlyList<string>? limitations = null, IReadOnlyList<ReviewFile>? files = null, ReviewImpact? impact = null)
     {
         var reviewId = id ?? "rev-" + (++_sequence).ToString("x12");
         var created = _h.Clock.UtcNow.AddMinutes(-minutesAgo);
         var list = (findings ?? []).Select(finding => finding with { ReviewId = reviewId }).ToList();
         var record = new ReviewRecord(ReviewContract.Version, reviewId, _h.ProjectId, ReviewModes.Branch, "feat/frete", "main", "feat/frete", "0123456789abcdef0123456789abcdef01234567",
             created, created.AddSeconds(20), verdict, "Resumo do motor.", new ReviewCounts(3, 2, list.Count, list.Count, 0, 0, new Dictionary<string, int> { ["high"] = list.Count }),
-            files ?? [], list, judges ?? Judges(), [], [], limitations ?? ["Os detectores olham padrões nas linhas adicionadas."], [], null, requirements, gates, null, origin);
+            files ?? [], list, judges ?? Judges(), [], [], limitations ?? ["Os detectores olham padrões nas linhas adicionadas."], [], null, requirements, gates, null, origin, Impact: impact);
         _store.Save(record);
         return record;
     }
@@ -985,5 +986,68 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.NotNull(tool["outputSchema"]);
         Assert.True(DeliveryCheckTool.Info.ReadOnly);
         Assert.Contains(DeliveryCheckTool.Name, McpCatalog.Fixed.Select(info => info.Name));
+    }
+
+    private static ReviewImpact ReadImpact(int withoutTest = 2, int total = 3) => new(
+        ReviewImpactStates.Read, null, 2, 2, 7, total,
+        [new ReviewImpactItem("src/Frete.cs", MapKinds.Uses, 1, ImpactStrength.Strong, ["src/Pay.cs", "src/Frete.cs"], DependentTestStates.None)],
+        withoutTest, ["src/Frete.cs", "src/Taxa.cs"], 1, 0, [new ReachBlindSpot(BlindSpotKinds.Reflection, "reflexao", "csharp")], true, []);
+
+    [Fact]
+    public void Revisao_sem_o_resumo_de_impacto_responde_como_na_versao_2_sem_o_campo_e_sem_risco_novo()
+    {
+        Save(judges: Judges());
+
+        var structured = Structured(Call());
+
+        Assert.Null(structured["impact"]);
+        Assert.DoesNotContain("impact", structured.AsObject().Select(pair => pair.Key));
+        Assert.DoesNotContain(structured["evaluation"]!["residualRisk"]!["byKind"]!.AsArray(), kind => kind!["kind"]!.GetValue<string>() == RiskKinds.DependentsWithoutTest);
+    }
+
+    [Fact]
+    public void Revisao_com_o_resumo_devolve_o_impacto_com_os_pontos_cegos_e_o_dependente_sem_teste_entra_no_risco_residual()
+    {
+        Save(impact: ReadImpact());
+
+        var result = Call();
+        var structured = Structured(result);
+
+        var impact = structured["impact"]!;
+        Assert.Equal(ReviewImpactStates.Read, impact["state"]!.GetValue<string>());
+        Assert.Equal(2, impact["withoutTest"]!.GetValue<int>());
+        Assert.NotEmpty(impact["blindSpots"]!.AsArray());
+        Assert.Contains("Impacto: 3 dependente(s)", TextOf(result), StringComparison.Ordinal);
+        var risk = structured["evaluation"]!["residualRisk"]!["byKind"]!.AsArray().Single(kind => kind!["kind"]!.GetValue<string>() == RiskKinds.DependentsWithoutTest)!;
+        Assert.Equal(1, risk["count"]!.GetValue<int>());
+    }
+
+    // DD-PBI-13: o impacto informa e não reprova. Os gates, o estado da entrega e o veredito são os mesmos com e sem o resumo, mesmo com dependente sem teste.
+    [Fact]
+    public void O_resumo_de_impacto_nao_muda_gate_estado_nem_veredito()
+    {
+        Save(id: "rev-aaaaaaaaaaaa", minutesAgo: 5);
+        var without = Structured(Call(review: "rev-aaaaaaaaaaaa"));
+        Save(id: "rev-bbbbbbbbbbbb", minutesAgo: 5, impact: ReadImpact(withoutTest: 40, total: 40));
+        var with = Structured(Call(review: "rev-bbbbbbbbbbbb"));
+
+        Assert.Equal(without["evaluation"]!["gates"]!.ToJsonString(), with["evaluation"]!["gates"]!.ToJsonString());
+        Assert.Equal(without["deliveryState"]!.ToJsonString(), with["deliveryState"]!.ToJsonString());
+        Assert.Equal(without["status"]!.ToJsonString(), with["status"]!.ToJsonString());
+        Assert.Equal(without["review"]!["verdict"]!.ToJsonString(), with["review"]!["verdict"]!.ToJsonString());
+        Assert.Equal(without["pending"]!.ToJsonString(), with["pending"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void Impacto_que_o_mapa_nao_respondeu_diz_o_motivo_e_nao_vira_risco_de_teste()
+    {
+        Save(impact: ReviewImpactSummary.NotRead(ReviewImpactStates.Unavailable, DependencyImpact.NotRunReasons.MapUnavailable, 3));
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal(ReviewImpactStates.Unavailable, structured["impact"]!["state"]!.GetValue<string>());
+        Assert.Contains("Impacto: não lido.", TextOf(result), StringComparison.Ordinal);
+        Assert.DoesNotContain(structured["evaluation"]!["residualRisk"]!["byKind"]!.AsArray(), kind => kind!["kind"]!.GetValue<string>() == RiskKinds.DependentsWithoutTest);
     }
 }
