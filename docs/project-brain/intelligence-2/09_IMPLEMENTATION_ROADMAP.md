@@ -405,6 +405,89 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+- **Estado real do código antes da fase (mapeado em 2026-12-21):**
+  - **Ferramentas MCP:** o catálogo (`McpCatalog.cs`) tem as ferramentas atuais, com `spock_impact` e `spock_architecture_state` em versão 2 e as demais
+    em versão 1; **nenhuma `spock_brain_*` do documento 8 existe**. Do lado do motor C#, `ProjectStructureMap` tem cliente para `reach` e `boundaries`,
+    mas **não para `attention`**, que só existe em Python. `spock_impact` recusa de propósito `seeds[]`, `diff` e `include` de pontos de entrada e capacidades.
+  - **`ContextEngine`:** a intenção `architecture` existe, mas é mínima (identidade, pilhas, versões, referências, avisos; sem mapa, fronteiras, ciclos nem impacto)
+    e fica fora do MCP (`ForMcp` a exclui). `focus` só vale em `development` e `investigation`. O mapa entra só pela seção `relations`, de um salto, sem força
+    nem pontos cegos. Falta uma fonte do mapa em `ContextSources`.
+  - **Planejamento e Harness:** `TaskContextService`, `ProjectPlanningSignals` e `PipelineEvidenceReader` olham um salto (limite 8) e **nenhum carrega
+    ponto cego, força nem lista de testes a rodar**; em `PlanningCodeSignals` testes e dependentes saem misturados. O brief do `spock_boot` recomenda
+    `spock_impact` só com o alvo, sem `depth` nem testes.
+  - **Juízes e revisão:** `DependencyImpact` e a seção `<callers>` (4.7) já usam dois saltos. Os demais juízes (`ReviewJudges`) e a entrega (`Delivery/*`) não
+    recebem impacto; a revisão em modo commit roda sem impacto; `spock_review_changes` e `spock_delivery_check` não devolvem resumo de impacto; ninguém usa `attention`.
+  - **Fluxos Python:** só há `engineering.request` e `management.investigation`; não existe fluxo de engenharia reversa nem de impacto de mudança grande.
+  - **Tela:** o texto de 1.200 caracteres é `askText` em `brain-ask.ts`, montado no cliente a partir do grafo carregado; nenhum método do protocolo serve de foco
+    (`context.taskContext` usa a chave da tarefa e `engineering.knowledge.reach` é só alcance).
+  - **Medição:** há régua da qualidade do impacto (`evaluations/impact*`), não de se o impacto muda o plano do agente; a rodada real com uma IDE de verdade
+    **nunca foi feita** (BP-03, BP-05 e DD-PB-8 seguem abertos em `docs/decisoes-pendentes.md`).
+- **Decisões de desenho da fase (propostas, sem bloquear):**
+  - **Reaproveitar antes de criar** (regra 2 do documento 8): nada de segunda travessia. Toda entrega nova consome `reach`, `attention` e `boundaries` pelo cliente C#
+    e pela `ImpactQuery` que a 4.6 e a 4.7 já criaram; o que faltar de operação (caminhos entre dois arquivos, sentido de saída na travessia) nasce no motor Python,
+    uma vez, e é consumido pelos demais.
+  - **O impacto informa, não reprova** (a regra da 4.7 continua): "dependente sem teste" e pontos cegos entram no plano, na revisão e na entrega como fato e aviso
+    com o texto da regra; nenhum juiz passa a reprovar por impacto sem uma decisão do dono (DD-PBI-13).
+  - **Pontos de entrada e capacidades não entram nesta fase.** O motor não os extrai (é escopo da fase 5) e `spock_impact` continua recusando o pedido. A engenharia
+    reversa de um sistema que dependa deles fica condicionada (6.13).
+  - **Menos ferramentas, bem guiadas.** O documento 8 lista dez ferramentas novas; o risco é o agente não usá-las ou se perder no catálogo. Entram em quatro
+    grupos, na ordem de uso do fluxo recomendado (documento 8, seção 4), e `McpToolGuide` e o bootstrap ensinam quando usar cada uma. A medição da 6.12 diz
+    quais o agente de fato chama; as que ninguém chamar não ganham mais trabalho.
+  - **Contrato versionado em tudo que muda**: ferramenta nova nasce em versão 1 com schema, fixture e `versions.json`; ferramenta atual que ganha campo sobe versão
+    e o comportamento antigo continua valendo sem o campo (teste de regressão), como na 4.6.
+- **Padrões obrigatórios em toda entrega da fase:** os da fase 4 (Python puro, um módulo por responsabilidade; C# com serviços `sealed`, portas em `Ports/` e composição
+  manual em `Program.cs`; `zod` em `shared/schema`; saída sem campo numérico de probabilidade, faixas nomeadas com o texto da regra, pontos cegos em 100% das respostas)
+  mais: todo retorno de ferramenta com o envelope do documento 8, seção 3 (`graphRevision`, `generatedAt`, `evidence[]`, `confidence`, `blindSpots[]`, `cut`, `stale`);
+  somente leitura; política por vínculo e sem segredo; **ferramenta nova sem entrada em `McpToolGuide` falha no teste**; p95 abaixo de 1 s em 10.000 arquivos
+  para as de travessia até a profundidade 3; a entrega publica no PR o tempo e o tamanho da resposta medidos no Spock.
+- **Divisão em entregas (proposta, cada uma um PR coeso):**
+  - **Trilha A, ferramentas MCP do documento 8** (as quatro mexem no catálogo, no guia, em `versions.json` e em `connection.json`: **uma de cada vez, na ordem**):
+    - **6.1 Atenção e dívida.** Cliente `AttentionAsync` em `ProjectStructureMap` (a operação já existe em Python), `spock_brain_critical` (ordem de atenção com sinais e
+      texto da regra) e `spock_brain_debt` (a mesma fonte, só as regras determinísticas: ciclo, violação, sem teste, tamanho, complexidade), e `attention[]` por item de
+      `spock_impact` (versão 3, com o campo opcional). Dependência vulnerável segue como ponto cego `quality_dependencies`.
+    - **6.2 Dependências e caminhos.** Operação nova do motor para o caminho mais curto e os caminhos curtos entre dois arquivos e sentido de saída na travessia
+      (`direction` de `in`, `out` ou `both`); `spock_brain_dependencies` (arestas, caminhos e os ciclos que passam pelo alvo) e `spock_brain_explain` ("sem caminho
+      conhecido" com pontos cegos quando não houver). Cliente C#, schema e fixture.
+    - **6.3 Visão geral e revisão do grafo.** `spock_brain_overview` (estende o relatório persistido da 4.9, níveis `system` e `module`, saúde com violações e ciclos,
+      cobertura de linguagem) e `spock_brain_revision` (revisão atual, diferença de arestas desde uma revisão por `edge_events`, estado do índice e das camadas).
+    - **6.4 Conhecimento aprovado.** `spock_brain_find_rule` e `spock_brain_knowledge` (junta `spock_decisions` e o registro): só regras **aprovadas** com âncora `fresh` ou
+      `stale`, candidatas marcadas como tal. **Começa por um levantamento** do Registro de conhecimento (esta frente ainda não o mapeou) e pode virar duas entregas.
+  - **Trilha B, `ContextEngine`** (as duas mexem nos mesmos arquivos de `Context/`: **em sequência**):
+    - **6.5 Intenção `architecture` com mapa.** Fonte nova do mapa em `ContextSources` (ligada em `EngineComposition`, `LocalEngine`, `Program` e `ContextComposition`),
+      seções de fronteiras, ciclos e atenção; a intenção passa a poder sair pelo MCP (muda os enums de `spock_context_bootstrap`, versão nova e esquema regenerado).
+    - **6.6 Relações com impacto.** A seção `relations` de `development` e `investigation` passa de um salto para o resumo de impacto com força, pontos cegos e corte
+      (mesma peça de texto da `spock_impact`), com o orçamento por canal; resolve que `Fit()` corta tudo de prioridade menor depois do primeiro candidato que não cabe.
+  - **Trilha C, Harness planejando com impacto** (6.7 e 6.8 não dividem arquivo: **em paralelo**):
+    - **6.7 Plano da tarefa com impacto.** `TaskContextService` passa a usar `ImpactQuery` com profundidade e testes: `TaskContext` ganha distância, força, **testes a rodar**,
+      pontos cegos, corte e `stale`; `context-task.ts`, `agent-handoff.ts` e a fixture acompanham; o brief do `spock_boot` recomenda `spock_impact` com `depth` e testes.
+    - **6.8 Planejamento e pipeline com impacto.** `ProjectPlanningSignals` separa testes de dependentes e carrega os pontos cegos; `PlanFiles` e os golden `planning-*`
+      acompanham; `PipelineEvidenceReader` deixa de entregar só contagens e leva a lista concreta de testes a rodar e os pontos cegos.
+  - **Trilha D, juízes e revisão:**
+    - **6.9 Revisão e entrega com impacto.** Revisão em modo commit com impacto; juiz que diz "dependente sem teste" como fato, sem reprovar; `attention` como sinal
+      informativo; resumo de impacto em `spock_review_changes` e `spock_delivery_check` (versão 3, campo opcional); `seeds[]` e `diff` como alvo de `spock_impact`
+      (hoje não entregues). Orçamento de tempo do diff grande, declarado na 4.7, entra como critério.
+  - **Trilha E, tela:**
+    - **6.10 A tela pede o foco ao motor.** Método novo do protocolo (`context.focus`), pelo percurso de `engineering.knowledge.reach` (`ProtocolMethods`, `ContextRequestHandler`,
+      `MethodRoles`, `protocol.rs`, `engine-client.ts`, `zod`, fixture); o texto do foco sai do motor com subgrafo e impacto, e `askText` e o limite de 1.200 caracteres
+      deixam de existir na tela, sem fallback. **Depende da 6.5 e da 6.6.**
+  - **Trilha F, fluxos Python:**
+    - **6.11 Fluxo de impacto de mudança grande.** Fluxo LangGraph novo (`workflows/<nome>/`), com nós determinísticos sobre `reach`, `attention` e `boundaries` e o modelo só
+      para explicar e ordenar; contrato de início e de ack com schema e fixtures, rota em `server.py`, cliente C#, leitura em `workflow.ts`. Independente das demais.
+  - **Medição e fechamento:**
+    - **6.12 Medição do efeito e rodada real em IDE.** Régua de se o impacto entregue muda o plano do agente (planos com e sem o resumo, com o mesmo modelo e a mesma tarefa,
+      comparando arquivos tocados, testes listados e pontos cegos citados; declarar que não é causa), e a rodada real com uma IDE de verdade chamando as ferramentas
+      (**precisa de uma pessoa e de uma IDE**; registra quais ferramentas o agente chama e se ele cita os pontos cegos). Depende de 6.1, 6.7 e 6.9.
+    - **6.13 Engenharia reversa (condicionada, DD-PBI-12).** Fluxo de engenharia reversa de um sistema. Sem pontos de entrada e capacidades do motor ele só descreve módulos,
+      fronteiras e ciclos, que as 6.3 e 6.5 já devolvem; por isso **a recomendação é fazê-la depois da fase 5**, que extrai os pontos de entrada.
+  - **Ordem:** onda 1, em paralelo: 6.1 (trilha A), 6.5 (trilha B), 6.7 e 6.8 (trilha C), 6.9 (trilha D) e 6.11 (trilha F), com conflito esperado só em `versions.json` e
+    `McpToolGuide.cs` entre 6.1 e 6.9, e em docs. Onda 2: 6.2 (trilha A, depois da 6.1) e 6.6 (trilha B, depois da 6.5). Onda 3: 6.3 (trilha A, depois da 6.2) e 6.10 (depois da 6.5 e
+    da 6.6). Onda 4: 6.4 (trilha A, depois da 6.3, a começar pelo levantamento do Registro). Por último a 6.12 e, condicionada, a 6.13. A trilha A é a única que serializa
+    a si mesma; as outras trilhas andam ao lado dela.
+  - **Cuidados:** contexto grande demais é o risco principal (cada entrega publica o tamanho da resposta e respeita o orçamento do canal); mudança de contrato MCP é versionada e
+    o comportamento antigo vale sem os campos novos; `spock_context_bootstrap` muda de hash na 6.5; as ferramentas de leitura nunca gravam; o que o agente aprende volta por
+    `spock_knowledge_propose`, como hoje.
+- **Estado (2026-12-21):** divisão 6.1 a 6.13 **proposta**, esperando a aprovação do dono; nenhuma entrega iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
+  Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas da onda 1.
 
 ## Fase 7: Experiência visual 2.0
 
@@ -445,6 +528,8 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono | **Decidida (2026-12-19):** serviço .NET, frontend legado Dart e frontend moderno TypeScript |
 | DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto | **Feita** (#907) |
 | DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
+| DD-PBI-12 | Engenharia reversa (6.13): antes ou depois da fase 5 | depois: sem pontos de entrada e capacidades, que a fase 5 extrai, o fluxo só repete o que as 6.3 e 6.5 já devolvem | Aberta; não bloqueia a onda 1 da fase 6 |
+| DD-PBI-13 | Algum juiz pode reprovar por impacto ("dependente sem teste", ponto cego) | não: informa, com o texto da regra, como o `DependencyImpact` desde a 4.7; reprovar pede gabarito de defeito que a frente não tem | Aberta; não bloqueia a fase 6 |
 
 ## Riscos transversais
 
