@@ -14,10 +14,10 @@
     "touching": { "type": "string", "maxLength": 500, "description": "Um arquivo do projeto: a busca devolve os commits indexados que o tocaram, os mais recentes primeiro, em vez de buscar pelo texto de query." },
     "graph": {
       "type": "object",
-      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths, reach devolve o impacto transitivo dos arquivos de paths (quem depende deles, até a profundidade pedida, com o caminho, a evidência e a faixa de força de cada um, os cortes e os pontos cegos; ver reach), attention devolve a lista ordenada dos arquivos de código que mais pedem atenção, cada um com os sinais que valem (centralidade, ciclo, mudança recente, mudança conjunta, violação de arquitetura, sem teste direto, tamanho e complexidade do código), a faixa baixa, média ou alta atenção e o texto da regra, mais os ciclos, os hubs, o corte e os pontos cegos (sem paths: o projeto; com paths: esses arquivos; ver attention). boundaries devolve o grafo de unidades do projeto: os módulos do índice ou, com under, as pastas de primeiro nível abaixo dele (as features de um frontend) e as pastas de also; cada ligação entre unidades traz a contagem por classe de confiança e arestas de exemplo com o trecho onde o extrator as viu, e a resposta traz os ciclos entre as unidades, o corte e os pontos cegos (sem paths; ver boundaries). A resposta nunca traz nota nem probabilidade.",
+      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles), series devolve só contagens de commits por mês, do projeto e dos módulos (sem paths; sem sha, mensagem, autor nem arquivo), language devolve a estimativa do idioma dos nomes do projeto (sem paths; só contagens de palavras de dois dicionários, nenhum nome nem trecho), definitions devolve onde cada nome de código de paths (um símbolo, não um caminho) é definido, dependents devolve quem depende de cada arquivo de paths, reach devolve o impacto transitivo dos arquivos de paths (quem depende deles, até a profundidade pedida, com o caminho, a evidência e a faixa de força de cada um, os cortes e os pontos cegos; ver reach), attention devolve a lista ordenada dos arquivos de código que mais pedem atenção, cada um com os sinais que valem (centralidade, ciclo, mudança recente, mudança conjunta, violação de arquitetura, sem teste direto, tamanho e complexidade do código), a faixa baixa, média ou alta atenção e o texto da regra, mais os ciclos, os hubs, o corte e os pontos cegos (sem paths: o projeto; com paths: esses arquivos; ver attention). boundaries devolve o grafo de unidades do projeto: os módulos do índice ou, com under, as pastas de primeiro nível abaixo dele (as features de um frontend) e as pastas de also; cada ligação entre unidades traz a contagem por classe de confiança e arestas de exemplo com o trecho onde o extrator as viu, e a resposta traz os ciclos entre as unidades, o corte e os pontos cegos (sem paths; ver boundaries). between devolve os caminhos curtos de dependência entre os dois arquivos de paths, cada elo com a classe e a evidência (ver between); cycles devolve os grupos em ciclo que passam pelos arquivos de paths, com o menor ciclo por um deles. A resposta nunca traz nota nem probabilidade.",
       "required": ["op"],
       "properties": {
-        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries"] },
+        "op": { "enum": ["neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles"] },
         "paths": {
           "type": "array",
           "maxItems": 100,
@@ -27,7 +27,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000,
-          "description": "A pasta do projeto no disco, só para neighbors e reach: com ela, cada relação que tem evidência traz stale (em reach, a lista stale.files), se o trecho gravado deixou de ser o do arquivo de hoje. Sem ela nada é lido do disco e a resposta não tem stale."
+          "description": "A pasta do projeto no disco, só para neighbors, reach e between: com ela, cada relação que tem evidência traz stale (em reach e between, a lista stale.files), se o trecho gravado deixou de ser o do arquivo de hoje. Sem ela nada é lido do disco e a resposta não tem stale."
         },
         "reach": {
           "type": "object",
@@ -43,7 +43,27 @@
             },
             "minConfidence": { "enum": ["extracted", "inferred"] },
             "maxPerDepth": { "type": "integer", "minimum": 1, "maximum": 1000 },
-            "maxTotal": { "type": "integer", "minimum": 1, "maximum": 2000 }
+            "maxTotal": { "type": "integer", "minimum": 1, "maximum": 2000 },
+            "direction": { "enum": ["in", "out", "both"] }
+          },
+          "additionalProperties": false
+        },
+        "between": {
+          "type": "object",
+          "description": "Só com op between, que pede exatamente dois arquivos diferentes em paths. direction diz o sentido procurado (out: o primeiro depende do segundo; in: o contrário; both, o padrão), maxDepth até quantos saltos (padrão 6), slack quantos saltos a mais que o menor caminho ainda entram (padrão 1), maxPaths quantos caminhos a resposta lista (padrão 10); kinds e minConfidence como em reach. Sem caminho, a lista vem vazia com o ponto cego que o diz.",
+          "properties": {
+            "direction": { "enum": ["in", "out", "both"] },
+            "maxDepth": { "type": "integer", "minimum": 1, "maximum": 6 },
+            "slack": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "maxPaths": { "type": "integer", "minimum": 1, "maximum": 50 },
+            "kinds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": { "enum": ["imports", "uses", "tests"] }
+            },
+            "minConfidence": { "enum": ["extracted", "inferred"] }
           },
           "additionalProperties": false
         },
@@ -74,6 +94,18 @@
         {
           "if": { "required": ["reach"] },
           "then": { "properties": { "op": { "const": "reach" } } }
+        },
+        {
+          "if": { "required": ["between"] },
+          "then": { "properties": { "op": { "const": "between" } } }
+        },
+        {
+          "if": { "required": ["op"], "properties": { "op": { "const": "between" } } },
+          "then": { "required": ["paths"], "properties": { "paths": { "minItems": 2, "maxItems": 2, "uniqueItems": true } } }
+        },
+        {
+          "if": { "required": ["op"], "properties": { "op": { "const": "cycles" } } },
+          "then": { "required": ["paths"], "properties": { "paths": { "minItems": 1 } } }
         },
         {
           "if": { "required": ["attention"] },

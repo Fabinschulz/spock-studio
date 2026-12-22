@@ -1,4 +1,4 @@
-"""A fatia do grafo que uma análise pede: quem depende de cada arquivo, lido do SQLite e entregue como registros imutáveis.
+"""A fatia do grafo que uma análise pede: quem depende de cada arquivo e de quem ele depende, lido do SQLite e entregue como registros imutáveis.
 
 É o único módulo de ``analysis`` que lê o banco (``graph_edges``, ``edge_evidence``, ``documents`` e ``graph_revisions``, pela sessão de
 ``knowledge.store``): os outros trabalham sobre o que daqui sai. A ligação do alvo (``cs:``, ``ts:``, ``py:``, ``dart:``, ``jvm:``, ``name:``,
@@ -45,6 +45,7 @@ class Slice:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
         self._incoming: dict[str, tuple[Edge, ...]] = {}
+        self._outgoing: dict[str, tuple[Edge, ...]] = {}
         self._cut: set[str] = set()
         self.results = cache.Results(conn)
 
@@ -72,6 +73,14 @@ class Slice:
             if self._incoming[path] and graph.incoming_cut(self._conn, path):
                 self._cut.add(path)
         return self._incoming[path]
+
+    def outgoing(self, path: str) -> tuple[Edge, ...]:
+        """De quem ``path`` depende, por caminho, com a classe e a evidência de cada relação, na mesma ligação de ``incoming``. O sentido de saída não tem corte: as arestas de um arquivo já têm teto no extrator."""
+        if path not in self._outgoing:
+            found = graph.outgoing(self._conn, [path]).get(path, [])
+            evidence = self._evidence_of_source(path, found)
+            self._outgoing[path] = tuple(self._edge_to(path, item, evidence) for item in found)
+        return self._outgoing[path]
 
     def facts(self, paths: list[str]) -> dict[str, FileFacts]:
         """O estado de leitura de cada arquivo, na ordem pedida: os que o índice não conhece saem ``notIndexed``."""
@@ -179,6 +188,9 @@ class Slice:
     def _evidence(self, found: list[graph.Dependent]) -> dict[str, Evidence]:
         return self._spans({graph_rows.edge_id(item.note.kind, graph_rows.file_id(item.path), item.note.key): item.path for item in found if item.note.key})
 
+    def _evidence_of_source(self, source: str, found: list[graph.Dependency]) -> dict[str, Evidence]:
+        return self._spans({graph_rows.edge_id(item.note.kind, graph_rows.file_id(source), item.note.key): source for item in found if item.note.key})
+
     def _spans(self, ids: dict[str, str]) -> dict[str, Evidence]:
         """O primeiro trecho de cada aresta de ``ids`` (``{id da aresta: arquivo de origem}``), em lotes."""
         result: dict[str, Evidence] = {}
@@ -198,6 +210,12 @@ class Slice:
         identifier = graph_rows.edge_id(item.note.kind, graph_rows.file_id(item.path), item.note.key)
         candidates = tuple(sorted(item.note.candidates)[:MAX_CANDIDATES])
         return Edge(item.path, target, item.kind, item.note.confidence, evidence.get(identifier), candidates, len(item.note.candidates))
+
+    @staticmethod
+    def _edge_to(source: str, item: graph.Dependency, evidence: dict[str, Evidence]) -> Edge:
+        identifier = graph_rows.edge_id(item.note.kind, graph_rows.file_id(source), item.note.key)
+        candidates = tuple(sorted(item.note.candidates)[:MAX_CANDIDATES])
+        return Edge(source, item.path, item.kind, item.note.confidence, evidence.get(identifier), candidates, len(item.note.candidates))
 
     @staticmethod
     def _facts(path: str, row: tuple[str, int] | None) -> FileFacts:

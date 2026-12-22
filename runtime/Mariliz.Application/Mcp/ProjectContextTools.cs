@@ -129,7 +129,7 @@ public sealed partial class ProjectContextTools(
         OutputSchema: ProjectContextSchemas.Search(), Aliases: ["search_project"]);
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
-        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
+        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, BrainRelationTools.Dependencies, BrainRelationTools.Explain, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
 
     // O bootstrap só existe com o Context Engine montado (o modo mcp do motor sempre monta).
     public IReadOnlyList<McpTool> Tools() =>
@@ -142,6 +142,8 @@ public sealed partial class ProjectContextTools(
         McpTool.Structured(ImpactTool.Info, RenderImpactAsync),
         McpTool.Structured(BrainAttentionTools.Critical, RenderCriticalAsync),
         McpTool.Structured(BrainAttentionTools.Debt, RenderDebtAsync),
+        McpTool.Structured(BrainRelationTools.Dependencies, RenderDependenciesAsync),
+        McpTool.Structured(BrainRelationTools.Explain, RenderExplainAsync),
         McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))

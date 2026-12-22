@@ -1,7 +1,8 @@
-"""A travessia reversa do impacto: de uma ou mais sementes, quem depende delas, até a profundidade pedida, com o caminho e a força de cada achado.
+"""A travessia do impacto: de uma ou mais sementes, quem depende delas (ou de quem elas dependem), até a profundidade pedida, com o caminho e a força de cada achado.
 
-Função pura sobre uma pergunta injetada (``incoming``: quem depende de um arquivo), então roda igual sobre a fatia do índice e sobre um
-dicionário de teste. Não lê banco, não lê disco e não sabe de contrato; a classe do caminho é de ``strength``.
+Função pura sobre uma pergunta injetada (as arestas de um arquivo) e sobre qual ponta da aresta vem depois (``far``: quem depende, por padrão; o dependido, no
+sentido de saída), então roda igual sobre a fatia do índice e sobre um dicionário de teste. Não lê banco, não lê disco e não sabe de contrato; a classe do caminho é
+de ``strength``.
 
 **Por que largura sobre a fatia e não CTE recursiva.** A fase 2 mediu a CTE do SQLite em ``graph_edges`` com o destino já ligado (documento 11,
 seção 6). O esquema que valeu, porém, guarda a chave bruta (``cs:Pedido``) e liga na consulta (documento 4, seção 5): a CTE precisaria
@@ -79,8 +80,23 @@ class _Step:
     hops: tuple[Edge, ...]
     confidence: str | None
 
-    def extend(self, edge: Edge) -> _Step:
-        return _Step(edge.source, (*self.path, edge.source), (*self.hops, edge), strength.weakest(self.confidence, edge.confidence))
+    def extend(self, edge: Edge, found: str) -> _Step:
+        return _Step(found, (*self.path, found), (*self.hops, edge), strength.weakest(self.confidence, edge.confidence))
+
+
+def source_of(edge: Edge) -> str:
+    """O sentido de entrada: a travessia vai da aresta para quem depende."""
+    return edge.source
+
+
+def target_of(edge: Edge) -> str:
+    """O sentido de saída: a travessia vai da aresta para aquele de quem se depende."""
+    return edge.target
+
+
+def usable(edge: Edge, kinds: Collection[str], floor: str | None) -> bool:
+    """Se a travessia segue a aresta: do tipo pedido e da classe que o piso deixa."""
+    return edge.kind in kinds and strength.traversable(edge.confidence, floor)
 
 
 def walk(
@@ -92,11 +108,16 @@ def walk(
     floor: str | None = None,
     max_per_depth: int,
     max_total: int,
+    far: Callable[[Edge], str] = source_of,
+    until: str | None = None,
+    slack: int = 0,
+    past_doubt: bool = False,
 ) -> Walk:
     """
-    Quem depende de ``seeds`` até ``depth`` saltos, em ordem de salto, depois da mais firme para a mais fraca, depois por caminho. ``kinds`` filtra pelo tipo
-    com que a relação aparece (um teste que depende de produção é ``tests``); ``floor`` é a classe mínima de uma aresta atravessada (``None``: todas menos
-    ``broken``). As sementes nunca saem como alcançadas.
+    Quem depende de ``seeds`` (ou, com ``far=target_of``, de quem elas dependem) até ``depth`` saltos, em ordem de salto, depois da mais firme para a mais fraca,
+    depois por caminho. ``kinds`` filtra pelo tipo com que a relação aparece (um teste que depende de produção é ``tests``); ``floor`` é a classe mínima de uma aresta
+    atravessada (``None``: todas menos ``broken``). As sementes nunca saem como alcançadas. ``until`` faz a travessia parar ``slack`` saltos depois de achar aquele
+    arquivo, sem abrir o resto do projeto; ``past_doubt`` atravessa também o que só chegou por chave ambígua, para quem mede distância sobre arestas já escolhidas.
     """
     roots = tuple(dict.fromkeys(seeds))
     seen = set(roots)
@@ -104,10 +125,15 @@ def walk(
     reached: list[Reached] = []
     by_depth: list[tuple[int, int]] = []
     by_total = 0
+    last = depth
     for distance in range(1, depth + 1):
-        found = _discover(frontier, incoming, seen, kinds, floor)
+        if distance > last:
+            break
+        found = _discover(frontier, incoming, seen, kinds, floor, far)
         ordered = sorted(found.values(), key=lambda step: (strength.order(_strength(step)), step.file))
         seen.update(found)
+        if until is not None and until in found:
+            last = min(depth, distance + slack)
         kept = ordered[:max_per_depth]
         if len(ordered) > len(kept):
             by_depth.append((distance, len(ordered) - len(kept)))
@@ -118,23 +144,26 @@ def walk(
         if len(trimmed) < len(kept):
             break
         # Quem só chegou pela dúvida fica no resultado e não abre caminho: o que dependeria dele só seria afirmado por uma aresta que o índice não afirma.
-        frontier = [step for step in trimmed if step.confidence != strength.AMBIGUOUS]
+        frontier = [step for step in trimmed if past_doubt or step.confidence != strength.AMBIGUOUS]
         if not frontier:
             break
     return Walk(tuple(reached), Cut(tuple(by_depth), by_total))
 
 
-def _discover(frontier: list[_Step], incoming: Callable[[str], Sequence[Edge]], seen: set[str], kinds: Collection[str], floor: str | None) -> dict[str, _Step]:
+def _discover(
+    frontier: list[_Step], incoming: Callable[[str], Sequence[Edge]], seen: set[str], kinds: Collection[str], floor: str | None, far: Callable[[Edge], str],
+) -> dict[str, _Step]:
     """Os arquivos novos que a fronteira alcança neste salto, cada um pelo melhor caminho (classe mais firme; empate, o primeiro que a largura achou)."""
     found: dict[str, _Step] = {}
     for node in frontier:
         for edge in incoming(node.file):
-            if edge.source in seen or edge.kind not in kinds or not strength.traversable(edge.confidence, floor):
+            reached = far(edge)
+            if reached in seen or not usable(edge, kinds, floor):
                 continue
-            step = node.extend(edge)
-            current = found.get(edge.source)
+            step = node.extend(edge, reached)
+            current = found.get(reached)
             if current is None or strength.rank(step.confidence or "") > strength.rank(current.confidence or ""):
-                found[edge.source] = step
+                found[reached] = step
     return found
 
 

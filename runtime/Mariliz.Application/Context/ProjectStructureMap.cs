@@ -169,8 +169,32 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
     public async Task<ReachResult?> ReachAsync(string projectId, IEnumerable<string> seeds, CancellationToken ct, ReachQuery? query = null, string? projectRoot = null)
     {
         var wanted = ReachRequest.Seeds(seeds);
-        var options = ReachRequest.Options(query ?? new ReachQuery());
-        return await AskAsync(projectId, "reach", wanted, ct, projectRoot, options) is { } graph && graph["reach"] is JsonObject answer ? ReachResponse.Read(answer) : null;
+        var asked = query ?? new ReachQuery();
+        var options = ReachRequest.Options(asked);
+        if (await AskAsync(projectId, "reach", wanted, ct, projectRoot, options) is not { } graph || graph["reach"] is not JsonObject answer) return null;
+        var read = ReachResponse.Read(answer);
+        // Um motor que não conhece o sentido responderia só quem depende: aceitá-lo diria "não depende de nada".
+        return asked.Direction != RelationDirections.In && read is { Dependencies: null } ? null : read;
+    }
+
+    /// <summary>
+    /// Os caminhos curtos entre dois arquivos, nos sentidos de <see cref="PathsQuery.Direction"/>. Nulo sem índice, sem runtime, fora do ar ou com uma resposta
+    /// que não é a do contrato, como as outras perguntas. Caminho fora do formato, os dois iguais ou opção fora do vocabulário lança <see cref="ArgumentException"/>.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela cada relação é conferida com o arquivo de hoje.</param>
+    public async Task<PathsResult?> BetweenAsync(string projectId, string source, string target, CancellationToken ct, PathsQuery? query = null, string? projectRoot = null)
+    {
+        var wanted = ReachRequest.Seeds([source, target]);
+        if (wanted.Count != 2) throw new ArgumentException("A origem e o destino são dois arquivos diferentes.", nameof(target));
+        var options = PathsRequest.Options(query ?? new PathsQuery());
+        return await AskAsync(projectId, "between", wanted, ct, projectRoot, options) is { } graph && graph["between"] is JsonObject answer ? PathsResponse.Read(answer) : null;
+    }
+
+    /// <summary>Os grupos em ciclo de dependência que contêm algum dos arquivos pedidos. Nulo sem índice, sem runtime, fora do ar ou fora do contrato; sem arquivos não pergunta.</summary>
+    public async Task<CyclesResult?> CyclesAsync(string projectId, IEnumerable<string> files, CancellationToken ct)
+    {
+        var wanted = ReachRequest.Seeds(files);
+        return await AskAsync(projectId, "cycles", wanted, ct) is { } graph && graph["cycles"] is JsonObject answer ? PathsResponse.ReadCycles(answer) : null;
     }
 
     /// <summary>
@@ -278,7 +302,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
-        if (op is "neighbors" or "reach" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (op is "neighbors" or "reach" or "between" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
         if (options is not null) graph[op] = options;
         try
         {

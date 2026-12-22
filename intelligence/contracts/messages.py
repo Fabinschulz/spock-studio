@@ -103,7 +103,16 @@ REACH_DEFAULT_PER_DEPTH = 100
 REACH_DEFAULT_TOTAL = 300
 REACH_MAX_PER_DEPTH = 1000
 REACH_MAX_TOTAL = 2000
-_REACH_FIELDS = {"depth", "kinds", "minConfidence", "maxPerDepth", "maxTotal"}
+# ``in`` é quem depende das sementes (a resposta de sempre), ``out`` é de quem elas dependem e ``both`` são as duas travessias, cada uma em sua lista.
+REACH_DIRECTIONS = ("in", "out", "both")
+_REACH_FIELDS = {"depth", "kinds", "minConfidence", "maxPerDepth", "maxTotal", "direction"}
+
+# ``between`` (os caminhos curtos entre dois arquivos). A profundidade padrão é o teto: a busca para assim que acha o destino.
+BETWEEN_DEFAULT_SLACK = 1
+BETWEEN_MAX_SLACK = 2
+BETWEEN_DEFAULT_PATHS = 10
+BETWEEN_MAX_PATHS = 50
+_BETWEEN_FIELDS = {"direction", "maxDepth", "slack", "maxPaths", "kinds", "minConfidence"}
 
 
 @dataclass(frozen=True)
@@ -118,6 +127,22 @@ class ReachOptions:
     min_confidence: str = ""
     max_per_depth: int = REACH_DEFAULT_PER_DEPTH
     max_total: int = REACH_DEFAULT_TOTAL
+    direction: str = "in"
+
+
+@dataclass(frozen=True)
+class BetweenOptions:
+    """
+    As opções dos caminhos entre dois arquivos: em que sentido procurar (``out``: o primeiro depende do segundo; ``in``: o contrário; ``both``), até quantos saltos,
+    quantos saltos a mais que o menor caminho ainda entram (``slack``), quantos caminhos listar, e os tipos e o piso de confiança, como em ``ReachOptions``.
+    """
+
+    direction: str = "both"
+    max_depth: int = REACH_MAX_DEPTH
+    slack: int = BETWEEN_DEFAULT_SLACK
+    max_paths: int = BETWEEN_DEFAULT_PATHS
+    kinds: tuple[str, ...] = REACH_KINDS
+    min_confidence: str = ""
 
 
 # ``attention`` (sinais que ordenam o que olhar primeiro, documento 6, seção 4). ``top`` limita quantos arquivos a lista traz; o resto vem contado em ``cut``.
@@ -178,6 +203,8 @@ class SearchRequest:
     graph_root: str = ""
     # As opções de ``reach`` (profundidade, tipos, piso de confiança e tetos); só existe com ``graph_op == "reach"``.
     graph_reach: ReachOptions | None = None
+    # As opções de ``between`` (sentido, profundidade, folga, teto de caminhos, tipos e piso); só existe com ``graph_op == "between"``.
+    graph_between: BetweenOptions | None = None
     # As opções de ``attention`` (módulo, quantos e que sinal); só existe com ``graph_op == "attention"``.
     graph_attention: AttentionOptions | None = None
     # As opções de ``boundaries`` (pasta-base, pastas extras e tetos); só existe com ``graph_op == "boundaries"``.
@@ -198,7 +225,7 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
@@ -343,6 +370,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_paths=graph.paths,
         graph_root=graph.root,
         graph_reach=graph.reach,
+        graph_between=graph.between,
         graph_attention=graph.attention,
         graph_boundaries=graph.boundaries,
         around=around,
@@ -396,21 +424,51 @@ def _bounded_int(value: object, low: int, high: int, name: str) -> int:
     return value
 
 
+def _relations(value: dict, name: str) -> tuple[tuple[str, ...], str]:
+    """Os tipos e o piso de confiança que ``reach`` e ``between`` aceitam."""
+    kinds = value.get("kinds", list(REACH_KINDS))
+    if not isinstance(kinds, list) or not 0 < len(kinds) <= len(REACH_KINDS) or any(kind not in REACH_KINDS for kind in kinds):
+        raise ContractError(f"{name}.kinds")
+    floor = value.get("minConfidence", "")
+    if not isinstance(floor, str) or (floor and floor not in REACH_FLOORS):
+        raise ContractError(f"{name}.minConfidence")
+    return tuple(dict.fromkeys(kinds)), floor
+
+
+def _direction(value: object, default: str, name: str) -> str:
+    found = value.get("direction", default)
+    if found not in REACH_DIRECTIONS:
+        raise ContractError(f"{name}.direction")
+    return found
+
+
 def _reach(value: object) -> ReachOptions:
     if not isinstance(value, dict) or set(value) - _REACH_FIELDS:
         raise ContractError("graph.reach")
-    kinds = value.get("kinds", list(REACH_KINDS))
-    if not isinstance(kinds, list) or not 0 < len(kinds) <= len(REACH_KINDS) or any(kind not in REACH_KINDS for kind in kinds):
-        raise ContractError("graph.reach.kinds")
-    floor = value.get("minConfidence", "")
-    if not isinstance(floor, str) or (floor and floor not in REACH_FLOORS):
-        raise ContractError("graph.reach.minConfidence")
+    kinds, floor = _relations(value, "graph.reach")
     return ReachOptions(
         depth=_bounded_int(value.get("depth", REACH_DEFAULT_DEPTH), 1, REACH_MAX_DEPTH, "graph.reach.depth"),
-        kinds=tuple(dict.fromkeys(kinds)),
+        kinds=kinds,
+        direction=_direction(value, "in", "graph.reach"),
         min_confidence=floor,
         max_per_depth=_bounded_int(value.get("maxPerDepth", REACH_DEFAULT_PER_DEPTH), 1, REACH_MAX_PER_DEPTH, "graph.reach.maxPerDepth"),
         max_total=_bounded_int(value.get("maxTotal", REACH_DEFAULT_TOTAL), 1, REACH_MAX_TOTAL, "graph.reach.maxTotal"),
+    )
+
+
+def _between(value: object, paths: list) -> BetweenOptions:
+    if not isinstance(value, dict) or set(value) - _BETWEEN_FIELDS:
+        raise ContractError("graph.between")
+    if len(paths) != 2 or paths[0] == paths[1]:
+        raise ContractError("graph.paths")
+    kinds, floor = _relations(value, "graph.between")
+    return BetweenOptions(
+        direction=_direction(value, "both", "graph.between"),
+        max_depth=_bounded_int(value.get("maxDepth", REACH_MAX_DEPTH), 1, REACH_MAX_DEPTH, "graph.between.maxDepth"),
+        slack=_bounded_int(value.get("slack", BETWEEN_DEFAULT_SLACK), 0, BETWEEN_MAX_SLACK, "graph.between.slack"),
+        max_paths=_bounded_int(value.get("maxPaths", BETWEEN_DEFAULT_PATHS), 1, BETWEEN_MAX_PATHS, "graph.between.maxPaths"),
+        kinds=kinds,
+        min_confidence=floor,
     )
 
 
@@ -452,6 +510,7 @@ class _Graph(NamedTuple):
     paths: tuple[str, ...] = ()
     root: str = ""
     reach: ReachOptions | None = None
+    between: BetweenOptions | None = None
     attention: AttentionOptions | None = None
     boundaries: BoundariesOptions | None = None
 
@@ -461,13 +520,15 @@ def _graph(value: object) -> _Graph:
         return _Graph()
     body = _object(value, "graph")
     root = body.get("root", "")
-    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach")):
+    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach", "between")):
         raise ContractError("graph.root")
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
         raise ContractError("graph.op")
     if op != "reach" and "reach" in body:
         raise ContractError("graph.reach")
+    if op != "between" and "between" in body:
+        raise ContractError("graph.between")
     if op != "attention" and "attention" in body:
         raise ContractError("graph.attention")
     if op != "boundaries" and "boundaries" in body:
@@ -484,7 +545,8 @@ def _graph(value: object) -> _Graph:
         if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
     boundaries = _boundaries(body["boundaries"], paths) if "boundaries" in body else BoundariesOptions() if op == "boundaries" else None
-    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, attention, boundaries)
+    between = _between(body.get("between", {}), paths) if op == "between" else None
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries)
 
 
 def parse_sync(payload: object) -> SyncRequest:

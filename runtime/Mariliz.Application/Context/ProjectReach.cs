@@ -44,6 +44,15 @@ public static class BlindSpotKinds
     public const string StaleUnchecked = "stale_unchecked";
     public const string AmbiguousEdges = "ambiguous_edges";
 
+    /// <summary>Só na análise que segue para quem o arquivo depende: o mapa não liga o que é de fora do projeto.</summary>
+    public const string ExternalDependencies = "external_dependencies";
+
+    /// <summary>Entre dois arquivos, nenhum caminho foi achado (não prova que não se ligam).</summary>
+    public const string NoKnownPath = "no_known_path";
+
+    /// <summary>A busca de caminhos parou no teto de arquivos.</summary>
+    public const string SearchCut = "search_cut";
+
     /// <summary>Uma linha de contagem no lugar dos arquivos que passaram do teto de itens por situação.</summary>
     public const string More = "more";
 
@@ -73,9 +82,10 @@ public static class ReachSeedStates
 /// <param name="MinConfidence">A classe mínima de uma aresta atravessada: vazio (todas, menos <see cref="MapConfidence.Broken"/>), <see cref="MapConfidence.Extracted"/> ou <see cref="MapConfidence.Inferred"/>.</param>
 /// <param name="MaxPerDepth">O teto de arquivos devolvidos por salto; o motor corta primeiro os de menor força.</param>
 /// <param name="MaxTotal">O teto de arquivos devolvidos no total.</param>
+/// <param name="Direction">Um de <see cref="RelationDirections"/>: <c>in</c> (quem depende das sementes, o padrão), <c>out</c> (de quem elas dependem) ou os dois.</param>
 public sealed record ReachQuery(
     int Depth = ReachQuery.DefaultDepth, IReadOnlyList<string>? Kinds = null, string MinConfidence = "", int MaxPerDepth = ReachQuery.DefaultPerDepth,
-    int MaxTotal = ReachQuery.DefaultTotal)
+    int MaxTotal = ReachQuery.DefaultTotal, string Direction = RelationDirections.In)
 {
     // Os mesmos números do contrato (contracts.messages.REACH_*): a profundidade 3 é o padrão e a 6 o teto medido em tempo interativo.
     public const int DefaultDepth = 3;
@@ -130,6 +140,8 @@ public sealed record ReachStale(bool Checked, IReadOnlyList<string> Files);
 /// <param name="GraphRevision">A revisão do grafo que respondeu; nula quando o motor não disse.</param>
 /// <param name="Depth">A profundidade usada.</param>
 /// <param name="Affected">Por salto, do mais firme para o mais fraco, como o motor devolve; os testes que a travessia alcançou são os de <see cref="MapKinds.Tests"/>.</param>
+/// <param name="Dependencies">De quem as sementes dependem; nulo quando a pergunta foi só <c>in</c>.</param>
 public sealed record ReachResult(
     int? GraphRevision, DateTimeOffset GeneratedAt, int Depth, IReadOnlyList<ReachSeed> Seeds, IReadOnlyList<ReachAffected> Affected, ReachCut Cut,
-    IReadOnlyList<ReachBlindSpot> BlindSpots, ReachStale Stale, IReadOnlyList<string> Limitations);
+    IReadOnlyList<ReachBlindSpot> BlindSpots, ReachStale Stale, IReadOnlyList<string> Limitations,
+    IReadOnlyList<ReachAffected>? Dependencies = null, ReachCut? DependenciesCut = null);
