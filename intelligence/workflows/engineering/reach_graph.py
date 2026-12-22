@@ -48,13 +48,13 @@ def read(index_root: str, project_id: str, paths: list[str], stop: Callable[[], 
     if unread and not stop():
         answers.append(reach(index_root, project_id, unread, OPTIONS))
     missed = [entry["file"] for entry in entries if entry["state"] == knowledge_graph.NOT_READ]
-    return _body(entries, answers, [_spot(blind_spots.NOT_INDEXED, _NOT_READ, name) for name in missed])
+    return _body(entries, answers, [blind_spot(blind_spots.NOT_INDEXED, _NOT_READ, name) for name in missed])
 
 
 def unread(paths: list[str]) -> dict:
     """A leitura inteira falhou: nenhum arquivo foi lido, e o ponto cego diz isso para a análise inteira."""
     entries = knowledge_graph.not_read(paths)
-    return _body(entries, [], [_spot(blind_spots.NOT_INDEXED, _FAILED, None)])
+    return _body(entries, [], [blind_spot(blind_spots.NOT_INDEXED, _FAILED, None)])
 
 
 def dependents_of(answer: dict, seed: str) -> dict:
@@ -70,11 +70,11 @@ def dependents_of(answer: dict, seed: str) -> dict:
     return {
         "total": len(ordered) + omitted,
         "cut": index_cut or omitted > 0,
-        "items": [_node(item) for item in ordered[:MAX_GRAPH_NEIGHBORS]],
+        "items": [graph_node(item) for item in ordered[:MAX_GRAPH_NEIGHBORS]],
     }
 
 
-def _node(item: dict) -> dict:
+def graph_node(item: dict) -> dict:
     confidence = item["pathConfidence"]
     return {
         "file": item["file"],
@@ -93,7 +93,7 @@ def _body(entries: list[dict], answers: list[dict], extra_spots: list[dict]) -> 
         "graphRevision": next((answer["graphRevision"] for answer in answers if answer["graphRevision"] is not None), None),
         "files": entries,
         "cut": _merge_cuts([answer["cut"] for answer in answers]),
-        "blindSpots": _merge_spots([spot for answer in answers for spot in answer["blindSpots"]] + extra_spots),
+        "blindSpots": merge_spots([spot for answer in answers for spot in answer["blindSpots"]] + extra_spots),
         "stale": _merge_stale([answer["stale"] for answer in answers]),
     }
 
@@ -111,19 +111,19 @@ def _merge_cuts(cuts: list[dict]) -> dict:
     }
 
 
-def _merge_spots(spots: list[dict]) -> list[dict]:
+def merge_spots(spots: list[dict]) -> list[dict]:
     """Sem repetição (o mesmo ponto cego sai de cada semente), na ordem em que apareceram, e com o excesso contado em uma linha."""
     unique: dict[tuple, dict] = {}
     for spot in spots:
-        unique.setdefault((spot["kind"], spot["detail"], spot["where"]), _spot(spot["kind"], spot["detail"], spot["where"]))
+        unique.setdefault((spot["kind"], spot["detail"], spot["where"]), blind_spot(spot["kind"], spot["detail"], spot["where"]))
     merged = list(unique.values())
     if len(merged) <= MAX_BLIND_SPOTS:
         return merged
     left = len(merged) - (MAX_BLIND_SPOTS - 1)
-    return [*merged[: MAX_BLIND_SPOTS - 1], _spot(blind_spots.MORE, f"Mais {left} ponto(s) cego(s) não listados aqui.", None)]
+    return [*merged[: MAX_BLIND_SPOTS - 1], blind_spot(blind_spots.MORE, f"Mais {left} ponto(s) cego(s) não listados aqui.", None)]
 
 
-def _spot(kind: str, detail: str, where: str | None) -> dict:
+def blind_spot(kind: str, detail: str, where: str | None) -> dict:
     clipped = detail if len(detail) <= MAX_BLIND_DETAIL else detail[: MAX_BLIND_DETAIL - 1].rstrip() + "…"
     return {"kind": kind, "detail": clipped, "where": where}
 

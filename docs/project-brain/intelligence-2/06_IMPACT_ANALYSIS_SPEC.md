@@ -223,6 +223,8 @@ desenvolvimento, Python puro, mediana de repetições:
 Nenhum algoritmo passou de 5 s com 10 mil nós; o maior custo da operação é ler o índice e montar a fatia, não o cálculo. O índice é
 reaberto a cada pedido: guardar o resultado é a entrega 4.4.
 
+**Cliente em C# (entrega 6.1).** `ProjectStructureMap.AttentionAsync` pergunta esta operação (`module`, `top`, `signal` e, opcionalmente, `paths`) e lê a resposta de forma estrita: campo obrigatório que falta, faixa ou sinal fora do vocabulário, resposta sem `blindSpots` ou sem `cut` viram resposta recusada inteira, nunca um arquivo descartado calado. As ferramentas `spock_brain_critical`, `spock_brain_debt` e a versão 3 de `spock_impact` (documento 8, seção 11) consomem esse cliente; a resposta é guardada por (revisão, escopo, `top`, `signal`, arquivos), então só a mesma pergunta repetida vem do cache.
+
 ### 5.2 A operação `boundaries` (entrega 4.9, feita em 2026-12-21)
 
 O grafo de **unidades** do projeto, para a análise de arquitetura: uma unidade é um módulo do índice (o do manifesto mais próximo, 3.8) ou, com `under`, uma pasta de
@@ -317,6 +319,22 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   ms e o grande 308 (quente). **O diff grande, frio, passa de 1,5 s**: é o custo do `reach` de 100 sementes a dois saltos (a régua da 4.2 mede o
   orçamento de uma semente, 650 ms a dois saltos em 10 mil arquivos). Acontece uma vez por revisão de 100 arquivos logo depois de o índice mudar; a
   repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
+- **Revisão em modo commit e dependente sem teste (entrega 6.9).** O juiz `DependencyImpact` passou a rodar também na revisão de commit, com os arquivos do commit como
+  sementes do mesmo `ReviewImpactReader`; o índice descreve a pasta de trabalho de hoje, não o commit, e a limitação diz isso. Ao texto de antes o juiz acrescenta, como fato e
+  sem reprovar (DD-PBI-13), os dependentes de código de produção fora da mudança que não têm teste direto, com a regra e o que ela não enxerga. Regra: um item do tipo `tests`
+  cuja rota é `semente, ..., D, T` testa `D`; dependente na distância máxima da travessia é `not_verifiable`, porque o teste dele estaria um salto além; sem teste no alcance é
+  `none`. Teste que só importa o arquivo, sem a convenção de nome de teste, não é visto (ponto cego). O resumo (`ReviewImpact`) é gravado no `ReviewRecord` e lido por
+  `spock_review_changes` e `spock_delivery_check` na versão 3 do contrato (documento 8, seção 10); a entrega usa o mesmo resumo para o risco residual, sem outra consulta ao
+  mapa. O veredito do juiz e o final não mudam por impacto: um teste percorre as combinações de veredito e prova.
+  **Quanto custa a mais (6.9, medido em 2026-12-22 com o mesmo `ReviewImpactMeasurementTests`).** Não há consulta nova ao mapa: o relatório que o juiz já lê alimenta o resumo, que é
+  C# puro e leva cerca de 0,18 ms com 100 sementes e 300 dependentes. O que a 6.9 acrescenta de tempo é uma consulta só: a revisão de commit, que antes não perguntava ao mapa,
+  agora faz a pergunta do juiz (até 100 arquivos do commit). A rodada de 2026-12-22 foi feita com a máquina a 100% de CPU por outras sessões e **não serve como régua**: a pergunta antiga de
+  um salto, que na 4.7 levava 439 ms no diff grande, mediu 4,7 s frio e 954 ms quente no mesmo momento. Nela, em milissegundos (frio / quente), seção do prompt mais juiz: diff típico de
+  3 arquivos 4.532 / 2.590, um arquivo muito usado 2.041 / 1.404, diff de 100 arquivos 7.415 / 1.911; só o juiz no diff de 100 arquivos, 4.831 / 1.005, contra 4.717 / 954 da pergunta antiga
+  de um salto. Valem como referência os números da 4.7, de uma máquina menos carregada: diff típico 611 e 699 / 378 e 401, diff de 100 arquivos 1.711 e 2.009 / 458 e 523, e o juiz
+  sozinho, frio, 1.310 e 1.535. **O diff de 100 arquivos, frio, continua acima de 1,5 s**, e o commit com 100 arquivos entra nessa conta. Saída proposta, **não aplicada**: limitar as
+  sementes da pergunta do juiz (por exemplo 30, as de código de produção primeiro) e dizer no corte quantos arquivos do diff ficaram sem consulta. Depende de decisão do dono, porque
+  troca recall por tempo num caso raro, e vale repetir a medição numa máquina livre antes de escolher o limite.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
 
@@ -347,6 +365,44 @@ sem dizer o que não vê. Regras:
   tarefas com evidência; impacto de agora 660 / 1.326 / 1.806 e 736 / 1.081 / 2.782; chamada inteira 1.361 / 1.275 / 2.036 e 1.109 / 1.065 / 1.317. O acréscimo
   de mediana é de cerca de 0,3 a 0,4 s sobre o de um salto. Payload do JSON: 6,2 e 7,1 KB com evidência (4,0 KB na fixture), dos quais cerca de um terço são
   os pontos cegos; 1,3 KB sem evidência.
+
+### 6.1 O fluxo de impacto de mudança grande (entrega 6.11, feita em 2026-12-22)
+
+Um fluxo LangGraph novo, `engineering.change_impact` (`intelligence/workflows/impact/`), que responde "o que esta mudança alcança" para uma mudança descrita por **arquivos e/ou módulos**
+mais um texto curto. Só lê: nada é gravado no projeto, e o índice só ganha o cache de resultados de análise que `reach`, `attention` e `boundaries` já gravam (4.4).
+
+- **Rota e contrato.** `POST /v1/impact-analyses` (NDJSON: `workflow.started`, os eventos do agente e, por último, o ack). Início `ai.impact.start.v1` e ack `ai.impact.ack.v1`
+  (`contracts/schemas/intelligence/`, 9 fixtures válidas e 21 inválidas), a mesma validação do lado Python (`contracts/impact_flow.py`) e do lado C# (`ChangeImpactWire`). O pedido traz a pasta do
+  índice e os nomes, nunca texto de arquivo; o motor decide se o modelo é permitido e entrega o proxy (sem modelo, o proxy não pode vir).
+- **Nós determinísticos, um caminho só.** `scope` (arquivos pedidos mais os arquivos de código de cada módulo pedido, até 400 sementes; o teto vira corte dito) → `reach` (3 saltos,
+  uma travessia; o corte de 2 saltos é a distância dos mesmos nós, sem segunda travessia) → `attention` (sementes mais os 100 dependentes mais próximos) → `boundaries` → montagem → explicação.
+  O fluxo chama as operações do motor em memória, como `workflows/engineering/reach_graph.py`, e reaproveita dele a montagem do nó do grafo, a fusão e o corte dos pontos cegos
+  (`graph_node`, `merge_spots`, `blind_spot` passaram a públicos, sem mudar comportamento).
+- **O modelo só explica e ordena.** O agente `impact-explainer` recebe os fatos do motor e devolve `engineering.impact.narrative.v1`: resumo com evidência, "olhar primeiro", "testes primeiro" e quais
+  pontos cegos importam. Cada nome citado precisa estar na lista que ele recebeu (arquivo, teste ou tipo de ponto cego); arquivo de fora, inclusive escrito no meio do texto, recusa a resposta, que
+  volta uma vez ao modelo e, falhando de novo, vira o resultado sem narrativa. A ordem de atenção do motor nunca é alterada pela do modelo.
+- **Sem modelo o resultado continua inteiro.** Modelo fora do ar, sem chave, sem orçamento ou recusado: o ack traz o mesmo grafo, a mesma ordem, os mesmos testes e pontos cegos, com
+  `narrative.source = "none"` e o aviso `IMPACT_NO_MODEL` ou `IMPACT_NARRATIVE_FALLBACK` (mais o código do motivo) em `limitations`.
+- **O ack.** `change` (o que o pedido virou), `graph` (profundidade, sementes e seu estado de leitura, contagem por distância, dependentes com distância, força, classe do caminho e `via`;
+  o grafo é o `engineering.impact.graph.v2` onde cabe, com a mesma forma de nó), `attention` (ordem com faixa nomeada e sinais, as regras de cada faixa, sinal e força **em texto**, arquivos sem
+  teste, ciclos), `boundaries` (ligações entre módulos), `tests` (a rodar, do mais perto ao mais longe), `cut` (o que cada teto deixou de fora), `blindSpots` (**sempre** pelo menos um; o limite do
+  escopo `scope_limits` está em todo resultado), `narrative`, `limitations` e `usage`. Nenhum campo é probabilidade ou nota: o schema fecha os objetos e a faixa e a força são nomes fechados.
+- **Falhas ditas.** Sem nenhuma semente (módulo que o índice não conhece e nenhum arquivo) `IMPACT_NO_SEEDS`; índice ilegível `INDEX_UNAVAILABLE`; sem índice o resultado sai com as sementes
+  `notIndexed` e o ponto cego `not_indexed`; o tempo estourado depois do alcance pula a atenção e as fronteiras e diz isso (`IMPACT_STEP_SKIPPED_*`, ponto cego `analysis_skipped`).
+- **Cliente C# e interface.** `IChangeImpactRuntime` (porta), `LoopbackAiRuntime.AnalyzeImpactAsync`, `ChangeImpactClient` (abre a concessão de modelo do motor quando há modelo configurado e a
+  fecha sempre) e `ChangeImpactWire` (monta o pedido e confere o ack: vocabulário fechado, caminho relativo, trechos limitados; recusa e falha viram `IMPACT_REJECTED` e `IMPACT_FAILED`). O esquema
+  da interface está em `workflow.ts` (`changeImpactAckSchema`). **Nenhuma tela nova, nenhum método do protocolo do motor e nenhum serviço a registrar**: quem pedir o fluxo (a 6.12, a tela da 6.10 ou o
+  Harness) chama o cliente.
+- **Quanto custa (medido em 2026-12-22, índice do Spock com 5.518 arquivos e 224 MB, máquina dividida com outras sessões, então os tempos são um teto).** "Frio" é a primeira pergunta depois de o
+  cache de resultados esvaziar (a primeira depois de o índice mudar), "quente" é a mediana de 5 repetições. **Sem modelo:** um arquivo muito usado, frio 1,2 s (a `attention`, que calcula a centralidade
+  do projeto, é 1,0 s; o `reach` 0,13 s), quente 0,14 s; três arquivos de três linguagens, quente 0,11 s; um módulo inteiro (1.951 arquivos, cortados em 400 sementes), frio 6,3 s (`reach` 1,5 s,
+  `attention` 4,5 s), quente 0,12 s. **Com modelo falso** (responde na hora; o tempo da chamada real ao modelo não está na conta): 0,14 a 0,29 s quentes. **Tamanho do ack:** 25,6 KiB (1 arquivo, 63
+  dependentes), 59,2 KiB (3 arquivos, 806 dependentes, 100 listados e o resto contado no corte) e 58,3 KiB (módulo, 400 sementes); a narrativa soma menos de 1 KiB. Os tetos de lista (100 dependentes,
+  60 na ordem, 60 testes, 30 sem teste, 30 ligações, 40 pontos cegos) mantêm o ack abaixo de cerca de 65 KiB.
+- **Achado da medição.** A primeira versão expandia o módulo com `Slice.project()`, que lê as arestas do projeto inteiro: um módulo levava de 3 a 30 s mesmo com o cache quente. A expansão passou a usar
+  `Slice.module_files`, uma consulta só aos documentos, e o módulo inteiro quente caiu para 0,12 s.
+- **O que ficou de fora.** Tela, método do protocolo e consumo pelo Harness ou pelo `ContextEngine` (6.5, 6.10 e 6.12); o fluxo de engenharia reversa (6.13); o histórico do ack (o motor guarda
+  o que quiser). O fluxo não mede se o impacto acerta (a régua da seção 7 continua sendo a medida) nem se o texto do modelo ajuda a pessoa: isso é da rodada real da 6.12.
 
 ## 7. Como medir se acerta **[R]**
 

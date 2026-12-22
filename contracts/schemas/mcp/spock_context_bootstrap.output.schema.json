@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_context_bootstrap.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_context_bootstrap.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -33,7 +33,8 @@
         "management",
         "infrastructure",
         "delivery",
-        "investigation"
+        "investigation",
+        "architecture"
       ]
     },
     "contextVersion": {
@@ -94,7 +95,13 @@
               "pending",
               "unverifiable",
               "verified",
-              "changes"
+              "changes",
+              "map",
+              "blindspots",
+              "cycles",
+              "modules",
+              "boundaries",
+              "references"
             ]
           },
           "text": {

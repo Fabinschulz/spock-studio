@@ -1,0 +1,7 @@
+{
+  "schema": "ai.impact.ack.v1",
+  "impactId": "imp-aaaaaaaaaaaa",
+  "status": "rejected",
+  "failure": "CONTRACT_INVALID",
+  "field": "change"
+}

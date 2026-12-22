@@ -109,8 +109,9 @@ public static class ContextBootstrapTool
         "há quanto tempo cada uma foi lida, divergências do Harness e avisos. Cada item diz de onde veio, como foi obtido e se está atual. " +
         "Compacto (até 1.500 tokens por padrão) e, no padrão, sem conteúdo das fontes externas. " +
         "'intent' dá o mesmo formato para outro trabalho: development (antes de mexer no código), management (indicadores, riscos e marcos já calculados), " +
-        "infrastructure (leituras cloud e o que a IaC registrou), delivery (o que a revisão da Qualidade apurou) e investigation (investigar uma falha: " +
-        "o que mudou, achados, IaC, decisões e riscos). 'focus' (arquivo ou pasta do projeto, ou a chave de um item como PROJ-123 ou #45) vale em " +
+        "infrastructure (leituras cloud e o que a IaC registrou), delivery (o que a revisão da Qualidade apurou), investigation (investigar uma falha: " +
+        "o que mudou, achados, IaC, decisões e riscos) e architecture (antes de decidir uma estrutura ou mexer em fronteira entre módulos: o mapa do índice com os módulos, " +
+        "quem usa quem com a classe de cada ligação, os ciclos e o que o mapa não vê; mais os padrões de engenharia que valem para a stack). 'focus' (arquivo ou pasta do projeto, ou a chave de um item como PROJ-123 ou #45) vale em " +
         "development e investigation: traz trechos do índice sobre o foco, o conhecimento aprovado pela equipe, o mapa de quem usa e o que usa (arquivo ou pasta) e, " +
         "no item, o que a fonte diz dele. 'question' diz o que você quer saber e ajusta o que entra primeiro. " +
         "Só entra o que a política do vínculo libera à IDE; o que falta vem em 'limitations'.",
@@ -151,7 +152,7 @@ public static class ContextBootstrapTool
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema());
+        OutputSchema: OutputSchema(), ContractVersion: 2);
 
     public static McpReply Reply(ContextPackage package)
     {

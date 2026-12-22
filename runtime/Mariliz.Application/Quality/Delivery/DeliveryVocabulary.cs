@@ -83,6 +83,7 @@ public static class RiskKinds
     public const string TestsNotObserved = "tests_not_observed";
     public const string TestsFailed = "tests_failed";
     public const string IndicatorNotMeasurable = "indicator_not_measurable";
+    public const string DependentsWithoutTest = "dependents_without_test";
 }
 
 public static class DeliveryGateStatuses

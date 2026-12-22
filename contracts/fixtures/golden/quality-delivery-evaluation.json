@@ -281,7 +281,7 @@
         "name": "Risco residual",
         "state": "measured",
         "reason": null,
-        "method": "residual-risk/1: lista com uma entrada para cada (1) achado bloqueante em aberto, (2) achado que pede conferência em aberto, (3) critério sem evidência, (4) juiz da revisão que não rodou, (5) arquivo em escopo extra, (6) revisão que não vale para a pasta de agora, (7) testes não observados ou que falharam e (8) indicador não mensurável. Ordem: tipo na sequência acima, depois referência. Sem pontuação.",
+        "method": "residual-risk/2: lista com uma entrada para cada (1) achado bloqueante em aberto, (2) achado que pede conferência em aberto, (3) critério sem evidência, (4) juiz da revisão que não rodou, (5) arquivo em escopo extra, (6) revisão que não vale para a pasta de agora, (7) testes não observados ou que falharam, (8) indicador não mensurável e (9) dependentes de código fora da alteração que o mapa não liga a nenhum teste, numa só entrada, lida do impacto que a revisão gravou (fato do mapa: informa e não reprova). Ordem: tipo na sequência acima, depois referência. Sem pontuação.",
         "sources": [
           {
             "kind": "review",

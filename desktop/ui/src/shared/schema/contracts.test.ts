@@ -1914,6 +1914,8 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_decisions',
       'spock_search_project',
       'spock_impact',
+      'spock_brain_critical',
+      'spock_brain_debt',
       'spock_prompt_brief',
       'spock_architecture_reference',
       'spock_version_check',

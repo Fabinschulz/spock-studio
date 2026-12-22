@@ -1,0 +1,25 @@
+{
+  "schema": "ai.impact.start.v1",
+  "impactId": "imp-aaaaaaaaaaaa",
+  "executionId": "ex-bbbbbbbbbbbb",
+  "projectId": "p-cccccccccccc",
+  "knowledgeRoot": "C:/dados/indices/p-cccccccccccc",
+  "change": {
+    "files": [
+      "src/core.ts",
+      "Loja/Pedido.cs"
+    ],
+    "modules": []
+  },
+  "policy": {
+    "modelAllowed": false
+  },
+  "limits": {
+    "maxMilliseconds": 60000,
+    "maxTokens": 0
+  },
+  "broker": {
+    "url": "http://127.0.0.1:49152/v1/model",
+    "token": "ttttttttttttttttttttttttttttttttttttttttttt"
+  }
+}

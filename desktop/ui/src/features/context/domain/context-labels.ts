@@ -29,6 +29,11 @@ const SECTION_LABEL: Readonly<Record<string, string>> = {
   evidence: 'trechos do projeto',
   history: 'histórico',
   relations: 'como os arquivos se relacionam',
+  map: 'mapa do projeto',
+  blindspots: 'o que o mapa não vê',
+  cycles: 'ciclos entre módulos',
+  modules: 'módulos',
+  boundaries: 'fronteiras entre módulos',
   knowledge: 'conhecimento aprovado',
   shared: 'conhecimento de outros projetos',
   decisions: 'decisões'
