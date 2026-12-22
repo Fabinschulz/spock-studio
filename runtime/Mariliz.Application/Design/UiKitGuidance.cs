@@ -8,21 +8,28 @@ namespace Mariliz.Application.Design;
 /// </summary>
 internal static class UiKitGuidance
 {
-    public const string RuleCodes = "QR-UI-001 to QR-UI-004";
+    public const string RuleCodes = "QR-UI-001 to QR-UI-004 and QR-UI-011 to QR-UI-020";
+
+    /// <summary>Onde o tema do produto mora no código: o único arquivo com cor escrita.</summary>
+    public const string ThemeFile = "src/shared/ui/theme.ts";
+
+    /// <summary>A pasta do modelo de página que toda tela usa.</summary>
+    public const string PageModelFolder = "src/shared/ui/page";
 
     /// <summary>As notas da regra de padrões React: o que o agente faz na interface, conforme a decisão do projeto.</summary>
     /// <param name="decision">A decisão gravada em Da ideia ao projeto; nula quando o projeto não tem.</param>
     /// <param name="kitDetected">O pacote do kit está nas dependências do projeto.</param>
     /// <param name="projectExists">O projeto já tem código React (e não só uma stack planejada).</param>
-    public static IReadOnlyList<string> RuleNotes(InterfaceDecision? decision, bool kitDetected, bool projectExists)
+    /// <param name="inventory">O que o kit instalado exporta; nulo quando o pacote não está instalado.</param>
+    public static IReadOnlyList<string> RuleNotes(InterfaceDecision? decision, bool kitDetected, bool projectExists, UiKitInventory? inventory = null)
     {
-        if (decision is { UsesKit: true } || decision is null && kitDetected) return [KitRule(decision)];
+        if (decision is { UsesKit: true } || decision is null && kitDetected) return [KitRule(decision, inventory)];
         if (decision is { Choice: DesignSystemChoices.Other }) return [OtherIdentityRule(decision)];
         if (decision is { Choice: DesignSystemChoices.None }) return [Common("No design system was chosen for this project (reason: " + (decision.Reason.Length == 0 ? "not recorded" : decision.Reason) + ")")];
         return projectExists ? [AvailableRule()] : [NewProjectRule()];
     }
 
-    private static string KitRule(InterfaceDecision? decision)
+    private static string KitRule(InterfaceDecision? decision, UiKitInventory? inventory)
     {
         var text = new StringBuilder();
         text.Append("## User interface: `@mariliz/ui-kit`\n\n");
@@ -40,8 +47,78 @@ internal static class UiKitGuidance
         text.Append("error messages go in the field's helper text, which the kit ties to the input for screen readers.\n");
         text.Append("- Colors, spacing, typography and radius come from the theme (`sx`, `useTheme`): no hex colors or ad hoc CSS for what the theme covers. Light and dark themes both must work.\n");
         text.Append("- The kit does not provide routing, data fetching or anything it does not export: use the libraries the project already has and style them with the theme.\n\n");
+        AppendInventory(text, inventory);
+        AppendTheme(text, decision?.Theme);
+        AppendPageModel(text);
+        AppendNavigation(text);
+        AppendScreenCheck(text);
         text.Append(Common(null));
         return text.ToString();
+    }
+
+    private static void AppendInventory(StringBuilder text, UiKitInventory? inventory)
+    {
+        text.Append("### Use what the kit already has\n\n");
+        if (inventory is null)
+            text.Append("Before building any component, read what the installed kit exports (`node_modules/@mariliz/ui-kit/dist/index.d.ts`). ");
+        else
+            text.Append($"The installed kit (version {inventory.Version}) exports: ").Append(string.Join(", ", inventory.Components)).Append(". ");
+        text.Append("Do not rebuild any of them and do not import the same component from `@mui/material`. Navigation is the kit's `Menu` (collapsible, icons, submenu, logout), ");
+        text.Append("not a hand-made MUI `List`; a confirmation or a short form is `Modal`, a side panel is `Drawer`, feedback is `ErrorState`, `EmptyState`, `LoadingState` or `Alert`. ");
+        text.Append("The `Menu` paper is fixed and takes no width: offset the content by the width it reports in `drawerWidthMain` (before 0.11.4 that value differs from the paper: measure it there) ");
+        text.Append("and keep its wrapper out of the layout flow (`position: 'absolute'`). Do not restyle its items, and do not put the `Menu` inside a `Drawer`: it brings its own.\n\n");
+    }
+
+    private static void AppendTheme(StringBuilder text, InterfaceTheme? theme)
+    {
+        text.Append("### Theme\n\n");
+        text.Append($"- One theme file (`{ThemeFile}`) holds every color, radius and density, applied with `initializeTheme({{ mode, overrides }})`; screens use palette keys, never a hex or rgb value.\n");
+        text.Append("- The palette covers every key the kit reads (`primary`, `secondary`, `neutral`, `brand`, `background`, `text`, `divider`, `action`, status colors), so no default color of the kit is left over.\n");
+        text.Append("- Declare `color-scheme` (`MuiCssBaseline` styleOverrides on `html`), or scrollbars and native controls stay light in the dark theme.\n");
+        text.Append("- A test asserts 4.5:1 contrast for the text pairs in both themes and that no other file declares a color.\n");
+        text.Append("- The kit merges `overrides` into the theme it already built: pass `spacing` as the function (`createTheme({ spacing: N }).spacing`), never as a number, which erases `theme.spacing` and blanks the app.\n");
+        text.Append("- Screen tests render inside the app provider (the real theme), not a bare `Provider`.\n\n");
+        if (theme is null)
+        {
+            text.Append("The person has **not chosen** the theme yet. Do not invent colors, radius or density: keep the kit default in one theme file ");
+            text.Append($"(`{ThemeFile}`) and ask the person to choose it in Da ideia ao projeto, step Arquitetura, showing the proposals. The review flags the gap (QR-UI-011).\n\n");
+            return;
+        }
+        text.Append($"Chosen by the person: \"{theme.Name}\", mode `{theme.Mode}`, radius {theme.Radius}px, density `{theme.Density}` (controls {theme.ControlHeight}px high, spacing unit {theme.SpacingUnit}px). ");
+        text.Append($"Primary {theme.Light.Primary} on light (background {theme.Light.Background}, paper {theme.Light.Paper}) and {theme.Dark.Primary} on dark ");
+        text.Append($"(background {theme.Dark.Background}, paper {theme.Dark.Paper}). Do not change the choice without the person.\n\n");
+    }
+
+    private static void AppendPageModel(StringBuilder text)
+    {
+        text.Append("### Page model and proportion\n\n");
+        text.Append($"- Build every screen from the page model in `{PageModelFolder}/` (create it once if the project does not have it): `PageContainer` (limits the content width), ");
+        text.Append("`PageHeader` (the single `<h1>`, the active context and the page actions), `ControlRow` (fields and buttons) and `Section` (a titled surface with `<h2>`). Breadcrumb above the title.\n");
+        text.Append("- Screens do not set their own `p`, `px`, `py`, `m`, `mb` or ad hoc `gap`: spacing comes from the page model, on the steps 1, 2, 3 and 4 of `theme.spacing`.\n");
+        text.Append("- A global context switch (tenant, account, environment) lives only in the header, never repeated inside a screen.\n");
+        text.Append("- Field and button have the same height; a single field and its button share one line and stack on a narrow screen; a field is at most 400px wide. ");
+        text.Append("A filter or short select is not stretched across the page (`fullWidth={false}`).\n");
+        text.Append("- Tables: width by column type (`flex` with `minWidth`, not fixed widths), text left and numbers right, long text wraps instead of being cut, no horizontal scroll at 1366px.\n");
+        text.Append("- Empty, loading and error use the kit's feedback components, never a loose line of text; an error says what to do next.\n");
+        text.Append("- An optional setting (server address, base URL, host) says in `helperText` when to leave it empty and validates its format; a connection error names the address that was tried.\n\n");
+    }
+
+    private static void AppendNavigation(StringBuilder text)
+    {
+        text.Append("### Navigation, accessibility and usability\n\n");
+        text.Append("- The side navigation is the kit's `Menu`; on a narrow screen a `Drawer` with a single header, no collapse button, lists the same destinations.\n");
+        text.Append("- Menu items (logout included) have the same width, 40px high, 14px on one line, icons and section titles on one column, a discreet selected background on the active one ");
+        text.Append("with `aria-current=\"page\"`; collapsed, 40x40 centered. The content starts where the menu ends.\n");
+        text.Append("- Keyboard: visible focus (drawn inside menu items), a skip link to the content, and focus moves to the page `<h1>` after changing area.\n");
+        text.Append("- An unknown address shows a not-found page inside the shell, never a blank screen.\n\n");
+    }
+
+    private static void AppendScreenCheck(StringBuilder text)
+    {
+        text.Append("### Check the screen before delivering\n\n");
+        text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. Run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
+        text.Append("Measure, do not only look: heights of field and button on a line, widths, cut text, horizontal scroll, overlap, gap between menu and content, color of scrollbars and helper text. ");
+        text.Append("Report what you measured. Keyboard and screen reader use not actually tried is a declared gap, never \"done\".\n\n");
     }
 
     private static string OtherIdentityRule(InterfaceDecision decision) =>
@@ -85,6 +162,16 @@ internal static class UiKitGuidance
             case DesignSystemChoices.Kit:
                 lines.Add("Interface: a decisão do projeto é o @mariliz/ui-kit (.spock/arquitetura/interface.json). Envolva o app no Provider (tema e CssBaseline), use os componentes do kit " +
                           "em vez de button, input, select e table crus, formulários com FormProvider e zod, fonte Lato e as rotas pelo LinkBehavior do README do kit.");
+                lines.Add("Não reescreva o que o kit já exporta (confira em node_modules/@mariliz/ui-kit): o menu é o Menu do kit, não um List do MUI, e nada dele é importado do @mui/material.");
+                lines.Add(decision.Theme is { } theme
+                    ? $"Tema escolhido pela pessoa: {theme.Name} (raio {theme.Radius}px, densidade {theme.Density}). Cores só em {ThemeFile}, aplicadas com initializeTheme e overrides."
+                    : "O tema ainda não foi escolhido pela pessoa: não invente cores; peça que escolha em Da ideia ao projeto, etapa Arquitetura.");
+                lines.Add($"Telas pelo modelo de página ({PageModelFolder}: PageContainer, PageHeader, ControlRow e Section), sem espaçamento solto; erro e vazio pelos componentes do kit; " +
+                          "campo opcional de endereço explica quando ficar vazio.");
+                lines.Add("Campo e botão com a mesma altura, campo com até 400px; tabela com largura por tipo de coluna, sem corte nem rolagem horizontal em 1366px; menu com itens iguais, " +
+                          "gaveta em tela estreita com um só cabeçalho, atalho para o conteúdo e foco no título ao trocar de área.");
+                lines.Add("Antes de entregar, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça alturas, larguras, cortes e sobreposição; diga o que mediu. " +
+                          "Teclado e leitor de tela não conferidos são lacuna declarada, não pronto.");
                 break;
             case DesignSystemChoices.Other:
                 lines.Add($"Interface: a decisão do projeto é outra identidade ({decision.Identity}). Siga-a e não misture outra biblioteca de componentes nem o @mariliz/ui-kit sem nova decisão.");
@@ -93,7 +180,7 @@ internal static class UiKitGuidance
         if (decision.Choice != DesignSystemChoices.None || decision.AccessibilityRequired)
             lines.Add("Toda tela trata carregando, vazio e erro, tem rótulo em cada campo, foco visível, operação por teclado e um teste de acessibilidade" +
                       (decision.AccessibilityRequired ? " (a especificação tem requisito não funcional de acessibilidade)" : "") +
-                      ". A revisão aponta o que faltar (QR-UI-001 a QR-UI-004).");
+                      ". A revisão aponta o que faltar (QR-UI-001 a QR-UI-004 e QR-UI-011 a QR-UI-020).");
         return lines;
     }
 }

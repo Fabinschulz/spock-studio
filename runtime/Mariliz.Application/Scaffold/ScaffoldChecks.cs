@@ -221,7 +221,10 @@ public static partial class ScaffoldChecks
 
         var main = files.ReadText(At(ScaffoldFrontend.MainFile));
         var theme = files.ReadText(At(ScaffoldKit.ThemeFile));
-        var wired = main is not null && main.Contains("<Provider", StringComparison.Ordinal) && main.Contains("@fontsource/lato", StringComparison.Ordinal)
+        // O Provider pode estar no próprio main ou no AppProvider, que escolhe o tema claro ou escuro.
+        var provided = main?.Contains("<Provider", StringComparison.Ordinal) == true
+                       || main?.Contains("<AppProvider", StringComparison.Ordinal) == true && files.ReadText(At(ScaffoldKit.AppProviderFile))?.Contains("<Provider", StringComparison.Ordinal) == true;
+        var wired = provided && main!.Contains("@fontsource/lato", StringComparison.Ordinal)
                     && theme?.Contains("initializeTheme", StringComparison.Ordinal) == true;
         yield return Check("kit-provider", ScaffoldKit.Part, $"{At(ScaffoldFrontend.MainFile)} envolve o app no Provider do kit com o tema ({At(ScaffoldKit.ThemeFile)}) e carrega a fonte Lato", wired,
             main is null ? "main.tsx ausente" : theme is null ? "falta o tema do kit" : "falta o Provider, a fonte Lato ou o initializeTheme");

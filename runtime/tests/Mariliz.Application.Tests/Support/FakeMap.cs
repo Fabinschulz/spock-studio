@@ -34,12 +34,28 @@ internal sealed class FakeMap : IKnowledgeSearchRuntime
 
     public List<JsonObject> Hits { get; } = [];
 
+    /// <summary>O mapa de um salto em volta do foco (<c>around</c>): o que a seção de relações do ContextEngine usa para o que o foco usa. Sem arquivo no foco (<see cref="Members"/> 0), o índice não o tem.</summary>
+    public List<(string Path, string Kind, string Direction)> Neighbors { get; } = [];
+
+    public int Members { get; init; } = 1;
+
     /// <summary>Os pedidos de <c>reach</c> recebidos, para o teste conferir o que a ferramenta pediu.</summary>
     public List<JsonObject> Reaches { get; } = [];
+
+    /// <summary>As sementes de cada pedido de <c>reach</c>, na ordem.</summary>
+    public List<IReadOnlyList<string>> Seeds { get; } = [];
 
     public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
     {
         var reply = new JsonObject { ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = Indexed, ["hits"] = new JsonArray() };
+        if (request["around"] is not null)
+        {
+            reply["members"] = Members;
+            reply["truncated"] = false;
+            reply["indexedAt"] = "2026-12-11T09:00:00+00:00";
+            reply["relations"] = new JsonArray(Neighbors.Select(item => (JsonNode)new JsonObject { ["path"] = item.Path, ["kind"] = item.Kind, ["direction"] = item.Direction, ["via"] = 1 }).ToArray());
+            return Task.FromResult(reply);
+        }
         if (request["graph"] is not JsonObject graph)
         {
             reply["hits"] = new JsonArray(Hits.Select(hit => (JsonNode)hit.DeepClone()).ToArray());
@@ -73,6 +89,7 @@ internal sealed class FakeMap : IKnowledgeSearchRuntime
     private JsonObject Reach(IReadOnlyList<string> seeds, JsonObject options, bool disk)
     {
         Reaches.Add((JsonObject)options.DeepClone());
+        Seeds.Add([.. seeds]);
         var depth = options["depth"]!.GetValue<int>();
         var perDepth = options["maxPerDepth"]!.GetValue<int>();
         var total = options["maxTotal"]!.GetValue<int>();

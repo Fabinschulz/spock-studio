@@ -179,7 +179,7 @@ public sealed partial class CodeReviewService(
         var design = InterfaceDecision.Read(files);
         var layout = InterfaceLayout.Read(files);
         var interfaceChecked = design is not null || layout is not null;
-        if (interfaceChecked) drafts.AddRange(InterfaceDetectors.Run(changes, design, layout));
+        if (interfaceChecked) drafts.AddRange(InterfaceDetectors.Run(changes, design, layout, files, limitations));
         // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
         var architectureNotRun = changes.Mode == ReviewModes.Commit
             ? "A análise de arquitetura lê a pasta de trabalho de hoje, não o commit revisado: ela não roda na revisão de commit."

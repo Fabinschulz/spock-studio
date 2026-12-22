@@ -1,3 +1,4 @@
+using Mariliz.Application.Design;
 using Mariliz.Application.Harness;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -55,6 +56,7 @@ public sealed class IdeaArchitectService(
                 var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, failed), ct);
                 usage.Add(ModelPurposes.Workflow, completion.Model, 1, completion.InputTokens, completion.OutputTokens);
                 var artifact = Parse(completion.Text, out var problem);
+                if (stage == IdeaStages.Architecture) InterfaceAnalysis.DiscardThemeChoice(artifact);
                 var checks = artifact is null ? [new IdeaCheck("json", "A resposta é um objeto JSON", false, problem)] : Check(stage, artifact, artifacts);
                 draft = new IdeaDraft(stage, artifact, checks, checks.All(check => check.Passed), attempt, usage.InputTokens, usage.OutputTokens);
             }
@@ -113,7 +115,11 @@ public sealed class IdeaArchitectService(
             throw new ParamException("O backlog precisa estar aprovado e passar nas verificações antes de gravar.");
         RequireApproved(IdeaStages.Backlog, artifacts);
 
-        var prepared = IdeaDocuments.Render(artifacts, files.Naming(), InterfaceAnalysis.For(artifacts, files)).Select(document => ReviewedChanges.Prepare(files, document.Path, document.Content)).ToList();
+        var theme = InterfaceAnalysis.EffectiveTheme(artifacts, files);
+        if (theme is null && InterfaceDecision.From(artifacts.Architecture!["designSystem"] as JsonObject) is { UsesKit: true })
+            throw new ParamException("Escolha o tema do produto na etapa de Arquitetura antes de gravar: o Spock não decide cores, raio e densidade sozinho.");
+
+        var prepared = IdeaDocuments.Render(artifacts, files.Naming(), InterfaceAnalysis.For(artifacts, files), theme).Select(document => ReviewedChanges.Prepare(files, document.Path, document.Content)).ToList();
         var changes = prepared.Select(item => item.Change).ToList();
         return (new IdeaPlan(ReviewedChanges.PlanId("idea-", changes), projectId, changes), prepared.Select(item => item.Write).ToList());
     }
