@@ -1,0 +1,142 @@
+{
+  "projectId": "p-000000000001",
+  "state": "read",
+  "report": {
+    "mode": "file",
+    "indexed": true,
+    "definitions": [
+      {
+        "path": "src/Loja/Frete/Tabela.cs",
+        "line": 1,
+        "heading": null
+      }
+    ],
+    "dependents": [
+      {
+        "path": "src/Loja/Pedidos/Fechamento.cs",
+        "kind": "uses",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public int Total() => new Tabela().Padrao;"
+          }
+        ],
+        "way": {
+          "distance": 1,
+          "strength": "probable",
+          "pathConfidence": "inferred",
+          "route": [
+            "src/Loja/Frete/Tabela.cs",
+            "src/Loja/Pedidos/Fechamento.cs"
+          ],
+          "evidence": [
+            {
+              "file": "src/Loja/Pedidos/Fechamento.cs",
+              "startLine": 7,
+              "endLine": 7
+            }
+          ],
+          "candidates": [],
+          "candidatesTotal": 0
+        }
+      }
+    ],
+    "total": 1,
+    "withheld": 0,
+    "limitations": [
+      "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "Como o alvo é um arquivo, as linhas são onde o nome dele ('Tabela') aparece como palavra inteira; quem o usa por outro nome declarado nele sai sem linha.",
+      "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
+      "Pontos de entrada, capacidades, testes por histórico e sinais de atenção (ciclo, centralidade, mudança recente) não são calculados nesta versão.",
+      "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
+      "Os tetos por salto e total cortam primeiro os de menor força; cut diz quantos arquivos a travessia viu e não mostrou."
+    ],
+    "reach": {
+      "depth": 3,
+      "graphRevision": 1,
+      "tests": [
+        {
+          "path": "tests/Loja.Tests/FechamentoTests.cs",
+          "kind": "tests",
+          "lines": [
+            {
+              "line": 7,
+              "text": "public void Fecha() { new Fechamento().Total(); }"
+            }
+          ],
+          "way": {
+            "distance": 2,
+            "strength": "probable",
+            "pathConfidence": "inferred",
+            "route": [
+              "src/Loja/Frete/Tabela.cs",
+              "src/Loja/Pedidos/Fechamento.cs",
+              "tests/Loja.Tests/FechamentoTests.cs"
+            ],
+            "evidence": [
+              {
+                "file": "src/Loja/Pedidos/Fechamento.cs",
+                "startLine": 7,
+                "endLine": 7
+              },
+              {
+                "file": "tests/Loja.Tests/FechamentoTests.cs",
+                "startLine": 7,
+                "endLine": 7
+              }
+            ],
+            "candidates": [],
+            "candidatesTotal": 0
+          }
+        }
+      ],
+      "testsTotal": 1,
+      "cut": {
+        "byDepth": [],
+        "byTotal": 0,
+        "omitted": 0
+      },
+      "stale": {
+        "checked": true,
+        "files": []
+      },
+      "blindSpots": [
+        {
+          "kind": "approximation",
+          "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+          "where": null
+        },
+        {
+          "kind": "behavior",
+          "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+          "where": null
+        },
+        {
+          "kind": "file_ceiling",
+          "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+          "where": null
+        },
+        {
+          "kind": "reflection",
+          "detail": "Reflexão (Type.GetType, Activator.CreateInstance) e atributos lidos em tempo de execução não ligam o tipo usado.",
+          "where": "csharp"
+        },
+        {
+          "kind": "assembly_scan",
+          "detail": "A injeção por varredura não nomeia o tipo no código, então a relação não existe no mapa. Vale para registro por varredura de assembly (AddMediatR, Scrutor, RegisterServicesFromAssembly).",
+          "where": "csharp"
+        },
+        {
+          "kind": "global_using",
+          "detail": "global using e ImplicitUsings só valem dentro do projeto do .csproj mais próximo; os declarados em Directory.Build.props ou em outro projeto não chegam.",
+          "where": "csharp"
+        },
+        {
+          "kind": "unmapped_languages",
+          "detail": "O projeto tem arquivos em linguagem sem extrator (go: 1): se algum usa o alvo, o mapa não vê.",
+          "where": null
+        }
+      ]
+    }
+  }
+}

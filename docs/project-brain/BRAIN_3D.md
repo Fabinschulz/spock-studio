@@ -331,7 +331,7 @@ Coberto por `SnapshotTests` (Python, 10 testes), `ProjectMapEndToEndTests` (git 
 ### 8.2 Estado da B3D-2
 
 O domínio puro vive em `desktop/ui/src/features/project/domain/brain/`: `brain-model` (tipos próprios, sem biblioteca de desenho), `brain-adapter`
-(motor para `BrainGraph`), `brain-graph` (índice e vizinhança), `brain-search`, `brain-filters`, `brain-impact` e `brain-indicators`. A leitura sob
+(motor para `BrainGraph`), `brain-graph` (índice e vizinhança), `brain-search`, `brain-filters`, `brain-reach` (texto do impacto do motor) e `brain-indicators`. A leitura sob
 demanda é `hooks/use-brain-sources.ts` (visão geral e registro, biblioteca e decisões lidos de novo quando o índice muda; módulo lido uma vez ao
 abrir) e a tela é `components/brain/`, dentro da área "Mapa do projeto", abaixo das contagens que já existiam. A lista usa o `TreeView` do produto
 e o painel mostra, por categoria, só o que existe (seção 5).

@@ -59,12 +59,31 @@ public sealed record ProjectKnowledgeSeries(
     string ProjectId, string State, string Granularity, string? From, string? To, int Commits, int Undated, bool AtCeiling,
     IReadOnlyList<MapSeriesMonth> Project, IReadOnlyList<MapSeriesModule> Modules, int ModulesCut);
 
+/// <param name="State">Como em <see cref="ProjectKnowledgeMap"/>: <c>read</c>, <c>unavailable</c> ou <c>notIndexed</c>.</param>
+/// <param name="Report">O impacto do alvo, o mesmo que <c>spock_impact</c> devolve; nulo quando <paramref name="State"/> não é <c>read</c>.</param>
+public sealed record ProjectKnowledgeReach(string ProjectId, string State, ImpactReport? Report);
+
 /// <summary>
 /// As contagens do mapa estrutural e do histórico que o índice guarda, para a tela Conhecimento. Só lê: se a inteligência local não está
 /// ligada, responde "unavailable" sem subir o processo Python (abrir a tela não o inicia).
 /// </summary>
-public sealed class ProjectMapService(WorkspaceAuthorizer workspace, IAiRuntime runtime, ProjectStructureMap map, IKnowledgeScanStore? scans = null)
+public sealed class ProjectMapService(WorkspaceAuthorizer workspace, IAiRuntime runtime, ProjectStructureMap map, ProjectImpact impact, IKnowledgeScanStore? scans = null)
 {
+    /// <summary>
+    /// O impacto de um arquivo para o painel do mapa: a travessia da <c>spock_impact</c> (<see cref="ProjectImpact"/>), com os testes alcançados e o teto de
+    /// dependentes dela, sem a busca por texto (uma menção não é relação do mapa). Só lê o índice e, como o mapa, não liga a inteligência local.
+    /// </summary>
+    public async Task<ProjectKnowledgeReach> ReachAsync(string projectId, string target, int depth, CancellationToken ct)
+    {
+        workspace.RequireRoot(projectId);
+        if (ProjectImpact.Check(target) is { } reason) throw new EngineException("INVALID_ARGUMENT", reason);
+        if (runtime.Probe() != "ready") return new ProjectKnowledgeReach(projectId, KnowledgeMapStates.Unavailable, null);
+        var report = await impact.AnalyzeAsync(workspace, projectId, target, new ImpactQuery(ProjectImpact.MaxLimit, depth, IncludeTests: true), ct);
+        return report.Indexed
+            ? new ProjectKnowledgeReach(projectId, KnowledgeMapStates.Read, report)
+            : new ProjectKnowledgeReach(projectId, KnowledgeMapStates.NotIndexed, null);
+    }
+
     public async Task<ProjectKnowledgeMap> ReadAsync(string projectId, CancellationToken ct)
     {
         workspace.RequireRoot(projectId);

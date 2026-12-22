@@ -424,6 +424,13 @@
   font-size: var(--font-size-sm);
 }
 
+// A evidência de um dependente do impacto, recuada sob o arquivo a que pertence.
+.evidence {
+  margin-top: var(--space-1);
+  padding-left: var(--space-3);
+  font-size: var(--font-size-xs);
+}
+
 .actions {
   @include action-row;
   margin-top: var(--space-4);

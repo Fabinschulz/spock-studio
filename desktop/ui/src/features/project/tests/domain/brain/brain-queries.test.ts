@@ -2,16 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { applyFilters, isFiltering, NO_FILTERS } from '../../../domain/brain/brain-filters';
 import { ancestorsOf, indexGraph, linksOf } from '../../../domain/brain/brain-graph';
-import { impactOf } from '../../../domain/brain/brain-impact';
 import { brainIndicators, brainSummary } from '../../../domain/brain/brain-indicators';
 import { alertCounts } from '../../../domain/brain/brain-scene';
-import {
-  nodeIds,
-  PROJECT_NODE_ID,
-  type BrainEdge,
-  type BrainGraph,
-  type BrainNode
-} from '../../../domain/brain/brain-model';
+import { nodeIds, PROJECT_NODE_ID } from '../../../domain/brain/brain-model';
 import { searchBrain } from '../../../domain/brain/brain-search';
 import { brain, knowledge, map, registry } from '../../support/brain-test-data';
 
@@ -114,73 +107,6 @@ describe('filtros', () => {
     const before = JSON.stringify(index.graph);
     applyFilters(index, { ...NO_FILTERS, onlyOutdated: true, categories: new Set(['file']) }, FECHAMENTO);
     expect(JSON.stringify(index.graph)).toBe(before);
-  });
-});
-
-describe('impacto', () => {
-  const node = (id: string, category: BrainNode['category']): BrainNode => ({
-    id,
-    category,
-    label: id,
-    detail: null,
-    parentId: null,
-    degree: 0,
-    evidence: null,
-    indexedAt: null,
-    outdated: false,
-    gaps: [],
-    file: null,
-    module: null,
-    harness: null,
-    text: null,
-    origin: null
-  });
-  const uses = (source: string, target: string): BrainEdge => ({
-    id: `${source}>${target}:uses`,
-    source,
-    target,
-    kind: 'uses',
-    proof: 'detected',
-    count: 1
-  });
-  const chain = (nodes: BrainNode[], edges: BrainEdge[]): BrainGraph => ({
-    nodes,
-    edges,
-    linksCut: 0,
-    harnessGaps: [],
-    filesListedAll: true
-  });
-
-  it('dependentes diretos e de segundo grau, sem repetir nem voltar ao próprio nó', () => {
-    const graph = chain(
-      [node('a', 'file'), node('b', 'file'), node('c', 'file')],
-      [uses('b', 'a'), uses('c', 'b'), uses('a', 'c')]
-    );
-    const impact = impactOf(indexGraph(graph), 'a');
-    expect(impact.direct.map((item) => item.id)).toEqual(['b']);
-    expect(impact.second.map((item) => item.id)).toEqual(['c']);
-  });
-
-  it('um módulo dependente não abre o segundo grau de um arquivo: o mapa não diz qual arquivo dele usa', () => {
-    const graph = chain(
-      [node('f', 'file'), node('m', 'module'), node('n', 'module')],
-      [uses('m', 'f'), uses('n', 'm')]
-    );
-    const impact = impactOf(indexGraph(graph), 'f');
-    expect(impact.direct.map((item) => item.id)).toEqual(['m']);
-    expect(impact.second).toEqual([]);
-  });
-
-  it('com os dados reais, o teste é dependente direto do arquivo e do módulo', () => {
-    const index = indexGraph(brain());
-    expect(impactOf(index, FECHAMENTO).direct.map((item) => item.id)).toEqual([nodeIds.module('tests')]);
-    expect(impactOf(index, nodeIds.module('src/Loja')).direct.map((item) => item.id)).toEqual([
-      nodeIds.module('tests')
-    ]);
-  });
-
-  it('nó que ninguém usa não tem impacto', () => {
-    expect(impactOf(indexGraph(brain()), nodeIds.module('tests'))).toEqual({ direct: [], second: [] });
   });
 });
 

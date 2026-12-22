@@ -367,7 +367,16 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     teto de 4 MiB, versão do formato, chave pela revisão mais o fingerprint dos manifestos e da lista de arquivos), fora do `index.sqlite`; `spock_architecture_state` na versão 2 do contrato. `ambiguous`
     nunca é violação. Medido no Spock: mapa de módulos 0,68 s na primeira pergunta e 0,05 s depois, relatório 2,6 s frio e 1,1 s do disco (1,06 s de listagem de arquivos), 13,5 KiB; mesmos 16 achados do
     analisador antigo, e no corpus com resposta conhecida recall 0,78 para 1,00 e precisão 0,78 para 1,00. Detalhes na seção 8 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.9 estão **feitas**; as demais não foram iniciadas por esta sessão.
+  - 4.10: impacto do motor na tela. Rota nova `engineering.knowledge.reach` (`ProjectMapService.ReachAsync`, método aberto, resposta `state` `read`, `unavailable` ou `notIndexed`, sem ligar a inteligência local) que
+    chama a mesma travessia da 4.6 (`ProjectImpact.AnalyzeAsync` com testes e a profundidade pedida, de 1 a 6, padrão 3): um caminho só, sem segundo cálculo. Contrato com `zod` em `shared/schema/engineering.ts`
+    (força `strong`, `probable` ou `possible` com `.catch`, relação `imports`, `uses` ou `tests`, distância, rota, evidência, corte, `stale` e pontos cegos obrigatórios) e fixture do motor
+    (`contracts/fixtures/engineering/knowledge-reach.json`, gerada pelo teste de ponta a ponta com o Python de verdade e lida pelo `zod` da tela). O painel de um arquivo do mapa mostra por item a distância, a faixa de
+    força em palavra ("Caminho forte", "provável" ou "possível"), a rota (`via`), a evidência (arquivo e linhas) e as linhas lidas; sempre mostra o corte, o aviso de disco não conferido (`stale`), o que o
+    mapa não vê (pontos cegos) e a legenda de que a força é uma faixa e não uma probabilidade; carregando, erro com "Tentar de novo", "o mapa não respondeu" (sem inteligência local ou sem índice) e resposta fora do
+    contrato são estados visíveis. `brain-impact.ts` e os testes dele foram apagados, sem fallback. Diferença declarada: o impacto passa a existir só para arquivo (o motor trabalha com arquivos); o módulo
+    perde o segundo grau local e segue com as relações diretas na seção Relações. O texto das linhas (até 3 por item, 160 caracteres) sai do motor para a tela local, como em `spock_impact`. Lentes e desenho
+    novo do mapa seguem na fase 7. Testes: tela (estados, texto, a11y e contrato) e ponta a ponta do motor (golden, profundidade 1, sem inteligência, alvo inválido).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.10 estão **feitas**; a 4.11 (opcional) não foi iniciada.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

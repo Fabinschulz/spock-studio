@@ -38,15 +38,20 @@ export function moduleOfPath(index: BrainIndex, path: string): string | null {
   return best ?? (rootExists ? MODULE_ROOT : null);
 }
 
-export function locateHits(index: BrainIndex, hits: readonly ContentHit[]): LocatedHit[] {
-  return hits.map((hit) => {
-    const nodeId = nodeIds.file(hit.path);
-    if (index.byId.has(nodeId)) return { ...hit, place: 'inMap', nodeId, moduleId: moduleOfPath(index, hit.path) };
-    const moduleId = moduleOfPath(index, hit.path);
-    const module = moduleId === null ? undefined : index.byId.get(nodeIds.module(moduleId));
-    return { ...hit, place: module?.module?.loaded ? 'outsideCut' : 'closedModule', nodeId: null, moduleId };
-  });
+export function locateHit(index: BrainIndex, hit: ContentHit): LocatedHit {
+  const nodeId = nodeIds.file(hit.path);
+  if (index.byId.has(nodeId)) return { ...hit, place: 'inMap', nodeId, moduleId: moduleOfPath(index, hit.path) };
+  const moduleId = moduleOfPath(index, hit.path);
+  const module = moduleId === null ? undefined : index.byId.get(nodeIds.module(moduleId));
+  return { ...hit, place: module?.module?.loaded ? 'outsideCut' : 'closedModule', nodeId: null, moduleId };
 }
+
+export const locateHits = (index: BrainIndex, hits: readonly ContentHit[]): LocatedHit[] =>
+  hits.map((hit) => locateHit(index, hit));
+
+/** Onde um arquivo qualquer está no mapa agora (o que o impacto cita, não só o que a busca achou). */
+export const locateFile = (index: BrainIndex, path: string): LocatedHit =>
+  locateHit(index, { path, startLine: 1, heading: '', stale: false });
 
 /** Quantos trechos estão em arquivos que o mapa não desenha agora (módulo fechado ou fora do recorte): o contador do mapa não os vê. */
 export const contentOutsideMap = (located: readonly LocatedHit[]): number =>

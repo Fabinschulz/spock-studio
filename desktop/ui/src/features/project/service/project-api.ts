@@ -9,6 +9,7 @@ import {
   ideDiagnosticsResponseSchema,
   knowledgeGraphSchema,
   knowledgeMapSchema,
+  knowledgeReachSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
   knowledgeSearchSchema,
@@ -28,6 +29,7 @@ import {
   type IdeDiagnostics,
   type KnowledgeGraph,
   type KnowledgeMap,
+  type KnowledgeReach,
   type KnowledgeRefresh,
   type KnowledgeRefreshStatus,
   type KnowledgeSearch,
@@ -76,6 +78,19 @@ export function readKnowledgeGraph(client: EngineClient, projectId: string, modu
 /** Commits por mês do projeto e dos módulos mais ativos, só contagens. Como o mapa, só lê o índice: com a inteligência local desligada responde `unavailable`. */
 export function readKnowledgeSeries(client: EngineClient, projectId: string): Promise<KnowledgeSeries> {
   return client.request('engineering.knowledge.series', { projectId }, knowledgeSeriesSchema);
+}
+
+/**
+ * Quem depende do arquivo, até `depth` saltos (de 1 a 6), com força, rota, evidência, corte e pontos cegos: a mesma travessia da `spock_impact`.
+ * Como o mapa, só lê o índice: com a inteligência local desligada responde `unavailable`.
+ */
+export function readKnowledgeReach(
+  client: EngineClient,
+  projectId: string,
+  path: string,
+  depth: number
+): Promise<KnowledgeReach> {
+  return client.request('engineering.knowledge.reach', { projectId, target: path, depth }, knowledgeReachSchema);
 }
 
 /** As decisões registradas do projeto, só o resumo: o mapa mostra título e texto, não os fatos do dia. */
