@@ -543,7 +543,7 @@
           "part": "interface",
           "title": "Instalar o @mariliz/ui-kit e as peers que ele pede, nas versões do plano",
           "directory": "frontend",
-          "command": "npm install --save-exact @mariliz/ui-kit@0.11.2 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0",
+          "command": "npm install --save-exact @mariliz/ui-kit@0.11.4 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0",
           "file": null,
           "content": null
         },
@@ -908,7 +908,7 @@
       {
         "id": "kit-deps",
         "part": "interface",
-        "label": "frontend/package.json fixa o @mariliz/ui-kit 0.11.2 e as peers, o roteador, o resolvedor do formulário, a fonte Lato e o axe-core, sem faixa",
+        "label": "frontend/package.json fixa o @mariliz/ui-kit 0.11.4 e as peers, o roteador, o resolvedor do formulário, a fonte Lato e o axe-core, sem faixa",
         "passed": false,
         "detail": "package.json ausente"
       },

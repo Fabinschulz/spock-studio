@@ -65,8 +65,8 @@ internal static class UiKitGuidance
             text.Append($"The installed kit (version {inventory.Version}) exports: ").Append(string.Join(", ", inventory.Components)).Append(". ");
         text.Append("Do not rebuild any of them and do not import the same component from `@mui/material`. Navigation is the kit's `Menu` (collapsible, icons, submenu, logout), ");
         text.Append("not a hand-made MUI `List`; a confirmation or a short form is `Modal`, a side panel is `Drawer`, feedback is `ErrorState`, `EmptyState`, `LoadingState` or `Alert`. ");
-        text.Append("The `Menu` paper is fixed and takes no width: offset the content by the paper's measured width (the value in `drawerWidthMain` does not match it in every version) ");
-        text.Append("and keep its wrapper out of the layout flow (`position: 'absolute'`). Do not put the `Menu` inside a `Drawer`: it brings its own.\n\n");
+        text.Append("The `Menu` paper is fixed and takes no width: offset the content by the width it reports in `drawerWidthMain` (before 0.11.4 that value differs from the paper: measure it there) ");
+        text.Append("and keep its wrapper out of the layout flow (`position: 'absolute'`). Do not restyle its items, and do not put the `Menu` inside a `Drawer`: it brings its own.\n\n");
     }
 
     private static void AppendTheme(StringBuilder text, InterfaceTheme? theme)

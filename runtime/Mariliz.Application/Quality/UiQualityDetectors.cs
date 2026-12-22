@@ -155,7 +155,8 @@ internal static partial class UiQualityDetectors
                 "Tabela que corta o texto com reticências: a pessoa não lê o conteúdo. Deixe quebrar linha e dê mais espaço à coluna (flex).", "ui-table-cut"));
             return;
         }
-        var widths = lines.SelectMany(line => FixedWidth().Matches(line.Text).Select(match => (Line: line, Width: int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)))).ToList();
+        // Largura em sx ou style é de outra peça da tela, não de coluna.
+        var widths = lines.Where(line => !Styled().IsMatch(line.Text)).SelectMany(line => FixedWidth().Matches(line.Text).Select(match => (Line: line, Width: int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)))).ToList();
         var total = widths.Sum(item => item.Width);
         if (total <= TableWidthBudget) return;
         drafts.Add(new(ReviewRules.UiUnevenProportion, file.Path, widths[0].Line.NewNumber, ChangeDetectors.Excerpt(widths[0].Line.Text), EvidenceRelations.AddedLine, null,
@@ -168,7 +169,7 @@ internal static partial class UiQualityDetectors
         var main = lines.FirstOrDefault(line => MainElement().IsMatch(line.Text));
         if (main is null) return;
         var content = files?.ReadText(path) ?? string.Join('\n', lines.Select(line => line.Text));
-        if (!NavigationElement().IsMatch(content) || content.Contains("href=\"#", StringComparison.Ordinal)) return;
+        if (!NavigationElement().IsMatch(content) || SkipLink().IsMatch(content)) return;
         drafts.Add(new(ReviewRules.UiShellWithoutSkipLink, file.Path, main.NewNumber, ChangeDetectors.Excerpt(main.Text), EvidenceRelations.AddedLine, null,
             "A casca tem navegação e conteúdo principal sem um atalho para pular o menu: quem usa teclado atravessa todos os itens a cada tela.", "ui-skip-link"));
     }
@@ -302,6 +303,12 @@ internal static partial class UiQualityDetectors
 
     [GeneratedRegex(@"(?<![\w$])width:\s*(\d{2,4})(?![\d%])")]
     private static partial Regex FixedWidth();
+
+    [GeneratedRegex(@"\b(sx|style)=")]
+    private static partial Regex Styled();
+
+    [GeneratedRegex(@"href=\{?\s*[""'`]#|SkipLink|skip-link")]
+    private static partial Regex SkipLink();
 
     [GeneratedRegex(@"<(Menu|SideMenu|Sidebar)[\s/>]|component=[""']nav[""']|<nav[\s>]")]
     private static partial Regex NavigationElement();

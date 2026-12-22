@@ -490,6 +490,7 @@ describe('Escopo do projeto', () => {
 function withoutAnalysis(artifact: unknown) {
   const rest = { ...(artifact as Record<string, unknown>) };
   delete rest.interfaceAnalysis;
+  delete rest.themeProposals;
   return rest;
 }
 
@@ -527,6 +528,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     // As três etapas chegam juntas, mas a aprovação segue a ordem.
     expect(within(architecture).getByRole('button', { name: 'Aprovar e seguir' })).toBeDisabled();
     await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+    await userEvent.click(within(architecture).getByRole('radio', { name: /Grafite neutro/ }));
     await userEvent.click(within(architecture).getByRole('button', { name: 'Aprovar e seguir' }));
     const backlog = screen.getByRole('region', { name: '3. Backlog' });
     await userEvent.click(within(backlog).getByRole('button', { name: 'Aprovar e seguir' }));
@@ -540,7 +542,10 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(await screen.findByText('Documentos gravados')).toBeInTheDocument();
     expect(engine.calls.find((call) => call.method === 'idea.save')?.params).toMatchObject({
       idea: designFixture.design.idea,
-      architecture: withoutAnalysis(validDesign().design.stages[1]!.artifact)
+      architecture: {
+        ...withoutAnalysis(validDesign().design.stages[1]!.artifact),
+        designSystem: { theme: { proposal: 'neutro', chosenBy: 'pessoa' } }
+      }
     });
     // A análise do formato é calculada pelo motor: a tela não a devolve como se fosse decisão.
     expect(JSON.stringify(engine.calls.find((call) => call.method === 'idea.save')?.params)).not.toContain(
