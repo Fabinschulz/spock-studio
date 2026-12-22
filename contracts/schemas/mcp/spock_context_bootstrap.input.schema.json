@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_context_bootstrap.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_context_bootstrap.input.schema.json",
   "type": "object",
   "properties": {
     "project": {
@@ -15,7 +15,8 @@
         "management",
         "infrastructure",
         "delivery",
-        "investigation"
+        "investigation",
+        "architecture"
       ],
       "description": "Para que o contexto serve (padrão bootstrap)."
     },
@@ -33,7 +34,7 @@
       "type": "integer",
       "minimum": 200,
       "maximum": 20000,
-      "description": "Orçamento do pacote em tokens. Padrão por intenção: bootstrap 1500, development 6000, management 3000, infrastructure 3000, delivery 4000, investigation 8000."
+      "description": "Orçamento do pacote em tokens. Padrão por intenção: bootstrap 1500, development 6000, management 3000, infrastructure 3000, delivery 4000, investigation 8000, architecture 4000."
     }
   },
   "additionalProperties": false
