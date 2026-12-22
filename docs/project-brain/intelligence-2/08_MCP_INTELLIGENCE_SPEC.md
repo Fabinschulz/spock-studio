@@ -37,7 +37,7 @@
 
 Ferramentas atuais que continuam como estão: `spock_search_project`, `spock_context_bootstrap`, `spock_project_briefing`,
 `spock_decisions` (aponta para `spock_brain_knowledge` quando houver), `spock_architecture_reference`, `spock_review_changes`.
-`spock_architecture_state` passa a ler o relatório persistido por revisão em vez de recalcular a cada chamada.
+`spock_architecture_state` passa a ler o relatório persistido por revisão em vez de recalcular a cada chamada (feito na entrega 4.9, seção 8).
 
 ## 3. Envelope comum
 
@@ -133,3 +133,38 @@ critério de ganho de recall do DD-PBI-6: um salto dá recall 0,118 e precisão 
 0,185 e precisão 0,014; com tetos máximos, 0,228 e 0,007. O dono decidiu seguir com a 4.6 mesmo assim: o transitivo entra como **opção**
 (`depth`), o padrão continua sendo 1 salto, e a ferramenta mostra a força de cada item e os pontos cegos. A ferramenta e a documentação
 **não prometem** recall que a régua não mede; a precisão por item cai quando o alcance sobe, e é para isso que a força existe.
+
+## 8. Estado de `spock_architecture_state` (entrega 4.9)
+
+Contrato versão 2 de `spock_architecture_state`, em `runtime/Mariliz.Application/Mcp/QualityStateTools.cs`, com o schema em `contracts/schemas/mcp/`.
+
+**Entregue**
+
+- **Uma fonte só: o mapa do índice.** `DotnetArchitecture` e `FrontendArchitecture` deixaram de ler texto por expressão regular quando o índice existe. A relação entre projetos .NET vem
+  do grafo de módulos e a relação entre as features de um frontend vem do grafo de pastas, as duas pela operação `boundaries` (documento 6, seção 5.2), com a classe de cada aresta
+  (`extracted`, `inferred`, `declared`) e as linhas onde ela aparece. Os ciclos são os do motor; não há Tarjan em C#. O manifesto continua sendo a prova da referência declarada
+  (`ProjectReference`, `declared`), e o código acrescenta o que o manifesto não diz.
+- **Regras de camada** como eram, agora com a classe e a evidência (arquivo e linhas) por violação. Uma relação `ambiguous` **nunca vira violação**: vira ponto de atenção, com os candidatos.
+  O achado de import pelo interior de outra feature diz "ao menos N imports" quando o mapa trouxe só as arestas mais firmes daquele par.
+- **Sem índice, fallback explícito**: o relatório vem dos manifestos e da leitura textual dos imports (classe `inferred`), `provenance.source` diz `fallback`, `fallbackReason` diz por quê e há o ponto cego
+  `no_map`. Nunca uma lacuna calada. Os demais consumidores de `ArchitectureAnalyzer.Analyze` (Harness, modernização, revisão, requisitos) seguem pelo caminho sem mapa, com o mesmo
+  resultado de antes; só esta ferramenta e a porta abaixo usam o índice.
+- **Relatório persistido por revisão e versionado, atrás de uma porta.** `IArchitectureReportStore` (`Analysis/Interfaces/`) e o adaptador `FileArchitectureReportStore`
+  (`Mariliz.Infrastructure/Engineering/`), um arquivo por revisão em `<dados>/projects/<id>/architecture/report-<revisão>.json`, fora do `index.sqlite` (o esquema não mudou). A gravação é atômica, o formato
+  tem versão (`ArchitectureReportFormat.Version`, a de outra versão é ignorada), ficam as 3 últimas revisões e um relatório acima de 4 MiB não é gravado. A chave é a **revisão do grafo mais o
+  fingerprint** do que mais entra na análise: a lista de arquivos e o texto dos manifestos, do `.gitignore` e das regras de lint. Revisão nova ou fingerprint novo invalida. O que o fingerprint não
+  vê é o conteúdo do código dentro de uma revisão antiga (o tamanho de arquivo, por exemplo, só muda quando o índice é atualizado). `ArchitectureReportService` compõe tudo à mão e devolve a origem
+  (`persisted`, `computed` ou `fallback`); o relatório sem mapa não é gravado, porque não há revisão que o chaveie.
+- **Falha de disco nunca derruba a consulta**: se gravar ou ler falha, a resposta é o relatório calculado e o motivo vai em `storeProblem`.
+- **Saída da versão 2**: por achado, `confidence` (classe da relação, ou nulo); na raiz, `source`, `origin`, `fallbackReason`, `graphRevision`, `storeProblem`, `cycles`, `attention`, `blindSpots` e
+  `limitations`. `blindSpots` é obrigatório no schema (como em `spock_impact`); os demais campos novos são opcionais, então quem lia a versão 1 continua lendo. Nenhum campo é
+  probabilidade, e um teste percorre o relatório e falha se aparecer um.
+
+**Medido** (Spock, 5.514 arquivos, motor e Python de verdade, 3 execuções, faixa observada, máquina de desenvolvimento): a leitura do mapa de módulos leva 0,68 s na primeira pergunta (o motor sobe) e
+0,05 s depois, **abaixo de 1 s**; o relatório sai em 2,6 s frio (o caminho antigo, só pelos manifestos, 1,9 s) e em cerca de 1,1 s lido do disco, dos quais 1,06 s são a listagem dos arquivos para o
+fingerprint (9 ms de hash): o ganho de 2,4 vezes tem esse piso. O arquivo tem 13,5 KiB. Contra o analisador antigo, o Spock dá os mesmos 16 achados nos dois caminhos (nenhuma violação,
+nenhum ciclo) e, num corpus montado com a resposta conhecida (9 violações de verdade e 6 armadilhas), o antigo acha 7 de 9 com 2 falsos (comentário e texto de string lidos como import) e o novo 9 de 9 com
+nenhum (o apelido do `tsconfig` e a dependência só de código passavam sem ser vistos).
+
+**Não entregue**: o ponto de atenção por relação ambígua não tem cliente C# para a operação `attention` (ficou para a tela, 4.10); os outros consumidores de `ArchitectureAnalyzer` não usam o índice;
+`survey.py` ainda tem o seu próprio cálculo de componentes (o `cycles.summarize` novo poderia servir a ele).

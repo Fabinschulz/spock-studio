@@ -1,4 +1,5 @@
 using Mariliz.Application;
+using Mariliz.Application.Analysis;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Registry;
@@ -113,7 +114,8 @@ internal static class McpEntry
             var contextDeliveries = new ContextDeliveriesTool(workspaces, workspace => new ContextDeliveryReader(workspace, new FileContextDeliveryStore(dataRoot)),
                 workingDirectory, options.Scope);
             var harnessRules = new HarnessRulesTool(workspaces, workspace => new HarnessStatusService(workspace, new LocalProjectFilesFactory(), clock), workingDirectory, options.Scope);
-            var qualityState = new QualityStateTools(workspaces, new LocalProjectFilesFactory(), workspace => new HarnessEvalService(workspace, new FileRunStore(dataRoot)), clock, workingDirectory, options.Scope);
+            var architectureReports = new ArchitectureReportService(new ProjectStructureMap(runtime, dataRoot), new FileArchitectureReportStore(dataRoot), clock);
+            var qualityState = new QualityStateTools(workspaces, new LocalProjectFilesFactory(), architectureReports, workspace => new HarnessEvalService(workspace, new FileRunStore(dataRoot)), workingDirectory, options.Scope);
             var reviewHistory = new ReviewHistoryTool(workspaces, new FileReviewStore(dataRoot), workingDirectory, options.Scope);
             var assessmentStore = new FileAssessmentStore(dataRoot);
             var systemQuality = new SystemQualityTools(workspaces, assessmentStore, assessmentStore, new LocalProjectFilesFactory(), clock, workingDirectory, options.Scope);

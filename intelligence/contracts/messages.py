@@ -141,6 +141,27 @@ class AttentionOptions:
     signal: str = ""
 
 
+# ``boundaries`` (o grafo de módulos, ou o de pastas dentro de um módulo, com a confiança e a evidência de cada ligação e os ciclos; documento 6, seção 5.2). Sem ``under`` as
+# unidades são os módulos do índice; com ``under`` são as pastas de primeiro nível abaixo dele (as features de um frontend), mais as pastas de ``also`` (``shared``), cada uma como uma unidade.
+BOUNDARIES_DEFAULT_PER_LINK = 10
+BOUNDARIES_MAX_PER_LINK = 100
+BOUNDARIES_DEFAULT_LINKS = 500
+BOUNDARIES_MAX_LINKS = 2000
+BOUNDARIES_MAX_FOLDER = 500
+BOUNDARIES_MAX_ALSO = 8
+_BOUNDARIES_FIELDS = {"under", "also", "maxPerLink", "maxLinks"}
+
+
+@dataclass(frozen=True)
+class BoundariesOptions:
+    """``under`` e ``also`` são pastas do projeto, sem barra no fim; ``max_per_link`` limita as arestas de exemplo de cada ligação e ``max_links`` as ligações da resposta."""
+
+    under: str = ""
+    also: tuple[str, ...] = ()
+    max_per_link: int = BOUNDARIES_DEFAULT_PER_LINK
+    max_links: int = BOUNDARIES_DEFAULT_LINKS
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -159,6 +180,8 @@ class SearchRequest:
     graph_reach: ReachOptions | None = None
     # As opções de ``attention`` (módulo, quantos e que sinal); só existe com ``graph_op == "attention"``.
     graph_attention: AttentionOptions | None = None
+    # As opções de ``boundaries`` (pasta-base, pastas extras e tetos); só existe com ``graph_op == "boundaries"``.
+    graph_boundaries: BoundariesOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -175,12 +198,12 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
 # arquivos) e ``series`` e ``language`` nenhum.
-GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention")
+GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention", "boundaries")
 GRAPH_MAX_PATHS = 100
 
 
@@ -321,6 +344,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_root=graph.root,
         graph_reach=graph.reach,
         graph_attention=graph.attention,
+        graph_boundaries=graph.boundaries,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -401,6 +425,26 @@ def _attention(value: object, paths: list) -> AttentionOptions:
     return AttentionOptions(module=module, top=_bounded_int(value.get("top", ATTENTION_DEFAULT_TOP), 1, ATTENTION_MAX_TOP, "graph.attention.top"), signal=signal)
 
 
+def _folder(value: object, name: str) -> str:
+    if not isinstance(value, str) or not value or len(value) > BOUNDARIES_MAX_FOLDER or "\\" in value or value.startswith("/") or value.endswith("/") or ".." in value.split("/"):
+        raise ContractError(name)
+    return value
+
+
+def _boundaries(value: object, paths: list) -> BoundariesOptions:
+    if not isinstance(value, dict) or set(value) - _BOUNDARIES_FIELDS or paths:
+        raise ContractError("graph.boundaries")
+    also = value.get("also", [])
+    if not isinstance(also, list) or len(also) > BOUNDARIES_MAX_ALSO or (also and "under" not in value):
+        raise ContractError("graph.boundaries.also")
+    return BoundariesOptions(
+        under=_folder(value["under"], "graph.boundaries.under") if "under" in value else "",
+        also=tuple(dict.fromkeys(_folder(folder, "graph.boundaries.also") for folder in also)),
+        max_per_link=_bounded_int(value.get("maxPerLink", BOUNDARIES_DEFAULT_PER_LINK), 1, BOUNDARIES_MAX_PER_LINK, "graph.boundaries.maxPerLink"),
+        max_links=_bounded_int(value.get("maxLinks", BOUNDARIES_DEFAULT_LINKS), 1, BOUNDARIES_MAX_LINKS, "graph.boundaries.maxLinks"),
+    )
+
+
 class _Graph(NamedTuple):
     """O objeto ``graph`` do pedido, já validado: a operação, os caminhos e as opções da operação que as tem."""
 
@@ -409,6 +453,7 @@ class _Graph(NamedTuple):
     root: str = ""
     reach: ReachOptions | None = None
     attention: AttentionOptions | None = None
+    boundaries: BoundariesOptions | None = None
 
 
 def _graph(value: object) -> _Graph:
@@ -425,18 +470,21 @@ def _graph(value: object) -> _Graph:
         raise ContractError("graph.reach")
     if op != "attention" and "attention" in body:
         raise ContractError("graph.attention")
+    if op != "boundaries" and "boundaries" in body:
+        raise ContractError("graph.boundaries")
     reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
     attention = _attention(body["attention"], paths) if "attention" in body else AttentionOptions() if op == "attention" else None
-    if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language") and paths):
+    if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language", "boundaries") and paths):
         raise ContractError("graph.paths")
     for path in paths:
         if not isinstance(path, str) or not path or len(path) > 500 or "\\" in path or ".." in path.split("/"):
             raise ContractError("graph.paths")
         if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
-    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, attention)
+    boundaries = _boundaries(body["boundaries"], paths) if "boundaries" in body else BoundariesOptions() if op == "boundaries" else None
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, attention, boundaries)
 
 
 def parse_sync(payload: object) -> SyncRequest:

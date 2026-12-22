@@ -173,6 +173,17 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         return await AskAsync(projectId, "reach", wanted, ct, projectRoot, options) is { } graph && graph["reach"] is JsonObject answer ? ReachResponse.Read(answer) : null;
     }
 
+    /// <summary>
+    /// O grafo de unidades do índice: os módulos (ou, com <see cref="BoundaryQuery.Under"/>, as pastas de uma feature), as ligações entre elas com a classe de
+    /// confiança e o trecho de cada aresta de exemplo, os ciclos e os pontos cegos. Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do
+    /// contrato, como as outras perguntas. Pasta fora do formato lança <see cref="ArgumentException"/>: é erro de quem chama.
+    /// </summary>
+    public async Task<BoundaryMap?> BoundariesAsync(string projectId, CancellationToken ct, BoundaryQuery? query = null)
+    {
+        var options = BoundaryRequest.Options(query ?? new BoundaryQuery());
+        return await AskAsync(projectId, "boundaries", [], ct, options: options) is { } graph && graph["boundaries"] is JsonObject answer ? BoundaryResponse.Read(answer) : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -250,7 +261,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot" or "series") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series" or "boundaries") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
         if (op is "neighbors" or "reach" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;

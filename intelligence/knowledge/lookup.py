@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from contracts.messages import AttentionOptions, ReachOptions, SearchRequest
+from contracts.messages import AttentionOptions, BoundariesOptions, ReachOptions, SearchRequest
 from knowledge import activity, code_language, graph, index, releases, retrieval
-from knowledge.analysis import reach, survey
+from knowledge.analysis import boundaries, reach, survey
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -89,6 +89,10 @@ def _attention(request: SearchRequest) -> dict:
     return {"attention": survey.attend(request.knowledge_root, request.project_id, request.graph_paths, request.graph_attention or AttentionOptions())}
 
 
+def _boundaries(request: SearchRequest) -> dict:
+    return {"boundaries": boundaries.boundaries(request.knowledge_root, request.project_id, request.graph_boundaries or BoundariesOptions())}
+
+
 # Uma pergunta ao mapa é uma entrada desta tabela: uma operação nova (``GRAPH_OPS`` no contrato) acrescenta uma linha, sem mexer nas outras.
 _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "summary": lambda request: graph.summary(request.knowledge_root, request.project_id),
@@ -100,6 +104,7 @@ _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "dependents": lambda request: {"dependents": graph.users(request.knowledge_root, request.project_id, list(request.graph_paths))},
     "reach": _reach,
     "attention": _attention,
+    "boundaries": _boundaries,
     "neighbors": _neighbors,
 }
 

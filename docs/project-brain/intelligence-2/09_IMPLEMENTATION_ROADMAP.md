@@ -361,7 +361,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     Dependência desatualizada ou vulnerável **não virou sinal**: `DependencyScanner` e OSV só leem o diff, a pedido, com rede; fica ponto cego (`quality_dependencies`) e follow-up descrito. No Spock dispararam `size` em 15 de 2.907
     arquivos e `complexity` em 236; amostra manual de 24 disparos com 28 de 28 conferências corretas. Custo: edição de 1, 10 e 132 arquivos sem diferença mensurável, índice +0,5%, **`sync` inteiro cerca de 15% mais lento (+3,5 a
     3,8 s em 25 s), acima do que a entrega aceitava como "mensurável"**, e por isso declarado. Números nos documentos [4](04_KNOWLEDGE_GRAPH_SPEC.md) (seção 7) e [6](06_IMPACT_ANALYSIS_SPEC.md) (seção 7.5).
-- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.8 estão **feitas**; as demais não foram iniciadas por esta sessão.
+  - 4.9: arquitetura sobre o grafo de módulos. Operação nova `boundaries` no motor (grafo de unidades, módulos ou pastas de feature, com a classe e as linhas de cada aresta, os ciclos e os pontos cegos, em
+    cache por revisão; schema, fixtures e documento 6, seção 5.2) e `DotnetArchitecture` e `FrontendArchitecture` divididos em leitor, analisador puro por plataforma e compositor, lendo o mapa em vez de
+    texto; sem índice, fallback declarado em `provenance`. Relatório por revisão atrás de `IArchitectureReportStore` com `FileArchitectureReportStore` (arquivo por revisão, gravação atômica, 3 revisões,
+    teto de 4 MiB, versão do formato, chave pela revisão mais o fingerprint dos manifestos e da lista de arquivos), fora do `index.sqlite`; `spock_architecture_state` na versão 2 do contrato. `ambiguous`
+    nunca é violação. Medido no Spock: mapa de módulos 0,68 s na primeira pergunta e 0,05 s depois, relatório 2,6 s frio e 1,1 s do disco (1,06 s de listagem de arquivos), 13,5 KiB; mesmos 16 achados do
+    analisador antigo, e no corpus com resposta conhecida recall 0,78 para 1,00 e precisão 0,78 para 1,00. Detalhes na seção 8 do [documento 8](08_MCP_INTELLIGENCE_SPEC.md).
+- **Estado (2026-12-21):** divisão 4.1 a 4.11 proposta; a 4.1 a 4.9 estão **feitas**; as demais não foram iniciadas por esta sessão.
   Decisão nova: DD-PBI-11 (comunidades, ver a tabela), sem bloquear as demais.
 
 ## Fase 5: Modernização e paridade

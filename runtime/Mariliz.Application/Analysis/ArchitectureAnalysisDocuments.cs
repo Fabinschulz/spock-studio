@@ -52,7 +52,7 @@ public static class ArchitectureAnalysisDocuments
         if (report.DotnetProjects.Count > 0)
             lines.Add($"Projetos .NET: {report.DotnetProjects.Count} ({string.Join(", ", report.DotnetProjects.GroupBy(node => node.Layer)
                 .OrderBy(group => group.Key, StringComparer.Ordinal)
-                .Select(group => $"{group.Count()} {DotnetArchitecture.Label(group.Key)}"))}).");
+                .Select(group => $"{group.Count()} {DotnetLayers.Label(group.Key)}"))}).");
         foreach (var module in report.Frontends)
             lines.Add($"Frontend em {module.Source}: pastas {Join(module.Folders)}; {module.Features.Count} feature(s).");
         lines.Add("");
@@ -72,7 +72,7 @@ public static class ArchitectureAnalysisDocuments
             "| --- | --- | --- | --- | --- |"
         };
         lines.AddRange(projects.Select(node =>
-            $"| {node.Name} | {DotnetArchitecture.Label(node.Layer)} | {Join(node.References.Select(path => names[path]).ToList())} | " +
+            $"| {node.Name} | {DotnetLayers.Label(node.Layer)} | {Join(node.References.Select(path => names[path]).ToList())} | " +
             $"{Join(node.Frameworks)} | {(node.Layer == ArchitectureLayers.Tests ? "é teste" : node.Tested ? "sim" : "não")} |"));
         return string.Join('\n', lines);
     }

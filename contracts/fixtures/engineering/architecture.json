@@ -56,7 +56,8 @@
               "path": "Svc.Application/Svc.Application.csproj",
               "detail": "ProjectReference=Svc.Infrastructure/Svc.Infrastructure.csproj"
             }
-          ]
+          ],
+          "confidence": "declared"
         },
         {
           "code": "untested-project",
@@ -75,10 +76,31 @@
               "path": "Svc.Domain/Svc.Domain.csproj",
               "detail": null
             }
-          ]
+          ],
+          "confidence": null
         }
       ],
-      "ownImplementations": []
+      "ownImplementations": [],
+      "provenance": {
+        "source": "fallback",
+        "fallbackReason": "O chamador não consultou o mapa do índice: as relações vêm só dos manifestos e, no frontend, da leitura textual dos imports.",
+        "graphRevision": null,
+        "cycles": [],
+        "attention": [],
+        "blindSpots": [
+          {
+            "kind": "no_map",
+            "detail": "O chamador não consultou o mapa do índice: as relações vêm só dos manifestos e, no frontend, da leitura textual dos imports.",
+            "where": null
+          }
+        ],
+        "limitations": [
+          "O relatório descreve o que o código é hoje; não o compara com uma referência.",
+          "Só projetos .NET e frontends React ou Next são analisados; outras linguagens não entram.",
+          "Chamada por reflexão, injeção por nome e import dinâmico não aparecem como dependência.",
+          "Sem o mapa do índice nenhuma relação tem confiança nem linhas de evidência, e os ciclos não são procurados."
+        ]
+      }
     },
     "assessment": {
       "path": ".spock/architecture-assessment.json",
