@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { itemImpactSchema } from './planning';
 
 /**
  * A tarefa do ciclo tarefa → pull request (métodos `pipeline.task.*` do motor): a entidade com `taskId` estável, o contrato dos 16 passos que
@@ -45,6 +46,8 @@ export const pipelineArtifactSchema = z.object({
   basis: z.enum(['observed', 'declared']),
   source: z.string(),
   facts: z.record(z.string(), z.string()),
+  /** Só nos artefatos lidos do mapa do índice (impacto e plano técnico): os testes a rodar e os pontos cegos, não só contagens. */
+  impact: itemImpactSchema.optional(),
   registeredAt: z.string(),
   registeredBy: pipelineActorSchema,
   superseded: z.boolean()

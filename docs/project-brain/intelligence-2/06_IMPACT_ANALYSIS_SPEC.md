@@ -305,8 +305,8 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   seção do prompt, testes e código de produção se misturam pela distância e pela força (antes, produção primeiro). (6) As linhas do dependente direto
   citam a semente por palavra inteira (antes, trecho do nome sem diferença de caixa). (7) A seção some quando não há dependente fora do diff. Com
   só dependentes diretos fortes, o veredito do juiz é idêntico ao de antes (teste de equivalência com a cópia do juiz antigo).
-- **O que não mudou.** `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamam o mesmo `AnalyzeAsync` de um salto; o resultado
-  da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
+- **O que não mudou.** `TaskContextService`, `PlanningCodeSignals` e `PipelineEvidenceReader` chamavam o mesmo `AnalyzeAsync` de um salto (os dois
+  últimos passaram a dois saltos na 6.8, nota abaixo); o resultado da `spock_impact` no padrão é o mesmo (`ImpactEquivalenceTests`). Nenhuma tela nova.
 - **Quanto custa (medido em 2026-12-21, motor e Python de verdade, índice do Spock com cerca de 5.300 arquivos).** O teste
   `ReviewImpactMeasurementTests` (só roda com `MARILIZ_MEASURE=1`) pergunta o que a revisão pergunta, na ordem dela: a seção do prompt (até 8
   arquivos) e depois o juiz (até 100). "Frio" é a primeira pergunta, com o `reach` ainda fora do cache do índice (a primeira revisão depois de o
@@ -319,6 +319,36 @@ linhas lidas do disco, corte pelo `limit`) e `ImpactText` (o texto, em `Mcp/`, c
   repetição da mesma revisão sai do cache. Para o diff típico o acréscimo é de cerca de meio segundo frio e menos de meio segundo quente.
 - **Sem promessa de recall.** A régua da seção 7 não atingiu o critério da DD-PBI-6; nenhum destes consumidores diz que a lista é completa. A frase
   de aproximação, o corte e os pontos cegos acompanham sempre a lista, e a força é a classe do caminho, não uma probabilidade.
+
+**Nota de implementação (entrega 6.8, planejamento e pipeline com impacto).** O plano e o ciclo deixam de usar a pergunta de um salto e passam a
+ler o mesmo `ImpactReport` da 4.6, a dois saltos e com os testes à parte (`ImpactQuery(limit, depth 2, tests)`):
+
+- **Uma peça só para os dois leitores.** `ImpactReading` junta os relatórios dos arquivos citados: o dependente alcançado por mais de um arquivo fica
+  uma vez, com a menor distância e a força mais alta; menções por texto (sem `Way`) não entram como dependente; o que o motor ou o limite cortou é
+  somado em `omitted`; o `stale` é a união; os pontos cegos saem sem repetição (no máximo 12, o resto vira uma linha `more`). Arquivo cujo mapa
+  não respondeu entra como ponto cego `not_indexed`, nunca como lista vazia.
+- **Contrato do plano.** `PlanFiles` ganhou três campos opcionais, só escritos quando preenchidos: `tests` (os testes a rodar, com distância e faixa
+  de força), `blindSpots` e `reach` (profundidade, revisão do grafo, `omitted`, `staleChecked`, `staleFiles` e os dependentes com distância e faixa).
+  `null` quer dizer "o mapa não foi lido" (sem índice, como antes, com aviso nas limitações); `tests` vazio quer dizer "li o mapa e não achei teste".
+  O hash do plano antigo não muda e quem lê o contrato antigo segue lendo (fixtures antigas idênticas, nova `planning-analyze-impact.json`).
+- **O analisador.** Testes deixam de contar na sobreposição entre tarefas (só dependente de produção conta); cada achado de `ImpactedOverlap` diz se o
+  arquivo está a 1 salto ou a 2 ("a 1 salto em ABC-1, a 2 saltos em ABC-2") e que é palpite; as limitações do plano dizem que o impacto vem do mapa
+  estrutural, o corte e quantos arquivos o `stale` marcou ou não conseguiu conferir. A base segue `Inferred`.
+- **O ciclo.** `ReadImpactAsync` usa `ImpactReading` (até 8 por alvo) e só fica pendente quando nenhum alvo foi respondido; o artefato `impact` guarda a
+  lista de testes e os pontos cegos em `PipelineArtifact.Impact` (fatos escalares não carregam lista), e `tech_plan` copia a mesma lista
+  (`tech-plan-rules/2`). Sem mapa, `tests` e `blind_spots` valem `unknown`, nunca 0. A prova do ciclo continua sendo conferência, não o impacto.
+- **Diferenças de comportamento declaradas.** (1) Dependentes e testes de 2 saltos entram no plano. (2) Teste não conta mais em `impacted` nem na
+  sobreposição. (3) Menção por texto não conta mais como dependente no artefato `impact` do ciclo. (4) Diretório citado não é mais enviado como alvo
+  do impacto. (5) `tech_plan` passa de `rules/1` para `rules/2`.
+- **Quanto custa (medido em 2026-12-22, motor e Python de verdade, índice do próprio Spock com 5.575 arquivos versionados).**
+  `PlanningImpactMeasurementTests` (só roda com `MARILIZ_MEASURE=1`) compara a leitura antiga (um salto, uma pergunta por arquivo citado) com
+  `ProjectPlanningSignals.ReadAsync` e mede o plano serializado. Duas rodadas com a máquina livre, em ms, frio / mediana, antes e agora:
+  **1 tarefa, 1 arquivo citado** 95 e 105 / 50 e 51 contra 342 e 487 / 243 e 253; **3 tarefas, 1 arquivo cada** 235 e 270 / 220 e 238 contra 601 e 857 /
+  560 e 581; **3 tarefas, 2 arquivos cada** 431 e 525 / 385 e 420 contra 849 e 1.154 / 750 e 800. Planejar leva de 2 a 5 vezes a leitura de um
+  salto (cerca de 0,2 a 0,8 s a mais por plano, frio ou quente) e fica abaixo de 1,2 s; o prazo do `planning.analyze` é de 300 s. O **tamanho do
+  plano** não depende da máquina: 3.694 para 7.558 bytes (1 tarefa), 11.908 para 21.773 (3 tarefas) e 12.132 para 24.825 (3 tarefas, 2 arquivos
+  cada): cerca de o dobro, ou de 3,3 a 4,2 KB a mais por tarefa. Uma
+  primeira rodada com a máquina saturada por outras sessões (CPU em 100%) deu tempos de 5 a 20 vezes maiores e sem sentido como medida; foi descartada.
 
 ## 7. Como medir se acerta **[R]**
 

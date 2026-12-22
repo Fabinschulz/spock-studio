@@ -67,7 +67,7 @@ public static class PlanAnalyzer
             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
         var text = PlanningText.Combined(item);
         return new ItemFacts(item, files, directories, code.CitedMissing, [.. code.Probable.Order(StringComparer.Ordinal)], [.. code.Impacted.Order(StringComparer.Ordinal)], modules, components,
-            PlanningText.Migration(text), PlanningText.Contract(text));
+            PlanningText.Migration(text), PlanningText.Contract(text), code.Impact);
     }
 
     private static string ModuleOfFile(string path)
@@ -195,7 +195,22 @@ public static class PlanAnalyzer
             .Concat(b.Impacted.Intersect(a.AllFiles, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (shared.Count == 0) return;
         graph.AddUnordered(a.Key, b.Key, EdgeKinds.Related, false,
-            new PlanEvidence(EvidenceKinds.ImpactedFile, EvidenceBasis.Inferred, $"{a.Key} e {b.Key} chegam a {Listed(shared)} pelo mapa de dependências do índice (palpite)."));
+            new PlanEvidence(EvidenceKinds.ImpactedFile, EvidenceBasis.Inferred,
+                $"{a.Key} e {b.Key} chegam a {Reached(a, b, shared)} pelo mapa de dependências do índice (palpite: o mapa não vê o que o código liga por reflexão, configuração ou nome montado em texto)."));
+    }
+
+    // Cada arquivo diz de onde cada tarefa chega a ele, porque um dependente direto e um a dois saltos não pesam igual como motivo de ordem.
+    private static string Reached(ItemFacts a, ItemFacts b, IReadOnlyList<string> files)
+    {
+        var shown = files.Take(3).Select(path => $"{path} ({Route(a, path)} em {a.Key}, {Route(b, path)} em {b.Key})");
+        return string.Join(", ", shown) + (files.Count > 3 ? $" e mais {files.Count - 3}" : "");
+    }
+
+    private static string Route(ItemFacts fact, string path)
+    {
+        if (fact.AllFiles.Contains(path, StringComparer.Ordinal)) return "arquivo da tarefa";
+        var found = fact.Impact?.Reach.Dependents.FirstOrDefault(file => file.Path == path);
+        return found is null ? "alcançado pelo mapa" : found.Distance == 1 ? "a 1 salto" : $"a {found.Distance} saltos";
     }
 
     private static void SharedModules(ItemFacts a, ItemFacts b, PlanGraph graph)
@@ -334,7 +349,7 @@ public static class PlanAnalyzer
             itemBlockers, activePredecessors, activeSuccessors,
             [.. conflicts.Select(Other).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             [.. related.Select(Other).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
-            new PlanFiles([.. fact.CitedFiles.Concat(fact.CitedDirectories)], fact.Missing, fact.Probable, fact.Impacted),
+            new PlanFiles([.. fact.CitedFiles.Concat(fact.CitedDirectories)], fact.Missing, fact.Probable, fact.Impacted, fact.Impact?.Tests, fact.Impact?.BlindSpots, fact.Impact?.Reach),
             fact.Modules, parallel, Risks(item, fact, itemBlockers, conflicts, edges, isDone, selection), PlanEstimates.ForItem(item, history));
     }
 
@@ -406,9 +421,24 @@ public static class PlanAnalyzer
         };
         limits.AddRange(signals.Limitations);
         if (!signals.Isolation.Available) limits.Add("Sem worktree por tarefa, nada é posto em paralelo: " + signals.Isolation.Reason);
+        limits.AddRange(ImpactLimitations(facts.Values));
         var without = items.Count(item => !facts[item.Key].HasFileSignal && item.Classification != PlanClasses.Blocked);
         if (without > 0) limits.Add($"{without} tarefa(s) sem nenhum arquivo identificado: a ausência de conflito delas não está provada.");
         return [.. limits.Distinct(StringComparer.Ordinal)];
+    }
+
+    // O impacto informa e não reprova: o plano diz o que o mapa não viu, em vez de calar quando a lista vem curta ou velha.
+    private static IEnumerable<string> ImpactLimitations(IEnumerable<ItemFacts> facts)
+    {
+        var read = facts.Where(fact => fact.Impact is not null).ToList();
+        if (read.Count == 0) yield break;
+        yield return "O impacto de cada tarefa vem do mapa estrutural do índice, dos arquivos que ela cita: testes e dependentes saem separados, cada um com a distância e a força do caminho. É aproximação, não análise de chamadas; os pontos cegos de cada tarefa dizem o que o mapa não vê.";
+        var cut = read.Count(fact => fact.Impact!.Reach.Omitted > 0);
+        if (cut > 0) yield return $"{cut} tarefa(s) com impacto cortado pelos tetos: a lista de dependentes e de testes é só o começo.";
+        var stale = read.Count(fact => fact.Impact!.Reach.StaleFiles > 0);
+        if (stale > 0) yield return $"{stale} tarefa(s) com arquivo que mudou depois da indexação: o mapa deles pode estar velho.";
+        var unread = read.Count(fact => !fact.Impact!.Reach.StaleChecked);
+        if (unread > 0) yield return $"{unread} tarefa(s) sem conferência do que mudou depois da indexação: não se sabe se o mapa está velho.";
     }
 
     private static string Listed(IReadOnlyList<string> values) =>

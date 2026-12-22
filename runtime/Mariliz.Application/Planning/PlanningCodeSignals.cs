@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
@@ -11,12 +12,20 @@ namespace Mariliz.Application.Planning;
 /// <param name="Cited">Caminhos citados no texto que existem no projeto e que as regras de conhecimento deixam ler.</param>
 /// <param name="CitedMissing">Caminhos citados que não existem.</param>
 /// <param name="Probable">Arquivos que a busca no índice devolveu para o texto do item.</param>
-/// <param name="Impacted">Quem depende dos arquivos citados, segundo o mapa do índice.</param>
+/// <param name="Impacted">Quem depende dos arquivos citados, segundo o mapa do índice, sem os testes.</param>
+/// <param name="Impact">O que a leitura do mapa trouxe além dos nomes: testes, distância, corte, pontos cegos. Nulo quando o mapa não foi lido para o item.</param>
 public sealed record ItemCodeSignals(
-    IReadOnlyList<string> Cited, IReadOnlyList<string> CitedMissing, IReadOnlyList<string> Probable, IReadOnlyList<string> Impacted)
+    IReadOnlyList<string> Cited, IReadOnlyList<string> CitedMissing, IReadOnlyList<string> Probable, IReadOnlyList<string> Impacted,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemImpact? Impact = null)
 {
     public static readonly ItemCodeSignals Empty = new([], [], [], []);
 }
+
+/// <summary>A leitura do mapa para os arquivos citados de um item, já juntada: a mesma que o plano e o passo de impacto do ciclo carregam.</summary>
+/// <param name="Reach">Os dependentes com distância e força, a profundidade, o corte e os arquivos velhos.</param>
+/// <param name="Tests">Os testes a rodar, do mais perto e firme ao mais longe.</param>
+/// <param name="BlindSpots">O que o mapa não vê; nunca vazio.</param>
+public sealed record ItemImpact(PlanReach Reach, IReadOnlyList<PlanImpactFile> Tests, IReadOnlyList<PlanBlindSpot> BlindSpots);
 
 /// <param name="IndexAvailable">O índice do projeto respondeu. Sem ele não há arquivos prováveis nem impactados.</param>
 /// <param name="Isolation">O projeto aceita uma worktree por tarefa (é um repositório git); só com isso o plano põe tarefas em paralelo.</param>
@@ -36,7 +45,6 @@ public sealed class ProjectPlanningSignals(
     private const int QueryTextChars = 300;
     private const int ImpactFiles = 3;
     private const int ImpactLimit = 8;
-    private const int ImpactedKept = 10;
     private static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(10);
 
     public async Task<PlanCodeSignals> ReadAsync(string projectId, IReadOnlyList<PlanItemInput> items, CancellationToken ct)
@@ -55,7 +63,6 @@ public sealed class ProjectPlanningSignals(
         {
             var (cited, missing) = Cited(disk, item);
             var probable = new List<string>();
-            var impacted = new List<string>();
 
             if (indexed && search is not null)
             {
@@ -79,24 +86,27 @@ public sealed class ProjectPlanningSignals(
                 }
             }
 
-            if (indexed && impact is not null)
+            ItemImpact? reading = null;
+            if (indexed && impact is not null && cited.Count > 0)
             {
-                foreach (var path in cited.Take(ImpactFiles))
+                var query = ImpactReading.QueryFor(ImpactLimit);
+                var reader = new ImpactReading();
+                foreach (var path in cited.Where(path => !path.EndsWith('/')).Take(ImpactFiles))
                 {
                     try
                     {
-                        var report = await impact.AnalyzeAsync(workspace, projectId, path, ImpactLimit, ct);
-                        if (!report.Indexed) continue;
-                        impacted.AddRange(report.Dependents.Where(dep => dep.Kind != ImpactKinds.Mention).Select(dep => dep.Path));
+                        reader.Add(await impact.AnalyzeAsync(workspace, projectId, path, query, ct));
                     }
                     catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
                     {
+                        reader.Silent(path);
                         limitations.Add("O mapa do índice não respondeu para um dos arquivos citados.");
                     }
                 }
+                reading = reader.Build(cited);
             }
 
-            byItem[item.Key] = new ItemCodeSignals(cited, missing, probable, [.. impacted.Where(path => !cited.Contains(path, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).Take(ImpactedKept)]);
+            byItem[item.Key] = new ItemCodeSignals(cited, missing, probable, [.. reading?.Reach.Dependents.Select(file => file.Path) ?? []], reading);
         }
         return new PlanCodeSignals(indexed, isolation, byItem, [.. limitations.Distinct(StringComparer.Ordinal)]);
     }

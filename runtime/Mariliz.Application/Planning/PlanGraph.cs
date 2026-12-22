@@ -11,7 +11,8 @@ internal sealed record ItemFacts(
     IReadOnlyList<string> Modules,
     IReadOnlyList<string> Components,
     KeywordHit? Migration,
-    KeywordHit? Contract)
+    KeywordHit? Contract,
+    ItemImpact? Impact = null)
 {
     public string Key => Item.Key;
 

@@ -1,5 +1,6 @@
 import adjustFixture from '@contracts/fixtures/golden/planning-adjust.json';
 import analyzeFixture from '@contracts/fixtures/golden/planning-analyze.json';
+import analyzeImpactFixture from '@contracts/fixtures/golden/planning-analyze-impact.json';
 import approveFixture from '@contracts/fixtures/golden/planning-approve.json';
 import versionsFixture from '@contracts/fixtures/golden/planning-versions.json';
 import { describe, expect, it } from 'vitest';
@@ -62,5 +63,37 @@ describe('contrato do planejamento multi-tarefa (fixtures do motor)', () => {
     expect(plan.status).toBe('approved');
     expect(plan.approvedHash).toBe(plan.contentHash);
     expect(plan.approvedAt).not.toBeNull();
+  });
+
+  it('o plano de antes do impacto continua lendo: os campos novos do arquivo são opcionais', () => {
+    const { plan } = planningOutcomeResultSchema.parse(analyzeFixture);
+
+    for (const item of plan.content.items) {
+      expect(item.files.tests).toBeUndefined();
+      expect(item.files.blindSpots).toBeUndefined();
+      expect(item.files.reach).toBeUndefined();
+    }
+  });
+
+  it('com o mapa lido, a tarefa traz os testes a rodar separados dos dependentes, a distância e os pontos cegos', () => {
+    const { plan } = planningOutcomeResultSchema.parse(analyzeImpactFixture);
+    const files = plan.content.items[0]?.files;
+
+    expect(files?.impacted).toEqual(['src/Billing/Checkout.cs', 'src/Billing/Report.cs']);
+    expect(files?.tests).toEqual([{ path: 'tests/InvoiceTests.cs', distance: 1, strength: 'strong' }]);
+    expect(files?.impacted).not.toContain('tests/InvoiceTests.cs');
+    expect(files?.reach?.dependents.map((file) => file.distance)).toEqual([1, 2]);
+    expect(files?.reach).toMatchObject({ depth: 2, staleChecked: true, omitted: 0 });
+    expect(files?.blindSpots?.some((spot) => spot.kind === 'approximation')).toBe(true);
+    expect(plan.content.code.indexed).toBe(true);
+  });
+
+  it('a força do caminho é faixa nomeada e a saída não tem campo numérico de probabilidade', () => {
+    const { plan } = planningOutcomeResultSchema.parse(analyzeImpactFixture);
+
+    const json = JSON.stringify(plan.content.items[0]?.files);
+    expect(json).not.toMatch(/probability|confidence|score/i);
+    for (const file of plan.content.items[0]?.files.reach?.dependents ?? [])
+      expect(['strong', 'probable', 'possible']).toContain(file.strength);
   });
 });

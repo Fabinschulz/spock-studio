@@ -405,6 +405,12 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   (ainda não feita para as atuais); medição de se o impacto entregue muda o plano do agente.
 - **Riscos:** contexto grande demais; agente ignorando os pontos cegos.
 - **Complexidade:** M a G. **Benefício:** o Brain passa a influenciar o trabalho, não só a tela.
+- **Entrega 6.8, planejamento e pipeline com impacto (feita).** `PlanFiles` e o plano passam a trazer os testes a rodar, os pontos cegos e o
+  alcance (campos opcionais, hash e leitores antigos intactos); `ProjectPlanningSignals` e `PipelineEvidenceReader` deixam o um salto e leem o
+  `ImpactReport` a dois saltos com testes à parte, por `ImpactReading`; o artefato `impact` do ciclo guarda a lista (`PipelineArtifact.Impact`) e o
+  `tech_plan` vira `rules/2`; sem índice, o comportamento de antes com aviso visível. Medida no Spock inteiro: plano cerca de duas vezes maior (de 3,3 a 4,2 KB a mais
+  por tarefa) e planejar de 2 a 5 vezes a leitura de um salto, abaixo de 1,2 s. Detalhes na nota da 6.8 no
+  [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O contrato de planejamento é do protocolo, não do MCP: o documento 8 não muda.
 
 ## Fase 7: Experiência visual 2.0
 
