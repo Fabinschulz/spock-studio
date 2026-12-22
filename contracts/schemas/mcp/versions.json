@@ -54,6 +54,16 @@
     "input": "17054b2c027bd23c",
     "output": "146ba7b0f9ce287b"
   },
+  "spock_brain_dependencies": {
+    "version": 1,
+    "input": "c9eda7e33b7d7d23",
+    "output": "a9625e7f8d5e6c0b"
+  },
+  "spock_brain_explain": {
+    "version": 1,
+    "input": "9fdc483888a2cf91",
+    "output": "d690e3ca27f14bbb"
+  },
   "spock_cloud_connections": {
     "version": 1,
     "input": "1b7cb4450678994c",

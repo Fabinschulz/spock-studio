@@ -12,7 +12,8 @@ internal sealed record BrainEvidence(string File, int? StartLine, int? EndLine, 
 
 /// <param name="ByTotal">O que o teto do motor ou da ferramenta tirou da lista.</param>
 /// <param name="ByOutput">O que o orçamento de texto da resposta deixou fora.</param>
-internal sealed record BrainCut(int ByTotal, int ByOutput);
+/// <param name="ByDepth">O que o teto por salto tirou, nas ferramentas que percorrem o grafo.</param>
+internal sealed record BrainCut(int ByTotal, int ByOutput, IReadOnlyList<ReachDepthCut>? ByDepth = null);
 
 /// <param name="IndexState">Um de <see cref="IndexStates"/> (a base do projeto contra o commit do índice) ou <see cref="BrainEnvelope.NotIndexed"/>.</param>
 /// <param name="Confidence">A menor classe de confiança usada no resultado (<see cref="MapConfidence"/>); nulo quando o resultado não afirma nada.</param>
@@ -98,7 +99,8 @@ internal static class BrainEnvelope
         ["blindSpots"] = new JsonArray(data.BlindSpots.Select(spot => (JsonNode)new JsonObject { ["kind"] = spot.Kind, ["detail"] = spot.Detail, ["where"] = spot.Where }).ToArray()),
         ["cut"] = new JsonObject
         {
-            ["byDepth"] = new JsonArray(), ["byTotal"] = data.Cut.ByTotal, ["omitted"] = data.Cut.ByTotal + data.Cut.ByOutput, ["byOutput"] = data.Cut.ByOutput
+            ["byDepth"] = new JsonArray((data.Cut.ByDepth ?? []).Select(step => (JsonNode)new JsonObject { ["depth"] = step.Depth, ["omitted"] = step.Omitted }).ToArray()),
+            ["byTotal"] = data.Cut.ByTotal, ["omitted"] = data.Cut.ByTotal + data.Cut.ByOutput + (data.Cut.ByDepth ?? []).Sum(step => step.Omitted), ["byOutput"] = data.Cut.ByOutput
         },
         ["stale"] = new JsonObject { ["checked"] = data.Stale.Checked, ["files"] = StringArray(data.Stale.Files) },
         ["result"] = result

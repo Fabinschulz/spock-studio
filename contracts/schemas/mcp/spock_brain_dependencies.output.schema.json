@@ -1,0 +1,466 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_dependencies.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "As ligações do alvo.",
+      "required": [
+        "target",
+        "mode",
+        "files",
+        "direction",
+        "depth",
+        "edges",
+        "cyclesTotal",
+        "cycles",
+        "withheld"
+      ],
+      "properties": {
+        "target": {
+          "type": "string",
+          "description": "O alvo pedido."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "file",
+            "symbol",
+            "module",
+            "none"
+          ],
+          "description": "Como o alvo foi entendido: file, symbol, module ou none (nada achado)."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um arquivo do alvo.",
+            "required": [
+              "file",
+              "state"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Arquivo do projeto."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "unmapped",
+                  "noExtractor",
+                  "notIndexed",
+                  "notRead"
+                ],
+                "description": "Como o índice leu o arquivo."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Os arquivos do alvo de onde a pergunta saiu."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "in",
+            "out",
+            "both"
+          ],
+          "description": "O sentido pedido."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A profundidade usada."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "A última relação do menor caminho até um arquivo alcançado.",
+            "required": [
+              "source",
+              "target",
+              "kind",
+              "side",
+              "distance",
+              "strength",
+              "pathConfidence",
+              "route",
+              "evidence",
+              "candidates",
+              "candidatesTotal"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Quem depende."
+              },
+              "target": {
+                "type": "string",
+                "description": "De quem se depende."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "imports",
+                  "uses",
+                  "tests"
+                ],
+                "description": "A relação."
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ],
+                "description": "in: o alcançado depende do alvo; out: o alvo depende do alcançado."
+              },
+              "distance": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Saltos até o alvo (1 é relação direta)."
+              },
+              "strength": {
+                "type": "string",
+                "enum": [
+                  "strong",
+                  "probable",
+                  "possible"
+                ],
+                "description": "A faixa do caminho pela menor classe de confiança entre as relações dele. É faixa, não probabilidade."
+              },
+              "pathConfidence": {
+                "type": "string",
+                "description": "A menor classe de confiança do caminho inteiro, como o índice a guarda; em um salto é a da própria relação."
+              },
+              "route": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Do alvo até o arquivo alcançado."
+              },
+              "evidence": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Onde o extrator viu a relação, no arquivo de quem depende; nulo quando o índice não guardou o trecho.",
+                "required": [
+                  "file",
+                  "startLine",
+                  "endLine"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Arquivo do projeto."
+                  },
+                  "startLine": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Primeira linha."
+                  },
+                  "endLine": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Última linha."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "candidates": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Só quando a chave é ambígua: os arquivos a que ela pode levar."
+              },
+              "candidatesTotal": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantos candidatos existem de verdade."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Uma por arquivo alcançado, do mais perto ao mais longe."
+        },
+        "cyclesTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos grupos em ciclo passam pelo alvo."
+        },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um grupo de arquivos que dependem uns dos outros e inclui um arquivo do alvo.",
+            "required": [
+              "size",
+              "nodes",
+              "nodesOmitted",
+              "example"
+            ],
+            "properties": {
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos do grupo."
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Os primeiros arquivos do grupo, os do alvo na frente."
+              },
+              "nodesOmitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos do grupo não listados."
+              },
+              "example": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Um dos menores ciclos do grupo que sai de um arquivo do alvo e volta a ele; vazio quando passa por arquivo que não pode ser citado."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Os maiores primeiro."
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Relações e arquivos que saíram das regras de conhecimento do projeto (ou não existem mais): não podem ser mostrados."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

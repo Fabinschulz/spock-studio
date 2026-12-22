@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_explain.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "from": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Uma ponta: arquivo do projeto ou nome de código."
+    },
+    "to": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A outra ponta: arquivo do projeto ou nome de código."
+    },
+    "maxDepth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "O maior caminho procurado, em saltos (padrão 6)."
+    },
+    "maxPaths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Quantos caminhos trazer (padrão 5)."
+    }
+  },
+  "required": [
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}

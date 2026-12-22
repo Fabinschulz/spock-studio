@@ -514,6 +514,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   `tech_plan` vira `rules/2`; sem índice, o comportamento de antes com aviso visível. Medida no Spock inteiro: plano cerca de duas vezes maior (de 3,3 a 4,2 KB a mais
   por tarefa) e planejar de 2 a 5 vezes a leitura de um salto, abaixo de 1,2 s. Detalhes na nota da 6.8 no
   [documento 6](06_IMPACT_ANALYSIS_SPEC.md). O contrato de planejamento é do protocolo, não do MCP: o documento 8 não muda.
+- **Entrega 6.2 feita (dependências e caminhos):** operações `between` e `cycles` no motor e `direction` (`in`, `out`, `both`) no `reach`, sobre a mesma travessia; cliente C# `BetweenAsync` e `CyclesAsync`; `spock_brain_dependencies` (arestas com trecho, rota e faixa, e os ciclos que passam pelo alvo) e `spock_brain_explain` (menor caminho e caminhos curtos nos dois sentidos, "sem caminho conhecido" com pontos cegos), as duas na versão 1, com o envelope comum, sem campo de probabilidade, só leitura. Caminho por membro e caminho maior que o menor mais dois saltos não entram. Números e decisões no documento 8, seção 12.
 - **Estado (2026-12-21):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); ondas 2 a 4 não iniciadas. A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 

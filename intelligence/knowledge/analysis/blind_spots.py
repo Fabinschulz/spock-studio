@@ -32,6 +32,9 @@ DEPENDENTS_CUT = "dependents_cut"
 STALE_MAP = "stale_map"
 STALE_UNCHECKED = "stale_unchecked"
 AMBIGUOUS_EDGES = "ambiguous_edges"
+EXTERNAL_DEPENDENCIES = "external_dependencies"
+NO_KNOWN_PATH = "no_known_path"
+SEARCH_CUT = "search_cut"
 MORE = "more"
 
 # Quantos arquivos de cada situação saem pelo nome; o resto vira uma linha de contagem. Uma resposta com centenas de pontos cegos iguais esconde os que importam.
@@ -47,6 +50,7 @@ _GENERAL = (
     (BEHAVIOR, "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo."),
     (FILE_CEILING, "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem."),
 )
+_EXTERNAL = "O mapa liga só arquivos do projeto entre si: dependência de pacote externo, de biblioteca, de framework ou de serviço não aparece."
 _SCAN = "A injeção por varredura não nomeia o tipo no código, então a relação não existe no mapa."
 _BY_LANGUAGE: dict[str, tuple[tuple[str, str], ...]] = {
     "csharp": (
@@ -96,6 +100,8 @@ class Observed:
     ambiguous: int = 0
     # As linguagens dos arquivos que a análise leu sem nomeá-los (a atenção olha o projeto inteiro): cada uma traz a lista fixa dela.
     languages: tuple[str, ...] = ()
+    # A análise também seguiu para quem o arquivo depende: as frases que só falam de dependentes mudam e o que é externo ao projeto entra.
+    outbound: bool = False
 
 
 def build(observed: Observed) -> tuple[BlindSpot, ...]:
@@ -106,12 +112,15 @@ def from_graph(observed: Observed) -> tuple[BlindSpot, ...]:
     """Os pontos cegos que só dependem do índice: valem enquanto o índice não muda, então podem ser guardados com a travessia."""
     languages = sorted({facts.language for facts in (*observed.seeds, *observed.reached) if facts.language} | set(observed.languages))
     found = [BlindSpot(kind, text) for kind, text in _GENERAL]
+    if observed.outbound:
+        found.append(BlindSpot(EXTERNAL_DEPENDENCIES, _EXTERNAL))
     for language in languages:
         found.extend(BlindSpot(kind, text, language) for kind, text in _BY_LANGUAGE.get(language, ()))
     found.extend(_per_file(NOT_INDEXED, [f.path for f in observed.seeds if f.state == graph.NOT_INDEXED],
                            "O arquivo não está no índice: nada foi procurado para ele (índice velho, arquivo novo ou fora das fontes do projeto)."))
     found.extend(_per_file(NO_EXTRACTOR, [f.path for f in observed.seeds if f.state in (graph.UNMAPPED, graph.NO_EXTRACTOR)],
-                           "Nenhum extrator lê esta linguagem: o mapa não registra quem depende do arquivo."))
+                           "Nenhum extrator lê esta linguagem: o mapa não registra as dependências do arquivo." if observed.outbound
+                           else "Nenhum extrator lê esta linguagem: o mapa não registra quem depende do arquivo."))
     if observed.unmapped:
         names = ", ".join(f"{name}: {count}" for name, count in observed.unmapped)
         found.append(BlindSpot(UNMAPPED_LANGUAGES, f"O projeto tem arquivos em linguagem sem extrator ({names}): se algum usa o alvo, o mapa não vê."))
@@ -121,7 +130,8 @@ def from_graph(observed: Observed) -> tuple[BlindSpot, ...]:
         found.append(BlindSpot(EDGES_CUT, f"{observed.dropped_files} arquivo(s) do projeto tiveram arestas cortadas ({observed.dropped_edges} no total): uma relação com o alvo pode ter caído."))
     found.extend(_per_file(DEPENDENTS_CUT, observed.dependents_cut, f"O índice mostra só os primeiros {graph.MAX_INCOMING} dependentes deste arquivo: há mais."))
     if observed.ambiguous:
-        found.append(BlindSpot(AMBIGUOUS_EDGES, f"{observed.ambiguous} dependente(s) foram alcançados por uma chave que leva a mais de um arquivo: saem como possible, "
+        who = "arquivo(s)" if observed.outbound else "dependente(s)"
+        found.append(BlindSpot(AMBIGUOUS_EDGES, f"{observed.ambiguous} {who} foram alcançados por uma chave que leva a mais de um arquivo: saem como possible, "
                                                 "com os candidatos, e a travessia não segue por eles."))
     return tuple(found)
 

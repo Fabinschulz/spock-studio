@@ -115,11 +115,11 @@ def _strongly_connected(graph: Digraph) -> list[list[int]]:
 def _example(graph: Digraph, members: list[int]) -> tuple[str, ...]:
     """O menor ciclo que passa por um dos primeiros ``EXAMPLE_STARTS`` nós do componente (empate: o de menor caminho)."""
     inside = set(members)
-    found = [cycle for start in sorted(members)[:EXAMPLE_STARTS] if (cycle := _shortest_through(graph, inside, start)) is not None]
+    found = [cycle for start in sorted(members)[:EXAMPLE_STARTS] if (cycle := shortest_through(graph, inside, start)) is not None]
     return tuple(graph.nodes[index] for index in min(found, key=len))
 
 
-def _shortest_through(graph: Digraph, inside: set[int], start: int) -> tuple[int, ...] | None:
+def shortest_through(graph: Digraph, inside: set[int], start: int) -> tuple[int, ...] | None:
     """Largura a partir de ``start`` dentro do componente até um nó que depende de ``start``: o caminho achado, fechado pela aresta de volta, é o menor ciclo por ele."""
     parent: dict[int, int | None] = {start: None}
     queue = deque([start])
