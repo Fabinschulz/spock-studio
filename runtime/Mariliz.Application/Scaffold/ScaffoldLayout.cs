@@ -14,8 +14,6 @@ internal static class ScaffoldLayout
     public const string LayoutTestFile = "src/shared/layout/app-layout.test.tsx";
     public const string RoutesTestFile = "src/routes.test.tsx";
     public const string FocusTitleFile = "src/shared/layout/use-focus-title.ts";
-    public const string MenuStylesFile = "src/shared/layout/menu-styles.ts";
-    public const string MenuWidthFile = "src/shared/layout/use-menu-width.ts";
 
     /// <summary>Quantos destinos o esqueleto gera: mais que isso vira o backlog da pessoa, não um esqueleto com dezenas de arquivos.</summary>
     public const int MaxScreens = 30;
@@ -68,11 +66,6 @@ internal static class ScaffoldLayout
             (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest()),
             (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest())
         };
-        if (layout.UsesSidebar)
-        {
-            files.Add((MenuStylesFile, "Gravar a proporção e o foco dos itens do menu", MenuStyles));
-            files.Add((MenuWidthFile, "Gravar a medida da largura do menu", MenuWidth));
-        }
         files.AddRange(screens.Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
         // O exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
         if (features) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
@@ -155,27 +148,25 @@ internal static class ScaffoldLayout
           "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? group?.title ?? decodeURIComponent(part) })\n  })\n  return links\n}\n"
         : "";
 
-    private static string Imports(InterfaceLayout layout, string kit, bool pageWidth = false, bool sidebar = false) =>
+    private static string Imports(InterfaceLayout layout, string kit, bool pageWidth = false) =>
         "import { Box, useMediaQuery, useTheme } from '@mui/material'\n" +
         $"import {{ {kit}{(layout.Navigation.Breadcrumb ? ", Breadcrumb, type BreadcrumbLink" : "")} }} from '@mariliz/ui-kit'\n" +
         "import { useState } from 'react'\nimport { Outlet, useLocation } from 'react-router-dom'\n" +
         (pageWidth || layout.Navigation.Breadcrumb ? "import { PageWidth } from '@/shared/ui/page'\n" : "") +
         "import { controlHeight } from '@/shared/ui/theme'\n" +
-        (sidebar ? "import { menuSx } from './menu-styles'\n" : "") +
         "import { homeItem, isActive, navigation } from './navigation'\nimport { useFocusTitle } from './use-focus-title'\n" +
-        (sidebar ? "import { useMenuWidth } from './use-menu-width'\n" : "") +
         "\nconst destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n";
 
     // Menu lateral: o Menu do kit (recolhível, com ícone por destino), fixo ao lado do conteúdo, que recua pela largura medida. No celular ele não cabe:
     // os mesmos destinos abrem numa gaveta, com um só cabeçalho e sem botão de recolher. Sem submenu, porque o do kit ainda aninha controles e reprova no axe.
     private static string Sidebar(InterfaceLayout layout) =>
-        Imports(layout, "AppsIcon, Button, Drawer, FileIcon, Menu, MenuLineHorizontalIcon, type MenuItems", sidebar: true) + BreadcrumbHelper(layout) +
+        Imports(layout, "AppsIcon, Button, Drawer, FileIcon, Menu, MenuLineHorizontalIcon, type MenuItems") + BreadcrumbHelper(layout) +
         "\n// Menu lateral do kit: no computador, fixo e recolhível; no celular, os mesmos destinos numa gaveta. Troque os ícones pelos de cada assunto.\n" +
         "export function AppLayout() {\n  const theme = useTheme()\n  const wide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })\n  const { pathname } = useLocation()\n" +
-        "  const [menuWidth, menuRef] = useMenuWidth()\n  const [expanded, setExpanded] = useState(true)\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n" +
+        "  const [menuWidth, setMenuWidth] = useState(0)\n  const [expanded, setExpanded] = useState(true)\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n" +
         "  const items: MenuItems[] = destinations.map((item, index) => ({\n    title: item.label,\n    href: item.href,\n    icon: index === 0 ? <AppsIcon /> : <FileIcon />,\n    active: isActive(pathname, item.href),\n  }))\n" +
         "\n  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
-        "      {wide ? (\n        <Box component=\"nav\" aria-label=\"Navegação principal\" ref={menuRef} sx={menuSx(expanded)}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} labels={{ account: '' }} />\n        </Box>\n      ) : (\n" +
+        "      {wide ? (\n        // Fora do fluxo: a gaveta do Menu é fixa, e o invólucro dela tem altura mínima própria.\n        <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ position: 'absolute' }}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} drawerWidthMain={setMenuWidth} labels={{ account: '' }} />\n        </Box>\n      ) : (\n" +
         "        <Box component=\"header\" sx={{ p: 1 }}>\n" + MenuButton("          ") +
         "          <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n" +
         "            <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n" +
@@ -213,66 +204,6 @@ internal static class ScaffoldLayout
             previous.current = pathname
             document.querySelector<HTMLElement>('main h1')?.focus()
           }, [pathname])
-        }
-
-        """;
-
-    private const string MenuStyles = """
-        import type { SxProps, Theme } from '@mui/material'
-
-        // Proporção do Menu do kit: itens da mesma largura e 40px, rótulo sem quebra, ícones e títulos na mesma coluna, item ativo com fundo
-        // de seleção discreto e foco desenhado para dentro. O seletor repetido vence o sx do próprio kit. Quando o kit fizer isto sozinho, apague.
-        const ITEM = '& li.MuiListItem-root > .MuiListItemButton-root.MuiListItemButton-root'
-        const ACTIVE = `${ITEM}[aria-current="page"]`
-
-        export const menuSx = (open: boolean): SxProps<Theme> => ({
-          // Fora do fluxo: a gaveta é fixa, e o invólucro dela tem altura mínima própria.
-          position: 'absolute',
-          '& .MuiList-root.MuiList-root': { padding: 0 },
-          '& li.MuiListItem-root + li.MuiListItem-root': { marginTop: '4px' },
-          '& p.MuiTypography-root': { fontSize: '12px', lineHeight: '16px', marginTop: '8px', marginBottom: '8px', paddingLeft: open ? '12px' : 0 },
-          [ITEM]: {
-            boxSizing: 'border-box',
-            width: open ? '100%' : '40px',
-            height: '40px',
-            minHeight: '40px',
-            margin: '0 auto',
-            padding: open ? '0 12px' : 0,
-            gap: '12px',
-            borderRadius: 1,
-          },
-          [`${ITEM} .MuiListItemIcon-root`]: { marginRight: 0 },
-          [`${ITEM} .MuiListItemIcon-root > svg`]: { width: '20px', height: '20px' },
-          [`${ITEM} .MuiListItemText-root`]: { minWidth: 0, margin: 0 },
-          [`${ITEM} .MuiListItemText-root > .MuiTypography-root`]: { minWidth: 0, fontSize: '14px', lineHeight: '20px', whiteSpace: 'nowrap' },
-          [`${ACTIVE}, ${ACTIVE}:hover, ${ACTIVE}.Mui-focusVisible`]: { backgroundColor: 'action.selected' },
-          [`${ACTIVE} .MuiListItemText-root > .MuiTypography-root`]: { color: 'text.primary', fontWeight: 700 },
-          [`${ACTIVE} svg, ${ACTIVE} svg path`]: { color: 'text.primary', stroke: 'currentColor' },
-          [`${ITEM}.Mui-focusVisible`]: { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-2px' },
-        })
-
-        """;
-
-    private const string MenuWidth = """
-        import { useCallback, useState } from 'react'
-
-        /**
-         * A largura do menu, medida no papel da gaveta (fixa, não empurra o conteúdo). Medir vale para qualquer versão do kit:
-         * o valor que o Menu informa em drawerWidthMain não bate com o papel em todas elas.
-         */
-        export function useMenuWidth() {
-          const [width, setWidth] = useState(0)
-          const measure = useCallback((nav: HTMLElement | null) => {
-            const paper = nav?.querySelector<HTMLElement>('.MuiDrawer-paper')
-            if (!paper) return
-            const update = () => setWidth(paper.offsetWidth)
-            update()
-            if (typeof ResizeObserver === 'undefined') return
-            const observer = new ResizeObserver(update)
-            observer.observe(paper)
-            return () => observer.disconnect()
-          }, [])
-          return [width, measure] as const
         }
 
         """;

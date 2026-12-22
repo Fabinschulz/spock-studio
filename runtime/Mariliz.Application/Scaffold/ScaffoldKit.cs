@@ -29,7 +29,7 @@ internal static class ScaffoldKit
     /// </summary>
     public static readonly IReadOnlyList<(string Package, string Version)> Runtime =
     [
-        ("@mariliz/ui-kit", "0.11.2"), ("@mui/material", "9.6.0"), ("@mui/x-data-grid", "9.19.0"), ("@emotion/react", "11.14.0"),
+        ("@mariliz/ui-kit", "0.11.4"), ("@mui/material", "9.6.0"), ("@mui/x-data-grid", "9.19.0"), ("@emotion/react", "11.14.0"),
         ("@emotion/styled", "11.14.1"), ("react-hook-form", "7.93.0")
     ];
 

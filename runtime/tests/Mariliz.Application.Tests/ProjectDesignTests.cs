@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Design;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
@@ -416,7 +417,7 @@ public sealed class ProjectDesignTests : IDisposable
         Assert.Contains("informe o sistema ou a API que já existe", invalid.Checks.Single(check => check.Id == "scope").Detail);
 
         var service = Service();
-        var artifacts = ProjectDesigns.Artifacts(service.Design(_projectId))!;
+        var artifacts = ChoosingTheme(ProjectDesigns.Artifacts(service.Design(_projectId))!);
         var plan = service.Plan(_projectId, artifacts);
         var run = service.StartSave(_projectId, artifacts, plan.PlanId);
         await run.Completion!;
@@ -485,12 +486,21 @@ public sealed class ProjectDesignTests : IDisposable
         var design = service.Design(_projectId);
         var artifacts = ProjectDesigns.Artifacts(design)!;
 
-        var plan = service.Plan(_projectId, artifacts);
+        var refused = Assert.Throws<ParamException>(() => service.Plan(_projectId, artifacts));
+        Assert.Contains("Escolha o tema", refused.Message);
+        var plan = service.Plan(_projectId, ChoosingTheme(artifacts));
         var run = service.StartSave(_projectId, artifacts, plan.PlanId);
         await run.Completion!;
 
         Assert.Equal(RunStates.Completed, run.State);
         Assert.Contains("Critério: pergunta 10.4", File.ReadAllText(Path.Combine(_project.Root, ".spock", "arquitetura", "arquitetura.md")));
+    }
+
+    // Antes de gravar, a pessoa escolhe o tema na tela; o que o agente escrevesse no arquivo é descartado.
+    private static IdeaArtifacts ChoosingTheme(IdeaArtifacts artifacts)
+    {
+        artifacts.Architecture!["designSystem"]!["theme"] = new JsonObject { ["proposal"] = "neutro", ["chosenBy"] = InterfaceTheme.PersonMarker };
+        return artifacts;
     }
 
     private IdeaArchitectService Service() =>
@@ -546,7 +556,7 @@ public sealed class ProjectDesignTests : IDisposable
         Write(Design());
         var waiting = await Call(check);
         var service = Service();
-        var artifacts = ProjectDesigns.Artifacts(service.Design(_projectId))!;
+        var artifacts = ChoosingTheme(ProjectDesigns.Artifacts(service.Design(_projectId))!);
         await service.StartSave(_projectId, artifacts, service.Plan(_projectId, artifacts).PlanId).Completion!;
         var saved = await Call(check);
 

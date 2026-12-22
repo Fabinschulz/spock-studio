@@ -717,7 +717,7 @@ public sealed class ScaffoldTests : IDisposable
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
         Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14"], KitSteps(plan));
-        Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.2 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
+        Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.4 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
             (steps["K1"].Directory, steps["K1"].Command));
         Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
         Assert.Equal("npm install --save-exact --save-dev axe-core@4.14.1 @testing-library/user-event@14.6.15", steps["K3"].Command);
@@ -812,7 +812,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 35).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 33).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
         Assert.Contains("<Menu items={items} open={expanded}", layout);
         Assert.Contains("useFocusTitle(pathname)", layout);
@@ -820,9 +820,9 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("Pular para o conteúdo", layout);
         Assert.Contains("<Breadcrumb", layout);
         Assert.Contains("<Drawer", layout);
-        Assert.Contains("aria-current=\"page\"", files["src/shared/layout/menu-styles.ts"].Replace("[aria-current=\"page\"]", "aria-current=\"page\""));
-        Assert.Contains(".MuiDrawer-paper", files["src/shared/layout/use-menu-width.ts"]);
-        Assert.DoesNotContain("drawerWidthMain={", layout);
+        // O recuo vem do que o Menu informa, e a proporção dos itens é a do kit.
+        Assert.Contains("drawerWidthMain={setMenuWidth}", layout);
+        Assert.DoesNotContain(".Mui", layout);
         var navigation = files["src/shared/layout/navigation.ts"];
         Assert.Contains("title: \"Recrutamento\"", navigation);
         Assert.Contains("path: \"/recrutamento\"", navigation);

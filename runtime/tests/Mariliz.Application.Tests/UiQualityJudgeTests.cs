@@ -318,6 +318,7 @@ public sealed class UiQualityJudgeTests : IDisposable
     [InlineData("{ field: 'a', headerName: 'A', width: 500 },\n  { field: 'b', headerName: 'B', width: 400 },\n  { field: 'c', headerName: 'C', width: 300 },", true)]
     [InlineData("{ field: 'a', headerName: 'A', renderCell: ({ value }) => <Typography noWrap>{value}</Typography> },", true)]
     [InlineData("{ field: 'a', headerName: 'A', flex: 1, minWidth: 500 },\n  { field: 'b', headerName: 'B', width: 120 },", false)]
+    [InlineData("{ field: 'a', headerName: 'A', renderCell: () => <Box sx={{ width: 700 }} /> },\n  { field: 'b', headerName: 'B', renderCell: () => <img style={{ width: 600 }} /> },", false)]
     public async Task Tabela_que_corta_ou_rola_para_o_lado_e_apontada(string columns, bool flagged)
     {
         Decide(Chosen);
@@ -330,6 +331,7 @@ public sealed class UiQualityJudgeTests : IDisposable
     [Theory]
     [InlineData("<Menu items={items} />\n      <Box component=\"main\">x</Box>", true)]
     [InlineData("<a href=\"#conteudo\">Pular</a>\n      <Menu items={items} />\n      <Box component=\"main\" id=\"conteudo\">x</Box>", false)]
+    [InlineData("<SkipLink />\n      <Menu items={items} />\n      <Box component=\"main\">x</Box>", false)]
     [InlineData("<Box component=\"main\">x</Box>", false)]
     public async Task Casca_com_menu_sem_atalho_para_o_conteudo_e_apontada(string jsx, bool flagged)
     {

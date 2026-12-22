@@ -299,14 +299,15 @@ limite de gasto, ou uma pessoa na frente da tela:
   - *Desenho e `interface.json`:* a pessoa escolhe o tema na etapa de Arquitetura (propostas, inclusive grafite neutro, claro
     e escuro, cor de marca, raio, densidade), gravado em `designSystem.theme`; o que modelo ou agente escrever ali é
     descartado.
-  - *Esqueleto:* um arquivo de tema com toda a paleta, `color-scheme` e teste de contraste 4,5:1; menu do kit com largura
-    medida e itens proporcionados; gaveta em tela estreita; foco no título, atalho para o conteúdo e página não encontrada;
+  - *Esqueleto:* um arquivo de tema com toda a paleta, `color-scheme` e teste de contraste 4,5:1; menu do kit, com o conteúdo
+    recuado pela largura que ele informa; gaveta em tela estreita; foco no título, atalho para o conteúdo e página não encontrada;
     modelo de página (contexto, superfícies, campo com até 400px) e colunas de tabela por tipo.
   - *Regra do Harness e pedido ao agente:* inventário do kit lido das declarações do pacote, navegação, teclado, tabelas,
     estados e a conferência na tela em 1366x820 e 390x800 nos dois temas antes de entregar.
   - *Revisão:* QR-UI-011 a QR-UI-020, só com o kit como design system; há teste de que o esqueleto gerado não recebe achado.
-- **Provado:** telas do padrão abertas no navegador em 1366x820 e 390x800, claro e escuro, com o `@mariliz/ui-kit` 0.11.2
-  (campo e botão com 40px, sem rolagem horizontal da página, sem vão ao lado do menu aberto ou recolhido, foco no título).
+- **Provado:** telas do padrão abertas no navegador em 1366x820 e 390x800, claro e escuro, com o `@mariliz/ui-kit` 0.11.2 e,
+  depois, 0.11.4, a versão que o esqueleto fixa (campo e botão com a mesma altura, 40px na densidade compacta e 56px na
+  confortável; sem rolagem horizontal da página; sem vão ao lado do menu aberto ou recolhido; foco no título).
   **Só com teste automático:** a escolha do tema na tela do Spock.
 - **Falta:**
   - Ver a escolha do tema no aplicativo real e rodar a correção do painel pelo Spock.
@@ -321,9 +322,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Limites dos juízes:** olham o texto das linhas adicionadas; erro escondido em componente do projeto, linha montada por
   outro componente, largura de coluna calculada ou estilo em arquivo à parte passam sem aviso.
 - **Pendente na lib (`@mariliz/ui-kit`):** `TextField` ignora `size` e fica em 56px; `overrides` de `initializeTheme` com
-  `spacing` numérico apaga `theme.spacing` e deixa a tela em branco; o `Menu` informa em `drawerWidthMain` largura diferente
-  da gaveta, tem itens desproporcionais e 650px de altura mínima (correção em andamento; o esqueleto mede a gaveta); o submenu
-  aninha controles e reprova no axe.
+  `spacing` numérico apaga `theme.spacing` e deixa a tela em branco; o `Menu` mantém 650px de altura mínima (o
+  esqueleto o tira do fluxo); o submenu reprovava no axe por aninhar controles e não foi reconferido na 0.11.4. A largura
+  informada em `drawerWidthMain` e a proporção dos itens foram corrigidas na 0.11.4.
 
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
