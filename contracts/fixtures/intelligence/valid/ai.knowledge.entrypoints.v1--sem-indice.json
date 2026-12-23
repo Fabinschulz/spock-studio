@@ -13,7 +13,13 @@
   "readers": [
     "react-router",
     "aspnet-minimal",
-    "aspnet-controller"
+    "aspnet-controller",
+    "nextjs-app",
+    "nextjs-pages",
+    "flutter-navigator",
+    "go-router",
+    "getx",
+    "auto-route"
   ],
   "cut": {
     "omitted": 0,
@@ -27,12 +33,12 @@
     },
     {
       "kind": "readers_only",
-      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>), os endpoints de ASP.NET (Minimal API e controllers com atributo), as rotas por arquivo do Next.js (app e pages) e as rotas do Flutter (rotas nomeadas, go_router, GetX e auto_route). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
       "where": null
     },
     {
       "kind": "file_routes",
-      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "detail": "Rota por arquivo só é lida no Next.js, e só debaixo de uma pasta com next.config: a de Remix, Nuxt, SvelteKit e Expo Router não é lida. No Next.js ficam de fora o middleware (ou proxy), as Server Actions, os arquivos de metadados (sitemap, robots, imagens) e o que rewrites, redirects, basePath, pageExtensions e i18n do next.config mudam.",
       "where": null
     },
     {
@@ -56,10 +62,11 @@
     "files": []
   },
   "limitations": [
-    "Cada item é uma declaração escrita no código (extracted): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
+    "Cada item é uma declaração escrita no código (extracted) ou, na rota por arquivo, o lugar do arquivo na pasta de rotas (inferred): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
     "Caminho montado em tempo de execução sai com resolved falso e a expressão como foi escrita; nada é adivinhado.",
     "Uma constante vale pelo nome no projeto inteiro: o mesmo nome com valores diferentes em arquivos diferentes não resolve, e constante com espaço ou muito longa não é guardada.",
     "Arquivo de teste e arquivo acima do teto de leitura não são lidos.",
-    "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido."
+    "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido.",
+    "Rota por arquivo é deduzida do caminho do arquivo (inferred), não tem nó no grafo e stale não a confere: o arquivo pode ter saído do disco depois da indexação."
   ]
 }

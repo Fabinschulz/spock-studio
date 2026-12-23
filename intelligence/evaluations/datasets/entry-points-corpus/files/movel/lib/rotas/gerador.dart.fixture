@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+
+import '../telas/ajuda_page.dart';
+import '../telas/carrinho_page.dart';
+import '../telas/pedido_page.dart';
+import 'nomes.dart';
+
+Route<dynamic>? gerarRota(RouteSettings settings) {
+  if (settings.name == Rotas.ajuda) {
+    return MaterialPageRoute(builder: (_) => const AjudaPage(), settings: settings);
+  }
+  switch (settings.name) {
+    case Rotas.pedido:
+      return MaterialPageRoute(builder: (_) => PedidoPage(id: settings.arguments as int));
+    case '/carrinho':
+      return MaterialPageRoute(builder: (_) => const CarrinhoPage());
+    default:
+      return null;
+  }
+}
+
+String rotulo(Usuario usuario) {
+  switch (usuario.name) {
+    case 'admin':
+      return 'Administrador';
+    default:
+      return 'Cliente';
+  }
+}

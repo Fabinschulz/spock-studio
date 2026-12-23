@@ -1,0 +1,15 @@
+import 'package:flutter/widgets.dart';
+
+import '../telas/login_page.dart';
+import '../telas/pedidos_page.dart';
+import '../telas/sobre_page.dart';
+import 'nomes.dart';
+
+final Map<String, WidgetBuilder> tabela = {
+  Rotas.login: (context) => const LoginPage(),
+  Rotas.pedidos: (_) => const PedidosPage(),
+  '/sobre': (context) {
+    return const SobrePage();
+  },
+  // '/comentada': (context) => const SobrePage(),
+};

@@ -19,6 +19,8 @@ from evaluations import entry_points
 _FLOORS = {
     "react-router": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0, "pathRecall": 1.0},
     "aspnet": {"recall": 1.0, "recallWithGaps": 0.95, "precision": 1.0, "pathRecall": 0.84},
+    "nextjs": {"recall": 1.0, "recallWithGaps": 1.0, "precision": 1.0, "pathRecall": 1.0},
+    "flutter": {"recall": 1.0, "recallWithGaps": 0.95, "precision": 1.0, "pathRecall": 1.0},
 }
 
 

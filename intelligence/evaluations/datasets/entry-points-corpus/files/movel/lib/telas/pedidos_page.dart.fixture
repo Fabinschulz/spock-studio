@@ -1,0 +1,15 @@
+import 'package:flutter/material.dart';
+
+import 'filtro_page.dart';
+
+class PedidosPage extends StatelessWidget {
+  const PedidosPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.filter_list),
+      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FiltroPage())),
+    );
+  }
+}

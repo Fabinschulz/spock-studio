@@ -1,0 +1,3 @@
+export default function ProdutoPage({ params }: { params: { id: string } }) {
+  return <h1>Produto {params.id}</h1>;
+}

@@ -1,0 +1,6 @@
+import { listarProdutos } from "@/lib/produtos";
+
+export default async function ProdutosPage() {
+  const produtos = await listarProdutos();
+  return <ul>{produtos.map((produto) => <li key={produto.id}>{produto.nome}</li>)}</ul>;
+}

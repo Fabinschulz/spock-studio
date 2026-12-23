@@ -1,0 +1,3 @@
+export default function AjudaPage({ params }: { params: { topico?: string[] } }) {
+  return <article>{(params.topico ?? []).join("/")}</article>;
+}

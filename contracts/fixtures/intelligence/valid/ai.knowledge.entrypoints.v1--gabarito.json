@@ -1,0 +1,1894 @@
+{
+  "schema": "ai.knowledge.entrypoints.v1",
+  "graphRevision": 1,
+  "entryPoints": [
+    {
+      "id": "entry_point:api/Controllers/BillingController.cs#ep:POST /api/v1/Billing/Recalculate",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "POST",
+      "path": "/api/v1/Billing/Recalculate",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/BillingController.cs",
+      "line": 10,
+      "component": "BillingController.Recalculate",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/BillingController.cs",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/BillingController.cs#ep:GET /api/v1/Billing/Summary",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "GET",
+      "path": "/api/v1/Billing/Summary",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/BillingController.cs",
+      "line": 13,
+      "component": "BillingController.Summary",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/BillingController.cs",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/CustomersController.cs#ep:GET /api/Customers",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "GET",
+      "path": "/api/Customers",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/CustomersController.cs",
+      "line": 10,
+      "component": "CustomersController.List",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/CustomersController.cs",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/CustomersController.cs#ep:GET /api/Customers/{id:int}",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "GET",
+      "path": "/api/Customers/{id:int}",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/CustomersController.cs",
+      "line": 13,
+      "component": "CustomersController.Get",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/CustomersController.cs",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/CustomersController.cs#ep:POST /api/Customers",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "POST",
+      "path": "/api/Customers",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/CustomersController.cs",
+      "line": 16,
+      "component": "CustomersController.Create",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/CustomersController.cs",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/CustomersController.cs#ep:PUT /api/Customers/{id:int}",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "PUT",
+      "path": "/api/Customers/{id:int}",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/CustomersController.cs",
+      "line": 19,
+      "component": "CustomersController.Update",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/CustomersController.cs",
+          "startLine": 19,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/CustomersController.cs#ep:DELETE /api/Customers/{id:int}",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "DELETE",
+      "path": "/api/Customers/{id:int}",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/CustomersController.cs",
+      "line": 22,
+      "component": "CustomersController.Remove",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/CustomersController.cs",
+          "startLine": 22,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Controllers/HomeController.cs#ep:GET /legacy/export",
+      "kind": "endpoint",
+      "framework": "aspnet-controller",
+      "method": "GET",
+      "path": "/legacy/export",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Controllers/HomeController.cs",
+      "line": 10,
+      "component": "HomeController.Export",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Controllers/HomeController.cs",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Endpoints/ReportEndpoints.cs#ep:GET /daily",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/daily",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Endpoints/ReportEndpoints.cs",
+      "line": 7,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": true,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Endpoints/ReportEndpoints.cs",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Endpoints/ReportEndpoints.cs#ep:POST /export",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "POST",
+      "path": "/export",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Endpoints/ReportEndpoints.cs",
+      "line": 8,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": true,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Endpoints/ReportEndpoints.cs",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /health",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/health",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 9,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /api/orders",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/api/orders",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 12,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:POST /api/orders",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "POST",
+      "path": "/api/orders",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 13,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /api/orders/{id:guid}",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/api/orders/{id:guid}",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 14,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:DELETE /api/orders/{id:guid}",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "DELETE",
+      "path": "/api/orders/{id:guid}",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 15,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:PUT /api/admin/settings",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "PUT",
+      "path": "/api/admin/settings",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 18,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 18,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /api/ping",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/api/ping",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 20,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 20,
+          "endLine": 20
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:HEAD /api/ping",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "HEAD",
+      "path": "/api/ping",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 20,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 20,
+          "endLine": 20
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET {ApiRoutes.Status}",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": null,
+      "resolved": false,
+      "expression": "ApiRoutes.Status",
+      "file": "api/Program.cs",
+      "line": 21,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 21,
+          "endLine": 21
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/admin/paginas.dart#ep:page /admin",
+      "kind": "page",
+      "framework": "getx",
+      "method": null,
+      "path": "/admin",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/admin/paginas.dart",
+      "line": 8,
+      "component": "AdminPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/admin/paginas.dart",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/admin/paginas.dart#ep:page /admin/usuarios",
+      "kind": "page",
+      "framework": "getx",
+      "method": null,
+      "path": "/admin/usuarios",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/admin/paginas.dart",
+      "line": 12,
+      "component": "UsuariosPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/admin/paginas.dart",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/admin/paginas.dart#ep:page /admin/usuarios/:id",
+      "kind": "page",
+      "framework": "getx",
+      "method": null,
+      "path": "/admin/usuarios/:id",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/admin/paginas.dart",
+      "line": 13,
+      "component": "UsuarioPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/admin/paginas.dart",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/admin/paginas.dart#ep:page {Rotas.ajuda}/admin",
+      "kind": "page",
+      "framework": "getx",
+      "method": null,
+      "path": "/ajuda/admin",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/admin/paginas.dart",
+      "line": 16,
+      "component": "AjudaAdminPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/admin/paginas.dart",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:page /entrada",
+      "kind": "page",
+      "framework": "auto-route",
+      "method": null,
+      "path": "/entrada",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 9,
+      "component": "EntradaRoute",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:page /conta",
+      "kind": "page",
+      "framework": "auto-route",
+      "method": null,
+      "path": "/conta",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 10,
+      "component": "ContaRoute",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:redirect /conta",
+      "kind": "redirect",
+      "framework": "auto-route",
+      "method": null,
+      "path": "/conta",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 14,
+      "component": null,
+      "module": null,
+      "target": "/conta/dados",
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:page /conta/dados",
+      "kind": "page",
+      "framework": "auto-route",
+      "method": null,
+      "path": "/conta/dados",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 17,
+      "component": "DadosRoute",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:page /conta/faturas/:id",
+      "kind": "page",
+      "framework": "auto-route",
+      "method": null,
+      "path": "/conta/faturas/:id",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 18,
+      "component": "FaturaRoute",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 18,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/auto/app_router.dart#ep:page {AvisosRoute.page}",
+      "kind": "page",
+      "framework": "auto-route",
+      "method": null,
+      "path": null,
+      "resolved": false,
+      "expression": "AvisosRoute.page",
+      "file": "movel/lib/auto/app_router.dart",
+      "line": 24,
+      "component": "AvisosRoute",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/auto/app_router.dart",
+          "startLine": 24,
+          "endLine": 24
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:page /loja",
+      "kind": "page",
+      "framework": "go-router",
+      "method": null,
+      "path": "/loja",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 12,
+      "component": "VitrinePage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:page /loja/produtos/:id",
+      "kind": "page",
+      "framework": "go-router",
+      "method": null,
+      "path": "/loja/produtos/:id",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 16,
+      "component": "ProdutoPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:page /loja/ofertas",
+      "kind": "page",
+      "framework": "go-router",
+      "method": null,
+      "path": "/loja/ofertas",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 17,
+      "component": "NoTransitionPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:redirect /entrar",
+      "kind": "redirect",
+      "framework": "go-router",
+      "method": null,
+      "path": "/entrar",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 22,
+      "component": "Rotas",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 22,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:page {/filial/$filialAtual}",
+      "kind": "page",
+      "framework": "go-router",
+      "method": null,
+      "path": null,
+      "resolved": false,
+      "expression": "/filial/$filialAtual",
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 23,
+      "component": "FilialPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 23,
+          "endLine": 23
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/loja/roteador.dart#ep:page {caminhoDoPerfil()}",
+      "kind": "page",
+      "framework": "go-router",
+      "method": null,
+      "path": null,
+      "resolved": false,
+      "expression": "caminhoDoPerfil()",
+      "file": "movel/lib/loja/roteador.dart",
+      "line": 24,
+      "component": "PerfilPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/loja/roteador.dart",
+          "startLine": 24,
+          "endLine": 24
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/main.dart#ep:page /",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/main.dart",
+      "line": 17,
+      "component": "SplashPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/main.dart",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/gerador.dart#ep:page {Rotas.ajuda}",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/ajuda",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/gerador.dart",
+      "line": 9,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/gerador.dart",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/gerador.dart#ep:page {Rotas.pedido}",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/pedidos/detalhe",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/gerador.dart",
+      "line": 13,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/gerador.dart",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/gerador.dart#ep:page /carrinho",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/carrinho",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/gerador.dart",
+      "line": 15,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/gerador.dart",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/tabela.dart#ep:page {Rotas.login}",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/login",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/tabela.dart",
+      "line": 9,
+      "component": "LoginPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/tabela.dart",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/tabela.dart#ep:page {Rotas.pedidos}",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/pedidos",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/tabela.dart",
+      "line": 10,
+      "component": "PedidosPage",
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/tabela.dart",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "entry_point:movel/lib/rotas/tabela.dart#ep:page /sobre",
+      "kind": "page",
+      "framework": "flutter-navigator",
+      "method": null,
+      "path": "/sobre",
+      "resolved": true,
+      "expression": null,
+      "file": "movel/lib/rotas/tabela.dart",
+      "line": 11,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "movel/lib/rotas/tabela.dart",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/api/contato.ts#ep:endpoint /api/contato",
+      "kind": "endpoint",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/api/contato",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/api/contato.ts",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/api/contato.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/api/pedidos/[id].ts#ep:endpoint /api/pedidos/[id]",
+      "kind": "endpoint",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/api/pedidos/[id]",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/api/pedidos/[id].ts",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/api/pedidos/[id].ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/blog/[slug].tsx#ep:page /blog/[slug]",
+      "kind": "page",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/blog/[slug]",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/blog/[slug].tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/blog/[slug].tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/blog/index.tsx#ep:page /blog",
+      "kind": "page",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/blog",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/blog/index.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/blog/index.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/index.tsx#ep:page /",
+      "kind": "page",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/index.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/index.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/loja/[...filtros].tsx#ep:page /loja/[...filtros]",
+      "kind": "page",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/loja/[...filtros]",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/loja/[...filtros].tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/loja/[...filtros].tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:portal/src/pages/sobre.tsx#ep:page /sobre",
+      "kind": "page",
+      "framework": "nextjs-pages",
+      "method": null,
+      "path": "/sobre",
+      "resolved": true,
+      "expression": null,
+      "file": "portal/src/pages/sobre.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "portal/src/pages/sobre.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/(loja)/layout.tsx#ep:layout /",
+      "kind": "layout",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/(loja)/layout.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/(loja)/layout.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/(loja)/produtos/[id]/page.tsx#ep:page /produtos/[id]",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/produtos/[id]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/(loja)/produtos/[id]/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/(loja)/produtos/[id]/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/(loja)/produtos/page.tsx#ep:page /produtos",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/produtos",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/(loja)/produtos/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/(loja)/produtos/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/ajuda/[[...topico]]/page.tsx#ep:page /ajuda/[[...topico]]",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/ajuda/[[...topico]]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/ajuda/[[...topico]]/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/ajuda/[[...topico]]/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/api/pedidos/[id]/route.ts#ep:DELETE /api/pedidos/[id]",
+      "kind": "endpoint",
+      "framework": "nextjs-app",
+      "method": "DELETE",
+      "path": "/api/pedidos/[id]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/api/pedidos/[id]/route.ts",
+      "line": 11,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/api/pedidos/[id]/route.ts",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/api/pedidos/[id]/route.ts#ep:GET /api/pedidos/[id]",
+      "kind": "endpoint",
+      "framework": "nextjs-app",
+      "method": "GET",
+      "path": "/api/pedidos/[id]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/api/pedidos/[id]/route.ts",
+      "line": 11,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/api/pedidos/[id]/route.ts",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/api/pedidos/route.ts#ep:GET /api/pedidos",
+      "kind": "endpoint",
+      "framework": "nextjs-app",
+      "method": "GET",
+      "path": "/api/pedidos",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/api/pedidos/route.ts",
+      "line": 4,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/api/pedidos/route.ts",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/api/pedidos/route.ts#ep:POST /api/pedidos",
+      "kind": "endpoint",
+      "framework": "nextjs-app",
+      "method": "POST",
+      "path": "/api/pedidos",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/api/pedidos/route.ts",
+      "line": 8,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/api/pedidos/route.ts",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/api/saude/route.ts#ep:GET /api/saude",
+      "kind": "endpoint",
+      "framework": "nextjs-app",
+      "method": "GET",
+      "path": "/api/saude",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/api/saude/route.ts",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/api/saude/route.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/docs/[...slug]/page.tsx#ep:page /docs/[...slug]",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/docs/[...slug]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/docs/[...slug]/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/docs/[...slug]/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/fotos/[id]/page.tsx#ep:page /fotos/[id]",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/fotos/[id]",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/fotos/[id]/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/fotos/[id]/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/layout.tsx#ep:layout /",
+      "kind": "layout",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/layout.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/layout.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/page.tsx#ep:page /",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:site/app/painel/page.tsx#ep:page /painel",
+      "kind": "page",
+      "framework": "nextjs-app",
+      "method": null,
+      "path": "/painel",
+      "resolved": true,
+      "expression": null,
+      "file": "site/app/painel/page.tsx",
+      "line": 1,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "file": "site/app/painel/page.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/LegacyRoutes.tsx#ep:layout /legado",
+      "kind": "layout",
+      "framework": "react-router",
+      "method": null,
+      "path": "/legado",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/LegacyRoutes.tsx",
+      "line": 11,
+      "component": "AppShell",
+      "module": "web/src/app/AppShell.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/LegacyRoutes.tsx",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/LegacyRoutes.tsx#ep:page /legado",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/legado",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/LegacyRoutes.tsx",
+      "line": 12,
+      "component": "HomePage",
+      "module": "web/src/pages/HomePage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/LegacyRoutes.tsx",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/LegacyRoutes.tsx#ep:page /legado/clientes",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/legado/clientes",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/LegacyRoutes.tsx",
+      "line": 13,
+      "component": "OrdersPage",
+      "module": "web/src/pages/OrdersPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/LegacyRoutes.tsx",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/LegacyRoutes.tsx#ep:page /legado/clientes/:id",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/legado/clientes/:id",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/LegacyRoutes.tsx",
+      "line": 14,
+      "component": "OrdersPage",
+      "module": "web/src/pages/OrdersPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/LegacyRoutes.tsx",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/LegacyRoutes.tsx#ep:page {paths.orders}/novo",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/pedidos/novo",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/LegacyRoutes.tsx",
+      "line": 16,
+      "component": "OrdersPage",
+      "module": "web/src/pages/OrdersPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/LegacyRoutes.tsx",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:layout /",
+      "kind": "layout",
+      "framework": "react-router",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 15,
+      "component": "AppShell",
+      "module": "web/src/app/AppShell.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page /",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 19,
+      "component": "HomePage",
+      "module": "web/src/pages/HomePage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 19,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page //{paths.orders}",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/pedidos",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 20,
+      "component": "OrdersPage",
+      "module": "web/src/pages/OrdersPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 20,
+          "endLine": 20
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page //{paths.orderDetail}",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/pedidos/:id",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 21,
+      "component": "OrderDetailPage",
+      "module": "web/src/pages/OrderDetailPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 21,
+          "endLine": 21
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page //{REPORTS}",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/relatorios",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 22,
+      "component": null,
+      "module": "web/src/pages/ReportsPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 22,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:redirect /antigo",
+      "kind": "redirect",
+      "framework": "react-router",
+      "method": null,
+      "path": "/antigo",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 23,
+      "component": null,
+      "module": null,
+      "target": "/pedidos",
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 23,
+          "endLine": 23
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page //{tenantPath(matriz)}",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": null,
+      "resolved": false,
+      "expression": "tenantPath(matriz)",
+      "file": "web/src/app/routes.tsx",
+      "line": 24,
+      "component": "OrdersPage",
+      "module": "web/src/pages/OrdersPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 24,
+          "endLine": 24
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.signIn}",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/entrar",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 28,
+      "component": "SignInPage",
+      "module": "web/src/pages/SignInPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 28,
+          "endLine": 28
+        }
+      ]
+    },
+    {
+      "id": "entry_point:web/src/app/routes.tsx#ep:page /*",
+      "kind": "page",
+      "framework": "react-router",
+      "method": null,
+      "path": "/*",
+      "resolved": true,
+      "expression": null,
+      "file": "web/src/app/routes.tsx",
+      "line": 29,
+      "component": "NotFoundPage",
+      "module": "web/src/pages/NotFoundPage.tsx",
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "web/src/app/routes.tsx",
+          "startLine": 29,
+          "endLine": 29
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "total": 77,
+    "unresolved": 5,
+    "partial": 2,
+    "files": 32,
+    "byKind": {
+      "endpoint": 26,
+      "layout": 4,
+      "page": 44,
+      "redirect": 3
+    },
+    "byFramework": {
+      "aspnet-controller": 8,
+      "aspnet-minimal": 11,
+      "auto-route": 6,
+      "flutter-navigator": 7,
+      "getx": 4,
+      "go-router": 6,
+      "nextjs-app": 14,
+      "nextjs-pages": 7,
+      "react-router": 14
+    }
+  },
+  "readers": [
+    "react-router",
+    "aspnet-minimal",
+    "aspnet-controller",
+    "nextjs-app",
+    "nextjs-pages",
+    "flutter-navigator",
+    "go-router",
+    "getx",
+    "auto-route"
+  ],
+  "cut": {
+    "omitted": 0,
+    "limit": 500
+  },
+  "blindSpots": [
+    {
+      "kind": "readers_only",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>), os endpoints de ASP.NET (Minimal API e controllers com atributo), as rotas por arquivo do Next.js (app e pages) e as rotas do Flutter (rotas nomeadas, go_router, GetX e auto_route). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "where": null
+    },
+    {
+      "kind": "file_routes",
+      "detail": "Rota por arquivo só é lida no Next.js, e só debaixo de uma pasta com next.config: a de Remix, Nuxt, SvelteKit e Expo Router não é lida. No Next.js ficam de fora o middleware (ou proxy), as Server Actions, os arquivos de metadados (sitemap, robots, imagens) e o que rewrites, redirects, basePath, pageExtensions e i18n do next.config mudam.",
+      "where": null
+    },
+    {
+      "kind": "convention_routes",
+      "detail": "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha.",
+      "where": null
+    },
+    {
+      "kind": "background_entries",
+      "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "unresolved_paths",
+      "detail": "5 ponto(s) de entrada têm o caminho montado em tempo de execução ou por constante que o índice não resolve: saem com a expressão escrita, sem caminho.",
+      "where": null
+    },
+    {
+      "kind": "partial_paths",
+      "detail": "2 endpoint(s) têm um prefixo que o leitor não achou (grupo recebido por parâmetro, rota do controller ausente): o caminho mostrado pode estar incompleto.",
+      "where": null
+    },
+    {
+      "kind": "unread_file_routes",
+      "detail": "Rota paralela (@slot) ou interceptada do Next.js: não tem URL própria e não é lida como ponto de entrada.",
+      "where": "site/app/@modal/(.)fotos/[id]/page.tsx"
+    },
+    {
+      "kind": "unread_file_routes",
+      "detail": "Rota paralela (@slot) ou interceptada do Next.js: não tem URL própria e não é lida como ponto de entrada.",
+      "where": "site/app/painel/@resumo/page.tsx"
+    },
+    {
+      "kind": "unconfirmed_file_routes",
+      "detail": "O arquivo tem nome de rota do App Router do Next.js, mas não há next.config na pasta acima de app: não foi lido como rota.",
+      "where": "site/components/app/page.tsx"
+    },
+    {
+      "kind": "unconfirmed_file_routes",
+      "detail": "O arquivo tem nome de rota do App Router do Next.js, mas não há next.config na pasta acima de app: não foi lido como rota.",
+      "where": "vitrine/app/api/vendas/route.ts"
+    },
+    {
+      "kind": "unconfirmed_file_routes",
+      "detail": "O arquivo tem nome de rota do App Router do Next.js, mas não há next.config na pasta acima de app: não foi lido como rota.",
+      "where": "vitrine/app/relatorios/page.tsx"
+    },
+    {
+      "kind": "flutter_routes",
+      "detail": "No Flutter só são lidas as rotas com caminho escrito: a tabela routes e o home do aplicativo, o onGenerateRoute que compara settings.name, GoRoute (go_router), GetPage (GetX) e a lista de rotas do auto_route. Tela aberta por Navigator.push com rota sem nome, o caminho que o auto_route gera para a rota sem path (sai como não resolvida) e o redirecionamento do initial dele, Flutter Modular e Beamer não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Cada item é uma declaração escrita no código (extracted) ou, na rota por arquivo, o lugar do arquivo na pasta de rotas (inferred): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
+    "Caminho montado em tempo de execução sai com resolved falso e a expressão como foi escrita; nada é adivinhado.",
+    "Uma constante vale pelo nome no projeto inteiro: o mesmo nome com valores diferentes em arquivos diferentes não resolve, e constante com espaço ou muito longa não é guardada.",
+    "Arquivo de teste e arquivo acima do teto de leitura não são lidos.",
+    "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido.",
+    "Rota por arquivo é deduzida do caminho do arquivo (inferred), não tem nó no grafo e stale não a confere: o arquivo pode ter saído do disco depois da indexação."
+  ]
+}

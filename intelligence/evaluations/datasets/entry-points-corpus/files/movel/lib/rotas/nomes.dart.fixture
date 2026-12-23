@@ -1,0 +1,14 @@
+abstract class Rotas {
+  static const login = _Caminhos.login;
+  static const pedidos = _Caminhos.pedidos;
+  static const pedido = _Caminhos.pedidos + _Caminhos.detalhe;
+  static const String ajuda = '/ajuda';
+}
+
+abstract class _Caminhos {
+  static const login = '/login';
+  static const pedidos = '/pedidos';
+  static const detalhe = '/detalhe';
+}
+
+const kTituloDoAplicativo = 'Loja do bairro';
