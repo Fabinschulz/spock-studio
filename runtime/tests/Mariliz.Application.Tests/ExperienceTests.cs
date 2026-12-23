@@ -231,7 +231,7 @@ public sealed class ExperienceTests : IDisposable
         Assert.All(files.Where(file => file.Key.StartsWith("src/", StringComparison.Ordinal)), file =>
         {
             Assert.DoesNotContain("//#", file.Value);
-            Assert.DoesNotMatch("__(Pascal|camel|slug|label|title|createTitle|route|newRoute|service|resetPage)__", file.Value);
+            Assert.DoesNotMatch("__(Pascal|camel|slug|label|title|createTitle|route|newRoute|service|resetPage|startUrl|firstPage)__", file.Value);
         });
         Assert.Contains(ScaffoldVisual.CheckFile, files.Keys);
         Assert.Contains("390", files[ScaffoldVisual.CheckFile]);

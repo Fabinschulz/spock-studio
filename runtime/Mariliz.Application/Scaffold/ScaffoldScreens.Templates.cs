@@ -749,9 +749,9 @@ internal static partial class ScaffoldScreens
         //#end
         //#if filterInline
 
-          it('grava a busca no endereço e volta à primeira página', async () => {
+          it('grava a busca no endereço__firstPage__', async () => {
             api()
-            open('/?page=2')
+            open(__startUrl__)
 
             await userEvent.type(await screen.findByLabelText('Buscar'), 'Item 2')
             await userEvent.click(screen.getByRole('button', { name: 'Buscar' }))
@@ -760,9 +760,9 @@ internal static partial class ScaffoldScreens
           })
         //#elif filterDrawer
 
-          it('grava o filtro da gaveta no endereço e volta à primeira página', async () => {
+          it('grava o filtro da gaveta no endereço__firstPage__', async () => {
             api()
-            open('/?page=2')
+            open(__startUrl__)
 
             await userEvent.click(await screen.findByRole('button', { name: 'Filtros' }))
             const drawer = within(await screen.findByRole('dialog', {}, slow))
@@ -873,7 +873,7 @@ internal static partial class ScaffoldScreens
 
           return (
             <FormProvider<__Pascal__SaveRequest> resolver={zodResolver(__camel__SaveRequestSchema)} defaultValues={{ name: '' }} onSubmit={submit}>
-              <Stack spacing={2}>
+              <Stack spacing={2} sx={{ maxWidth: 480 }}>
                 {problem && (
                   <InlineNotice tone="danger" role="alert">
                     {problem.message}

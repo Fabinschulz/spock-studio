@@ -41,7 +41,7 @@ public sealed class RunChecksTool(Func<WorkspaceAuthorizer> workspaces, Func<Wor
             ["required"] = new JsonArray("kind"),
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema(), ReadOnly: false);
+        OutputSchema: OutputSchema(), ReadOnly: false, ContractVersion: 2);
 
     public static JsonObject OutputSchema() => Root(new JsonObject
     {

@@ -114,7 +114,10 @@ internal static partial class ScaffoldScreens
             ["newRoute"] = Literal($"{example.Screen.Route}/novo"),
             ["service"] = "@/" + service[4..],
             // Buscar de novo volta à primeira página.
-            ["resetPage"] = example.Flags.Contains("paginated") ? ", page: 1" : ""
+            ["resetPage"] = example.Flags.Contains("paginated") ? ", page: 1" : "",
+            // Sem paginação não há página para voltar: o teste parte do endereço vazio.
+            ["startUrl"] = example.Flags.Contains("paginated") ? "'/?page=2'" : "",
+            ["firstPage"] = example.Flags.Contains("paginated") ? " e volta à primeira página" : ""
         };
         string Render(string template) => ScaffoldTemplate.Render(template, example.Flags, values);
 

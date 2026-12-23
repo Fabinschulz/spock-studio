@@ -468,9 +468,8 @@ public sealed class ScaffoldTests : IDisposable
         var without = Read();
         Scaffolded(plan);
         var with = Read();
-        File.Delete(Path.Combine(_root, "frontend", "src", "test", "ambiente.test.tsx"));
-        File.Delete(Path.Combine(_root, "frontend", "src", "shared", "utils", "parse-api-error.test.ts"));
-        File.Delete(Path.Combine(_root, "frontend", "src", "test", "architecture.test.ts"));
+        foreach (var test in Directory.GetFiles(Path.Combine(_root, "frontend", "src"), "*.test.ts*", SearchOption.AllDirectories))
+            File.Delete(test);
         var noTestFile = Read();
 
         Assert.False(without.Done);
@@ -816,7 +815,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 40).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 50).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
         Assert.Contains("<Menu items={items} open={expanded}", layout);
         Assert.Contains("useFocusTitle(pathname)", layout);

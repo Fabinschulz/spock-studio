@@ -387,6 +387,8 @@ limite de gasto, ou uma pessoa na frente da tela:
     com zod e erro do servidor no campo, e janela de confirmação que empilha os botões em tela estreita.
   - *Regras:* `QR-UI-031` (sessão encerrada ou 401 sem limpar o cache), `032` (lista paginada sem manter os dados
     anteriores) e `033` (formulário sem esquema). O esqueleto limpa o cache na saída, no 401 e na troca de chave.
+- **Conferido:** dois projetos gerados pelo esqueleto (modal e gaveta de filtro) passam em build, lint e 60 testes cada, e a
+  conferência visual abre 26 telas em cada um sem problema; um 401 repetido não refaz a consulta sem parar.
 - **Falta:**
   - **Prova com um projeto gerado do zero pelo Spock**, do desenho à entrega, com agente real.
   - **Projeto já criado e sem o kit:** não ganham o script, e sem o script o `DG-007` não se aplica.

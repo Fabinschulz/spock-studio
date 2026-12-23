@@ -220,9 +220,9 @@
     "output": "ad4c202b42b497f0"
   },
   "spock_run_checks": {
-    "version": 1,
-    "input": "2d24a13a8665002d",
-    "output": "b1b1cc0938079b26"
+    "version": 2,
+    "input": "ab0e305769b851fb",
+    "output": "97e95ae526acacaf"
   },
   "spock_search_project": {
     "version": 1,
