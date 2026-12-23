@@ -92,6 +92,34 @@ def session(path: Path):
         raise KnowledgeError("índice indisponível") from ex
 
 
+class SchemaMismatch(KnowledgeError):
+    """O índice existe, mas foi gravado por outra versão do esquema: quem só lê não o interpreta nem o refaz."""
+
+    def __init__(self, found: int) -> None:
+        super().__init__("índice de outra versão do esquema")
+        self.found = found
+
+
+@contextmanager
+def read_session(path: Path):
+    """
+    A sessão de quem lê um índice que não é seu (a comparação de dois projetos): o SQLite abre o arquivo somente para leitura, então nada aqui
+    cria o arquivo, aplica o esquema ou grava. ``session`` não serve a esse leitor, porque ``ensure`` refaz o índice de outra versão do esquema;
+    aqui a versão diferente sai como ``SchemaMismatch`` e o arquivo fica como estava. Não segura a trava do arquivo: quem grava não espera por quem só lê.
+    """
+    try:
+        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            found = conn.execute("PRAGMA user_version").fetchone()[0]
+            if found != SCHEMA_VERSION:
+                raise SchemaMismatch(found)
+            yield conn
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError) as ex:
+        raise KnowledgeError("índice indisponível") from ex
+
+
 SCHEMA = """
         CREATE TABLE IF NOT EXISTS documents (
             path TEXT PRIMARY KEY,

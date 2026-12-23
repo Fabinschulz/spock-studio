@@ -501,9 +501,29 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958), nenhuma entrega iniciada. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); feita a 5.6 (par de projetos e espaço de comparação), ver a nota abaixo. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
+- **Entrega 5.6 feita (par de projetos e espaço de comparação), em 2026-12-23:** a fundação da paridade, sem tela e sem correspondência calculada.
+  - **Par (C#):** `ModernizationPairService` (em `Analysis/Parity/`), porta `IModernizationPairStore` e adaptador `FileModernizationPairStore`, que guarda os pares em
+    `modernization-pairs.json` na raiz dos dados, fora de `projects/` e fora das pastas dos dois projetos. Criar e remover são só da pessoa (`modernization.pair.create` e
+    `modernization.pair.remove` em `MethodRoles`); listar e ler o estado são abertos (`modernization.pair.list` e `modernization.pair.state`). O par exige dois projetos
+    diferentes e autorizados, e os mesmos dois projetos não formam outro par nem com os papéis trocados; a recusa diz qual lado não está autorizado. `Require` aceita o escopo
+    de quem pede (o vínculo de uma IDE): par com projeto fora dele responde como inexistente, que é o que a 5.13 vai usar.
+  - **Espaço de comparação (Python):** `knowledge/parity/` lê os dois índices pela fatia de `analysis/slice.py`, agora com uma abertura somente leitura
+    (`store.read_session` e `open_readonly_slice`) que não cria índice nem refaz um de outra versão do esquema. O espaço fica em `parity/<par>/space.sqlite` na raiz dos índices,
+    com a revisão do grafo de cada lado. Revisão diferente da gravada deixa o espaço `stale`, e abrir de novo o refaz do zero. Apagar o espaço não abre índice nenhum.
+  - **Contrato:** `ai.parity.start.v1` e `ai.parity.ack.v1`, rota `POST /v1/parity-spaces`, transporte em `LoopbackAiRuntime`, porta `IParitySpaceRuntime` e `ParitySpaceClient`. A
+    resposta diz se o espaço existe, as revisões dos dois lados, se está desatualizado (e de que lado) e os pontos cegos, que nunca vêm vazios. Não há campo de correspondência,
+    percentual nem caminho de arquivo.
+  - **Estados ditos:** lado sem índice, índice de outra versão do esquema, índice que não abre, índice sem revisão, espaço ausente, desatualizado ou não conferido, arquivo do
+    espaço ilegível, runtime de IA fora do ar ou sem resposta no prazo e par inexistente saem como limitação ou erro com código, nunca como lista vazia.
+  - **Medido (dois índices de teste sintéticos, 5.000 arquivos cada, 10,7 MB e 12,5 MB):** ler os dois lados leva 16 ms na mediana de 15 execuções (19 ms na maior), abrir o
+    espaço 36 ms e apagar 1 ms, no processo do Python e sem contar o HTTP de loopback nem a subida do runtime.
+  - **Não verificado e fora desta entrega:** não há par real de legado e moderno nesta máquina, então tudo foi provado com dois índices de teste; nada foi visto no aplicativo
+    (não há tela, que é a 5.9). Abrir o espaço não tem método de protocolo: só o serviço e o cliente o chamam, e quem vai usar é a 5.7. A revisão do grafo só muda quando o
+    grafo muda, então uma edição que não altera nó nem relação não desatualiza o espaço (dito como ponto cego em toda resposta). Casamento (5.7), estados de paridade e
+    declaração humana (5.8) e a ferramenta `spock_brain_parity` (5.13) não entraram.
 
 ## Fase 6: Integração com agentes
 
