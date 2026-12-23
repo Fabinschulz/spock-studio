@@ -9,8 +9,8 @@ A forma da resposta é a da seção 5 do documento 6 (``graphRevision``, ``gener
 faixa nomeada (``strong``, ``probable``, ``possible``) pela menor classe do caminho.
 
 Limites desta versão, ditos em ``limitations`` em toda resposta: a semente é arquivo (símbolo, contrato e diff ficam para depois); pontos de entrada,
-capacidades, testes por histórico e sinais de atenção (ciclo, centralidade, churn) não são calculados; ``tests`` traz só os testes que a própria
-travessia alcançou. Consultar nunca grava dados do projeto: a única gravação é a da travessia no cache de resultados (``knowledge.analysis.cache``).
+capacidades e sinais de atenção não saem daqui (são de ``entry_reach``, que lê o fecho por arquivo ao contrário, e de ``survey``); testes por histórico
+não são calculados; ``tests`` traz só os testes que a própria travessia alcançou. Consultar nunca grava dados do projeto: a única gravação é a da travessia no cache de resultados (``knowledge.analysis.cache``).
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ KIND = "reach"
 
 LIMITATIONS = (
     "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
-    "Pontos de entrada, capacidades, testes por histórico e sinais de atenção (ciclo, centralidade, mudança recente) não são calculados nesta versão.",
+    "Esta travessia não diz pontos de entrada, capacidades nem sinais de atenção: quem os calcula são outras operações do mapa (entryReach, pelo fecho por arquivo e sem relação de chamada, e attention). Testes por histórico não são calculados.",
     "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
     "Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou.",
 )

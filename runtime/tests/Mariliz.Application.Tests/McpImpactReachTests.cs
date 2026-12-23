@@ -156,8 +156,6 @@ public sealed class McpImpactReachTests : IDisposable
     [InlineData("""{"target":"Tabela","depth":7}""")]
     [InlineData("""{"target":"Tabela","depth":0}""")]
     [InlineData("""{"target":"Tabela","depth":"fundo"}""")]
-    [InlineData("""{"target":"Tabela","include":["entryPoints"]}""")]
-    [InlineData("""{"target":"Tabela","include":["capabilities"]}""")]
     [InlineData("""{"target":"Tabela","include":["qualquer"]}""")]
     [InlineData("""{"target":"Tabela","include":"tests"}""")]
     [InlineData("""{"target":"Tabela","minConfidence":"certeza"}""")]
@@ -171,15 +169,16 @@ public sealed class McpImpactReachTests : IDisposable
         Assert.Contains("INVALID_ARGUMENT", TextOf(result));
     }
 
+    // Até a versão 3 este pedido era recusado; da 4 em diante é aceito (McpImpactEntryPointsTests diz o que ele traz).
     [Fact]
-    public void Pontos_de_entrada_e_capacidades_sao_recusados_dizendo_que_o_motor_ainda_nao_os_produz()
+    public void Pontos_de_entrada_e_capacidades_deixaram_de_ser_recusados()
     {
         Authorize();
 
-        var result = Impact(Server(Chain()), new JsonObject { ["target"] = "Tabela", ["include"] = new JsonArray("entryPoints") });
+        var result = Impact(Server(Chain()), new JsonObject { ["target"] = "Tabela", ["include"] = new JsonArray("entryPoints", "capabilities") });
 
-        Assert.Contains("ainda não existe", TextOf(result));
-        Assert.Contains("pontos de entrada", TextOf(result));
+        Assert.False(result["isError"]!.GetValue<bool>(), TextOf(result));
+        Assert.NotNull(result["structuredContent"]!["entryPoints"]);
     }
 
     [Fact]

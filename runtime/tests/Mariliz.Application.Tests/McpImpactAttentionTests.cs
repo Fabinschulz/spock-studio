@@ -79,7 +79,6 @@ public sealed class McpImpactAttentionTests : IDisposable
         Assert.Null(structured["attentionRules"]);
         Assert.DoesNotContain("## Atenção", TextOf(result));
         Assert.Empty(engine.Requests);
-        Assert.Equal(3, ImpactTool.Info.ContractVersion);
     }
 
     [Fact]

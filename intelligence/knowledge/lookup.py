@@ -12,12 +12,13 @@ from contracts.messages import (
     BoundariesOptions,
     CapabilitiesOptions,
     EntryPointsOptions,
+    EntryReachOptions,
     ReachOptions,
     RevisionOptions,
     SearchRequest,
 )
 from knowledge import activity, code_language, graph, index, index_state, releases, retrieval
-from knowledge.analysis import between, boundaries, capabilities, composition, cycle_membership, entry_points, reach, survey
+from knowledge.analysis import between, boundaries, capabilities, composition, cycle_membership, entry_points, entry_reach, reach, survey
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -129,6 +130,11 @@ def _capabilities(request: SearchRequest) -> dict:
     return {"capabilities": capabilities.capabilities(request.knowledge_root, request.project_id, request.graph_paths, options, request.graph_root)}
 
 
+def _entry_reach(request: SearchRequest) -> dict:
+    options = request.graph_entry_reach or EntryReachOptions()
+    return {"entryReach": entry_reach.entry_reach(request.knowledge_root, request.project_id, request.graph_paths, options.limit, request.graph_root)}
+
+
 # Uma pergunta ao mapa é uma entrada desta tabela: uma operação nova (``GRAPH_OPS`` no contrato) acrescenta uma linha, sem mexer nas outras.
 _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "summary": lambda request: graph.summary(request.knowledge_root, request.project_id),
@@ -147,6 +153,7 @@ _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "revision": _revision,
     "entryPoints": _entry_points,
     "capabilities": _capabilities,
+    "entryReach": _entry_reach,
     "neighbors": _neighbors,
 }
 

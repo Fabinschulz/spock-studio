@@ -1,0 +1,87 @@
+{
+  "arguments": {
+    "target": "Tabela",
+    "limit": 1
+  },
+  "text": "# Impacto de `Tabela` · projeto\nDeclarado em: src/Frete/Tabela.cs:3\n3 arquivo(s) dependente(s) achado(s); linhas lidas do arquivo no disco.\n\n- src/Pedidos/Cotacao.cs [uses] (probable)\n    L7: public class Cotacao { var x = new Tabela(); }\n\n## Pontos cegos\n- O mapa mede alcance estrutural, não comportamento.\n- Arquivo acima do teto do índice tem o texto lido só até o teto.\n\n## Limites\n- O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.\n- As linhas são do arquivo no disco agora, onde 'Tabela' aparece como palavra inteira (até 3 por arquivo). Arquivo sem linha: o mapa o liga por outro nome declarado nele, ou ele mudou depois da indexação.",
+  "structuredContent": {
+    "projectId": "p-000000000000",
+    "name": "projeto",
+    "target": "Tabela",
+    "mode": "symbol",
+    "indexed": true,
+    "definitions": [
+      {
+        "path": "src/Frete/Tabela.cs",
+        "line": 3,
+        "heading": "Tabela"
+      }
+    ],
+    "dependents": [
+      {
+        "path": "src/Pedidos/Cotacao.cs",
+        "kind": "uses",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public class Cotacao { var x = new Tabela(); }"
+          }
+        ],
+        "distance": 1,
+        "strength": "probable",
+        "pathConfidence": "inferred",
+        "route": [
+          "src/Frete/Tabela.cs",
+          "src/Pedidos/Cotacao.cs"
+        ],
+        "evidence": [
+          {
+            "file": "src/Pedidos/Cotacao.cs",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ],
+        "candidates": [],
+        "candidatesTotal": 0
+      }
+    ],
+    "total": 3,
+    "withheld": 0,
+    "truncated": true,
+    "limitations": [
+      "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "As linhas são do arquivo no disco agora, onde 'Tabela' aparece como palavra inteira (até 3 por arquivo). Arquivo sem linha: o mapa o liga por outro nome declarado nele, ou ele mudou depois da indexação."
+    ],
+    "depth": 1,
+    "graphRevision": 7,
+    "tests": [],
+    "testsTotal": 0,
+    "cut": {
+      "byDepth": [],
+      "byTotal": 0,
+      "omitted": 0,
+      "byOutput": 2
+    },
+    "blindSpots": [
+      {
+        "kind": "approximation",
+        "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+        "where": null
+      },
+      {
+        "kind": "behavior",
+        "detail": "O mapa mede alcance estrutural, não comportamento.",
+        "where": null
+      },
+      {
+        "kind": "file_ceiling",
+        "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto.",
+        "where": null
+      }
+    ],
+    "stale": {
+      "checked": true,
+      "files": []
+    }
+  }
+}

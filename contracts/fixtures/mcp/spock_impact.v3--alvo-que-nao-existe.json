@@ -1,0 +1,42 @@
+{
+  "arguments": {
+    "target": "NaoExiste"
+  },
+  "text": "# Impacto de `NaoExiste` · projeto\nNada no índice responde a esse alvo.\n\n## Pontos cegos\n- Nenhum arquivo do projeto declara 'NaoExiste' no índice: nada foi procurado.\n\n## Limites\n- Nenhum arquivo do projeto declara 'NaoExiste' no índice. Procure o nome por texto com spock_search_project; se ele existe, o índice pode estar defasado.",
+  "structuredContent": {
+    "projectId": "p-000000000000",
+    "name": "projeto",
+    "target": "NaoExiste",
+    "mode": "none",
+    "indexed": true,
+    "definitions": [],
+    "dependents": [],
+    "total": 0,
+    "withheld": 0,
+    "truncated": false,
+    "limitations": [
+      "Nenhum arquivo do projeto declara 'NaoExiste' no índice. Procure o nome por texto com spock_search_project; se ele existe, o índice pode estar defasado."
+    ],
+    "depth": 1,
+    "graphRevision": null,
+    "tests": [],
+    "testsTotal": 0,
+    "cut": {
+      "byDepth": [],
+      "byTotal": 0,
+      "omitted": 0,
+      "byOutput": 0
+    },
+    "blindSpots": [
+      {
+        "kind": "not_indexed",
+        "detail": "Nenhum arquivo do projeto declara 'NaoExiste' no índice: nada foi procurado.",
+        "where": null
+      }
+    ],
+    "stale": {
+      "checked": false,
+      "files": []
+    }
+  }
+}

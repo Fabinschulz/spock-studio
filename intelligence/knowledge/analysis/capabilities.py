@@ -91,10 +91,15 @@ def capabilities(index_root: str, project_id: str, paths: tuple[str, ...] = (), 
         if found is None:
             spots = [blind_spots.BlindSpot(blind_spots.NOT_INDEXED, _NOT_INDEXED), *_fixed(), *blind_spots.from_disk((), False)]
             return _shape(None, [], _counts(0, [], 0, []), _overlap([], [], 0), {"omitted": 0, "limit": asked.limit}, [_spot(spot) for spot in spots], (), False)
-        survey = found.results.cached(KIND, _QUESTION, lambda: _survey(found))
+        survey = surveyed(found)
         if asked.entry_point:
             return _one(found, survey, asked, root)
         return _many(survey, paths, asked, root)
+
+
+def surveyed(found: graph_slice.Slice) -> dict:
+    """O levantamento do projeto, do resultado guardado para a revisão do grafo ou refeito agora. Quem lê o fecho ao contrário (``entry_reach``) parte daqui."""
+    return found.results.cached(KIND, _QUESTION, lambda: _survey(found))
 
 
 def _survey(found: graph_slice.Slice) -> dict:
@@ -200,7 +205,7 @@ def _capped(kind: str, found: list[blind_spots.BlindSpot]) -> list[blind_spots.B
 def _many(survey: dict, paths: tuple[str, ...], asked: CapabilitiesOptions, root: str) -> dict:
     wanted = [item for item in survey["items"] if _wanted(survey, item, paths)]
     kept = wanted[: asked.limit]
-    return _answer(survey, wanted, [_capability(survey, item) for item in kept], {"omitted": len(wanted) - len(kept), "limit": asked.limit}, _declarations(survey, kept), [], root)
+    return _answer(survey, wanted, [summary(survey, item) for item in kept], {"omitted": len(wanted) - len(kept), "limit": asked.limit}, declarations(survey, kept), [], root)
 
 
 def _one(found: graph_slice.Slice, survey: dict, asked: CapabilitiesOptions, root: str) -> dict:
@@ -210,7 +215,7 @@ def _one(found: graph_slice.Slice, survey: dict, asked: CapabilitiesOptions, roo
         missing = {"kind": ENTRY_POINT_NOT_FOUND, "detail": "O índice não tem capacidade para este ponto de entrada: o id não existe nesta revisão, é de um redirecionamento ou ficou além do teto do levantamento.", "where": asked.entry_point[:500]}
         return _answer(survey, [], [], cut, [], [missing], root)
     detail, spans = _detail(found, survey, item, asked.max_files)
-    return _answer(survey, [item], [{**_capability(survey, item), "detail": detail}], cut, [*_declarations(survey, [item]), *spans], [], root)
+    return _answer(survey, [item], [{**summary(survey, item), "detail": detail}], cut, [*declarations(survey, [item]), *spans], [], root)
 
 
 def _wanted(survey: dict, item: dict, paths: tuple[str, ...]) -> bool:
@@ -218,20 +223,20 @@ def _wanted(survey: dict, item: dict, paths: tuple[str, ...]) -> bool:
     return entry_points.within(item["entryPoint"]["file"], paths) or entry_points.within(origin, paths)
 
 
-def _declarations(survey: dict, items: Sequence[dict]) -> list[list]:
+def declarations(survey: dict, items: Sequence[dict]) -> list[list]:
     """Das declarações que o levantamento guardou para conferir no disco, as dos pontos de entrada listados."""
     files = {item["entryPoint"]["file"] for item in items}
     return [span for span in survey["spans"] if span[0] in files]
 
 
 def _answer(survey: dict, wanted: Sequence[dict], listed: list[dict], cut: dict, spans: list[list], extra: list[dict], root: str) -> dict:
-    stale = freshness.stale_files(root, _merged(spans)) if root else ()
+    stale = freshness.stale_files(root, merged(spans)) if root else ()
     spots = [*survey["blindSpots"], *extra, *(_spot(spot) for spot in blind_spots.from_disk(stale, bool(root)))]
     counts = _counts(survey["declared"], survey["items"], survey["candidates"], survey["closures"], len(wanted))
     return _shape(survey["graphRevision"], listed, counts, _overlap(survey["files"], survey["owners"], len(survey["items"])), cut, spots, stale, bool(root))
 
 
-def _merged(spans: Iterable[list]) -> list[list]:
+def merged(spans: Iterable[list]) -> list[list]:
     """Os trechos a conferir, um arquivo por linha: a declaração e as relações de um mesmo arquivo viram uma entrada só."""
     found: dict[str, set[tuple]] = {}
     for file, held in spans:
@@ -239,10 +244,11 @@ def _merged(spans: Iterable[list]) -> list[list]:
     return [[file, [list(span) for span in sorted(held)]] for file, held in sorted(found.items())]
 
 
-def _capability(survey: dict, item: dict) -> dict:
+def summary(survey: dict, item: dict) -> dict:
+    """A capacidade de um item do levantamento, em contagens e sem o detalhe."""
     stored = survey["closures"][item["closure"]]
     members = stored["members"]
-    bands = Counter(_band(survey["owners"][at], len(survey["items"])) for at in members)
+    bands = Counter(band_of(survey["owners"][at], len(survey["items"])) for at in members)
     strengths = Counter(_STRENGTH_NAMES[code] for _, code in stored["weak"])
     strengths[strength.STRONG] = len(members) - len(stored["weak"])
     inside = set(members)
@@ -256,7 +262,7 @@ def _capability(survey: dict, item: dict) -> dict:
         "sharedOrigin": sum(1 for other in survey["items"] if other["closure"] == item["closure"]) - 1,
         "closure": {
             "files": len(members),
-            "depth": _distances(stored)[-1],
+            "depth": distances_of(stored)[-1],
             **{band: bands.get(band, 0) for band in BANDS},
             "byStrength": {name: strengths.get(name, 0) for name in strength.STRENGTHS},
             "cut": {"omitted": stored["omitted"], "limit": closure.MAX_FILES},
@@ -267,24 +273,29 @@ def _capability(survey: dict, item: dict) -> dict:
     }
 
 
-def _band(owners: int, population: int) -> str:
+def band_of(owners: int, population: int) -> str:
     """A faixa de um arquivo pelo número de pontos de entrada cujo fecho o contém. Com um só ponto de entrada tudo é exclusivo dele."""
     if owners <= 1:
         return EXCLUSIVE
-    return CORE if owners >= _core_at(population) else SHARED
+    return CORE if owners >= core_at(population) else SHARED
 
 
-def _core_at(population: int) -> int:
+def core_at(population: int) -> int:
     return -(-population * CORE_PER_TEN // 10)
 
 
 def _firmest(survey: dict, touched: Sequence[int], inside: set[int]) -> str:
     """A faixa mais própria entre os arquivos do fecho que um teste toca: um teste que toca um arquivo exclusivo é teste desta capacidade."""
-    found = {_band(survey["owners"][at], len(survey["items"])) for at in touched if at in inside}
+    found = {band_of(survey["owners"][at], len(survey["items"])) for at in touched if at in inside}
     return next(band for band in BANDS if band in found)
 
 
-def _distances(stored: dict) -> list[int]:
+def strength_of(code: int) -> str:
+    """A força que o levantamento guarda por código em ``weak``; quem não está lá é ``strong``."""
+    return _STRENGTH_NAMES.get(code, strength.STRONG)
+
+
+def distances_of(stored: dict) -> list[int]:
     """O salto de cada membro, refeito pela ordem da travessia: o anterior de um arquivo sempre vem antes dele."""
     at = {member: place for place, member in enumerate(stored["members"])}
     found: list[int] = []
@@ -298,7 +309,7 @@ def _detail(found: graph_slice.Slice, survey: dict, item: dict, max_files: int) 
     stored = survey["closures"][item["closure"]]
     files, population = survey["files"], len(survey["items"])
     members = stored["members"]
-    distances = _distances(stored)
+    distances = distances_of(stored)
     weak = {at: _STRENGTH_NAMES[code] for at, code in stored["weak"]}
     kept = range(min(len(members), max_files))
     hops = [Edge(files[stored["via"][at]], files[members[at]], "", "") for at in kept if stored["via"][at] >= 0]
@@ -311,7 +322,7 @@ def _detail(found: graph_slice.Slice, survey: dict, item: dict, max_files: int) 
             "file": file,
             "distance": distances[at],
             "strength": weak.get(at, strength.STRONG),
-            "band": _band(survey["owners"][members[at]], population),
+            "band": band_of(survey["owners"][members[at]], population),
             "owners": survey["owners"][members[at]],
             "via": files[via] if via >= 0 else None,
             "evidence": [] if seen is None else [{"file": seen.file, "startLine": seen.start_line, "endLine": seen.end_line}],
@@ -346,11 +357,11 @@ def _counts(declared: int, items: Sequence[dict], candidates: int, closures: Seq
 
 def _overlap(files: Sequence[str], owners: Sequence[int], population: int) -> dict:
     """Quanto os fechos se sobrepõem, em contagens: quantos arquivos a união tem em cada faixa e, do núcleo comum, os primeiros pelo nome."""
-    bands = Counter(_band(count, population) for count in owners)
-    core = [file for file, count in zip(files, owners, strict=True) if _band(count, population) == CORE]
+    bands = Counter(band_of(count, population) for count in owners)
+    core = [file for file, count in zip(files, owners, strict=True) if band_of(count, population) == CORE]
     return {
         "population": population,
-        "coreAt": _core_at(population),
+        "coreAt": core_at(population),
         "files": len(files),
         **{band: bands.get(band, 0) for band in BANDS},
         "coreSample": core[:MAX_CORE_SAMPLE],

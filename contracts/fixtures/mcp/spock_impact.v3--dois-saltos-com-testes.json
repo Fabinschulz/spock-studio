@@ -1,0 +1,180 @@
+{
+  "arguments": {
+    "target": "Tabela",
+    "depth": 2,
+    "include": [
+      "tests"
+    ]
+  },
+  "text": "# Impacto de `Tabela` · projeto\nDeclarado em: src/Frete/Tabela.cs:3\n3 arquivo(s) dependente(s) achado(s) em até 2 saltos (a força do caminho vai entre parênteses); linhas lidas do arquivo no disco.\n\n- src/Pedidos/Fechamento.cs [uses] (strong)\n    L7: public class Fechamento { var x = new Tabela(); }\n\n- src/Pedidos/Cotacao.cs [uses] (probable)\n    L7: public class Cotacao { var x = new Tabela(); }\n\n- src/Relatorios/Relatorio.cs [imports] (strong, 2 saltos) via src/Pedidos/Fechamento.cs\n    L7: public class Relatorio { var x = new Fechamento(); }\n\n## Testes a rodar\n\n- tests/TabelaTests.cs [tests] (strong)\n    L7: public class TabelaTests { var x = new Tabela(); }\n\n## Pontos cegos\n- O mapa mede alcance estrutural, não comportamento.\n- Arquivo acima do teto do índice tem o texto lido só até o teto.\n\n## Limites\n- O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.\n- As linhas são do arquivo no disco agora, onde 'Tabela' aparece como palavra inteira (até 3 por arquivo). Arquivo sem linha: o mapa o liga por outro nome declarado nele, ou ele mudou depois da indexação.\n- As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.\n- Pontos de entrada, capacidades, testes por histórico e sinais de atenção não são calculados nesta versão.\n- A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.\n- Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou.\n- O símbolo vale pelos arquivos que o declaram: o alcance é o do arquivo inteiro, não só do símbolo, e um diff ainda não é alvo.",
+  "structuredContent": {
+    "projectId": "p-000000000000",
+    "name": "projeto",
+    "target": "Tabela",
+    "mode": "symbol",
+    "indexed": true,
+    "definitions": [
+      {
+        "path": "src/Frete/Tabela.cs",
+        "line": 3,
+        "heading": "Tabela"
+      }
+    ],
+    "dependents": [
+      {
+        "path": "src/Pedidos/Fechamento.cs",
+        "kind": "uses",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public class Fechamento { var x = new Tabela(); }"
+          }
+        ],
+        "distance": 1,
+        "strength": "strong",
+        "pathConfidence": "extracted",
+        "route": [
+          "src/Frete/Tabela.cs",
+          "src/Pedidos/Fechamento.cs"
+        ],
+        "evidence": [
+          {
+            "file": "src/Pedidos/Fechamento.cs",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ],
+        "candidates": [],
+        "candidatesTotal": 0
+      },
+      {
+        "path": "src/Pedidos/Cotacao.cs",
+        "kind": "uses",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public class Cotacao { var x = new Tabela(); }"
+          }
+        ],
+        "distance": 1,
+        "strength": "probable",
+        "pathConfidence": "inferred",
+        "route": [
+          "src/Frete/Tabela.cs",
+          "src/Pedidos/Cotacao.cs"
+        ],
+        "evidence": [
+          {
+            "file": "src/Pedidos/Cotacao.cs",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ],
+        "candidates": [],
+        "candidatesTotal": 0
+      },
+      {
+        "path": "src/Relatorios/Relatorio.cs",
+        "kind": "imports",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public class Relatorio { var x = new Fechamento(); }"
+          }
+        ],
+        "distance": 2,
+        "strength": "strong",
+        "pathConfidence": "extracted",
+        "route": [
+          "src/Frete/Tabela.cs",
+          "src/Pedidos/Fechamento.cs",
+          "src/Relatorios/Relatorio.cs"
+        ],
+        "evidence": [
+          {
+            "file": "src/Pedidos/Fechamento.cs",
+            "startLine": 7,
+            "endLine": 7
+          },
+          {
+            "file": "src/Relatorios/Relatorio.cs",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ],
+        "candidates": [],
+        "candidatesTotal": 0
+      }
+    ],
+    "total": 3,
+    "withheld": 0,
+    "truncated": false,
+    "limitations": [
+      "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "As linhas são do arquivo no disco agora, onde 'Tabela' aparece como palavra inteira (até 3 por arquivo). Arquivo sem linha: o mapa o liga por outro nome declarado nele, ou ele mudou depois da indexação.",
+      "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
+      "Pontos de entrada, capacidades, testes por histórico e sinais de atenção não são calculados nesta versão.",
+      "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
+      "Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou.",
+      "O símbolo vale pelos arquivos que o declaram: o alcance é o do arquivo inteiro, não só do símbolo, e um diff ainda não é alvo."
+    ],
+    "depth": 2,
+    "graphRevision": 7,
+    "tests": [
+      {
+        "path": "tests/TabelaTests.cs",
+        "kind": "tests",
+        "lines": [
+          {
+            "line": 7,
+            "text": "public class TabelaTests { var x = new Tabela(); }"
+          }
+        ],
+        "distance": 1,
+        "strength": "strong",
+        "pathConfidence": "extracted",
+        "route": [
+          "src/Frete/Tabela.cs",
+          "tests/TabelaTests.cs"
+        ],
+        "evidence": [
+          {
+            "file": "tests/TabelaTests.cs",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ],
+        "candidates": [],
+        "candidatesTotal": 0
+      }
+    ],
+    "testsTotal": 1,
+    "cut": {
+      "byDepth": [],
+      "byTotal": 0,
+      "omitted": 0,
+      "byOutput": 0
+    },
+    "blindSpots": [
+      {
+        "kind": "approximation",
+        "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+        "where": null
+      },
+      {
+        "kind": "behavior",
+        "detail": "O mapa mede alcance estrutural, não comportamento.",
+        "where": null
+      },
+      {
+        "kind": "file_ceiling",
+        "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto.",
+        "where": null
+      }
+    ],
+    "stale": {
+      "checked": true,
+      "files": []
+    }
+  }
+}

@@ -1,0 +1,399 @@
+{
+  "schema": "ai.knowledge.entryreach.v1",
+  "graphRevision": 1,
+  "population": 5,
+  "coreAt": 5,
+  "files": [
+    {
+      "file": "web/src/shared/ui/Button.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 5,
+      "band": "core",
+      "summarized": true,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 5,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/pages/ReportsPage.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 1,
+      "band": "exclusive",
+      "summarized": false,
+      "entryPoints": [
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+          "distance": 0,
+          "strength": "strong",
+          "probability": 0.9
+        }
+      ],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/features/orders/index.ts",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 3,
+      "band": "shared",
+      "summarized": false,
+      "entryPoints": [
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page /compras",
+          "distance": 1,
+          "strength": "strong"
+        },
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+          "distance": 1,
+          "strength": "strong"
+        }
+      ],
+      "cut": {
+        "omitted": 1,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/app/routes.tsx",
+      "state": "read",
+      "declares": 5,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/shared/ui/Button.test.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/nao-existe.ts",
+      "state": "notIndexed",
+      "declares": 0,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page /compras",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page /compras",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/compras",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 15,
+        "component": "OrdersPage",
+        "module": "web/src/pages/OrdersPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 15,
+            "endLine": 15
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/OrdersPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 1,
+      "closure": {
+        "files": 7,
+        "depth": 3,
+        "exclusive": 0,
+        "shared": 6,
+        "core": 1,
+        "byStrength": {
+          "strong": 7,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 2,
+        "exclusive": 0,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    },
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/pedidos",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 14,
+        "component": "OrdersPage",
+        "module": "web/src/pages/OrdersPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 14,
+            "endLine": 14
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/OrdersPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 1,
+      "closure": {
+        "files": 7,
+        "depth": 3,
+        "exclusive": 0,
+        "shared": 6,
+        "core": 1,
+        "byStrength": {
+          "strong": 7,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 2,
+        "exclusive": 0,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    },
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/relatorios",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 17,
+        "component": null,
+        "module": "web/src/pages/ReportsPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 17,
+            "endLine": 17
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/ReportsPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 0,
+      "closure": {
+        "files": 8,
+        "depth": 3,
+        "exclusive": 2,
+        "shared": 5,
+        "core": 1,
+        "byStrength": {
+          "strong": 8,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 3,
+        "exclusive": 1,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    }
+  ],
+  "counts": {
+    "asked": 6,
+    "reached": 3,
+    "unreached": 3,
+    "summarized": 1,
+    "listsCut": 1
+  },
+  "cut": {
+    "omitted": 6,
+    "limit": 2
+  },
+  "blindSpots": [
+    {
+      "kind": "file_closure",
+      "detail": "O fecho é por arquivo: importar um arquivo traz tudo o que ele importa, inclusive o que a tela não usa (um arquivo que só reexporta outros leva todos juntos). Não existe relação de chamada no mapa, então o fecho pode ser maior do que o que de fato executa.",
+      "where": null
+    },
+    {
+      "kind": "boundaries_not_read",
+      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "where": null
+    },
+    {
+      "kind": "readers_only",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "where": null
+    },
+    {
+      "kind": "file_routes",
+      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "where": null
+    },
+    {
+      "kind": "convention_routes",
+      "detail": "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha.",
+      "where": null
+    },
+    {
+      "kind": "background_entries",
+      "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "approximation",
+      "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "where": null
+    },
+    {
+      "kind": "behavior",
+      "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+      "where": null
+    },
+    {
+      "kind": "file_ceiling",
+      "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+      "where": null
+    },
+    {
+      "kind": "external_dependencies",
+      "detail": "O mapa liga só arquivos do projeto entre si: dependência de pacote externo, de biblioteca, de framework ou de serviço não aparece.",
+      "where": null
+    },
+    {
+      "kind": "dynamic_import",
+      "detail": "import() com expressão, require com variável e alias de empacotador que o tsconfig não declara não são ligados.",
+      "where": "typescript"
+    },
+    {
+      "kind": "redirects_skipped",
+      "detail": "1 redirecionamento(s) não viraram capacidade: um redirecionamento não renderiza nada e não tem fecho próprio.",
+      "where": null
+    },
+    {
+      "kind": "shared_origin",
+      "detail": "2 ponto(s) de entrada têm a mesma origem que outro: o fecho deles é igual e nenhum arquivo dele é exclusivo de um só.",
+      "where": null
+    },
+    {
+      "kind": "reexport_inflation",
+      "detail": "Um caminho que passa por um arquivo de índice de pasta (o que só reexporta os vizinhos) traz todos os arquivos reexportados: o número de pontos de entrada que alcançam um arquivo pode estar inflado, porque o mapa não segue o nome importado através do índice.",
+      "where": null
+    },
+    {
+      "kind": "common_core",
+      "detail": "1 arquivo(s) pedido(s) no núcleo comum, ou seja, no fecho de 5 ou mais dos 5 pontos de entrada. Para eles o fecho por arquivo não separa as capacidades: quase toda tela os alcança, e isso não diz qual delas muda de comportamento se o arquivo mudar.",
+      "where": null
+    },
+    {
+      "kind": "unreached_files",
+      "detail": "3 arquivo(s) pedido(s) fora do fecho de todo ponto de entrada. Isso não prova que nenhuma tela, rota ou endpoint os usa: só têm fecho os pontos de entrada que algum leitor lê, o fecho não segue relação quebrada nem chave ambígua, e um fecho cortado pelo teto deixa arquivos de fora.",
+      "where": null
+    },
+    {
+      "kind": "not_indexed",
+      "detail": "O arquivo não está no índice: nada foi procurado para ele (índice velho, arquivo novo ou fora das fontes do projeto).",
+      "where": "web/src/nao-existe.ts"
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Um ponto de entrada alcança um arquivo quando o arquivo está no fecho dele: o arquivo da tela (ou o que declara o ponto de entrada) depende dele, direta ou indiretamente, por importação ou uso do nome.",
+    "É alcance por arquivo, não por chamada: estar no fecho não prova que a tela executa o arquivo, e mudar o arquivo não prova que a tela muda.",
+    "reachedBy conta os pontos de entrada que viraram capacidade candidata (redirecionamento não tem fecho); band diz se o arquivo é exclusivo de um, partilhado ou do núcleo comum. São contagens, não probabilidade.",
+    "Arquivo do núcleo comum cuja lista passaria do teto sai resumido (summarized): a contagem vem, a lista não. Nos outros, o teto corta os pontos de entrada mais distantes e cut diz quantos.",
+    "declares é quantos pontos de entrada com capacidade o arquivo declara: um arquivo de rotas declara as telas sem estar no fecho delas.",
+    "Toda capacidade é candidata e derivada do índice: ninguém a aprovou, e esta resposta não aprova.",
+    "stale confere a declaração dos pontos de entrada listados; o caminho do ponto de entrada até o arquivo não é conferido com o disco."
+  ]
+}

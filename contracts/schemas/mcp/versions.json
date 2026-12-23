@@ -170,9 +170,9 @@
     "output": "b0b43d940f398a53"
   },
   "spock_impact": {
-    "version": 3,
-    "input": "aae45db2840a975c",
-    "output": "9d29e2764ed3cdad"
+    "version": 4,
+    "input": "cca244f331b7f99b",
+    "output": "a5fba2023dc728ee"
   },
   "spock_knowledge_propose": {
     "version": 1,

@@ -1,0 +1,63 @@
+{
+  "schema": "ai.knowledge.entryreach.v1",
+  "graphRevision": null,
+  "population": 0,
+  "coreAt": 0,
+  "files": [
+    {
+      "file": "web/src/shared/ui/Button.tsx",
+      "state": "notIndexed",
+      "declares": 0,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 10
+      }
+    }
+  ],
+  "capabilities": [],
+  "counts": {
+    "asked": 1,
+    "reached": 0,
+    "unreached": 1,
+    "summarized": 0,
+    "listsCut": 0
+  },
+  "cut": {
+    "omitted": 0,
+    "limit": 10
+  },
+  "blindSpots": [
+    {
+      "kind": "not_indexed",
+      "detail": "O projeto ainda não foi indexado: nada foi lido.",
+      "where": null
+    },
+    {
+      "kind": "reexport_inflation",
+      "detail": "Um caminho que passa por um arquivo de índice de pasta (o que só reexporta os vizinhos) traz todos os arquivos reexportados: o número de pontos de entrada que alcançam um arquivo pode estar inflado, porque o mapa não segue o nome importado através do índice.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Um ponto de entrada alcança um arquivo quando o arquivo está no fecho dele: o arquivo da tela (ou o que declara o ponto de entrada) depende dele, direta ou indiretamente, por importação ou uso do nome.",
+    "É alcance por arquivo, não por chamada: estar no fecho não prova que a tela executa o arquivo, e mudar o arquivo não prova que a tela muda.",
+    "reachedBy conta os pontos de entrada que viraram capacidade candidata (redirecionamento não tem fecho); band diz se o arquivo é exclusivo de um, partilhado ou do núcleo comum. São contagens, não probabilidade.",
+    "Arquivo do núcleo comum cuja lista passaria do teto sai resumido (summarized): a contagem vem, a lista não. Nos outros, o teto corta os pontos de entrada mais distantes e cut diz quantos.",
+    "declares é quantos pontos de entrada com capacidade o arquivo declara: um arquivo de rotas declara as telas sem estar no fecho delas.",
+    "Toda capacidade é candidata e derivada do índice: ninguém a aprovou, e esta resposta não aprova.",
+    "stale confere a declaração dos pontos de entrada listados; o caminho do ponto de entrada até o arquivo não é conferido com o disco."
+  ]
+}

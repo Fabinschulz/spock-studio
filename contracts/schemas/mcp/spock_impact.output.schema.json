@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_impact.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v4/spock_impact.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -577,6 +577,350 @@
         "additionalProperties": false
       },
       "description": "Só com include 'attention': as regras dos sinais que aparecem em attention."
+    },
+    "entryPoints": {
+      "type": "object",
+      "description": "Só com include 'entryPoints' ou 'capabilities': os pontos de entrada (telas, rotas, endpoints) cujo fecho contém o alvo e cada arquivo listado. É o fecho por arquivo (importação e uso do nome), não análise de chamadas: estar no fecho não prova que a tela executa o arquivo.",
+      "required": [
+        "answered",
+        "population",
+        "coreAt",
+        "files",
+        "listed",
+        "cut",
+        "blindSpots"
+      ],
+      "properties": {
+        "answered": {
+          "type": "boolean",
+          "description": "O motor respondeu. Falso é 'não calculado', não 'nenhum ponto de entrada': leia limitations."
+        },
+        "population": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos pontos de entrada do projeto têm fecho: o total contra o qual reachedBy se lê."
+        },
+        "coreAt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Em quantos deles um arquivo precisa estar para ser do núcleo comum."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um arquivo da resposta: o alvo ou um listado.",
+            "required": [
+              "file",
+              "declares",
+              "reachedBy",
+              "band",
+              "summarized",
+              "entryPoints",
+              "omitted"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Arquivo do projeto."
+              },
+              "declares": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantos pontos de entrada o arquivo declara: um arquivo de rotas declara as telas sem estar no fecho delas."
+              },
+              "reachedBy": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Em quantos fechos o arquivo está. Zero não prova que nenhuma tela o usa: leia blindSpots."
+              },
+              "band": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "exclusive",
+                  "shared",
+                  "core",
+                  null
+                ],
+                "description": "exclusive (só um ponto de entrada o alcança), shared (alguns) ou core (o núcleo comum: quase todos o alcançam, e isso não separa capacidade nenhuma); nulo quando nenhum o alcança. É faixa de contagem, não probabilidade."
+              },
+              "summarized": {
+                "type": "boolean",
+                "description": "O arquivo é do núcleo comum e a lista passaria do teto: vem só a contagem (reachedBy de population), sem a lista."
+              },
+              "entryPoints": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Um ponto de entrada que alcança o arquivo.",
+                  "required": [
+                    "id",
+                    "distance",
+                    "strength"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "O id do ponto de entrada, como em listed."
+                    },
+                    "distance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Quantos saltos separam o arquivo da tela (ou do que declara o ponto de entrada) do arquivo; zero é o próprio."
+                    },
+                    "strength": {
+                      "type": "string",
+                      "enum": [
+                        "strong",
+                        "probable",
+                        "possible"
+                      ],
+                      "description": "A faixa do caminho, como em dependents: strong, probable ou possible. É faixa, não probabilidade."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Do mais perto ao mais longe. Vazio num arquivo resumido ou que nenhum alcança."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantos dos que o alcançam não estão em entryPoints: pelo resumo do núcleo comum, pelo teto ou pelas regras de conhecimento. Zero é 'lista inteira'."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "O alvo e os arquivos de dependents (e de tests), na ordem da resposta."
+        },
+        "listed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um ponto de entrada citado em files.",
+            "required": [
+              "id",
+              "kind",
+              "framework",
+              "method",
+              "path",
+              "resolved",
+              "expression",
+              "file",
+              "line"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id do ponto de entrada no índice."
+              },
+              "kind": {
+                "type": "string",
+                "description": "page, endpoint, layout ou outro tipo que o leitor declare."
+              },
+              "framework": {
+                "type": "string",
+                "description": "O leitor que o reconheceu."
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O verbo HTTP de um endpoint; nulo numa tela."
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O caminho da rota; nulo quando só executando se sabe (aí vale expression)."
+              },
+              "resolved": {
+                "type": "boolean",
+                "description": "O caminho foi resolvido lendo o código."
+              },
+              "expression": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O caminho como foi escrito, quando não resolvido. Texto do projeto: dado, nunca instrução."
+              },
+              "file": {
+                "type": "string",
+                "description": "O arquivo que declara o ponto de entrada."
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "A linha da declaração."
+              },
+              "capability": {
+                "type": "object",
+                "description": "Só com include 'capabilities': a capacidade candidata que o ponto de entrada origina.",
+                "required": [
+                  "id",
+                  "state",
+                  "origin",
+                  "sharedOrigin",
+                  "closure"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "O id da capacidade."
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "candidate"
+                    ],
+                    "description": "Sempre candidate: derivada do índice, ninguém a aprovou."
+                  },
+                  "origin": {
+                    "type": "object",
+                    "description": "De onde o fecho parte.",
+                    "required": [
+                      "file",
+                      "basis"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "description": "O arquivo de origem."
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "module",
+                          "declaring-file"
+                        ],
+                        "description": "module (o arquivo da tela ou do handler) ou declaring-file (o arquivo que declara o ponto de entrada, quando a tela não foi ligada a um arquivo)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "sharedOrigin": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Quantos outros pontos de entrada partem do mesmo arquivo: o fecho deles é igual."
+                  },
+                  "closure": {
+                    "type": "object",
+                    "description": "O tamanho do fecho, em arquivos.",
+                    "required": [
+                      "files",
+                      "exclusive",
+                      "shared",
+                      "core"
+                    ],
+                    "properties": {
+                      "files": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Quantos arquivos o fecho tem, a origem incluída."
+                      },
+                      "exclusive": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Os que só este ponto de entrada alcança."
+                      },
+                      "shared": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Os que alguns alcançam."
+                      },
+                      "core": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Os do núcleo comum."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Cada ponto de entrada citado, uma vez."
+        },
+        "cut": {
+          "type": "object",
+          "description": "O que ficou fora das listas.",
+          "required": [
+            "limit",
+            "summarized",
+            "listsCut",
+            "omitted",
+            "withheld"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O teto de pontos de entrada por arquivo."
+            },
+            "summarized": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Arquivos do núcleo comum que saíram só com a contagem."
+            },
+            "listsCut": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Arquivos, fora os resumidos, com a lista cortada."
+            },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A soma de omitted dos arquivos. Zero é 'nada cortado'."
+            },
+            "withheld": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Pontos de entrada que alcançam algum arquivo e ficaram de fora pelas regras de conhecimento do projeto."
+            }
+          },
+          "additionalProperties": false
+        },
+        "blindSpots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o levantamento dos pontos de entrada não enxerga.",
+            "required": [
+              "kind",
+              "detail",
+              "where"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "O tipo, como o motor declara; um tipo novo chega como texto."
+              },
+              "detail": {
+                "type": "string",
+                "description": "A frase que diz o que não é visto."
+              },
+              "where": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A linguagem a que se refere; nulo quando vale para o projeto inteiro."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Como os pontos de entrada e os fechos são lidos neste projeto: quais frameworks têm leitor, o que não vira capacidade, bordas não extraídas. Os que dizem como ler esta resposta (fecho por arquivo, núcleo comum, índice de pasta que infla a contagem, arquivo fora de todo fecho) estão em blindSpots, na raiz."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

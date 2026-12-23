@@ -1,0 +1,14 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 1,
+  "graph": {
+    "op": "entryReach",
+    "paths": [
+      "web/src/shared/ui/Button.tsx",
+      "web/src/pages/ReportsPage.tsx"
+    ]
+  }
+}
