@@ -1,0 +1,14 @@
+import { OrderSummary } from "../features/orders";
+import { ReportTable } from "../features/reports/ReportTable";
+import { Button } from "../shared/ui/Button";
+
+// A tela só usa o resumo, mas importa pelo índice da pasta: o fecho por arquivo traz a pasta inteira.
+export default function ReportsPage() {
+  return (
+    <section>
+      <ReportTable />
+      <OrderSummary />
+      <Button>Exportar</Button>
+    </section>
+  );
+}

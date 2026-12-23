@@ -1,0 +1,5 @@
+import { money } from "../../shared/format";
+
+export function OrderSummary() {
+  return <p>{money(0)}</p>;
+}

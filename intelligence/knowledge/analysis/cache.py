@@ -1,4 +1,4 @@
-"""O resultado das análises pesadas (``reach``, ``attention``), guardado no próprio índice por revisão do grafo: a mesma pergunta no mesmo estado do índice não repete a leitura e o cálculo.
+"""O resultado das análises pesadas (``reach``, ``attention``, ``capabilities``), guardado no próprio índice por revisão do grafo: a mesma pergunta no mesmo estado do índice não repete a leitura e o cálculo.
 
 Só cuida de chave, leitura, gravação, teto e limpeza; não conhece algoritmo nem a forma de nenhuma resposta (guarda o JSON que a análise entrega e devolve o mesmo JSON). É a única exceção
 à regra de que consultar nunca grava, e uma exceção que nunca derruba a consulta: se o banco recusa a gravação, a resposta sai calculada e o motivo vai para o erro padrão.

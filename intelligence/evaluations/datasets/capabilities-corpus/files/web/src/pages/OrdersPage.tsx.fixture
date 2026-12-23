@@ -1,0 +1,11 @@
+import { OrderList } from "../features/orders";
+import { Button } from "../shared/ui/Button";
+
+export function OrdersPage() {
+  return (
+    <section>
+      <OrderList />
+      <Button>Novo pedido</Button>
+    </section>
+  );
+}

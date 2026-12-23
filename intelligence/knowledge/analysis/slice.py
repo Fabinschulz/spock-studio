@@ -20,8 +20,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from knowledge import activity, graph, graph_rows, metrics_rows, modules, store, surface_rows
-from knowledge.analysis import cache
+from knowledge.analysis import cache, strength
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
+from knowledge.chunking import is_test_path
 from knowledge.code_metrics import FileMetrics
 from knowledge.extract import entry_points, fingerprint
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
@@ -39,6 +40,8 @@ _BATCH = 300
 MAX_CANDIDATES = graph.MAX_CANDIDATES
 # A pasta do projeto ``@...`` guarda documentos do motor (commits, execuções), não arquivos.
 _ENGINE_PREFIX = "@"
+# Um teste só "toca" um arquivo por relação que o índice afirma: a chave que leva a vários arquivos e a relação quebrada ficam de fora.
+_UNAFFIRMED = (strength.AMBIGUOUS, strength.BROKEN)
 
 
 class Slice:
@@ -182,6 +185,24 @@ class Slice:
         for (file, key), (confidence, _) in list(found.items()):
             found[file, key] = (confidence, spans.get(graph_rows.edge_id(entry_points.EXPOSES, graph_rows.file_id(file), key)))
         return found
+
+    def tested(self) -> dict[str, tuple[str, ...]]:
+        """
+        Por arquivo de teste do projeto, os arquivos de produção de que ele depende diretamente, na ligação de ``graph.outgoing``. É a leitura de todos os testes
+        de uma vez, sem o corte de ``incoming`` (``graph.MAX_INCOMING``): quem pergunta que testes tocam um conjunto de arquivos precisa da lista inteira. Só entra a relação
+        que o índice afirma (nem ambígua nem quebrada).
+        """
+        marks = ",".join("?" * len(CODE_LANGUAGES))
+        rows = self._conn.execute(
+            f"SELECT path FROM documents WHERE language IN ({marks}) AND path NOT LIKE ? ORDER BY path", (*sorted(CODE_LANGUAGES), _ENGINE_PREFIX + "%")
+        )
+        tests = [path for (path,) in rows if is_test_path(path)]
+        found = graph.outgoing(self._conn, tests)
+        return {
+            test: targets
+            for test in tests
+            if (targets := tuple(item.path for item in found.get(test, ()) if not is_test_path(item.path) and item.note.confidence not in _UNAFFIRMED))
+        }
 
     def pending_extraction(self, languages: list[str]) -> int:
         """Quantos arquivos destas linguagens o índice ainda guarda com as linhas de um conjunto de extratores anterior (a reextração anda em lotes)."""
