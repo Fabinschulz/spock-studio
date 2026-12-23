@@ -11,7 +11,7 @@ visitado e para onde o teto manda; a medida no próprio Spock está no PR e no d
 
 Regras: menor distância por arquivo (a primeira vez que a largura o alcança); no mesmo salto, a classe mais firme; ``broken`` e o que está abaixo do
 piso pedido não são atravessados; ``ambiguous`` **entra no resultado como ``possible``, mas não é atravessada** (quem depende dele por essa via não
-é procurado), e os candidatos da chave vão junto como pontos de atenção. Tetos por salto e total cortam os de menor força primeiro, com um quinto
+é procurado), e os candidatos da chave vão junto como pontos de atenção. Tetos por salto e total cortam os de menor força primeiro, com um décimo
 das vagas guardado para os testes, e contam o que cortaram: os arquivos que só se alcançariam por um arquivo cortado não são visitados, então
 ``omitted`` é o que a travessia viu e não mostrou, não uma estimativa do que existiria além.
 """
@@ -29,9 +29,9 @@ from knowledge.structure import IMPORTS, TESTS, USES
 # ``anchors`` e ``includes`` são evidência de documentos do motor e nunca ligam um arquivo a outro por dependência.
 RELATIONS = (IMPORTS, USES, TESTS)
 
-# Um quinto das vagas de um teto é dos testes. Entre arquivos da mesma força quem decide o corte é o caminho, e num alvo com centenas de
+# Um décimo das vagas de um teto é dos testes. Entre arquivos da mesma força quem decide o corte é o caminho, e num alvo com centenas de
 # dependentes uma pasta de testes que ordena depois da de produção sumiria inteira da resposta.
-TEST_SHARE = 5
+TEST_SHARE = 10
 
 
 @dataclass(frozen=True)
@@ -154,19 +154,23 @@ def walk(
 
 
 def _fit(ordered: list[_Step], limit: int) -> list[_Step]:
-    """Os ``limit`` que ficam de ``ordered`` (do mais firme ao mais fraco), na mesma ordem. Vaga que um lado não usa passa para o outro."""
-    if len(ordered) <= limit:
-        return ordered
-    tests = sum(1 for step in ordered if step.hops[-1].kind == TESTS)
-    tests_room = min(tests, max(limit // TEST_SHARE, limit - (len(ordered) - tests)))
-    room = {True: tests_room, False: limit - tests_room}
-    kept = []
-    for step in ordered:
-        side = step.hops[-1].kind == TESTS
-        if room[side]:
-            room[side] -= 1
-            kept.append(step)
-    return kept
+    """
+    Os ``limit`` que ficam de ``ordered`` (do mais firme ao mais fraco), na mesma ordem. São os primeiros; só quando entre eles há menos testes que
+    a reserva, os últimos que não são teste cedem lugar aos primeiros testes que ficaram de fora. A reserva é um mínimo, nunca um teto.
+    """
+    kept = ordered[:limit]
+    missing = limit // TEST_SHARE - sum(map(_is_test, kept))
+    spare = [step for step in ordered[limit:] if _is_test(step)][: max(missing, 0)]
+    give_way = len(spare)
+    for at in reversed(range(len(kept))):
+        if give_way and not _is_test(kept[at]):
+            del kept[at]
+            give_way -= 1
+    return kept + spare
+
+
+def _is_test(step: _Step) -> bool:
+    return step.hops[-1].kind == TESTS
 
 
 def _discover(

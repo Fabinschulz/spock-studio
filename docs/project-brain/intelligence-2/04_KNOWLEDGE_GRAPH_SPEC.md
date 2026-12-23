@@ -667,7 +667,7 @@ fatia; a medida está abaixo.
 **Regras da travessia.** Relações seguidas: `imports`, `uses` e `tests` (`REACH_KINDS`; o `tests` vem da convenção de nome e da importação
 de um arquivo de teste). Um dependente `ambiguous` **entra** no resultado como `possible`, com `candidates` e `candidatesTotal`, porque a
 profundidade 1 tem de reproduzir `users`; mas a travessia **não segue** a partir dele. `broken` não entra. `minConfidence` (`extracted` ou
-`inferred`) tira os de piso mais baixo. Os tetos por salto e total cortam primeiro os mais fracos, com um quinto das vagas guardado para os testes, e `cut` conta o que foi visto e não
+`inferred`) tira os de piso mais baixo. Os tetos por salto e total cortam primeiro os mais fracos, com um décimo das vagas guardado para os testes, e `cut` conta o que foi visto e não
 mostrado (o que está atrás de um arquivo omitido não é visitado). O dependente que o índice cortou em 200 candidatos (`MAX_INCOMING`, por
 exemplo uma chave popular como `cs:Fact`) vira o ponto cego `dependents_cut`, como já era em `users`.
 
