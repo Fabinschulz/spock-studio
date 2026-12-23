@@ -35,6 +35,8 @@
     "withheld": [
       "Nenhum código é enviado."
     ],
-    "origin": "manual"
+    "origin": "manual",
+    "destination": null,
+    "supersedes": null
   }
 }

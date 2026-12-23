@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_knowledge.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_brain_knowledge.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -420,7 +420,10 @@
               "recordedAt",
               "origin",
               "runs",
-              "matchedTerms"
+              "matchedTerms",
+              "destination",
+              "supersedes",
+              "supersededBy"
             ],
             "properties": {
               "id": {
@@ -451,7 +454,7 @@
                   "string",
                   "null"
                 ],
-                "description": "manual ou modernization; nulo nos registros antigos."
+                "description": "manual, modernization ou destination; nulo nos registros antigos."
               },
               "runs": {
                 "type": "integer",
@@ -464,6 +467,200 @@
                   "type": "string"
                 },
                 "description": "Os termos do assunto que casaram."
+              },
+              "destination": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Só na decisão do destino da modernização (origin destination): a versão candidata com o suporte lido do catálogo embutido, as restrições, as alternativas descartadas e o projeto de destino. Nulo nas outras decisões.",
+                "required": [
+                  "versions",
+                  "catalogGeneratedAt",
+                  "constraints",
+                  "discarded",
+                  "project"
+                ],
+                "properties": {
+                  "versions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "Uma versão candidata do destino.",
+                      "required": [
+                        "technologyId",
+                        "name",
+                        "cycle",
+                        "catalog",
+                        "channel",
+                        "status",
+                        "eol",
+                        "latest",
+                        "recommended"
+                      ],
+                      "properties": {
+                        "technologyId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "O id da tecnologia no catálogo de versões; nulo quando ela está fora do catálogo."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "O nome da tecnologia."
+                        },
+                        "cycle": {
+                          "type": "string",
+                          "description": "A linha candidata (22, 10.0)."
+                        },
+                        "catalog": {
+                          "type": "string",
+                          "enum": [
+                            "listed",
+                            "line-unknown",
+                            "technology-unknown"
+                          ],
+                          "description": "listed (a linha está no catálogo), line-unknown (a tecnologia está, a linha não) ou technology-unknown: nos dois últimos o suporte é 'Sem dado'."
+                        },
+                        "channel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "lts, sts, current, stable ou preview; nulo fora do catálogo."
+                        },
+                        "status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "active, maintenance, eol, preview, vendor ou unknown, como o catálogo dizia no dia do registro; nulo fora do catálogo."
+                        },
+                        "eol": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Fim de suporte da linha (AAAA-MM-DD ou AAAA-MM); nulo é 'Sem dado'."
+                        },
+                        "latest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "A versão mais nova da linha no catálogo; nulo é 'Sem dado'."
+                        },
+                        "recommended": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "A linha que a política de versões recomendava para produção no dia do registro; nulo sem recomendação."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "Uma por tecnologia."
+                  },
+                  "catalogGeneratedAt": {
+                    "type": "string",
+                    "description": "De quando é o catálogo que respondeu pelo suporte (ISO 8601)."
+                  },
+                  "constraints": {
+                    "type": "object",
+                    "description": "As restrições operacionais que a pessoa escreveu; nulo é 'Sem dado'.",
+                    "required": [
+                      "database",
+                      "hosting",
+                      "pipeline"
+                    ],
+                    "properties": {
+                      "database": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Banco de dados."
+                      },
+                      "hosting": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Hospedagem."
+                      },
+                      "pipeline": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Pipeline de entrega."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "discarded": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "Uma alternativa descartada.",
+                      "required": [
+                        "option",
+                        "reason"
+                      ],
+                      "properties": {
+                        "option": {
+                          "type": "string",
+                          "description": "A alternativa."
+                        },
+                        "reason": {
+                          "type": "string",
+                          "description": "Por que foi descartada."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "As alternativas descartadas, com o motivo de cada uma; vazia é 'Sem dado'."
+                  },
+                  "project": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "O projeto de destino, quando já existe; nulo é 'Sem dado'.",
+                    "required": [
+                      "projectId",
+                      "name"
+                    ],
+                    "properties": {
+                      "projectId": {
+                        "type": "string",
+                        "description": "Id do projeto (p-)."
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "O nome do projeto no dia do registro."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "supersedes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A decisão que esta substituiu; nulo quando nenhuma."
+              },
+              "supersededBy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A decisão que substituiu esta: ela não vale mais. Nulo na que vale."
               }
             },
             "additionalProperties": false

@@ -112,6 +112,8 @@ export const ENGINE_METHODS = [
   'knowledge.shared.consume',
   'modernization.plan',
   'modernization.decide',
+  'modernization.destination.get',
+  'modernization.destination.record',
   'engineering.profile',
   'engineering.analyze',
   'engineering.knowledge',

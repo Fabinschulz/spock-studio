@@ -1,0 +1,200 @@
+{
+  "destination": {
+    "current": {
+      "id": "dec-000000000002",
+      "recordedAt": "2026-11-27T12:00:00+00:00",
+      "title": "Destino da modernização: Next.js 16, Node.js 26, Flutter 3.35",
+      "decision": "Modernizar para Next.js 16 (linha estável, suporte ativo, fim de suporte: Sem dado; é a linha que a política recomendava na data); Node.js 26 (LTS, suporte ativo, fim de suporte: 2029-04-30; é a linha que a política recomendava na data); Flutter 3.35 (tecnologia fora do catálogo de versões: suporte e fim de suporte Sem dado). Projeto de destino: Sem dado.",
+      "rationale": "O Node 24 sai do suporte ativo antes do fim da migração.",
+      "destination": {
+        "versions": [
+          {
+            "technologyId": "nextjs",
+            "name": "Next.js",
+            "cycle": "16",
+            "catalog": "listed",
+            "channel": "stable",
+            "status": "active",
+            "eol": null,
+            "latest": "16.2.0",
+            "recommended": "16"
+          },
+          {
+            "technologyId": "node",
+            "name": "Node.js",
+            "cycle": "26",
+            "catalog": "listed",
+            "channel": "lts",
+            "status": "active",
+            "eol": "2029-04-30",
+            "latest": "26.13.1",
+            "recommended": "26"
+          },
+          {
+            "technologyId": null,
+            "name": "Flutter",
+            "cycle": "3.35",
+            "catalog": "technology-unknown",
+            "channel": null,
+            "status": null,
+            "eol": null,
+            "latest": null,
+            "recommended": null
+          }
+        ],
+        "catalogGeneratedAt": "2026-11-19T16:11:00+00:00",
+        "constraints": {
+          "database": null,
+          "hosting": null,
+          "pipeline": null
+        },
+        "discarded": [],
+        "project": null
+      },
+      "supersedes": "dec-000000000001",
+      "supersededBy": null
+    },
+    "previous": [
+      {
+        "id": "dec-000000000001",
+        "recordedAt": "2026-11-24T12:00:00+00:00",
+        "title": "Destino da modernização: Next.js 16, Node.js 24",
+        "decision": "Modernizar para Next.js 16 (linha estável, suporte ativo, fim de suporte: Sem dado; é a linha que a política recomendava na data); Node.js 24 (LTS, em manutenção, fim de suporte: 2028-04-30; a política recomendava a linha 26 na data). Projeto de destino: Loja Web (p-000000000002).",
+        "rationale": "O backend já roda em Node 24 e a equipe conhece o Next.js.",
+        "destination": {
+          "versions": [
+            {
+              "technologyId": "nextjs",
+              "name": "Next.js",
+              "cycle": "16",
+              "catalog": "listed",
+              "channel": "stable",
+              "status": "active",
+              "eol": null,
+              "latest": "16.2.0",
+              "recommended": "16"
+            },
+            {
+              "technologyId": "node",
+              "name": "Node.js",
+              "cycle": "24",
+              "catalog": "listed",
+              "channel": "lts",
+              "status": "maintenance",
+              "eol": "2028-04-30",
+              "latest": "24.20.0",
+              "recommended": "26"
+            }
+          ],
+          "catalogGeneratedAt": "2026-11-19T16:11:00+00:00",
+          "constraints": {
+            "database": "PostgreSQL 16 gerenciado",
+            "hosting": null,
+            "pipeline": "GitHub Actions"
+          },
+          "discarded": [
+            {
+              "option": "Angular 22",
+              "reason": "Ninguém da equipe conhece."
+            }
+          ],
+          "project": {
+            "projectId": "p-000000000002",
+            "name": "Loja Web"
+          }
+        },
+        "supersedes": null,
+        "supersededBy": "dec-000000000002"
+      }
+    ],
+    "previousTotal": 1,
+    "options": {
+      "catalogGeneratedAt": "2026-11-19T16:11:00+00:00",
+      "technologies": [
+        {
+          "id": "dotnet",
+          "name": ".NET",
+          "recommended": "10.0",
+          "lines": [
+            {
+              "cycle": "11.0",
+              "channel": "sts",
+              "status": "active",
+              "eol": "2028-11-14",
+              "latest": "11.0.0"
+            },
+            {
+              "cycle": "10.0",
+              "channel": "lts",
+              "status": "active",
+              "eol": "2028-11-14",
+              "latest": "10.0.15"
+            },
+            {
+              "cycle": "8.0",
+              "channel": "lts",
+              "status": "eol",
+              "eol": "2026-11-10",
+              "latest": "8.0.22"
+            }
+          ]
+        },
+        {
+          "id": "node",
+          "name": "Node.js",
+          "recommended": "26",
+          "lines": [
+            {
+              "cycle": "27",
+              "channel": "preview",
+              "status": "preview",
+              "eol": "2030-04-30",
+              "latest": null
+            },
+            {
+              "cycle": "26",
+              "channel": "lts",
+              "status": "active",
+              "eol": "2029-04-30",
+              "latest": "26.13.1"
+            },
+            {
+              "cycle": "24",
+              "channel": "lts",
+              "status": "maintenance",
+              "eol": "2028-04-30",
+              "latest": "24.20.0"
+            }
+          ]
+        },
+        {
+          "id": "nextjs",
+          "name": "Next.js",
+          "recommended": "16",
+          "lines": [
+            {
+              "cycle": "16",
+              "channel": "stable",
+              "status": "active",
+              "eol": null,
+              "latest": "16.2.0"
+            },
+            {
+              "cycle": "15",
+              "channel": "stable",
+              "status": "unknown",
+              "eol": null,
+              "latest": "15.9.1"
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "projectId": "p-000000000002",
+          "name": "Loja Web"
+        }
+      ]
+    }
+  }
+}

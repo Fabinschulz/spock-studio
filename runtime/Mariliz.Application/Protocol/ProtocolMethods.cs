@@ -81,6 +81,8 @@ public static class ProtocolMethods
     public const string DecisionRecord = "decision.record";
     public const string ModernizationPlan = "modernization.plan";
     public const string ModernizationDecide = "modernization.decide";
+    public const string ModernizationDestinationGet = "modernization.destination.get";
+    public const string ModernizationDestinationRecord = "modernization.destination.record";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
     public const string KnowledgeRegistryPropose = "knowledge.registry.propose";
@@ -482,7 +484,7 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> KnowledgeShared =
         [KnowledgeSharedCheck, KnowledgeSharedPromote, KnowledgeSharedDemote, KnowledgeSharedList, KnowledgeSharedGet, KnowledgeSharedConsumption, KnowledgeSharedConsume];
 
-    public static readonly IReadOnlyList<string> Modernization = [ModernizationPlan, ModernizationDecide];
+    public static readonly IReadOnlyList<string> Modernization = [ModernizationPlan, ModernizationDecide, ModernizationDestinationGet, ModernizationDestinationRecord];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

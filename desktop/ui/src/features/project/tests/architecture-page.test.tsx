@@ -1,5 +1,6 @@
 import architectureFixture from '@contracts/fixtures/engineering/architecture.json';
 import modernizationFixture from '@contracts/fixtures/engineering/modernization.json';
+import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
 import upgradeFixture from '@contracts/fixtures/engineering/modernization-upgrade.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,12 +20,17 @@ const withoutPlan = {
   modernization: { ...modernizationFixture.modernization, plan: null, steps: [] }
 };
 
+const noDestination = {
+  destination: { ...destinationFixture.destination, current: null, previous: [], previousTotal: 0 }
+};
+
 /** Cada método tem a própria fila de respostas; a última se repete. */
 function clientWith(architecture: unknown[], modernization: unknown[] = [withoutPlan]) {
   const queues: Record<string, unknown[]> = {
     'project.architecture': [...architecture],
     'modernization.plan': [...modernization],
-    'modernization.decide': [...modernization]
+    'modernization.decide': [...modernization],
+    'modernization.destination.get': [noDestination]
   };
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
     const queue = queues[method];
