@@ -1824,6 +1824,8 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       'K23',
       'K24',
       'K25',
+      'K26',
+      'F8b',
       'F9',
       'F10',
       'F11',

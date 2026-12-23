@@ -62,7 +62,7 @@ internal static class IdeaChecks
             Check("coverage", "Todo requisito must tem ao menos um componente responsável", uncovered.Count == 0, Missing(uncovered)),
             .. StackChecks.For(architecture, spec),
             .. InterfaceChecks.For(architecture, spec, scope),
-            .. (scope is null ? Array.Empty<IdeaCheck>() : new[] { ScopeChecks.For(architecture, scope) }),
+            .. (scope is null ? Array.Empty<IdeaCheck>() : new[] { ScopeChecks.For(architecture, scope), ScopeChecks.Creatable(architecture, scope) }),
             NoSecret(architecture)
         ];
     }

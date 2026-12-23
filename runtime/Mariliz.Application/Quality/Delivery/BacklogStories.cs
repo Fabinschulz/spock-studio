@@ -20,6 +20,9 @@ public static partial class BacklogStories
 {
     public const int MaxCited = 3;
 
+    // Um intervalo maior que isso é engano de digitação, não um pedido.
+    private const int MaxRange = 100;
+
     /// <summary>As histórias que um texto (o pedido) nomeia, na ordem em que aparecem e sem repetir; "US-016" e "US-16" são a mesma.</summary>
     public static IReadOnlyList<string> Cited(string? text)
     {
@@ -31,6 +34,21 @@ public static partial class BacklogStories
             if (!found.Contains(id, StringComparer.Ordinal) && found.Count < MaxCited) found.Add(id);
         }
         return found;
+    }
+
+    /// <summary>Quantas histórias o texto pede, contando os intervalos ("US-01 a US-10" são dez), sem o teto de <see cref="Cited"/>.</summary>
+    public static int CitedCount(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0;
+        var found = new HashSet<int>(StoryToken().Matches(text).Select(match => Number(match.Groups["n"])));
+        foreach (Match match in StoryRange().Matches(text))
+        {
+            var (from, to) = (Number(match.Groups["from"]), Number(match.Groups["to"]));
+            if (to > from && to - from <= MaxRange) found.UnionWith(Enumerable.Range(from, to - from + 1));
+        }
+        return found.Count;
+
+        static int Number(Group group) => int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>O id aceito pelas ferramentas: só "US-" e número. Qualquer outra coisa é recusada, nunca reinterpretada.</summary>
@@ -82,6 +100,9 @@ public static partial class BacklogStories
 
     [GeneratedRegex(@"(?<![\w-])US-(?<n>\d{1,6})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex StoryToken();
+
+    [GeneratedRegex(@"(?<![\w-])US-(?<from>\d{1,6})(?:\s+(?:a|à|até|ate|to)\s+|\s*(?:-|\.\.)\s*)US-(?<to>\d{1,6})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
+    private static partial Regex StoryRange();
 
     [GeneratedRegex(@"^US-(?<n>\d{1,6})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex ExactId();

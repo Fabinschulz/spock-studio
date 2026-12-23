@@ -110,7 +110,7 @@ public sealed class ScaffoldTests : IDisposable
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
         Assert.Equal(["G1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
-            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "T1", "T2", "T3", "T4", "T5", "S1", "A1", "A2", "F9", "F10", "F11", "D1", "R1"],
+            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "T1", "T2", "T3", "T4", "T5", "S1", "A1", "A2", "F8b", "F9", "F10", "F11", "D1", "R1"],
             plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
@@ -719,7 +719,7 @@ public sealed class ScaffoldTests : IDisposable
         var steps = plan.Steps.ToDictionary(step => step.Id);
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 25).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 26).Select(number => $"K{number}"), KitSteps(plan));
         Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.4 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
             (steps["K1"].Directory, steps["K1"].Command));
         Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
@@ -815,7 +815,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 50).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 51).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
         Assert.Contains("<Menu items={items} open={expanded}", layout);
         Assert.Contains("useFocusTitle(pathname)", layout);
@@ -892,7 +892,7 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitDecision);
         var plan = Read().Plan;
 
-        Assert.Equal(Enumerable.Range(1, 25).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 26).Select(number => $"K{number}"), KitSteps(plan));
         Assert.DoesNotContain(plan.Steps, step => step.File == "src/shared/layout/app-layout.tsx");
         Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Formato da interface:", StringComparison.Ordinal));
     }
@@ -994,5 +994,108 @@ public sealed class ScaffoldTests : IDisposable
 
         Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
             "project.scaffold: o resultado mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
+    }
+
+    private Dictionary<string, string> Written(ScaffoldPlan plan) => plan.Steps.Where(step => step.File is not null && step.Directory != ScaffoldPlans.BackendFolder).ToDictionary(step => step.File!, step => step.Content!);
+
+    private const string KeyContract = """{"openapi": "3.0.4", "components": {"securitySchemes": {"AdminApiKey": {"type": "apiKey", "in": "header", "name": "X-Admin-Api-Key"}}}, "paths": {}}""";
+
+    // Com chave e kit, o acesso já vem pronto: sem ele o agente escrevia uma tela solta, a casca ficava sem Sair e a conferência visual não passava dela.
+    [Fact]
+    public void Kit_com_chave_traz_a_tela_de_acesso_o_nome_do_produto_o_sair_e_o_roteiro_que_entra()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth));
+        FullStack();
+        Decide(KitWithLayout(Many()));
+        Write(".spock/arquitetura/especificacao.md", "# Painel <Interno> & Cia\n\nTexto.\n");
+
+        var files = Written(Read().Plan);
+
+        Assert.Contains("export const PRODUCT_NAME = \"Painel <Interno> & Cia\"", files["src/shared/product.ts"]);
+        Assert.Contains("<title>Painel &lt;Interno&gt; &amp; Cia</title>", files["index.html"]);
+        Assert.Contains("<html lang=\"pt-BR\">", files["index.html"]);
+        Assert.Contains("setApiKey(chave)", files["src/features/access/index.tsx"]);
+        Assert.Contains("placeItems: 'center'", files["src/features/access/index.tsx"]);
+        Assert.Contains("const key = useApiKey()", files["src/app/App.tsx"]);
+        Assert.Contains("<AccessPage />", files["src/app/App.tsx"]);
+        Assert.Contains("{PRODUCT_NAME}", files["src/shared/layout/app-layout.tsx"]);
+        Assert.Contains("onClick={clearApiKey}", files["src/shared/layout/app-layout.tsx"]);
+        Assert.Contains("setApiKey('chave-de-teste')", files["src/app/App.test.tsx"]);
+        Assert.Contains("{ label: 'Chave de acesso', value: 'chave-de-exemplo' }", files["scripts/visual-screens.mjs"]);
+        Assert.Contains("{ name: 'acesso', route: '/', public: true }", files["scripts/visual-screens.mjs"]);
+        Assert.Contains("await enter(page)", files["scripts/visual-check.mjs"]);
+    }
+
+    [Fact]
+    public void Kit_sem_casca_e_com_chave_tambem_poe_o_app_atras_do_acesso()
+    {
+        RawScope(FrontendOnlyScope(ApiKeyAuth));
+        FullStack();
+        Decide(KitDecision);
+
+        var files = Written(Read().Plan);
+
+        Assert.Contains("<AccessPage />", files["src/app/App.tsx"]);
+        Assert.True(files.ContainsKey("src/features/access/index.tsx"));
+        Assert.True(files.ContainsKey("src/shared/product.ts"));
+        Assert.Contains("export const PRODUCT_NAME = \"loja-nova\"", files["src/shared/product.ts"]);
+    }
+
+    [Fact]
+    public void Sem_chave_nao_ha_tela_de_acesso_nem_sair()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+
+        var files = Written(Read().Plan);
+
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith("src/features/access/", StringComparison.Ordinal));
+        Assert.DoesNotContain("LogoutIcon", files["src/shared/layout/app-layout.tsx"]);
+        Assert.Contains("export const access = []", files["scripts/visual-screens.mjs"]);
+    }
+
+    // O DataTable com labelRowsPerPage troca a tradução inteira da tabela e o resto volta em inglês.
+    [Fact]
+    public void A_paginacao_fica_em_portugues_pelo_tema()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+
+        var files = Written(Read().Plan);
+
+        Assert.DoesNotContain(files, file => file.Value.Contains("labelRowsPerPage=", StringComparison.Ordinal));
+        Assert.Contains("localeText: { paginationRowsPerPage: 'Por página' }", files["src/shared/ui/theme.ts"]);
+    }
+
+    [Fact]
+    public void Escopo_sem_auth_segue_a_chave_que_o_contrato_do_repositorio_declara()
+    {
+        RawScope(FrontendOnlyScope());
+        FullStack();
+        Write("contracts/swagger.json", KeyContract);
+
+        var plan = Read().Plan;
+
+        Assert.Contains("export const API_KEY_HEADER = 'X-Admin-Api-Key'", Written(plan)["src/shared/api/axios-auth.ts"]);
+        Assert.Contains(plan.Notes, note => note.Contains("o contrato do repositório declara chave no cabeçalho X-Admin-Api-Key"));
+    }
+
+    [Theory]
+    // Dois esquemas: quem decide é a pessoa.
+    [InlineData("""{"components": {"securitySchemes": {"a": {"type": "apiKey", "in": "header", "name": "X-Key"}, "b": {"type": "http", "scheme": "bearer"}}}, "paths": {}}""")]
+    // Chave na query não vira cabeçalho.
+    [InlineData("""{"components": {"securitySchemes": {"a": {"type": "apiKey", "in": "query", "name": "key"}}}, "paths": {}}""")]
+    // Nome que não é de cabeçalho não entra no código gerado.
+    [InlineData("""{"components": {"securitySchemes": {"a": {"type": "apiKey", "in": "header", "name": "x'; alert(1)//"}}}, "paths": {}}""")]
+    public void Contrato_ambiguo_ou_estranho_deixa_a_autenticacao_sem_declaracao(string contract)
+    {
+        RawScope(FrontendOnlyScope());
+        FullStack();
+        Write("contracts/swagger.json", contract);
+
+        var plan = Read().Plan;
+
+        Assert.False(Written(plan).ContainsKey("src/shared/auth/api-key-store.ts"));
+        Assert.Contains(plan.Notes, note => note.Contains("o escopo não diz como o sistema existente autentica"));
     }
 }

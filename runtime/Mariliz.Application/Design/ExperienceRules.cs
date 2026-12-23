@@ -44,11 +44,33 @@ public static class ExperienceRules
         ("preferencia", "SettingIcon"), ("empresa", "BriefcaseIcon"), ("organiza", "BriefcaseIcon"), ("vaga", "BriefcaseLineIcon"),
         ("entrevista", "CalendarIcon"), ("agenda", "CalendarIcon"), ("calendario", "CalendarIcon"), ("evento", "CalendarIcon"),
         ("plano", "WalletIcon"), ("assinatura", "WalletIcon"), ("cobranca", "WalletIcon"), ("finance", "WalletIcon"), ("pagamento", "WalletIcon"), ("fatura", "WalletIcon"),
-        ("pedido", "TicketIcon"), ("venda", "TicketIcon"), ("chamado", "TicketIcon"), ("produto", "LayersIcon"), ("catalogo", "LayersIcon"), ("estoque", "LayersIcon"),
+        ("pedido", "TicketIcon"), ("order", "TicketIcon"), ("venda", "TicketIcon"), ("chamado", "TicketIcon"), ("ticket", "TicketIcon"),
+        ("produto", "LayersIcon"), ("product", "LayersIcon"), ("catalog", "LayersIcon"), ("estoque", "LayersIcon"), ("stock", "LayersIcon"), ("inventory", "LayersIcon"),
+        ("tenant", "BriefcaseIcon"), ("company", "BriefcaseIcon"), ("onboarding", "RegistrationIcon"), ("operac", "WorkflowIcon"), ("operation", "WorkflowIcon"),
+        ("referencia", "BookIcon"), ("reference", "BookIcon"), ("chave", "KeyIcon"), ("customer", "UsersCommunityIcon"), ("invoice", "WalletIcon"), ("payment", "WalletIcon"),
+        ("billing", "WalletIcon"), ("event", "CalendarIcon"), ("schedule", "CalendarIcon"), ("fila", "ListViewRectangleIcon"), ("queue", "ListViewRectangleIcon"),
+        ("sincroniza", "UpdateIcon"), ("sync", "UpdateIcon"), ("erro", "AlertIcon"), ("error", "AlertIcon"), ("falha", "AlertIcon"),
         ("notifica", "NotificationIcon"), ("alerta", "NotificationIcon"), ("dashboard", "DashboardIcon"), ("painel", "DashboardIcon"), ("indicador", "DashboardIcon"),
         ("integra", "PlugIcon"), ("webhook", "PlugIcon"), ("conex", "PlugIcon"), ("mensage", "ChatIcon"), ("conversa", "ChatIcon"),
         ("documento", "FolderIcon"), ("arquivo", "FolderIcon"), ("anexo", "FolderIcon")
     ];
+
+    // Para os destinos sem assunto conhecido: cada um leva um ícone diferente, porque todos com o mesmo não ajudam a achar nada.
+    private static readonly string[] Neutral = [FallbackIcon, "BoardIcon", "ArchiveIcon", "LayoutIcon", "TargetIcon", "PulseIcon", "FlagIcon", "DatabaseIcon", "LibraryIcon", "PinIcon"];
+
+    /// <summary>O ícone de cada destino, na ordem: o do assunto e, para o que não tem assunto conhecido, um neutro que nenhum outro destino usa.</summary>
+    public static IReadOnlyList<string> NavigationIcons(IReadOnlyList<string> labels)
+    {
+        var icons = labels.Select(NavigationIcon).ToList();
+        var used = icons.Where(icon => icon != FallbackIcon).ToHashSet(StringComparer.Ordinal);
+        for (var index = 0; index < icons.Count; index++)
+        {
+            if (icons[index] != FallbackIcon) continue;
+            icons[index] = Neutral.FirstOrDefault(icon => !used.Contains(icon)) ?? FallbackIcon;
+            used.Add(icons[index]);
+        }
+        return icons;
+    }
 
     /// <summary>O ícone do kit que ajuda a achar o destino pelo assunto; sem assunto conhecido, o genérico.</summary>
     public static string NavigationIcon(string label)

@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Discovery;
+using Mariliz.Application.Harness;
+using Mariliz.Application.Scaffold;
 using static Mariliz.Application.Ideas.IdeaChecks;
 
 namespace Mariliz.Application.Ideas;
@@ -45,6 +47,19 @@ internal static partial class ScopeChecks
             _ => "Respeita o escopo (frontend e backend)"
         };
         return new IdeaCheck("scope", label, problems.Count == 0, problems.Count == 0 ? null : string.Join("; ", problems.Take(6)));
+    }
+
+    // Com o escopo declarado, o Spock vai criar o projeto a partir desta stack: o que o criador recusa não pode passar no desenho, senão a
+    // recusa só aparece depois de aprovado e gravado, sem nada criado.
+    public static IdeaCheck Creatable(JsonObject architecture, ProjectScope scope)
+    {
+        var stack = Objects(architecture, "stack")
+            .Select(item => ArchitectureDocuments.Planned(Text(item, "area"), Text(item, "choice"), ""))
+            .OfType<PlannedStack>().ToList();
+        var problems = new List<string>();
+        ScaffoldPlans.Parts(stack, scope, problems, []);
+        return new IdeaCheck("creatable", "O que a stack manda criar é o que o Spock cria: API .NET e frontend React com Vite",
+            problems.Count == 0, problems.Count == 0 ? null : string.Join(" ", problems.Take(6)));
     }
 
     private static bool IsBackendToCreate(JsonObject item)

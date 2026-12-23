@@ -65,16 +65,21 @@ internal sealed partial class ArchitectureDocuments
 
             var bullet = Bullet().Match(line);
             var area = bullet.Success ? bullet.Groups["area"].Value.Trim() : "";
-            var rest = bullet.Success ? bullet.Groups["rest"].Value : line[2..];
-            // O documento escreve "escolha. motivo": o ponto seguido de espaço separa os dois sem cortar "ASP.NET" ou "Node.js".
-            var end = rest.IndexOf(". ", StringComparison.Ordinal);
-            var choice = (end < 0 ? rest : rest[..end]).Trim().TrimEnd('.');
-            if (choice.Length == 0) continue;
-
-            var technology = Technologies.Named(choice);
-            stack.Add(new(area, choice, technology?.Id, technology is not null || OtherLanguages.IsMatch(choice), line));
+            if (Planned(area, bullet.Success ? bullet.Groups["rest"].Value : line[2..], line) is { } planned) stack.Add(planned);
         }
         return stack;
+    }
+
+    /// <summary>Uma linha da stack como o plano a lê; a conferência do desenho lê a mesma coisa do JSON. Nulo sem escolha.</summary>
+    internal static PlannedStack? Planned(string area, string rest, string line)
+    {
+        // O documento escreve "escolha. motivo": o ponto seguido de espaço separa os dois sem cortar "ASP.NET" ou "Node.js".
+        var end = rest.IndexOf(". ", StringComparison.Ordinal);
+        var choice = (end < 0 ? rest : rest[..end]).Trim().TrimEnd('.');
+        if (choice.Length == 0) return null;
+
+        var technology = Technologies.Named(choice);
+        return new(area, choice, technology?.Id, technology is not null || OtherLanguages.IsMatch(choice), line);
     }
 
     [GeneratedRegex(@"^- \*\*(?<area>[^*]+)\*\*:\s*(?<rest>.+)$")]

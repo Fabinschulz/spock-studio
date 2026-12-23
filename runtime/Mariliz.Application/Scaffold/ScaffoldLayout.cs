@@ -41,8 +41,9 @@ internal static class ScaffoldLayout
     }
 
     /// <summary>Todos os arquivos da casca (menos o main.tsx, que já é o do kit): nome, título do passo e conteúdo.</summary>
-    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout, InterfaceTheme? theme = null)
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout, InterfaceTheme? theme = null, ScaffoldShell? shell = null)
     {
+        shell ??= ScaffoldShell.Plain("Aplicação");
         var screens = Screens(layout);
         var structure = ScaffoldStructure.Of(layout);
         var features = structure.UsesFeatureFolders;
@@ -54,8 +55,9 @@ internal static class ScaffoldLayout
         var files = new List<(string File, string Title, string Content)>
         {
             (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens)),
-            (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout) : TopBar(layout)),
-            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout))),
+            (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout, shell) : TopBar(layout, shell)),
+            (ScaffoldAccess.ProductFile, "Gravar o nome do produto", ScaffoldAccess.Product(shell.ProductName)),
+            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout), shell)),
             (home, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema escolhido no desenho, com o roteador ligado", ScaffoldKit.Theme(theme)),
@@ -66,15 +68,16 @@ internal static class ScaffoldLayout
             (FocusTitleFile, "Gravar o foco no título ao trocar de área", FocusTitle),
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
             (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.HomeTest : ScaffoldKit.HomeTest.Replace("from './index'", "from './home-page'")),
-            (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest()),
-            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0))
+            (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest(shell)),
+            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0, shell))
         };
         files.AddRange(screens.Where(screen => !working.Contains(screen.File)).Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
         files.AddRange(ScaffoldExperience.Files);
         files.AddRange(examples);
         // Sem nenhuma lista no desenho, o exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
         if (features && working.Count == 0) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
-        files.AddRange(ScaffoldVisual.Files(layout));
+        if (shell.KeyGate) files.AddRange(ScaffoldAccess.Files(features));
+        files.AddRange(ScaffoldVisual.Files(layout, shell.KeyGate));
         return files;
     }
 
@@ -91,10 +94,11 @@ internal static class ScaffoldLayout
 
     private static string Navigation(InterfaceLayout layout, IReadOnlyList<Screen> screens)
     {
+        var icons = screens.Zip(ExperienceRules.NavigationIcons([.. screens.Select(screen => screen.Label)])).ToDictionary(pair => pair.First.Route, pair => pair.Second, StringComparer.Ordinal);
         var text = new StringBuilder();
         text.Append("// Gerado pelo Spock da análise do formato da interface (.spock/arquitetura/interface.json). Uma entrada por destino: o App registra as mesmas rotas.\n");
         text.Append("// Para um destino novo, acrescente a entrada aqui e a rota no App; o menu, o breadcrumb e o teste de rotas seguem sozinhos.\n");
-        text.Insert(0, $"import {{ {string.Join(", ", screens.Select(screen => ExperienceRules.NavigationIcon(screen.Label)).Append(ExperienceRules.HomeIcon).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))} }} from '@mariliz/ui-kit'\nimport type {{ ComponentType }} from 'react'\n\n");
+        text.Insert(0, $"import {{ {string.Join(", ", icons.Values.Append(ExperienceRules.HomeIcon).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))} }} from '@mariliz/ui-kit'\nimport type {{ ComponentType }} from 'react'\n\n");
         text.Append("// O ícone ajuda a achar o destino: um por assunto, sempre ao lado do nome.\n");
         text.Append("export interface NavigationItem {\n  label: string\n  href: string\n  icon: ComponentType\n}\n\n");
         text.Append("export interface NavigationGroup {\n  title: string\n  path?: string\n  items: NavigationItem[]\n}\n\n");
@@ -107,7 +111,7 @@ internal static class ScaffoldLayout
             text.Append("  {\n    title: ").Append(Literal(area.Name)).Append(",\n");
             if (AreaPath(items) is { } path) text.Append("    path: ").Append(Literal(path)).Append(",\n");
             text.Append("    items: [\n");
-            foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(", icon: ").Append(ExperienceRules.NavigationIcon(item.Label)).Append(" },\n");
+            foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(", icon: ").Append(icons[item.Route]).Append(" },\n");
             text.Append("    ],\n  },\n");
         }
         text.Append("]\n\n");
@@ -122,17 +126,23 @@ internal static class ScaffoldLayout
         return items.All(item => item.Route.Count(character => character == '/') >= 2) && prefixes.Count == 1 ? prefixes[0] : null;
     }
 
-    private static string App(IReadOnlyList<Screen> screens, bool features, IReadOnlyList<(string Route, string Component, string Import)> extra)
+    private static string App(IReadOnlyList<Screen> screens, bool features, IReadOnlyList<(string Route, string Component, string Import)> extra, ScaffoldShell shell)
     {
         var text = new StringBuilder();
-        text.Append("import { EmptyState } from '@mariliz/ui-kit'\nimport { lazy } from 'react'\nimport { Route, Routes } from 'react-router-dom'\n");
-        text.Append("import { AppLayout } from '@/shared/layout/app-layout'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n");
+        text.Append($"import {{ EmptyState }} from '@mariliz/ui-kit'\nimport {{ lazy{(shell.KeyGate ? ", Suspense" : "")} }} from 'react'\nimport {{ Route, Routes }} from 'react-router-dom'\n");
+        if (shell.KeyGate) text.Append("import { useApiKey } from '@/shared/auth'\n");
+        text.Append("import { AppLayout } from '@/shared/layout/app-layout'\n");
+        if (shell.KeyGate) text.Append("import { PageSkeleton } from '@/shared/ui/feedback/page-skeleton'\n");
+        text.Append("import { PageContainer, PageHeader } from '@/shared/ui/page'\n\n");
         text.Append("// Cada tela é uma parte separada do pacote, baixada quando a rota abre (a fronteira da rota está no layout).\n");
         text.Append(ScaffoldExperience.LazyScreen("HomePage", features ? "@/features/home" : "@/pages/home/home-page"));
         foreach (var screen in screens) text.Append(ScaffoldExperience.LazyScreen(screen.Component, screen.Import));
         foreach (var page in extra) text.Append(ScaffoldExperience.LazyScreen(page.Component, page.Import));
+        if (shell.KeyGate) text.Append(ScaffoldExperience.LazyScreen("AccessPage", ScaffoldAccess.Import(features)));
         text.Append('\n');
-        text.Append("export default function App() {\n  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
+        text.Append("export default function App() {\n");
+        if (shell.KeyGate) text.Append(Gate);
+        text.Append("  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
         text.Append("        <Route path=\"/\" element={<HomePage />} />\n");
         foreach (var screen in screens) text.Append($"        <Route path={{{Literal(screen.Route)}}} element={{<{screen.Component} />}} />\n");
         foreach (var page in extra) text.Append($"        <Route path={{{Literal(page.Route)}}} element={{<{page.Component} />}} />\n");
@@ -140,6 +150,10 @@ internal static class ScaffoldLayout
         text.Append("      </Route>\n    </Routes>\n  )\n}\n");
         return text.ToString();
     }
+
+    private const string Gate =
+        "  const key = useApiKey()\n\n  // Sem chave (ainda não informada, ou recusada pela API) nenhuma tela abre.\n  if (!key) {\n    return (\n" +
+        "      <Suspense fallback={<PageSkeleton />}>\n        <AccessPage />\n      </Suspense>\n    )\n  }\n\n";
 
     private static string Page(Screen screen) =>
         "import { EmptyState } from '@mariliz/ui-kit'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n" +
@@ -160,11 +174,13 @@ internal static class ScaffoldLayout
           "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? group?.title ?? decodeURIComponent(part) })\n  })\n  return links\n}\n"
         : "";
 
-    private static string Imports(InterfaceLayout layout, string kit, bool pageWidth = false) =>
+    private static string Imports(InterfaceLayout layout, ScaffoldShell shell, string kit, bool pageWidth = false) =>
         "import { Box, useMediaQuery, useTheme } from '@mui/material'\n" +
-        $"import {{ {kit}{(layout.Navigation.Breadcrumb ? ", Breadcrumb, type BreadcrumbLink" : "")} }} from '@mariliz/ui-kit'\n" +
+        $"import {{ {kit}, Typography{(shell.KeyGate ? ", LogoutIcon" : "")}{(layout.Navigation.Breadcrumb ? ", Breadcrumb, type BreadcrumbLink" : "")} }} from '@mariliz/ui-kit'\n" +
         "import { useState } from 'react'\nimport { Outlet, useLocation } from 'react-router-dom'\n" +
         (pageWidth || layout.Navigation.Breadcrumb ? "import { PageWidth } from '@/shared/ui/page'\n" : "") +
+        (shell.KeyGate ? "import { clearApiKey } from '@/shared/auth'\n" : "") +
+        "import { PRODUCT_NAME } from '@/shared/product'\n" +
         "import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'\n" +
         "import { controlHeight } from '@/shared/ui/theme'\n" +
         "import { homeItem, isActive, navigation } from './navigation'\nimport { useFocusTitle } from './use-focus-title'\n" +
@@ -172,21 +188,25 @@ internal static class ScaffoldLayout
 
     // Menu lateral: o Menu do kit (recolhível, com ícone por destino), fixo ao lado do conteúdo, que recua pela largura medida. No celular ele não cabe:
     // os mesmos destinos abrem numa gaveta, com um só cabeçalho e sem botão de recolher. Sem submenu, porque o do kit ainda aninha controles e reprova no axe.
-    private static string Sidebar(InterfaceLayout layout) =>
-        Imports(layout, "Button, Drawer, Menu, MenuLineHorizontalIcon, type MenuItems") + BreadcrumbHelper(layout) +
+    private static string Sidebar(InterfaceLayout layout, ScaffoldShell shell) =>
+        Imports(layout, shell, "Button, Drawer, Menu, MenuLineHorizontalIcon, type MenuItems") + BreadcrumbHelper(layout) +
         "\n// Menu lateral do kit: no computador, fixo e recolhível; no celular, os mesmos destinos numa gaveta. O ícone de cada destino vem da navegação.\n" +
         "export function AppLayout() {\n  const theme = useTheme()\n  const wide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })\n  const { pathname } = useLocation()\n" +
         "  const [menuWidth, setMenuWidth] = useState(0)\n  const [expanded, setExpanded] = useState(true)\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n" +
         "  const items: MenuItems[] = destinations.map((item) => ({\n    title: item.label,\n    href: item.href,\n    icon: <item.icon />,\n    active: isActive(pathname, item.href),\n  }))\n" +
         "\n  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
-        "      {wide ? (\n        // Fora do fluxo: a gaveta do Menu é fixa, e o invólucro dela tem altura mínima própria.\n        <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ position: 'absolute' }}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} drawerWidthMain={setMenuWidth} labels={{ account: '' }} />\n        </Box>\n      ) : (\n" +
-        "        <Box component=\"header\" sx={{ p: 1 }}>\n" + MenuButton("          ") +
-        "          <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n" +
-        "            <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n" +
-        "              {destinations.map((item) => (\n                <Button\n                  key={item.href}\n                  href={item.href}\n                  variant=\"text\"\n" +
-        "                  startIcon={<item.icon />}\n                  sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
-        "                  aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n                  onClick={() => setDrawerOpen(false)}\n                >\n                  {item.label}\n                </Button>\n              ))}\n" +
-        "            </Box>\n          </Drawer>\n        </Box>\n      )}\n" +
+        "      {wide && (\n        // Fora do fluxo: a gaveta do Menu é fixa, e o invólucro dela tem altura mínima própria.\n        <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ position: 'absolute' }}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} drawerWidthMain={setMenuWidth} labels={{ account: '' }} />\n        </Box>\n      )}\n" +
+        "      <Box component=\"header\" sx={{ ml: wide ? `${menuWidth}px` : 0, display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>\n" +
+        "        {!wide && (\n" + MenuButton("          ") + "        )}\n" +
+        ProductName("        ", ", flexGrow: 1") + LeaveButton(shell, "        ") +
+        "      </Box>\n" +
+        "      {!wide && (\n" +
+        "        <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n" +
+        "          <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n" +
+        "            {destinations.map((item) => (\n              <Button\n                key={item.href}\n                href={item.href}\n                variant=\"text\"\n" +
+        "                startIcon={<item.icon />}\n                sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
+        "                aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n                onClick={() => setDrawerOpen(false)}\n              >\n                {item.label}\n              </Button>\n            ))}\n" +
+        "          </Box>\n        </Drawer>\n      )}\n" +
         "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1} sx={{ ml: wide ? `${menuWidth}px` : 0 }}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
 
     // Com o nome visível: um ícone sozinho passa despercebido, e o nome acessível contém o que se lê.
@@ -194,17 +214,26 @@ internal static class ScaffoldLayout
         $"{indent}<Button variant=\"outlined\" sx={{{{ minHeight: controlHeight }}}} startIcon={{<MenuLineHorizontalIcon />}} aria-label=\"Abrir menu de navegação\" aria-expanded={{drawerOpen}} onClick={{() => setDrawerOpen(true)}}>\n" +
         $"{indent}  Menu\n{indent}</Button>\n";
 
-    private static string TopBar(InterfaceLayout layout) =>
-        Imports(layout, "Button, Drawer, MenuLineHorizontalIcon", pageWidth: true) + BreadcrumbHelper(layout) +
+    private static string TopBar(InterfaceLayout layout, ScaffoldShell shell) =>
+        Imports(layout, shell, "Button, Drawer, MenuLineHorizontalIcon", pageWidth: true) + BreadcrumbHelper(layout) +
         "\nexport function AppLayout() {\n  const theme = useTheme()\n  const wide = useMediaQuery(theme.breakpoints.up('md'))\n  const { pathname } = useLocation()\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n\n" +
         "  const links = destinations.map((item) => (\n    <Button\n      key={item.href}\n      variant=\"text\"\n      href={item.href}\n      startIcon={<item.icon />}\n      sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
         "      aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n      onClick={() => setDrawerOpen(false)}\n    >\n      {item.label}\n    </Button>\n  ))\n\n" +
+        "  const productName = (\n" + ProductName("    ", ", flexGrow: wide ? 0 : 1") + "  )\n\n" +
         "  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
         "      <Box component=\"header\" sx={{ borderBottom: 1, borderColor: 'divider' }}>\n        <PageWidth>\n          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>\n" +
-        "            {wide ? (\n              <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>\n                {links}\n              </Box>\n            ) : (\n              <>\n" +
+        "            {wide ? (\n              <>\n                {productName}\n                <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, flexGrow: 1 }}>\n                  {links}\n                </Box>\n              </>\n            ) : (\n              <>\n" +
         MenuButton("                ") +
-        "                <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n                  <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n                    {links}\n                  </Box>\n                </Drawer>\n              </>\n            )}\n          </Box>\n        </PageWidth>\n      </Box>\n" +
+        "                <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n                  <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n                    {links}\n                  </Box>\n                </Drawer>\n                {productName}\n              </>\n            )}\n" + LeaveButton(shell, "            ") + "          </Box>\n        </PageWidth>\n      </Box>\n" +
         "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
+
+    private static string ProductName(string indent, string grow) =>
+        $"{indent}<Typography variant=\"subtitle1\" component=\"p\" sx={{{{ fontWeight: 600, minWidth: 0{grow} }}}}>\n{indent}  {{PRODUCT_NAME}}\n{indent}</Typography>\n";
+
+    // Só há o que encerrar quando o app pede a chave.
+    private static string LeaveButton(ScaffoldShell shell, string indent) => shell.KeyGate
+        ? $"{indent}<Button variant=\"text\" startIcon={{<LogoutIcon />}} sx={{{{ minHeight: controlHeight, flexShrink: 0, color: 'text.primary' }}}} onClick={{clearApiKey}}>\n{indent}  {ScaffoldAccess.LeaveLabel}\n{indent}</Button>\n"
+        : "";
 
     private const string Content = "        <RouteBoundary routeKey={pathname}>\n          <Outlet />\n        </RouteBoundary>\n";
 
@@ -237,9 +266,11 @@ internal static class ScaffoldLayout
     private const string ViewportHelper =
         "function setViewport(wide: boolean) {\n  window.matchMedia = ((query: string) => ({\n    matches: wide, media: query, onchange: null,\n    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,\n  })) as typeof window.matchMedia\n}\n";
 
-    private static string LayoutTest() =>
+    private static string LayoutTest(ScaffoldShell shell) =>
         "import { render, screen, within } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter, Route, Routes } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\n" +
-        "import { AppLayout } from './app-layout'\nimport { homeItem, navigation } from './navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\nimport { accessibilityViolations } from '@/test/axe'\n\n" + ViewportHelper + "\n" +
+        "import { AppLayout } from './app-layout'\nimport { homeItem, navigation } from './navigation'\n" +
+        (shell.KeyGate ? "import { getApiKey, setApiKey } from '@/shared/auth'\n" : "") +
+        "import { PRODUCT_NAME } from '@/shared/product'\nimport { AppProvider } from '@/shared/ui/app-provider'\nimport { accessibilityViolations } from '@/test/axe'\n\n" + ViewportHelper + "\n" +
         "function renderLayout() {\n  return render(\n    <AppProvider>\n      <MemoryRouter initialEntries={['/']}>\n        <Routes>\n          <Route element={<AppLayout />}>\n            <Route path=\"/\" element={<h1>Início</h1>} />\n          </Route>\n        </Routes>\n      </MemoryRouter>\n    </AppProvider>,\n  )\n}\n\n" +
         "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
         "describe('AppLayout', () => {\n" +
@@ -250,9 +281,14 @@ internal static class ScaffoldLayout
         "  it('ao trocar de área, o foco vai para o título da nova página', async () => {\n    const other = destinations.find((item) => item.href !== '/')\n    if (!other) return\n    setViewport(true)\n" +
         "    render(\n      <AppProvider>\n        <MemoryRouter initialEntries={['/']}>\n          <Routes>\n            <Route element={<AppLayout />}>\n              <Route path=\"*\" element={<h1 tabIndex={-1}>Página</h1>} />\n            </Route>\n          </Routes>\n        </MemoryRouter>\n      </AppProvider>,\n    )\n\n" +
         "    await userEvent.click(screen.getByRole('link', { name: other.label }))\n\n    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()\n  })\n\n" +
-        "  it('oferece o atalho para o conteúdo', () => {\n    setViewport(true)\n    renderLayout()\n\n    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo')\n  })\n})\n";
+        "  it('oferece o atalho para o conteúdo', () => {\n    setViewport(true)\n    renderLayout()\n\n    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo')\n  })\n\n" +
+        "  it.each([false, true])('mostra o nome do produto no cabeçalho (tela larga: %s)', (wide) => {\n    setViewport(wide)\n    renderLayout()\n\n    expect(screen.getByText(PRODUCT_NAME)).toBeInTheDocument()\n  })\n" +
+        (shell.KeyGate
+            ? "\n  it('Sair apaga a chave de acesso', async () => {\n    setViewport(true)\n    setApiKey('chave-de-teste')\n    renderLayout()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))\n\n    expect(getApiKey()).toBeNull()\n  })\n"
+            : "") +
+        "})\n";
 
-    private static string RoutesTest(bool fetches)
+    private static string RoutesTest(bool fetches, ScaffoldShell shell)
     {
         var render = (string entry, string indent) =>
             $"{indent}<AppProvider>\n" + (fetches ? $"{indent}  <QueryClientProvider client={{new QueryClient()}}>\n" : "") +
@@ -260,13 +296,21 @@ internal static class ScaffoldLayout
             (fetches ? $"{indent}  </QueryClientProvider>\n" : "") + $"{indent}</AppProvider>,\n";
         return (fetches ? "import { QueryClient, QueryClientProvider } from '@tanstack/react-query'\n" : "") +
             "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\n" +
-            $"import {{ {(fetches ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
+            $"import {{ {(shell.KeyGate ? "afterEach, " : "")}{(fetches || shell.KeyGate ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
             (fetches ? "import { http } from '@/shared/api'\n" : "") +
+            (shell.KeyGate ? "import { clearApiKey, setApiKey } from '@/shared/auth'\n" : "") +
             "import { homeItem, navigation } from '@/shared/layout/navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\n" +
             "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
             "describe('rotas', () => {\n" +
             // A chamada fica sem resposta: o teste é do endereço, não dos dados.
-            (fetches ? "  beforeEach(() => {\n    vi.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))\n  })\n\n" : "") +
+            (fetches || shell.KeyGate
+                ? "  beforeEach(() => {\n" + (shell.KeyGate ? "    setApiKey('chave-de-teste')\n" : "") +
+                  (fetches ? "    vi.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))\n" : "") + "  })\n\n"
+                : "") +
+            (shell.KeyGate
+                ? "  afterEach(() => clearApiKey())\n\n  it('sem a chave, o endereço mostra só a tela de acesso', async () => {\n    clearApiKey()\n    render(\n" + render("'/'", "      ") +
+                  "    )\n\n    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()\n    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()\n  })\n\n"
+                : "") +
             "  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n" + render("href!", "      ") + "    )\n\n" +
             "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
             "  it('avisa quando o endereço não existe, sem deixar a tela em branco', () => {\n    render(\n" + render("'/endereco-que-nao-existe'", "      ") + "    )\n\n" +
