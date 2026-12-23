@@ -167,7 +167,7 @@ public static class ImpactTool
                 ["omitted"] = Count("Arquivos vistos e não mostrados nesse salto.")
             }), "Salto a salto, só os que cortaram."),
             ["byTotal"] = Count("O que o teto total da travessia tirou."),
-            ["omitted"] = Count("A soma dos dois: arquivos que a travessia viu e não mostrou. Os tetos cortam primeiro os de menor força. Zero é 'nada cortado'."),
+            ["omitted"] = Count("A soma dos dois: arquivos que a travessia viu e não mostrou. Os tetos cortam primeiro os de menor força, com vagas guardadas para testes. Zero é 'nada cortado'."),
             ["byOutput"] = Count("Arquivos achados que o limit ou o orçamento de texto deixaram fora de 'dependents'.")
         }),
         ["blindSpots"] = List(Object("O que o mapa não enxerga nesta análise.", new JsonObject

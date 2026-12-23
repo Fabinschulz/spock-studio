@@ -80,7 +80,7 @@ public static class ReachSeedStates
 /// <param name="Depth">Quantos saltos para trás (dependentes dos dependentes), de 1 a <see cref="MaxDepth"/>.</param>
 /// <param name="Kinds">As relações atravessadas (<see cref="MapKinds"/>); nulo ou vazio é todas.</param>
 /// <param name="MinConfidence">A classe mínima de uma aresta atravessada: vazio (todas, menos <see cref="MapConfidence.Broken"/>), <see cref="MapConfidence.Extracted"/> ou <see cref="MapConfidence.Inferred"/>.</param>
-/// <param name="MaxPerDepth">O teto de arquivos devolvidos por salto; o motor corta primeiro os de menor força.</param>
+/// <param name="MaxPerDepth">O teto de arquivos devolvidos por salto; o motor corta primeiro os de menor força, com vagas guardadas para testes.</param>
 /// <param name="MaxTotal">O teto de arquivos devolvidos no total.</param>
 /// <param name="Direction">Um de <see cref="RelationDirections"/>: <c>in</c> (quem depende das sementes, o padrão), <c>out</c> (de quem elas dependem) ou os dois.</param>
 public sealed record ReachQuery(

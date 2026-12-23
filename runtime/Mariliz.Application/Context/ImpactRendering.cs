@@ -32,7 +32,7 @@ internal static class ImpactRendering
             ? ""
             : $"[A travessia viu {cut.Omitted} arquivo(s) a mais e não os mostrou pelos tetos" +
               $"{(cut.ByDepth.Count > 0 ? $" por salto ({string.Join(", ", cut.ByDepth.Select(step => $"salto {step.Depth}: {step.Omitted}"))})" : "")}" +
-              $"{(cut.ByTotal > 0 ? $"{(cut.ByDepth.Count > 0 ? " e" : "")} pelo teto total ({cut.ByTotal})" : "")}; saem primeiro os de menor força.]";
+              $"{(cut.ByTotal > 0 ? $"{(cut.ByDepth.Count > 0 ? " e" : "")} pelo teto total ({cut.ByTotal})" : "")}; saem primeiro os de menor força, com vagas guardadas para testes.]";
 
     // A frase de aproximação já abre os limites: repeti-la aqui gastaria texto à toa.
     public static string BlindSpots(IReadOnlyList<ReachBlindSpot> spots, int maxChars = MaxBlindSpotChars, string whereRest = "só no JSON de saída (blindSpots)")

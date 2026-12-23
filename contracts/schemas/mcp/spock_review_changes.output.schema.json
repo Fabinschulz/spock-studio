@@ -285,7 +285,7 @@
             "omitted": {
               "type": "integer",
               "minimum": 0,
-              "description": "Arquivos que a travessia viu e não mostrou, os de menor força primeiro. Zero é 'nada cortado'; com corte, um teste que não apareceu pode existir."
+              "description": "Arquivos que a travessia viu e não mostrou, os de menor força primeiro, com vagas guardadas para testes. Zero é 'nada cortado'; com corte, um teste que não apareceu pode existir."
             }
           },
           "additionalProperties": false

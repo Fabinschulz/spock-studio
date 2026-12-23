@@ -69,7 +69,7 @@ internal static class DependencyImpact
         };
         if (BlindSpotSummary(impact.Reach.BlindSpots) is { Length: > 0 } spots) notes.Add($"Pontos cegos do mapa neste diff: {spots}.");
         if (impact.Reach.Cut.Omitted > 0)
-            notes.Add($"A travessia (até {impact.Reach.Depth} saltos) viu {impact.Reach.Cut.Omitted} arquivo(s) a mais e não os mostrou pelos tetos; saem primeiro os de menor força.");
+            notes.Add($"A travessia (até {impact.Reach.Depth} saltos) viu {impact.Reach.Cut.Omitted} arquivo(s) a mais e não os mostrou pelos tetos; saem primeiro os de menor força, com vagas guardadas para testes.");
         if (impact.Reach.Stale.Files.Count > 0)
             notes.Add($"{impact.Reach.Stale.Files.Count} arquivo(s) do caminho mudaram depois da indexação: a relação que o mapa tem deles pode estar velha.");
         if (impact.Withheld > 0)

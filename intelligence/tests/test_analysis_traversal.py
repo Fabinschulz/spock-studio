@@ -165,6 +165,27 @@ class CutTests(unittest.TestCase):
         self.assertEqual(["z", "a0"], _files(found))
         self.assertEqual(((1, 2),), found.cut.by_depth)
 
+    def _mixed(self, production: int, tests: int) -> list:
+        return [edge(f"a{n:02d}", "s", "uses", "inferred") for n in range(production)] + [edge(f"z{n:02d}", "s", "tests", "inferred") for n in range(tests)]
+
+    def test_um_quinto_das_vagas_e_dos_testes_mesmo_que_o_nome_deles_venha_por_ultimo(self) -> None:
+        found = _walk(self._mixed(30, 10), max_per_depth=10)
+
+        self.assertEqual([*(f"a{n:02d}" for n in range(8)), "z00", "z01"], _files(found))
+        self.assertEqual((((1, 30),), 30), (found.cut.by_depth, found.cut.omitted))
+
+    def test_a_vaga_que_um_lado_nao_usa_passa_para_o_outro(self) -> None:
+        self.assertEqual(["a00", "a01", "a02", *(f"z{n:02d}" for n in range(7))], _files(_walk(self._mixed(3, 20), max_per_depth=10)))
+        self.assertEqual([*(f"a{n:02d}" for n in range(9)), "z00"], _files(_walk(self._mixed(20, 1), max_per_depth=10)))
+
+    def test_o_teto_total_tambem_guarda_as_vagas_dos_testes(self) -> None:
+        edges = [edge("d", "s")] + [edge(f"a{n:02d}", "d") for n in range(20)] + [edge(f"z{n:02d}", "d", "tests") for n in range(5)]
+
+        found = _walk(edges, max_total=11)
+
+        self.assertEqual(["d", *(f"a{n:02d}" for n in range(8)), "z00", "z01"], _files(found))
+        self.assertEqual((15, 15), (found.cut.by_total, found.cut.omitted))
+
     def test_o_teto_total_para_a_travessia_e_conta_o_que_viu_e_nao_mostrou(self) -> None:
         found = _walk(self._hub(5, deeper=True), max_total=7)
 

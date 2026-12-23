@@ -11,9 +11,9 @@ visitado e para onde o teto manda; a medida no próprio Spock está no PR e no d
 
 Regras: menor distância por arquivo (a primeira vez que a largura o alcança); no mesmo salto, a classe mais firme; ``broken`` e o que está abaixo do
 piso pedido não são atravessados; ``ambiguous`` **entra no resultado como ``possible``, mas não é atravessada** (quem depende dele por essa via não
-é procurado), e os candidatos da chave vão junto como pontos de atenção. Tetos por salto e total cortam os de menor força primeiro e contam o que
-cortaram: os arquivos que só se alcançariam por um arquivo cortado não são visitados, então ``omitted`` é o que a travessia viu e não mostrou,
-não uma estimativa do que existiria além.
+é procurado), e os candidatos da chave vão junto como pontos de atenção. Tetos por salto e total cortam os de menor força primeiro, com um quinto
+das vagas guardado para os testes, e contam o que cortaram: os arquivos que só se alcançariam por um arquivo cortado não são visitados, então
+``omitted`` é o que a travessia viu e não mostrou, não uma estimativa do que existiria além.
 """
 
 from __future__ import annotations
@@ -28,6 +28,10 @@ from knowledge.structure import IMPORTS, TESTS, USES
 # As relações entre arquivos que o grafo de hoje liga e que levam impacto: quem importa, quem usa o tipo e o teste. ``touches``, ``violates``, ``changes``,
 # ``anchors`` e ``includes`` são evidência de documentos do motor e nunca ligam um arquivo a outro por dependência.
 RELATIONS = (IMPORTS, USES, TESTS)
+
+# Um quinto das vagas de um teto é dos testes. Entre arquivos da mesma força quem decide o corte é o caminho, e num alvo com centenas de
+# dependentes uma pasta de testes que ordena depois da de produção sumiria inteira da resposta.
+TEST_SHARE = 5
 
 
 @dataclass(frozen=True)
@@ -134,20 +138,35 @@ def walk(
         seen.update(found)
         if until is not None and until in found:
             last = min(depth, distance + slack)
-        kept = ordered[:max_per_depth]
-        if len(ordered) > len(kept):
-            by_depth.append((distance, len(ordered) - len(kept)))
-        room = max_total - len(reached)
-        trimmed = kept[: max(room, 0)]
-        by_total += len(kept) - len(trimmed)
+        kept = min(len(ordered), max_per_depth)
+        if len(ordered) > kept:
+            by_depth.append((distance, len(ordered) - kept))
+        trimmed = _fit(ordered, min(kept, max(max_total - len(reached), 0)))
+        by_total += kept - len(trimmed)
         reached.extend(Reached(step.file, distance, _strength(step), step.confidence or "", step.path, step.hops) for step in trimmed)
-        if len(trimmed) < len(kept):
+        if len(trimmed) < kept:
             break
         # Quem só chegou pela dúvida fica no resultado e não abre caminho: o que dependeria dele só seria afirmado por uma aresta que o índice não afirma.
         frontier = [step for step in trimmed if past_doubt or step.confidence != strength.AMBIGUOUS]
         if not frontier:
             break
     return Walk(tuple(reached), Cut(tuple(by_depth), by_total))
+
+
+def _fit(ordered: list[_Step], limit: int) -> list[_Step]:
+    """Os ``limit`` que ficam de ``ordered`` (do mais firme ao mais fraco), na mesma ordem. Vaga que um lado não usa passa para o outro."""
+    if len(ordered) <= limit:
+        return ordered
+    tests = sum(1 for step in ordered if step.hops[-1].kind == TESTS)
+    tests_room = min(tests, max(limit // TEST_SHARE, limit - (len(ordered) - tests)))
+    room = {True: tests_room, False: limit - tests_room}
+    kept = []
+    for step in ordered:
+        side = step.hops[-1].kind == TESTS
+        if room[side]:
+            room[side] -= 1
+            kept.append(step)
+    return kept
 
 
 def _discover(

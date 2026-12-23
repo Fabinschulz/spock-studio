@@ -94,7 +94,7 @@ class AreaScope:
 
 # ``reach`` (impacto transitivo, documento 6). A profundidade 3 é o padrão porque a 4 já devolve mais da metade de um projeto médio (documento 11,
 # seção 6), e 6 é o teto que a fase 2 mediu em tempo interativo. Os tetos de arquivos existem para um concentrador não devolver milhares de itens: o
-# motor corta os de menor força primeiro e diz quantos cortou.
+# motor corta os de menor força primeiro, com vagas guardadas para testes, e diz quantos cortou.
 REACH_DEFAULT_DEPTH = 3
 REACH_MAX_DEPTH = 6
 REACH_KINDS = ("imports", "uses", "tests")

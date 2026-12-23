@@ -25,6 +25,8 @@ public sealed partial class ContextEngine
     private const int MaxFolderSeeds = ProjectStructureMap.MaxPaths;
     private const int MaxRelationRoute = 160;
     private const int MaxRelationStale = 5;
+    // Quantos diretos e quantos testes têm vez antes do resto, quando o lugar é curto.
+    private const int ReservedOfEach = 3;
 
     private static readonly ImpactQuery RelationsQuery = new(ProjectImpact.DefaultLimit, TaskImpactReader.Depth, IncludeTests: true);
 
@@ -168,7 +170,10 @@ public sealed partial class ContextEngine
         var cut = new List<ContextOmission>();
         var used = room.Reserve;
         var full = false;
-        foreach (var item in spots.Concat(direct).Concat(tests).Concat(uses is null ? [] : [uses]).Concat(far))
+        // Os primeiros diretos e testes se alternam: num foco com muitos dependentes, os diretos enchiam o lugar sozinhos e nenhum teste saía.
+        var first = Enumerable.Range(0, ReservedOfEach).SelectMany(at => direct.Skip(at).Take(1).Concat(tests.Skip(at).Take(1)));
+        var rest = direct.Skip(ReservedOfEach).Concat(tests.Skip(ReservedOfEach));
+        foreach (var item in spots.Concat(first).Concat(rest).Concat(uses is null ? [] : [uses]).Concat(far))
         {
             var cost = room.Cost(item.Text);
             full = full || used + cost > room.Room;

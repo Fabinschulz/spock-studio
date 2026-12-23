@@ -31,7 +31,7 @@ LIMITATIONS = (
     "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
     "Pontos de entrada, capacidades, testes por histórico e sinais de atenção (ciclo, centralidade, mudança recente) não são calculados nesta versão.",
     "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
-    "Os tetos por salto e total cortam primeiro os de menor força; cut diz quantos arquivos a travessia viu e não mostrou.",
+    "Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou.",
 )
 IN, OUT = "in", "out"
 
@@ -63,6 +63,8 @@ def _question(seeds: Sequence[str], options: ReachOptions) -> dict:
     return {
         "seeds": list(seeds), "depth": options.depth, "kinds": sorted(options.kinds), "minConfidence": options.min_confidence,
         "maxPerDepth": options.max_per_depth, "maxTotal": options.max_total, "direction": options.direction,
+        # A regra do corte entra na chave: um resultado guardado com outra regra não volta depois de o motor ser atualizado.
+        "testShare": traversal.TEST_SHARE,
     }
 
 

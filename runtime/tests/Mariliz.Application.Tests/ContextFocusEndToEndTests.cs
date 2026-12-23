@@ -26,12 +26,19 @@ public class ContextFocusEndToEndTests
         public EngineSession Session { get; }
         public KnowledgeRefreshService Refresh { get; }
 
-        public Setup()
+        /// <param name="extraUsers">Arquivos a mais que usam a calculadora, com um teste direto dela, para o teto por salto cortar.</param>
+        public Setup(int extraUsers = 0)
         {
             var engine = LocalEngine.Create(Project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
             Project.Write("src/Loja/Frete/CalculadoraDeFrete.cs", Frete);
             Project.Write("src/Loja/Pedidos/FechamentoDoPedido.cs", Pedido);
             Project.Write("tests/Loja.Tests/FechamentoTests.cs", Teste);
+            for (var number = 0; number < extraUsers; number++)
+                Project.Write($"src/Loja/Usos/Uso{number:000}.cs",
+                    $"using Loja.Frete;\n\nnamespace Loja.Usos;\n\npublic class Uso{number:000}\n{{\n    public int Valor() => new CalculadoraDeFrete().Valor(1);\n}}\n");
+            if (extraUsers > 0)
+                Project.Write("tests/Loja.Tests/CalculadoraDeFreteTests.cs",
+                    "using Loja.Frete;\n\nnamespace Loja.Tests;\n\npublic class CalculadoraDeFreteTests\n{\n    public void Calcula() { new CalculadoraDeFrete().Valor(3); }\n}\n");
             Project.Git("init", "-q", "-b", "main");
             Project.Git("config", "core.autocrlf", "false");
             Project.Git("add", "-A");
@@ -87,6 +94,20 @@ public class ContextFocusEndToEndTests
         Assert.Contains("tests/Loja.Tests/FechamentoTests.cs", module["text"]!.GetValue<string>());
 
         Assert.Equal("INVALID_ARGUMENT", s.Focus(FocusRegionKinds.File, "../fora.cs")["error"]!["code"]!.GetValue<string>());
+    }
+
+    // O teste ordena depois de todo "src/": sem vaga guardada no motor ele caía no teto por salto, e sem vaga no texto os diretos tomavam o lugar.
+    [ToolFact("git")]
+    public async Task Num_foco_cortado_pelo_teto_por_salto_o_texto_ainda_lista_o_teste()
+    {
+        using var s = new Setup(extraUsers: 120);
+        await s.Refresh.RefreshAsync(s.ProjectId, CancellationToken.None);
+
+        var text = s.Focus(FocusRegionKinds.File, "src/Loja/Frete/CalculadoraDeFrete.cs")["result"]!["text"]!.GetValue<string>();
+
+        Assert.Contains("pelos tetos por salto", text);
+        Assert.Contains("\nTestes a rodar:\n- tests/Loja.Tests/CalculadoraDeFreteTests.cs [", text);
+        Assert.DoesNotContain("nenhum teste apareceu antes do corte", text);
     }
 
     [Fact]
