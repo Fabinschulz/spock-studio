@@ -15,6 +15,21 @@ internal static class ScaffoldFrontend
     public const string TsConfigFile = "tsconfig.app.json";
 
     public const string TestPart = "testes";
+
+    // Sem o kit, o App do template do Vite (com o logo e o contador) daria lugar ao do produto na raiz de src: sai, e a casca nasce em src/app.
+    public const string RemoveTemplateApp =
+        "node -e \"const fs=require('fs');for(const f of ['src/App.tsx','src/App.css','src/assets'])fs.rmSync(f,{recursive:true,force:true})\"";
+
+    public const string PlainApp = """
+        export default function App() {
+          return (
+            <main>
+              <h1>Início</h1>
+            </main>
+          )
+        }
+
+        """;
     public const string TestSetupFile = "src/test/setup.ts";
     public const string TestScript = "vitest run";
 
@@ -61,7 +76,7 @@ internal static class ScaffoldFrontend
         export default defineConfig({
           plugins: [react()],
           resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-          // Os testes ficam ao lado do código (*.test.ts e *.test.tsx); o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
+          // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
           test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
         })
 
@@ -81,7 +96,7 @@ internal static class ScaffoldFrontend
             plugins: [react()],
             resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
             server: apiProxy ? { proxy: { '/api': { target: apiProxy, changeOrigin: true } } } : undefined,
-            // Os testes ficam ao lado do código (*.test.ts e *.test.tsx); o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
+            // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
             test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
           }
         })
@@ -129,7 +144,7 @@ internal static class ScaffoldFrontend
         import { StrictMode } from 'react'
         import { createRoot } from 'react-dom/client'
         import './index.css'
-        import App from './App.tsx'
+        import App from './app/App.tsx'
         import { queryClient } from '@/shared/query/query-client'
 
         createRoot(document.getElementById('root')!).render(

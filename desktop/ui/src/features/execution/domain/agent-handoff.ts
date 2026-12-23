@@ -347,6 +347,13 @@ function judgesGuide(baseBranch: string | null): string[] {
   ];
 }
 
+/** Onde fica cada arquivo e teste: o mesmo que o esqueleto, a regra do Harness e o juiz de interface cobram (QR-UI-021 a QR-UI-023). */
+function organizationGuide(): string[] {
+  return [
+    '   Organização: cada teste fica onde o projeto o espera (no frontend, ao lado da unidade que testa e com o nome dela: x.tsx tem x.test.tsx; os transversais, como arquitetura, segurança e acessibilidade, em src/test/). Acrescente os casos ao teste que já existe. Nenhum arquivo nomeado por rodada ou tarefa (ajustes, redesenho, a chave do ticket), nada solto na raiz do código, e cada componente, hook e serviço com uma responsabilidade.'
+  ];
+}
+
 const STORY_ID = /(?<![\w-])US-(\d{1,6})\b/i;
 
 /** A história do backlog que o pedido nomeia: o juiz de requisitos só recebe os critérios dela se a ferramenta souber qual é. */
@@ -423,6 +430,7 @@ export function buildAgentPrompt({
       : `2. Crie a branch ${branch} a partir da branch principal atualizada e trabalhe só nela.`,
     '3. Analise e planeje antes de editar: dependências, impactos e riscos; os critérios de aceite da tarefa; os passos pequenos em que vai trabalhar. Chame spock_boot com o pedido da tarefa (tipo, risco e plano mínimo) e spock_impact em cada arquivo que pretende mudar, com depth (2 ou mais, até 6) e include: ["tests"] (quem o usa, a distância e a força de cada um, os testes a rodar e os pontos cegos), além do que o recorte acima já mostra. Se o projeto tem harness (CLAUDE.md, AGENTS.md, regras, skills, decisões de arquitetura, .specs), ele manda: siga-o e passe por ele.',
     '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
+    ...organizationGuide(),
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
     `7. Juízes do Spock, depois de todas as etapas anteriores e antes de abrir o PR: chame spock_review_changes e depois spock_delivery_check${storyHint(goal, task)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,

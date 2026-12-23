@@ -12,7 +12,7 @@ internal static class ScaffoldLayout
     public const string NavigationFile = "src/shared/layout/navigation.ts";
     public const string LayoutFile = "src/shared/layout/app-layout.tsx";
     public const string LayoutTestFile = "src/shared/layout/app-layout.test.tsx";
-    public const string RoutesTestFile = "src/routes.test.tsx";
+    public const string RoutesTestFile = SourceLayoutRules.AppFolder + "/App.test.tsx";
     public const string FocusTitleFile = "src/shared/layout/use-focus-title.ts";
 
     /// <summary>Quantos destinos o esqueleto gera: mais que isso vira o backlog da pessoa, não um esqueleto com dezenas de arquivos.</summary>

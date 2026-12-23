@@ -339,7 +339,7 @@
                 "pureMutations": true,
                 "noCrossFeatureImports": true
               },
-              "architectureTest": "src/architecture.test.ts"
+              "architectureTest": "src/test/architecture.test.ts"
             }
           },
           "themeProposals": [
@@ -660,7 +660,7 @@
                 "pureMutations": true,
                 "noCrossFeatureImports": true
               },
-              "architectureTest": "src/architecture.test.ts"
+              "architectureTest": "src/test/architecture.test.ts"
             }
           }
         },

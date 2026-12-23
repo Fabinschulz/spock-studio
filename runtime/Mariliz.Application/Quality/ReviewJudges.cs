@@ -50,6 +50,7 @@ internal static class ReviewJudges
         "Cada tela nova vem com um teste de acessibilidade.",
         "Criar, editar, detalhe, lista e filtros seguem o formato de interface decidido para o recurso.",
         "O código segue a estrutura de pastas decidida: tela e service separados por feature, service sem efeito de interface, nenhuma importação entre features e nada duplicado.",
+        "Cada teste novo fica ao lado da unidade que testa, com o nome dela, ou em src/test quando é transversal; nada solto na raiz do código, nada nomeado por rodada ou tarefa e uma responsabilidade por arquivo.",
         "Com o kit: o tema é o escolhido pela pessoa, nada do kit é refeito, controles se alinham, o conteúdo tem largura máxima, erro e vazio usam o kit e campos opcionais se explicam."]);
 
     public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)

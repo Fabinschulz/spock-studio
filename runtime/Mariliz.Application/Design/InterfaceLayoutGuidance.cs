@@ -34,6 +34,7 @@ internal static class InterfaceLayoutGuidance
 {
     public const string RuleCodes = "QR-UI-005 and QR-UI-006";
     public const string StructureRuleCodes = "QR-UI-007 to QR-UI-010";
+    public const string SourceLayoutRuleCodes = "QR-UI-021 to QR-UI-023";
 
     private static readonly Dictionary<string, string> English = new()
     {
@@ -86,6 +87,7 @@ internal static class InterfaceLayoutGuidance
         if (!structure.UsesFeatureFolders)
         {
             text.Append($"The design chose another folder style ({CodeStyles.Label(structure.Style)}): {structure.Why} Follow it; the feature-folder judges ({StructureRuleCodes}) do not apply.\n\n");
+            AppendSourceLayout(text);
             return text.ToString();
         }
         text.Append(resolved.StructureRecorded
@@ -113,7 +115,15 @@ internal static class InterfaceLayoutGuidance
                 text.Append($"  - `{feature.Path}/`: {string.Join(", ", feature.Screens.Select(screen => $"{screen.Resource} (`{screen.Path}`)"))}; service `{feature.ServicePath}/`.\n");
         }
         text.Append($"- Catalog patterns: `{CodeStructureRules.PatternFeatureFolders}` to `{CodeStructureRules.PatternNoDuplication}`. The review flags a flat area folder, a service hook with a UI effect, a cross-feature import and a duplicated helper ({StructureRuleCodes}); it only asks for a check.\n\n");
+        AppendSourceLayout(text);
         return text.ToString();
+    }
+
+    private static void AppendSourceLayout(StringBuilder text)
+    {
+        text.Append("### Where files and tests go\n\n");
+        foreach (var line in SourceLayoutRules.EnglishLines) text.Append("- ").Append(line).Append('\n');
+        text.Append($"- Catalog pattern `{SourceLayoutRules.Pattern}`. The review flags a loose or misplaced test, a file named after a work round and an oversized new file ({SourceLayoutRuleCodes}).\n\n");
     }
 
     private static string EnglishKind(string kind) => kind switch
@@ -170,7 +180,7 @@ internal static class InterfaceLayoutGuidance
     public static IReadOnlyList<string> StructureConstraints(ResolvedLayout resolved, ResourceLayout? screen)
     {
         var structure = resolved.Structure;
-        if (!structure.UsesFeatureFolders) return [];
+        if (!structure.UsesFeatureFolders) return [$"Organização dos arquivos: {SourceLayoutRules.PortugueseLine} (QR-UI-021 a QR-UI-023)"];
         var source = resolved.StructureRecorded ? ".spock/arquitetura/interface.json" : "recomendação do Spock, ainda não gravada";
         var where = screen is not null && structure.FeatureOf(screen.Name) is { } feature && CodeStructureAnalyzer.ScreenPath(structure, screen.Name) is { } path
             ? $" A tela de {screen.Name} fica em {path}/{structure.ScreenFile}, e o service do domínio em {feature.ServicePath}/."
@@ -179,7 +189,8 @@ internal static class InterfaceLayoutGuidance
         [
             $"Estrutura de pastas do código ({source}): {CodeStyles.Label(structure.Style).ToLowerInvariant()}.{where} O service tem um arquivo por responsabilidade (*-api, *-keys, *-queries, *-request-schema, *-response-schema e index); " +
             "a mutation é pura (sem toast, navegação nem JSX: o efeito de interface fica na tela) e só o service chama a API. Componente de uma tela fica ao lado dela; " +
-            $"promova para shared só o que {structure.SharedMinUses} ou mais features usam, removendo a duplicação. Uma feature nunca importa arquivo interno de outra, e {structure.ArchitectureTest} tem de continuar verde (QR-UI-007 a QR-UI-010)."
+            $"promova para shared só o que {structure.SharedMinUses} ou mais features usam, removendo a duplicação. Uma feature nunca importa arquivo interno de outra, e {structure.ArchitectureTest} tem de continuar verde (QR-UI-007 a QR-UI-010).",
+            $"Organização dos arquivos: {SourceLayoutRules.PortugueseLine} (QR-UI-021 a QR-UI-023)"
         ];
     }
 
@@ -230,6 +241,7 @@ internal static class InterfaceLayoutGuidance
     public static IReadOnlyList<string> StructureLines(CodeStructure structure)
     {
         var lines = new List<string> { $"**Estrutura de pastas do código:** {CodeStyles.Label(structure.Style)} ({UiFrameworks.Label(structure.Framework)}). {structure.Why}" };
+        lines.Add($"**Arquivos e testes:** {SourceLayoutRules.PortugueseLine}");
         if (!structure.UsesFeatureFolders) return lines;
         lines.Add($"**Service por domínio:** em `{structure.FeaturesFolder}/<domínio>/service/`, um arquivo por responsabilidade ({string.Join(", ", structure.ServiceFiles.Select(file => $"`{file}`"))}); a mutation é pura e só o service chama a API.");
         lines.Add($"**Compartilhamento:** componente de uma tela fica ao lado dela; só sobe para `{structure.SourceRoot}/shared/` ({string.Join(", ", structure.SharedFolders)}) o que {structure.SharedMinUses} ou mais features usam, sem duplicar; feature nenhuma importa arquivo interno de outra. O teste `{structure.ArchitectureTest}` confere.");

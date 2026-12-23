@@ -11,9 +11,10 @@ internal static class ScaffoldGuide
         "- No frontend, toda chamada HTTP passa por src/shared/api (a fachada `http`): nunca fetch nem axios direto em componente. Os dados\n" +
         "  vêm do TanStack Query (o QueryClientProvider já está no main.tsx) e o erro da API passa por parseApiError.\n";
 
-    private const string TestRule =
+    private static readonly string TestRule =
         "- Os testes do frontend rodam com `npm run test` (Vitest, jsdom e Testing Library, já nos passos). Mantenha os testes do plano e acrescente\n" +
-        "  os da funcionalidade que vier depois, ao lado do código (*.test.ts, *.test.tsx). Não apague teste para o build passar.\n";
+        "  os da funcionalidade que vier depois, cada um no lugar da regra abaixo. Não apague teste para o build passar.\n" +
+        "- " + Design.SourceLayoutRules.PortugueseLine + "\n";
 
     private const string KitRule =
         "- A interface usa o @mariliz/ui-kit (decisão de design system do projeto): telas com Button, TextFormField, SelectFormField, EmptyState, LoadingState,\n" +

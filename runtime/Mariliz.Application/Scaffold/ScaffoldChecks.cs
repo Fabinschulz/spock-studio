@@ -274,7 +274,7 @@ public static partial class ScaffoldChecks
         yield return Check("structure-barrels", ScaffoldStructure.Part, $"{At("src/shared")} tem o barrel (index.ts) em schema, utils e hooks", barrels.Count == 0, $"faltam {string.Join(", ", barrels)}");
 
         var test = files.ReadText(At(ScaffoldStructure.ArchitectureTestFile));
-        yield return Check("structure-test", ScaffoldStructure.Part, $"{At(ScaffoldStructure.ArchitectureTestFile)} confere as importações entre features, o service e o shared",
+        yield return Check("structure-test", ScaffoldStructure.Part, $"{At(ScaffoldStructure.ArchitectureTestFile)} confere as importações entre features, o service, o shared e o lugar e o nome dos testes",
             test?.Contains("import.meta.glob", StringComparison.Ordinal) == true, test is null ? "arquivo ausente" : "o teste não varre os arquivos");
 
         var service = plan.Steps.Where(step => step.File is { } file && file.Contains("/service/", StringComparison.Ordinal) && file.StartsWith("src/features/", StringComparison.Ordinal)).Select(step => step.File!).ToList();

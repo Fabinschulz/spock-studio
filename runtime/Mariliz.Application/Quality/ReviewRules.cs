@@ -73,6 +73,9 @@ public static class ReviewRules
     public const string UiLooseFeedback = "QR-UI-018";
     public const string UiUnexplainedAddress = "QR-UI-019";
     public const string UiShellWithoutSkipLink = "QR-UI-020";
+    public const string TestMisplaced = "QR-UI-021";
+    public const string FileNamedAfterWork = "QR-UI-022";
+    public const string OversizedNewFile = "QR-UI-023";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -166,7 +169,14 @@ public static class ReviewRules
         new(UiUnexplainedAddress, "Campo opcional de endereço sem explicação", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
             "Um campo opcional de endereço diz quando deixá-lo vazio e o formato, e o erro de conexão cita o endereço tentado.", "Acrescente helperText, valide o formato do endereço e mostre no erro qual endereço falhou."),
         new(UiShellWithoutSkipLink, "Navegação sem atalho para o conteúdo", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "A casca com menu oferece um link que pula para o conteúdo principal, como o primeiro item do teclado.", "Acrescente o link \"Pular para o conteúdo\" apontando para o id do elemento main.")
+            "A casca com menu oferece um link que pula para o conteúdo principal, como o primeiro item do teclado.", "Acrescente o link \"Pular para o conteúdo\" apontando para o id do elemento main."),
+        // As três só existem quando o desenho gravou a estrutura do código (layout.codeStructure). Olham o caminho e o tamanho dos arquivos novos: pedem conferência, não bloqueiam.
+        new(TestMisplaced, "Arquivo solto na raiz do código ou teste longe da unidade que testa", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Na raiz de src fica só o ponto de entrada; cada teste fica ao lado da unidade que testa, com o nome dela, e os transversais em src/test.", "Mova o teste para o lado da unidade, com o nome dela (x.tsx tem x.test.tsx), ou para src/test se ele confere o projeto inteiro; o App e as rotas vão para src/app."),
+        new(FileNamedAfterWork, "Arquivo nomeado por rodada de trabalho ou tarefa", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O nome do arquivo diz o que ele é ou o que testa, não a rodada em que nasceu.", "Leve cada caso para o teste da unidade que ele confere, ou dê ao arquivo o nome do assunto."),
+        new(OversizedNewFile, "Arquivo novo grande demais para uma responsabilidade só", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Cada componente, hook, serviço e teste tem uma responsabilidade.", "Divida em componentes, hooks ou funções, cada um com o próprio teste; se é uma coisa só (uma tabela de dados, um tema), diga por quê.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

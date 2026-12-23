@@ -76,18 +76,53 @@ internal static class ScaffoldStructure
     /// O teste de arquitetura: confere por varredura dos arquivos (import.meta.glob com ?raw, sem Node) as regras da estrutura. Quando uma regra reprova, o caminho do arquivo
     /// aparece na mensagem. Para uma exceção de verdade, a lista de duplicados permitidos aceita o nome com a justificativa ao lado.
     /// </summary>
-    public const string ArchitectureTest = """
+    public static readonly string ArchitectureTest = ArchitectureTestTemplate
+        .Replace("__TEST_WORDS__", Words(SourceLayoutRules.TestWorkWords))
+        .Replace("__CODE_WORDS__", Words(SourceLayoutRules.CodeWorkWords))
+        .Replace("__TICKET_KEY__", SourceLayoutRules.TicketKeyPattern);
+
+    private static string Words(IReadOnlyList<string> words) => string.Join(", ", words.Select(word => $"'{word}'"));
+
+    private const string ArchitectureTestTemplate = """
         import { describe, expect, it } from 'vitest'
 
         // Gerado pelo Spock da estrutura de pastas decidida (.spock/arquitetura/interface.json, layout.codeStructure). Mantenha-o verde: ele confere por varredura de
         // arquivos que as features não se importam, que só o service chama a API, que o service tem um arquivo por responsabilidade e sem efeito de interface,
-        // que shared tem barrel e não importa de features, e que nenhuma função fica duplicada entre features.
+        // que shared tem barrel e não importa de features, que nenhuma função fica duplicada entre features, que a raiz de src só tem o ponto de entrada,
+        // que cada teste fica ao lado da unidade que testa (ou em src/test) e que nenhum arquivo é nomeado por rodada ou tarefa.
         const sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
         const files = Object.entries(sources).filter(([path]) => !/\.test\.tsx?$/.test(path) && !path.startsWith('/src/test/'))
 
         // Nomes que podem se repetir entre features: acrescente aqui, com o motivo ao lado, só o que não é a mesma regra escrita duas vezes.
         const allowedDuplicates = new Set<string>(['default'])
         const barrelFolders = ['api', 'auth', 'components', 'context', 'hooks', 'schema', 'utils']
+
+        const paths = Object.keys(sources)
+        const testSuffix = /\.(test|spec)\.tsx?$/
+        const testWorkWords = new Set([__TEST_WORDS__])
+        const codeWorkWords = new Set([__CODE_WORDS__])
+        const ticketKey = /__TICKET_KEY__/
+
+        const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
+        const stemOf = (path: string) => nameOf(path).replace(testSuffix, '').replace(/(\.d)?\.tsx?$/, '')
+
+        // A unidade de um teste é o arquivo de mesmo nome na mesma pasta (x.a11y.test.tsx aceita x.a11y ou x).
+        function hasUnit(test: string): boolean {
+          const folder = test.slice(0, test.lastIndexOf('/') + 1)
+          const parts = stemOf(test).split('.')
+          return parts.some((_, index) => {
+            const unit = folder + parts.slice(0, parts.length - index).join('.')
+            return ['.ts', '.tsx', '.d.ts'].some((extension) => paths.includes(unit + extension))
+          })
+        }
+
+        function workRoundIn(path: string): string | null {
+          const test = testSuffix.test(path)
+          const plain = stemOf(path).normalize('NFD').replace(/\p{Diacritic}/gu, '')
+          const words = plain.split(/(?<=[a-z0-9])(?=[A-Z])|[-_.\s]+/).map((word) => word.toLowerCase())
+          const found = words.find((word) => (test ? testWorkWords : codeWorkWords).has(word))
+          return found ?? (test ? (ticketKey.exec(plain.toLowerCase())?.[0] ?? null) : null)
+        }
 
         function importsOf(source: string): string[] {
           const found: string[] = []
@@ -177,6 +212,24 @@ internal static class ScaffoldStructure
             }
             const duplicated = [...owners].filter(([, areas]) => areas.size > 1).map(([name, areas]) => `${name} em ${[...areas].join(', ')}`)
             expect(duplicated).toEqual([])
+          })
+
+          it('a raiz de src só tem o ponto de entrada (o App e as rotas ficam em src/app)', () => {
+            const loose = paths.filter((path) => /^\/src\/[^/]+$/.test(path) && !/^\/src\/(main\.tsx?|[^/]+\.d\.ts)$/.test(path))
+            expect(loose).toEqual([])
+          })
+
+          it('cada teste fica ao lado da unidade que testa, com o nome dela; os transversais ficam em src/test', () => {
+            const misplaced = paths.filter((path) => testSuffix.test(path) && !path.startsWith('/src/test/') && !hasUnit(path))
+            expect(misplaced).toEqual([])
+          })
+
+          it('nenhum arquivo é nomeado por rodada de trabalho ou tarefa', () => {
+            const named = paths.filter((path) => !(testSuffix.test(path) && hasUnit(path))).flatMap((path) => {
+              const word = workRoundIn(path)
+              return word ? [`${path}: "${word}"`] : []
+            })
+            expect(named).toEqual([])
           })
         })
 
