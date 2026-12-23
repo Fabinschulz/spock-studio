@@ -67,6 +67,7 @@ internal static class ScaffoldLayout
             (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest())
         };
         files.AddRange(screens.Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
+        files.AddRange(ScaffoldExperience.Files);
         // O exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
         if (features) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
         return files;
@@ -88,9 +89,11 @@ internal static class ScaffoldLayout
         var text = new StringBuilder();
         text.Append("// Gerado pelo Spock da análise do formato da interface (.spock/arquitetura/interface.json). Uma entrada por destino: o App registra as mesmas rotas.\n");
         text.Append("// Para um destino novo, acrescente a entrada aqui e a rota no App; o menu, o breadcrumb e o teste de rotas seguem sozinhos.\n");
-        text.Append("export interface NavigationItem {\n  label: string\n  href: string\n}\n\n");
+        text.Insert(0, $"import {{ {string.Join(", ", screens.Select(screen => ExperienceRules.NavigationIcon(screen.Label)).Append(ExperienceRules.HomeIcon).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))} }} from '@mariliz/ui-kit'\nimport type {{ ComponentType }} from 'react'\n\n");
+        text.Append("// O ícone ajuda a achar o destino: um por assunto, sempre ao lado do nome.\n");
+        text.Append("export interface NavigationItem {\n  label: string\n  href: string\n  icon: ComponentType\n}\n\n");
         text.Append("export interface NavigationGroup {\n  title: string\n  path?: string\n  items: NavigationItem[]\n}\n\n");
-        text.Append("export const homeItem: NavigationItem = { label: \"Início\", href: \"/\" }\n\n");
+        text.Append($"export const homeItem: NavigationItem = {{ label: \"Início\", href: \"/\", icon: {ExperienceRules.HomeIcon} }}\n\n");
         text.Append("export const navigation: NavigationGroup[] = [\n");
         foreach (var area in layout.Navigation.Areas)
         {
@@ -99,7 +102,7 @@ internal static class ScaffoldLayout
             text.Append("  {\n    title: ").Append(Literal(area.Name)).Append(",\n");
             if (AreaPath(items) is { } path) text.Append("    path: ").Append(Literal(path)).Append(",\n");
             text.Append("    items: [\n");
-            foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(" },\n");
+            foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(", icon: ").Append(ExperienceRules.NavigationIcon(item.Label)).Append(" },\n");
             text.Append("    ],\n  },\n");
         }
         text.Append("]\n\n");
@@ -117,10 +120,12 @@ internal static class ScaffoldLayout
     private static string App(IReadOnlyList<Screen> screens, bool features)
     {
         var text = new StringBuilder();
-        text.Append("import { EmptyState } from '@mariliz/ui-kit'\nimport { Route, Routes } from 'react-router-dom'\n");
-        text.Append(features ? "import { HomePage } from '@/features/home'\n" : "import { HomePage } from '@/pages/home/home-page'\n");
-        foreach (var screen in screens) text.Append($"import {{ {screen.Component} }} from '{screen.Import}'\n");
+        text.Append("import { EmptyState } from '@mariliz/ui-kit'\nimport { lazy } from 'react'\nimport { Route, Routes } from 'react-router-dom'\n");
         text.Append("import { AppLayout } from '@/shared/layout/app-layout'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n");
+        text.Append("// Cada tela é uma parte separada do pacote, baixada quando a rota abre (a fronteira da rota está no layout).\n");
+        text.Append(ScaffoldExperience.LazyScreen("HomePage", features ? "@/features/home" : "@/pages/home/home-page"));
+        foreach (var screen in screens) text.Append(ScaffoldExperience.LazyScreen(screen.Component, screen.Import));
+        text.Append('\n');
         text.Append("export default function App() {\n  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
         text.Append("        <Route path=\"/\" element={<HomePage />} />\n");
         foreach (var screen in screens) text.Append($"        <Route path={{{Literal(screen.Route)}}} element={{<{screen.Component} />}} />\n");
@@ -153,6 +158,7 @@ internal static class ScaffoldLayout
         $"import {{ {kit}{(layout.Navigation.Breadcrumb ? ", Breadcrumb, type BreadcrumbLink" : "")} }} from '@mariliz/ui-kit'\n" +
         "import { useState } from 'react'\nimport { Outlet, useLocation } from 'react-router-dom'\n" +
         (pageWidth || layout.Navigation.Breadcrumb ? "import { PageWidth } from '@/shared/ui/page'\n" : "") +
+        "import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'\n" +
         "import { controlHeight } from '@/shared/ui/theme'\n" +
         "import { homeItem, isActive, navigation } from './navigation'\nimport { useFocusTitle } from './use-focus-title'\n" +
         "\nconst destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n";
@@ -160,21 +166,21 @@ internal static class ScaffoldLayout
     // Menu lateral: o Menu do kit (recolhível, com ícone por destino), fixo ao lado do conteúdo, que recua pela largura medida. No celular ele não cabe:
     // os mesmos destinos abrem numa gaveta, com um só cabeçalho e sem botão de recolher. Sem submenu, porque o do kit ainda aninha controles e reprova no axe.
     private static string Sidebar(InterfaceLayout layout) =>
-        Imports(layout, "AppsIcon, Button, Drawer, FileIcon, Menu, MenuLineHorizontalIcon, type MenuItems") + BreadcrumbHelper(layout) +
-        "\n// Menu lateral do kit: no computador, fixo e recolhível; no celular, os mesmos destinos numa gaveta. Troque os ícones pelos de cada assunto.\n" +
+        Imports(layout, "Button, Drawer, Menu, MenuLineHorizontalIcon, type MenuItems") + BreadcrumbHelper(layout) +
+        "\n// Menu lateral do kit: no computador, fixo e recolhível; no celular, os mesmos destinos numa gaveta. O ícone de cada destino vem da navegação.\n" +
         "export function AppLayout() {\n  const theme = useTheme()\n  const wide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })\n  const { pathname } = useLocation()\n" +
         "  const [menuWidth, setMenuWidth] = useState(0)\n  const [expanded, setExpanded] = useState(true)\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n" +
-        "  const items: MenuItems[] = destinations.map((item, index) => ({\n    title: item.label,\n    href: item.href,\n    icon: index === 0 ? <AppsIcon /> : <FileIcon />,\n    active: isActive(pathname, item.href),\n  }))\n" +
+        "  const items: MenuItems[] = destinations.map((item) => ({\n    title: item.label,\n    href: item.href,\n    icon: <item.icon />,\n    active: isActive(pathname, item.href),\n  }))\n" +
         "\n  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
         "      {wide ? (\n        // Fora do fluxo: a gaveta do Menu é fixa, e o invólucro dela tem altura mínima própria.\n        <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ position: 'absolute' }}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} drawerWidthMain={setMenuWidth} labels={{ account: '' }} />\n        </Box>\n      ) : (\n" +
         "        <Box component=\"header\" sx={{ p: 1 }}>\n" + MenuButton("          ") +
         "          <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n" +
         "            <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n" +
-        "              {destinations.map((item, index) => (\n                <Button\n                  key={item.href}\n                  href={item.href}\n                  variant=\"text\"\n" +
-        "                  startIcon={index === 0 ? <AppsIcon /> : <FileIcon />}\n                  sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
+        "              {destinations.map((item) => (\n                <Button\n                  key={item.href}\n                  href={item.href}\n                  variant=\"text\"\n" +
+        "                  startIcon={<item.icon />}\n                  sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
         "                  aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n                  onClick={() => setDrawerOpen(false)}\n                >\n                  {item.label}\n                </Button>\n              ))}\n" +
         "            </Box>\n          </Drawer>\n        </Box>\n      )}\n" +
-        "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1} sx={{ ml: wide ? `${menuWidth}px` : 0 }}>\n" + Breadcrumbs(layout) + "        <Outlet />\n      </Box>\n    </Box>\n  )\n}\n";
+        "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1} sx={{ ml: wide ? `${menuWidth}px` : 0 }}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
 
     // Com o nome visível: um ícone sozinho passa despercebido, e o nome acessível contém o que se lê.
     private static string MenuButton(string indent) =>
@@ -184,25 +190,38 @@ internal static class ScaffoldLayout
     private static string TopBar(InterfaceLayout layout) =>
         Imports(layout, "Button, Drawer, MenuLineHorizontalIcon", pageWidth: true) + BreadcrumbHelper(layout) +
         "\nexport function AppLayout() {\n  const theme = useTheme()\n  const wide = useMediaQuery(theme.breakpoints.up('md'))\n  const { pathname } = useLocation()\n  const [drawerOpen, setDrawerOpen] = useState(false)\n  useFocusTitle(pathname)\n\n" +
-        "  const links = destinations.map((item) => (\n    <Button\n      key={item.href}\n      variant=\"text\"\n      href={item.href}\n      sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
+        "  const links = destinations.map((item) => (\n    <Button\n      key={item.href}\n      variant=\"text\"\n      href={item.href}\n      startIcon={<item.icon />}\n      sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
         "      aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n      onClick={() => setDrawerOpen(false)}\n    >\n      {item.label}\n    </Button>\n  ))\n\n" +
         "  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
         "      <Box component=\"header\" sx={{ borderBottom: 1, borderColor: 'divider' }}>\n        <PageWidth>\n          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>\n" +
         "            {wide ? (\n              <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>\n                {links}\n              </Box>\n            ) : (\n              <>\n" +
         MenuButton("                ") +
         "                <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n                  <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n                    {links}\n                  </Box>\n                </Drawer>\n              </>\n            )}\n          </Box>\n        </PageWidth>\n      </Box>\n" +
-        "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1}>\n" + Breadcrumbs(layout) + "        <Outlet />\n      </Box>\n    </Box>\n  )\n}\n";
+        "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
+
+    private const string Content = "        <RouteBoundary routeKey={pathname}>\n          <Outlet />\n        </RouteBoundary>\n";
 
     private const string FocusTitle = """
         import { useEffect, useRef } from 'react'
 
-        /** Ao trocar de área o foco vai para o título da nova página; na entrada ele fica onde está. */
+        /** Ao trocar de área o foco vai para o título da nova página; na entrada ele fica onde está. A tela chega sob demanda: espera o título aparecer. */
         export function useFocusTitle(pathname: string) {
           const previous = useRef(pathname)
           useEffect(() => {
             if (previous.current === pathname) return
             previous.current = pathname
-            document.querySelector<HTMLElement>('main h1')?.focus()
+            const main = document.querySelector('main')
+            const focusTitle = () => {
+              const title = main?.querySelector<HTMLElement>('h1')
+              title?.focus()
+              return Boolean(title)
+            }
+            if (!main || focusTitle()) return
+            const observer = new MutationObserver(() => {
+              if (focusTitle()) observer.disconnect()
+            })
+            observer.observe(main, { childList: true, subtree: true })
+            return () => observer.disconnect()
           }, [pathname])
         }
 
@@ -230,7 +249,7 @@ internal static class ScaffoldLayout
         "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport App from './App'\nimport { homeItem, navigation } from '@/shared/layout/navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\n" +
         "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
         "describe('rotas', () => {\n  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n      <AppProvider>\n        <MemoryRouter initialEntries={[href!]}>\n          <App />\n        </MemoryRouter>\n      </AppProvider>,\n    )\n\n" +
-        "    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
+        "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
         "  it('avisa quando o endereço não existe, sem deixar a tela em branco', () => {\n    render(\n      <AppProvider>\n        <MemoryRouter initialEntries={['/endereco-que-nao-existe']}>\n          <App />\n        </MemoryRouter>\n      </AppProvider>,\n    )\n\n" +
         "    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()\n  })\n})\n";
 }

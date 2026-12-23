@@ -539,6 +539,9 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 
     Na pasta `desktop/ui/src`, 1.850 arquivos de código passam do teto de 100 sementes: o resumo diz isso e não afirma que ninguém depende dela.
   - **Não entregue:** o que o foco usa continua em um salto (o sentido contrário é da 6.2); a atenção não entra na seção; a ferramenta `spock_impact` não muda.
+- **Entrega 6.3 feita (visão geral e revisão do grafo):** `spock_brain_overview` (sistema e módulo, sobre o relatório persistido da 4.9, com saúde, violações, ciclos e cobertura de linguagem) e `spock_brain_revision`
+  (revisão atual, saldo de arestas desde uma revisão, estado do índice e das camadas), as duas na versão 1, com o envelope comum, o tamanho publicado na resposta e só leitura; no motor, as operações
+  `composition` e `revision`. Números, decisões e o que ficou fora no documento 8, seção 13.
 - **Entrega 6.10, a tela pede o foco ao motor (feita em 2026-12-23).** Método `context.focus` (`{projectId, kind: file|module|knowledge, target}`), pelo percurso de
   `engineering.knowledge.reach`, com a resposta `{state, text, characters, maxCharacters, tokens, omitted, complete, blindSpots, limitations}`. `askText` e o teto de 1.200
   caracteres saíram da tela, sem reserva: sem índice ou sem inteligência local ela diz o motivo e não oferece destino. O texto é montado em `ContextEngine.FocusText.cs`
@@ -553,7 +556,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     de novo, e o texto de um módulo ou de um conhecimento diz que não sabe quem depende do foco.
   - **Sem entrega registrada:** nada sai do Spock quando o texto é montado; quem envia é a pessoa, na tela de destino.
   - **Não entregue:** a atenção não entra no texto; decisão, biblioteca compartilhada e Harness seguem sem a pergunta.
-- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); da onda 3, a 6.10 está feita e a 6.3 anda à parte; onda 4 não iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); onda 3 feita (6.3 e 6.10); onda 4 (6.4) não iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0

@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from contracts.messages import AttentionOptions, BetweenOptions, BoundariesOptions, ReachOptions, SearchRequest
-from knowledge import activity, code_language, graph, index, releases, retrieval
-from knowledge.analysis import between, boundaries, cycle_membership, reach, survey
+from contracts.messages import AttentionOptions, BetweenOptions, BoundariesOptions, ReachOptions, RevisionOptions, SearchRequest
+from knowledge import activity, code_language, graph, index, index_state, releases, retrieval
+from knowledge.analysis import between, boundaries, composition, cycle_membership, reach, survey
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -102,6 +102,14 @@ def _boundaries(request: SearchRequest) -> dict:
     return {"boundaries": boundaries.boundaries(request.knowledge_root, request.project_id, request.graph_boundaries or BoundariesOptions())}
 
 
+def _composition(request: SearchRequest) -> dict:
+    return {"composition": composition.composition(request.knowledge_root, request.project_id)}
+
+
+def _revision(request: SearchRequest) -> dict:
+    return {"revision": index_state.state(request.knowledge_root, request.project_id, request.graph_revision or RevisionOptions())}
+
+
 # Uma pergunta ao mapa é uma entrada desta tabela: uma operação nova (``GRAPH_OPS`` no contrato) acrescenta uma linha, sem mexer nas outras.
 _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "summary": lambda request: graph.summary(request.knowledge_root, request.project_id),
@@ -116,6 +124,8 @@ _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "boundaries": _boundaries,
     "between": _between,
     "cycles": _cycles,
+    "composition": _composition,
+    "revision": _revision,
     "neighbors": _neighbors,
 }
 

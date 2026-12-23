@@ -719,7 +719,7 @@ public sealed class ScaffoldTests : IDisposable
         var steps = plan.Steps.ToDictionary(step => step.Id);
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14"], KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 21).Select(number => $"K{number}"), KitSteps(plan));
         Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.4 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
             (steps["K1"].Directory, steps["K1"].Command));
         Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
@@ -785,7 +785,7 @@ public sealed class ScaffoldTests : IDisposable
         File.Delete(Path.Combine(_root, "frontend", "src", "features", "home", "index.test.tsx"));
         var noA11y = Read();
 
-        Assert.Equal(["kit-deps", "kit-provider", "kit-a11y"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["kit-deps", "kit-provider", "kit-a11y", "kit-experience"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.True(withKit.Done, string.Join("; ", withKit.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
         Assert.Equal(["kit-provider"], noProvider.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal(["kit-a11y"], noA11y.Checks.Where(check => !check.Passed).Select(check => check.Id));
@@ -815,7 +815,7 @@ public sealed class ScaffoldTests : IDisposable
         var plan = Read().Plan;
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 33).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 40).Select(number => $"K{number}"), KitSteps(plan));
         var layout = files["src/shared/layout/app-layout.tsx"];
         Assert.Contains("<Menu items={items} open={expanded}", layout);
         Assert.Contains("useFocusTitle(pathname)", layout);
@@ -829,7 +829,7 @@ public sealed class ScaffoldTests : IDisposable
         var navigation = files["src/shared/layout/navigation.ts"];
         Assert.Contains("title: \"Recrutamento\"", navigation);
         Assert.Contains("path: \"/recrutamento\"", navigation);
-        Assert.Contains("{ label: \"Usuários\", href: \"/administracao/usuarios\" }", navigation);
+        Assert.Contains("{ label: \"Usuários\", href: \"/administracao/usuarios\", icon: UserGroupIcon }", navigation);
         var app = files["src/app/App.tsx"];
         Assert.Contains("<Route element={<AppLayout />}>", app);
         Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
@@ -840,8 +840,12 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/app/App.test.tsx", files.Keys);
         Assert.DoesNotContain("<main>", files["src/features/home/index.tsx"]);
-        Assert.Contains("import { VagasPage } from '@/features/recrutamento/vagas'", app);
-        Assert.Contains("import { HomePage } from '@/features/home'", app);
+        // Cada tela é carregada sob demanda, nunca importada de uma vez.
+        Assert.Contains("const VagasPage = lazy(() => import('@/features/recrutamento/vagas').then((module) => ({ default: module.VagasPage })))", app);
+        Assert.Contains("const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))", app);
+        Assert.DoesNotContain("import { VagasPage }", app);
+        Assert.Contains("<RouteBoundary routeKey={pathname}>", files["src/shared/layout/app-layout.tsx"]);
+        Assert.Contains("<ErrorBoundary", plan.Steps.Single(step => step.File == ScaffoldFrontend.MainFile).Content);
         Assert.DoesNotContain(files.Keys, path => path.StartsWith("src/pages/", StringComparison.Ordinal));
         // O exemplo do service nasce no primeiro domínio, um arquivo por responsabilidade, e a tela não chama a API.
         Assert.Equal(["index.ts", "vagas-api.ts", "vagas-keys.ts", "vagas-queries.ts", "vagas-request-schema.ts", "vagas-response-schema.ts"],
@@ -886,7 +890,7 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitDecision);
         var plan = Read().Plan;
 
-        Assert.Equal(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14"], KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 21).Select(number => $"K{number}"), KitSteps(plan));
         Assert.DoesNotContain(plan.Steps, step => step.File == "src/shared/layout/app-layout.tsx");
         Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Formato da interface:", StringComparison.Ordinal));
     }
@@ -911,7 +915,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
         Assert.Equal(["layout-routes"], noScreen.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Contains("planos/index.tsx", noScreen.Checks.Single(check => check.Id == "layout-routes").Detail);
-        Assert.Equal(["layout-shell"], noShell.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["kit-experience", "layout-shell"], noShell.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal(["layout-tests"], noTests.Checks.Where(check => !check.Passed).Select(check => check.Id));
     }
 

@@ -368,7 +368,8 @@ public sealed class UiQualityJudgeTests : IDisposable
             [
                 (ScaffoldKit.ThemeFile, "", ScaffoldKit.Theme(theme)), (ScaffoldKit.AppProviderFile, "", ScaffoldKit.AppProvider),
                 (ScaffoldKit.PageModelFile, "", ScaffoldKit.PageModel), (ScaffoldKit.ColumnsFile, "", ScaffoldKit.Columns),
-                (ScaffoldKit.AppFile, "", ScaffoldKit.App), (ScaffoldKit.HomeFile, "", ScaffoldKit.Home)
+                (ScaffoldKit.AppFile, "", ScaffoldKit.App), (ScaffoldKit.HomeFile, "", ScaffoldKit.Home),
+                .. ScaffoldExperience.Files
             ];
         var resources = Enumerable.Range(1, destinations).Select(number =>
             new ResourceSignal($"Recurso {number}", Create: true, Update: true, Delete: true, Fields: destinations > 2 ? 10 : 3, Filters: 2, Paginated: true,
@@ -398,6 +399,6 @@ public sealed class UiQualityJudgeTests : IDisposable
             """);
 
         Assert.Empty(NewRules(review));
-        Assert.DoesNotContain(review.RulesApplied, rule => string.CompareOrdinal(rule, "QR-UI-011") >= 0 && rule.StartsWith("QR-UI-", StringComparison.Ordinal));
+        Assert.DoesNotContain(review.RulesApplied, rule => string.CompareOrdinal(rule, "QR-UI-011") >= 0 && string.CompareOrdinal(rule, "QR-UI-020") <= 0);
     }
 }

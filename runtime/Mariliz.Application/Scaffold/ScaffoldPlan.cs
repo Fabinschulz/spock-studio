@@ -371,7 +371,8 @@ public static partial class ScaffoldPlans
                 (ScaffoldKit.AppFile, "Gravar o App com as rotas", ScaffoldKit.App),
                 (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
                 (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
-                (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest)
+                (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest),
+                .. ScaffoldExperience.Files
             ];
         for (var index = 0; index < files.Count; index++)
             steps.Add(new($"K{index + 5}", ScaffoldKit.Part, files[index].Title, directory, null, files[index].File, files[index].Content));

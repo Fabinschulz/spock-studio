@@ -603,6 +603,7 @@ internal static class ScaffoldFrontend
               retry: (failureCount, error) =>
                 isAxiosError(error) && error.response && error.response.status < 500 ? false : failureCount < 2,
               staleTime: 30_000,
+              gcTime: 5 * 60_000,
               refetchOnWindowFocus: false,
             },
           },

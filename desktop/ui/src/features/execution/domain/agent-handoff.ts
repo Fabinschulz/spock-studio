@@ -350,7 +350,8 @@ function judgesGuide(baseBranch: string | null): string[] {
 /** Onde fica cada arquivo e teste: o mesmo que o esqueleto, a regra do Harness e o juiz de interface cobram (QR-UI-021 a QR-UI-023). */
 function organizationGuide(): string[] {
   return [
-    '   Organização: cada teste fica onde o projeto o espera (no frontend, ao lado da unidade que testa e com o nome dela: x.tsx tem x.test.tsx; os transversais, como arquitetura, segurança e acessibilidade, em src/test/). Acrescente os casos ao teste que já existe. Nenhum arquivo nomeado por rodada ou tarefa (ajustes, redesenho, a chave do ticket), nada solto na raiz do código, e cada componente, hook e serviço com uma responsabilidade.'
+    '   Organização: cada teste fica onde o projeto o espera (no frontend, ao lado da unidade que testa e com o nome dela: x.tsx tem x.test.tsx; os transversais, como arquitetura, segurança e acessibilidade, em src/test/). Acrescente os casos ao teste que já existe. Nenhum arquivo nomeado por rodada ou tarefa (ajustes, redesenho, a chave do ticket), nada solto na raiz do código, e cada componente, hook e serviço com uma responsabilidade.',
+    '   Na interface: tela carregada por rota com React.lazy, fronteira de erro por rota com nova tentativa, esqueleto (ou indicador com rótulo) enquanto carrega, dados do servidor no TanStack Query (sem useEffect para buscar) e layout por breakpoint. Ícones do design system só onde ajudam a achar (navegação, ação principal, ações de tabela e de risco, vazio e erro), o mesmo para a mesma ação, com nome acessível em botão só com ícone.'
   ];
 }
 

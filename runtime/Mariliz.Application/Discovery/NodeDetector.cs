@@ -125,7 +125,7 @@ internal static class NodeDetector
         _ => $" --prefix {root}"
     };
 
-    private static Dictionary<string, string> CollectDependencies(JsonElement root)
+    internal static Dictionary<string, string> CollectDependencies(JsonElement root)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var section in new[] { "dependencies", "devDependencies", "peerDependencies" })
