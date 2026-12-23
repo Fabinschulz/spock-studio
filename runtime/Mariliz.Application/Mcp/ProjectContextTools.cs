@@ -87,7 +87,7 @@ public sealed partial class ProjectContextTools(
     public static readonly McpToolInfo Decisions = new(
         "spock_decisions", "Decisões registradas",
         "Decisões que a equipe registrou no Spock, das mais recentes para as mais antigas, com o que se decidiu e por quê. " +
-        "Filtre por texto com 'query'.",
+        "Filtre por texto com 'query'. As decisões junto com o conhecimento aprovado do Registro estão em spock_brain_knowledge.",
         new JsonObject
         {
             ["type"] = "object",
@@ -130,7 +130,7 @@ public sealed partial class ProjectContextTools(
         OutputSchema: ProjectContextSchemas.Search(), Aliases: ["search_project"]);
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
-        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, BrainRelationTools.Dependencies, BrainRelationTools.Explain, BrainOverviewTools.Overview, BrainRevisionTool.Revision, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
+        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, BrainRelationTools.Dependencies, BrainRelationTools.Explain, BrainOverviewTools.Overview, BrainRevisionTool.Revision, BrainKnowledgeTools.FindRule, BrainKnowledgeTools.Knowledge, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
 
     // O bootstrap só existe com o Context Engine montado (o modo mcp do motor sempre monta).
     public IReadOnlyList<McpTool> Tools() =>
@@ -147,6 +147,8 @@ public sealed partial class ProjectContextTools(
         McpTool.Structured(BrainRelationTools.Explain, RenderExplainAsync),
         McpTool.Structured(BrainOverviewTools.Overview, RenderOverviewAsync),
         McpTool.Structured(BrainRevisionTool.Revision, RenderRevisionAsync),
+        McpTool.Structured(BrainKnowledgeTools.FindRule, RenderFindRuleAsync),
+        McpTool.Structured(BrainKnowledgeTools.Knowledge, RenderKnowledgeAsync),
         McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))

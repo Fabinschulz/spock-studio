@@ -64,6 +64,16 @@
     "input": "9fdc483888a2cf91",
     "output": "d690e3ca27f14bbb"
   },
+  "spock_brain_find_rule": {
+    "version": 1,
+    "input": "69c37ce95ca4afcd",
+    "output": "6edc0982edda674f"
+  },
+  "spock_brain_knowledge": {
+    "version": 1,
+    "input": "47f8bbffc7edef88",
+    "output": "b72c32a452e16a98"
+  },
   "spock_brain_overview": {
     "version": 1,
     "input": "99af7f3c6c2791ed",

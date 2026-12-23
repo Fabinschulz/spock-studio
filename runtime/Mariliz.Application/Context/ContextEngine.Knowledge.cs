@@ -53,11 +53,7 @@ public sealed partial class ContextEngine
         .ThenByDescending(entry => entry.DecidedAt ?? entry.UpdatedAt)
         .ThenBy(entry => entry.Id, StringComparer.Ordinal);
 
-    // Um arquivo ancorado dentro da pasta do foco, uma pasta ancorada que contém o foco, ou o mesmo caminho.
-    private static bool Anchored(KnowledgeEntry entry, string path) => entry.Anchors.Any(anchor =>
-        string.Equals(anchor.Path, path, StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith(anchor.Path.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase)
-        || anchor.Path.StartsWith(path.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase));
+    private static bool Anchored(KnowledgeEntry entry, string path) => entry.Anchors.Any(anchor => anchor.Touches(path));
 
     private IProjectFiles? OpenProject(string projectId) =>
         sources?.Files is { } factory && workspace.TryGetRoot(projectId, out var root) ? factory.Open(root) : null;

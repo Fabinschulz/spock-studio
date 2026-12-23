@@ -554,7 +554,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     de novo, e o texto de um módulo ou de um conhecimento diz que não sabe quem depende do foco.
   - **Sem entrega registrada:** nada sai do Spock quando o texto é montado; quem envia é a pessoa, na tela de destino.
   - **Não entregue:** a atenção não entra no texto; decisão, biblioteca compartilhada e Harness seguem sem a pergunta.
-- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); onda 3 feita (6.3 e 6.10); onda 4 (6.4) não iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Entrega 6.4 feita (conhecimento aprovado):** `spock_brain_find_rule` (as regras aprovadas do Registro que casam com o pedido, com âncora `fresh` ou `stale`) e `spock_brain_knowledge` (o conhecimento aprovado e as
+  decisões numa resposta só, por assunto, âncora ou estado), as duas na versão 1, só leitura, com o envelope comum, o tamanho publicado na resposta e os pontos cegos. O levantamento do Registro (documento 8, seção 14)
+  mostrou que era **uma entrega, não duas**: tudo é leitura no C#, sem operação nova no motor Python e sem mudar o formato gravado. Candidato sai marcado, só com a posição no código, **sem título e sem texto**; aprovado com
+  âncora ausente não sai como regra e pede revisão; a busca é por palavras (sem sinônimo, dito na resposta); a ligação com o grafo é a contagem de dependentes diretos de cada arquivo ancorado.
+  - **Não entregue:** âncora por símbolo ou nó do grafo, a aresta `anchors` do documento `@knowledge/` no índice, regra candidata extraída do código (fase 5), biblioteca compartilhada e fontes externas.
+  Números, decisões para o dono conferir e o que ficou fora no documento 8, seção 15.
+- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); onda 3 feita (6.3 e 6.10); onda 4 feita (6.4). Restam a 6.12 (medição e rodada real em IDE) e a 6.13 (condicionada à fase 5). A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0
