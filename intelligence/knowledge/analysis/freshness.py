@@ -10,15 +10,19 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from knowledge import graph
-from knowledge.analysis.records import Edge
+from knowledge.analysis.records import Edge, Evidence
 
 
 def spans_of(edges: Iterable[Edge]) -> list[list]:
     """O que conferir no disco para estas arestas, em forma de JSON (``[[arquivo, [[linha inicial, linha final, hash], ...]], ...]``) e em ordem estável: é o que a travessia guarda no lugar das arestas."""
+    return spans_of_evidence(edge.evidence for edge in edges if edge.evidence is not None)
+
+
+def spans_of_evidence(evidence: Iterable[Evidence]) -> list[list]:
+    """Como ``spans_of``, para quem já tem os trechos na mão (uma aresta que não liga dois arquivos, como ``exposes``)."""
     spans: dict[str, set[tuple[int, int, str]]] = {}
-    for edge in edges:
-        found = edge.evidence
-        if found is not None and found.snippet_hash is not None:
+    for found in evidence:
+        if found.snippet_hash is not None:
             spans.setdefault(found.file, set()).add((found.start_line, found.end_line, found.snippet_hash))
     return [[file, [list(span) for span in sorted(held)]] for file, held in sorted(spans.items())]
 

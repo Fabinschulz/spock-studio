@@ -1,0 +1,150 @@
+{
+  "schema": "ai.knowledge.entrypoints.v1",
+  "graphRevision": 1,
+  "entryPoints": [
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /health",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/health",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 9,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ],
+      "score": 0.9
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:GET /api/orders",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "GET",
+      "path": "/api/orders",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 12,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "entry_point:api/Program.cs#ep:POST /api/orders",
+      "kind": "endpoint",
+      "framework": "aspnet-minimal",
+      "method": "POST",
+      "path": "/api/orders",
+      "resolved": true,
+      "expression": null,
+      "file": "api/Program.cs",
+      "line": 13,
+      "component": null,
+      "module": null,
+      "target": null,
+      "partial": false,
+      "confidence": "extracted",
+      "evidence": [
+        {
+          "file": "api/Program.cs",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "total": 33,
+    "unresolved": 2,
+    "partial": 2,
+    "files": 7,
+    "byKind": {
+      "endpoint": 19,
+      "layout": 2,
+      "page": 11,
+      "redirect": 1
+    },
+    "byFramework": {
+      "aspnet-controller": 8,
+      "aspnet-minimal": 11,
+      "react-router": 14
+    }
+  },
+  "readers": [
+    "react-router",
+    "aspnet-minimal",
+    "aspnet-controller"
+  ],
+  "cut": {
+    "omitted": 0,
+    "limit": 500
+  },
+  "blindSpots": [
+    {
+      "kind": "readers_only",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "where": null
+    },
+    {
+      "kind": "file_routes",
+      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "where": null
+    },
+    {
+      "kind": "convention_routes",
+      "detail": "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha.",
+      "where": null
+    },
+    {
+      "kind": "background_entries",
+      "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "unresolved_paths",
+      "detail": "2 ponto(s) de entrada têm o caminho montado em tempo de execução ou por constante que o índice não resolve: saem com a expressão escrita, sem caminho.",
+      "where": null
+    },
+    {
+      "kind": "partial_paths",
+      "detail": "2 endpoint(s) têm um prefixo que o leitor não achou (grupo recebido por parâmetro, rota do controller ausente): o caminho mostrado pode estar incompleto.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Cada item é uma declaração escrita no código (extracted): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
+    "Caminho montado em tempo de execução sai com resolved falso e a expressão como foi escrita; nada é adivinhado.",
+    "Uma constante vale pelo nome no projeto inteiro: o mesmo nome com valores diferentes em arquivos diferentes não resolve, e constante com espaço ou muito longa não é guardada.",
+    "Arquivo de teste e arquivo acima do teto de leitura não são lidos.",
+    "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido."
+  ]
+}
