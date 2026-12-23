@@ -495,7 +495,6 @@ internal static partial class ScaffoldScreens
                     setPage={setPage}
                     setRowsPerPage={setPageSize}
         //#end
-                    labelRowsPerPage="Por página"
                     skeleton={waiting}
                   />
                 </Stack>

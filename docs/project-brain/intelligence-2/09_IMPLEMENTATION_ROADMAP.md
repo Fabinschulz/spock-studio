@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo) e 5.10 (registro de decisão do destino, nota na própria entrega) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega) e 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -561,8 +561,9 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     `settings.name`; `GoRoute` e `GetPage` com o caminho dos pais; a lista de rotas do `auto_route`, com o destino do `RedirectRoute` relativo à rota de fora. Constante de
     Dart (`static const`, apelido e soma) resolve pelo projeto; interpolação, chamada e rota de `auto_route` sem `path` saem não resolvidas com o texto escrito. Arquivo
     gerado (`.g.dart`, `.gr.dart`, `.freezed.dart`) não é lido. Fora, e dito em `flutter_routes`: Modular, Beamer, tela aberta por `Navigator.push` sem nome e o
-    redirecionamento que o `initial: true` do `auto_route` cria. No `auto_route` o componente é o nome da rota gerada, não a classe da tela: ligar um ao outro fica para
-    quem precisar (5.4 ou 5.7).
+    redirecionamento que o `initial: true` do `auto_route` cria. No `auto_route` o componente é o nome da rota gerada (`TelaRoute`) e o módulo é o arquivo da classe
+    anotada com `@RoutePage` que gera esse nome (regra padrão do pacote, ou o `name` escrito): sem isso todo ponto de entrada do legado ficaria no arquivo do roteador e o
+    fecho da 5.4 partiria do mesmo lugar para todas as telas.
   - **Camada `entry-points` versão 2**, com Dart entre as linguagens; `REVISION` e `ExtractorRevision` em `66939e5fad38`; esquema 12 mantido. Contrato
     `ai.knowledge.entrypoints.v1` sem campo novo (framework e tipo já eram nomes livres): mudaram as descrições e as fixtures (a válida do corpus agora se chama `gabarito`).
     O comparador da avaliação do sistema (`SurfaceComparer`) passou a casar `[id]`, `[...slug]` e `[[...slug]]` com a URL real.
@@ -570,7 +571,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     declarações, recall 1,0, precisão 1,0, recall contando a lacuna conhecida 0,96 (rota do Modular), caminho inteiro em 20 de 20 (3 saem não resolvidas, como esperado).
     React Router e ASP.NET seguem com os números da 5.1.
   - **No par real, conferido à mão contra a lista inteira de cada lado (não uma amostra):** frontend legado, 12 listados de 12 declarados, precisão 1,0 e recall 1,0, todos
-    resolvidos; frontend moderno, 35 listados de 35 arquivos de rota, precisão 1,0 e recall 1,0. A leitura pelo índice e a leitura conjunta deram a mesma lista nos dois.
+    resolvidos e as 11 telas ligadas cada uma ao seu arquivo; frontend moderno, 35 listados de 35 arquivos de rota, precisão 1,0 e recall 1,0. A leitura pelo índice e a leitura conjunta deram a mesma lista nos dois.
     Os dois lados são pequenos e regulares: o número diz que o leitor cobre as formas deste par, não as de qualquer projeto.
   - **Medido:** no Spock (5.690 fontes, 3.941 arquivos das linguagens da camada), sync inteiro de 23,7 a 36,0 s antes e de 23,3 a 34,9 s depois, em três rodadas alternadas
     de cada: a variação entre rodadas é maior que qualquer diferença. O leitor sozinho (as duas fases) leva 0,73 s antes e 0,76 s depois (mediana de 5). A operação
@@ -601,6 +602,74 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     (não há tela, que é a 5.9). Abrir o espaço não tem método de protocolo: só o serviço e o cliente o chamam, e quem vai usar é a 5.7. A revisão do grafo só muda quando o
     grafo muda, então uma edição que não altera nó nem relação não desatualiza o espaço (dito como ponto cego em toda resposta). Casamento (5.7), estados de paridade e
     declaração humana (5.8) e a ferramenta `spock_brain_parity` (5.13) não entraram.
+- **Entrega 5.4, limiar da DD-PBI-14 fixado antes da medida (2026-12-23).** Este item entra num commit anterior ao de qualquer número; o limiar não muda depois de medir.
+  - **De onde o fecho parte.** A aresta `exposes` sai do arquivo que declara a rota, e um arquivo de rotas declara muitas telas: um fecho que partisse dele seria o mesmo
+    para todas. O ponto de entrada já traz, resolvido na consulta, o arquivo da tela (`module`). A origem do fecho é esse arquivo quando ele é um arquivo do projeto; sem
+    ele (endpoint, tela cujo componente o leitor não liga a um arquivo), a origem é o arquivo que declara, e a resposta diz qual das duas valeu.
+  - **Fecho.** A origem mais os arquivos que a travessia de saída alcança a partir dela, por `imports` e `uses` (`tests` não entra), sem piso de confiança (como no `reach`:
+    `broken` não é atravessada e `ambiguous` entra como `possible` sem ser atravessada), até 32 saltos e 2.000 arquivos por fecho.
+  - **População.** Todo ponto de entrada que tem fecho: telas, layouts e endpoints. Redirecionamento fica de fora, porque não renderiza nada. Cada ponto de entrada conta
+    sozinho: dois com a mesma origem têm o mesmo fecho, nenhum dos dois tem parte exclusiva e os dois contam como não separados.
+  - **Faixas.** Cada arquivo de um fecho cai numa de três, pelo número de pontos de entrada da população cujo fecho o contém: **exclusivo** (só um), **núcleo comum** (90% ou
+    mais deles, arredondado para cima) e **partilhado** (o resto).
+  - **Limiar.** "O fecho por arquivo separa as capacidades" no projeto medido quando as duas condições valem:
+    - **L1, parte própria:** em pelo menos 80% dos pontos de entrada da população (arredondado para cima), a parte exclusiva tem pelo menos 2 arquivos (a origem e mais um)
+      e é pelo menos 25% do fecho fora do núcleo comum. Abaixo disso, três quartos do que descreve uma tela também descrevem outras, e casar pelo fecho as confundiria.
+    - **L2, núcleo comum:** o núcleo comum é no máximo 50% do fecho mediano, em arquivos. Acima disso, a maior parte do que o fecho lista de uma tela é o que ele lista de
+      todas: uma regra ou uma borda ancorada no núcleo passaria a pertencer a todas as capacidades.
+  - **Regras da medida.** Fecho cortado pelo teto conta como não separado. O resultado é passou ou não passou, sem meio-termo; se uma das duas condições falhar, o veredito é
+    "não separa" e a nota diz qual falhou. Os demais números (tamanho mínimo, mediano e máximo, parte exclusiva sobre o fecho inteiro, tempo e peso no índice) são publicados
+    como informação e não entram no veredito.
+- **Entrega 5.4 feita (2026-12-23): fecho e capacidade candidata, e a medida do portão da DD-PBI-14.** O limiar é o do item acima, que entrou num commit anterior (`80fa54579`).
+  - **Veredito no próprio Spock: o fecho por arquivo não separa as capacidades.** As duas condições falharam, e com folga. **L1:** 10 dos 41 pontos de entrada têm parte
+    própria (eram precisos 33). **L2:** o núcleo comum tem 265 arquivos para um fecho mediano de 366, ou 72% (o limite era 50%). Nenhum fecho foi cortado pelo teto.
+  - **Números (5.789 arquivos de texto do git; 43 pontos de entrada, todos de React Router: 40 telas, 1 layout e 2 redirecionamentos):** 41 viram capacidade, em 40 origens
+    (`/ciclo` e `/ciclo/:key` montam a mesma tela). Fecho: mínimo 271, mediana 366 e máximo 1.066 arquivos. União dos fechos: 1.453 arquivos, sendo 429 exclusivos, 759
+    partilhados e 265 do núcleo comum (estar em 37 ou mais dos 41). Parte exclusiva por ponto de entrada: mínimo 0, mediana 1 e máximo 105; em 27 dos 41 ela é só o arquivo da
+    tela, e em 2 não há nenhuma (as duas rotas da mesma tela). Sobre o fecho fora do núcleo, a parte exclusiva é 1,5% na mediana. As 10 que separam: `/execucao/:runId` (77
+    exclusivos), `/qualidade/avaliacoes` (61), `/projeto/banco` (36), `/infraestrutura` (32), `/qualidade` (26), `/ideia` (16), `/uso-de-modelos` (15), `/seguranca` (13),
+    `/rotinas` (13) e `/auditoria` (6).
+  - **Por que não separa (informação, fora do veredito):** entre 98,5% e 99,6% de cada fecho chega por um caminho que passa por um arquivo de índice de pasta (o `index.ts` que
+    só reexporta os vizinhos). O grafo é de arquivo: importar um botão de uma pasta com índice traz tudo o que o índice reexporta. As telas que separam são as que importam o
+    próprio código sem passar por um índice partilhado.
+  - **Tempo e peso (no processo do Python, sem o HTTP de loopback):** a operação fria leva 1,44 s (mediana de 3, apagando o resultado guardado; numa rodada anterior, com a
+    máquina ocupada, levou 2,9 s), a repetida 0,036 s (mediana de 7) e o detalhe de uma capacidade 0,026 s (mediana das 41). O levantamento guardado ocupa 330.175 bytes num
+    índice de 228,7 MB (0,14%), abaixo do teto de 1 MiB por resultado e do orçamento de 4 MiB do cache; a resposta da lista tem 49.995 bytes.
+  - **Leitura para a DD-PBI-14 (a decisão é do dono):** pela régua fixada antes, casar capacidades pelo fecho por arquivo confundiria as telas do Spock: em 27 de 41 a única
+    coisa própria é o arquivo da tela, e uma regra ou borda ancorada no núcleo pertenceria a todas. A condição que a DD-PBI-14 põe para o fecho por chamada (só se o fecho por
+    arquivo não separar) vale no Spock. **A medida no par real não foi feita** (os leitores de Next.js e Flutter são da 5.2): o Spock é um projeto só, organizado em pastas com
+    índice, e o par pode se comportar de outro jeito. Hipótese não medida, de quem fez a entrega: como a causa observada é o índice de pasta, seguir o nome importado através do
+    arquivo que só reexporta pode separar as telas sem a camada de chamada inteira; isso muda a extração e não foi tentado aqui.
+  - **O que foi construído (Python):** `analysis/closure.py` (função pura sobre a `traversal`, no sentido de saída, por `imports` e `uses`, com teto, `omitted` e o aviso do
+    teto de saltos) e `analysis/capabilities.py` (por ponto de entrada: a origem e de onde ela veio, as contagens do fecho por faixa e por força, os testes que dependem
+    diretamente de um arquivo do fecho e, no detalhe, os arquivos em ordem de salto com o anterior e a evidência). A capacidade sai sempre `candidate`. As bordas saem com `read`
+    falso e sem item, e o ponto cego `boundaries_not_read` vem em toda resposta, inclusive sem índice. O levantamento do projeto inteiro é uma linha só em `analysis_results`
+    (tipo `capabilities`) por revisão do grafo, apagada pelo sync; a lista e o detalhe são recortes dela. `Slice.tested()` lê os testes de uma vez, sem o corte de 200 do
+    `incoming`.
+  - **Contrato:** operação `capabilities` em `GRAPH_OPS` e na tabela de `lookup.py`; opções `limit` (até 500), `entryPoint` (o id do nó) e `maxFiles` (até 2.000), aceitas só
+    nessa operação; resposta `ai.knowledge.capabilities.v1` com `cut`, `blindSpots` (nunca vazio), `stale` e `limitations`; 3 fixtures válidas e 6 inválidas da resposta e 3
+    válidas e 3 inválidas do pedido. Todo número do contrato é contagem inteira: um teste do Python e um do C# falham se uma resposta, uma fixture válida, o schema ou um
+    registro tipado tiver campo de probabilidade, de percentual ou número fracionado.
+  - **O que foi construído (C#):** `ProjectStructureMap.CapabilitiesAsync` e `CapabilityAsync`, com registros tipados e vocabulário fechado (estado, origem, faixa e força):
+    valor fora dele, campo faltando ou borda lida recusam a resposta inteira. `CapabilityKnowledgeService` junta à capacidade as regras `business-rule` em estado `valid`
+    ancoradas em arquivo do fecho ou em pasta que contém arquivo do fecho, cada uma com as âncoras que tocam, os arquivos e a faixa; o texto da regra continua no Registro.
+    Lista vazia de regras vem sempre com o ponto cego que diz o que não entra.
+  - **Mudanças de comportamento:** a busca aceita a operação nova; `analysis_results` ganha um tipo de resultado, que divide o orçamento do cache com `reach` e `attention` (o
+    mais antigo sai primeiro, então o levantamento pode ser despejado por perguntas mais novas e é refeito na próxima); `entry_points.py` foi reorganizado por dentro (a lista
+    inteira e a descrição viraram funções que a capacidade reaproveita) e a resposta de `entryPoints` continua igual à fixture. Nada mudou na extração, em `surface.py`, em
+    `REVISION`, em `ExtractorRevision` nem no esquema do índice (12).
+  - **Limites conhecidos:** levantamento acima de 1 MiB não é guardado e a operação refaz a conta a cada pergunta (no Spock ele usa um terço do teto); o levantamento para em
+    2.000 pontos de entrada e diz quantos ficaram de fora; dois pontos de entrada com a mesma origem não têm parte exclusiva; a régua da medida pede a lista inteira e não dá
+    veredito acima de 500 capacidades; `stale` confere a declaração e, no detalhe, as relações listadas, não o fecho inteiro.
+  - **Verificado:** suíte Python inteira (1.390 testes, 8 pulados, nenhuma falha; dois testes acrescentados depois dessa rodada passaram à parte), `ruff check` sem achado e, do
+    motor, os filtros de mapa, contrato, Registro, paridade e tipografia (1.136 aprovados, 3 ignorados, nenhuma falha). A suíte inteira do motor não rodou. O corpus de 16
+    arquivos tem gabarito escrito à mão (a origem, a faixa de cada arquivo e de cada teste) e a régua tem um teste de cada lado de cada condição do limiar; o próprio corpus não
+    passa na L1 (1 de 5), porque foi montado para exercitar as faixas e as rotas gêmeas, não como exemplo de projeto que separa.
+  - **Não verificado e fora desta entrega:** a medida no par real; nada foi visto no aplicativo instalado (não há tela, método de protocolo nem ferramenta MCP: o cliente e o
+    serviço só são chamados pelos testes, e quem vai usá-los é a 5.5 e a 5.7); o caminho do motor até o Python pelo HTTP de loopback não foi exercitado (o C# lê as fixtures do
+    contrato, que o Python prova serem o que a operação escreve); a origem pelo arquivo que declara (endpoint sem handler ligado a arquivo) só foi provada em teste, porque o
+    Spock não tem endpoint lido; o caminho do resultado maior que 1 MiB não foi exercitado com dado real. `spock_impact` com pontos de entrada (5.5), bordas (5.3) e casamento
+    (5.7) não entraram.
 
 ## Fase 6: Integração com agentes
 
@@ -815,7 +884,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
 | DD-PBI-12 | Engenharia reversa (6.13): antes ou depois da fase 5 | depois: sem pontos de entrada e capacidades, que a fase 5 extrai, o fluxo só repete o que as 6.3 e 6.5 já devolvem | Aberta; não bloqueia a onda 1 da fase 6 |
 | DD-PBI-13 | Algum juiz pode reprovar por impacto ("dependente sem teste", ponto cego) | não: informa, com o texto da regra, como o `DependencyImpact` desde a 4.7; reprovar pede gabarito de defeito que a frente não tem | Aberta; não bloqueia a fase 6 |
-| DD-PBI-14 | Fecho de um ponto de entrada: por arquivo (o grafo de hoje) ou por chamada (pede a camada semântica da DD-PBI-5) | por arquivo, medido na 5.4 no Spock e no par; por chamada só se o fecho por arquivo não separar as capacidades | Aberta; decide antes da 5.7, não bloqueia as ondas 1 a 3 da fase 5 |
+| DD-PBI-14 | Fecho de um ponto de entrada: por arquivo (o grafo de hoje) ou por chamada (pede a camada semântica da DD-PBI-5) | por arquivo, medido na 5.4 no Spock e no par; por chamada só se o fecho por arquivo não separar as capacidades | Aberta; decide antes da 5.7, não bloqueia as ondas 1 a 3 da fase 5. Medida da 5.4 no Spock: não separa (nota na fase 5); falta a medida no par |
 | DD-PBI-15 | Regras de negócio candidatas extraídas do código (5.16) | não nesta fase: sem árvore sintática a posição de cada condição vira ruído; o estado "regra não identificada" usa as regras aprovadas do Registro | Aberta; não bloqueia a fase 5 |
 | DD-PBI-16 | Como observar comportamento num par de tecnologias diferentes (o teste do legado não roda no moderno) | cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema; sem ele o melhor estado é "implementado, não validado" | Aberta; decide antes da 5.11 |
 | DD-PBI-17 | Nomes na tela: "Capacidades" e "lacuna" já têm outro sentido no produto | "Funcionalidades" para capacidade e "Paridade" para o GAP | Aberta; decide antes da 5.9 |

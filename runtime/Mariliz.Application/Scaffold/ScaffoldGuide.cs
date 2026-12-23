@@ -29,8 +29,10 @@ internal static class ScaffoldGuide
         FrontendAuthKind.Session =>
             "- A sessão é por cookie com renovação única: ajuste em src/shared/auth os caminhos de renovação e encerramento da sessão ao contrato do backend.\n",
         FrontendAuthKind.ApiKeyHeader =>
-            $"- A API autentica por chave no cabeçalho {auth.Header}: o interceptor em src/shared/api a leva, e a tela de entrada guarda a chave com `setApiKey`\n" +
-            "  (src/shared/auth). Não crie renovação de sessão, refresh token nem cookie de sessão: o contrato não tem.\n",
+            $"- A API autentica por chave no cabeçalho {auth.Header}: o interceptor em src/shared/api a leva e a tela de acesso guarda a chave com `setApiKey`\n" +
+            "  (src/shared/auth). Com o kit, a tela de acesso, o nome do produto no cabeçalho e o Sair já vêm prontos (features/access ou pages/access): não escreva\n" +
+            "  outra. Se o acesso mudar, atualize os passos em access de scripts/visual-screens.mjs, ou a conferência visual não passa dele. Não crie renovação de\n" +
+            "  sessão, refresh token nem cookie de sessão: o contrato não tem.\n",
         FrontendAuthKind.Undeclared =>
             "- O escopo não diz como o sistema existente autentica. Não crie renovação de sessão nem interceptor de 401: leia o contrato (securitySchemes do\n" +
             "  OpenAPI) ou pergunte à pessoa, e só então acrescente a camada de autenticação que ele pede.\n",

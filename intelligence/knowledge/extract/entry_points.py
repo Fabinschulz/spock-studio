@@ -29,18 +29,18 @@ class EntryPointExtractor:
     name = "entry-points"
     # Sobe quando o que ``surface.read`` devolve muda (um framework novo, uma regra de caminho nova) ou quando a chave da declaração muda.
     # 1: React Router (rotas em objeto e em ``<Route>``) e ASP.NET (Minimal API e controllers), com as constantes de texto de TypeScript e JavaScript.
-    # 2: os verbos de ``route.ts`` do Next.js (sem nó: a rota é do caminho do arquivo) e Flutter (rotas nomeadas, go_router e GetX), com as constantes de texto de Dart.
+    # 2: os verbos de ``route.ts`` do Next.js (sem nó: a rota é do caminho do arquivo) e Flutter (rotas nomeadas, go_router, GetX e auto_route), com as constantes de texto de Dart.
     version = 2
     languages = frozenset({"typescript", "javascript", "csharp", "dart"})
 
     def extract(self, path: str, text: str) -> Relations:
         relations = Relations()
         found = surface.read(path, text)
-        if found is None or not (found.declarations or found.constants):
+        if found is None or not (found.declarations or found.constants or found.screens):
             return relations
         kept = surface.FileSurface(
             path, found.declarations[:MAX_DECLARATIONS], dict(list(found.constants.items())[:MAX_CONSTANTS]),
-            max(0, len(found.declarations) - MAX_DECLARATIONS), max(0, len(found.constants) - MAX_CONSTANTS),
+            max(0, len(found.declarations) - MAX_DECLARATIONS), max(0, len(found.constants) - MAX_CONSTANTS), found.screens[:MAX_DECLARATIONS],
         )
         relations.surface = kept
         relations.dropped = kept.declarations_cut

@@ -354,7 +354,7 @@ internal static class ScaffoldFrontend
 
     // Chave em cabeçalho: sem refresh token e sem repetir a chamada. Um 401 só diz que a chave não vale mais.
     private static string AxiosAuthApiKey(string header) => $$"""
-        import { clearApiKey, getApiKey } from '@/shared/auth'
+        import { getApiKey, rejectApiKey } from '@/shared/auth'
         import type { AxiosError, AxiosInstance } from 'axios'
 
         /** O cabeçalho que o contrato da API (securitySchemes) define para a chave. */
@@ -380,7 +380,7 @@ internal static class ScaffoldFrontend
             (response) => response,
             (error: AxiosError) => {
               if (error.response?.status === 401) {
-                clearApiKey()
+                rejectApiKey()
                 handlers?.onUnauthorized()
               }
 
@@ -391,12 +391,46 @@ internal static class ScaffoldFrontend
 
         """;
 
+    public const string IndexHtmlFile = "index.html";
+
+    public static string IndexHtml(string productName) => $$"""
+        <!doctype html>
+        <html lang="pt-BR">
+          <head>
+            <meta charset="UTF-8" />
+            <link rel="icon" href="data:," />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>{{System.Net.WebUtility.HtmlEncode(productName)}}</title>
+          </head>
+          <body>
+            <div id="root"></div>
+            <script type="module" src="/src/main.tsx"></script>
+          </body>
+        </html>
+
+        """;
+
     public const string ApiKeyStore = """
+        import { useSyncExternalStore } from 'react'
         import { clearSessionCache } from '@/shared/query/session-cache'
 
         const STORAGE_KEY = 'api-key'
 
         let memoryKey: string | null = null
+        let rejected = false
+        const listeners = new Set<() => void>()
+
+        // Quem mostra a tela de acesso ou as telas do app se inscreve aqui e troca quando a chave muda.
+        function notify() {
+          listeners.forEach((listener) => listener())
+        }
+
+        function subscribe(listener: () => void) {
+          listeners.add(listener)
+          return () => {
+            listeners.delete(listener)
+          }
+        }
 
         // sessionStorage: a chave sobrevive a recarregar a aba e some ao fechá-la. Nunca vai para o bundle, para o localStorage nem para a URL.
         export function getApiKey(): string | null {
@@ -415,24 +449,42 @@ internal static class ScaffoldFrontend
           // Outra chave é outra identidade.
           clearSessionCache()
           memoryKey = key
+          rejected = false
 
           try {
             sessionStorage.setItem(STORAGE_KEY, key)
           } catch {
             // Sem sessionStorage a chave vale só enquanto a página estiver aberta.
           }
+
+          notify()
         }
 
         export function clearApiKey(): void {
           clearSessionCache()
           memoryKey = null
+          rejected = false
 
           try {
             sessionStorage.removeItem(STORAGE_KEY)
           } catch {
             // Nada a limpar fora da memória.
           }
+
+          notify()
         }
+
+        /** A API recusou a chave (401): descarta e deixa o aviso para a tela de acesso. */
+        export function rejectApiKey(): void {
+          if (!getApiKey()) return
+          clearApiKey()
+          rejected = true
+          notify()
+        }
+
+        export const useApiKey = () => useSyncExternalStore(subscribe, getApiKey)
+
+        export const useApiKeyRejected = () => useSyncExternalStore(subscribe, () => rejected)
 
         """;
 

@@ -21,6 +21,14 @@ def incoming_of(*edges: Edge) -> Callable[[str], Sequence[Edge]]:
     return lambda path: by_target.get(path, ())
 
 
+def outgoing_of(*edges: Edge) -> Callable[[str], Sequence[Edge]]:
+    """A pergunta ``de quem X depende`` respondida por uma lista de arestas, no lugar do índice."""
+    by_source: dict[str, list[Edge]] = {}
+    for item in edges:
+        by_source.setdefault(item.source, []).append(item)
+    return lambda path: by_source.get(path, ())
+
+
 def source(path: str, text: str) -> dict:
     return {"path": path, "hash": hashlib.sha256(text.encode("utf-8")).hexdigest(), "text": text}
 

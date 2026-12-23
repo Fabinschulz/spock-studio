@@ -1,0 +1,7 @@
+export const paths = {
+  home: "/",
+  orders: "/pedidos",
+  order: "/pedidos/:id",
+  reports: "/relatorios",
+  old: "/antigo",
+} as const;

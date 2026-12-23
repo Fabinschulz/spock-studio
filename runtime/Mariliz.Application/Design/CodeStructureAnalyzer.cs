@@ -3,6 +3,8 @@ namespace Mariliz.Application.Design;
 /// <summary>
 /// Decide a estrutura de pastas do código de interface a partir do framework e dos recursos do formato decidido. Determinístico e sem modelo:
 /// o mesmo formato dá a mesma estrutura. O domínio de um recurso é a área dele (várias telas dividem um service); um recurso sem área é o próprio domínio.
+/// Com os recursos lidos do contrato da API, o domínio é o próprio recurso: o nome da área vem do backlog, no idioma do produto, e misturá-lo com
+/// o nome do contrato dava pastas em dois idiomas (<c>features/catalogo/catalog</c>).
 /// </summary>
 public static class CodeStructureAnalyzer
 {
@@ -12,14 +14,14 @@ public static class CodeStructureAnalyzer
     /// <summary>Quantos domínios a estrutura lista: o resto do backlog segue a mesma regra, sem entrar no arquivo.</summary>
     public const int MaxScreens = 40;
 
-    public static CodeStructure Recommend(string framework, IReadOnlyList<ResourceLayout> resources, string? declaredStyle = null, string? reason = null)
+    public static CodeStructure Recommend(string framework, IReadOnlyList<ResourceLayout> resources, string? declaredStyle = null, string? reason = null, bool namesFromContract = false)
     {
         framework = UiFrameworks.All.Contains(framework) ? framework : UiFrameworks.React;
         var style = declaredStyle is not null && CodeStyles.All.Contains(declaredStyle) && declaredStyle != CodeStyles.FeatureFolders && !string.IsNullOrWhiteSpace(reason)
             ? declaredStyle
             : CodeStyles.FeatureFolders;
         var declared = style != CodeStyles.FeatureFolders;
-        var features = Features(resources.Where(resource => resource.Slug.Length > 0).Take(MaxScreens).ToList());
+        var features = Features(resources.Where(resource => resource.Slug.Length > 0).Take(MaxScreens).ToList(), namesFromContract);
         var screens = features.Sum(feature => feature.Screens.Count);
         var why = declared
             ? $"Decidido no desenho: {reason}"
@@ -30,12 +32,12 @@ public static class CodeStructureAnalyzer
             why, declared ? CodeStructure.DeclaredOrigin : CodeStructure.Recommended);
     }
 
-    private static List<FeatureFolder> Features(IReadOnlyList<ResourceLayout> resources)
+    private static List<FeatureFolder> Features(IReadOnlyList<ResourceLayout> resources, bool namesFromContract)
     {
         var groups = new List<(string Domain, List<ResourceLayout> Items)>();
         foreach (var resource in resources)
         {
-            var domain = DomainOf(resource);
+            var domain = namesFromContract ? resource.Slug : DomainOf(resource);
             var group = groups.FirstOrDefault(item => item.Domain == domain);
             if (group.Items is null) groups.Add(group = (domain, []));
             group.Items.Add(resource);

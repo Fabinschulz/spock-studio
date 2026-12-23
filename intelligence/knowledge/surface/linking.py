@@ -9,6 +9,7 @@ from dataclasses import replace
 from knowledge.surface import nextjs
 from knowledge.surface.records import (
     APPENDS,
+    AUTO_ROUTE,
     BY_FILE,
     CONSTANT,
     LITERAL,
@@ -33,13 +34,14 @@ def linked(files: Iterable[FileSurface], known: set[str]) -> list[tuple[str, Sur
     """Como ``link``, na ordem dos arquivos e com a chave de cada declaração dentro do arquivo dela (``keys``)."""
     read_files = list(files)
     constants = _merge_constants(found.constants for found in read_files)
+    screens = _screens(read_files)
     items: list[tuple[str, SurfaceItem]] = []
     for found in read_files:
         folder = posixpath.dirname(found.path)
         for key, declaration in zip(keys(found.declarations), found.declarations, strict=True):
             # O que o arquivo de uma rota por arquivo escreve (os verbos) só vira ponto de entrada se o projeto confirmar a pasta: é ``nextjs.linked``.
             if declaration.framework not in BY_FILE:
-                items.append((key, _item(found.path, folder, declaration, constants, known)))
+                items.append((key, _item(found.path, folder, declaration, constants, known, screens)))
     items.extend(nextjs.linked(read_files, known))
     return items
 
@@ -72,7 +74,7 @@ def _spelled(written: Written) -> str:
     return "".join(text if kind == LITERAL else "{" + text + "}" for kind, text in written.parts)
 
 
-def _item(path: str, folder: str, declaration: Declaration, constants: dict[str, str | None], known: set[str]) -> SurfaceItem:
+def _item(path: str, folder: str, declaration: Declaration, constants: dict[str, str | None], known: set[str], screens: dict[str, str | None]) -> SurfaceItem:
     value, blamed = _resolve(declaration, constants)
     module = None
     if declaration.lazy is not None:
@@ -80,6 +82,8 @@ def _item(path: str, folder: str, declaration: Declaration, constants: dict[str,
     else:
         for specifier in declaration.modules:
             module = _module_path(folder, specifier, known) or module
+    if module is None and declaration.framework == AUTO_ROUTE and declaration.component is not None:
+        module = screens.get(declaration.component)
     target = _value(declaration.target, constants) if declaration.target is not None else None
     if target is not None and declaration.framework in RELATIVE_TARGET and not target.startswith("/"):
         outer = _resolve(replace(declaration, own=None), constants)[0]
@@ -134,6 +138,15 @@ def _value(written: Written, constants: dict[str, str | None]) -> str | None:
         else:
             value += text
     return value
+
+
+def _screens(files: list[FileSurface]) -> dict[str, str | None]:
+    """A rota gerada e o arquivo da tela que a gera; o mesmo nome em dois arquivos fica sem arquivo (ninguém sabe qual o roteador usa)."""
+    found: dict[str, str | None] = {}
+    for file in files:
+        for name in file.screens:
+            found[name] = file.path if name not in found else None
+    return found
 
 
 def _merge_constants(per_file: Iterable[dict[str, str | None]]) -> dict[str, str | None]:

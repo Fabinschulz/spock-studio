@@ -118,6 +118,7 @@ def read(path: str, text: str) -> FileSurface | None:
             found.constants = constants.dart(source)
             if routes:
                 flutter.declare(source, found.declarations)
+                found.screens = flutter.screens(source)
     elif ".Map" in text or "Controller" in text:
         aspnet.declare(Source(path, text, flavor), found.declarations)
     return found

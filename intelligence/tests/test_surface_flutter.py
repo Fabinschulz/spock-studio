@@ -185,6 +185,39 @@ class Packages(unittest.TestCase):
         )
         self.assertEqual({surface.AUTO_ROUTE}, {item.framework for item in found})
 
+    def test_auto_route_liga_a_rota_ao_arquivo_da_tela_anotada(self) -> None:
+        files = {
+            "lib/app_router.dart": AUTO_ROUTE,
+            "lib/telas/entrada_page.dart": "import 'package:auto_route/auto_route.dart';\n\n@RoutePage()\nclass EntradaPage extends StatelessWidget {}\n",
+            "lib/telas/fatura_screen.dart": "import 'package:auto_route/auto_route.dart';\n\n@RoutePage()\n@immutable\nfinal class FaturaScreen extends StatelessWidget {}\n",
+            "lib/telas/meus_dados.dart": "import 'package:auto_route/auto_route.dart';\n\n@RoutePage(name: 'DadosRoute')\nclass MeusDados extends StatelessWidget {}\n",
+            # A mesma rota gerada em dois arquivos: ninguém sabe qual o roteador usa.
+            "lib/telas/conta_page.dart": "import 'package:auto_route/auto_route.dart';\n\n@RoutePage()\nclass ContaPage extends StatelessWidget {}\n",
+            "lib/antigas/conta_page.dart": "import 'package:auto_route/auto_route.dart';\n\n@RoutePage()\nclass ContaPage extends StatelessWidget {}\n",
+        }
+        found = surface.extract([{"path": path, "text": text} for path, text in files.items()]).items
+        self.assertEqual(
+            {
+                "EntradaRoute": "lib/telas/entrada_page.dart",
+                "FaturaRoute": "lib/telas/fatura_screen.dart",
+                "DadosRoute": "lib/telas/meus_dados.dart",
+                "ContaRoute": None,
+                "AvisosRoute": None,
+            },
+            {item.component: item.module for item in found if item.component},
+        )
+
+    def test_a_tela_anotada_guarda_linha_no_indice_e_a_consulta_a_liga(self) -> None:
+        screen = "import 'package:auto_route/auto_route.dart';\n\n@RoutePage()\nclass EntradaPage extends StatelessWidget {}\n"
+        relations = extract.extract("lib/telas/entrada_page.dart", screen)
+        self.assertEqual((("EntradaRoute",), []), (relations.surface.screens, relations.nodes))
+        with TemporaryDirectory() as root:
+            rag.sync(root, PROJECT, [source("lib/app_router.dart", AUTO_ROUTE), source("lib/telas/entrada_page.dart", screen)])
+            answer = entry_points.entry_points(root, PROJECT)
+        modules = {item["component"]: item["module"] for item in answer["entryPoints"] if item["component"]}
+        self.assertEqual("lib/telas/entrada_page.dart", modules["EntradaRoute"])
+        self.assertIsNone(modules["ContaRoute"])
+
     def test_auto_route_sem_path_sai_nao_resolvida_com_a_pagina_escrita(self) -> None:
         found = surface.extract([{"path": "lib/app_router.dart", "text": AUTO_ROUTE}]).items
         self.assertEqual([(False, "AvisosRoute.page")], [(item.resolved, item.expression) for item in found if item.path is None])

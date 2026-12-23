@@ -1,0 +1,62 @@
+{
+  "schema": "ai.knowledge.capabilities.v1",
+  "graphRevision": null,
+  "capabilities": [],
+  "counts": {
+    "entryPoints": 0,
+    "candidates": 0,
+    "selected": 0,
+    "skipped": 0,
+    "beyondCeiling": 0,
+    "origins": 0,
+    "byBasis": {},
+    "closuresCut": 0
+  },
+  "overlap": {
+    "population": 0,
+    "coreAt": 0,
+    "files": 0,
+    "exclusive": 0,
+    "shared": 0,
+    "core": 0,
+    "coreSample": []
+  },
+  "cut": {
+    "omitted": 0,
+    "limit": 100
+  },
+  "blindSpots": [
+    {
+      "kind": "not_indexed",
+      "detail": "O projeto ainda não foi indexado: nada foi lido.",
+      "where": null
+    },
+    {
+      "kind": "file_closure",
+      "detail": "O fecho é por arquivo: importar um arquivo traz tudo o que ele importa, inclusive o que a tela não usa (um arquivo que só reexporta outros leva todos juntos). Não existe relação de chamada no mapa, então o fecho pode ser maior do que o que de fato executa.",
+      "where": null
+    },
+    {
+      "kind": "boundaries_not_read",
+      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Toda capacidade é candidata e derivada do índice: ninguém a aprovou, e esta resposta não aprova, não renomeia e não agrupa capacidades.",
+    "As faixas (exclusive, shared, core) contam em quantos pontos de entrada o arquivo aparece; são contagens, não probabilidade nem medida de migração.",
+    "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
+    "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
+    "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco."
+  ]
+}

@@ -52,7 +52,8 @@ public static class InterfaceLayoutAnalyzer
 
         // A estrutura de pastas do código sai do framework e dos recursos já decididos; a escolha de outro estilo só vale com o motivo.
         var framework = signals.UiFramework ?? (signals.SsrStack ? UiFrameworks.Next : UiFrameworks.React);
-        var structure = CodeStructureAnalyzer.Recommend(framework, resources, usable?.Structure, usable?.Reason);
+        var fromContract = signals.Resources.Count > 0 && signals.Resources.All(resource => resource.Source == SignalSources.Contract);
+        var structure = CodeStructureAnalyzer.Recommend(framework, resources, usable?.Structure, usable?.Reason, fromContract);
         if (structure.Origin == CodeStructure.DeclaredOrigin)
         {
             divergences.Add($"Estrutura de pastas: o desenho decidiu {CodeStyles.Label(structure.Style).ToLowerInvariant()} no lugar de {CodeStyles.Label(CodeStyles.FeatureFolders).ToLowerInvariant()}. Motivo: {usable!.Reason}");

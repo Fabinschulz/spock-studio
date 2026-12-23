@@ -1,0 +1,6 @@
+import { client } from "../../shared/api/client";
+
+export function OrderList() {
+  client.get("/pedidos");
+  return <ul />;
+}

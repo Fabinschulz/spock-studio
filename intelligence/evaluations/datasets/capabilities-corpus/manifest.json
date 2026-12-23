@@ -1,0 +1,81 @@
+{
+  "description": "Gabarito do fecho de cada ponto de entrada, escrito à mão a partir dos imports do corpus, e não do que a operação devolve. expected: por caminho da rota, o arquivo de onde o fecho parte (a tela que a rota monta), cada arquivo do fecho com a faixa dele e cada teste que toca o fecho com a faixa dele. Com 5 pontos de entrada o núcleo comum é estar nos 5. /pedidos e /compras montam a mesma tela: os fechos são iguais e nenhum arquivo é exclusivo de uma delas. /antigo é redirecionamento e não vira capacidade. routing/paths.ts e app/routes.tsx não entram em fecho nenhum: nenhuma tela depende deles.",
+  "skipped": [
+    "/antigo"
+  ],
+  "expected": {
+    "/": {
+      "origin": "web/src/pages/HomePage.tsx",
+      "files": {
+        "web/src/pages/HomePage.tsx": "exclusive",
+        "web/src/shared/api/client.ts": "shared",
+        "web/src/shared/ui/Button.tsx": "core"
+      },
+      "tests": {
+        "web/src/shared/ui/Button.test.tsx": "core"
+      }
+    },
+    "/pedidos": {
+      "origin": "web/src/pages/OrdersPage.tsx",
+      "files": {
+        "web/src/pages/OrdersPage.tsx": "shared",
+        "web/src/features/orders/index.ts": "shared",
+        "web/src/features/orders/OrderList.tsx": "shared",
+        "web/src/features/orders/OrderSummary.tsx": "shared",
+        "web/src/shared/api/client.ts": "shared",
+        "web/src/shared/format.ts": "shared",
+        "web/src/shared/ui/Button.tsx": "core"
+      },
+      "tests": {
+        "web/src/features/orders/OrderList.test.tsx": "shared",
+        "web/src/shared/ui/Button.test.tsx": "core"
+      }
+    },
+    "/compras": {
+      "origin": "web/src/pages/OrdersPage.tsx",
+      "files": {
+        "web/src/pages/OrdersPage.tsx": "shared",
+        "web/src/features/orders/index.ts": "shared",
+        "web/src/features/orders/OrderList.tsx": "shared",
+        "web/src/features/orders/OrderSummary.tsx": "shared",
+        "web/src/shared/api/client.ts": "shared",
+        "web/src/shared/format.ts": "shared",
+        "web/src/shared/ui/Button.tsx": "core"
+      },
+      "tests": {
+        "web/src/features/orders/OrderList.test.tsx": "shared",
+        "web/src/shared/ui/Button.test.tsx": "core"
+      }
+    },
+    "/pedidos/:id": {
+      "origin": "web/src/pages/OrderDetailPage.tsx",
+      "files": {
+        "web/src/pages/OrderDetailPage.tsx": "exclusive",
+        "web/src/features/orders/OrderSummary.tsx": "shared",
+        "web/src/shared/format.ts": "shared",
+        "web/src/shared/ui/Button.tsx": "core"
+      },
+      "tests": {
+        "web/src/shared/ui/Button.test.tsx": "core"
+      }
+    },
+    "/relatorios": {
+      "origin": "web/src/pages/ReportsPage.tsx",
+      "files": {
+        "web/src/pages/ReportsPage.tsx": "exclusive",
+        "web/src/features/reports/ReportTable.tsx": "exclusive",
+        "web/src/features/orders/index.ts": "shared",
+        "web/src/features/orders/OrderList.tsx": "shared",
+        "web/src/features/orders/OrderSummary.tsx": "shared",
+        "web/src/shared/api/client.ts": "shared",
+        "web/src/shared/format.ts": "shared",
+        "web/src/shared/ui/Button.tsx": "core"
+      },
+      "tests": {
+        "web/src/features/reports/ReportTable.test.tsx": "exclusive",
+        "web/src/features/orders/OrderList.test.tsx": "shared",
+        "web/src/shared/ui/Button.test.tsx": "core"
+      }
+    }
+  }
+}

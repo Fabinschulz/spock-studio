@@ -62,6 +62,8 @@ public class EntryPointsClientTests
         var screen = map.Items.Single(item => item is { Framework: "go-router", Path: "/loja/produtos/:id" });
         Assert.Equal((EntryPointKinds.Page, MapConfidence.Extracted, "ProdutoPage"), (screen.Kind, screen.Confidence, screen.Component));
         Assert.Equal((7, 4, 6), (map.Counts.ByFramework["flutter-navigator"], map.Counts.ByFramework["getx"], map.Counts.ByFramework["go-router"]));
+        var generated = map.Items.Single(item => item is { Framework: "auto-route", Path: "/conta/dados" });
+        Assert.Equal(("DadosRoute", "movel/lib/auto/meus_dados.dart"), (generated.Component, generated.Module));
         var redirect = map.Items.Single(item => item is { Framework: "auto-route", Kind: EntryPointKinds.Redirect });
         Assert.Equal(("/conta", "/conta/dados"), (redirect.Path, redirect.Target));
         Assert.Contains(map.BlindSpots, spot => spot.Kind == "flutter_routes");

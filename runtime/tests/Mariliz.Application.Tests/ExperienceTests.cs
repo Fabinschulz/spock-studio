@@ -257,4 +257,13 @@ public sealed class ExperienceTests : IDisposable
         foreach (var (intent, icon) in ExperienceRules.ActionIcons) Assert.Contains($"  {intent}: {icon},", icons);
         Assert.Equal(ExperienceRules.ActionIcons.Count, ExperienceRules.ActionIcons.Select(item => item.Icon).Distinct().Count());
     }
+
+    // No menu em português todo destino saía com o mesmo ícone de documento.
+    [Fact]
+    public void Destinos_em_portugues_tem_icones_distintos()
+    {
+        var icons = ExperienceRules.NavigationIcons(["Catálogo", "Operação do tenant", "Pedidos com atenção", "Onboarding", "Xyz", "Abc"]);
+
+        Assert.Equal(icons.Count, icons.Distinct(StringComparer.Ordinal).Count());
+    }
 }

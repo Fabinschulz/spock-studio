@@ -68,6 +68,9 @@ internal static class UiKitGuidance
         text.Append("not a hand-made MUI `List`; a confirmation or a short form is `Modal`, a side panel is `Drawer`, feedback is `ErrorState`, `EmptyState`, `LoadingState` or `Alert`. ");
         text.Append("The `Menu` paper is fixed and takes no width: offset the content by the width it reports in `drawerWidthMain` (before 0.11.4 that value differs from the paper: measure it there) ");
         text.Append("and keep its wrapper out of the layout flow (`position: 'absolute'`). Do not restyle its items, and do not put the `Menu` inside a `Drawer`: it brings its own.\n\n");
+        text.Append("Tabs are the kit's `TabBar`, never the MUI `Tabs`: `<TabBar aria-label=\"…\" pathname={location.pathname} tabs={[{ label, href }]}>` with one child per tab, in the same order ");
+        text.Append("(only the child of the active tab is rendered). Each tab is an address, so give each view its own route. `DataTable` already brings Portuguese pagination from the theme: ");
+        text.Append("do not pass `labelRowsPerPage` or `localeText`, which replace the whole translation and bring the rest back in English.\n\n");
     }
 
     private static void AppendTheme(StringBuilder text, InterfaceTheme? theme)

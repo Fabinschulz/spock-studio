@@ -344,15 +344,17 @@ public sealed class UiQualityJudgeTests : IDisposable
 
     // O que o motor gera tem de passar na própria revisão: é o teste que impede o gerador e os juízes de se afastarem.
     [Theory]
-    [InlineData(8)]
-    [InlineData(2)]
-    [InlineData(0)]
-    public async Task O_esqueleto_gerado_nao_tem_nenhum_achado_de_interface(int destinations)
+    [InlineData(8, false)]
+    [InlineData(2, false)]
+    [InlineData(0, false)]
+    [InlineData(8, true)]
+    [InlineData(0, true)]
+    public async Task O_esqueleto_gerado_nao_tem_nenhum_achado_de_interface(int destinations, bool keyGate)
     {
         Decide(Chosen);
         InstallKit();
         var theme = InterfaceTheme.From((JsonObject)JsonNode.Parse(Theme)!)!;
-        var files = Skeleton(destinations, theme);
+        var files = Skeleton(destinations, theme, keyGate);
         foreach (var (file, _, content) in files) _project.Write(file, content);
 
         var review = await _service.ReviewWorkingTreeAsync(_projectId, CancellationToken.None);
@@ -361,21 +363,22 @@ public sealed class UiQualityJudgeTests : IDisposable
             .Select(finding => $"{finding.RuleId} {finding.Path} {finding.Description}"));
     }
 
-    private static IReadOnlyList<(string File, string Title, string Content)> Skeleton(int destinations, InterfaceTheme theme)
+    private static IReadOnlyList<(string File, string Title, string Content)> Skeleton(int destinations, InterfaceTheme theme, bool keyGate = false)
     {
         if (destinations == 0)
             return
             [
                 (ScaffoldKit.ThemeFile, "", ScaffoldKit.Theme(theme)), (ScaffoldKit.AppProviderFile, "", ScaffoldKit.AppProvider),
                 (ScaffoldKit.PageModelFile, "", ScaffoldKit.PageModel), (ScaffoldKit.ColumnsFile, "", ScaffoldKit.Columns),
-                (ScaffoldKit.AppFile, "", ScaffoldKit.App), (ScaffoldKit.HomeFile, "", ScaffoldKit.Home),
+                (ScaffoldKit.AppFile, "", keyGate ? ScaffoldKit.AppBehindKey(features: true) : ScaffoldKit.App), (ScaffoldKit.HomeFile, "", ScaffoldKit.Home),
+                .. keyGate ? ScaffoldAccess.Files(features: true) : [],
                 .. ScaffoldExperience.Files
             ];
         var resources = Enumerable.Range(1, destinations).Select(number =>
             new ResourceSignal($"Recurso {number}", Create: true, Update: true, Delete: true, Fields: destinations > 2 ? 10 : 3, Filters: 2, Paginated: true,
                 Area: destinations > 2 ? (number <= 4 ? "Operação" : "Administração") : null)).ToList();
         var areas = resources.Select(resource => resource.Area).OfType<string>().Distinct().ToList();
-        return ScaffoldLayout.Files(InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(resources, areas, 1, true, false, false, true, true, false, destinations * 3)), theme);
+        return ScaffoldLayout.Files(InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(resources, areas, 1, true, false, false, true, true, false, destinations * 3)), theme, new("Painel", keyGate));
     }
 
     [Theory]

@@ -1,0 +1,15 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 1,
+  "graph": {
+    "op": "capabilities",
+    "root": "C:/projetos/loja",
+    "capabilities": {
+      "entryPoint": "entry_point:web/src/app/routes.tsx#ep:page {paths.home}",
+      "maxFiles": 2000
+    }
+  }
+}

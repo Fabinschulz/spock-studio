@@ -256,6 +256,41 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
             : null;
     }
 
+    /// <summary>
+    /// As capacidades candidatas do projeto (uma por ponto de entrada que renderiza ou responde), ou só as de <paramref name="paths"/>: arquivos ou pastas que
+    /// declaram o ponto de entrada ou de onde o fecho parte. Cada uma vem com as contagens do fecho e dos testes; os arquivos vêm em <see cref="CapabilityAsync"/>.
+    /// Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato, como as outras perguntas. Caminho fora do formato lança
+    /// <see cref="ArgumentException"/>: é erro de quem chama.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela a declaração de cada ponto de entrada é conferida com o arquivo de hoje.</param>
+    public async Task<CapabilityMap?> CapabilitiesAsync(
+        string projectId, CancellationToken ct, IEnumerable<string>? paths = null, int limit = CapabilityLimits.DefaultLimit, string? projectRoot = null)
+    {
+        IReadOnlyList<string> wanted = paths is null ? [] : ReachRequest.Seeds(paths);
+        var options = new JsonObject { ["limit"] = Math.Clamp(limit, 1, CapabilityLimits.MaxLimit) };
+        return await AskAsync(projectId, "capabilities", wanted, ct, projectRoot, options) is { } graph && graph["capabilities"] is JsonObject answer
+            ? CapabilityResponse.Read(answer)
+            : null;
+    }
+
+    /// <summary>
+    /// A capacidade de um ponto de entrada, com os arquivos do fecho (até <paramref name="maxFiles"/>) e os testes que o tocam. Ponto de entrada que o índice
+    /// não tem devolve a lista vazia com o ponto cego que diz isso; nulo é só "sem mapa". Id que não é de ponto de entrada lança <see cref="ArgumentException"/>.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela a declaração e o trecho de cada relação listada são conferidos com o arquivo de hoje.</param>
+    public async Task<CapabilityMap?> CapabilityAsync(
+        string projectId, string entryPointId, CancellationToken ct, int maxFiles = CapabilityLimits.DefaultFiles, string? projectRoot = null)
+    {
+        var options = new JsonObject
+        {
+            ["entryPoint"] = CapabilityRequest.EntryPointId(entryPointId),
+            ["maxFiles"] = Math.Clamp(maxFiles, 1, CapabilityLimits.MaxFiles)
+        };
+        return await AskAsync(projectId, "capabilities", [], ct, projectRoot, options) is { } graph && graph["capabilities"] is JsonObject answer
+            ? CapabilityResponse.Read(answer)
+            : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -333,10 +368,10 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision" or "entryPoints") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision" or "entryPoints" or "capabilities") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
-        if (op is "neighbors" or "reach" or "between" or "entryPoints" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (op is "neighbors" or "reach" or "between" or "entryPoints" or "capabilities" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
         if (options is not null) graph[op] = options;
         try
         {

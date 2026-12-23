@@ -176,4 +176,17 @@ public sealed class SourceLayoutTests : IDisposable
 
         Assert.Equal("src/test/architecture.test.ts", CodeStructure.From(json)!.ArchitectureTest);
     }
+
+    // O nome do recurso vem do contrato (inglês) e a área vem do backlog (português): juntos davam features/catalogo/catalog.
+    [Fact]
+    public void Recursos_lidos_do_contrato_dao_pastas_num_idioma_so()
+    {
+        var layout = InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(
+            [new ResourceSignal("Catalog", Area: "Catálogo", Source: SignalSources.Contract), new ResourceSignal("Orders", Source: SignalSources.Contract)],
+            ["Catálogo"], 1, true, false, false, true, true, false, 6));
+
+        var structure = layout.Structure!;
+
+        Assert.Equal(["src/features/catalog", "src/features/orders"], structure.Features.Select(feature => feature.Path));
+    }
 }

@@ -7,7 +7,8 @@
 - GetX (``getx``): ``GetPage(name: ...)``, com o nome dos pais quando está dentro de ``children: [...]``.
 - ``auto_route`` (``auto-route``): a lista de rotas do roteador, ``AutoRoute(path: ..., page: TelaRoute.page)`` e as irmãs (``CustomRoute``,
   ``RedirectRoute``...), com o caminho dos pais quando está dentro de ``children: [...]``. A rota sem ``path`` tem um caminho que o pacote gera do
-  nome: sai como não resolvida, com a página escrita. O componente é o nome da rota gerada (``TelaRoute``), não a classe anotada com ``@RoutePage``.
+  nome: sai como não resolvida, com a página escrita. O componente é o nome da rota gerada (``TelaRoute``); o arquivo da tela é o da classe
+  anotada com ``@RoutePage`` que gera esse nome (``screens``), pela regra padrão do pacote (``Page`` ou ``Screen`` vira ``Route``) ou pelo ``name`` escrito.
 
 O caminho fica como foi escrito: o nome de constante (``Routes.home``) é resolvido na segunda fase, e o que só existe em execução (interpolação,
 chamada) sai como não resolvido. Fora do alcance, e dito nos pontos cegos de quem consulta: o redirecionamento que o ``initial: true`` do
@@ -32,6 +33,10 @@ _AUTO_ROUTE_PACKAGE = "package:auto_route/"
 _AUTO_ROUTE = re.compile(r"\b(?:Auto|Custom|Material|Cupertino|Adaptive|Redirect)Route\s*\(")
 _REDIRECT_ROUTE = re.compile(r"\bRedirectRoute\s*\($")
 _REDIRECT_TO = re.compile(rf"(?<![\w.])redirectTo\s*:\s*(?P<expr>{_EXPRESSION})")
+_ROUTE_SCREEN = re.compile(
+    r"@RoutePage\s*\((?P<arguments>[^()]*)\)\s*(?:@\w+(?:\s*\([^()]*\))?\s*)*(?:(?:abstract|base|final|sealed|interface)\s+)*class\s+(?P<name>\w+)"
+)
+_SCREEN_NAME = re.compile(r'(?<![\w.])name\s*:\s*"(?P<text>\d+)"')
 _ROUTE_PAGE = re.compile(r"(?<![\w.])page\s*:\s*(?P<expr>(?P<name>[A-Z]\w*)\s*\.\s*page)\b")
 _PATH_ARGUMENT = re.compile(rf"(?<![\w.])path\s*:\s*(?P<expr>{_EXPRESSION}|[^,\n]+?)\s*(?:,|$)", re.MULTILINE)
 _NAME_ARGUMENT = re.compile(rf"(?<![\w.])name\s*:\s*(?P<expr>{_EXPRESSION}|[^,\n]+?)\s*(?:,|$)", re.MULTILINE)
@@ -62,6 +67,20 @@ def declare(source: Source, items: list[Declaration]) -> None:
     _named_routes(source, items)
     _generated_routes(source, items)
     items.sort(key=lambda item: item.line)
+
+
+def screens(source: Source) -> tuple[str, ...]:
+    """Os nomes das rotas que o ``auto_route`` gera das classes anotadas com ``@RoutePage`` no arquivo."""
+    found: list[str] = []
+    for match in _ROUTE_SCREEN.finditer(source.masked):
+        named = _SCREEN_NAME.search(match.group("arguments"))
+        if named:
+            found.append(source.literal(named.group("text"))[0])
+            continue
+        # A regra padrão do pacote (``replaceInRouteName: 'Page|Screen,Route'``); com outra regra no roteador o nome não casa, e a tela fica sem arquivo.
+        generated = re.sub(r"Page|Screen", "Route", match.group("name"))
+        found.append(generated if generated != match.group("name") else match.group("name") + "Route")
+    return tuple(dict.fromkeys(found))
 
 
 def _page(source: Source, position: int, framework: str, own: Written, parents: tuple[Written, ...] = (), text: str = "", kind: str = PAGE) -> Declaration:

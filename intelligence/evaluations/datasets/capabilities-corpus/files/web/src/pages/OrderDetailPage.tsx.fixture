@@ -1,0 +1,11 @@
+import { OrderSummary } from "../features/orders/OrderSummary";
+import { Button } from "../shared/ui/Button";
+
+export default function OrderDetailPage() {
+  return (
+    <section>
+      <OrderSummary />
+      <Button>Voltar</Button>
+    </section>
+  );
+}

@@ -1,0 +1,5 @@
+import { Button } from "./Button";
+
+test("desenha o botão", () => {
+  expect(Button).toBeDefined();
+});

@@ -119,3 +119,6 @@ class FileSurface:
     # Quanto o índice deixou de fora ao gravar o arquivo (``knowledge.extract.entry_points``); a leitura em si nunca corta.
     declarations_cut: int = 0
     constants_cut: int = 0
+    # Os nomes das rotas que o ``auto_route`` gera das telas anotadas deste arquivo (``TelaRoute``): é por eles que a rota escrita no roteador
+    # chega ao arquivo da tela.
+    screens: tuple[str, ...] = ()
