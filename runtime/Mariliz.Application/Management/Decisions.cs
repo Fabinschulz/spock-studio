@@ -29,12 +29,17 @@ public sealed record ManagementDecision(
     IReadOnlyList<DecisionFact> Facts,
     IReadOnlyList<string> Withheld,
     // Nulo nos registros gravados antes de a origem existir: nunca se adivinha de onde vieram.
-    string? Origin = null);
+    string? Origin = null,
+    // Só na decisão do destino da modernização (DecisionOrigins.Destination).
+    DecisionDestination? Destination = null,
+    // A decisão que esta substitui. A anterior continua gravada como estava: quem a lê descobre que foi substituída pela mais nova.
+    string? Supersedes = null);
 
 public static class DecisionOrigins
 {
     public const string Manual = "manual";
     public const string Modernization = "modernization";
+    public const string Destination = "destination";
 }
 
 public interface IDecisionStore
@@ -60,7 +65,8 @@ public sealed class DecisionService(
     public const int MaxPerProject = 500;
 
     public (ManagementDecision Decision, bool Redacted) Record(
-        string projectId, string title, string decision, string? rationale, IReadOnlyList<string> runIds, string origin = DecisionOrigins.Manual)
+        string projectId, string title, string decision, string? rationale, IReadOnlyList<string> runIds, string origin = DecisionOrigins.Manual,
+        DecisionDestination? destination = null, string? supersedes = null)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
 
@@ -81,7 +87,7 @@ public sealed class DecisionService(
         var pack = evidence(projectId);
         var record = new ManagementDecision(
             Ids.New("dec-"), projectId, clock.UtcNow, redactedTitle, redactedDecision, redactedRationale,
-            related, pack.Facts.Select(fact => new DecisionFact(fact.Id, fact.Group, fact.Text)).ToList(), pack.Withheld, origin);
+            related, pack.Facts.Select(fact => new DecisionFact(fact.Id, fact.Group, fact.Text)).ToList(), pack.Withheld, origin, destination, supersedes);
         store.Save(record);
 
         // Na trilha vão os números e identificadores, nunca o texto da decisão.
@@ -91,7 +97,9 @@ public sealed class DecisionService(
             ["decisionId"] = record.Id,
             ["runs"] = related.Count,
             ["facts"] = record.Facts.Count,
-            ["redacted"] = redacted
+            ["redacted"] = redacted,
+            ["origin"] = origin,
+            ["supersedes"] = supersedes
         });
         return (record, redacted);
     }
@@ -99,7 +107,9 @@ public sealed class DecisionService(
     public JsonArray List(string projectId)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
-        return new JsonArray(store.List(projectId).OrderByDescending(item => item.RecordedAt)
+        var all = store.List(projectId);
+        var replacedBy = Supersession.ReplacedBy(all);
+        return new JsonArray(all.OrderByDescending(item => item.RecordedAt)
             .Select(item => (JsonNode)new JsonObject
             {
                 ["id"] = item.Id,
@@ -109,8 +119,18 @@ public sealed class DecisionService(
                 ["rationale"] = item.Rationale,
                 ["runs"] = IntegrationJson.Node(item.Runs),
                 ["origin"] = item.Origin,
-                ["factCount"] = item.Facts.Count
+                ["factCount"] = item.Facts.Count,
+                ["destination"] = IntegrationJson.Node(item.Destination),
+                ["supersedes"] = item.Supersedes,
+                ["supersededBy"] = replacedBy.GetValueOrDefault(item.Id)
             }).ToArray());
+    }
+
+    // Todas as decisões do projeto, como estão gravadas: quem monta outra leitura (o destino da modernização) parte daqui.
+    public IReadOnlyList<ManagementDecision> All(string projectId)
+    {
+        if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
+        return store.List(projectId);
     }
 
     public IReadOnlyList<ManagementDecision> Recorded(string projectId, DateTimeOffset from, DateTimeOffset to)

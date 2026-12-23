@@ -1,0 +1,61 @@
+{
+  "schema": "ai.parity.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "status",
+  "status": "completed_with_limitations",
+  "generatedAt": "2026-12-23T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "schema_mismatch",
+      "graphRevision": null,
+      "schemaVersion": 11,
+      "files": 0
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 2
+    }
+  },
+  "space": {
+    "state": "unverified",
+    "change": "none",
+    "createdAt": "2026-12-23T11:00:00.000+00:00",
+    "recorded": {
+      "legacy": 2,
+      "modern": 1
+    },
+    "stale": {
+      "checked": false,
+      "sides": []
+    }
+  },
+  "blindSpots": [
+    {
+      "kind": "no_matching",
+      "detail": "Esta versão guarda o par e a revisão do grafo de cada lado: nenhuma correspondência entre legado e moderno é calculada, então nada aqui diz o que já foi migrado nem o que falta.",
+      "where": null
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    }
+  ],
+  "limitations": [
+    {
+      "code": "SIDE_INDEX_SCHEMA",
+      "message": "O índice do projeto legado é da versão 11 do esquema, diferente da que este motor lê: ele não foi lido nem alterado. Atualizar o conhecimento do projeto o refaz.",
+      "side": "legacy"
+    },
+    {
+      "code": "SPACE_UNVERIFIED",
+      "message": "O espaço de comparação existe, mas um dos lados não pôde ser lido agora: não dá para dizer se ele ainda vale.",
+      "side": null
+    }
+  ]
+}

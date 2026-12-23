@@ -1,0 +1,11 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace Loja.Api.Controllers;
+
+public class HomeController : Controller
+{
+    public IActionResult Index() => View();
+
+    [HttpGet("legacy/export")]
+    public IActionResult Export() => Ok();
+}

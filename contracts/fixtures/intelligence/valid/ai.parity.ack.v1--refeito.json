@@ -1,0 +1,55 @@
+{
+  "schema": "ai.parity.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "open",
+  "status": "completed",
+  "generatedAt": "2026-12-23T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 2,
+      "schemaVersion": 12,
+      "files": 4
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 2
+    }
+  },
+  "space": {
+    "state": "ready",
+    "change": "rebuilt",
+    "createdAt": "2026-12-23T11:00:00.000+00:00",
+    "recorded": {
+      "legacy": 2,
+      "modern": 1
+    },
+    "stale": {
+      "checked": true,
+      "sides": []
+    }
+  },
+  "blindSpots": [
+    {
+      "kind": "no_matching",
+      "detail": "Esta versão guarda o par e a revisão do grafo de cada lado: nenhuma correspondência entre legado e moderno é calculada, então nada aqui diz o que já foi migrado nem o que falta.",
+      "where": null
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    },
+    {
+      "kind": "unmapped_languages",
+      "detail": "O projeto legado tem arquivos em linguagem que nenhum extrator lê (go: 1): o que eles fazem não entra na comparação.",
+      "where": "legacy"
+    }
+  ],
+  "limitations": []
+}

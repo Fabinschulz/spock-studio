@@ -272,6 +272,24 @@ public class DecisionTests : IDisposable
         Assert.Equal(id, Assert.Single(list).Id);
     }
 
+    [Fact]
+    public void Um_id_que_ja_esta_no_disco_nao_e_regravado_e_o_registro_continua_como_era()
+    {
+        var id = Record()["result"]!["decision"]!["id"]!.GetValue<string>();
+        var path = Path.Combine(_harness.DataDir, "projects", ProjectId, "decisions", id + ".json");
+        var before = File.ReadAllBytes(path);
+        var original = _store.Get(ProjectId, id)!;
+
+        var error = Assert.Throws<EngineException>(() => _store.Save(original with { Title = "Outro título", Decision = "Outra coisa." }));
+
+        Assert.Equal("DECISION_ALREADY_RECORDED", error.Code);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Equal("Adiar a release", _store.Get(ProjectId, id)!.Title);
+        // Quem grava pelo serviço não muda: cada registro nasce com um id novo.
+        Assert.NotEqual(id, Record("Segunda")["result"]!["decision"]!["id"]!.GetValue<string>());
+        Assert.Equal(2, _store.List(ProjectId).Count);
+    }
+
     [Theory]
     [InlineData("../fora", "dec-000000000000")]
     [InlineData("p-000000000001", "../dec-000000000000")]

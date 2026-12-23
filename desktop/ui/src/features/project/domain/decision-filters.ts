@@ -30,6 +30,8 @@ export function originLabel(key: string): string {
       return 'Registrada por uma pessoa';
     case 'modernization':
       return 'Plano de modernização';
+    case 'destination':
+      return 'Destino da modernização';
     case UNKNOWN_ORIGIN:
       return 'Sem dado';
     default:

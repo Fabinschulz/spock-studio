@@ -43,6 +43,9 @@ public sealed class ModernizationService(
     IModernizationApprovalStore approvals,
     ReleaseCatalog? catalog = null)
 {
+    // A decisão do destino mora nas mesmas decisões do projeto e lê o mesmo catálogo: uma montagem só.
+    public ModernizationDestinationService Destination { get; } = new(workspace, decisions, clock, catalog);
+
     public ProjectModernization Read(string projectId)
     {
         if (!workspace.TryGetRoot(projectId, out var root)) throw EngineErrors.ProjectNotAuthorized();

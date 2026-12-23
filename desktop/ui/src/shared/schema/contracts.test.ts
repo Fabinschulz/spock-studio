@@ -121,6 +121,9 @@ import assistantEvidence from '@contracts/fixtures/management/assistant-evidence
 import managementForecast from '@contracts/fixtures/management/forecast.json';
 import managementMetrics from '@contracts/fixtures/management/metrics.json';
 import managementPortfolio from '@contracts/fixtures/management/portfolio.json';
+import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
+import destinationDecisions from '@contracts/fixtures/engineering/modernization-destination-decisions.json';
+import destinationRecord from '@contracts/fixtures/engineering/modernization-destination-record.json';
 import decisionGet from '@contracts/fixtures/management/decision-get.json';
 import decisionList from '@contracts/fixtures/management/decision-list.json';
 import decisionRecord from '@contracts/fixtures/management/decision-record.json';
@@ -201,6 +204,8 @@ import {
   projectForecastSchema,
   approvalAutoGrantedDataSchema,
   decisionGetSchema,
+  modernizationDestinationRecordSchema,
+  modernizationDestinationSchema,
   decisionListSchema,
   decisionRecordResultSchema,
   projectMilestonesSchema,
@@ -1241,6 +1246,66 @@ describe('contrato das decisões gerenciais (fixtures do motor)', () => {
     const parsed = decisionGetSchema.parse(decisionGet);
     expect(parsed.decision.facts).toHaveLength(2);
     expect(parsed.decision.withheld).toEqual(['Nenhum código é enviado.']);
+  });
+});
+
+describe('contrato da decisão do destino da modernização (fixtures do motor)', () => {
+  it('a leitura traz a decisão que vale, as substituídas e o que a pessoa pode escolher', () => {
+    const { destination } = modernizationDestinationSchema.parse(destinationFixture);
+    expect(destination.current).toMatchObject({ id: 'dec-000000000002', supersedes: 'dec-000000000001' });
+    expect(destination.current?.destination.versions.map((version) => `${version.name} ${version.cycle}`)).toEqual([
+      'Next.js 16',
+      'Node.js 26',
+      'Flutter 3.35'
+    ]);
+    expect(destination.previous.map((entry) => [entry.id, entry.supersededBy])).toEqual([
+      ['dec-000000000001', 'dec-000000000002']
+    ]);
+    expect(destination.previousTotal).toBe(1);
+    expect(destination.options.technologies.map((technology) => technology.id)).toEqual(['dotnet', 'node', 'nextjs']);
+    expect(destination.options.projects).toEqual([{ projectId: 'p-000000000002', name: 'Loja Web' }]);
+  });
+
+  it('o suporte vem do catálogo; fora dele os campos são nulos, não um palpite', () => {
+    const { destination } = modernizationDestinationSchema.parse(destinationFixture);
+    const [, node, flutter] = destination.current!.destination.versions;
+    expect(node).toMatchObject({ catalog: 'listed', channel: 'lts', status: 'active', eol: '2029-04-30' });
+    expect(flutter).toMatchObject({
+      catalog: 'technology-unknown',
+      technologyId: null,
+      channel: null,
+      status: null,
+      eol: null,
+      recommended: null
+    });
+    expect(destination.previous[0]!.destination).toMatchObject({
+      constraints: { database: 'PostgreSQL 16 gerenciado', hosting: null, pipeline: 'GitHub Actions' },
+      discarded: [{ option: 'Angular 22', reason: 'Ninguém da equipe conhece.' }],
+      project: { projectId: 'p-000000000002', name: 'Loja Web' }
+    });
+  });
+
+  it('o registro devolve o estado novo, o id da decisão criada e se houve redação', () => {
+    const parsed = modernizationDestinationRecordSchema.parse(destinationRecord);
+    expect(parsed.decisionId).toBe(parsed.destination.current?.id);
+    expect(parsed.redacted).toBe(false);
+  });
+
+  it('na lista de decisões o destino sai estruturado, com quem substitui quem', () => {
+    const { decisions } = decisionListSchema.parse(destinationDecisions);
+    expect(
+      decisions.map((decision) => [decision.origin, decision.supersedes ?? null, decision.supersededBy ?? null])
+    ).toEqual([
+      ['destination', 'dec-000000000001', null],
+      ['destination', null, 'dec-000000000002']
+    ]);
+    expect(decisions.every((decision) => decision.destination != null)).toBe(true);
+  });
+
+  it('a decisão comum segue lida, com os campos do destino nulos', () => {
+    const { decisions } = decisionListSchema.parse(decisionList);
+    expect(decisions[0]).toMatchObject({ destination: null, supersedes: null, supersededBy: null });
+    expect(decisionGetSchema.parse(decisionGet).decision).toMatchObject({ destination: null, supersedes: null });
   });
 });
 

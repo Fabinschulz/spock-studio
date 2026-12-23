@@ -1,7 +1,7 @@
 """A fatia do grafo que uma análise pede: quem depende de cada arquivo e de quem ele depende, lido do SQLite e entregue como registros imutáveis.
 
-É o único módulo de ``analysis`` que lê o banco (``graph_edges``, ``edge_evidence``, ``documents`` e ``graph_revisions``, pela sessão de
-``knowledge.store``): os outros trabalham sobre o que daqui sai. A ligação do alvo (``cs:``, ``ts:``, ``py:``, ``dart:``, ``jvm:``, ``name:``,
+É o único módulo de ``analysis`` que lê o banco (``graph_edges``, ``edge_evidence``, ``documents``, ``graph_revisions`` e as linhas por arquivo
+de ``index_meta``, pela sessão de ``knowledge.store``): os outros trabalham sobre o que daqui sai. A ligação do alvo (``cs:``, ``ts:``, ``py:``, ``dart:``, ``jvm:``, ``name:``,
 ``path:``) é a de ``knowledge.graph`` e não se repete aqui: o que ``users`` e ``neighbors`` ligam, a fatia liga igual.
 
 A fatia lê **por demanda**: pedir quem depende de um arquivo custa uma consulta e fica guardado, de modo que uma travessia só paga pelos arquivos
@@ -19,12 +19,14 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from knowledge import activity, graph, graph_rows, metrics_rows, modules, store
+from knowledge import activity, graph, graph_rows, metrics_rows, modules, store, surface_rows
 from knowledge.analysis import cache
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
 from knowledge.code_metrics import FileMetrics
+from knowledge.extract import entry_points, fingerprint
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
 from knowledge.structure import MAPPED_LANGUAGES
+from knowledge.surface import FileSurface
 
 # Os arquivos que entram no grafo do projeto: os de linguagem que algum extrator lê, menos o JSON, que só oferece o caminho e nunca depende de nada.
 CODE_LANGUAGES = MAPPED_LANGUAGES - {"json"}
@@ -159,6 +161,38 @@ class Slice:
         """O tamanho e a complexidade de cada arquivo que o extrator mediu (``knowledge.extract.quality``); arquivo sem linha não foi medido."""
         return metrics_rows.read_all(self._conn)
 
+    def surfaces(self) -> list[FileSurface]:
+        """O que cada arquivo declara de ponto de entrada e as constantes de texto dele, como a camada gravou (``knowledge.extract.entry_points``)."""
+        return surface_rows.read_all(self._conn)
+
+    def exposed(self, files: list[str]) -> dict[tuple[str, str], tuple[str, Evidence | None]]:
+        """Por ``(arquivo, chave)``, a classe e o primeiro trecho de cada aresta ``exposes`` dos arquivos pedidos."""
+        found: dict[tuple[str, str], tuple[str, Evidence | None]] = {}
+        ids: dict[str, str] = {}
+        for start in range(0, len(files), _BATCH):
+            batch = files[start : start + _BATCH]
+            marks = ",".join("?" * len(batch))
+            rows = self._conn.execute(
+                f"SELECT owner_file, target_key, confidence, id FROM graph_edges WHERE owner_file IN ({marks}) AND kind = ?", (*batch, entry_points.EXPOSES)
+            )
+            for file, key, confidence, identifier in rows:
+                found[file, key] = (confidence, None)
+                ids[identifier] = file
+        spans = self._spans(ids)
+        for (file, key), (confidence, _) in list(found.items()):
+            found[file, key] = (confidence, spans.get(graph_rows.edge_id(entry_points.EXPOSES, graph_rows.file_id(file), key)))
+        return found
+
+    def pending_extraction(self, languages: list[str]) -> int:
+        """Quantos arquivos destas linguagens o índice ainda guarda com as linhas de um conjunto de extratores anterior (a reextração anda em lotes)."""
+        marks = ",".join("?" * len(languages))
+        rows = self._conn.execute(
+            f"SELECT language, extractor_fp, COUNT(*) FROM documents WHERE language IN ({marks}) AND path NOT LIKE ? GROUP BY language, extractor_fp",
+            (*languages, _ENGINE_PREFIX + "%"),
+        )
+        current = {language: fingerprint(language) for language in languages}
+        return sum(count for language, stored, count in rows if stored != current[language])
+
     def unmapped_languages(self) -> dict[str, int]:
         """Quantos arquivos do projeto estão em linguagem de código que nenhum extrator lê: quem depende de um arquivo assim nunca aparece."""
         found: dict[str, int] = {}
@@ -242,4 +276,19 @@ def open_slice(index_root: str, project_id: str) -> Iterator[Slice | None]:
         yield None
         return
     with store.session(file) as conn:
+        yield Slice(conn)
+
+
+@contextmanager
+def open_readonly_slice(index_root: str, project_id: str) -> Iterator[Slice | None]:
+    """
+    A mesma fatia para quem lê o índice de fora dele (``knowledge.parity``, que abre dois de uma vez): ``None`` quando o índice não existe e
+    ``store.SchemaMismatch`` quando é de outra versão do esquema. A conexão é somente leitura: o SQLite recusa qualquer gravação, inclusive a do
+    cache de resultados, que calcula e segue como quando o banco está ocupado.
+    """
+    file = store.index_file(index_root, project_id)
+    if not file.exists():
+        yield None
+        return
+    with store.read_session(file) as conn:
         yield Slice(conn)

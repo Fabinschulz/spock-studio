@@ -6,9 +6,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from contracts.messages import AttentionOptions, BetweenOptions, BoundariesOptions, ReachOptions, RevisionOptions, SearchRequest
+from contracts.messages import (
+    AttentionOptions,
+    BetweenOptions,
+    BoundariesOptions,
+    EntryPointsOptions,
+    ReachOptions,
+    RevisionOptions,
+    SearchRequest,
+)
 from knowledge import activity, code_language, graph, index, index_state, releases, retrieval
-from knowledge.analysis import between, boundaries, composition, cycle_membership, reach, survey
+from knowledge.analysis import between, boundaries, composition, cycle_membership, entry_points, reach, survey
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -110,6 +118,11 @@ def _revision(request: SearchRequest) -> dict:
     return {"revision": index_state.state(request.knowledge_root, request.project_id, request.graph_revision or RevisionOptions())}
 
 
+def _entry_points(request: SearchRequest) -> dict:
+    options = request.graph_entry_points or EntryPointsOptions()
+    return {"entryPoints": entry_points.entry_points(request.knowledge_root, request.project_id, request.graph_paths, options.limit, request.graph_root)}
+
+
 # Uma pergunta ao mapa é uma entrada desta tabela: uma operação nova (``GRAPH_OPS`` no contrato) acrescenta uma linha, sem mexer nas outras.
 _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "summary": lambda request: graph.summary(request.knowledge_root, request.project_id),
@@ -126,6 +139,7 @@ _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "cycles": _cycles,
     "composition": _composition,
     "revision": _revision,
+    "entryPoints": _entry_points,
     "neighbors": _neighbors,
 }
 

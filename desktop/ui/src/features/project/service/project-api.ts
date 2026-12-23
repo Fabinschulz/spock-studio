@@ -16,6 +16,8 @@ import {
   knowledgeSearchSchema,
   knowledgeSeriesSchema,
   mcpInventorySchema,
+  modernizationDestinationRecordSchema,
+  modernizationDestinationSchema,
   profileResultSchema,
   projectArchitectureSchema,
   projectKnowledgeSchema,
@@ -37,6 +39,7 @@ import {
   type KnowledgeSearch,
   type KnowledgeSeries,
   type McpInventory,
+  type ModernizationDestination,
   type ProjectArchitecture,
   type ProjectKnowledge,
   type ProjectModernization,
@@ -170,6 +173,33 @@ export async function decideModernizationStep(
   );
   return modernization;
 }
+/** A decisão do destino que vale, as substituídas e o que o catálogo oferece para escolher. */
+export async function readDestination(client: EngineClient, projectId: string): Promise<ModernizationDestination> {
+  const { destination } = await client.request(
+    'modernization.destination.get',
+    { projectId },
+    modernizationDestinationSchema
+  );
+  return destination;
+}
+
+export interface DestinationRecordRequest {
+  versions: { technology: string; version: string }[];
+  rationale: string;
+  constraints: { database: string | null; hosting: string | null; pipeline: string | null };
+  discarded: { option: string; reason: string }[];
+  destinationProjectId: string | null;
+}
+
+/** Grava uma decisão nova, que substitui a atual; o suporte de cada linha é lido pelo motor no catálogo, não vai no pedido. */
+export function recordDestination(client: EngineClient, projectId: string, request: DestinationRecordRequest) {
+  return client.request(
+    'modernization.destination.record',
+    { projectId, ...request },
+    modernizationDestinationRecordSchema
+  );
+}
+
 export function readHarness(client: EngineClient, projectId: string): Promise<HarnessStatus> {
   return client.request('engineering.harness', { projectId }, harnessStatusSchema);
 }

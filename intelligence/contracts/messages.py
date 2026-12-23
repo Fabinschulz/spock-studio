@@ -202,6 +202,19 @@ class RevisionOptions:
     limit: int = REVISION_DEFAULT_LIMIT
 
 
+# ``entryPoints`` (as telas, as rotas e os endpoints que o código declara). ``paths``, quando vêm, são os arquivos ou as pastas que declaram.
+ENTRY_POINTS_DEFAULT_LIMIT = 500
+ENTRY_POINTS_MAX_LIMIT = 2000
+_ENTRY_POINTS_FIELDS = {"limit"}
+
+
+@dataclass(frozen=True)
+class EntryPointsOptions:
+    """``limit`` é quantos pontos de entrada a resposta traz; o que passa dele é dito em ``cut``."""
+
+    limit: int = ENTRY_POINTS_DEFAULT_LIMIT
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -214,7 +227,7 @@ class SearchRequest:
     # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
     graph_op: str = ""
     graph_paths: tuple[str, ...] = ()
-    # A pasta do projeto no disco, só para ``neighbors`` e ``reach``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
+    # A pasta do projeto no disco, só para ``neighbors``, ``reach``, ``between`` e ``entryPoints``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
     graph_root: str = ""
     # As opções de ``reach`` (profundidade, tipos, piso de confiança e tetos); só existe com ``graph_op == "reach"``.
     graph_reach: ReachOptions | None = None
@@ -226,6 +239,8 @@ class SearchRequest:
     graph_boundaries: BoundariesOptions | None = None
     # As opções de ``revision`` (revisão de partida e teto de arestas); só existe com ``graph_op == "revision"``.
     graph_revision: RevisionOptions | None = None
+    # As opções de ``entryPoints`` (teto de itens); só existe com ``graph_op == "entryPoints"``.
+    graph_entry_points: EntryPointsOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -242,12 +257,12 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles", "composition", "revision")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles", "composition", "revision", "entryPoints")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
 # arquivos) e ``series`` e ``language`` nenhum.
-GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention", "boundaries", "composition", "revision")
+GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention", "boundaries", "composition", "revision", "entryPoints")
 GRAPH_MAX_PATHS = 100
 
 
@@ -391,6 +406,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_attention=graph.attention,
         graph_boundaries=graph.boundaries,
         graph_revision=graph.revision,
+        graph_entry_points=graph.entry_points,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -532,6 +548,7 @@ class _Graph(NamedTuple):
     attention: AttentionOptions | None = None
     boundaries: BoundariesOptions | None = None
     revision: RevisionOptions | None = None
+    entry_points: EntryPointsOptions | None = None
 
 
 def _graph(value: object) -> _Graph:
@@ -539,7 +556,7 @@ def _graph(value: object) -> _Graph:
         return _Graph()
     body = _object(value, "graph")
     root = body.get("root", "")
-    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach", "between")):
+    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach", "between", "entryPoints")):
         raise ContractError("graph.root")
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
@@ -554,6 +571,8 @@ def _graph(value: object) -> _Graph:
         raise ContractError("graph.boundaries")
     if op != "revision" and "revision" in body:
         raise ContractError("graph.revision")
+    if op != "entryPoints" and "entryPoints" in body:
+        raise ContractError("graph.entryPoints")
     reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
@@ -568,7 +587,14 @@ def _graph(value: object) -> _Graph:
     boundaries = _boundaries(body["boundaries"], paths) if "boundaries" in body else BoundariesOptions() if op == "boundaries" else None
     between = _between(body.get("between", {}), paths) if op == "between" else None
     revision = _revision(body.get("revision", {})) if op == "revision" else None
-    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries, revision)
+    entry_points = _entry_points(body.get("entryPoints", {})) if op == "entryPoints" else None
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries, revision, entry_points)
+
+
+def _entry_points(value: object) -> EntryPointsOptions:
+    if not isinstance(value, dict) or set(value) - _ENTRY_POINTS_FIELDS:
+        raise ContractError("graph.entryPoints")
+    return EntryPointsOptions(limit=_bounded_int(value.get("limit", ENTRY_POINTS_DEFAULT_LIMIT), 1, ENTRY_POINTS_MAX_LIMIT, "graph.entryPoints.limit"))
 
 
 def _revision(value: object) -> RevisionOptions:

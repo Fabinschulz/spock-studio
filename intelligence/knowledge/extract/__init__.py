@@ -16,14 +16,18 @@ from knowledge import structure
 from knowledge.chunking import language_of
 from knowledge.extract.base import Extractor
 from knowledge.extract.dart import DartExtractor, DartPackageExtractor
+from knowledge.extract.entry_points import EntryPointExtractor
 from knowledge.extract.lexical import LexicalExtractor
 from knowledge.extract.manifest import ManifestExtractor
 from knowledge.extract.quality import QualityExtractor
 from knowledge.extract.tsconfig import TsconfigExtractor
 from knowledge.structure import MAX_EDGES, Relations
 
-# A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto.
-LAYERS: tuple[Extractor, ...] = (LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor(), ManifestExtractor(), QualityExtractor())
+# A ordem importa só para quem lê o resultado: a união é feita sem repetir e o corte de ``MAX_EDGES`` vale para o conjunto. A camada dos pontos de
+# entrada vem primeiro porque o que um arquivo declara (no máximo ``entry_points.MAX_DECLARATIONS``) não pode sair no corte das dependências dele.
+LAYERS: tuple[Extractor, ...] = (
+    EntryPointExtractor(), LexicalExtractor(), DartExtractor(), DartPackageExtractor(), TsconfigExtractor(), ManifestExtractor(), QualityExtractor(),
+)
 
 
 def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -> Relations:
@@ -38,6 +42,8 @@ def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -
             merged.scopes.extend(found.scopes)
             merged.dropped += found.dropped
             merged.metrics = found.metrics or merged.metrics
+            merged.nodes.extend(found.nodes)
+            merged.surface = found.surface or merged.surface
             for edge in found.edges:
                 if origin not in merged.origins.setdefault(edge, []):
                     merged.origins[edge].append(origin)
@@ -52,6 +58,8 @@ def extract(path: str, text: str, layers: tuple[Extractor, ...] | None = None) -
     merged.scopes = list(dict.fromkeys(merged.scopes))
     # Só as arestas que ficaram depois do corte têm origem e posição.
     kept = set(merged.edges)
+    kept_keys = {key for _, key in kept}
+    merged.nodes = [node for node in merged.nodes if node.key in kept_keys]
     merged.origins = {edge: sorted(origins) for edge, origins in merged.origins.items() if edge in kept}
     merged.lines = {edge: span for edge, span in merged.lines.items() if edge in kept}
     return merged
@@ -75,6 +83,6 @@ def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | Non
 # O ``fingerprint()`` de todas as camadas, escrito à mão porque o motor C# o repete (``KnowledgeRefreshService.ExtractorRevision``) e entra no
 # resumo das fontes dele: é o que faz a atualização rodar de novo quando uma camada muda de versão, sem esperar um arquivo mudar. Um teste
 # compara este valor com o calculado, e outro o compara com o do motor; subir a versão de uma camada obriga a atualizar os dois.
-REVISION = "ae90232a4b19"
+REVISION = "6c10da83fa9a"
 
-__all__ = ["LAYERS", "REVISION", "DartExtractor", "DartPackageExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "QualityExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]
+__all__ = ["LAYERS", "REVISION", "DartExtractor", "DartPackageExtractor", "EntryPointExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "QualityExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]

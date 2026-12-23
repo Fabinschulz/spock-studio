@@ -1,0 +1,6 @@
+namespace Loja.Api;
+
+public static class ApiRoutes
+{
+    public const string Status = "/api/status";
+}

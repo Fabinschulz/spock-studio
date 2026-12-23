@@ -1,0 +1,4 @@
+export const menu = [
+  { label: "Pedidos", path: "/menu-nao-e-rota" },
+  { label: "Clientes", path: "/tambem-nao-e-rota" },
+];

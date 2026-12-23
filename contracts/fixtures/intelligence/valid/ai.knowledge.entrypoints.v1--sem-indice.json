@@ -1,0 +1,65 @@
+{
+  "schema": "ai.knowledge.entrypoints.v1",
+  "graphRevision": null,
+  "entryPoints": [],
+  "counts": {
+    "total": 0,
+    "unresolved": 0,
+    "partial": 0,
+    "files": 0,
+    "byKind": {},
+    "byFramework": {}
+  },
+  "readers": [
+    "react-router",
+    "aspnet-minimal",
+    "aspnet-controller"
+  ],
+  "cut": {
+    "omitted": 0,
+    "limit": 500
+  },
+  "blindSpots": [
+    {
+      "kind": "not_indexed",
+      "detail": "O projeto ainda não foi indexado: nada foi lido.",
+      "where": null
+    },
+    {
+      "kind": "readers_only",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "where": null
+    },
+    {
+      "kind": "file_routes",
+      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "where": null
+    },
+    {
+      "kind": "convention_routes",
+      "detail": "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha.",
+      "where": null
+    },
+    {
+      "kind": "background_entries",
+      "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Cada item é uma declaração escrita no código (extracted): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
+    "Caminho montado em tempo de execução sai com resolved falso e a expressão como foi escrita; nada é adivinhado.",
+    "Uma constante vale pelo nome no projeto inteiro: o mesmo nome com valores diferentes em arquivos diferentes não resolve, e constante com espaço ou muito longa não é guardada.",
+    "Arquivo de teste e arquivo acima do teto de leitura não são lidos.",
+    "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido."
+  ]
+}
