@@ -8,7 +8,13 @@ import { useCallback, useState } from 'react';
 import styles from '../../quality-page.module.scss';
 import type { ChecksInfo, QualityApi } from '../../service/quality-api';
 
-const KIND: Record<string, string> = { test: 'Testes', lint: 'Lint', build: 'Build', typecheck: 'Tipos', visual: 'Telas' };
+const KIND: Record<string, string> = {
+  test: 'Testes',
+  lint: 'Lint',
+  build: 'Build',
+  typecheck: 'Tipos',
+  visual: 'Telas'
+};
 
 function authorization(check: CheckStatus) {
   if (check.authorization === 'authorized') return { tone: 'success' as const, label: 'Autorizada' };

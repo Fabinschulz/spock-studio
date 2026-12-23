@@ -834,8 +834,10 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("<Route element={<AppLayout />}>", app);
         Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
         var page = files["src/features/recrutamento/vagas/index.tsx"];
-        Assert.Contains("criar em página própria", page);
-        Assert.Contains("<PageHeader title={\"Vagas\"} />", page);
+        // A tela já nasce funcionando, no formato decidido: cadastro grande leva à página de criação.
+        Assert.Contains("href={\"/recrutamento/vagas/novo\"}", page);
+        Assert.Contains("title={\"Vagas\"}", page);
+        Assert.DoesNotContain("Tela em construção", page);
         Assert.Contains("variant=\"h4\" component=\"h1\" tabIndex={-1}", files[ScaffoldKit.PageModelFile]);
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/app/App.test.tsx", files.Keys);
@@ -853,7 +855,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("http.get<unknown>('/vagas'", files["src/features/recrutamento/service/vagas-api.ts"]);
         Assert.Contains("ListResponseSchema.parse(data)", files["src/features/recrutamento/service/vagas-api.ts"]);
         Assert.DoesNotContain("toast.", files["src/features/recrutamento/service/vagas-queries.ts"]);
-        Assert.Contains("export { useVagasList }", files["src/features/recrutamento/service/index.ts"]);
+        Assert.Contains("useVagasList", files["src/features/recrutamento/service/index.ts"]);
         Assert.Contains(plan.Steps, step => step.Id == "S1" && step.File == "src/test/architecture.test.ts");
         Assert.Contains(plan.Notes, note => note.StartsWith("Formato da interface: SPA autenticada", StringComparison.Ordinal) && note.Contains("traz a casca decidida", StringComparison.Ordinal));
     }
