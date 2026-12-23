@@ -277,3 +277,18 @@ def open_slice(index_root: str, project_id: str) -> Iterator[Slice | None]:
         return
     with store.session(file) as conn:
         yield Slice(conn)
+
+
+@contextmanager
+def open_readonly_slice(index_root: str, project_id: str) -> Iterator[Slice | None]:
+    """
+    A mesma fatia para quem lê o índice de fora dele (``knowledge.parity``, que abre dois de uma vez): ``None`` quando o índice não existe e
+    ``store.SchemaMismatch`` quando é de outra versão do esquema. A conexão é somente leitura: o SQLite recusa qualquer gravação, inclusive a do
+    cache de resultados, que calcula e segue como quando o banco está ocupado.
+    """
+    file = store.index_file(index_root, project_id)
+    if not file.exists():
+        yield None
+        return
+    with store.read_session(file) as conn:
+        yield Slice(conn)

@@ -38,6 +38,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementPullRequestDetail, ProtocolMethods.ManagementReport, ProtocolMethods.ManagementEvidence, ProtocolMethods.ManagementAsk,
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
             ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
+            ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
             ProtocolMethods.EngineeringProfile, ProtocolMethods.EngineeringAnalyze, ProtocolMethods.EngineeringKnowledge, ProtocolMethods.EngineeringKnowledgeRefresh,
@@ -87,6 +88,7 @@ public static class MethodRoles
             ProtocolMethods.DecisionRecord, ProtocolMethods.ModernizationDecide,
             // O destino da modernização é escolha da pessoa, com justificativa: o agente lê a decisão, nunca a cria.
             ProtocolMethods.ModernizationDestinationRecord,
+            ProtocolMethods.ModernizationPairCreate, ProtocolMethods.ModernizationPairRemove,
             ProtocolMethods.KnowledgeRegistryPropose, ProtocolMethods.KnowledgeRegistryApprove, ProtocolMethods.KnowledgeRegistryReject,
             ProtocolMethods.KnowledgeRegistryInvalidate, ProtocolMethods.KnowledgeRegistryPublishPlan, ProtocolMethods.KnowledgeRegistryPublish,
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,

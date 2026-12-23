@@ -1,0 +1,15 @@
+{
+  "schema": "ai.parity.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "status",
+  "knowledgeRoot": "C:/dados/indices",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  }
+}

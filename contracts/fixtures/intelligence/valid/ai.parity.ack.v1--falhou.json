@@ -1,0 +1,9 @@
+{
+  "schema": "ai.parity.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "status",
+  "status": "failed",
+  "failure": "PARITY_STORE_UNAVAILABLE",
+  "generatedAt": "2026-12-23T12:00:00.000+00:00"
+}

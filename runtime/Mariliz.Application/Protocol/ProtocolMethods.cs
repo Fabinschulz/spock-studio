@@ -83,6 +83,10 @@ public static class ProtocolMethods
     public const string ModernizationDecide = "modernization.decide";
     public const string ModernizationDestinationGet = "modernization.destination.get";
     public const string ModernizationDestinationRecord = "modernization.destination.record";
+    public const string ModernizationPairList = "modernization.pair.list";
+    public const string ModernizationPairCreate = "modernization.pair.create";
+    public const string ModernizationPairRemove = "modernization.pair.remove";
+    public const string ModernizationPairState = "modernization.pair.state";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
     public const string KnowledgeRegistryPropose = "knowledge.registry.propose";
@@ -407,6 +411,8 @@ public static class ProtocolMethods
         // Leem e conferem pelo hash todas as evidências da avaliação; o segundo ainda compacta e grava o zip.
         QualityPackagePreview, QualityPackageExport,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
+        // Perguntam ao runtime de IA pelo espaço de comparação do par (até 60 s quando o runtime ainda está subindo).
+        ModernizationPairState, ModernizationPairRemove,
         AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext, ContextFocus,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
@@ -485,6 +491,9 @@ public static class ProtocolMethods
         [KnowledgeSharedCheck, KnowledgeSharedPromote, KnowledgeSharedDemote, KnowledgeSharedList, KnowledgeSharedGet, KnowledgeSharedConsumption, KnowledgeSharedConsume];
 
     public static readonly IReadOnlyList<string> Modernization = [ModernizationPlan, ModernizationDecide, ModernizationDestinationGet, ModernizationDestinationRecord];
+
+    // O par é criado e removido só pela pessoa. Nenhum destes entra no catálogo do Boot nem no MCP: a leitura da paridade pela IDE tem ferramenta própria, com o escopo do vínculo.
+    public static readonly IReadOnlyList<string> ModernizationPairs = [ModernizationPairList, ModernizationPairCreate, ModernizationPairRemove, ModernizationPairState];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

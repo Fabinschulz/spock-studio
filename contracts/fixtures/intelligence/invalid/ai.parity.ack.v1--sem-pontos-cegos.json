@@ -1,0 +1,39 @@
+{
+  "schema": "ai.parity.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "status",
+  "status": "completed",
+  "generatedAt": "2026-12-23T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 3
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 2
+    }
+  },
+  "space": {
+    "state": "ready",
+    "change": "none",
+    "createdAt": "2026-12-23T11:00:00.000+00:00",
+    "recorded": {
+      "legacy": 1,
+      "modern": 1
+    },
+    "stale": {
+      "checked": true,
+      "sides": []
+    }
+  },
+  "blindSpots": [],
+  "limitations": []
+}

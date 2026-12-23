@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.parity.ack.v1.schema.json",
+  "title": "Inteligência → motor: o estado do espaço de comparação de um par (última linha NDJSON)",
+  "description": "O que cada lado do par tem no índice (estado da leitura, revisão do grafo, versão do esquema), o estado do espaço de comparação (se existe, as revisões que ele guardou, se ficou desatualizado), os pontos cegos (sempre pelo menos um) e as limitações. Esta versão não traz correspondência nenhuma entre legado e moderno. Nenhum campo é percentual, probabilidade ou nota de migração. Lado sem índice, índice de outra versão do esquema, espaço inexistente e espaço desatualizado saem como limitação dita, nunca como lista vazia.",
+  "type": "object",
+  "required": [
+    "schema",
+    "parityId",
+    "pairId",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.parity.ack.v1"
+    },
+    "parityId": {
+      "type": "string",
+      "pattern": "^(pty-[0-9a-f]{12})?$"
+    },
+    "pairId": {
+      "type": "string",
+      "pattern": "^(pair-[0-9a-f]{12})?$"
+    },
+    "action": {
+      "enum": [
+        "status",
+        "open",
+        "drop"
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "completed_with_limitations",
+        "failed",
+        "rejected"
+      ]
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "field": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 20
+    },
+    "sides": {
+      "type": "object",
+      "required": [
+        "legacy",
+        "modern"
+      ],
+      "properties": {
+        "legacy": {
+          "$ref": "#/$defs/side"
+        },
+        "modern": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "additionalProperties": false
+    },
+    "space": {
+      "description": "'state' diz se o espaço existe e se ainda vale: 'absent' (não existe), 'ready' (existe e as revisões gravadas são as dos dois índices), 'stale' (a revisão de um lado mudou: o que ele guarda não vale até ser refeito) e 'unverified' (existe, mas um lado não pôde ser lido agora). 'change' é o que este pedido fez com o arquivo do par. 'recorded' são as revisões do grafo que o espaço guardou ao ser aberto.",
+      "type": "object",
+      "required": [
+        "state",
+        "change",
+        "createdAt",
+        "recorded",
+        "stale"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "ready",
+            "stale",
+            "unverified"
+          ]
+        },
+        "change": {
+          "enum": [
+            "none",
+            "created",
+            "rebuilt",
+            "dropped"
+          ]
+        },
+        "createdAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 20
+        },
+        "recorded": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "legacy",
+            "modern"
+          ],
+          "properties": {
+            "legacy": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "modern": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "stale": {
+          "description": "'checked' só é verdadeiro quando o espaço existe e os dois lados foram lidos; 'sides' são os lados cuja revisão já não é a gravada.",
+          "type": "object",
+          "required": [
+            "checked",
+            "sides"
+          ],
+          "properties": {
+            "checked": {
+              "type": "boolean"
+            },
+            "sides": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/role"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "absent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "createdAt": {
+                "type": "null"
+              },
+              "recorded": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "ready",
+                  "stale",
+                  "unverified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "recorded": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "stale"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "stale": {
+                "properties": {
+                  "sides": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "blindSpots": {
+      "description": "O que a comparação não enxerga. Nunca vazia: nesta versão nenhuma correspondência é calculada, e isso é dito sempre.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]{0,39}$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "where": {
+            "description": "O lado do par a que o ponto cego se refere; nulo quando vale para a comparação inteira. Nunca um caminho.",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "side"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "side": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "completed_with_limitations"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "action",
+          "generatedAt",
+          "sides",
+          "space",
+          "blindSpots",
+          "limitations"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed_with_limitations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "failed",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "space"
+              ]
+            },
+            {
+              "required": [
+                "sides"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "role": {
+      "enum": [
+        "legacy",
+        "modern"
+      ]
+    },
+    "side": {
+      "description": "'index' é o estado da leitura do índice do lado: 'read', 'missing' (o projeto não tem índice), 'schema_mismatch' (outra versão do esquema: não foi lido nem alterado), 'unavailable' (o arquivo não abriu) e 'skipped' (a ação não precisa do índice). 'graphRevision' é nulo quando o lado não foi lido ou o índice ainda não registrou revisão.",
+      "type": "object",
+      "required": [
+        "projectId",
+        "index",
+        "graphRevision",
+        "schemaVersion",
+        "files"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "pattern": "^p-[0-9a-f]{12}$"
+        },
+        "index": {
+          "enum": [
+            "read",
+            "missing",
+            "schema_mismatch",
+            "unavailable",
+            "skipped"
+          ]
+        },
+        "graphRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "schemaVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
