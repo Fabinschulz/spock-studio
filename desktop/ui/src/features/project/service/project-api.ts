@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import {
   agentPolicySchema,
+  contextFocusSchema,
   decisionListSchema,
   discoverySchema,
   harnessCatalogSchema,
@@ -21,6 +22,7 @@ import {
   projectModernizationSchema,
   runsSchema,
   type AgentPolicy,
+  type ContextFocus,
   type DecisionSummary,
   type Discovery,
   type HarnessCatalog,
@@ -41,6 +43,8 @@ import {
   type RunSummary,
   type ProfileResult
 } from '@/shared/schema';
+
+import type { AskRegion } from '../domain/brain/brain-ask';
 
 export function readDiscovery(client: EngineClient, projectId: string): Promise<Discovery> {
   return client.request('project.discover', { projectId }, discoverySchema);
@@ -91,6 +95,14 @@ export function readKnowledgeReach(
   depth: number
 ): Promise<KnowledgeReach> {
   return client.request('engineering.knowledge.reach', { projectId, target: path, depth }, knowledgeReachSchema);
+}
+
+/**
+ * O texto que abre a pergunta sobre um arquivo, um módulo ou um conhecimento ancorado, montado pelo motor com o que o mapa sabe da região. Como o
+ * impacto, só lê o índice: com a inteligência local desligada responde `unavailable`.
+ */
+export function readContextFocus(client: EngineClient, projectId: string, region: AskRegion): Promise<ContextFocus> {
+  return client.request('context.focus', { projectId, kind: region.kind, target: region.target }, contextFocusSchema);
 }
 
 /** As decisões registradas do projeto, só o resumo: o mapa mostra título e texto, não os fatos do dia. */

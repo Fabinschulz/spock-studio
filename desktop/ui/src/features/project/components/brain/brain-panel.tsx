@@ -6,7 +6,6 @@ import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
-import { askText } from '../../domain/brain/brain-ask';
 import { ancestorsOf, linksOf, type BrainIndex, type BrainLink } from '../../domain/brain/brain-graph';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
 import { INDEXING_LABEL } from '../../domain/brain/brain-table';
@@ -22,7 +21,6 @@ import {
 } from '../../domain/brain/brain-text';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { count } from '../../domain/knowledge-text';
-import { BrainAskMenu } from './brain-ask-menu';
 import { BrainHarnessDetails } from './brain-harness-details';
 import styles from './brain.module.scss';
 
@@ -39,6 +37,8 @@ interface PanelProps {
   neighborhood: { isolated: boolean; toggle: () => void };
   /** A seção do impacto, que quem sabe falar com o motor monta; ausente quando o nó não é um arquivo. */
   impact?: ReactNode;
+  /** O botão de perguntar sobre a região, também de quem fala com o motor; ausente no que não tem região. */
+  ask?: ReactNode;
 }
 
 /** Onde a tela do próprio registro mora, para quem quer editar ou aprovar em vez de só ler. */
@@ -70,7 +70,8 @@ export function BrainPanel({
   modules,
   onViewInMap,
   neighborhood,
-  impact
+  impact,
+  ask
 }: PanelProps) {
   const links = linksOf(index, node.id);
   const anchoredBy = links.in.filter((link) => link.edge.kind === 'anchors');
@@ -84,7 +85,6 @@ export function BrainPanel({
   const area = AREA_OF[node.category];
   const clipboard = useCopyToClipboard({ resetAfterMs: 2000 });
   const navigate = useNavigate();
-  const ask = askText(index, node);
   const copyable = node.category === 'file' ? node.detail : node.category === 'module' ? node.label : null;
 
   const linkButton = (target: BrainNode) => <LinkButton onClick={() => onSelect(target.id)}>{target.label}</LinkButton>;
@@ -157,7 +157,7 @@ export function BrainPanel({
           </Button>
         ) : null}
       </div>
-      {ask ? <BrainAskMenu key={node.id} text={ask} /> : null}
+      {ask}
 
       {node.outdated ? (
         <p className={styles.warning} role="status">

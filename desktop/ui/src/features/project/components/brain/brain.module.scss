@@ -451,6 +451,16 @@
   gap: var(--space-1);
 }
 
+.askSpots {
+  width: 100%;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+}
+
 .mono {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
