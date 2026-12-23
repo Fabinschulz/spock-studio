@@ -242,6 +242,8 @@ public sealed partial class ContextEngine
         {
             if (far.Count > 0) far.RemoveAt(far.Count - 1);
             else if (uses is not null) uses = null;
+            else if (tests.Count > ReservedOfEach) tests.RemoveAt(tests.Count - 1);
+            else if (direct.Count > ReservedOfEach) direct.RemoveAt(direct.Count - 1);
             else if (tests.Count > 0) tests.RemoveAt(tests.Count - 1);
             else if (direct.Count > 0) direct.RemoveAt(direct.Count - 1);
             else if (related.Count > 0) related.RemoveAt(related.Count - 1);

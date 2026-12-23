@@ -99,6 +99,22 @@ public sealed class ContextFocusTextTests : IDisposable
     }
 
     [Fact]
+    public async Task Com_dependentes_de_sobra_o_texto_ainda_lista_os_testes()
+    {
+        var map = Map();
+        var many = Enumerable.Range(1, 30).Select(number => $"src/{new string('a', 90)}/Consumidor{number:00}.cs").ToList();
+        foreach (var path in many) _h.Project.Write(path, "class Usa {}\n");
+        map.Dependents[Focus] = ([.. many.Select(path => (path, "uses")), ("tests/OrderServiceTests.cs", "tests")], false);
+
+        var focus = await Ask(map);
+
+        Assert.Contains("\nTestes a rodar:\n- tests/OrderServiceTests.cs [tests] (strong)\n", focus.Text);
+        Assert.Contains("\nQuem depende direto:\n- src/", focus.Text);
+        Assert.True(focus.Omitted > 0);
+        Assert.True(focus.Characters <= ContextEngine.MaxFocusTextChars, $"{focus.Characters}");
+    }
+
+    [Fact]
     public async Task Com_o_corte_por_salto_as_contagens_sao_piso_e_o_texto_nao_afirma_que_nao_ha_teste()
     {
         var map = Map();

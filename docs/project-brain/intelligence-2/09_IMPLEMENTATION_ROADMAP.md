@@ -548,7 +548,9 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   sobre a mesma travessia e a mesma peça de texto da 6.6 (`ImpactTravel` e `ImpactRendering`): resumo, dependentes diretos, testes a rodar, o que o foco usa, dependentes
   indiretos, pontos cegos e limites. De um módulo e de um conhecimento (as âncoras) as sementes são os arquivos (até 100) e só conta quem é de fora.
   - **Teto:** 3.200 caracteres, para caber no objetivo do pedido (4.000) com espaço para a pergunta. Passando dele saem primeiro os indiretos, o que o foco usa, os testes e
-    os diretos, e o que ficou de fora é contado no texto e em `omitted`. Os pontos cegos são os últimos a sair.
+    os diretos além dos três primeiros de cada, depois o resto deles, e o que ficou de fora é contado no texto e em `omitted`. Os pontos cegos são os últimos a sair.
+  - **Testes num foco grande:** no motor, um décimo das vagas de cada teto do `reach` é dos testes (um mínimo, não um teto); sem isso o desempate por caminho tirava a
+    pasta de testes inteira. No texto e na fatia do pacote, os três primeiros diretos e os três primeiros testes têm a vez antes do resto.
   - **Privacidade:** só caminhos, contagens e limites do mapa; nenhum conteúdo de arquivo nem título ou texto de conhecimento (testado com segredo falso).
   - **Mapa sem resposta:** `complete` falso (o impacto estourou o prazo de 20 s ou o mapa não respondeu o que o foco usa); a tela avisa junto dos destinos e oferece tentar
     de novo, e o texto de um módulo ou de um conhecimento diz que não sabe quem depende do foco.

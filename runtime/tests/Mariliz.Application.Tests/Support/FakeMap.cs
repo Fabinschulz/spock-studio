@@ -6,7 +6,7 @@ namespace Mariliz.Application.Tests.Support;
 /// <summary>
 /// O mapa e a busca, como o Python os responde, para os testes que não precisam do índice de verdade; cada teste monta só o que a pergunta usa. A
 /// travessia <c>reach</c> segue as mesmas regras do motor (menor distância por arquivo, a classe mais firme no mesmo salto, ambígua não atravessada,
-/// tetos que cortam o mais fraco) sobre as mesmas relações de <see cref="Dependents"/>, para um teste dizer o que a ferramenta faz com ela.
+/// tetos que cortam o mais fraco, sem as vagas que o motor guarda para testes) sobre as mesmas relações de <see cref="Dependents"/>, para um teste dizer o que a ferramenta faz com ela.
 /// </summary>
 internal sealed class FakeMap : IKnowledgeSearchRuntime
 {
@@ -174,7 +174,7 @@ internal sealed class FakeMap : IKnowledgeSearchRuntime
                 "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
                 "Pontos de entrada, capacidades, testes por histórico e sinais de atenção não são calculados nesta versão.",
                 "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
-                "Os tetos por salto e total cortam primeiro os de menor força; cut diz quantos arquivos a travessia viu e não mostrou.")
+                "Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou.")
         };
     }
 

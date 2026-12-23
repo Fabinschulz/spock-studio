@@ -85,6 +85,23 @@ public sealed class ContextRelationsImpactTests : IDisposable
     }
 
     [Fact]
+    public async Task Com_a_fatia_curta_os_testes_entram_junto_com_os_dependentes_diretos()
+    {
+        var map = Map();
+        var many = Enumerable.Range(1, 30).Select(number => $"src/{new string('a', 90)}/Consumidor{number:00}.cs").ToList();
+        foreach (var path in many) _h.Project.Write(path, "class Usa {}\n");
+        map.Dependents[Focus] = ([.. many.Select(path => (path, "uses")), ("tests/OrderServiceTests.cs", "tests")], false);
+
+        var package = await Compose(map, budget: 1_500);
+
+        var relations = Relations(package);
+        Assert.Contains(relations, item => item.Text == "tests/OrderServiceTests.cs [tests] (strong)");
+        Assert.Contains(relations, item => item.Ref.Contains("#dependent:", StringComparison.Ordinal));
+        // A fatia era mesmo curta: nem todos os dependentes couberam.
+        Assert.InRange(relations.Count(item => item.Ref.Contains("#dependent:", StringComparison.Ordinal)), 1, 14);
+    }
+
+    [Fact]
     public async Task Os_pontos_cegos_saem_antes_dos_dependentes_para_o_corte_nao_os_calar()
     {
         var refs = Relations(await Compose(Map())).Select(item => item.Ref.Split('#')[1].Split(':')[0]).ToList();
