@@ -560,6 +560,24 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     (não há tela, que é a 5.9). Abrir o espaço não tem método de protocolo: só o serviço e o cliente o chamam, e quem vai usar é a 5.7. A revisão do grafo só muda quando o
     grafo muda, então uma edição que não altera nó nem relação não desatualiza o espaço (dito como ponto cego em toda resposta). Casamento (5.7), estados de paridade e
     declaração humana (5.8) e a ferramenta `spock_brain_parity` (5.13) não entraram.
+- **Entrega 5.4, limiar da DD-PBI-14 fixado antes da medida (2026-12-23).** Este item entra num commit anterior ao de qualquer número; o limiar não muda depois de medir.
+  - **De onde o fecho parte.** A aresta `exposes` sai do arquivo que declara a rota, e um arquivo de rotas declara muitas telas: um fecho que partisse dele seria o mesmo
+    para todas. O ponto de entrada já traz, resolvido na consulta, o arquivo da tela (`module`). A origem do fecho é esse arquivo quando ele é um arquivo do projeto; sem
+    ele (endpoint, tela cujo componente o leitor não liga a um arquivo), a origem é o arquivo que declara, e a resposta diz qual das duas valeu.
+  - **Fecho.** A origem mais os arquivos que a travessia de saída alcança a partir dela, por `imports` e `uses` (`tests` não entra), sem piso de confiança (como no `reach`:
+    `broken` não é atravessada e `ambiguous` entra como `possible` sem ser atravessada), até 32 saltos e 2.000 arquivos por fecho.
+  - **População.** Todo ponto de entrada que tem fecho: telas, layouts e endpoints. Redirecionamento fica de fora, porque não renderiza nada. Cada ponto de entrada conta
+    sozinho: dois com a mesma origem têm o mesmo fecho, nenhum dos dois tem parte exclusiva e os dois contam como não separados.
+  - **Faixas.** Cada arquivo de um fecho cai numa de três, pelo número de pontos de entrada da população cujo fecho o contém: **exclusivo** (só um), **núcleo comum** (90% ou
+    mais deles, arredondado para cima) e **partilhado** (o resto).
+  - **Limiar.** "O fecho por arquivo separa as capacidades" no projeto medido quando as duas condições valem:
+    - **L1, parte própria:** em pelo menos 80% dos pontos de entrada da população (arredondado para cima), a parte exclusiva tem pelo menos 2 arquivos (a origem e mais um)
+      e é pelo menos 25% do fecho fora do núcleo comum. Abaixo disso, três quartos do que descreve uma tela também descrevem outras, e casar pelo fecho as confundiria.
+    - **L2, núcleo comum:** o núcleo comum é no máximo 50% do fecho mediano, em arquivos. Acima disso, a maior parte do que o fecho lista de uma tela é o que ele lista de
+      todas: uma regra ou uma borda ancorada no núcleo passaria a pertencer a todas as capacidades.
+  - **Regras da medida.** Fecho cortado pelo teto conta como não separado. O resultado é passou ou não passou, sem meio-termo; se uma das duas condições falhar, o veredito é
+    "não separa" e a nota diz qual falhou. Os demais números (tamanho mínimo, mediano e máximo, parte exclusiva sobre o fecho inteiro, tempo e peso no índice) são publicados
+    como informação e não entram no veredito.
 
 ## Fase 6: Integração com agentes
 
