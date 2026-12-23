@@ -220,10 +220,16 @@ public sealed partial class ContextEngine
             ? "nenhum arquivo do mapa depende dele, o que não prova que ninguém usa."
             // Lido só em parte, o foco não permite dizer nada sobre ele inteiro.
             : $"nenhum dependente de fora nos arquivos lidos {words.Of}, o que não diz nada sobre os que não foram lidos.";
+        // Com o corte por salto, o que a travessia mostrou é o piso: um "0 testes" exato negaria o teste que caiu no corte.
+        var cut = impact.Reach.Cut.Omitted > 0;
+        var atLeast = cut ? "ao menos " : "";
+        var tests = cut && impact.TestsTotal == 0
+            ? "nenhum teste apareceu antes do corte"
+            : $"{atLeast}{impact.TestsTotal} {(impact.TestsTotal == 1 ? "teste a rodar" : "testes a rodar")}";
         var text = impact.Total + impact.TestsTotal == 0
             ? $"Impacto do foco (até {impact.Reach.Depth} saltos): {none}"
-            : $"Impacto do foco (até {impact.Reach.Depth} saltos): {impact.Total} {(impact.Total == 1 ? "arquivo depende" : "arquivos dependem")} dele " +
-              $"e {impact.TestsTotal} {(impact.TestsTotal == 1 ? "teste a rodar" : "testes a rodar")}; aqui: {shown} e {shownTests}.";
+            : $"Impacto do foco (até {impact.Reach.Depth} saltos): {atLeast}{impact.Total} {(impact.Total == 1 ? "arquivo depende" : "arquivos dependem")} dele " +
+              $"e {tests}; aqui: {shown} e {shownTests}.";
         if (impact.Reach.Cut.Omitted > 0) text += " " + ImpactRendering.Travel(impact.Reach.Cut);
         if (impact.SeedsDropped > 0)
             text += $" {words.Many}: {impact.SeedsDropped} ficaram fora da travessia.";

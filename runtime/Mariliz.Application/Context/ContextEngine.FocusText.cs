@@ -24,8 +24,10 @@ public sealed partial class ContextEngine
     private static readonly SeedWords ModuleSeeds = new($"O módulo tem mais de {MaxFolderSeeds} arquivos de código", "do módulo");
     private static readonly SeedWords AnchorSeeds = new($"As âncoras têm mais de {MaxFolderSeeds} arquivos de código", "das âncoras");
 
+    /// <param name="KnowsUsers">O mapa em volta também diz quem usa o foco (só o de um arquivo); sem o impacto, isso é o que sobra.</param>
+    /// <param name="Complete">Falso quando uma pergunta ao mapa que devia responder não respondeu: tentar de novo pode trazer mais.</param>
     private sealed record RegionFacts(string Label, string Header, IndexRelations Map, FocusImpact? Impact, string? Reason, SeedWords Words,
-        IReadOnlyList<string> Notes);
+        IReadOnlyList<string> Notes, bool KnowsUsers = false, bool Complete = true);
 
     private static readonly IndexRelations NoRelations = new(true, 0, false, [], 0, null);
 
@@ -63,8 +65,8 @@ public sealed partial class ContextEngine
 
         if (!disk.FileExists(path)) return Without("O arquivo não existe mais no projeto: o mapa pode estar desatualizado.");
         if (map.Members == 0) return Without("O mapa do índice não tem este arquivo: o índice ainda não o leu ou o arquivo é novo.");
-        var (impact, reason, _) = await ImpactAsync(projectId, path, ContextFocusKinds.File, ct);
-        return new RegionFacts(shown, header, map, impact, reason, ModuleSeeds, []);
+        var (impact, reason, complete) = await ImpactAsync(projectId, path, ContextFocusKinds.File, ct);
+        return new RegionFacts(shown, header, map, impact, reason, ModuleSeeds, [], KnowsUsers: true, complete);
     }
 
     private async Task<RegionFacts?> ModuleFactsAsync(string projectId, string module, ProjectStructureMap structure, IProjectFiles disk, CancellationToken ct)
@@ -88,9 +90,9 @@ public sealed partial class ContextEngine
         if (found.Members > found.Files.Count)
             notes.Add($"O módulo tem {found.Members} arquivos e o mapa listou {found.Files.Count}: um arquivo dele pode aparecer como de fora.");
         var indexedAt = found.Files.Select(file => file.IndexedAt).Where(at => at is not null).Min();
-        var map = await UsesAsync(projectId, structure, disk, seeds, inside.Contains, found.Members, indexedAt, notes, ct);
-        var (impact, reason, _) = await ImpactAsync(projectId, _ => (seeds, dropped), inside.Contains, "não vale: o módulo não tem arquivo que o mapa leia", ct);
-        return new RegionFacts(name, header, map with { Withheld = barred + map.Withheld }, impact, reason, ModuleSeeds, notes);
+        var (map, used) = await UsesAsync(projectId, structure, disk, seeds, inside.Contains, found.Members, indexedAt, notes, ct);
+        var (impact, reason, complete) = await ImpactAsync(projectId, _ => (seeds, dropped), inside.Contains, "não vale: o módulo não tem arquivo que o mapa leia", ct);
+        return new RegionFacts(name, header, map with { Withheld = barred + map.Withheld }, impact, reason, ModuleSeeds, notes, Complete: used && complete);
     }
 
     private async Task<RegionFacts?> KnowledgeFactsAsync(string projectId, string id, ProjectIndexSearch search, ProjectStructureMap structure,
@@ -133,22 +135,22 @@ public sealed partial class ContextEngine
 
         var listed = string.Join(", ", cited.Take(MaxAnchorsShown).Select(path => $"`{Cleaned(path, 140)}`"));
         var more = cited.Count > MaxAnchorsShown ? $" e mais {cited.Count - MaxAnchorsShown}" : "";
-        var map = await UsesAsync(projectId, structure, disk, seeds, Inside, cited.Count, probe.IndexedAt, notes, ct);
-        var (impact, reason, _) = await ImpactAsync(projectId, _ => (seeds, dropped), Inside, "não vale: as âncoras não têm arquivo de código que o mapa leia", ct);
+        var (map, used) = await UsesAsync(projectId, structure, disk, seeds, Inside, cited.Count, probe.IndexedAt, notes, ct);
+        var (impact, reason, complete) = await ImpactAsync(projectId, _ => (seeds, dropped), Inside, "não vale: as âncoras não têm arquivo de código que o mapa leia", ct);
         return new RegionFacts("knowledge", $"{header}\nEle está ancorado em: {listed}{more}.", map with { Withheld = barred + map.Withheld }, impact, reason,
-            AnchorSeeds, notes);
+            AnchorSeeds, notes, Complete: used && complete);
     }
 
     // O que um conjunto de arquivos usa, do lado de fora dele: cada vizinho uma vez, com quantos arquivos do conjunto falam com ele.
-    private async Task<IndexRelations> UsesAsync(string projectId, ProjectStructureMap structure, IProjectFiles disk, IReadOnlyList<string> seeds,
+    private async Task<(IndexRelations Map, bool Answered)> UsesAsync(string projectId, ProjectStructureMap structure, IProjectFiles disk, IReadOnlyList<string> seeds,
         Func<string, bool> inside, int members, DateTimeOffset? indexedAt, List<string> notes, CancellationToken ct)
     {
         var empty = new IndexRelations(true, members, false, [], 0, indexedAt);
-        if (seeds.Count == 0) return empty;
+        if (seeds.Count == 0) return (empty, true);
         if (await structure.DependsAsync(projectId, seeds, ct) is not { } depends)
         {
             notes.Add("O mapa não respondeu o que o foco usa.");
-            return empty;
+            return (empty, false);
         }
 
         var grouped = depends.Values.SelectMany(items => items).Where(item => !inside(item.Path))
@@ -157,7 +159,7 @@ public sealed partial class ContextEngine
             .OrderByDescending(item => item.Via).ThenBy(item => item.Path, StringComparer.Ordinal).ToList();
         var allowed = Allowed(disk, grouped.Select(item => item.Path));
         var relations = grouped.Where(item => allowed.Contains(item.Path)).ToList();
-        return empty with { Relations = relations, Withheld = grouped.Count - relations.Count };
+        return (empty with { Relations = relations, Withheld = grouped.Count - relations.Count }, true);
     }
 
     private static HashSet<string> Allowed(IProjectFiles disk, IEnumerable<string> paths) =>
@@ -188,15 +190,21 @@ public sealed partial class ContextEngine
             notes.Add($"O mapa segue quem depende do foco até {impact.Reach.Depth} saltos e o que o foco usa em um: é uma aproximação, não análise de chamadas. " +
                       "A força (strong, probable, possible) é uma faixa, não uma probabilidade.");
         }
-        else if (facts.Reason is not null)
+        else if (facts.Reason is not null && facts.KnowsUsers)
         {
             var fallback = Direct(facts.Label, map, facts.Reason, false);
             related.AddRange(fallback.Items.Select(item => item.Text));
             notes.AddRange(fallback.Limitations);
         }
+        else if (facts.Reason is not null)
+        {
+            // De um módulo ou de um conhecimento o mapa em volta só diz o que o foco usa: quem depende dele não foi perguntado a mais ninguém.
+            notes.Add($"Sem o resumo de impacto, que {facts.Reason}: este texto não diz quem depende do foco. Não conclua que ninguém usa.");
+            if (Group(facts.Label, "O que o foco usa", "dependencies", map, map.Relations) is { } used) related.Add(used.Text);
+        }
         notes.AddRange(facts.Notes);
-        // O caminho sem resumo já diz o que ficou de fora pelas regras.
-        if ((facts.Impact is not null || facts.Reason is null) && Withheld(map, facts.Impact) is { } withheld) notes.Add(withheld);
+        // O caminho das relações diretas já diz o que ficou de fora pelas regras.
+        if (!(facts.Impact is null && facts.Reason is not null && facts.KnowsUsers) && Withheld(map, facts.Impact) is { } withheld) notes.Add(withheld);
 
         int Omitted() => facts.Impact is { } shownImpact
             ? Math.Max(0, shownImpact.Total - direct.Count - far.Count) + Math.Max(0, shownImpact.TestsTotal - tests.Count)
@@ -246,6 +254,6 @@ public sealed partial class ContextEngine
             result = Render();
         }
 
-        return new FocusText(KnowledgeMapStates.Read, result, result.Length, MaxFocusTextChars, tokenizers.For(null, null).Count(result), Omitted(), spots, notes);
+        return new FocusText(KnowledgeMapStates.Read, result, result.Length, MaxFocusTextChars, tokenizers.For(null, null).Count(result), Omitted(), spots, notes, facts.Complete);
     }
 }

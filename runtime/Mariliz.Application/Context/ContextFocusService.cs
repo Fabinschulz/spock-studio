@@ -50,11 +50,12 @@ public sealed record FocusRegion(string Kind, string Target)
 /// <param name="Omitted">Quantos arquivos ligados ao foco o mapa achou e não couberam no texto.</param>
 /// <param name="BlindSpots">O que o mapa não vê, como o texto o diz.</param>
 /// <param name="Limitations">Os limites e avisos do texto, um por linha dele.</param>
+/// <param name="Complete">Falso quando parte do mapa não respondeu e o texto saiu sem ela.</param>
 public sealed record FocusText(
     string State, string? Text, int Characters, int MaxCharacters, int Tokens, int Omitted,
-    IReadOnlyList<string> BlindSpots, IReadOnlyList<string> Limitations)
+    IReadOnlyList<string> BlindSpots, IReadOnlyList<string> Limitations, bool Complete)
 {
-    public static FocusText Without(string state) => new(state, null, 0, ContextEngine.MaxFocusTextChars, 0, 0, [], []);
+    public static FocusText Without(string state) => new(state, null, 0, ContextEngine.MaxFocusTextChars, 0, 0, [], [], false);
 }
 
 /// <summary>
@@ -80,6 +81,7 @@ public sealed class ContextFocusService(WorkspaceAuthorizer workspace, IAiRuntim
         ["maxCharacters"] = focus.MaxCharacters,
         ["tokens"] = focus.Tokens,
         ["omitted"] = focus.Omitted,
+        ["complete"] = focus.Complete,
         ["blindSpots"] = new JsonArray(focus.BlindSpots.Select(item => (JsonNode)item).ToArray()),
         ["limitations"] = new JsonArray(focus.Limitations.Select(item => (JsonNode)item).ToArray())
     };

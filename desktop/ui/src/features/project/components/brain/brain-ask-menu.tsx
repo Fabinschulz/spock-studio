@@ -18,6 +18,9 @@ const WHY_NOT: Partial<Record<FocusState['status'], string>> = {
   notIndexed: 'O índice do projeto ainda não foi montado: sem ele o motor não monta o texto.'
 };
 
+const PARTIAL =
+  'Parte do mapa não respondeu a tempo: este texto pode estar sem quem depende do foco. Tente de novo antes de tirar conclusão.';
+
 interface AskMenuProps {
   client: EngineClient;
   projectId: string;
@@ -38,6 +41,8 @@ export function BrainAskMenu({ client, projectId, region, indexToken }: AskMenuP
   const optionsId = useId();
 
   const failure = state.status === 'error' ? state.message : WHY_NOT[state.status];
+  const partial = state.status === 'ready' && !state.focus.complete;
+  const warning = partial ? PARTIAL : failure;
 
   return (
     <div className={styles.ask}>
@@ -48,8 +53,8 @@ export function BrainAskMenu({ client, projectId, region, indexToken }: AskMenuP
         aria-expanded={open}
         aria-controls={open ? optionsId : undefined}
         onClick={() => {
-          // Reabrir depois de uma falha pergunta de novo; um texto pronto é reaproveitado.
-          if (!open && failure) setAttempt(attempt + 1);
+          // Reabrir depois de uma falha ou de um texto pela metade pergunta de novo.
+          if (!open && warning) setAttempt(attempt + 1);
           setOpen(!open);
         }}
       >
@@ -62,10 +67,10 @@ export function BrainAskMenu({ client, projectId, region, indexToken }: AskMenuP
               Montando o texto com o que o mapa sabe…
             </p>
           ) : null}
-          {failure ? (
+          {warning ? (
             <>
               <p className={`${styles.text} ${styles.warning}`} role="status">
-                {failure}
+                {warning}
               </p>
               <Button type="button" variant="outlined" size="small" onClick={() => setAttempt(attempt + 1)}>
                 Tentar de novo

@@ -74,6 +74,7 @@ public sealed class ContextFocusTextTests : IDisposable
         Assert.All(focus.BlindSpots, spot => Assert.Contains(spot, text));
         Assert.Equal((text.Length, ContextEngine.MaxFocusTextChars, 0), (focus.Characters, focus.MaxCharacters, focus.Omitted));
         Assert.True(focus.Tokens > 0);
+        Assert.True(focus.Complete);
         Assert.False(text.Contains('\u2014') || text.Contains('\u2013'));
         // Uma travessia só, a mesma de spock_impact.
         Assert.Equal(2, Assert.Single(map.Reaches)["depth"]!.GetValue<int>());
@@ -95,6 +96,20 @@ public sealed class ContextFocusTextTests : IDisposable
         Assert.Contains("\nPontos cegos:\n", focus.Text);
         Assert.Contains("30 arquivos dependem dele", focus.Text);
         Assert.EndsWith("\nMinha pergunta: ", focus.Text);
+    }
+
+    [Fact]
+    public async Task Com_o_corte_por_salto_as_contagens_sao_piso_e_o_texto_nao_afirma_que_nao_ha_teste()
+    {
+        var map = Map();
+        var many = Enumerable.Range(1, 130).Select(number => $"src/Uso/Consumidor{number:000}.cs").ToList();
+        foreach (var path in many) _h.Project.Write(path, "class Usa {}\n");
+        map.Dependents[Focus] = ([.. many.Select(path => (path, "uses"))], false);
+
+        var focus = await Ask(map);
+
+        Assert.Contains("ao menos 100 arquivos dependem dele e nenhum teste apareceu antes do corte", focus.Text);
+        Assert.DoesNotContain("0 testes a rodar", focus.Text);
     }
 
     [Fact]
@@ -156,9 +171,25 @@ public sealed class ContextFocusTextTests : IDisposable
 
         var focus = await Ask(map);
 
+        Assert.False(focus.Complete);
         Assert.Contains("Quem usa o foco (1): src/Api/OrdersController.cs (uses).", focus.Text);
         Assert.Contains(focus.Limitations, line => line.Contains("não respondeu agora") && line.Contains("não conclua que ninguém mais usa"));
         Assert.Empty(focus.BlindSpots);
+    }
+
+    [Fact]
+    public async Task Sem_o_impacto_o_texto_de_um_modulo_nao_afirma_nada_sobre_quem_o_usa()
+    {
+        var map = Map(reachMissing: true);
+        map.Modules["Orders"] = [Focus];
+        map.Depends[Focus] = [("src/Shared/Money.cs", "uses")];
+
+        var focus = await Ask(map, FocusRegionKinds.Module, "Orders");
+
+        Assert.False(focus.Complete);
+        Assert.Contains("este texto não diz quem depende do foco", focus.Text);
+        Assert.Contains("O que o foco usa (1): src/Shared/Money.cs (uses).", focus.Text);
+        Assert.DoesNotContain("não registra relação direta", focus.Text);
     }
 
     [Fact]
@@ -193,9 +224,9 @@ public sealed class ContextFocusTextTests : IDisposable
     [Fact]
     public void O_contrato_leva_o_tamanho_o_corte_e_os_pontos_cegos()
     {
-        var json = ContextFocusService.ToJson("p-1", new FocusText(KnowledgeMapStates.Read, "abc", 3, 3_200, 1, 2, ["cego"], ["limite"]));
+        var json = ContextFocusService.ToJson("p-1", new FocusText(KnowledgeMapStates.Read, "abc", 3, 3_200, 1, 2, ["cego"], ["limite"], true));
 
-        Assert.Equal(["projectId", "state", "text", "characters", "maxCharacters", "tokens", "omitted", "blindSpots", "limitations"],
+        Assert.Equal(["projectId", "state", "text", "characters", "maxCharacters", "tokens", "omitted", "complete", "blindSpots", "limitations"],
             json.Select(pair => pair.Key));
         Assert.Null(ContextFocusService.ToJson("p-1", FocusText.Without(KnowledgeMapStates.Unavailable))["text"]);
     }

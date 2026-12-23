@@ -6,6 +6,7 @@
   "maxCharacters": 3200,
   "tokens": 373,
   "omitted": 0,
+  "complete": true,
   "blindSpots": [
     "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
     "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",

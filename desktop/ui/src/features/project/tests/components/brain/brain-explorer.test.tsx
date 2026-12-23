@@ -733,6 +733,7 @@ describe('Mapa do projeto · exploração', () => {
     expect(await within(group).findByRole('button', { name: 'Pergunta sobre o código' })).toBeVisible();
     expect(focusCalls(request)).toEqual([{ projectId: project.projectId, kind: 'module', target: 'src/Loja' }]);
     expect(within(group).getByText(/nenhum conteúdo de arquivo/)).toBeVisible();
+    expect(within(group).queryByText(/Parte do mapa não respondeu/)).toBeNull();
 
     await user.click(within(group).getByRole('button', { name: 'Pedido de engenharia' }));
 
@@ -769,6 +770,16 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(within(group).getByText('O que o mapa não vê (2 pontos)'));
     expect(within(group).getByText('Reflexão não liga o tipo usado.')).toBeVisible();
     await expectNoA11yViolations(container);
+  });
+
+  it('com parte do mapa sem responder, avisa junto dos destinos e deixa tentar de novo', async () => {
+    const { user, group, request } = await openFocus([], { complete: false, blindSpots: [] });
+
+    expect(await within(group).findByText(/Parte do mapa não respondeu a tempo/)).toBeVisible();
+    expect(within(group).getByRole('button', { name: 'Pedido de engenharia' })).toBeVisible();
+
+    await user.click(within(group).getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => expect(focusCalls(request)).toHaveLength(2));
   });
 
   it('sem resposta do motor não há texto de reserva: diz a falha e deixa tentar de novo', async () => {
