@@ -438,7 +438,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   evidências a favor **e contra** e a menor classe entre elas; o modelo nunca confirma; a comparação nunca grava nos índices dos projetos; os dois projetos do par precisam estar
   autorizados e a política por vínculo vale para os dois; framework sem leitor aparece em `blindSpots`, nunca como "sem pontos de entrada"; nome e dado do par real ficam fora do
   repositório (os números são publicados pelo papel: frontend legado, frontend moderno); cada entrega de extração traz gabarito em fixtures e publica precisão e recall.
-- **Divisão em entregas (proposta, cada uma um PR coeso com a régua verde):**
+- **Divisão em entregas (aprovada em 2026-12-23, cada uma um PR coeso com a régua verde):**
   - **Trilha A, extração** (as três mexem em `knowledge/extract/`, em `REVISION` e em `ExtractorRevision`: **uma de cada vez, na ordem**):
     - **5.1 Pontos de entrada no índice.** `surface.py` passa a ser uma camada de `LAYERS`: nó `entry_point` (tipo, framework, verbo, caminho, arquivo, linha, resolvido ou não) e
       aresta `exposes` do arquivo para o ponto de entrada; expressão dinâmica sai como não resolvida, com o texto escrito. Operação nova do grafo para listar os pontos de entrada,
@@ -501,9 +501,9 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 proposta, nenhuma entrega iniciada. Decisões novas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
-  código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. Aprovar a divisão responde a DD-PBI-8 (paridade
-  antes da experiência visual).
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958), nenhuma entrega iniciada. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+  código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
+  experiência visual.
 
 ## Fase 6: Integração com agentes
 
@@ -712,7 +712,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-5 | Camada semântica para C# (Roslyn ou SCIP) | medir na fase 2; opcional, nunca pré-requisito | Medida (Roslyn: ~70 s e SDK no projeto medido; SCIP não medido); fica opcional e fora da fase 3 |
 | DD-PBI-6 | Limiares de aceite da fase 2 | os propostos acima, ajustáveis | **Decidida (2026-12-20):** os propostos, sem ajuste |
 | DD-PBI-7 | Neo4j | adaptador opcional, só com caso medido e compliance de licença | Aberta; não bloqueia a fase 3 |
-| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | Aberta; não bloqueia a fase 3 |
+| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | **Decidida (2026-12-23):** paridade antes, com a aprovação da divisão da fase 5 (#958) |
 | DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono | **Decidida (2026-12-19):** serviço .NET, frontend legado Dart e frontend moderno TypeScript |
 | DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto | **Feita** (#907) |
 | DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
