@@ -111,7 +111,7 @@ public sealed record CodeStructure(string Style, string Framework, string Source
             rules["sharedMinUses"] is JsonValue uses && uses.TryGetValue<int>(out var min) ? min : CodeStructureRules.SharedMinUses,
             !(rules["pureMutations"] is JsonValue pure && pure.TryGetValue<bool>(out var pureValue)) || pureValue,
             !(rules["noCrossFeatureImports"] is JsonValue cross && cross.TryGetValue<bool>(out var crossValue)) || crossValue,
-            Or(IdeaChecks.Text(node, "architectureTest"), CodeStructureRules.ArchitectureTestFile), IdeaChecks.Text(node, "reason"), origin.Length == 0 ? Recommended : origin);
+            CodeStructureRules.CurrentArchitectureTest(IdeaChecks.Text(node, "architectureTest")), IdeaChecks.Text(node, "reason"), origin.Length == 0 ? Recommended : origin);
     }
 
     private static string Or(string value, string fallback) => value.Length == 0 ? fallback : value;
@@ -128,7 +128,13 @@ public static class CodeStructureRules
     /// <summary>Só sobe para <c>shared/</c> o que duas ou mais features usam; ao subir, a duplicação some (uma função, um schema, um componente).</summary>
     public const int SharedMinUses = 2;
 
-    public const string ArchitectureTestFile = "src/architecture.test.ts";
+    public const string ArchitectureTestFile = SourceLayoutRules.CrossCuttingTestFolder + "/architecture.test.ts";
+
+    /// <summary>Onde o teste de arquitetura era gravado. Nunca foi escolha da pessoa: um desenho que ainda o registra passa a apontar o lugar atual.</summary>
+    private const string FormerArchitectureTestFile = "src/architecture.test.ts";
+
+    public static string CurrentArchitectureTest(string recorded) =>
+        recorded.Length == 0 || recorded == FormerArchitectureTestFile ? ArchitectureTestFile : recorded;
 
     /// <summary>Um arquivo por responsabilidade no service: a chamada, as chaves da consulta, os hooks do TanStack Query, o schema do pedido e o da resposta; o índice só exporta o que a tela usa.</summary>
     public static readonly IReadOnlyList<string> ServiceFiles = ["*-api.ts", "*-keys.ts", "*-queries.ts", "*-request-schema.ts", "*-response-schema.ts", "index.ts"];

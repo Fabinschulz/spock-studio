@@ -318,6 +318,11 @@ public static partial class ScaffoldPlans
         AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
         if (kit) AddKit(steps, directory, layout, theme);
+        else
+        {
+            steps.Add(new("A1", Frontend, "Remover a tela de exemplo do template do Vite", directory, ScaffoldFrontend.RemoveTemplateApp, null, null));
+            steps.Add(new("A2", Frontend, "Gravar o App na pasta da casca (src/app)", directory, null, ScaffoldKit.AppFile, ScaffoldFrontend.PlainApp));
+        }
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
         steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", directory, null, ".dockerignore", ScaffoldDocker.FrontendIgnore(directory)));
@@ -342,7 +347,7 @@ public static partial class ScaffoldPlans
             steps.Add(new("T6", ScaffoldFrontend.TestPart, "Gravar o teste do cabeçalho da chave", directory, null, ScaffoldFrontend.ApiKeyTestFile, ScaffoldFrontend.ApiKeyTest));
         // O teste de arquitetura confere a estrutura de pastas decidida (features, service e shared); o agente o mantém verde.
         if (structure)
-            steps.Add(new("S1", ScaffoldFrontend.TestPart, "Gravar o teste de arquitetura: features sem importação cruzada, service puro e shared com barrel", directory, null, ScaffoldStructure.ArchitectureTestFile, ScaffoldStructure.ArchitectureTest));
+            steps.Add(new("S1", ScaffoldFrontend.TestPart, "Gravar o teste de arquitetura: features sem importação cruzada, service puro, shared com barrel e testes no lugar", directory, null, ScaffoldStructure.ArchitectureTestFile, ScaffoldStructure.ArchitectureTest));
     }
 
     // O design system do projeto é o kit: bibliotecas em versão exata, tema, roteador ligado ao tema, tela de partida e o teste que a prova.

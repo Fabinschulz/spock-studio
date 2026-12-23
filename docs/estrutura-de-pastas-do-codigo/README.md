@@ -40,7 +40,10 @@ src/
         index.ts                  barrel
   shared/
     api/  schema/  hooks/  utils/  components/  context/  layout/   por responsabilidade, cada uma com barrel
-  architecture.test.ts            teste de arquitetura gerado no esqueleto
+  app/                            App.tsx, rotas e o que monta o app, com os testes ao lado
+  test/                           testes transversais (arquitetura, segurança, acessibilidade) e auxiliares
+    architecture.test.ts          teste de arquitetura gerado no esqueleto
+  main.tsx                        o ponto de entrada: com os *.d.ts, o único arquivo na raiz de src/
 ```
 
 Regras que acompanham a estrutura (todas gravadas em `layout.codeStructure.rules`):
@@ -77,10 +80,10 @@ recomendação fica e a divergência é listada.
 | --- | --- |
 | **Da ideia ao projeto** (tela) | O bloco "Formato da interface" mostra o estilo, o framework, o motivo e as pastas por domínio; a pessoa aprova junto do desenho |
 | **Harness** | A regra de React ganha a seção "Code structure (decided with the interface layout)": onde a tela e o service moram, mutation pura, `shared/` só com 2 usos, remover duplicação, sem import entre features |
-| **Briefing da tarefa** | Uma restrição em português diz onde a tela da tarefa e o service do domínio ficam, as regras de service e `shared/`, e que `src/architecture.test.ts` tem de continuar verde |
-| **Esqueleto do projeto** | Gera `src/features/home/index.tsx`, um exemplo completo de service no primeiro domínio (6 arquivos), os barrels de `shared/schema`, `shared/utils` e `shared/hooks` e o `src/architecture.test.ts`; 3 conferências novas (`structure-barrels`, `structure-test`, `structure-service`) |
+| **Briefing da tarefa** | Uma restrição em português diz onde a tela da tarefa e o service do domínio ficam, as regras de service e `shared/`, e que `src/test/architecture.test.ts` tem de continuar verde |
+| **Esqueleto do projeto** | Gera `src/features/home/index.tsx`, um exemplo completo de service no primeiro domínio (6 arquivos), os barrels de `shared/schema`, `shared/utils` e `shared/hooks` e o `src/test/architecture.test.ts`; 3 conferências novas (`structure-barrels`, `structure-test`, `structure-service`) |
 | **Revisão de código** | `QR-UI-007` a `QR-UI-010` (seção 5) |
-| **Teste de arquitetura gerado** | `src/architecture.test.ts` varre os arquivos com `import.meta.glob` e falha se uma feature importar outra, se `shared/` importar feature, se algo fora do service chamar a API, se o service tiver nome fora do padrão, JSX ou efeito de UI, se uma pasta de `shared/` não tiver barrel ou se o mesmo nome for exportado em duas features |
+| **Teste de arquitetura gerado** | `src/test/architecture.test.ts` varre os arquivos com `import.meta.glob` e falha se uma feature importar outra, se `shared/` importar feature, se algo fora do service chamar a API, se o service tiver nome fora do padrão, JSX ou efeito de UI, se uma pasta de `shared/` não tiver barrel ou se o mesmo nome for exportado em duas features |
 
 ## 5. Juízes
 
@@ -94,6 +97,21 @@ recomendação fica e a divergência é listada.
 Todas são **heurísticas** (pedem conferência, nunca bloqueiam sozinhas, como as demais `QR-UI-*`) e só existem quando
 `interface.json` traz `codeStructure` com o estilo `feature-folders`. Projeto aprovado antes desta mudança, ou com o estilo
 `by-type` declarado, não é cobrado.
+
+### Onde os arquivos e os testes ficam (`REF-R27`)
+
+A regra: teste ao lado da unidade que testa e com o nome dela; teste transversal (arquitetura, segurança, acessibilidade) em
+`src/test/`; a casca em `src/app/`, com `src/main.tsx` como única entrada na raiz; nenhum arquivo com nome de rodada, ajuste
+ou ticket; uma responsabilidade por arquivo. Esqueleto, teste de arquitetura gerado, Harness, briefing, pedido ao agente e
+juízes dizem a mesma coisa (`SourceLayoutRules`).
+
+| Regra | O que aponta |
+| --- | --- |
+| `QR-UI-021` | Teste na raiz de `src/` ou sem a unidade ao lado fora de `src/test/`; no React, arquivo novo na raiz que não é a entrada |
+| `QR-UI-022` | Arquivo novo com nome de rodada de trabalho ou de ticket |
+| `QR-UI-023` | Arquivo novo com mais de 250 linhas, para conferir se junta responsabilidades |
+
+Valem para qualquer estilo de pasta gravado em `interface.json`, só para arquivo novo ou renomeado dentro de `src/`.
 
 ## 6. Limites conhecidos
 

@@ -583,7 +583,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(structure).toHaveTextContent('src/features/ciclo-do-pedido');
     expect(structure).toHaveTextContent('Pedido (src/features/ciclo-do-pedido/pedido)');
     expect(structure).toHaveTextContent('Service em src/features/ciclo-do-pedido/service');
-    expect(format).toHaveTextContent('src/architecture.test.ts');
+    expect(format).toHaveTextContent('src/test/architecture.test.ts');
     await expectNoA11yViolations(container);
 
     // O backlog repete só o resumo, sem a lista por recurso.

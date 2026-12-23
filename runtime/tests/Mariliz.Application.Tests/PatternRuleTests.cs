@@ -71,7 +71,7 @@ public class PatternRuleTests
         using var plain = await Applied(React());
         var rule = plain.Read(Naming.PatternRule("react"))!;
         Assert.Contains("  - \"web/**/*.tsx\"", rule);
-        Assert.Equal(26, rule.Split('\n').Count(line => line.StartsWith("- `REF-R", StringComparison.Ordinal)));
+        Assert.Equal(27, rule.Split('\n').Count(line => line.StartsWith("- `REF-R", StringComparison.Ordinal)));
         Assert.DoesNotContain("REF-A", rule);
         // Sem decisão e sem o kit, o projeto React que já existe recebe o kit como opção com critérios objetivos, não como imposição.
         Assert.Contains("This React project does not use `@mariliz/ui-kit`", rule);

@@ -326,6 +326,28 @@ limite de gasto, ou uma pessoa na frente da tela:
   esqueleto o tira do fluxo); o submenu reprovava no axe por aninhar controles e não foi reconferido na 0.11.4. A largura
   informada em `drawerWidthMain` e a proporção dos itens foram corrigidas na 0.11.4.
 
+### Organização de arquivos e testes nos projetos que o Spock cria (2026-12-22)
+
+- **Origem:** um painel React criado ciclo por ciclo terminou com a raiz de `src/` cheia: `App.tsx` ao lado de `app/`, oito
+  testes soltos, quatro deles com o nome da rodada de trabalho, e testes de tela cobrindo a área inteira. Causa: o próprio
+  esqueleto gravava o App, o teste de rotas e o teste de arquitetura na raiz, e nem a regra, o pedido, o teste gerado ou o
+  juiz diziam onde o teste fica nem como se chama.
+- **Feito:** uma regra só (`REF-R27`), dita igual nos cinco lugares. Esqueleto React com o App e o teste de rotas em
+  `src/app/`, o teste de arquitetura em `src/test/` e, sem o kit, sem a tela de exemplo do template; teste de arquitetura
+  gerado, regra do Harness, briefing da tarefa e pedido ao agente; juízes `QR-UI-021` (teste ou arquivo no lugar errado),
+  `QR-UI-022` (arquivo com nome de rodada ou tarefa) e `QR-UI-023` (arquivo novo grande demais). Há teste de que o
+  esqueleto gerado não recebe achado.
+- **Falta:**
+  - **Backend .NET:** o esqueleto é o `dotnet new webapi` e o `dotnet new xunit` sem ajuste (sobra o `UnitTest1.cs`, os
+    testes não espelham as pastas da API) e nenhuma regra, pedido ou juiz fala de organização de testes em C#.
+  - **Next e Vue:** não há esqueleto. A regra do Harness (perfil React, usado pelo Next), o briefing e os juízes já dizem
+    onde os arquivos ficam; Vue não tem perfil de Harness.
+  - **Projeto já criado:** o teste de arquitetura gravado antes não muda sozinho; a reorganização de um painel existente é
+    trabalho à parte.
+- **Limites:** os juízes só olham arquivo novo ou renomeado; "uma responsabilidade" é medida por tamanho (mais de 250
+  linhas), que aponta para a pessoa conferir e não prova mistura; nome de rodada é reconhecido por lista de palavras e por
+  chave de ticket.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,

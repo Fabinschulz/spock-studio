@@ -41,7 +41,7 @@ public sealed class CodeStructureTests
         Assert.Equal(2, structure.SharedMinUses);
         Assert.True(structure.PureMutations);
         Assert.True(structure.NoCrossFeatureImports);
-        Assert.Equal("src/architecture.test.ts", structure.ArchitectureTest);
+        Assert.Equal("src/test/architecture.test.ts", structure.ArchitectureTest);
         Assert.Contains("REF-R22", structure.Why);
     }
 
@@ -111,7 +111,7 @@ public sealed class CodeStructureTests
         Assert.Contains("only when 2 or more features use it", note);
         Assert.Contains("remove the duplicates: one function, one schema, one component", note);
         Assert.Contains("No feature imports internal files of another feature", note);
-        Assert.Contains("`src/architecture.test.ts` checks these imports", note);
+        Assert.Contains("`src/test/architecture.test.ts` checks these imports", note);
         Assert.Contains("`src/features/recrutamento/`: Vagas (`src/features/recrutamento/vagas`), Candidatos (`src/features/recrutamento/candidatos`); service `src/features/recrutamento/service/`", note);
         Assert.Contains("QR-UI-007 to QR-UI-010", note);
         Assert.Contains("`REF-R22` to `REF-R26`", note);
@@ -145,7 +145,7 @@ public sealed class CodeStructureTests
         Assert.Contains("A tela de Vagas fica em src/features/recrutamento/vagas/index.tsx, e o service do domínio em src/features/recrutamento/service/", line);
         Assert.Contains("a mutation é pura (sem toast, navegação nem JSX", line);
         Assert.Contains("promova para shared só o que 2 ou mais features usam, removendo a duplicação", line);
-        Assert.Contains("src/architecture.test.ts tem de continuar verde (QR-UI-007 a QR-UI-010)", line);
+        Assert.Contains("src/test/architecture.test.ts tem de continuar verde (QR-UI-007 a QR-UI-010)", line);
         Assert.Contains(".spock/arquitetura/interface.json", line);
     }
 

@@ -15,7 +15,7 @@ internal static class ScaffoldKit
     public const string ColumnsFile = UiKitGuidance.PageModelFolder + "/columns.ts";
     public const string ThemeTestFile = "src/shared/ui/theme.test.ts";
     public const string LinkBehaviorFile = "src/shared/ui/link-behavior.tsx";
-    public const string AppFile = "src/App.tsx";
+    public const string AppFile = SourceLayoutRules.AppFolder + "/App.tsx";
     // A tela de partida é a primeira feature: pasta própria, a página no index.tsx e o teste ao lado.
     public const string HomeFile = "src/features/home/index.tsx";
     public const string HomeTestFile = "src/features/home/index.test.tsx";
@@ -51,7 +51,7 @@ internal static class ScaffoldKit
         $"npm install --save-exact {(dev ? "--save-dev " : "")}{string.Join(' ', packages.Select(item => $"{item.Package}@{item.Version}"))}";
 
     public const string RemoveTemplateStyles =
-        "node -e \"const fs=require('fs');for(const f of ['src/App.css','src/index.css','src/assets'])fs.rmSync(f,{recursive:true,force:true})\"";
+        "node -e \"const fs=require('fs');for(const f of ['src/App.tsx','src/App.css','src/index.css','src/assets'])fs.rmSync(f,{recursive:true,force:true})\"";
 
     public const string Main = """
         import '@fontsource/lato/300.css'
@@ -61,7 +61,7 @@ internal static class ScaffoldKit
         import { StrictMode } from 'react'
         import { createRoot } from 'react-dom/client'
         import { BrowserRouter } from 'react-router-dom'
-        import App from './App.tsx'
+        import App from './app/App.tsx'
         import { queryClient } from '@/shared/query/query-client'
         import { AppProvider } from '@/shared/ui/app-provider'
 

@@ -1,8 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Design;
 using Mariliz.Application.Compatibility;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Scaffold;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
@@ -107,7 +110,7 @@ public sealed class ScaffoldTests : IDisposable
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
         Assert.Equal(["G1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
-            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T1", "T2", "T3", "T4", "T5", "S1", "F9", "F10", "F11", "D1", "R1"],
+            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T1", "T2", "T3", "T4", "T5", "S1", "A1", "A2", "F9", "F10", "F11", "D1", "R1"],
             plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
@@ -466,7 +469,7 @@ public sealed class ScaffoldTests : IDisposable
         var with = Read();
         File.Delete(Path.Combine(_root, "frontend", "src", "test", "ambiente.test.tsx"));
         File.Delete(Path.Combine(_root, "frontend", "src", "shared", "utils", "parse-api-error.test.ts"));
-        File.Delete(Path.Combine(_root, "frontend", "src", "architecture.test.ts"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "test", "architecture.test.ts"));
         var noTestFile = Read();
 
         Assert.False(without.Done);
@@ -827,7 +830,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("title: \"Recrutamento\"", navigation);
         Assert.Contains("path: \"/recrutamento\"", navigation);
         Assert.Contains("{ label: \"Usuários\", href: \"/administracao/usuarios\" }", navigation);
-        var app = files["src/App.tsx"];
+        var app = files["src/app/App.tsx"];
         Assert.Contains("<Route element={<AppLayout />}>", app);
         Assert.Contains("<Route path={\"/recrutamento/vagas\"} element={<VagasPage />} />", app);
         var page = files["src/features/recrutamento/vagas/index.tsx"];
@@ -835,7 +838,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("<PageHeader title={\"Vagas\"} />", page);
         Assert.Contains("variant=\"h4\" component=\"h1\" tabIndex={-1}", files[ScaffoldKit.PageModelFile]);
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
-        Assert.Contains("src/routes.test.tsx", files.Keys);
+        Assert.Contains("src/app/App.test.tsx", files.Keys);
         Assert.DoesNotContain("<main>", files["src/features/home/index.tsx"]);
         Assert.Contains("import { VagasPage } from '@/features/recrutamento/vagas'", app);
         Assert.Contains("import { HomePage } from '@/features/home'", app);
@@ -847,7 +850,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("ListResponseSchema.parse(data)", files["src/features/recrutamento/service/vagas-api.ts"]);
         Assert.DoesNotContain("toast.", files["src/features/recrutamento/service/vagas-queries.ts"]);
         Assert.Contains("export { useVagasList }", files["src/features/recrutamento/service/index.ts"]);
-        Assert.Contains(plan.Steps, step => step.Id == "S1" && step.File == "src/architecture.test.ts");
+        Assert.Contains(plan.Steps, step => step.Id == "S1" && step.File == "src/test/architecture.test.ts");
         Assert.Contains(plan.Notes, note => note.StartsWith("Formato da interface: SPA autenticada", StringComparison.Ordinal) && note.Contains("traz a casca decidida", StringComparison.Ordinal));
     }
 
@@ -902,7 +905,7 @@ public sealed class ScaffoldTests : IDisposable
         Write("frontend/src/shared/layout/app-layout.tsx", "export function AppLayout() { return null }");
         var noShell = Read();
         Scaffolded(plan, kit: true);
-        File.Delete(Path.Combine(_root, "frontend", "src", "routes.test.tsx"));
+        File.Delete(Path.Combine(_root, "frontend", "src", "app", "App.test.tsx"));
         var noTests = Read();
 
         Assert.True(done.Done, string.Join("; ", done.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
@@ -923,6 +926,38 @@ public sealed class ScaffoldTests : IDisposable
         Assert.DoesNotContain("nunca button, input, select", without);
         Assert.Contains("nunca button, input, select, textarea ou table crus", with);
         Assert.Contains("K1. Instalar o @mariliz/ui-kit", with);
+    }
+
+    // O Spock não pode cobrar do agente o que o próprio esqueleto descumpre: nada solto na raiz, cada teste ao lado da unidade e nenhum nome de rodada.
+    [Theory]
+    [InlineData("casca")]
+    [InlineData("kit sem formato")]
+    [InlineData("sem kit")]
+    [InlineData("chave em cabeçalho")]
+    public void O_esqueleto_gerado_passa_nas_proprias_regras_de_organizacao(string variant)
+    {
+        FullStack();
+        if (variant == "casca") Decide(KitWithLayout(Many()));
+        else if (variant == "kit sem formato") Decide(KitDecision);
+        else if (variant == "chave em cabeçalho")
+        {
+            Architecture("**frontend**: React com Vite e TypeScript. Painel interno.");
+            RawScope(FrontendOnlyScope("""{"kind": "api-key-header", "header": "X-Api-Key"}"""));
+        }
+        var plan = Read().Plan;
+        var written = plan.Steps.Where(step => step.File?.StartsWith("src/", StringComparison.Ordinal) == true).ToList();
+        // No plano sem o kit o App também vem do Spock: o do template sairia na raiz de src.
+        Assert.Contains(written, step => step.File == ScaffoldKit.AppFile);
+        Assert.Contains(plan.Steps, step => step.Command?.Contains("'src/App.tsx'", StringComparison.Ordinal) == true);
+
+        var changes = written.Select(step => new ChangedFile(step.File!, null, FileStatuses.Added,
+            step.Content!.Split('\n').Length, 0,
+            [new DiffHunk(1, null, step.Content.Split('\n').Select((line, index) => new DiffLine('+', null, index + 1, line)).ToList())], null)).ToList();
+        var structure = CodeStructureAnalyzer.Recommend(UiFrameworks.React, []);
+        var drafts = new List<FindingDraft>();
+        SourceLayoutDetectors.Run(new ChangeSet("working_tree", null, null, null, null, changes, [], 0, false, [], "git"), structure, new TestFilesFactory().Open(_root), drafts);
+
+        Assert.Empty(drafts.Select(draft => $"{draft.RuleId} {draft.Path}"));
     }
 
     // A interface lê a mesma fixture no Zod.

@@ -258,6 +258,23 @@ describe('pedido ao agente', () => {
     expect(text).toContain('até aprovar');
   });
 
+  it('diz onde o teste fica e como se chama, dentro da etapa de implementar', () => {
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal: 'x',
+      task: taskOf('x'),
+      branch: 'spock/x',
+      summary: null,
+      impact: null
+    });
+
+    expect(text).toContain('ao lado da unidade que testa e com o nome dela');
+    expect(text).toContain('em src/test/');
+    expect(text).toContain('Nenhum arquivo nomeado por rodada ou tarefa');
+    expect(text.indexOf('Organização:')).toBeGreaterThan(text.indexOf('4. Implemente'));
+    expect(text.indexOf('Organização:')).toBeLessThan(text.indexOf('5. Valide'));
+  });
+
   it('exige evidência real e manda registrar o que não pôde ser validado, sem simular aprovação', () => {
     const text = buildAgentPrompt({
       runId: 'run-9',
