@@ -157,23 +157,29 @@ public sealed class KnowledgeRegistryService(
     }
 
     // Um arquivo ancorado que mudou ou sumiu é aviso, não exclusão: nada é invalidado sem uma pessoa.
-    public static string FreshnessOf(IProjectFiles project, KnowledgeEntry entry)
+    public static string FreshnessOf(IProjectFiles project, KnowledgeEntry entry) =>
+        FreshnessOf(entry.Anchors.Select(anchor => AnchorStateOf(project, anchor)));
+
+    /// <summary>O estado do registro a partir do de cada âncora: uma que falta vence, depois uma que mudou.</summary>
+    public static string FreshnessOf(IEnumerable<string> anchorStates)
     {
         var stale = false;
-        foreach (var anchor in entry.Anchors)
+        foreach (var state in anchorStates)
         {
-            if (anchor.Hash is null)
-            {
-                if (!project.DirectoryExists(anchor.Path)) return KnowledgeFreshness.AnchorMissing;
-                continue;
-            }
-
-            var bytes = project.ReadBytes(anchor.Path);
-            if (bytes is null) return KnowledgeFreshness.AnchorMissing;
-            if (Hashing.Sha256(bytes) != anchor.Hash) stale = true;
+            if (state == KnowledgeFreshness.AnchorMissing) return state;
+            if (state == KnowledgeFreshness.Stale) stale = true;
         }
 
         return stale ? KnowledgeFreshness.Stale : KnowledgeFreshness.Fresh;
+    }
+
+    /// <summary>A mesma regra, âncora a âncora: uma pasta não tem hash e só pode existir ou faltar.</summary>
+    public static string AnchorStateOf(IProjectFiles project, KnowledgeAnchor anchor)
+    {
+        if (anchor.Hash is null) return project.DirectoryExists(anchor.Path) ? KnowledgeFreshness.Fresh : KnowledgeFreshness.AnchorMissing;
+        var bytes = project.ReadBytes(anchor.Path);
+        if (bytes is null) return KnowledgeFreshness.AnchorMissing;
+        return Hashing.Sha256(bytes) == anchor.Hash ? KnowledgeFreshness.Fresh : KnowledgeFreshness.Stale;
     }
 
     private KnowledgeEntry Close(string projectId, string entryId, string from, string? note, string action, string verb)

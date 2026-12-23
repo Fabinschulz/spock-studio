@@ -35,7 +35,14 @@ public static class KnowledgeFreshness
 }
 
 // O hash é o do arquivo no instante em que a pessoa viu o conhecimento; pasta não tem hash.
-public sealed record KnowledgeAnchor(string Path, string? Hash);
+public sealed record KnowledgeAnchor(string Path, string? Hash)
+{
+    /// <summary>O mesmo caminho, um arquivo ancorado dentro da pasta pedida ou uma pasta ancorada que contém o caminho pedido.</summary>
+    public bool Touches(string path) =>
+        string.Equals(Path, path, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(Path.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase)
+        || Path.StartsWith(path.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+}
 
 // Quem propôs: a funcionalidade (ou a pessoa), a execução e o modelo, quando houve um.
 public sealed record KnowledgeOrigin(string Source, string? RunId, string? Model);

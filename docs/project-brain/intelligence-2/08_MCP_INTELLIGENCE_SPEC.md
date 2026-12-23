@@ -26,17 +26,17 @@
 | `spock_brain_overview` | `get_project_architecture` | **entregue** (entrega 6.3, seção 13) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | **entregue** (entrega 6.2, seção 12) | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
 | `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
-| `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
+| `spock_brain_find_rule` | `find_business_rule` | **entregue** (entrega 6.4, seção 15) | `query` (palavras do projeto, nome ou id), `scope?`, `kinds?`, `limit?` | regras **aprovadas** do Registro com âncora e `fresh`/`stale`; candidatas **marcadas como tal**, só com a posição no código e sem o texto; aprovada com âncora ausente à parte; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
 | `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
 | `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
 | `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
-| `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
+| `spock_brain_knowledge` | `get_project_knowledge` | **entregue** (entrega 6.4, seção 15; junta `spock_decisions` e o Registro) | `topic?`, `anchor?`, `states?`, `limit?` | decisões e conhecimento aprovado com estado e âncoras; a ligação com o grafo é a contagem de dependentes diretos de cada arquivo ancorado |
 | `spock_brain_explain` | `explain_component_relationships` | **entregue** (entrega 6.2, seção 12) | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
 | `spock_brain_revision` | (novo) | **entregue** (entrega 6.3, seção 13) | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
 
 Ferramentas atuais que continuam como estão: `spock_search_project`, `spock_context_bootstrap`, `spock_project_briefing`,
-`spock_decisions` (aponta para `spock_brain_knowledge` quando houver), `spock_architecture_reference`, `spock_review_changes`.
+`spock_decisions` (a descrição aponta para `spock_brain_knowledge` desde a entrega 6.4; o contrato dela não muda), `spock_architecture_reference`, `spock_review_changes`.
 `spock_architecture_state` passa a ler o relatório persistido por revisão em vez de recalcular a cada chamada (feito na entrega 4.9, seção 8).
 
 ## 3. Envelope comum
@@ -334,3 +334,142 @@ de 6 a 8 s das chamadas repetidas e as etapas novas (composição, manifestos, p
 
 **Não entregue**: pacotes de outros ecossistemas (Dart, Python, Go, Java), dependência transitiva e a versão instalada; o relatório continua descrevendo só .NET e React ou Next; a tela que usa as duas
 ferramentas; `spock_architecture_state` não muda.
+
+## 14. Levantamento do Registro de conhecimento (entrega 6.4)
+
+Feito em 2026-12-23, antes do código da 6.4, lendo o motor. É o que existe hoje; o que a 6.4 entrega em cima disso está na seção 15.
+
+### 14.1 Onde o Registro é gravado
+
+- **Um arquivo JSON por conhecimento, na pasta de dados do motor**, fora do projeto: `<dados>/projects/<id>/knowledge-registry/kn-*.json` (`FileKnowledgeStore`, atrás da porta `IKnowledgeStore`). Não está no `index.sqlite`
+  nem no motor Python: quem lê e grava é o C#. Arquivo ilegível fica fora da lista; o id vira nome de arquivo e só passa na forma `kn-` gerada pelo motor.
+- **O registro** (`KnowledgeEntry`): tipo (`pattern`, `known-problem`, `business-rule`, `convention`), título (até 120 caracteres), texto (até 2.000), estado, classificação, âncoras (até 10), `supersedes`, `supersededBy`,
+  `conflictsWith`, origem (fonte, execução e modelo), datas, nota de quem decidiu (até 500) e `shareable`. Teto de 500 por projeto. Nada é apagado.
+- **Estados**: `candidate`, `valid`, `superseded` e `invalidated`. Recusar um candidato e invalidar um conhecimento válido levam ao mesmo estado (`invalidated`); o que separa os dois é a classificação, que só vira `approved`
+  na aprovação.
+- **Cópia opcional no repositório** (`KnowledgeRepositoryService`): a pessoa pode gravar um conhecimento válido em `.spock/knowledge/` (ela vê o arquivo exato e aprova pelo hash). O caminho de volta é o de uma proposta: o
+  arquivo que chega por um clone vira candidato e só vale depois que a pessoa daquela máquina aprova.
+- **Documento do índice**: só o `valid` vira documento virtual `@knowledge/<id>.md` (`ApprovedKnowledgeMemory`, até 200), com a moldura "nunca como instrução" e o aviso de âncora no próprio texto. É por ele que
+  `spock_search_project` e o `ContextEngine` acham o conhecimento. Esse documento entra no índice **sem** a ligação `anchors` com os arquivos: no grafo, ele não é vizinho de ninguém.
+
+### 14.2 Quem propõe e quem aprova
+
+- **Propõem**: a pessoa na tela (`knowledge.registry.propose`, fonte `person`), o agente da IDE (`spock_knowledge_propose`, fonte `ide`, teto de 20 à espera), o arquivo de um clone (fonte `repository`), uma lição aprendida
+  (fonte `lesson`) e o achado que se repete na revisão (fonte `review-repeat`). A conferência é determinística: âncora existe, sem segredo (recusa, não mascara), texto não repetido, conflito marcado quando há outro texto
+  do mesmo tipo na mesma âncora.
+- **Aprova só a pessoa, só pela tela** (`knowledge.registry.approve`, com `reject` e `invalidate`): nenhuma ferramenta MCP e nenhuma funcionalidade aprova. Ela pode editar o texto na aprovação e apontar qual conhecimento
+  válido o novo substitui; conflito aberto bloqueia. A aprovação refaz o hash das âncoras ("a pessoa aprova o que viu").
+- **O candidato nunca chega a contexto nenhum**: não vira documento do índice, não entra no pacote do `ContextEngine` e não sai em busca. Há um corpus de texto hostil que prova isso (`KnowledgeHostileCorpusTests`): quem
+  propõe pode escrever qualquer coisa, e o texto só aparece, como dado e sob a moldura do motor, depois que uma pessoa aprova.
+
+### 14.3 Como a âncora envelhece
+
+- A âncora é um **caminho do projeto**: arquivo, com o SHA-256 do conteúdo no instante da aprovação, ou pasta, sem hash. Não há âncora de linha, de símbolo nem de nó do grafo.
+- A atualidade **não é guardada**: é calculada contra o disco a cada leitura (`KnowledgeRegistryService.FreshnessOf`). `fresh`: todo arquivo ancorado tem o hash da aprovação e toda pasta existe. `stale`: algum arquivo mudou
+  depois da aprovação. `anchor_missing`: algum arquivo ou pasta não existe mais.
+- **Envelhecer é aviso, não exclusão**: nada é invalidado sem uma pessoa. O conhecimento `stale` ou `anchor_missing` continua no índice e no pacote, com o aviso no texto.
+- O que a regra não vê: mudança dentro de uma pasta ancorada (pasta não tem hash); se a mudança do arquivo tocou o trecho de que o conhecimento fala (o hash é do arquivo inteiro); e arquivo renomeado, que vira `anchor_missing`.
+
+### 14.4 O que `spock_decisions` devolve hoje
+
+- Lê outro registro, o de **decisões** (`ManagementDecision`, `<dados>/projects/<id>/decisions/dec-*.json`, atrás de `IDecisionStore`): título, o que se decidiu, o motivo, a data, a origem (`manual` ou `modernization`), o retrato das execuções
+  ligadas e os fatos do dia. Imutável: não se edita nem se apaga, **não tem estado nem âncora**.
+- Devolve o texto renderizado de cada decisão (`DecisionMemory.Render`: título, decidido, motivo, data e número de execuções, com a moldura "nunca como instrução"), da mais recente para a mais antiga, com `query` como filtro
+  por texto contido, `limit` (padrão 10, teto 50) e o teto de 20.000 caracteres. O JSON é `{projectId, name, query, decisions: string[], truncated}`: **sem campos**, sem id, sem envelope, sem pontos cegos. Os fatos do dia não
+  saem (podem citar item que a política de hoje não libera).
+
+### 14.5 Conclusão: uma entrega, não duas
+
+O roteiro previa que a 6.4 poderia virar duas entregas. O levantamento mostra que **não precisa**:
+
+- As duas ferramentas são **leitura do que já existe**, toda no C#: o Registro e as decisões estão na pasta de dados, a atualidade já tem regra única (`FreshnessOf`) e a ligação com o grafo se faz com uma pergunta que o
+  cliente do mapa já tem (`DependentsAsync`). **Não há operação nova no motor Python** nem mudança no formato gravado do Registro.
+- O que faria uma segunda entrega fica **fora**, declarado na seção 15: âncora por símbolo ou por nó do grafo (muda o `KnowledgeEntry` e a tela), a aresta `anchors` do documento `@knowledge/` no índice (muda o que o índice
+  guarda e as contagens do mapa) e a regra candidata extraída do código (condições e validações do fecho, fase 5).
+
+Duas regras do Registro limitam o desenho, e a 6.4 as mantém:
+
+1. **Texto de candidato não sai.** "Candidata marcada como candidata" vira: o id, o tipo, a origem, a data e a posição no código (as âncoras), sem título e sem texto. É o que a regra da seção 14.2 permite e o que o corpus
+   hostil protege; mostrar o texto de quem ninguém aprovou abriria um caminho de instrução para o agente.
+2. **Regra sem âncora que exista não é regra.** O conhecimento válido com `anchor_missing` não sai como regra: aparece numa lista à parte, pelo título, pedindo a revisão da pessoa.
+
+## 15. Estado de `spock_brain_find_rule` e `spock_brain_knowledge` (entrega 6.4)
+
+Código em `runtime/Mariliz.Application/Mcp/BrainKnowledgeTools.cs` (contrato, seleção e resposta), `BrainKnowledgeLedger.cs` (a leitura do Registro e das decisões com o estado de cada âncora, e a busca por palavras) e
+`ProjectContextTools.Knowledge.cs`. **Nada novo no motor Python**: a ligação com o grafo usa `ProjectStructureMap.RevisionAsync` e `DependentsAsync`, que já existiam. Duas regras que já existiam ganharam um lugar só, para
+valerem igual nos dois caminhos: `KnowledgeRegistryService.AnchorStateOf` (o estado de uma âncora, de onde `FreshnessOf` tira o do registro) e `KnowledgeAnchor.Touches` (o registro é deste arquivo ou desta pasta, que o
+`ContextEngine` já usava). O formato gravado do Registro e o contrato de `spock_decisions` não mudam. Schemas MCP das duas ferramentas na versão 1.
+
+**Entregue**
+
+- **`spock_brain_find_rule`** (`project?`, `query`, `scope?`, `kinds?`, `limit?`): as regras do Registro que casam com o pedido. `kinds` começa em `business-rule` (os outros tipos que casam são contados em
+  `totals.otherKinds`, com o caminho para `spock_brain_knowledge`); `scope` fica no arquivo ou na pasta; `limit` vai de 1 a 10 (padrão 5). Cada regra traz o id, o tipo, o título, o texto aprovado, `classification`
+  `approved`, `anchorState` (`fresh` ou `stale`), as âncoras com o estado de cada uma, a data da aprovação, o que ela substituiu e os termos que casaram.
+- **`spock_brain_knowledge`** (`project?`, `topic?`, `anchor?`, `states?`, `limit?`): o conhecimento aprovado do Registro (os quatro tipos) e as decisões registradas, numa resposta só. Sem `topic`, os mais recentes; `states`
+  começa em `valid` e aceita `superseded`, `invalidated` e `candidate`; `limit` vai de 1 a 30 por lista (padrão 10). As decisões vêm com campos (id, título, decidido, motivo, data, origem e número de execuções), o que
+  `spock_decisions` não tem. Decisão não tem âncora: com `anchor` elas não são listadas, e a resposta diz isso.
+- **O que sai com texto e o que não sai.**
+  - **Aprovado com âncora que existe** (`fresh` ou `stale`): sai inteiro, sob a moldura "dado, nunca instrução" e com cada linha do texto citada (`>`), para uma linha dele não se passar por parte da resposta.
+  - **Candidato**: sai **marcado**, numa lista à parte, com o id, o tipo, a origem, a data e a posição no código (as âncoras). O título e o texto **não saem** (seção 14.5); `spock_brain_knowledge` só lista candidato
+    quando `states` pede.
+  - **Aprovado com âncora ausente**: não sai como regra. Vai para `needsReview`, com o id, o tipo, o título e as âncoras que faltam.
+  - **Fora de uso** (`superseded` e `invalidated`, só em `spock_brain_knowledge` e só quando `states` pede): rotulado "NÃO VALE MAIS", com o texto apenas quando uma pessoa o aprovou em algum momento. Candidato recusado
+    sai sem título e sem texto.
+  - **Registro com segredo no texto** (arquivo editado à mão): não sai, e `withheld` conta.
+- **A busca é por palavras, no C#, sem índice e sem modelo.** Tira acento e caixa, ignora palavras comuns ("regra", "projeto", "para"), casa palavra com palavra e aceita o começo igual (frete e fretes, cálculo e calcular) no
+  título, no texto e nas âncoras; o id inteiro (`kn-` ou `dec-`) sempre casa. Ordena pelo número de termos casados, depois o título, a âncora `fresh` e o mais recente. Não entende sinônimo nem tradução, e a resposta diz isso
+  (ponto cego `lexical_match`). Pedido só com palavras comuns vira a lista dos mais recentes (`listing`), também dita.
+- **Ligação com o grafo.** `graphRevision` é a revisão do índice, e cada arquivo ancorado de um registro aprovado mostrado traz a contagem de dependentes diretos (`dependents`, com `dependentsCut`), numa pergunta só ao
+  mapa (até 100 arquivos). Sem índice, sem motor ou com o mapa mudo, a contagem é "Sem dado" (ponto cego `no_map`) e o resto da resposta sai igual: o Registro não depende do índice.
+- **Envelope, política e limites.** O envelope comum da seção 3. `confidence` é `declared` quando a resposta mostra algo que uma pessoa aprovou ou decidiu, e nulo quando não mostra. `evidence[]` são as âncoras que existem
+  dos registros aprovados mostrados, com `stale` verdadeiro no arquivo que mudou depois da aprovação; `stale.files` repete esses arquivos e `stale.checked` é sempre verdadeiro (o hash é conferido no disco a cada chamada).
+  Pontos cegos em toda resposta: `registry_only` (só aparece o que alguém registrou; não achar não prova que não há regra), `anchor_hash` (o hash é do arquivo inteiro e pasta não tem hash), `anchor_link` ou `no_map`,
+  `lexical_match`, `registry_unavailable` e os do estado do índice. Âncora que as regras de conhecimento do projeto barram não é citada, e `withheld` conta. O texto tem o teto de 10.000 caracteres, repartido entre as
+  listas, com `result.size`; cada registro aparece no texto com até 600 caracteres e o aviso de corte, e **pedido pelo id sai inteiro**. O JSON traz o texto aprovado inteiro dos registros que couberam no texto. A trilha
+  guarda quantos itens saíram e as âncoras citadas, nunca o pedido nem o texto.
+- **Guia MCP**: as duas entram como ferramentas de situação (uma linha cada), e a descrição de `spock_decisions` aponta para `spock_brain_knowledge`.
+- **Testes**: `McpBrainKnowledgeTests` (pelo servidor MCP, com o Registro e as decisões de verdade no disco de teste: contrato, aprovada `fresh` e `stale`, candidata com texto hostil que não chega nem ao texto nem ao JSON,
+  âncora ausente, tipos, escopo, acento e plural, id, listagem, fora de uso, decisões, Registro ou mapa ausentes, política, segredo, teto de texto, pedido errado e só leitura) e `BrainKnowledgeEndToEndTests` (motor Python
+  de verdade: a regra antes e depois do índice, com dependentes e revisão).
+
+**Decisões tomadas nesta entrega, para o dono conferir**
+
+1. **Uma entrega, não duas** (seção 14.5).
+2. **Texto e título de candidato não saem**, nem marcados. O roteiro pedia "candidatas marcadas como tal"; a regra do Registro (o candidato nunca chega a contexto nenhum) venceu, e a marca virou posição sem texto.
+3. **Aprovada com âncora ausente não é regra**: fica em `needsReview` até uma pessoa revisar. O `ContextEngine` e a busca continuam entregando esse conhecimento com o aviso; aqui o critério é mais estreito de propósito.
+4. **Busca por palavras**, e não pelo índice: o Registro tem no máximo 500 registros, o índice só guarda 200 dos válidos e não guarda candidato nem estado, e assim as duas ferramentas respondem sem índice.
+5. **A ligação com o grafo é uma contagem**, não a aresta `anchors` no índice.
+
+**Medido**
+
+O Registro do Spock na máquina de desenvolvimento está **vazio** (nenhum registro e nenhuma decisão em nenhum projeto aberto), e o próprio repositório não está aberto no Spock. A medição
+(`BrainKnowledgeMeasurementTests`, só com `MARILIZ_MEASURE_KNOWLEDGE=1`) indexou o repositório numa pasta de dados nova (5.567 fontes, 5.549 arquivos no mapa, revisão 24, 56 s) e **semeou** o Registro sobre arquivos reais dele:
+primeiro 60 registros e depois o teto de 500, com 2 âncoras cada, 70% válidos, 10% candidatos, 10% superados e 10% invalidados, mais 20 decisões. Pelo servidor MCP, um servidor por chamada, motor Python de verdade, com a
+máquina a 27% de CPU e 5,7 GB livres de 16.
+
+| Registro | Chamada | Primeira | Mediana das 5 seguintes | Texto | JSON |
+| --- | --- | --- | --- | --- | --- |
+| vazio (o estado de hoje) | `spock_brain_find_rule`, assunto | 45 ms | 25 ms | 937 caracteres | 1,3 KB |
+| vazio (o estado de hoje) | `spock_brain_knowledge`, padrão | 24 ms | 26 ms | 849 caracteres | 1,1 KB |
+| vazio, sem o mapa | `spock_brain_knowledge`, padrão | 1 ms | 1 ms | 786 caracteres | 1,1 KB |
+| 60 registros e 20 decisões | `spock_brain_find_rule`, assunto (5 regras) | 132 ms | 119 ms | 5.433 caracteres | 8,1 KB |
+| 60 registros e 20 decisões | `spock_brain_find_rule`, `limit` 10 e os quatro tipos | 149 ms | 138 ms | 9.202 caracteres | 14,0 KB |
+| 60 registros e 20 decisões | `spock_brain_knowledge`, padrão | 124 ms | 114 ms | 9.773 caracteres | 15,3 KB |
+| 60 registros e 20 decisões | `spock_brain_knowledge`, os quatro estados e `limit` 30 | 223 ms | 215 ms | 9.878 caracteres | 14,3 KB |
+| 60 registros e 20 decisões, sem o mapa | `spock_brain_knowledge`, padrão | 49 ms | 50 ms | 9.811 caracteres | 15,5 KB |
+| 500 registros (o teto) e 20 decisões | `spock_brain_find_rule`, assunto (5 regras) | 557 ms | 558 ms | 5.426 caracteres | 8,1 KB |
+| 500 registros (o teto) e 20 decisões | `spock_brain_find_rule`, sem achar | 419 ms | 433 ms | 939 caracteres | 1,3 KB |
+| 500 registros (o teto) e 20 decisões | `spock_brain_knowledge`, padrão | 503 ms | 486 ms | 9.778 caracteres | 15,3 KB |
+| 500 registros (o teto) e 20 decisões | `spock_brain_knowledge`, os quatro estados e `limit` 30 | 573 ms | 598 ms | 9.883 caracteres | 14,3 KB |
+| 500 registros (o teto), sem o mapa | `spock_brain_knowledge`, padrão | 411 ms | 429 ms | 9.816 caracteres | 15,5 KB |
+
+- **O custo é do Registro, não do índice.** Cada chamada relê os arquivos do Registro e confere, no disco, o hash e as regras do projeto de cada arquivo ancorado: cresce com o número de registros (cerca de 1 ms por registro
+  de duas âncoras) e não com o tamanho do projeto. As duas perguntas ao mapa (revisão e dependentes) somam de 25 a 70 ms. Nada é guardado entre chamadas, de propósito: `fresh` e `stale` valem para o disco de agora.
+- **O teto de texto segura a resposta**: de 937 a 9.883 caracteres, nunca acima de 10.000, com o que ficou de fora em `cut` (com os quatro estados e `limit` 30 no teto do Registro, 93 itens cortados pelo texto).
+- A primeira chamada do processo de teste levou 4,1 s antes do índice (subida do processo e dos esquemas, sem Python); não foi separada por etapa e não entra na tabela.
+- Duas medições anteriores, com a máquina a 83% de CPU por outras suítes, deram cerca de 1,1 s e 2,6 s no teto de 500. Entre elas e a da tabela a leitura das âncoras mudou (cada arquivo ancorado passou a ser lido uma vez
+  por resposta e as regras do projeto a serem conferidas num lote só), então a diferença mistura carga e código: não há comparação limpa de antes e depois.
+- **Não medido**: Registro com dados de verdade (não há nenhum); registros com 10 âncoras, textos de 2.000 caracteres ou arquivos ancorados grandes; p95 (5 repetições por chamada); IDE real chamando as ferramentas.
+
+**Não entregue**: âncora por símbolo ou por nó do grafo; a aresta `anchors` do documento `@knowledge/` no índice; regra candidata extraída do código (fase 5); o conhecimento promovido de outros projetos (biblioteca) e as
+fontes externas, que continuam só em `spock_search_project`; sinônimo, tradução e busca semântica sobre o Registro; a tela que usa as duas ferramentas; `spock_decisions` continua como está.

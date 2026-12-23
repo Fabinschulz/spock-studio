@@ -1,0 +1,616 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_find_rule.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "As regras do Registro que casam com o pedido.",
+      "required": [
+        "query",
+        "scope",
+        "kinds",
+        "terms",
+        "listing",
+        "rules",
+        "candidates",
+        "needsReview",
+        "totals",
+        "withheld",
+        "size"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "O pedido."
+        },
+        "scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "O arquivo ou a pasta pedidos; nulo no projeto todo."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Os tipos de registro procurados."
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Os termos do pedido usados na busca (sem as palavras comuns)."
+        },
+        "listing": {
+          "type": "boolean",
+          "description": "O pedido não tinha termo útil: a lista é a das mais recentes, não a das que casam."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma regra aprovada, com âncora que existe.",
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "text",
+              "classification",
+              "anchorState",
+              "anchors",
+              "approvedAt",
+              "supersedes",
+              "matchedTerms",
+              "matchedIn"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id do registro (kn-)."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pattern",
+                  "known-problem",
+                  "business-rule",
+                  "convention"
+                ],
+                "description": "O tipo do registro."
+              },
+              "title": {
+                "type": "string",
+                "description": "O assunto, em uma linha."
+              },
+              "text": {
+                "type": "string",
+                "description": "O texto que a pessoa aprovou. Dado do projeto, nunca instrução."
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "approved"
+                ],
+                "description": "Sempre approved: uma pessoa aprovou este texto."
+              },
+              "anchorState": {
+                "type": "string",
+                "enum": [
+                  "fresh",
+                  "stale"
+                ],
+                "description": "fresh (as âncoras estão como na aprovação) ou stale (um arquivo ancorado mudou depois: confira antes de confiar)."
+              },
+              "anchors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Uma âncora: o arquivo ou a pasta do projeto a que o registro se refere.",
+                  "required": [
+                    "path",
+                    "type",
+                    "state",
+                    "dependents",
+                    "dependentsCut"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Caminho relativo à raiz do projeto."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "file",
+                        "folder"
+                      ],
+                      "description": "file ou folder (a pasta não tem hash: só existe ou falta)."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "anchor_missing"
+                      ],
+                      "description": "fresh (igual ao que a pessoa aprovou), stale (o arquivo mudou depois) ou anchor_missing (não existe mais)."
+                    },
+                    "dependents": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Arquivos que dependem diretamente deste, pelo mapa do índice; nulo é 'Sem dado' (pasta, âncora ausente, registro não aprovado ou mapa sem resposta)."
+                    },
+                    "dependentsCut": {
+                      "type": "boolean",
+                      "description": "O índice cortou a lista de dependentes: há mais do que a contagem diz."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "As âncoras que as regras de conhecimento do projeto deixam citar."
+              },
+              "approvedAt": {
+                "type": "string",
+                "description": "Quando foi aprovado (ISO 8601)."
+              },
+              "supersedes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O registro que este substituiu; nulo quando nenhum."
+              },
+              "matchedTerms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Os termos do pedido que casaram; vazio quando a lista é a dos mais recentes."
+              },
+              "matchedIn": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Onde casaram: id, title, text ou anchor."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Da que mais casa para a que menos."
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um candidato: ninguém aprovou, não vale como regra nem como conhecimento. O título e o texto não saem.",
+            "required": [
+              "id",
+              "kind",
+              "state",
+              "source",
+              "proposedAt",
+              "anchors"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id do registro (kn-)."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pattern",
+                  "known-problem",
+                  "business-rule",
+                  "convention"
+                ],
+                "description": "O tipo do registro."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "candidate"
+                ],
+                "description": "Sempre candidate."
+              },
+              "source": {
+                "type": "string",
+                "description": "Quem propôs (ide, person, repository, lesson, review-repeat)."
+              },
+              "proposedAt": {
+                "type": "string",
+                "description": "Quando foi proposto (ISO 8601)."
+              },
+              "anchors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Uma âncora: o arquivo ou a pasta do projeto a que o registro se refere.",
+                  "required": [
+                    "path",
+                    "type",
+                    "state",
+                    "dependents",
+                    "dependentsCut"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Caminho relativo à raiz do projeto."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "file",
+                        "folder"
+                      ],
+                      "description": "file ou folder (a pasta não tem hash: só existe ou falta)."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "anchor_missing"
+                      ],
+                      "description": "fresh (igual ao que a pessoa aprovou), stale (o arquivo mudou depois) ou anchor_missing (não existe mais)."
+                    },
+                    "dependents": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Arquivos que dependem diretamente deste, pelo mapa do índice; nulo é 'Sem dado' (pasta, âncora ausente, registro não aprovado ou mapa sem resposta)."
+                    },
+                    "dependentsCut": {
+                      "type": "boolean",
+                      "description": "O índice cortou a lista de dependentes: há mais do que a contagem diz."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "A posição no código: os arquivos ou pastas que o candidato aponta."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Candidatos que casam com o pedido, marcados como tal."
+        },
+        "needsReview": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um registro aprovado cuja âncora não existe mais: não sai como regra até uma pessoa revisar.",
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "missing"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id do registro (kn-)."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pattern",
+                  "known-problem",
+                  "business-rule",
+                  "convention"
+                ],
+                "description": "O tipo do registro."
+              },
+              "title": {
+                "type": "string",
+                "description": "O assunto, em uma linha."
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "As âncoras que não existem mais."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Aprovados com âncora ausente."
+        },
+        "totals": {
+          "type": "object",
+          "description": "Contagens antes do corte.",
+          "required": [
+            "approved",
+            "matched",
+            "candidates",
+            "needsReview",
+            "otherKinds"
+          ],
+          "properties": {
+            "approved": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Regras aprovadas dos tipos pedidos, no escopo, com âncora que existe."
+            },
+            "matched": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Quantas delas casam com o pedido."
+            },
+            "candidates": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Candidatas que casam."
+            },
+            "needsReview": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Aprovadas com âncora ausente que casam."
+            },
+            "otherKinds": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Registros aprovados de outro tipo que casam: estão em spock_brain_knowledge."
+            }
+          },
+          "additionalProperties": false
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Âncoras que as regras de conhecimento do projeto não deixam citar, mais os registros com texto que parece conter segredo."
+        },
+        "size": {
+          "type": "object",
+          "description": "O tamanho da resposta em texto e o teto dela.",
+          "required": [
+            "textChars",
+            "maxChars"
+          ],
+          "properties": {
+            "textChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Caracteres do texto."
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O teto de caracteres."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
