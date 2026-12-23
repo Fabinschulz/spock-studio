@@ -222,6 +222,24 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         return await AskAsync(projectId, "attention", wanted, ct, options: options) is { } graph && graph["attention"] is JsonObject answer ? AttentionResponse.Read(answer) : null;
     }
 
+    /// <summary>
+    /// Do que cada módulo é feito: os arquivos de código por linguagem e as relações internas por classe de confiança. Nulo sem índice, sem runtime, fora do ar
+    /// ou com uma resposta que não é a do contrato.
+    /// </summary>
+    public async Task<CompositionMap?> CompositionAsync(string projectId, CancellationToken ct) =>
+        await AskAsync(projectId, "composition", [], ct) is { } graph && graph["composition"] is JsonObject answer ? BrainStateResponse.ReadComposition(answer) : null;
+
+    /// <summary>
+    /// A revisão atual do grafo, as camadas de extração e, com <paramref name="since"/>, o saldo de relações desde aquela revisão (até
+    /// <paramref name="limit"/> em cada lista). Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato.
+    /// </summary>
+    public async Task<RevisionState?> RevisionAsync(string projectId, int? since, CancellationToken ct, int limit = RevisionLimits.DefaultLimit)
+    {
+        var options = new JsonObject { ["limit"] = Math.Clamp(limit, 1, RevisionLimits.MaxLimit) };
+        if (since is { } from) options["since"] = Math.Clamp(from, 0, RevisionLimits.MaxSince);
+        return await AskAsync(projectId, "revision", [], ct, options: options) is { } graph && graph["revision"] is JsonObject answer ? BrainStateResponse.ReadRevision(answer) : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -299,7 +317,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
         if (op is "neighbors" or "reach" or "between" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;

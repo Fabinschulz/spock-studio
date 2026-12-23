@@ -116,6 +116,12 @@ class Slice:
             files, {path: module or graph.ROOT_MODULE for path, module, _ in kept}, edges, tuple(sorted({language for _, _, language in kept})), len(rows)
         )
 
+    def inventory(self) -> tuple[tuple[str, str, str, int], ...]:
+        """Cada arquivo do projeto como ``(caminho, módulo, linguagem, arestas cortadas)``, inclusive os que o mapa não lê: é sobre ele que se diz quanto do código está coberto."""
+        return tuple(self._conn.execute(
+            "SELECT path, module, language, edges_dropped FROM documents WHERE path NOT LIKE ? ORDER BY path", (_ENGINE_PREFIX + "%",)
+        ))
+
     def module_files(self, modules: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
         """Os arquivos de código de cada módulo pedido, por caminho, sem ler relação nenhuma: só a lista que ``project`` montaria, a um custo que não cresce com as arestas."""
         if not modules:

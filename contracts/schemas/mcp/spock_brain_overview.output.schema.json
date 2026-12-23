@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_overview.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "A visão geral.",
+      "required": [
+        "level",
+        "module",
+        "source",
+        "origin",
+        "fallbackReason",
+        "storeError",
+        "modulesTotal",
+        "modules",
+        "links",
+        "technologies",
+        "externalDependencies",
+        "relations",
+        "health",
+        "coverage",
+        "omitted",
+        "withheld",
+        "size"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "system",
+            "module"
+          ],
+          "description": "O nível pedido."
+        },
+        "module": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "O módulo pedido; nulo no nível system."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "index",
+            "fallback"
+          ],
+          "description": "index: relações do mapa; fallback: só manifestos e leitura textual."
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "persisted",
+            "computed",
+            "fallback"
+          ],
+          "description": "De onde saiu o relatório de arquitetura."
+        },
+        "fallbackReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Por que o mapa não foi usado; nulo quando foi."
+        },
+        "storeError": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Por que o relatório não foi lido ou gravado no disco; nulo quando o disco não atrapalhou."
+        },
+        "modulesTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantos módulos o projeto tem (no nível module também)."
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um módulo.",
+            "required": [
+              "id",
+              "manifest",
+              "layer",
+              "files",
+              "testFiles",
+              "unmappedFiles",
+              "languages"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id do módulo no mapa: o nome do projeto ou a pasta ('.' é a raiz)."
+              },
+              "manifest": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O manifesto que o nomeia."
+              },
+              "layer": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A camada do projeto .NET (domain, application, infrastructure, host, shared, tests, unknown); nula quando não é .NET."
+              },
+              "files": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Arquivos de código; nulo é 'Sem dado' (sem mapa)."
+              },
+              "testFiles": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Arquivos de teste entre eles; nulo é 'Sem dado'."
+              },
+              "unmappedFiles": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Arquivos de linguagem que nenhum extrator lê; nulo é 'Sem dado'."
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Arquivos de uma linguagem.",
+                  "required": [
+                    "language",
+                    "files",
+                    "mapped"
+                  ],
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "description": "A linguagem."
+                    },
+                    "files": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Arquivos."
+                    },
+                    "mapped": {
+                      "type": "boolean",
+                      "description": "Há extrator para ela."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Por quantidade de arquivos."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Os maiores primeiro."
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma ligação entre dois módulos.",
+            "required": [
+              "source",
+              "target",
+              "total",
+              "ambiguous"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Quem depende."
+              },
+              "target": {
+                "type": "string",
+                "description": "De quem se depende."
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Relações entre arquivos que formam a ligação."
+              },
+              "ambiguous": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantas delas o índice não afirma (ambíguas)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "As maiores primeiro; no nível module, só as que tocam o módulo."
+        },
+        "technologies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma tecnologia declarada num manifesto ou arquivo de versão.",
+            "required": [
+              "root",
+              "name",
+              "version",
+              "origin",
+              "confidence"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "description": "A pasta ('.' é a raiz)."
+              },
+              "name": {
+                "type": "string",
+                "description": "A tecnologia."
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A versão; nula é 'Sem dado'."
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "stack",
+                  "runtime",
+                  "framework"
+                ],
+                "description": "De onde: stack, runtime ou framework."
+              },
+              "confidence": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "description": "A certeza da detecção."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Por pasta."
+        },
+        "externalDependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um pacote externo declarado.",
+            "required": [
+              "name",
+              "ecosystem",
+              "versions",
+              "manifests",
+              "manifest"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "O pacote."
+              },
+              "ecosystem": {
+                "type": "string",
+                "enum": [
+                  "nuget",
+                  "npm"
+                ],
+                "description": "nuget ou npm."
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "As versões ou faixas declaradas (até três); vazio é 'Sem dado'."
+              },
+              "manifests": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Em quantos manifestos é declarado."
+              },
+              "manifest": {
+                "type": "string",
+                "description": "O primeiro manifesto que o declara."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Os mais declarados primeiro."
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Relações entre arquivos de uma classe.",
+            "required": [
+              "confidence",
+              "count"
+            ],
+            "properties": {
+              "confidence": {
+                "type": "string",
+                "description": "A classe de confiança, como o índice a guarda."
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantas relações."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "No nível module, só as internas ao módulo. Vazio sem mapa."
+        },
+        "health": {
+          "type": "object",
+          "description": "Violações e ciclos.",
+          "required": [
+            "violations",
+            "findings",
+            "cyclesChecked",
+            "cyclesTotal",
+            "cycles"
+          ],
+          "properties": {
+            "violations": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Achados que ferem a direção das camadas ou das features (severidade warning)."
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um achado do relatório de arquitetura.",
+                "required": [
+                  "code",
+                  "severity",
+                  "title",
+                  "files"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "A regra."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "warning",
+                      "info"
+                    ],
+                    "description": "warning fere a arquitetura; info é fato para ponderar."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "O achado."
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Os primeiros arquivos da evidência."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Violações primeiro."
+            },
+            "cyclesChecked": {
+              "type": "boolean",
+              "description": "Os ciclos foram procurados no mapa. Falso é 'não procurados', não 'não há'."
+            },
+            "cyclesTotal": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Quantos ciclos foram achados."
+            },
+            "cycles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um ciclo de dependência.",
+                "required": [
+                  "scope",
+                  "size",
+                  "nodes",
+                  "example"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "dotnet-projects",
+                      "frontend-packages",
+                      "features",
+                      "modules"
+                    ],
+                    "description": "Entre o quê."
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Elementos do ciclo."
+                  },
+                  "nodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Os primeiros elementos."
+                  },
+                  "example": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Um dos menores caminhos que volta ao começo."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Os do relatório e os entre módulos que ele não cobre."
+            }
+          },
+          "additionalProperties": false
+        },
+        "coverage": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Quanto do código o mapa lê; nulo quando o mapa não respondeu.",
+          "required": [
+            "codeFiles",
+            "mappedFiles",
+            "unmappedFiles",
+            "languages"
+          ],
+          "properties": {
+            "codeFiles": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Arquivos de código."
+            },
+            "mappedFiles": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Lidos por um extrator."
+            },
+            "unmappedFiles": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "De linguagem sem extrator."
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Arquivos de uma linguagem.",
+                "required": [
+                  "language",
+                  "files",
+                  "mapped"
+                ],
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "description": "A linguagem."
+                  },
+                  "files": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Arquivos."
+                  },
+                  "mapped": {
+                    "type": "boolean",
+                    "description": "Há extrator para ela."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Por quantidade de arquivos."
+            }
+          },
+          "additionalProperties": false
+        },
+        "omitted": {
+          "type": "object",
+          "description": "Quantos itens de cada lista ficaram fora (teto ou orçamento de texto).",
+          "required": [
+            "modules",
+            "links",
+            "technologies",
+            "externalDependencies",
+            "findings",
+            "cycles"
+          ],
+          "properties": {
+            "modules": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Módulos."
+            },
+            "links": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Ligações."
+            },
+            "technologies": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tecnologias."
+            },
+            "externalDependencies": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Pacotes."
+            },
+            "findings": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Achados."
+            },
+            "cycles": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Ciclos."
+            }
+          },
+          "additionalProperties": false
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Itens que saíram das regras de conhecimento do projeto e não podem ser mostrados."
+        },
+        "size": {
+          "type": "object",
+          "description": "O tamanho da resposta em texto e o teto dela.",
+          "required": [
+            "textChars",
+            "maxChars"
+          ],
+          "properties": {
+            "textChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Caracteres do texto."
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O teto de caracteres."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

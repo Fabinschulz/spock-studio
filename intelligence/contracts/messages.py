@@ -187,6 +187,21 @@ class BoundariesOptions:
     max_links: int = BOUNDARIES_DEFAULT_LINKS
 
 
+# ``revision`` (o estado do índice e o que mudou nas arestas desde uma revisão). ``composition`` (do que cada módulo é feito) não tem opções.
+REVISION_DEFAULT_LIMIT = 200
+REVISION_MAX_LIMIT = 1000
+REVISION_MAX_SINCE = 1_000_000_000
+_REVISION_FIELDS = {"since", "limit"}
+
+
+@dataclass(frozen=True)
+class RevisionOptions:
+    """``since`` é a revisão de partida da diferença (sem ela só vem o estado); ``limit`` é quantas arestas de cada lista a resposta traz."""
+
+    since: int | None = None
+    limit: int = REVISION_DEFAULT_LIMIT
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -209,6 +224,8 @@ class SearchRequest:
     graph_attention: AttentionOptions | None = None
     # As opções de ``boundaries`` (pasta-base, pastas extras e tetos); só existe com ``graph_op == "boundaries"``.
     graph_boundaries: BoundariesOptions | None = None
+    # As opções de ``revision`` (revisão de partida e teto de arestas); só existe com ``graph_op == "revision"``.
+    graph_revision: RevisionOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -225,12 +242,12 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles", "composition", "revision")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
 # arquivos) e ``series`` e ``language`` nenhum.
-GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention", "boundaries")
+GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language", "attention", "boundaries", "composition", "revision")
 GRAPH_MAX_PATHS = 100
 
 
@@ -373,6 +390,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_between=graph.between,
         graph_attention=graph.attention,
         graph_boundaries=graph.boundaries,
+        graph_revision=graph.revision,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -513,6 +531,7 @@ class _Graph(NamedTuple):
     between: BetweenOptions | None = None
     attention: AttentionOptions | None = None
     boundaries: BoundariesOptions | None = None
+    revision: RevisionOptions | None = None
 
 
 def _graph(value: object) -> _Graph:
@@ -533,11 +552,13 @@ def _graph(value: object) -> _Graph:
         raise ContractError("graph.attention")
     if op != "boundaries" and "boundaries" in body:
         raise ContractError("graph.boundaries")
+    if op != "revision" and "revision" in body:
+        raise ContractError("graph.revision")
     reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
     attention = _attention(body["attention"], paths) if "attention" in body else AttentionOptions() if op == "attention" else None
-    if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language", "boundaries") and paths):
+    if (op == "snapshot" and len(paths) > 1) or (op in ("series", "language", "boundaries", "composition", "revision") and paths):
         raise ContractError("graph.paths")
     for path in paths:
         if not isinstance(path, str) or not path or len(path) > 500 or "\\" in path or ".." in path.split("/"):
@@ -546,7 +567,18 @@ def _graph(value: object) -> _Graph:
             raise ContractError("graph.paths")
     boundaries = _boundaries(body["boundaries"], paths) if "boundaries" in body else BoundariesOptions() if op == "boundaries" else None
     between = _between(body.get("between", {}), paths) if op == "between" else None
-    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries)
+    revision = _revision(body.get("revision", {})) if op == "revision" else None
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries, revision)
+
+
+def _revision(value: object) -> RevisionOptions:
+    if not isinstance(value, dict) or set(value) - _REVISION_FIELDS:
+        raise ContractError("graph.revision")
+    since = value.get("since")
+    return RevisionOptions(
+        since=None if since is None else _bounded_int(since, 0, REVISION_MAX_SINCE, "graph.revision.since"),
+        limit=_bounded_int(value.get("limit", REVISION_DEFAULT_LIMIT), 1, REVISION_MAX_LIMIT, "graph.revision.limit"),
+    )
 
 
 def parse_sync(payload: object) -> SyncRequest:

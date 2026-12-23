@@ -52,6 +52,8 @@ public static class McpToolGuide
         new("spock_brain_dependencies", McpGuideTier.Situational,
             "o que um arquivo, nome ou módulo (`target`) usa e quem o usa, com trecho e ciclos."),
         new("spock_brain_explain", McpGuideTier.Situational, "como `from` e `to` se ligam: caminhos com trecho."),
+        new("spock_brain_overview", McpGuideTier.Situational, "o retrato do projeto ou de um módulo: camadas, pacotes, saúde."),
+        new("spock_brain_revision", McpGuideTier.Situational, "a revisão do índice e o que mudou nas relações desde `since`."),
         new("spock_architecture_state", McpGuideTier.Situational, "achados da análise de arquitetura, a avaliação gravada e as divergências."),
         new("spock_harness_evals", McpGuideTier.Situational, "resultado dos últimos evals do Harness; não roda."),
         new("spock_review_history", McpGuideTier.Situational, "últimas revisões: veredito, achados e juízes; não roda."),
