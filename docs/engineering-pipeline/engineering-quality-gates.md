@@ -153,6 +153,7 @@ algum pede uma pessoa, `passed` se todos passaram. `blocksAutomaticCompletion` �
 | `DG-004` | Uma execução de testes foi observada e passou | `blocking` | **sim** | Fecha com a execução do próprio Spock: na revisão (verificação autorizada na tela) ou por `spock_run_checks`, para o código da pasta; o resultado que o agente relata não conta |
 | `DG-005` | A cobertura alcança o mínimo | `warning` | não | `minCoverage` (0 a 1, padrão `1.0`) |
 | `DG-006` | Nenhum arquivo fora do escopo do plano | `informative` | não | `maxExtraFiles` (padrão `0`) |
+| `DG-007` | As telas foram conferidas num navegador (celular e computador, dois temas) e passaram | `blocking` | **sim** | Só vale quando a alteração mexe em tela e o projeto tem o script `check:visual`; fecha com a execução do Spock (`spock_run_checks` com `visual`, ou verificação autorizada na revisão) |
 
 O padrão é conservador: só o que é fato (achado crítico, revisão velha, teste que falhou) bloqueia; o resto pede uma pessoa.
 Todo resultado traz o **porquê** em texto: o indicador, o que foi observado, o limite e o efeito. Exemplo:
@@ -174,7 +175,7 @@ deliveryGates:
     maxExtraFiles: 3      # só DG-006
 ```
 
-**O piso não cede.** O projeto pode endurecer qualquer gate, mas não afrouxar `DG-002`, `DG-003` nem `DG-004`: um modo mais
+**O piso não cede.** O projeto pode endurecer qualquer gate, mas não afrouxar `DG-002`, `DG-003`, `DG-004` nem `DG-007`: um modo mais
 fraco para eles é ignorado e a resposta traz um aviso (`mandatory-weakened`). Seção malformada nunca derruba a avaliação:
 vira aviso em `policyIssues` e o valor recusado é ignorado. Códigos: `delivery-gates-section-invalid`, `missing-id`,
 `unknown-gate`, `duplicate-gate`, `invalid-mode`, `mandatory-weakened`, `invalid-threshold`, `parameter-not-applicable`.

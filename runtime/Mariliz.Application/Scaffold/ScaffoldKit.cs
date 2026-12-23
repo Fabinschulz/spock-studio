@@ -42,7 +42,9 @@ internal static class ScaffoldKit
     /// <summary>As bibliotecas de teste de interface: acessibilidade e interação de verdade.</summary>
     public static readonly IReadOnlyList<(string Package, string Version)> Testing =
     [
-        ("axe-core", "4.14.1"), ("@testing-library/user-event", "14.6.15")
+        ("axe-core", "4.14.1"), ("@testing-library/user-event", "14.6.15"),
+        // O driver da conferência visual (npm run check:visual): usa o navegador que já está na máquina.
+        ScaffoldVisual.Driver
     ];
 
     public static IEnumerable<(string Package, string Version)> All => [.. Runtime, .. Support, .. Testing];
@@ -341,7 +343,7 @@ internal static class ScaffoldKit
                 )}
               </Stack>
               {actions && (
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap' }}>
                   {actions}
                 </Stack>
               )}

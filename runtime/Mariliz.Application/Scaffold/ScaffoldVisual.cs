@@ -1,0 +1,292 @@
+using System.Text;
+using Mariliz.Application.Design;
+
+namespace Mariliz.Application.Scaffold;
+
+// A conferência visual que vai junto do projeto (npm run check:visual): abre cada tela num navegador, em largura de celular e de computador, nos dois
+// temas, e reprova corte, aperto, sobreposição e rolagem horizontal. Vai no projeto porque o navegador da avaliação do Spock é opcional, fica fora do
+// instalador e precisa do app já no ar; aqui o próprio script sobe o app, responde a API com dados de exemplo e usa o navegador da máquina.
+internal static class ScaffoldVisual
+{
+    public const string CheckFile = "scripts/visual-check.mjs";
+    public const string MeasureFile = "scripts/visual-measure.mjs";
+    public const string ScreensFile = "scripts/visual-screens.mjs";
+
+    /// <summary>O nome do script do package.json: é por ele que o Spock reconhece e roda a verificação.</summary>
+    public const string Script = "check:visual";
+    public const string Command = "node scripts/visual-check.mjs";
+
+    /// <summary>A saída do script quando a máquina não tem navegador: não é reprovação, é verificação que não rodou.</summary>
+    public const string MissingBrowser = "NAVEGADOR_AUSENTE";
+
+    public static readonly (string Package, string Version) Driver = ("playwright-core", "1.66.1");
+
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout) =>
+    [
+        (CheckFile, "Gravar a conferência visual: cada tela em celular e computador, nos dois temas", Check),
+        (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição e rolagem", Measure),
+        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout))
+    ];
+
+    private static string Screens(InterfaceLayout? layout)
+    {
+        var examples = layout is null ? [] : ScaffoldScreens.Examples(layout);
+        var api = new StringBuilder();
+        var screens = new StringBuilder();
+        foreach (var example in examples)
+        {
+            var slug = example.Resource.Slug;
+            var route = example.Screen.Route;
+            api.Append($"  'GET /{slug}': {{ items{(example.Flags.Contains("paginated") ? ", total: 23" : "")} }},\n");
+            if (example.Flags.Contains("detail"))
+            {
+                api.Append($"  'GET /{slug}/1': items[0],\n");
+                screens.Append($"  {{ name: '{slug}-detalhe', route: '{route}', open: [{{ role: 'button', name: /^Ver / }}] }},\n");
+            }
+            var create = "{ role: 'button', name: 'Criar' }, ";
+            if (example.Flags.Overlaps(["createModal", "createDrawer"]))
+                screens.Append($"  {{ name: '{slug}-criar', route: '{route}', open: [{create.TrimEnd(',', ' ')}] }},\n");
+            if (example.Flags.Contains("createPage")) screens.Append($"  {{ name: '{slug}-criar', route: '{route}/novo' }},\n");
+            if (example.Flags.Contains("create"))
+                screens.Append($"  {{ name: '{slug}-criar-com-erro', route: '{(example.Flags.Contains("createPage") ? route + "/novo" : route)}', open: [{(example.Flags.Overlaps(["createModal", "createDrawer"]) ? create : "")}{{ role: 'button', name: 'Salvar' }}] }},\n");
+            if (example.Flags.Contains("delete"))
+                screens.Append($"  {{ name: '{slug}-apagar', route: '{route}', open: [{{ role: 'button', name: /^Apagar / }}] }},\n");
+        }
+
+        var text = new StringBuilder();
+        text.Append("// O que a conferência visual (npm run check:visual) abre além das rotas do menu, com as respostas de exemplo da API.\n");
+        text.Append("// Toda tela nova que busca dados ganha a resposta em api; toda janela, gaveta ou formulário novo ganha uma entrada em screens.\n\n");
+        if (api.Length > 0)
+        {
+            text.Append("// Nomes compridos de propósito: é o que quebra o layout.\n");
+            text.Append("const items = Array.from({ length: 10 }, (_, index) => ({ id: String(index + 1), name: `Registro de exemplo com um nome bem comprido ${index + 1}` }))\n\n");
+        }
+        text.Append("// A chave é \"MÉTODO /caminho\", como a chamada sai do app.\n");
+        text.Append("export const api = {\n").Append(api).Append("}\n\n");
+        text.Append("// \"open\" são os cliques, pelo papel e pelo nome acessível, até o estado a conferir.\n");
+        // No celular o menu abre numa gaveta: confere também aberto.
+        if (layout is not null) screens.Insert(0, "  { name: 'menu', route: '/', only: 'celular', open: [{ role: 'button', name: 'Abrir menu de navegação' }] },\n");
+        text.Append("export const screens = [\n").Append(screens).Append("]\n");
+        return text.ToString();
+    }
+
+    private const string Check = """
+        // Conferência visual: abre cada tela num navegador de verdade, em largura de celular e de computador, no tema claro e no escuro, e reprova
+        // corte, aperto, sobreposição e rolagem horizontal. Uso: npm run check:visual (ou, só as telas cujo nome tem um trecho: npm run check:visual -- vagas).
+        // As capturas ficam em visual-report/, fora do git.
+        import { mkdir, rm, writeFile } from 'node:fs/promises'
+        import { chromium } from 'playwright-core'
+        import { createServer } from 'vite'
+        import { measure } from './visual-measure.mjs'
+        import { api, screens } from './visual-screens.mjs'
+
+        const viewports = [
+          { id: 'celular', width: 390, height: 844 },
+          { id: 'computador', width: 1366, height: 820 },
+        ]
+        const themes = ['light', 'dark']
+        const report = 'visual-report'
+        const PARALLEL = 4
+
+        // O navegador do próprio computador serve: nada é baixado.
+        async function launch() {
+          for (const options of [{}, { channel: 'chrome' }, { channel: 'msedge' }]) {
+            try {
+              return await chromium.launch(options)
+            } catch {
+              // tenta o próximo
+            }
+          }
+          console.error('NAVEGADOR_AUSENTE: instale o Chrome ou o Edge, ou rode "npx playwright-core install chromium".')
+          process.exit(2)
+        }
+
+        // Só as chamadas de dados são respondidas aqui: a conferência não precisa do servidor e nunca grava nada nele.
+        async function answer(route, server, missing) {
+          const request = route.request()
+          if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue()
+          // Chamada para fora do app não é dado da tela: não sai do computador.
+          if (new URL(request.url()).origin !== new URL(server).origin) return route.abort()
+          const key = `${request.method()} ${new URL(request.url()).pathname}`
+          if (key in api) return route.fulfill({ json: api[key] })
+          missing.add(key)
+          return route.fulfill({ status: 404, json: { message: 'Sem resposta de exemplo em scripts/visual-screens.mjs' } })
+        }
+
+        async function open(browser, server, viewport, theme, route, missing) {
+          const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: 'reduce' })
+          const page = await context.newPage()
+          const errors = []
+          page.on('pageerror', (error) => errors.push(`erro na tela: ${error.message}`))
+          await page.route('**/*', (intercepted) => answer(intercepted, server, missing))
+          await page.goto(new URL(route, server).href)
+          await page.locator('h1').first().waitFor({ timeout: 30_000 })
+          await settle(page)
+          return { context, page, errors }
+        }
+
+        async function settle(page) {
+          await page.waitForLoadState('networkidle')
+          await page.evaluate(() => document.fonts.ready)
+          // Janela, gaveta e esqueleto terminam de entrar.
+          await page.waitForTimeout(400)
+        }
+
+        // Os dados vão para o próprio endereço do app, onde a conferência responde.
+        process.env.VITE_API_BASE_URL = ''
+        const vite = await createServer({ server: { port: 5199, strictPort: false, forwardConsole: false }, logLevel: 'error' })
+        await vite.listen()
+        const server = vite.resolvedUrls.local[0]
+        const browser = await launch()
+        await rm(report, { recursive: true, force: true })
+        await mkdir(report, { recursive: true })
+        await writeFile(`${report}/.gitignore`, '*\n')
+
+        const failures = []
+        const missing = new Set()
+        let checked = 0
+
+        try {
+          // Os destinos do menu entram sozinhos.
+          const home = await open(browser, server, viewports[1], 'light', '/', missing)
+          const links = await home.page.locator('nav a[href^="/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+          await home.context.close()
+          const routes = [...new Set(['/', ...links])].filter((route) => !screens.some((screen) => screen.route === route && !screen.open))
+          const only = process.argv[2]
+          const all = [...routes.map((route) => ({ name: route === '/' ? 'inicio' : route.slice(1).replaceAll('/', '-'), route })), ...screens].filter(
+            (screen) => !only || screen.name.includes(only),
+          )
+
+          async function check(viewport, theme, screen) {
+            const label = `${screen.name} (${viewport.id}, ${theme === 'light' ? 'claro' : 'escuro'})`
+            let opened
+            try {
+              opened = await open(browser, server, viewport, theme, screen.route, missing)
+              for (const step of screen.open ?? []) {
+                await opened.page.getByRole(step.role, { name: step.name }).first().click({ timeout: 10_000 })
+                await settle(opened.page)
+              }
+              const problems = [...opened.errors, ...(await opened.page.evaluate(measure))]
+              await opened.page.screenshot({ path: `${report}/${screen.name}-${viewport.id}-${theme}.png` })
+              failures.push(...problems.map((problem) => `${label}: ${problem}`))
+              checked++
+            } catch (error) {
+              failures.push(`${label}: não abriu (${error.message.split('\n')[0]})`)
+            } finally {
+              await opened?.context.close()
+            }
+          }
+
+          // Poucas abas de cada vez: cabe no tempo sem afogar a máquina.
+          const queue = viewports.flatMap((viewport) =>
+            themes.flatMap((theme) => all.filter((screen) => !screen.only || screen.only === viewport.id).map((screen) => [viewport, theme, screen])),
+          )
+          await Promise.all(
+            Array.from({ length: PARALLEL }, async () => {
+              for (let next = queue.shift(); next; next = queue.shift()) await check(...next)
+            }),
+          )
+        } finally {
+          await browser.close()
+          await vite.close()
+        }
+
+        // Sem a resposta, a tela conferida foi a de erro: acrescente os dados de exemplo.
+        for (const key of missing) failures.push(`sem resposta de exemplo para ${key}: acrescente em scripts/visual-screens.mjs`)
+        for (const failure of failures.sort()) console.log(`FALHOU ${failure}`)
+        console.log(`${checked} telas conferidas, ${failures.length} problema(s). Capturas em ${report}/.`)
+        process.exit(failures.length ? 1 : 0)
+
+        """;
+
+    private const string Measure = """
+        // Roda dentro da página (page.evaluate): mede o que o teste com jsdom não vê. Cada problema é uma frase; lista vazia é tela sem corte, aperto nem sobreposição.
+        export function measure() {
+          const EDGE = 4
+          const problems = []
+          const width = document.documentElement.clientWidth
+
+          const visible = (element) => {
+            const style = getComputedStyle(element)
+            const box = element.getBoundingClientRect()
+            if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) < 0.05) return false
+            // 1px é o texto só para leitor de tela; muito à esquerda é o atalho que só aparece no foco; aria-hidden é a camada atrás de uma janela.
+            return box.width > 2 && box.height > 2 && box.right > -500 && !element.closest('[aria-hidden="true"]')
+          }
+          const name = (element) => {
+            const text = (element.getAttribute('aria-label') || element.textContent || '').replace(/\s+/g, ' ').trim()
+            return `${element.tagName.toLowerCase()} "${text.slice(0, 40)}"`
+          }
+          const scrolls = (element) => {
+            for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement)
+              if (/(auto|scroll)/.test(getComputedStyle(parent).overflowX) && parent.scrollWidth > parent.clientWidth) return true
+            return false
+          }
+          const textRects = (element) => {
+            const rects = []
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (!node.textContent.trim() || !node.parentElement || !visible(node.parentElement)) continue
+              const range = document.createRange()
+              range.selectNodeContents(node)
+              rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 1))
+            }
+            return rects
+          }
+
+          if (document.documentElement.scrollWidth > width + 1) problems.push(`rolagem horizontal de ${document.documentElement.scrollWidth - width}px`)
+
+          // Botões e abas: rótulo numa linha só, dentro do botão, e o ícone com folga da borda.
+          for (const button of document.querySelectorAll('button, [role="button"], a.MuiButton-root, [role="tab"]')) {
+            if (!visible(button) || button.getBoundingClientRect().height > 120) continue
+            const box = button.getBoundingClientRect()
+            const rects = textRects(button)
+            const lines = []
+            for (const rect of rects) if (!lines.some((top) => Math.abs(top - rect.top) < rect.height / 2)) lines.push(rect.top)
+            if (lines.length > 1 && button.matches('.MuiButton-root, [role="tab"]')) problems.push(`${name(button)}: rótulo quebrado em ${lines.length} linhas`)
+            if (button.scrollWidth > button.clientWidth + 1) problems.push(`${name(button)}: o conteúdo não cabe no botão`)
+            const icon = button.querySelector('svg')
+            if (icon && rects.length && visible(icon.parentElement)) {
+              const glyph = icon.getBoundingClientRect()
+              if (glyph.width > 1 && Math.min(glyph.left - box.left, box.right - glyph.right) < EDGE) problems.push(`${name(button)}: ícone colado na borda`)
+            }
+          }
+
+          // Texto cortado (sem rolagem para alcançar) ou para fora da tela.
+          for (const element of document.body.querySelectorAll('*')) {
+            if (!visible(element) || element.closest('svg')) continue
+            if (![...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())) continue
+            const style = getComputedStyle(element)
+            const clippedX = /(hidden|clip)/.test(style.overflowX) && element.scrollWidth > element.clientWidth + 1
+            const clippedY = /(hidden|clip)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 3
+            const heading = element.closest('h1, h2, h3, button, label, th, [role="columnheader"]')
+            if (clippedY || (clippedX && (style.textOverflow !== 'ellipsis' || heading))) problems.push(`${name(element)}: texto cortado`)
+            const box = element.getBoundingClientRect()
+            if ((box.right > width + 1 || box.left < -1) && !scrolls(element)) problems.push(`${name(element)}: fora da tela`)
+          }
+
+          // Tabela no computador cabe na largura; no celular ela pode rolar dentro do próprio quadro.
+          if (width >= 1200)
+            for (const table of document.querySelectorAll('.MuiDataGrid-virtualScroller, .MuiTableContainer-root'))
+              if (visible(table) && table.scrollWidth > table.clientWidth + 1) problems.push('tabela com rolagem horizontal no computador')
+
+          // Sobreposição entre controles da mesma camada (página, janela ou gaveta).
+          const layer = (element) => element.closest('[role="dialog"], .MuiDrawer-paper, .MuiPopover-paper') ?? document.body
+          const controls = [...document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [role="checkbox"], [role="combobox"]')].filter(visible)
+          for (let first = 0; first < controls.length; first++)
+            for (let second = first + 1; second < controls.length; second++) {
+              const [a, b] = [controls[first], controls[second]]
+              if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue
+              // Os botões dentro de um campo (limpar, abrir) ficam por cima dele de propósito.
+              if (a.closest('.MuiInputBase-root') && a.closest('.MuiInputBase-root') === b.closest('.MuiInputBase-root')) continue
+              const [one, two] = [a.getBoundingClientRect(), b.getBoundingClientRect()]
+              const across = Math.min(one.right, two.right) - Math.max(one.left, two.left)
+              const down = Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top)
+              if (across > 2 && down > 2) problems.push(`${name(a)} e ${name(b)}: um por cima do outro`)
+            }
+
+          return [...new Set(problems)]
+        }
+
+        """;
+}

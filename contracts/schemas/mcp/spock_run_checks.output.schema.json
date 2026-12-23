@@ -23,7 +23,8 @@
         "test",
         "lint",
         "build",
-        "typecheck"
+        "typecheck",
+        "visual"
       ],
       "description": "O tipo pedido."
     },
@@ -36,7 +37,7 @@
         "string",
         "null"
       ],
-      "description": "O gate que esta execução alimenta (DG-004) quando o tipo é test e a execução concluiu; nulo caso contrário."
+      "description": "O gate que esta execução alimenta (DG-004 com test, DG-007 com visual) quando a execução concluiu; nulo caso contrário."
     },
     "runsLeft": {
       "type": "integer",

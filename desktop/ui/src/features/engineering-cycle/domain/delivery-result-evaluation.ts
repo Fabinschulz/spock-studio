@@ -209,7 +209,7 @@ export function confidenceSection(evaluation: Evaluation): ResultSection {
         origin: results.length === 0 ? 'no_data' : 'observed',
         polarity: count('blocked') > 0 ? 'bad' : count('needs_input') > 0 ? 'attention' : 'good',
         help: meaning(
-          'Regras de entrega (DG-001 a DG-006) conferidas sobre a avaliação: critérios presentes, revisão atual, achado crítico aberto, testes observados, evidência por critério e escopo dentro do plano.',
+          'Regras de entrega (DG-001 a DG-007) conferidas sobre a avaliação: critérios presentes, revisão atual, achado crítico aberto, testes observados, evidência por critério, escopo dentro do plano e telas conferidas.',
           'gate bloqueado impede a conclusão automática da tarefa pelo Spock, mas não bloqueia o PR nem o merge no provedor.'
         ),
         note: value.gates.blocksAutomaticCompletion
@@ -248,7 +248,7 @@ export function confidenceSection(evaluation: Evaluation): ResultSection {
       noData(
         'gates',
         'Gates da avaliação',
-        meaning('Regras de entrega (DG-001 a DG-006).', 'só existem com a avaliação da entrega lida.'),
+        meaning('Regras de entrega (DG-001 a DG-007).', 'só existem com a avaliação da entrega lida.'),
         gap.note,
         gap.value
       )

@@ -247,7 +247,8 @@ public sealed partial class CodeReviewService
         ReviewRules.TestMisplaced or ReviewRules.FileNamedAfterWork or ReviewRules.OversizedNewFile => layout?.Structure is not null,
         ReviewRules.UiKitNotUsed or ReviewRules.RawHtmlElement or ReviewRules.UiWithoutProvider or ReviewRules.UiWithoutAccessibilityTest => design is not null,
         ReviewRules.UiUnnamedIconButton or ReviewRules.UiEagerRoute or ReviewRules.UiRouteWithoutBoundary or ReviewRules.UiLoadingWithoutSkeleton
-            or ReviewRules.UiFetchInEffect or ReviewRules.UiFixedWidth => design is not null,
+            or ReviewRules.UiFetchInEffect or ReviewRules.UiFixedWidth or ReviewRules.UiSessionCacheKept or ReviewRules.UiPageWithoutPreviousData
+            or ReviewRules.UiFormWithoutSchema => design is not null,
         _ => rule.Judge == JudgeIds.Interface && design is { UsesKit: true }
     };
 

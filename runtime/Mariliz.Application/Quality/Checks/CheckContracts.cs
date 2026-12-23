@@ -4,12 +4,12 @@ using System.Text;
 namespace Mariliz.Application.Quality.Checks;
 
 /// <summary>
-/// Os tipos de verificação que o agente pode pedir ao Spock. Só <c>test</c> fecha o gate DG-004 (testes observados); as demais entram como
+/// Os tipos de verificação que o agente pode pedir ao Spock. <c>test</c> fecha o gate DG-004 (testes observados) e <c>visual</c> o DG-007 (telas conferidas); as demais entram como
 /// evidência informativa, sem gate novo (DD-TO-5). O lint do harness e a validação de especificação não entram: não são verificação do código do produto.
 /// </summary>
 public static class CheckKinds
 {
-    public static readonly IReadOnlyList<string> All = [GateKinds.Test, GateKinds.Lint, GateKinds.Build, GateKinds.Typecheck];
+    public static readonly IReadOnlyList<string> All = [GateKinds.Test, GateKinds.Lint, GateKinds.Build, GateKinds.Typecheck, GateKinds.Visual];
 
     public static bool IsKnown(string? kind) => kind is not null && All.Contains(kind);
 }

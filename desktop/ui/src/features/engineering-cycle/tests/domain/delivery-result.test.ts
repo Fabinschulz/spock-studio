@@ -167,9 +167,9 @@ describe('deriveDeliveryResult · tudo observado', () => {
     expect(lists.find((list) => list.id === 'criteria-met')!.items[0]).toMatch(/CalculaFrete/);
   });
 
-  it('os gates DG-001..DG-006 aparecem um a um e o resumo conta cada estado', () => {
+  it('os gates DG-001..DG-007 aparecem um a um e o resumo conta cada estado', () => {
     const gates = indicatorOf(model, 'confidence', 'gates');
-    expect(gates.value).toBe('4 passaram · 2 sem insumo · 0 bloqueiam');
+    expect(gates.value).toBe('5 passaram · 2 sem insumo · 0 bloqueiam');
     const list = sectionOf(model, 'confidence').lists.find((item) => item.id === 'gates-list')!;
     expect(list.items.map((item) => item.slice(0, 6))).toEqual([
       'DG-001',
@@ -177,7 +177,8 @@ describe('deriveDeliveryResult · tudo observado', () => {
       'DG-003',
       'DG-004',
       'DG-005',
-      'DG-006'
+      'DG-006',
+      'DG-007'
     ]);
   });
 

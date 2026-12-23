@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react';
 import styles from '../../quality-page.module.scss';
 import type { ChecksInfo, QualityApi } from '../../service/quality-api';
 
-const KIND: Record<string, string> = { test: 'Testes', lint: 'Lint', build: 'Build', typecheck: 'Tipos' };
+const KIND: Record<string, string> = { test: 'Testes', lint: 'Lint', build: 'Build', typecheck: 'Tipos', visual: 'Telas' };
 
 function authorization(check: CheckStatus) {
   if (check.authorization === 'authorized') return { tone: 'success' as const, label: 'Autorizada' };
@@ -61,7 +61,7 @@ export function AuthorizedChecks({ api, projectId }: { api: QualityApi; projectI
               <p className={styles.advice}>
                 Rodar código do projeto é por sua conta: o agente só pode pedir ao Spock que rode, na pasta da tarefa, o
                 que você autorizar aqui (até {runLimit} execuções por tarefa, 5 minutos cada, sem sandbox). Só os testes
-                fecham o DG-004; lint, build e tipos entram como evidência.
+                fecham o DG-004 e a conferência das telas fecha o DG-007; lint, build e tipos entram como evidência.
               </p>
               {checks.length === 0 ? (
                 <p className={styles.provenance}>Nenhuma verificação encontrada neste projeto.</p>

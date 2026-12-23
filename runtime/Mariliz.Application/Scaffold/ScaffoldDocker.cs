@@ -107,6 +107,7 @@ internal static class ScaffoldDocker
     private const string FrontendIgnoreBase = """
         node_modules
         dist
+        visual-report
         .git
         *.log
         Dockerfile

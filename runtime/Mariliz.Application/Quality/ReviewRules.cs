@@ -83,6 +83,9 @@ public static class ReviewRules
     public const string UiLoadingWithoutSkeleton = "QR-UI-028";
     public const string UiFetchInEffect = "QR-UI-029";
     public const string UiFixedWidth = "QR-UI-030";
+    public const string UiSessionCacheKept = "QR-UI-031";
+    public const string UiPageWithoutPreviousData = "QR-UI-032";
+    public const string UiFormWithoutSchema = "QR-UI-033";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -198,7 +201,13 @@ public static class ReviewRules
         new(UiFetchInEffect, "Dados do servidor buscados em useEffect", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
             "Estado do servidor mora no TanStack Query, com cache e invalidação.", "Crie a consulta no service da feature e use useQuery na tela."),
         new(UiFixedWidth, "Largura fixa maior que a tela estreita", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "O layout se adapta por breakpoint e não rola para o lado no celular.", "Dê a largura por breakpoint, ou use maxWidth com width de 100%.")
+            "O layout se adapta por breakpoint e não rola para o lado no celular.", "Dê a largura por breakpoint, ou use maxWidth com width de 100%."),
+        new(UiSessionCacheKept, "Sessão encerrada sem limpar os dados guardados", FindingCategories.Security, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Ao sair ou receber 401, o cache do TanStack Query é esvaziado: a próxima pessoa não vê os dados da anterior.", "Chame clearSessionCache (src/shared/query/session-cache.ts) no logout e no 401 sem renovação."),
+        new(UiPageWithoutPreviousData, "Lista paginada que some ao trocar de página", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Ao paginar ou filtrar, a lista anterior fica na tela até a nova chegar.", "Passe placeholderData: keepPreviousData na consulta."),
+        new(UiFormWithoutSchema, "Formulário sem esquema de validação", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Todo formulário valida por um esquema e mostra o erro no campo.", "Passe resolver={zodResolver(schema)} ao formulário, com o schema do pedido do service.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

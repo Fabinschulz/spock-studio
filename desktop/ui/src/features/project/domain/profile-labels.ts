@@ -7,6 +7,7 @@ const TOOL_KIND_LABEL: Record<string, string> = {
   test: 'Teste',
   lint: 'Lint',
   typecheck: 'Tipos',
+  visual: 'Telas',
   ci: 'Integração contínua',
   'package-manager': 'Pacotes'
 };

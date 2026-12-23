@@ -110,7 +110,7 @@ public sealed class ScaffoldTests : IDisposable
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
         Assert.Equal(["G1", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8",
-            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "T1", "T2", "T3", "T4", "T5", "S1", "A1", "A2", "F9", "F10", "F11", "D1", "R1"],
+            "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "T1", "T2", "T3", "T4", "T5", "S1", "A1", "A2", "F9", "F10", "F11", "D1", "R1"],
             plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
@@ -345,6 +345,7 @@ public sealed class ScaffoldTests : IDisposable
         {
             foreach (var (package, version) in new[] { ScaffoldKit.Runtime, ScaffoldKit.Support }.SelectMany(group => group)) dependencies[package] = version;
             foreach (var (package, version) in ScaffoldKit.Testing) devDependencies[package] = version;
+            scripts[ScaffoldVisual.Script] = ScaffoldVisual.Command;
         }
         return new JsonObject { ["name"] = "frontend", ["scripts"] = scripts, ["dependencies"] = dependencies, ["devDependencies"] = devDependencies }.ToJsonString();
     }
@@ -719,14 +720,14 @@ public sealed class ScaffoldTests : IDisposable
         var steps = plan.Steps.ToDictionary(step => step.Id);
         var files = plan.Steps.Where(step => step.File is not null && step.Part == ScaffoldKit.Part).ToDictionary(step => step.File!, step => step.Content!);
 
-        Assert.Equal(Enumerable.Range(1, 21).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 25).Select(number => $"K{number}"), KitSteps(plan));
         Assert.Equal(("frontend", "npm install --save-exact @mariliz/ui-kit@0.11.4 @mui/material@9.6.0 @mui/x-data-grid@9.19.0 @emotion/react@11.14.0 @emotion/styled@11.14.1 react-hook-form@7.93.0"),
             (steps["K1"].Directory, steps["K1"].Command));
         Assert.Equal("npm install --save-exact react-router-dom@7.18.8 @hookform/resolvers@7.0.22 @fontsource/lato@5.3.1", steps["K2"].Command);
-        Assert.Equal("npm install --save-exact --save-dev axe-core@4.14.1 @testing-library/user-event@14.6.15", steps["K3"].Command);
+        Assert.Equal("npm install --save-exact --save-dev axe-core@4.14.1 @testing-library/user-event@14.6.15 playwright-core@1.66.1", steps["K3"].Command);
         Assert.All(ScaffoldKit.All, item => Assert.DoesNotContain("^", item.Version));
-        var main = steps["H13"].Content!;
-        Assert.Equal("src/main.tsx", steps["H13"].File);
+        var main = steps["H16"].Content!;
+        Assert.Equal("src/main.tsx", steps["H16"].File);
         Assert.Contains("<AppProvider>", main);
         Assert.Contains("<Provider theme={themes[mode]}>", files[ScaffoldKit.AppProviderFile]);
         Assert.Contains("@fontsource/lato/400.css", main);
@@ -755,7 +756,7 @@ public sealed class ScaffoldTests : IDisposable
 
         Assert.Empty(KitSteps(plan));
         Assert.Contains(plan.Notes, note => note.StartsWith("Interface:", StringComparison.Ordinal) && note.Contains(noteContains, StringComparison.Ordinal));
-        Assert.DoesNotContain("@mariliz/ui-kit", plan.Steps.Single(step => step.Id == "H13").Content);
+        Assert.DoesNotContain("@mariliz/ui-kit", plan.Steps.Single(step => step.Id == "H16").Content);
     }
 
     [Fact]
@@ -785,7 +786,7 @@ public sealed class ScaffoldTests : IDisposable
         File.Delete(Path.Combine(_root, "frontend", "src", "features", "home", "index.test.tsx"));
         var noA11y = Read();
 
-        Assert.Equal(["kit-deps", "kit-provider", "kit-a11y", "kit-experience"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
+        Assert.Equal(["kit-deps", "kit-provider", "kit-a11y", "kit-experience", "kit-visual"], withoutKit.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.True(withKit.Done, string.Join("; ", withKit.Checks.Where(check => !check.Passed).Select(check => $"{check.Id}: {check.Detail}")));
         Assert.Equal(["kit-provider"], noProvider.Checks.Where(check => !check.Passed).Select(check => check.Id));
         Assert.Equal(["kit-a11y"], noA11y.Checks.Where(check => !check.Passed).Select(check => check.Id));
@@ -890,7 +891,7 @@ public sealed class ScaffoldTests : IDisposable
         Decide(KitDecision);
         var plan = Read().Plan;
 
-        Assert.Equal(Enumerable.Range(1, 21).Select(number => $"K{number}"), KitSteps(plan));
+        Assert.Equal(Enumerable.Range(1, 25).Select(number => $"K{number}"), KitSteps(plan));
         Assert.DoesNotContain(plan.Steps, step => step.File == "src/shared/layout/app-layout.tsx");
         Assert.DoesNotContain(plan.Notes, note => note.StartsWith("Formato da interface:", StringComparison.Ordinal));
     }

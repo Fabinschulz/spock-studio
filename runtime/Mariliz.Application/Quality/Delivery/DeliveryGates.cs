@@ -82,8 +82,28 @@ internal static class DeliveryGates
         DeliveryGateIds.ScopeWithinPlan => indicators.Plan.State == IndicatorStates.Measured
             ? new(indicators.Plan.ExtraScope.Count <= gate.MaxExtraFiles ? Fact.Met : Fact.Failed, $"{indicators.Plan.ExtraScope.Count} arquivo(s) fora de qualquer passo do plano", $"no máximo {gate.MaxExtraFiles} arquivo(s) fora do plano")
             : new(Fact.Unknown, "sem plano conferível, o escopo não foi medido", $"no máximo {gate.MaxExtraFiles} arquivo(s) fora do plano"),
+        DeliveryGateIds.ScreensChecked => ScreensChecked(inputs),
         _ => new(Fact.Unknown, "gate sem medição neste motor", "sem limite")
     };
+
+    // Só há o que conferir quando o projeto oferece a conferência e a alteração mexe em tela; sem o diff, vale conferir.
+    private static GateMeasure ScreensChecked(DeliveryInputs inputs)
+    {
+        const string limit = "conferência observada e aprovada";
+        if (!inputs.VisualCheckOffered) return new(Fact.Met, "não se aplica: o projeto não tem o script check:visual", limit);
+        // Revisão de branch ou de commit não relê o diff: vale a lista de arquivos que ela gravou.
+        List<string> paths = [.. inputs.Changes?.Select(file => file.Path) ?? inputs.View.Review.Files.Select(file => file.Path)];
+        if ((inputs.Changes is not null || paths.Count > 0) && !paths.Any(TouchesScreen)) return new(Fact.Met, "não se aplica: a alteração não mexe em tela", limit);
+
+        var runs = (inputs.View.Review.Gates ?? []).Concat(inputs.ExtraGates ?? []).Where(gate => gate.Kind == GateKinds.Visual).ToList();
+        if (runs.Any(gate => gate.State == GateStates.Failed)) return new(Fact.Failed, "a conferência das telas falhou: há corte, aperto ou sobreposição", limit);
+        return runs.Any(gate => gate.State == GateStates.Passed)
+            ? new(Fact.Met, "telas conferidas em celular e computador, sem problema", limit)
+            : new(Fact.Unknown, "visual_not_observed: nenhuma conferência das telas foi observada", limit);
+    }
+
+    private static bool TouchesScreen(string path) =>
+        InterfaceDetectors.IsScreenFile(path) || path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) || path.Replace('\\', '/').EndsWith("/shared/ui/theme.ts", StringComparison.Ordinal);
 
     private static GateMeasure OpenCritical(DeliveryInputs inputs)
     {

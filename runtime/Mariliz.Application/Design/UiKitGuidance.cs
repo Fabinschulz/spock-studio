@@ -117,7 +117,9 @@ internal static class UiKitGuidance
     private static void AppendScreenCheck(StringBuilder text)
     {
         text.Append("### Check the screen before delivering\n\n");
-        text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. Run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
+        text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. When the project has `npm run check:visual`, run it: it opens every screen on a phone and ");
+        text.Append("on a desktop width, in both themes, and fails on cut, squeezed or overlapping elements; register new screens, dialogs and sample API responses in `scripts/visual-screens.mjs`. ");
+        text.Append("Without the script, run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
         text.Append("Measure, do not only look: heights of field and button on a line, widths, cut text, horizontal scroll, overlap, gap between menu and content, color of scrollbars and helper text. ");
         text.Append("Report what you measured. Keyboard and screen reader use not actually tried is a declared gap, never \"done\".\n\n");
     }
@@ -172,7 +174,8 @@ internal static class UiKitGuidance
                           "campo opcional de endereço explica quando ficar vazio.");
                 lines.Add("Campo e botão com a mesma altura, campo com até 400px; tabela com largura por tipo de coluna, sem corte nem rolagem horizontal em 1366px; menu com itens iguais, " +
                           "gaveta em tela estreita com um só cabeçalho, atalho para o conteúdo e foco no título ao trocar de área.");
-                lines.Add("Antes de entregar, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça alturas, larguras, cortes e sobreposição; diga o que mediu. " +
+                lines.Add("Antes de entregar, rode npm run check:visual (cada tela em celular e computador, nos dois temas; reprova corte, aperto e sobreposição) e cadastre telas, janelas e " +
+                          "respostas de exemplo novas em scripts/visual-screens.mjs; sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +
                           "Teclado e leitor de tela não conferidos são lacuna declarada, não pronto.");
                 break;
             case DesignSystemChoices.Other:
@@ -180,7 +183,7 @@ internal static class UiKitGuidance
                 break;
         }
         if (decision.Choice == DesignSystemChoices.Kit) lines.Add($"Ícones: {ExperienceRules.PortugueseIcons} (vocabulário em {ExperienceRules.IconsFile}).");
-        lines.Add($"Experiência: {ExperienceRules.PortugueseLine} (QR-UI-024 a QR-UI-030).");
+        lines.Add($"Experiência: {ExperienceRules.PortugueseLine} (QR-UI-024 a QR-UI-033).");
         if (decision.Choice != DesignSystemChoices.None || decision.AccessibilityRequired)
             lines.Add("Toda tela trata carregando, vazio e erro, tem rótulo em cada campo, foco visível, operação por teclado e um teste de acessibilidade" +
                       (decision.AccessibilityRequired ? " (a especificação tem requisito não funcional de acessibilidade)" : "") +

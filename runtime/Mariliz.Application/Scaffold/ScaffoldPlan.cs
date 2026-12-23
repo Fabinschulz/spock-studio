@@ -329,6 +329,7 @@ public static partial class ScaffoldPlans
         verification.Add(new("V3", Frontend, "Compilar o frontend", directory, "npm run build", null, null));
         verification.Add(new("V4", Frontend, "Rodar o lint do frontend", directory, "npm run lint", null, null));
         verification.Add(new("V5", ScaffoldFrontend.TestPart, "Rodar os testes do frontend", directory, "npm run test", null, null));
+        if (kit) verification.Add(new("V6", ScaffoldKit.Part, "Conferir as telas num navegador, em largura de celular e de computador, nos dois temas", directory, $"npm run {ScaffoldVisual.Script}", null, null));
     }
 
     // O template do Vite não traz teste algum: Vitest com jsdom e Testing Library, versões exatas, o script test e dois testes
@@ -356,7 +357,7 @@ public static partial class ScaffoldPlans
     {
         steps.Add(new("K1", ScaffoldKit.Part, "Instalar o @mariliz/ui-kit e as peers que ele pede, nas versões do plano", directory, ScaffoldKit.Install(ScaffoldKit.Runtime), null, null));
         steps.Add(new("K2", ScaffoldKit.Part, "Instalar o roteador, o resolvedor do formulário e a fonte Lato", directory, ScaffoldKit.Install(ScaffoldKit.Support), null, null));
-        steps.Add(new("K3", ScaffoldKit.Part, "Instalar o axe-core e o user-event para os testes de interface", directory, ScaffoldKit.Install(ScaffoldKit.Testing, dev: true), null, null));
+        steps.Add(new("K3", ScaffoldKit.Part, "Instalar o axe-core, o user-event e o driver da conferência visual", directory, ScaffoldKit.Install(ScaffoldKit.Testing, dev: true), null, null));
         steps.Add(new("K4", ScaffoldKit.Part, "Remover os estilos e a tela de exemplo do template do Vite", directory, ScaffoldKit.RemoveTemplateStyles, null, null));
         IReadOnlyList<(string File, string Title, string Content)> files = layout is not null
             ? ScaffoldLayout.Files(layout, theme)
@@ -372,10 +373,12 @@ public static partial class ScaffoldPlans
                 (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
                 (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
                 (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest),
-                .. ScaffoldExperience.Files
+                .. ScaffoldExperience.Files,
+                .. ScaffoldVisual.Files(null)
             ];
         for (var index = 0; index < files.Count; index++)
             steps.Add(new($"K{index + 5}", ScaffoldKit.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
+        steps.Add(new($"K{files.Count + 5}", ScaffoldKit.Part, "Criar o script check:visual (conferência das telas no navegador)", directory, $"npm pkg set scripts.{ScaffoldVisual.Script}=\"{ScaffoldVisual.Command}\"", null, null));
     }
 
     // Só a análise gravada com o desenho, ou a que o Spock calcula de um desenho que já traz recursos, vira casca: sem sinais, o esqueleto é o de sempre.
@@ -424,10 +427,16 @@ public static partial class ScaffoldPlans
                 files.Add(("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex(auth)));
                 break;
         }
+        if (auth.HasInterceptor)
+        {
+            files.Add((ScaffoldFrontend.SessionCacheFile, "Gravar a limpeza dos dados guardados quando a sessão acaba", ScaffoldFrontend.SessionCache));
+            files.Add((ScaffoldFrontend.SessionCacheTestFile, "Gravar o teste da limpeza dos dados da sessão", ScaffoldFrontend.SessionCacheTest));
+        }
         files.AddRange(
         [
             ("src/shared/schema/domain-error-schema.ts", "Gravar o schema do erro de domínio", ScaffoldFrontend.DomainErrorSchema),
             ("src/shared/utils/parse-api-error.ts", "Gravar a leitura do erro da API", ScaffoldFrontend.ParseApiError),
+            (ScaffoldScreens.FieldErrorsFile, "Gravar a leitura dos erros do servidor por campo", ScaffoldScreens.FieldErrors),
             ("src/shared/hooks/use-query-api-error.ts", "Gravar o hook do erro do TanStack Query", ScaffoldFrontend.UseQueryApiError),
             (ScaffoldFrontend.QueryClientFile, "Gravar o cliente do TanStack Query", ScaffoldFrontend.QueryClient),
             (ScaffoldFrontend.MainFile, kit ? "Gravar o main.tsx com o Provider do kit, a fonte Lato, o QueryClientProvider e o roteador" : "Gravar o main.tsx com o QueryClientProvider", kit ? ScaffoldKit.Main : ScaffoldFrontend.Main),

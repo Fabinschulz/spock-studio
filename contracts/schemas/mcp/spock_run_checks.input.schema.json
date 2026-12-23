@@ -9,9 +9,10 @@
         "test",
         "lint",
         "build",
-        "typecheck"
+        "typecheck",
+        "visual"
       ],
-      "description": "O tipo de verificação. Só test fecha o gate de testes; as outras ficam como evidência."
+      "description": "O tipo de verificação. test fecha o gate de testes e visual o das telas (npm run check:visual, em celular e computador); as outras ficam como evidência."
     },
     "project": {
       "type": "string",

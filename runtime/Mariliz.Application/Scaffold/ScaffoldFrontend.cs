@@ -286,6 +286,7 @@ internal static class ScaffoldFrontend
 
     private const string AxiosAuthSession = """
         import { refreshToken, type UserLoggedResponse } from '@/shared/auth'
+        import { clearSessionCache } from '@/shared/query/session-cache'
         import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
         type AuthHandlers = {
@@ -336,6 +337,7 @@ internal static class ScaffoldFrontend
               config._retry = true
               const refreshed = await tryRefreshSession()
               if (!refreshed) {
+                clearSessionCache()
                 handlers?.onLogout()
                 return Promise.reject(error)
               }
@@ -390,6 +392,8 @@ internal static class ScaffoldFrontend
         """;
 
     public const string ApiKeyStore = """
+        import { clearSessionCache } from '@/shared/query/session-cache'
+
         const STORAGE_KEY = 'api-key'
 
         let memoryKey: string | null = null
@@ -408,6 +412,8 @@ internal static class ScaffoldFrontend
         }
 
         export function setApiKey(key: string): void {
+          // Outra chave é outra identidade.
+          clearSessionCache()
           memoryKey = key
 
           try {
@@ -418,6 +424,7 @@ internal static class ScaffoldFrontend
         }
 
         export function clearApiKey(): void {
+          clearSessionCache()
           memoryKey = null
 
           try {
@@ -478,6 +485,7 @@ internal static class ScaffoldFrontend
 
     public const string AuthSessionApi = """
         import { axiosBase } from '@/shared/api/axios-base'
+        import { clearSessionCache } from '@/shared/query/session-cache'
         import { refreshTokenRequestSchema, type RefreshTokenRequest } from './auth-request-schema'
         import { userLoggedResponseSchema, type UserLoggedResponse } from './auth-response-schema'
 
@@ -488,9 +496,13 @@ internal static class ScaffoldFrontend
           return userLoggedResponseSchema.parse(res.data)
         }
 
-        /** Encerra a sessão no servidor (revoga o refresh token do cookie e limpa os cookies de auth). */
+        /** Encerra a sessão no servidor (revoga o refresh token do cookie e limpa os cookies de auth) e esquece os dados guardados, mesmo se a chamada falhar. */
         export async function logout(): Promise<void> {
-          await axiosBase.post<unknown>('/api/auth/logout')
+          try {
+            await axiosBase.post<unknown>('/api/auth/logout')
+          } finally {
+            clearSessionCache()
+          }
         }
 
         """;
@@ -607,6 +619,41 @@ internal static class ScaffoldFrontend
               refetchOnWindowFocus: false,
             },
           },
+        })
+
+        """;
+
+    public const string SessionCacheFile = "src/shared/query/session-cache.ts";
+
+    public const string SessionCache = """
+        import { queryClient } from './query-client'
+
+        /**
+         * Esquece o que ficou guardado quando a sessão acaba, para a próxima pessoa não ver os dados da anterior. Só sai a consulta que tem dado:
+         * a que acabou de tomar 401 fica com o erro, senão a tela aberta a refaria sem parar.
+         */
+        export function clearSessionCache(): void {
+          queryClient.removeQueries({ predicate: (query) => query.state.data !== undefined })
+          queryClient.getMutationCache().clear()
+        }
+
+        """;
+
+    public const string SessionCacheTestFile = "src/shared/query/session-cache.test.ts";
+
+    public const string SessionCacheTest = """
+        import { describe, expect, it } from 'vitest'
+        import { queryClient } from './query-client'
+        import { clearSessionCache } from './session-cache'
+
+        describe('clearSessionCache', () => {
+          it('tira os dados guardados, para a próxima sessão buscar de novo', () => {
+            queryClient.setQueryData(['pessoas'], [{ id: '1' }])
+
+            clearSessionCache()
+
+            expect(queryClient.getQueryData(['pessoas'])).toBeUndefined()
+          })
         })
 
         """;
