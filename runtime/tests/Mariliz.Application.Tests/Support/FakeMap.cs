@@ -39,6 +39,12 @@ internal sealed class FakeMap : IKnowledgeSearchRuntime
 
     public int Members { get; init; } = 1;
 
+    /// <summary>Os arquivos de cada módulo (<c>snapshot</c>), do mais ligado ao menos ligado; sem nenhum módulo, o motor não responde à pergunta.</summary>
+    public Dictionary<string, string[]> Modules { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>O que cada arquivo usa (<c>depends</c>).</summary>
+    public Dictionary<string, List<(string Path, string Kind)>> Depends { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Os pedidos de <c>reach</c> recebidos, para o teste conferir o que a ferramenta pediu.</summary>
     public List<JsonObject> Reaches { get; } = [];
 
@@ -79,11 +85,27 @@ internal sealed class FakeMap : IKnowledgeSearchRuntime
                     ["cut"] = Dependents[path].Cut
                 })))
             },
-            "depends" => new JsonObject { ["depends"] = new JsonObject() },
+            "depends" => new JsonObject
+            {
+                ["depends"] = new JsonObject(paths.Where(Depends.ContainsKey).Select(path => KeyValuePair.Create(path,
+                    (JsonNode?)new JsonArray(Depends[path].Select(item => (JsonNode)new JsonObject { ["path"] = item.Path, ["kind"] = item.Kind, ["hash"] = "h" }).ToArray()))))
+            },
+            "snapshot" when Modules.Count > 0 => Snapshot(paths.Count > 0 ? paths[0] : ""),
             "reach" when !ReachMissing => new JsonObject { ["reach"] = Reach(paths, graph["reach"]!.AsObject(), graph["root"] is not null) },
             _ => new JsonObject { ["relations"] = new JsonObject(), ["files"] = 0 }
         };
         return Task.FromResult(reply);
+    }
+
+    private JsonObject Snapshot(string module)
+    {
+        var files = Modules.GetValueOrDefault(module) ?? [];
+        return new JsonObject
+        {
+            ["module"] = module, ["members"] = files.Length, ["truncated"] = false,
+            ["files"] = new JsonArray(files.Select(path => (JsonNode)new JsonObject { ["path"] = path, ["language"] = "csharp", ["indexedAt"] = "2026-12-11T09:00:00+00:00" }).ToArray()),
+            ["links"] = new JsonArray(), ["external"] = new JsonArray()
+        };
     }
 
     private JsonObject Reach(IReadOnlyList<string> seeds, JsonObject options, bool disk)

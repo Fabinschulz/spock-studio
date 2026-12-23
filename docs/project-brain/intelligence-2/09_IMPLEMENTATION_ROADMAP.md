@@ -542,7 +542,19 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Entrega 6.3 feita (visão geral e revisão do grafo):** `spock_brain_overview` (sistema e módulo, sobre o relatório persistido da 4.9, com saúde, violações, ciclos e cobertura de linguagem) e `spock_brain_revision`
   (revisão atual, saldo de arestas desde uma revisão, estado do índice e das camadas), as duas na versão 1, com o envelope comum, o tamanho publicado na resposta e só leitura; no motor, as operações
   `composition` e `revision`. Números, decisões e o que ficou fora no documento 8, seção 13.
-- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); na onda 3, 6.3 feita; 6.4, 6.10 e a onda 4 não iniciadas aqui. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Entrega 6.10, a tela pede o foco ao motor (feita em 2026-12-23).** Método `context.focus` (`{projectId, kind: file|module|knowledge, target}`), pelo percurso de
+  `engineering.knowledge.reach`, com a resposta `{state, text, characters, maxCharacters, tokens, omitted, complete, blindSpots, limitations}`. `askText` e o teto de 1.200
+  caracteres saíram da tela, sem reserva: sem índice ou sem inteligência local ela diz o motivo e não oferece destino. O texto é montado em `ContextEngine.FocusText.cs`
+  sobre a mesma travessia e a mesma peça de texto da 6.6 (`ImpactTravel` e `ImpactRendering`): resumo, dependentes diretos, testes a rodar, o que o foco usa, dependentes
+  indiretos, pontos cegos e limites. De um módulo e de um conhecimento (as âncoras) as sementes são os arquivos (até 100) e só conta quem é de fora.
+  - **Teto:** 3.200 caracteres, para caber no objetivo do pedido (4.000) com espaço para a pergunta. Passando dele saem primeiro os indiretos, o que o foco usa, os testes e
+    os diretos, e o que ficou de fora é contado no texto e em `omitted`. Os pontos cegos são os últimos a sair.
+  - **Privacidade:** só caminhos, contagens e limites do mapa; nenhum conteúdo de arquivo nem título ou texto de conhecimento (testado com segredo falso).
+  - **Mapa sem resposta:** `complete` falso (o impacto estourou o prazo de 20 s ou o mapa não respondeu o que o foco usa); a tela avisa junto dos destinos e oferece tentar
+    de novo, e o texto de um módulo ou de um conhecimento diz que não sabe quem depende do foco.
+  - **Sem entrega registrada:** nada sai do Spock quando o texto é montado; quem envia é a pessoa, na tela de destino.
+  - **Não entregue:** a atenção não entra no texto; decisão, biblioteca compartilhada e Harness seguem sem a pergunta.
+- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); onda 3 feita (6.3 e 6.10); onda 4 (6.4) não iniciada. A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0
