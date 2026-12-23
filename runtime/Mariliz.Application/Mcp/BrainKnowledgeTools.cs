@@ -14,7 +14,8 @@ internal sealed record KnowledgeQuery(string? Topic, string? Anchor, IReadOnlyLi
 
 internal sealed record PickedEntry(LedgerEntry Item, LedgerMatch? Match);
 
-internal sealed record PickedDecision(ManagementDecision Decision, LedgerMatch? Match);
+/// <param name="SupersededBy">A decisão que substituiu esta; nulo na que vale.</param>
+internal sealed record PickedDecision(ManagementDecision Decision, LedgerMatch? Match, string? SupersededBy = null);
 
 /// <summary>O que o pedido escolheu do Registro, antes do orçamento de texto. Cada lista já vem na ordem e no teto do pedido; os totais dizem o que ficou atrás.</summary>
 /// <param name="Listing">O pedido não tinha termo de busca: as listas são as mais recentes, não as que casam.</param>
@@ -50,6 +51,7 @@ public static class BrainKnowledgeTools
     private const int MaxTextShown = 600;
     private const int MaxDecisionShown = 400;
     private const int MaxRationaleShown = 300;
+    private const int MaxDestinationLine = 900;
     private const int MaxNoteShown = 200;
     private const int MaxAnchorsShown = 6;
 
@@ -112,7 +114,7 @@ public static class BrainKnowledgeTools
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: KnowledgeSchema(), ContractVersion: 1);
+        OutputSchema: KnowledgeSchema(), ContractVersion: 2);
 
     internal static RuleQuery RuleArguments(JsonObject arguments)
     {
@@ -176,10 +178,12 @@ public static class BrainKnowledgeTools
         var candidates = Of(item => item.Entry.State == KnowledgeStates.Candidate, query.States.Contains(KnowledgeStates.Candidate));
 
         // Decisão não tem âncora: com o filtro por âncora, listar todas responderia outra pergunta.
+        var replacedBy = Supersession.ReplacedBy(ledger.Decisions);
         var decisions = query.Anchor is not null ? [] : ledger.Decisions
             .Select(decision => listing
-                ? new PickedDecision(decision, null)
-                : KnowledgeTerms.Match(terms, query.Topic ?? "", decision.Id, decision.Title, $"{decision.Decision}\n{decision.Rationale}", []) is { } match ? new PickedDecision(decision, match) : null)
+                ? new PickedDecision(decision, null, replacedBy.GetValueOrDefault(decision.Id))
+                : KnowledgeTerms.Match(terms, query.Topic ?? "", decision.Id, decision.Title, DecisionBody(decision), []) is { } match
+                    ? new PickedDecision(decision, match, replacedBy.GetValueOrDefault(decision.Id)) : null)
             .OfType<PickedDecision>()
             .OrderByDescending(picked => picked.Match?.Terms.Count ?? 0).ThenByDescending(picked => picked.Match?.TitleHits ?? 0)
             .ThenByDescending(picked => picked.Decision.RecordedAt).ThenBy(picked => picked.Decision.Id, StringComparer.Ordinal).ToList();
@@ -409,9 +413,17 @@ public static class BrainKnowledgeTools
             $"Decidido: {SingleLine(decision.Decision, MaxDecisionShown)}"
         };
         if (!string.IsNullOrWhiteSpace(decision.Rationale)) lines.Add($"Motivo: {SingleLine(decision.Rationale, MaxRationaleShown)}");
+        if (decision.Destination is { } destination)
+            lines.AddRange(DestinationText.Lines(destination, decision.Supersedes, picked.SupersededBy).Select(line => SingleLine(line, MaxDestinationLine)));
         lines.Add($"Execuções relacionadas: {decision.Runs.Count}.{MatchText(picked.Match)}");
         return string.Join("\n", lines);
     }
+
+    // O que a busca por assunto lê de uma decisão: o texto e, na do destino, as restrições e as alternativas que a pessoa escreveu.
+    private static string DecisionBody(ManagementDecision decision) =>
+        decision.Destination is { } destination
+            ? $"{decision.Decision}\n{decision.Rationale}\n{DestinationText.Constraints(destination.Constraints)}\n{DestinationText.Discarded(destination)}"
+            : $"{decision.Decision}\n{decision.Rationale}";
 
     private static string AnchorsText(LedgerEntry item, KnowledgeLedger? ledger)
     {
@@ -473,7 +485,25 @@ public static class BrainKnowledgeTools
     {
         ["id"] = picked.Decision.Id, ["title"] = picked.Decision.Title, ["decision"] = picked.Decision.Decision, ["rationale"] = picked.Decision.Rationale,
         ["recordedAt"] = Stamp(picked.Decision.RecordedAt), ["origin"] = picked.Decision.Origin, ["runs"] = picked.Decision.Runs.Count,
-        ["matchedTerms"] = StringArray(picked.Match?.Terms ?? [])
+        ["matchedTerms"] = StringArray(picked.Match?.Terms ?? []),
+        ["destination"] = picked.Decision.Destination is { } destination ? DestinationJson(destination) : null,
+        ["supersedes"] = picked.Decision.Supersedes, ["supersededBy"] = picked.SupersededBy
+    };
+
+    private static JsonObject DestinationJson(DecisionDestination destination) => new()
+    {
+        ["versions"] = new JsonArray(destination.Versions.Select(version => (JsonNode)new JsonObject
+        {
+            ["technologyId"] = version.TechnologyId, ["name"] = version.Name, ["cycle"] = version.Cycle, ["catalog"] = version.Catalog,
+            ["channel"] = version.Channel, ["status"] = version.Status, ["eol"] = version.Eol, ["latest"] = version.Latest, ["recommended"] = version.Recommended
+        }).ToArray()),
+        ["catalogGeneratedAt"] = Stamp(destination.CatalogGeneratedAt),
+        ["constraints"] = new JsonObject
+        {
+            ["database"] = destination.Constraints.Database, ["hosting"] = destination.Constraints.Hosting, ["pipeline"] = destination.Constraints.Pipeline
+        },
+        ["discarded"] = new JsonArray(destination.Discarded.Select(item => (JsonNode)new JsonObject { ["option"] = item.Option, ["reason"] = item.Reason }).ToArray()),
+        ["project"] = destination.Project is { } project ? new JsonObject { ["projectId"] = project.ProjectId, ["name"] = project.Name } : null
     };
 
     private static JsonArray AnchorsJson(LedgerEntry item, KnowledgeLedger? ledger) => new(item.Anchors.Select(anchor =>
@@ -574,9 +604,12 @@ public static class BrainKnowledgeTools
             ["decision"] = Text("O que se decidiu."),
             ["rationale"] = NullableText("O motivo; nulo quando não foi escrito."),
             ["recordedAt"] = Text("Quando foi registrada (ISO 8601)."),
-            ["origin"] = NullableText("manual ou modernization; nulo nos registros antigos."),
+            ["origin"] = NullableText("manual, modernization ou destination; nulo nos registros antigos."),
             ["runs"] = Count("Execuções ligadas à decisão."),
-            ["matchedTerms"] = Strings("Os termos do assunto que casaram.")
+            ["matchedTerms"] = Strings("Os termos do assunto que casaram."),
+            ["destination"] = DestinationSchema(),
+            ["supersedes"] = NullableText("A decisão que esta substituiu; nulo quando nenhuma."),
+            ["supersededBy"] = NullableText("A decisão que substituiu esta: ela não vale mais. Nulo na que vale.")
         }), "Vazia com o filtro 'anchor'."),
         ["retired"] = List(Object("Um registro que saiu de uso: não vale mais.", new JsonObject
         {
@@ -603,6 +636,45 @@ public static class BrainKnowledgeTools
         ["matchedKnowledge"] = Count("Conhecimentos aprovados que casam com o pedido, antes do 'limit'."),
         ["matchedDecisions"] = Count("Decisões que casam, antes do 'limit'.")
     }))));
+
+    private static JsonObject DestinationSchema()
+    {
+        var schema = Object("Só na decisão do destino da modernização (origin destination): a versão candidata com o suporte lido do catálogo embutido, as restrições, " +
+                            "as alternativas descartadas e o projeto de destino. Nulo nas outras decisões.", new JsonObject
+        {
+            ["versions"] = List(Object("Uma versão candidata do destino.", new JsonObject
+            {
+                ["technologyId"] = NullableText("O id da tecnologia no catálogo de versões; nulo quando ela está fora do catálogo."),
+                ["name"] = Text("O nome da tecnologia."),
+                ["cycle"] = Text("A linha candidata (22, 10.0)."),
+                ["catalog"] = Enum("listed (a linha está no catálogo), line-unknown (a tecnologia está, a linha não) ou technology-unknown: nos dois últimos o suporte é 'Sem dado'.",
+                    DestinationCatalogStates.Listed, DestinationCatalogStates.LineUnknown, DestinationCatalogStates.TechnologyUnknown),
+                ["channel"] = NullableText("lts, sts, current, stable ou preview; nulo fora do catálogo."),
+                ["status"] = NullableText("active, maintenance, eol, preview, vendor ou unknown, como o catálogo dizia no dia do registro; nulo fora do catálogo."),
+                ["eol"] = NullableText("Fim de suporte da linha (AAAA-MM-DD ou AAAA-MM); nulo é 'Sem dado'."),
+                ["latest"] = NullableText("A versão mais nova da linha no catálogo; nulo é 'Sem dado'."),
+                ["recommended"] = NullableText("A linha que a política de versões recomendava para produção no dia do registro; nulo sem recomendação.")
+            }), "Uma por tecnologia."),
+            ["catalogGeneratedAt"] = Text("De quando é o catálogo que respondeu pelo suporte (ISO 8601)."),
+            ["constraints"] = Object("As restrições operacionais que a pessoa escreveu; nulo é 'Sem dado'.", new JsonObject
+            {
+                ["database"] = NullableText("Banco de dados."),
+                ["hosting"] = NullableText("Hospedagem."),
+                ["pipeline"] = NullableText("Pipeline de entrega.")
+            }),
+            ["discarded"] = List(Object("Uma alternativa descartada.", new JsonObject
+            {
+                ["option"] = Text("A alternativa."),
+                ["reason"] = Text("Por que foi descartada.")
+            }), "As alternativas descartadas, com o motivo de cada uma; vazia é 'Sem dado'."),
+            ["project"] = Object("O projeto de destino, quando já existe; nulo é 'Sem dado'.", new JsonObject
+            {
+                ["projectId"] = Text("Id do projeto (p-)."),
+                ["name"] = Text("O nome do projeto no dia do registro.")
+            }, nullable: true)
+        }, nullable: true);
+        return schema;
+    }
 
     // O texto é de quem propôs: sem isso, uma linha dele que comece com "#" se passaria por parte da resposta.
     private static string Quote(string text) =>

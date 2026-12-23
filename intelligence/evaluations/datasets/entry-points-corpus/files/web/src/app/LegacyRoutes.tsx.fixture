@@ -1,0 +1,19 @@
+import { Route, Routes } from "react-router-dom";
+
+import { HomePage } from "../pages/HomePage";
+import { OrdersPage } from "../pages/OrdersPage";
+import { paths } from "../routing/paths";
+import { AppShell } from "./AppShell";
+
+export function LegacyRoutes() {
+  return (
+    <Routes>
+      <Route path="/legado" element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="clientes" element={<OrdersPage />} />
+        <Route path="clientes/:id" element={<OrdersPage />} />
+      </Route>
+      <Route path={paths.orders + "/novo"} element={<OrdersPage />} />
+    </Routes>
+  );
+}

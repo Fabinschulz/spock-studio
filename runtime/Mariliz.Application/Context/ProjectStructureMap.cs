@@ -240,6 +240,22 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         return await AskAsync(projectId, "revision", [], ct, options: options) is { } graph && graph["revision"] is JsonObject answer ? BrainStateResponse.ReadRevision(answer) : null;
     }
 
+    /// <summary>
+    /// Os pontos de entrada que o código declara (telas, rotas e endpoints), do projeto ou só dos arquivos e pastas de <paramref name="paths"/>, com a
+    /// evidência de cada um, o corte e os pontos cegos. Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato, como as outras
+    /// perguntas. Caminho fora do formato lança <see cref="ArgumentException"/>: é erro de quem chama.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela cada declaração é conferida com o arquivo de hoje e <see cref="EntryPointMap.Stale"/> diz o que mudou.</param>
+    public async Task<EntryPointMap?> EntryPointsAsync(
+        string projectId, CancellationToken ct, IEnumerable<string>? paths = null, int limit = EntryPointLimits.DefaultLimit, string? projectRoot = null)
+    {
+        IReadOnlyList<string> wanted = paths is null ? [] : ReachRequest.Seeds(paths);
+        var options = new JsonObject { ["limit"] = Math.Clamp(limit, 1, EntryPointLimits.MaxLimit) };
+        return await AskAsync(projectId, "entryPoints", wanted, ct, projectRoot, options) is { } graph && graph["entryPoints"] is JsonObject answer
+            ? EntryPointResponse.Read(answer)
+            : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -317,10 +333,10 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         string projectId, string op, IEnumerable<string> paths, CancellationToken ct, string? projectRoot = null, JsonObject? options = null)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision" or "entryPoints") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
-        if (op is "neighbors" or "reach" or "between" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (op is "neighbors" or "reach" or "between" or "entryPoints" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
         if (options is not null) graph[op] = options;
         try
         {

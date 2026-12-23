@@ -109,7 +109,9 @@ public class DecisionMemoryTests
         using var s = new Setup();
         var decision = s.Record("Adiar", "Adiar o marco.");
         var tampered = decision with { Decision = "Usar a chave sk-abcdefghijklmnopqrstuvwxyz0123456789ABCD no deploy." };
-        s.Store.Save(tampered);
+        // O armazenamento não regrava um id: o arquivo é trocado por fora, como faria quem o editasse à mão.
+        File.WriteAllText(Path.Combine(s.Harness.DataDir, "projects", s.Harness.ProjectId, "decisions", decision.Id + ".json"),
+            System.Text.Json.JsonSerializer.Serialize(tampered, Mariliz.Application.Integrations.IntegrationJson.Options));
 
         var documents = s.Memory.Documents(s.Harness.ProjectId);
 

@@ -37,7 +37,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementMilestones, ProtocolMethods.ManagementWorkItems, ProtocolMethods.ManagementTaskDelivery, ProtocolMethods.ManagementRiskHistory,
             ProtocolMethods.ManagementPullRequestDetail, ProtocolMethods.ManagementReport, ProtocolMethods.ManagementEvidence, ProtocolMethods.ManagementAsk,
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
-            ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan,
+            ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
             ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
@@ -86,6 +86,8 @@ public static class MethodRoles
             ProtocolMethods.IntegrationWorkItemPrepare, ProtocolMethods.IntegrationPreflight,
             ProtocolMethods.IntegrationAttachmentInterpret, ProtocolMethods.IntegrationAttachmentGet, ProtocolMethods.IntegrationAttachmentList,
             ProtocolMethods.DecisionRecord, ProtocolMethods.ModernizationDecide,
+            // O destino da modernização é escolha da pessoa, com justificativa: o agente lê a decisão, nunca a cria.
+            ProtocolMethods.ModernizationDestinationRecord,
             ProtocolMethods.ModernizationPairCreate, ProtocolMethods.ModernizationPairRemove,
             ProtocolMethods.KnowledgeRegistryPropose, ProtocolMethods.KnowledgeRegistryApprove, ProtocolMethods.KnowledgeRegistryReject,
             ProtocolMethods.KnowledgeRegistryInvalidate, ProtocolMethods.KnowledgeRegistryPublishPlan, ProtocolMethods.KnowledgeRegistryPublish,

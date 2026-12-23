@@ -94,19 +94,35 @@ public sealed class McpBrainKnowledgeTests : IDisposable
         return id;
     }
 
+    private string DecideDestination(DateTimeOffset at, string cycle, string? supersedes = null)
+    {
+        var id = Mariliz.Core.Text.Ids.New("dec-");
+        var destination = new DecisionDestination(
+            [
+                new DestinationVersion("node", "Node.js", cycle, DestinationCatalogStates.Listed, "lts", "active", "2029-04-30", cycle + ".1.0", "26"),
+                new DestinationVersion(null, "Flutter", "3.35", DestinationCatalogStates.TechnologyUnknown, null, null, null, null, null)
+            ],
+            Now.AddDays(-30), new DestinationConstraints("PostgreSQL gerenciado", null, null),
+            [new DiscardedAlternative("Angular 22", "Ninguém da equipe conhece.")], null);
+        _decisions.Save(new ManagementDecision(id, _projectId, at, $"Destino da modernização: Node.js {cycle}", $"Modernizar para Node.js {cycle}.",
+            "A equipe já opera Node.", [], [], [], DecisionOrigins.Destination, destination, supersedes));
+        return id;
+    }
+
     private static List<string> Ids(JsonNode structured, string list) =>
         [.. structured["result"]![list]!.AsArray().Select(item => item!["id"]!.GetValue<string>())];
 
     private static bool HasSpot(JsonNode structured, string kind) => structured["blindSpots"]!.AsArray().Any(spot => spot!["kind"]!.GetValue<string>() == kind);
 
+    // A versão 2 do spock_brain_knowledge acrescenta à decisão os campos da decisão do destino e a substituição (entrega 5.10).
     [Theory]
-    [InlineData(BrainKnowledgeTools.FindRuleName)]
-    [InlineData(BrainKnowledgeTools.KnowledgeName)]
-    public void O_contrato_das_ferramentas_novas_esta_no_arquivo_versionado_na_versao_1(string tool)
+    [InlineData(BrainKnowledgeTools.FindRuleName, 1)]
+    [InlineData(BrainKnowledgeTools.KnowledgeName, 2)]
+    public void O_contrato_das_ferramentas_esta_no_arquivo_versionado_na_versao_publicada(string tool, int version)
     {
         var info = tool == BrainKnowledgeTools.FindRuleName ? BrainKnowledgeTools.FindRule : BrainKnowledgeTools.Knowledge;
 
-        Assert.Equal(1, info.ContractVersion);
+        Assert.Equal(version, info.ContractVersion);
         Assert.True(info.ReadOnly);
         McpContracts.AssertSchemaIsContract(tool, info.OutputSchema!, info.ContractVersion);
         McpContracts.AssertSchemaIsContract(tool, info.InputSchema, info.ContractVersion, McpContracts.Input);
@@ -225,6 +241,60 @@ public sealed class McpBrainKnowledgeTests : IDisposable
         Assert.Equal(0, listing["result"]!["totals"]!["otherKinds"]!.GetValue<int>());
         Assert.False(HasSpot(listing, "lexical_match"));
         Assert.Contains("só palavras comuns", listingText);
+    }
+
+    [Fact]
+    public void A_decisao_do_destino_sai_com_os_campos_estruturados_e_a_substituida_sai_marcada()
+    {
+        var old = DecideDestination(Now.AddDays(-5), "24");
+        var current = DecideDestination(Now.AddDays(-2), "26", supersedes: old);
+
+        var (all, text) = Ask(BrainKnowledgeTools.KnowledgeName, []);
+        var (byConstraint, _) = Ask(BrainKnowledgeTools.KnowledgeName, new JsonObject { ["topic"] = "postgresql" });
+
+        var decisions = all["result"]!["decisions"]!.AsArray();
+        Assert.Equal([current, old], Ids(all, "decisions"));
+        Assert.Equal(("destination", old, null), (decisions[0]!["origin"]!.GetValue<string>(), decisions[0]!["supersedes"]!.GetValue<string>(), decisions[0]!["supersededBy"]?.GetValue<string>()));
+        Assert.Equal(current, decisions[1]!["supersededBy"]!.GetValue<string>());
+        var destination = decisions[0]!["destination"]!;
+        Assert.Equal(("node", "26", "listed", "lts", "active", "2029-04-30", "26"), (destination["versions"]![0]!["technologyId"]!.GetValue<string>(),
+            destination["versions"]![0]!["cycle"]!.GetValue<string>(), destination["versions"]![0]!["catalog"]!.GetValue<string>(), destination["versions"]![0]!["channel"]!.GetValue<string>(),
+            destination["versions"]![0]!["status"]!.GetValue<string>(), destination["versions"]![0]!["eol"]!.GetValue<string>(), destination["versions"]![0]!["recommended"]!.GetValue<string>()));
+        Assert.Equal("technology-unknown", destination["versions"]![1]!["catalog"]!.GetValue<string>());
+        Assert.Null(destination["versions"]![1]!["eol"]);
+        Assert.Equal("PostgreSQL gerenciado", destination["constraints"]!["database"]!.GetValue<string>());
+        Assert.Null(destination["constraints"]!["hosting"]);
+        Assert.Equal("Ninguém da equipe conhece.", destination["discarded"]![0]!["reason"]!.GetValue<string>());
+        Assert.Null(destination["project"]);
+
+        Assert.Contains("Destino: Node.js 26 (LTS, suporte ativo, fim de suporte: 2029-04-30; é a linha que a política recomendava na data); " +
+                        "Flutter 3.35 (tecnologia fora do catálogo de versões: suporte e fim de suporte Sem dado).", text);
+        Assert.Contains("Restrições operacionais: banco: PostgreSQL gerenciado; hospedagem: Sem dado; pipeline: Sem dado.", text);
+        Assert.Contains("Alternativas descartadas: Angular 22 (motivo: Ninguém da equipe conhece.).", text);
+        Assert.Contains("Projeto de destino: Sem dado.", text);
+        Assert.Contains($"Substitui a decisão {old}.", text);
+        Assert.Contains($"SUBSTITUÍDA por {current}: não é mais o destino que vale.", text);
+        Assert.Equal(2, byConstraint["result"]!["totals"]!["matchedDecisions"]!.GetValue<int>());
+    }
+
+    // Regressão da versão 1: uma decisão que não é do destino sai com os mesmos campos e o mesmo texto de antes; os campos novos vêm nulos.
+    [Fact]
+    public void A_decisao_comum_sai_como_na_versao_1_com_os_campos_novos_nulos()
+    {
+        var table = Decide("Tabela de frete única", "Uma tabela de frete por região.", "Três tabelas divergiam.");
+
+        var (all, text) = Ask(BrainKnowledgeTools.KnowledgeName, []);
+
+        var decision = Assert.Single(all["result"]!["decisions"]!.AsArray())!.AsObject();
+        Assert.Equal(
+            ["id", "title", "decision", "rationale", "recordedAt", "origin", "runs", "matchedTerms", "destination", "supersedes", "supersededBy"],
+            decision.Select(pair => pair.Key).ToArray());
+        Assert.Equal((table, "Tabela de frete única", "Uma tabela de frete por região.", "Três tabelas divergiam.", "2026-12-22T12:00:00Z", "manual", 0),
+            (decision["id"]!.GetValue<string>(), decision["title"]!.GetValue<string>(), decision["decision"]!.GetValue<string>(), decision["rationale"]!.GetValue<string>(),
+                decision["recordedAt"]!.GetValue<string>(), decision["origin"]!.GetValue<string>(), decision["runs"]!.GetValue<int>()));
+        Assert.Empty(decision["matchedTerms"]!.AsArray());
+        Assert.All(new[] { "destination", "supersedes", "supersededBy" }, field => Assert.Null(decision[field]));
+        Assert.Contains($"### {table} · 2026-12-22 · Tabela de frete única\nDecidido: Uma tabela de frete por região.\nMotivo: Três tabelas divergiam.\nExecuções relacionadas: 0.", text);
     }
 
     [Fact]

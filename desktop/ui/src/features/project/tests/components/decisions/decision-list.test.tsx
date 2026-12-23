@@ -1,3 +1,4 @@
+import destinationDecisions from '@contracts/fixtures/engineering/modernization-destination-decisions.json';
 import decisionList from '@contracts/fixtures/management/decision-list.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -91,6 +92,37 @@ describe('Decisões registradas · tabela', () => {
 
     await user.click(toggle);
     expect(screen.queryByText('Adiar a release 1.0 em uma semana.')).toBeNull();
+  });
+
+  it('a decisão do destino abre com os campos estruturados, "Sem dado" onde falta e quem substitui quem', async () => {
+    const user = userEvent.setup();
+    renderList(decisionListSchema.parse(destinationDecisions).decisions);
+
+    const rows = rowsOf().map((row) => row.textContent);
+    expect(rows[0]).toContain('Destino da modernização');
+
+    await user.click(screen.getByRole('button', { name: /Node\.js 26/ }));
+    const current = within(screen.getByRole('table', { name: 'Versões candidatas do destino' }));
+    const node = within(current.getByRole('row', { name: /^Node\.js/ }));
+    expect(node.getByText('LTS')).toBeVisible();
+    expect(node.getByText('Suporte ativo')).toBeVisible();
+    expect(node.getByText('30/04/2029')).toBeVisible();
+    expect(node.getByText('26 (é a candidata)')).toBeVisible();
+    expect(
+      within(current.getByRole('row', { name: /^Flutter/ })).getByText('Sem dado (tecnologia fora do catálogo)')
+    ).toBeVisible();
+    expect(screen.getByText('Substitui a decisão dec-000000000001.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /Node\.js 24/ }));
+    expect(screen.getByText('Substituída por dec-000000000002: não é mais o destino que vale.')).toBeVisible();
+    const previous = within(screen.getByRole('table', { name: 'Versões candidatas do destino' }));
+    expect(within(previous.getByRole('row', { name: /^Node\.js/ })).getByText('Em manutenção')).toBeVisible();
+    expect(
+      within(previous.getByRole('row', { name: /^Node\.js/ })).getByText('26 (a candidata é outra)')
+    ).toBeVisible();
+    expect(screen.getByText('PostgreSQL 16 gerenciado')).toBeVisible();
+    expect(screen.getByText('Angular 22: Ninguém da equipe conhece.')).toBeVisible();
+    expect(screen.getByText('Loja Web (p-000000000002)')).toBeVisible();
   });
 
   it('passa de trinta decisões: mostra as trinta primeiras e o resto entra por "Ver mais"', async () => {

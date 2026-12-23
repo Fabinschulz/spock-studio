@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_knowledge.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_brain_knowledge.input.schema.json",
   "type": "object",
   "properties": {
     "project": {

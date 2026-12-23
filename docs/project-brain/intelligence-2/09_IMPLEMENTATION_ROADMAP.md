@@ -474,6 +474,16 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - **5.10 Registro de decisão do destino.** Decisão com origem própria e campos estruturados: versão candidata, suporte e fim de suporte (do catálogo da `VersionPolicy`),
       restrições, alternativas descartadas com o motivo e o projeto de destino. Imutável como as demais. **Não entrega** mudanças de quebra cruzadas com o uso do projeto: hoje só
       existe o link do guia oficial. Independente das outras.
+      **Feita em 2026-12-23.** A decisão tem origem própria (`destination`) e é gravada por método próprio, `modernization.destination.record`, só da pessoa (o `decision.record`
+      ficou como era: nele a origem nunca vem do pedido e a justificativa é opcional). A pessoa escolhe uma linha por tecnologia e escreve a justificativa, obrigatória; canal,
+      situação do suporte, fim de suporte e a linha que a política recomendava no dia o motor lê no catálogo embutido, sem rede, e o que o pedido disser sobre suporte é ignorado.
+      Tecnologia ou linha fora do catálogo é aceita com suporte "Sem dado". Guarda restrições (banco, hospedagem, pipeline), alternativas descartadas com o motivo e o projeto de
+      destino, que precisa ser outro projeto autorizado (não cria o vínculo de par: isso é a 5.6). Registrar de novo cria outra decisão que aponta para a anterior (`supersedes`);
+      a anterior não é tocada e sai marcada como substituída na leitura. O `FileDecisionStore.Save` passou a recusar um id que já está no disco. Leitura: painel "Decisão do
+      destino" no Plano de modernização (`modernization.destination.get`), detalhe estruturado em "Decisões registradas", texto em `spock_decisions` e campos `destination`,
+      `supersedes` e `supersededBy` em `spock_brain_knowledge`, que subiu para a versão 2 do contrato. **Não entrega:** mudanças de quebra cruzadas com o uso do projeto, validação
+      do alvo por compilação de uma fatia mínima e nada de paridade, par ou plano por fatias (5.6, 5.8, 5.12). Conferida por testes do motor e de componente; **não vista no
+      aplicativo instalado**.
     - **5.11 Comportamento observado.** **Começa por um levantamento** de como um resultado de teste chega ao Spock hoje (verificações do projeto, portões de entrega, cenários da
       avaliação do sistema) e depende da DD-PBI-16. Caminho recomendado: um par MCP `prepare` e `check` em que o agente escreve o cenário de caixa-preta de uma capacidade, o Spock
       confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas.
@@ -501,9 +511,35 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); feita a 5.6 (par de projetos e espaço de comparação), ver a nota abaixo. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo) e 5.10 (registro de decisão do destino, nota na própria entrega) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
+- **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
+  - **Esquema: continua 12.** O número medido decidiu: lido um arquivo por vez, o Spock tem 43 pontos de entrada e **nenhum** resolve, porque todo caminho vem de uma
+    constante de outro arquivo (`paths.home`). Os atributos, então, não cabem em colunas de `nodes` nem numa coluna nova: o caminho só existe na consulta. A camada grava o
+    que o arquivo escreve (os pedaços do caminho e as constantes de texto dele) numa linha de `index_meta` por arquivo (`surface:<caminho>`, como as métricas da 4.8) e a
+    consulta resolve. O índice não foi refeito nem a linha do tempo recomeçada: os arquivos de TypeScript, JavaScript e C# são reextraídos em lotes, e enquanto isso a
+    resposta diz quantos faltam.
+  - **Camada `entry-points` versão 1** (`knowledge/extract/entry_points.py`), a primeira de `LAYERS`: nó `entry_point` (id `entry_point:<arquivo>#ep:<verbo ou tipo> <caminho
+    escrito>`, com a linha) e aresta `exposes` do arquivo para ele, classe `extracted`, com a evidência (linha e hash do trecho). A chave não leva a linha: mover a rota não a
+    torna outra. `REVISION` e `ExtractorRevision` em `6c10da83fa9a`.
+  - **Um leitor só.** `knowledge/surface.py` ficou em duas fases, `read` (um arquivo) e `link` (resolve com as constantes de todos). A avaliação do sistema chama as duas
+    juntas, como antes; o índice grava a primeira e roda a segunda na consulta. Os testes de `test_surface.py` e os da avaliação seguem verdes sem mudar o que afirmam, e um
+    teste compara as duas leituras. Mudança de comportamento declarada: constante com espaço ou com mais de 200 caracteres deixou de resolver rota (é o que impede o índice de
+    guardar os textos do projeto).
+  - **Operação `entryPoints`** em `GRAPH_OPS` e na tabela de `lookup.py`, com o envelope (`evidence`, `cut`, `blindSpots`, `stale`), schema `ai.knowledge.entrypoints.v1`,
+    fixtures e teste de contrato dos dois lados; cliente `ProjectStructureMap.EntryPointsAsync` com registros tipados. O que nenhum leitor lê sai sempre em `blindSpots`
+    (rota por arquivo, por convenção ou reflexão, jobs, filas, comandos, linguagem e framework sem leitor): lista vazia nunca é "sem pontos de entrada".
+  - **Gabarito** (`evaluations/datasets/entry-points-corpus/`, régua em `evaluations/entry_points.py`, trava em `tests/test_entry_points_gate.py`): React Router, 14
+    declarações, recall 1,0, precisão 1,0, caminho inteiro em 13 de 13; ASP.NET, 19 declarações, recall 1,0, precisão 1,0, recall contando a lacuna conhecida 0,95 (hub de
+    SignalR por `MapHub` não é lido), caminho inteiro em 16 de 19 (constante de C# e grupo recebido por parâmetro saem como não resolvido ou parcial, ditos). O corpus é
+    pequeno e foi escrito para as construções que o leitor conhece mais as lacunas: mede regressão, não cobertura do mundo.
+  - **Medido no Spock** (5.677 fontes na revisão `761b5a3eb`): 43 pontos de entrada no índice (40 telas, 2 redirecionamentos, 1 layout, todos de React Router, nenhum não
+    resolvido), iguais aos da leitura conjunta; nenhum endpoint de ASP.NET, porque o motor C# não usa ASP.NET; o servidor HTTP do motor Python está em linguagem sem leitor, e a resposta diz isso (python, 208 arquivos). Sync inteiro de 33,5 a 34,2 s sem a camada e de 35,8 a 36,9 s
+    com ela (cerca de 7% a mais; a camada sozinha lê os 3.919 arquivos em 1,15 s); 332 linhas `surface:` com 100 KB; a operação responde em 42 ms (mediana de 7) com 24,8 KB.
+  - **Não verificado:** nenhum projeto real com ASP.NET (só o corpus), o aplicativo instalado e a atualização de um índice já existente numa máquina de usuário (a reextração
+    em lotes foi exercitada só pelos testes). Fora desta entrega, como combinado: framework novo (5.2), chamadas externas (5.3), fecho e capacidade (5.4), `entryPoints` no
+    `spock_impact` (5.5) e tela.
 - **Entrega 5.6 feita (par de projetos e espaço de comparação), em 2026-12-23:** a fundação da paridade, sem tela e sem correspondência calculada.
   - **Par (C#):** `ModernizationPairService` (em `Analysis/Parity/`), porta `IModernizationPairStore` e adaptador `FileModernizationPairStore`, que guarda os pares em
     `modernization-pairs.json` na raiz dos dados, fora de `projects/` e fora das pastas dos dois projetos. Criar e remover são só da pessoa (`modernization.pair.create` e

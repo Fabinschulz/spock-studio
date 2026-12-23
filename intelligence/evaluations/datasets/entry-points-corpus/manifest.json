@@ -1,0 +1,290 @@
+{
+  "description": "Gabarito dos pontos de entrada, escrito à mão a partir do que cada framework define, e não do que o leitor enxerga. expected: o que o projeto de fato expõe e que está declarado no código; path é o caminho de verdade (nulo quando só executando se sabe) e reads diz o que o leitor de hoje mostra quando não chega ao caminho inteiro (unresolved com a expressão, ou partial com o pedaço). gap: ponto de entrada real que o leitor de hoje não lista, com o motivo; sai à parte do recall e entra no recallWithGaps. blind: o que nenhuma leitura de declaração prova. traps: o que parece rota e não é. Caminhos são comparados sem caixa, como os dois frameworks fazem por padrão.",
+  "families": {
+    "react-router": [
+      "react-router"
+    ],
+    "aspnet": [
+      "aspnet-minimal",
+      "aspnet-controller"
+    ]
+  },
+  "expected": [
+    {
+      "framework": "react-router",
+      "kind": "layout",
+      "path": "/",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/pedidos",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/pedidos/:id",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/relatorios",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "redirect",
+      "path": "/antigo",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": null,
+      "file": "web/src/app/routes.tsx",
+      "reads": {
+        "state": "unresolved",
+        "expression": "tenantPath(matriz)",
+        "why": "O caminho sai de uma função: só executando se sabe o valor."
+      }
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/entrar",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/*",
+      "file": "web/src/app/routes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "layout",
+      "path": "/legado",
+      "file": "web/src/app/LegacyRoutes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/legado",
+      "file": "web/src/app/LegacyRoutes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/legado/clientes",
+      "file": "web/src/app/LegacyRoutes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/legado/clientes/:id",
+      "file": "web/src/app/LegacyRoutes.tsx"
+    },
+    {
+      "framework": "react-router",
+      "kind": "page",
+      "path": "/pedidos/novo",
+      "file": "web/src/app/LegacyRoutes.tsx"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/health",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/orders",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/orders",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/orders/{id:guid}",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "DELETE",
+      "path": "/api/orders/{id:guid}",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "PUT",
+      "path": "/api/admin/settings",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/ping",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "HEAD",
+      "path": "/api/ping",
+      "file": "api/Program.cs"
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/status",
+      "file": "api/Program.cs",
+      "reads": {
+        "state": "unresolved",
+        "expression": "ApiRoutes.Status",
+        "why": "O leitor não guarda constante de C#: a declaração aparece com a expressão escrita, sem o caminho."
+      }
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/reports/daily",
+      "file": "api/Endpoints/ReportEndpoints.cs",
+      "reads": {
+        "state": "partial",
+        "path": "/daily",
+        "why": "O grupo chega por parâmetro e o prefixo está em outro arquivo: o leitor mostra só o pedaço que o arquivo escreve."
+      }
+    },
+    {
+      "framework": "aspnet-minimal",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/reports/export",
+      "file": "api/Endpoints/ReportEndpoints.cs",
+      "reads": {
+        "state": "partial",
+        "path": "/export",
+        "why": "O grupo chega por parâmetro e o prefixo está em outro arquivo: o leitor mostra só o pedaço que o arquivo escreve."
+      }
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/customers",
+      "file": "api/Controllers/CustomersController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/customers/{id:int}",
+      "file": "api/Controllers/CustomersController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/customers",
+      "file": "api/Controllers/CustomersController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "PUT",
+      "path": "/api/customers/{id:int}",
+      "file": "api/Controllers/CustomersController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "DELETE",
+      "path": "/api/customers/{id:int}",
+      "file": "api/Controllers/CustomersController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/v1/billing/recalculate",
+      "file": "api/Controllers/BillingController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/v1/billing/summary",
+      "file": "api/Controllers/BillingController.cs"
+    },
+    {
+      "framework": "aspnet-controller",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/legacy/export",
+      "file": "api/Controllers/HomeController.cs"
+    }
+  ],
+  "gap": [
+    {
+      "family": "aspnet",
+      "method": null,
+      "path": "/hubs/stock",
+      "file": "api/Program.cs",
+      "why": "Hub de SignalR registrado com MapHub: o leitor só conhece MapGet, MapPost, MapPut, MapDelete, MapPatch e MapMethods."
+    }
+  ],
+  "blind": [
+    {
+      "family": "aspnet",
+      "what": "HomeController.Index",
+      "file": "api/Controllers/HomeController.cs",
+      "why": "Action sem atributo, servida pela rota convencional de MapControllerRoute: a rota não está escrita na action."
+    }
+  ],
+  "traps": [
+    {
+      "file": "web/src/app/routes.test.tsx",
+      "why": "Arquivo de teste: a rota declarada nele não é do sistema."
+    },
+    {
+      "file": "web/src/shared/menu.ts",
+      "why": "Lista de menu com a chave path, num arquivo que não usa o roteador."
+    },
+    {
+      "file": "web/src/app/routes.tsx",
+      "why": "Rota dentro de comentário (/comentada)."
+    },
+    {
+      "file": "api/Program.cs",
+      "why": "MapGet dentro de comentário (/comentado) e dentro de um texto (/dentro-de-texto)."
+    },
+    {
+      "file": "api/Controllers/CustomersController.cs",
+      "why": "Método com NonAction e método privado: não são actions."
+    }
+  ]
+}
