@@ -154,6 +154,8 @@ describe('CycleDetail', () => {
   it('o conteúdo das etapas só é lido quando a pessoa abre a etapa', async () => {
     const engine = fakeCycleEngine();
     await ready(engine);
+    // O painel de impedimento lê num efeito, que numa máquina carregada roda depois de a lista das etapas aparecer.
+    await waitFor(() => expect(engine.methods()).toContain('task.readiness.get'));
 
     expect(engine.methods().sort()).toEqual(['pipeline.decision.get', 'pipeline.task.sync', 'task.readiness.get']);
 
