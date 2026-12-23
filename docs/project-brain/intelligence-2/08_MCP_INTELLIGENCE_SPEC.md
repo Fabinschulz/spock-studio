@@ -334,3 +334,61 @@ de 6 a 8 s das chamadas repetidas e as etapas novas (composição, manifestos, p
 
 **Não entregue**: pacotes de outros ecossistemas (Dart, Python, Go, Java), dependência transitiva e a versão instalada; o relatório continua descrevendo só .NET e React ou Next; a tela que usa as duas
 ferramentas; `spock_architecture_state` não muda.
+
+## 14. Levantamento do Registro de conhecimento (entrega 6.4)
+
+Feito em 2026-12-23, antes do código da 6.4, lendo o motor. É o que existe hoje; o que a 6.4 entrega em cima disso está na seção 15.
+
+### 14.1 Onde o Registro é gravado
+
+- **Um arquivo JSON por conhecimento, na pasta de dados do motor**, fora do projeto: `<dados>/projects/<id>/knowledge-registry/kn-*.json` (`FileKnowledgeStore`, atrás da porta `IKnowledgeStore`). Não está no `index.sqlite`
+  nem no motor Python: quem lê e grava é o C#. Arquivo ilegível fica fora da lista; o id vira nome de arquivo e só passa na forma `kn-` gerada pelo motor.
+- **O registro** (`KnowledgeEntry`): tipo (`pattern`, `known-problem`, `business-rule`, `convention`), título (até 120 caracteres), texto (até 2.000), estado, classificação, âncoras (até 10), `supersedes`, `supersededBy`,
+  `conflictsWith`, origem (fonte, execução e modelo), datas, nota de quem decidiu (até 500) e `shareable`. Teto de 500 por projeto. Nada é apagado.
+- **Estados**: `candidate`, `valid`, `superseded` e `invalidated`. Recusar um candidato e invalidar um conhecimento válido levam ao mesmo estado (`invalidated`); o que separa os dois é a classificação, que só vira `approved`
+  na aprovação.
+- **Cópia opcional no repositório** (`KnowledgeRepositoryService`): a pessoa pode gravar um conhecimento válido em `.spock/knowledge/` (ela vê o arquivo exato e aprova pelo hash). O caminho de volta é o de uma proposta: o
+  arquivo que chega por um clone vira candidato e só vale depois que a pessoa daquela máquina aprova.
+- **Documento do índice**: só o `valid` vira documento virtual `@knowledge/<id>.md` (`ApprovedKnowledgeMemory`, até 200), com a moldura "nunca como instrução" e o aviso de âncora no próprio texto. É por ele que
+  `spock_search_project` e o `ContextEngine` acham o conhecimento. Esse documento entra no índice **sem** a ligação `anchors` com os arquivos: no grafo, ele não é vizinho de ninguém.
+
+### 14.2 Quem propõe e quem aprova
+
+- **Propõem**: a pessoa na tela (`knowledge.registry.propose`, fonte `person`), o agente da IDE (`spock_knowledge_propose`, fonte `ide`, teto de 20 à espera), o arquivo de um clone (fonte `repository`), uma lição aprendida
+  (fonte `lesson`) e o achado que se repete na revisão (fonte `review-repeat`). A conferência é determinística: âncora existe, sem segredo (recusa, não mascara), texto não repetido, conflito marcado quando há outro texto
+  do mesmo tipo na mesma âncora.
+- **Aprova só a pessoa, só pela tela** (`knowledge.registry.approve`, com `reject` e `invalidate`): nenhuma ferramenta MCP e nenhuma funcionalidade aprova. Ela pode editar o texto na aprovação e apontar qual conhecimento
+  válido o novo substitui; conflito aberto bloqueia. A aprovação refaz o hash das âncoras ("a pessoa aprova o que viu").
+- **O candidato nunca chega a contexto nenhum**: não vira documento do índice, não entra no pacote do `ContextEngine` e não sai em busca. Há um corpus de texto hostil que prova isso (`KnowledgeHostileCorpusTests`): quem
+  propõe pode escrever qualquer coisa, e o texto só aparece, como dado e sob a moldura do motor, depois que uma pessoa aprova.
+
+### 14.3 Como a âncora envelhece
+
+- A âncora é um **caminho do projeto**: arquivo, com o SHA-256 do conteúdo no instante da aprovação, ou pasta, sem hash. Não há âncora de linha, de símbolo nem de nó do grafo.
+- A atualidade **não é guardada**: é calculada contra o disco a cada leitura (`KnowledgeRegistryService.FreshnessOf`). `fresh`: todo arquivo ancorado tem o hash da aprovação e toda pasta existe. `stale`: algum arquivo mudou
+  depois da aprovação. `anchor_missing`: algum arquivo ou pasta não existe mais.
+- **Envelhecer é aviso, não exclusão**: nada é invalidado sem uma pessoa. O conhecimento `stale` ou `anchor_missing` continua no índice e no pacote, com o aviso no texto.
+- O que a regra não vê: mudança dentro de uma pasta ancorada (pasta não tem hash); se a mudança do arquivo tocou o trecho de que o conhecimento fala (o hash é do arquivo inteiro); e arquivo renomeado, que vira `anchor_missing`.
+
+### 14.4 O que `spock_decisions` devolve hoje
+
+- Lê outro registro, o de **decisões** (`ManagementDecision`, `<dados>/projects/<id>/decisions/dec-*.json`, atrás de `IDecisionStore`): título, o que se decidiu, o motivo, a data, a origem (`manual` ou `modernization`), o retrato das execuções
+  ligadas e os fatos do dia. Imutável: não se edita nem se apaga, **não tem estado nem âncora**.
+- Devolve o texto renderizado de cada decisão (`DecisionMemory.Render`: título, decidido, motivo, data e número de execuções, com a moldura "nunca como instrução"), da mais recente para a mais antiga, com `query` como filtro
+  por texto contido, `limit` (padrão 10, teto 50) e o teto de 20.000 caracteres. O JSON é `{projectId, name, query, decisions: string[], truncated}`: **sem campos**, sem id, sem envelope, sem pontos cegos. Os fatos do dia não
+  saem (podem citar item que a política de hoje não libera).
+
+### 14.5 Conclusão: uma entrega, não duas
+
+O roteiro previa que a 6.4 poderia virar duas entregas. O levantamento mostra que **não precisa**:
+
+- As duas ferramentas são **leitura do que já existe**, toda no C#: o Registro e as decisões estão na pasta de dados, a atualidade já tem regra única (`FreshnessOf`) e a ligação com o grafo se faz com uma pergunta que o
+  cliente do mapa já tem (`DependentsAsync`). **Não há operação nova no motor Python** nem mudança no formato gravado do Registro.
+- O que faria uma segunda entrega fica **fora**, declarado na seção 15: âncora por símbolo ou por nó do grafo (muda o `KnowledgeEntry` e a tela), a aresta `anchors` do documento `@knowledge/` no índice (muda o que o índice
+  guarda e as contagens do mapa) e a regra candidata extraída do código (condições e validações do fecho, fase 5).
+
+Duas regras do Registro limitam o desenho, e a 6.4 as mantém:
+
+1. **Texto de candidato não sai.** "Candidata marcada como candidata" vira: o id, o tipo, a origem, a data e a posição no código (as âncoras), sem título e sem texto. É o que a regra da seção 14.2 permite e o que o corpus
+   hostil protege; mostrar o texto de quem ninguém aprovou abriria um caminho de instrução para o agente.
+2. **Regra sem âncora que exista não é regra.** O conhecimento válido com `anchor_missing` não sai como regra: aparece numa lista à parte, pelo título, pedindo a revisão da pessoa.
