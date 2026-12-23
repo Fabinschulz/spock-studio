@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from contracts.messages import AttentionOptions, BoundariesOptions, ReachOptions, SearchRequest
+from contracts.messages import AttentionOptions, BetweenOptions, BoundariesOptions, ReachOptions, SearchRequest
 from knowledge import activity, code_language, graph, index, releases, retrieval
-from knowledge.analysis import boundaries, reach, survey
+from knowledge.analysis import between, boundaries, cycle_membership, reach, survey
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -85,6 +85,15 @@ def _reach(request: SearchRequest) -> dict:
     return {"reach": reach.reach(request.knowledge_root, request.project_id, request.graph_paths, request.graph_reach or ReachOptions(), request.graph_root)}
 
 
+def _between(request: SearchRequest) -> dict:
+    source, target = request.graph_paths
+    return {"between": between.between(request.knowledge_root, request.project_id, source, target, request.graph_between or BetweenOptions(), request.graph_root)}
+
+
+def _cycles(request: SearchRequest) -> dict:
+    return {"cycles": cycle_membership.through(request.knowledge_root, request.project_id, request.graph_paths)}
+
+
 def _attention(request: SearchRequest) -> dict:
     return {"attention": survey.attend(request.knowledge_root, request.project_id, request.graph_paths, request.graph_attention or AttentionOptions())}
 
@@ -105,6 +114,8 @@ _GRAPH_OPERATIONS: dict[str, Callable[[SearchRequest], dict]] = {
     "reach": _reach,
     "attention": _attention,
     "boundaries": _boundaries,
+    "between": _between,
+    "cycles": _cycles,
     "neighbors": _neighbors,
 }
 

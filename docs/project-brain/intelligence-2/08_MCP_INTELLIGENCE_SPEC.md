@@ -1,6 +1,6 @@
 # 8. MCP Intelligence Specification
 
-> Data: 2026-12-19. Proposta; só a ampliação de `spock_impact` (entrega 4.6, seção 7) está implementada. Convenções no [README](README.md). Parte do catálogo existente
+> Data: 2026-12-19. Proposta; estão implementadas a ampliação de `spock_impact` e as ferramentas marcadas como **entregue** na seção 2. Convenções no [README](README.md). Parte do catálogo existente
 > (`runtime/Mariliz.Application/Mcp/McpCatalog.cs:7-34`).
 
 ## 1. Regras
@@ -24,7 +24,7 @@
 | Ferramenta proposta | Equivalente pedido | Estado | Entrada principal | Retorno |
 | --- | --- | --- | --- | --- |
 | `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
-| `spock_brain_dependencies` | `get_component_dependencies` | nova | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
+| `spock_brain_dependencies` | `get_component_dependencies` | **entregue** (entrega 6.2, seção 12) | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
 | `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
@@ -32,7 +32,7 @@
 | `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
 | `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
 | `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
-| `spock_brain_explain` | `explain_component_relationships` | nova | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
+| `spock_brain_explain` | `explain_component_relationships` | **entregue** (entrega 6.2, seção 12) | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
 | `spock_brain_revision` | (novo) | nova | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
 
 Ferramentas atuais que continuam como estão: `spock_search_project`, `spock_context_bootstrap`, `spock_project_briefing`,
@@ -85,7 +85,7 @@ omitidos nem preenchidos com padrão.
 - Tempo de resposta p95 abaixo de 1 s em projeto de 10.000 arquivos para `dependencies` e `impact` até profundidade 3. **Fixado na entrega 4.2
   para a travessia `reach`** (a que `impact` vai usar): orçamento de p95 de 70 ms na profundidade 1, 650 ms na 2 e 1.000 ms na 3, medido em projeto
   sintético denso de 10.000 arquivos (p95 de 26 ms, 376 ms e 0,6 s) e no Spock (p95 de 43 ms, 334 ms e 0,63 s); documento 6, seção 7.3, e teste
-  opt-in `SPOCK_IMPACT_BUDGET=1`. A meta de 1 s vale, com folga de cerca de 1,5, para a profundidade 3. `dependencies` não foi medida aqui.
+  opt-in `SPOCK_IMPACT_BUDGET=1`. A meta de 1 s vale, com folga de cerca de 1,5, para a profundidade 3. `dependencies` não foi medida aqui: a medição dela, na entrega 6.2, está na seção 12.
 
 ## 7. Estado do `spock_impact` (entrega 4.6)
 
@@ -248,3 +248,52 @@ a primeira pergunta e o impacto com `attention` de um alvo novo custam o cálcul
 
 **Não entregue**: o ponto de entrada `spock_brain_overview` e as demais ferramentas da seção 2; a atenção como parte de `spock_review_changes`; sinal de dependência desatualizada ou vulnerável (segue como ponto cego);
 a tela de atenção a partir destas ferramentas.
+
+## 12. Estado de `spock_brain_dependencies` e `spock_brain_explain` (entrega 6.2)
+
+Código no motor Python em `intelligence/knowledge/analysis/` (`between.py`, `cycle_membership.py`, e o sentido `direction` em `reach.py` sobre a mesma travessia `traversal.walk`), e no C# em
+`runtime/Mariliz.Application/Context/ProjectPaths.cs` e `PathsWire.cs` (`ProjectStructureMap.BetweenAsync` e `CyclesAsync`, no molde de `AttentionAsync`) e `Mcp/BrainRelationTools.cs` mais
+`ProjectContextTools.Relations.cs` (as duas ferramentas, versão 1, com o envelope da seção 3).
+
+**Entregue**
+
+- **Motor.** `graph.op` `between` (caminhos entre dois arquivos) e `cycles` (grupos em ciclo que contêm arquivos pedidos), e `direction` (`in`, `out`, `both`) no `reach`. `both` são duas travessias, cada
+  uma na sua lista, e não um passeio sem direção. Sem `direction`, a resposta do `reach` é a de sempre, campo a campo.
+- **Caminhos.** O menor caminho e os até `slack` saltos a mais (padrão 1), em cada sentido, sem repetir arquivo, até 6 saltos. A busca reaproveita a travessia do impacto, lendo o índice por demanda; a
+  listagem tem teto de 200 caminhos e de 50.000 passos, e `stopped` diz quando desistiu. Chave ambígua só vale como último elo, como na travessia. A operação se chama `between` porque `graph.paths` já é a
+  lista de arquivos do pedido.
+- **Ciclos.** Os mesmos da atenção (só relações que o índice afirma), sem a centralidade e o histórico que ela calcula junto, guardados por revisão; cada grupo vem com um dos menores ciclos que saem do
+  arquivo pedido.
+- **`spock_brain_dependencies`** (`project?`, `target`, `direction` padrão `both`, `depth` padrão 1 e teto 6, `kinds?`, `minConfidence?`): o alvo é um arquivo, um módulo do mapa pelo nome exato (até 100
+  arquivos) ou um nome de código (até 5 arquivos que o declaram), nesta ordem: em .NET o namespace raiz tem o nome do módulo e só parte dos arquivos o declara. Uma linha por arquivo alcançado, a última relação do menor caminho até ele, com o sentido, a distância, a faixa, a rota, o trecho (arquivo e linha) e os
+  candidatos quando a chave é ambígua; e os ciclos que passam pelo alvo. Relações entre os próprios arquivos do alvo não são listadas, e os outros caminhos entre dois arquivos ficam com o `explain`.
+- **`spock_brain_explain`** (`project?`, `from`, `to`, `maxDepth?` até 6, `maxPaths?` padrão 5 e teto 20): os dois sentidos, do menor caminho para o maior, cada elo com classe e trecho. Sem caminho, o
+  resultado diz "sem caminho conhecido" e o ponto cego `no_known_path` junto dos demais. Um nome declarado em mais de um arquivo é erro que lista os arquivos; `from` igual a `to` também.
+- **Envelope, política e limites.** Como na seção 11: `blindSpots` sempre e nunca vazio (soma `external_dependencies` quando se segue o que o arquivo usa), `cut` (com `byDepth` preenchido), `stale`
+  conferido com o disco, `confidence` como a menor classe mostrada, sem campo numérico de chance. Arquivo que as regras de conhecimento barram não sai, nem como meio de caminho: o caminho inteiro sai da
+  resposta e `withheld` conta. Só leitura; sem índice, o estado e não um erro; alvo que não é nada conhecido vira o ponto cego `unknown_target`. Texto com teto de 10.000 caracteres e a cauda (pontos cegos e
+  limites) nunca cortada.
+- **Testes**: `intelligence/tests/test_analysis_between.py` (motor), `ProjectPathsTests` (pedido e resposta fora do contrato) e `ProjectRelationsEndToEndTests` (motor de verdade: sentidos, caminhos,
+  ciclos, política, índice ausente, teto de texto e só leitura).
+
+**Medido**
+
+No Spock (5.508 arquivos no mapa, 7.423 importações, 14.224 usos; motor de verdade, dentro do processo), com a máquina **carregada** (CPU perto de 60% e pouca memória livre, sem outra suíte rodando).
+São tempos de ponta a ponta da ferramenta, a primeira chamada de cada pergunta e a mediana das três seguintes, e não um p95:
+
+| Pergunta | Primeira | Repetida | Texto e JSON | Mostrado |
+| --- | --- | --- | --- | --- |
+| `dependencies` de um arquivo muito usado, um salto | 2,4 s (calcula os ciclos da revisão) | 0,26 s | 9,7 mil car., 26 KB | 34 arestas, 43 cortadas |
+| o mesmo, dois saltos | 0,84 s | 0,30 s | 9,7 mil car., 26 KB | 34 arestas, 181 cortadas |
+| `dependencies` de um arquivo comum | 0,09 s | 0,07 s | 5,2 mil car., 12 KB | 13 de 13 |
+| `dependencies` de um nome de código | 0,31 s | 0,23 s | 9,9 mil car., 28 KB | 34 arestas |
+| `dependencies` de um módulo grande (100 arquivos analisados) | 3,7 s | 2,2 s | 9,8 mil car., 58 KB | 30 arestas, 951 cortadas |
+| `dependencies` de um módulo médio (100 arquivos analisados) | 1,9 s | 0,8 s | 9,8 mil car., 50 KB | 36 arestas, 462 cortadas |
+| `explain` de arquivos a dois saltos | 0,19 s | 0,04 s | 4,5 mil car., 8,5 KB | 5 caminhos |
+| `explain` de arquivos a quatro saltos, `maxPaths` 20 | 0,34 s | 0,06 s | 9,1 mil car., 19 KB | 8 caminhos |
+| `explain` sem caminho | 0,06 s | 0,03 s | 2,3 mil car., 3,4 KB | nenhum |
+
+O que não coube fica contado em `cut`. **A meta de 1 s da seção 6 não vale para módulo grande**: a travessia sai de 100 arquivos a cada chamada. **Não medido**: p95, máquina parada e projeto sintético denso de 10.000 arquivos.
+
+**Não entregue**: os caminhos por símbolo ou membro (o mapa liga arquivos), por ponto de entrada ou contrato; caminho maior que o menor mais dois saltos; a tela que usa as duas ferramentas; as demais
+ferramentas da seção 2.

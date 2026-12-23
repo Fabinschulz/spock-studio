@@ -1,0 +1,27 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 5,
+  "graph": {
+    "op": "between",
+    "paths": [
+      "src/app/main.ts",
+      "src/app/total.ts"
+    ],
+    "root": "C:/projetos/loja",
+    "between": {
+      "direction": "both",
+      "maxDepth": 6,
+      "slack": 1,
+      "maxPaths": 10,
+      "kinds": [
+        "imports",
+        "uses",
+        "tests"
+      ],
+      "minConfidence": "inferred"
+    }
+  }
+}

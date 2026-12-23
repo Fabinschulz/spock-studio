@@ -33,7 +33,9 @@ internal static class ReachRequest
             throw new ArgumentException($"'Kinds' aceita só {string.Join(", ", MapKinds.All)}.", nameof(query));
         if (query.MinConfidence.Length > 0 && !Floors.Contains(query.MinConfidence))
             throw new ArgumentException($"'MinConfidence' aceita só vazio, {string.Join(" ou ", Floors)}.", nameof(query));
-        return new JsonObject
+        if (!RelationDirections.All.Contains(query.Direction))
+            throw new ArgumentException($"'Direction' aceita só {string.Join(", ", RelationDirections.All)}.", nameof(query));
+        var options = new JsonObject
         {
             ["depth"] = Math.Clamp(query.Depth, 1, ReachQuery.MaxDepth),
             ["kinds"] = new JsonArray([.. kinds.Select(kind => (JsonNode)JsonValue.Create(kind)!)]),
@@ -41,6 +43,9 @@ internal static class ReachRequest
             ["maxPerDepth"] = Math.Clamp(query.MaxPerDepth, 1, ReachQuery.PerDepthCeiling),
             ["maxTotal"] = Math.Clamp(query.MaxTotal, 1, ReachQuery.TotalCeiling)
         };
+        // O padrão fica fora do pedido: o motor sem esta opção responde igual a antes.
+        if (query.Direction != RelationDirections.In) options["direction"] = query.Direction;
+        return options;
     }
 }
 
@@ -73,17 +78,23 @@ internal static class ReachResponse
         if (blindSpots.Count == 0 || limitations.Count == 0) throw new Malformed();
         var cut = Obj(graph, "cut");
         var stale = Obj(graph, "stale");
+        var outward = graph.ContainsKey("dependencies");
         return new ReachResult(
             graph.ContainsKey("graphRevision") ? graph["graphRevision"] is null ? null : Int(graph, "graphRevision") : throw new Malformed(),
             DateTimeOffset.TryParse(Text(graph, "generatedAt"), out var at) ? at : throw new Malformed(),
             Int(graph, "depth", 1),
             Items(graph, "seeds", seed => new ReachSeed(Text(seed, "file"), Text(seed, "state"))),
             Items(graph, "affected", Affected),
-            new ReachCut(Items(cut, "byDepth", step => new ReachDepthCut(Int(step, "depth", 1), Int(step, "omitted"))), Int(cut, "byTotal"), Int(cut, "omitted")),
+            Cut(cut),
             blindSpots,
             new ReachStale(Flag(stale, "checked"), Strings(stale, "files")),
-            limitations);
+            limitations,
+            outward ? Items(graph, "dependencies", Affected) : null,
+            outward ? Cut(Obj(graph, "dependenciesCut")) : null);
     }
+
+    private static ReachCut Cut(JsonObject cut) =>
+        new(Items(cut, "byDepth", step => new ReachDepthCut(Int(step, "depth", 1), Int(step, "omitted"))), Int(cut, "byTotal"), Int(cut, "omitted"));
 
     private static ReachAffected Affected(JsonObject item)
     {
