@@ -348,6 +348,30 @@ limite de gasto, ou uma pessoa na frente da tela:
   linhas), que aponta para a pessoa conferir e não prova mistura; nome de rodada é reconhecido por lista de palavras e por
   chave de ticket.
 
+### Seis melhorias de uso nos projetos React que o Spock cria (2026-12-22)
+
+- **Origem:** pedido do dono sobre o painel gerado: ícones que ajudem a achar as ações (sem poluir), fronteiras de erro,
+  esqueleto de carregamento, estado e cache, responsividade e carregamento sob demanda com `React.lazy`. Referência: EMP-FE
+  (o princípio, não a API do framework dela).
+- **Feito:** uma fonte só (`Design/ExperienceRules.cs`), dita no esqueleto, na regra do Harness, no briefing, no pedido ao
+  agente e nos juízes; padrões `REF-R28` a `REF-R31` no catálogo (cache e estados seguem nas `REF-R4` e `REF-R10`).
+  - *Esqueleto com o kit:* vocabulário de ícones por intenção, ícone de cada destino pelo assunto, fronteira de erro na
+    aplicação e em cada rota (ligada ao TanStack Query, com nova tentativa e recarga quando a parte da página não baixa),
+    esqueleto de página depois de 250 ms, telas com `React.lazy`, foco que espera o título e `gcTime` no `queryClient`.
+  - *Conferência do esqueleto:* `kit-experience` exige a fronteira por rota e as telas sob demanda.
+  - *Revisão:* `QR-UI-024` (ícone de outro conjunto ou enfeitando título e rótulo, só com o kit), `025` (botão só com ícone
+    sem nome), `026` (tela de rota sem `lazy`), `027` (rotas sem fronteira), `028` (carregamento sem esqueleto), `029` (busca
+    de dados em `useEffect`) e `030` (largura fixa maior que 390px). As seis últimas valem com qualquer design system decidido.
+- **Falta:**
+  - **Sem o kit:** o esqueleto traz só o `gcTime`; fronteira, esqueleto, ícones e `lazy` ficam na regra, no pedido e nos
+    juízes.
+  - **Projeto já criado:** o esqueleto não é reaplicado; o juiz só olha as linhas novas.
+  - **Kit sem componente de esqueleto:** o de página usa o `Skeleton` do MUI; pedir um `PageSkeleton` na `@mariliz/ui-kit`.
+  - **Conferência na tela:** responsividade e ícones não são vistos no navegador pelo motor (mesma lacuna da conferência
+    visual acima).
+- **Limites:** os juízes são padrões de texto nas linhas adicionadas; ação que devia ter ícone e não tem, ícone repetido com
+  sentidos diferentes e layout que só quebra por conteúdo passam sem aviso.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,
