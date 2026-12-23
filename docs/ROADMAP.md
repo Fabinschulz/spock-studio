@@ -398,6 +398,39 @@ limite de gasto, ou uma pessoa na frente da tela:
   alterar o próprio script (a revisão mostra a mudança, e a autorização da verificação cai se o comando do `package.json`
   mudar); com API simulada, dado real maior que o exemplo pode cortar sem ser visto.
 
+### Lacunas vistas na prova do projeto criado do zero (2026-12-23)
+
+- **Origem:** projeto React com API existente por OpenAPI, produto em português e `@mariliz/ui-kit`, do desenho à entrega com
+  agente real.
+- **Feito:**
+  - *Stack:* nome de pacote (`openapi-typescript`) não declara mais a tecnologia, e o desenho não aprova uma stack que o
+    criador recusa (conferência `creatable`).
+  - *Autenticação:* sem `existingApi.auth` no escopo, o plano segue o contrato do repositório quando ele declara um único
+    esquema `apiKey` em cabeçalho.
+  - *Acesso:* com chave e o kit, o esqueleto traz a tela de acesso centralizada, o nome do produto no cabeçalho e o "Sair";
+    `check:visual` passa pela tela de acesso (lista `access` em `scripts/visual-screens.mjs`) e avisa quando há senha e nenhum
+    passo.
+  - *Idioma:* `index.html` em `pt-BR` com o nome do produto, paginação traduzida pelo tema, pastas de um idioma só quando os
+    recursos vêm do contrato e um ícone por assunto no menu também em português.
+  - *Pedido grande:* acima de 3 histórias (intervalos como "US-01 a US-10" contam), o brief avisa a pessoa e manda o agente
+    entregar em partes.
+  - *Kit:* a regra do Harness diz a API do `TabBar`.
+- **Conferido:** o esqueleto do projeto da prova, gerado de novo, passa em `tsc`, lint, build, 71 testes e 30 telas do
+  `check:visual`, sem problema.
+- **Falta:**
+  - **Menu e títulos em inglês** quando os recursos vêm do contrato (`Catalog`, `Tenants`) num produto em português.
+  - **Dividir o pedido grande:** hoje é só aviso e instrução; o Spock não cria as tarefas menores nem mede o gasto para parar
+    antes de acabar sem revisão. Não provado com agente.
+  - **DG-005 com testes:** critério em prosa só ganha evidência pela conferência de modelo gravada na revisão; um teste que o
+    prove não conta se o critério não citar código. É o desenho atual (`requirements-coverage/1`); decidir se teste que cite o
+    id da história ou do critério passa a contar.
+  - **Tela de acesso** para sessão por cookie e para projeto sem o kit: não sai no esqueleto.
+  - **Formato já gravado** (`interface.json`) mantém a estrutura de pastas antiga; só desenho novo sai corrigido. Relido dos
+    documentos, sem formato gravado, o nome da área leva o id do épico (`EPIC-03 Catálogo`) para o menu e a rota.
+  - **`DataTable` da `@mariliz/ui-kit`:** `labelRowsPerPage` troca o `localeText` inteiro; a biblioteca deveria mesclar.
+  - **Projeto já criado** não recebe o esqueleto de novo.
+  - **Prova com agente real** depois destas correções.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,

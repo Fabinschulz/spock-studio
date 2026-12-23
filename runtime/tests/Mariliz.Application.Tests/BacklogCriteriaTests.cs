@@ -263,4 +263,29 @@ public sealed class BacklogCriteriaTests : IDisposable
         Assert.Equal(CriteriaOrigins.Backlog, evaluation.Indicators.Coverage.CriteriaOrigin);
         Assert.Equal(3, evaluation.Indicators.Coverage.Total);
     }
+
+    [Theory]
+    [InlineData("Implementar as histórias US-01 a US-10", 10)]
+    [InlineData("US-2 até US-5 e também a US-9", 5)]
+    [InlineData("Fazer US-01, US-02 e US-03", 3)]
+    [InlineData("Corrigir o timeout", 0)]
+    public void Conta_as_historias_do_pedido_com_os_intervalos(string request, int expected) => Assert.Equal(expected, BacklogStories.CitedCount(request));
+
+    // Uma tarefa com dez histórias gastava a sessão inteira e entregava duas, sem aviso nenhum.
+    [Fact]
+    public void Pedido_com_historias_demais_avisa_a_pessoa_e_manda_entregar_em_partes()
+    {
+        var brief = TaskBriefComposer.Compose("Implementar as histórias US-01 a US-10", new TaskBriefSources([], [], [], []));
+
+        Assert.StartsWith("Pedido grande: cita 10 histórias", brief.Limitations[0]);
+        Assert.Contains(brief.Constraints, line => line.Contains("entregue em partes de até 3"));
+    }
+
+    [Fact]
+    public void Pedido_com_poucas_historias_nao_ganha_aviso_de_tamanho()
+    {
+        var brief = TaskBriefComposer.Compose("Implementar a US-01 e a US-02", new TaskBriefSources([], [], [], []));
+
+        Assert.DoesNotContain(brief.Limitations, line => line.StartsWith("Pedido grande", StringComparison.Ordinal));
+    }
 }

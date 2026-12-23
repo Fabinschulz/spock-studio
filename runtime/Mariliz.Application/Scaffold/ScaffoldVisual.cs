@@ -21,14 +21,15 @@ internal static class ScaffoldVisual
 
     public static readonly (string Package, string Version) Driver = ("playwright-core", "1.66.1");
 
-    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout) =>
+    /// <param name="keyGate">O app pede a chave de acesso: a conferência passa pela tela de acesso antes de cada tela.</param>
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false) =>
     [
         (CheckFile, "Gravar a conferência visual: cada tela em celular e computador, nos dois temas", Check),
         (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição e rolagem", Measure),
-        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout))
+        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate))
     ];
 
-    private static string Screens(InterfaceLayout? layout)
+    private static string Screens(InterfaceLayout? layout, bool keyGate)
     {
         var examples = layout is null ? [] : ScaffoldScreens.Examples(layout);
         var api = new StringBuilder();
@@ -66,7 +67,14 @@ internal static class ScaffoldVisual
         text.Append("// \"open\" são os cliques, pelo papel e pelo nome acessível, até o estado a conferir.\n");
         // No celular o menu abre numa gaveta: confere também aberto.
         if (layout is not null) screens.Insert(0, "  { name: 'menu', route: '/', only: 'celular', open: [{ role: 'button', name: 'Abrir menu de navegação' }] },\n");
-        text.Append("export const screens = [\n").Append(screens).Append("]\n");
+        // A tela de acesso é conferida como está, sem passar por ela.
+        if (keyGate) screens.Insert(0, "  { name: 'acesso', route: '/', public: true },\n");
+        text.Append("export const screens = [\n").Append(screens).Append("]\n\n");
+        text.Append("// Os passos que passam pela tela de acesso, antes de cada tela que não é public: { label, value } preenche o campo e { role, name } clica.\n");
+        text.Append("// O app que passar a pedir acesso escreve os passos aqui, ou nenhuma tela além dele é conferida.\n");
+        text.Append("export const access = [").Append(keyGate
+            ? $"\n  {{ label: '{ScaffoldAccess.KeyLabel}', value: 'chave-de-exemplo' }},\n  {{ role: 'button', name: '{ScaffoldAccess.SubmitLabel}' }},\n"
+            : "").Append("]\n");
         return text.ToString();
     }
 
@@ -78,7 +86,7 @@ internal static class ScaffoldVisual
         import { chromium } from 'playwright-core'
         import { createServer } from 'vite'
         import { measure } from './visual-measure.mjs'
-        import { api, screens } from './visual-screens.mjs'
+        import { access, api, screens } from './visual-screens.mjs'
 
         const viewports = [
           { id: 'celular', width: 390, height: 844 },
@@ -113,14 +121,33 @@ internal static class ScaffoldVisual
           return route.fulfill({ status: 404, json: { message: 'Sem resposta de exemplo em scripts/visual-screens.mjs' } })
         }
 
-        async function open(browser, server, viewport, theme, route, missing) {
+        // Cada aba nasce sem sessão: passa pela tela de acesso com os passos de access.
+        async function enter(page) {
+          let last
+          for (const step of access) {
+            if (step.value === undefined) {
+              last = page.getByRole(step.role, { name: step.name }).first()
+              await last.click({ timeout: 10_000 })
+            } else {
+              last = page.getByLabel(step.label).first()
+              await last.fill(step.value, { timeout: 10_000 })
+            }
+          }
+          await last?.waitFor({ state: 'hidden', timeout: 10_000 })
+        }
+
+        async function open(browser, server, viewport, theme, screen, missing) {
           const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: 'reduce' })
           const page = await context.newPage()
           const errors = []
           page.on('pageerror', (error) => errors.push(`erro na tela: ${error.message}`))
           await page.route('**/*', (intercepted) => answer(intercepted, server, missing))
-          await page.goto(new URL(route, server).href)
+          await page.goto(new URL(screen.route, server).href)
           await page.locator('h1').first().waitFor({ timeout: 30_000 })
+          if (!screen.public && access.length) {
+            await enter(page)
+            await page.locator('h1').first().waitFor({ timeout: 30_000 })
+          }
           await settle(page)
           return { context, page, errors }
         }
@@ -148,10 +175,12 @@ internal static class ScaffoldVisual
 
         try {
           // Os destinos do menu entram sozinhos.
-          const home = await open(browser, server, viewports[1], 'light', '/', missing)
+          const home = await open(browser, server, viewports[1], 'light', { route: '/' }, missing)
           const links = await home.page.locator('nav a[href^="/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+          if (!access.length && !links.length && (await home.page.locator('input[type="password"]').count()))
+            failures.push('a tela pede acesso: escreva os passos em access de scripts/visual-screens.mjs, ou nenhuma outra tela é conferida')
           await home.context.close()
-          const routes = [...new Set(['/', ...links])].filter((route) => !screens.some((screen) => screen.route === route && !screen.open))
+          const routes = [...new Set(['/', ...links])].filter((route) => !screens.some((screen) => screen.route === route && !screen.open && !screen.public))
           const only = process.argv[2]
           const all = [...routes.map((route) => ({ name: route === '/' ? 'inicio' : route.slice(1).replaceAll('/', '-'), route })), ...screens].filter(
             (screen) => !only || screen.name.includes(only),
@@ -161,7 +190,7 @@ internal static class ScaffoldVisual
             const label = `${screen.name} (${viewport.id}, ${theme === 'light' ? 'claro' : 'escuro'})`
             let opened
             try {
-              opened = await open(browser, server, viewport, theme, screen.route, missing)
+              opened = await open(browser, server, viewport, theme, screen, missing)
               for (const step of screen.open ?? []) {
                 await opened.page.getByRole(step.role, { name: step.name }).first().click({ timeout: 10_000 })
                 await settle(opened.page)

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Mariliz.Application.Ideas;
 using YamlDotNet.Serialization;
 
 namespace Mariliz.Application.Design;
@@ -75,6 +76,23 @@ internal static partial class OpenApiSurface
         }
         var authenticated = (root["components"]?["securitySchemes"] as JsonObject)?.Count > 0 || (root["security"] as JsonArray)?.Count > 0;
         return new Surface([.. kept.Select(builder => builder.Build())], authenticated, operations, integrations);
+    }
+
+    /// <summary>
+    /// O cabeçalho da chave quando o contrato declara um único esquema de segurança e ele é apiKey em cabeçalho (OpenAPI 3 ou Swagger 2).
+    /// Nulo nos outros casos: com mais de um esquema, ou de outro tipo, quem decide é a pessoa.
+    /// </summary>
+    public static string? ApiKeyHeader(string text)
+    {
+        var root = Parse(text);
+        var schemes = (root?["components"] as JsonObject)?["securitySchemes"] as JsonObject ?? root?["securityDefinitions"] as JsonObject;
+        if (schemes is not { Count: 1 } || schemes.First().Value is not JsonObject scheme) return null;
+        if (Value("type") != "apiKey" || Value("in") != "header") return null;
+        // O nome vai para o código gerado: só entra o que é nome de cabeçalho.
+        var header = Value("name");
+        return header is not null && header.Length <= ProjectScope.MaxHeader && ProjectScope.HeaderName.IsMatch(header) ? header : null;
+
+        string? Value(string key) => scheme[key] is JsonValue value && value.TryGetValue<string>(out var content) ? content : null;
     }
 
     // A operação exige chave quando declara segurança com algum esquema, ou quando herda a do contrato; "security: []" a abre.

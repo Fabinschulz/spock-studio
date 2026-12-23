@@ -45,6 +45,14 @@ public static class TaskBriefComposer
         if (modules.Count == 0 && sources.Evidence is null) limitations.Add("Módulos tocados não estimados: sem evidência do índice. Confirme com spock_impact antes de editar.");
         if (kind == TaskKinds.Investigation) limitations.Add("Investigação sem alteração: o plano não tem passos de verificação. Se a tarefa virar mudança, peça um novo brief.");
 
+        // Um pedido grande demais gasta a sessão antes da revisão: o aviso vai para a pessoa (limites) e a ordem de partir, para o agente.
+        var asked = Quality.Delivery.BacklogStories.CitedCount(request);
+        if (kind != TaskKinds.Investigation && asked > Quality.Delivery.BacklogStories.MaxCited)
+        {
+            limitations.Insert(0, $"Pedido grande: cita {asked} histórias do backlog, mais do que uma sessão costuma entregar e revisar. Para gastar menos e revisar cada parte, peça até {Quality.Delivery.BacklogStories.MaxCited} por tarefa.");
+            constraints.Insert(0, $"O pedido cita {asked} histórias: entregue em partes de até {Quality.Delivery.BacklogStories.MaxCited}, na ordem do backlog. Feche cada parte (testes, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, e diga no fim quais ficaram para outra tarefa.");
+        }
+
         return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
     }
 

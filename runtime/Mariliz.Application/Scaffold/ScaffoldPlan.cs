@@ -78,33 +78,9 @@ public static partial class ScaffoldPlans
         var notes = new List<string>();
         var scope = ReadScope(files, problems);
         if (problems.Count > 0) return Unsupported(name, problems);
+        scope = WithContractAuth(files, scope, notes);
 
-        var backend = false;
-        var frontend = false;
-        foreach (var item in documents.Stack)
-        {
-            switch (Part(item))
-            {
-                case Backend when scope is { CreatesBackend: false }:
-                    notes.Add($"{item.Area}: {item.Choice} não é criado: o escopo é só o frontend e o backend já existe.");
-                    break;
-                case Frontend when scope is { CreatesFrontend: false }:
-                    notes.Add($"{item.Area}: {item.Choice} não é criado: o escopo é só o backend.");
-                    break;
-                case Backend: backend = true; break;
-                case Frontend: frontend = true; break;
-                case null when item.StackId is not null || item.Language:
-                    problems.Add($"{item.Choice} ({item.Area}) ainda não é criado pelo Spock: esta versão cria API .NET e frontend React com Vite.");
-                    break;
-                default:
-                    notes.Add($"{item.Area}: {item.Choice} não é criado aqui; fica para o projeto seguir a arquitetura.");
-                    break;
-            }
-        }
-        if (!backend && !frontend)
-            problems.Add(scope is null
-                ? "A stack aprovada não tem .NET nem React: esta versão cria API .NET e frontend React com Vite."
-                : $"O escopo pede {ScopeText.CreateLabel(scope.Create)}, mas a stack aprovada não tem {(scope.CreatesFrontend ? "React" : ".NET")}: esta versão cria API .NET e frontend React com Vite.");
+        var (backend, frontend) = Parts(documents.Stack, scope, problems, notes);
         if (problems.Count > 0) return Unsupported(name, problems);
 
         var ids = new List<string>();
@@ -146,7 +122,7 @@ public static partial class ScaffoldPlans
         // O .gitignore vem antes de qualquer arquivo gerado: o primeiro commit já nasce sem bin, obj, node_modules, dist nem .env.
         AddGitIgnore(steps, notes, files, backend, frontend);
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, auth, directory, folderName, byId, kit, design?.Theme, layout);
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, folderName, ProductName(files, folderName), byId, kit, design?.Theme, layout);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
         verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
@@ -233,6 +209,23 @@ public static partial class ScaffoldPlans
         return name.Length == 0 || name.Length > 214 ? FrontendFolder : name;
     }
 
+    // O escopo sem auth não quer dizer API sem autenticação: o contrato versionado no repositório já diz como ela autentica.
+    private static ProjectScope? WithContractAuth(IProjectFiles files, ProjectScope? scope, List<string> notes)
+    {
+        if (scope is not { CreatesFrontend: true, CreatesBackend: false, ExistingApi: { Auth: null } api }) return scope;
+        if (InterfaceSignalReader.FindContract(files) is not { } contract || OpenApiSurface.ApiKeyHeader(contract) is not { } header) return scope;
+        notes.Add($"Autenticação: o escopo não declarava existingApi.auth e o contrato do repositório declara chave no cabeçalho {header}; o plano segue o contrato.");
+        return scope with { ExistingApi = api with { Auth = new(ApiAuthKinds.ApiKeyHeader, header) } };
+    }
+
+    // O título da especificação é o nome que a pessoa deu ao produto; sem ele, o nome da pasta.
+    private static string ProductName(IProjectFiles files, string folderName)
+    {
+        var title = files.ReadText(IdeaDocuments.SpecificationFile(files.Naming()))?
+            .Split('\n').FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal))?[2..].Trim();
+        return string.IsNullOrEmpty(title) || title.Length > 80 ? folderName : title;
+    }
+
     // O escopo gravado junto dos documentos (.spock/arquitetura/escopo.json) diz o que criar; sem ele, vale a stack, como antes.
     private static ProjectScope? ReadScope(IProjectFiles files, List<string> problems)
     {
@@ -295,7 +288,7 @@ public static partial class ScaffoldPlans
     }
 
     private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
-        string folderName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceTheme? theme, InterfaceLayout? layout)
+        string folderName, string productName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceTheme? theme, InterfaceLayout? layout)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
         var root = directory == RootDirectory;
@@ -317,12 +310,14 @@ public static partial class ScaffoldPlans
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
-        if (kit) AddKit(steps, directory, layout, theme);
+        if (kit) AddKit(steps, directory, layout, theme, new(productName, auth.Kind == FrontendAuthKind.ApiKeyHeader));
         else
         {
             steps.Add(new("A1", Frontend, "Remover a tela de exemplo do template do Vite", directory, ScaffoldFrontend.RemoveTemplateApp, null, null));
             steps.Add(new("A2", Frontend, "Gravar o App na pasta da casca (src/app)", directory, null, ScaffoldKit.AppFile, ScaffoldFrontend.PlainApp));
         }
+        // O index.html do template nasce em inglês e com o nome da pasta de passagem na aba.
+        steps.Add(new("F8b", ScaffoldFrontend.Part, "Gravar o index.html em português, com o nome do produto na aba", directory, null, ScaffoldFrontend.IndexHtmlFile, ScaffoldFrontend.IndexHtml(productName)));
         steps.Add(new("F9", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", directory, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), api)));
         steps.Add(new("F10", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", directory, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(api != FrontendApi.None)));
         steps.Add(new("F11", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", directory, null, ".dockerignore", ScaffoldDocker.FrontendIgnore(directory)));
@@ -353,14 +348,14 @@ public static partial class ScaffoldPlans
 
     // O design system do projeto é o kit: bibliotecas em versão exata, tema, roteador ligado ao tema, tela de partida e o teste que a prova.
     // Com a análise do formato da interface, o App ganha a casca decidida (menu lateral ou barra superior), uma rota por destino e os testes de navegação.
-    private static void AddKit(List<ScaffoldStep> steps, string directory, InterfaceLayout? layout, InterfaceTheme? theme)
+    private static void AddKit(List<ScaffoldStep> steps, string directory, InterfaceLayout? layout, InterfaceTheme? theme, ScaffoldShell shell)
     {
         steps.Add(new("K1", ScaffoldKit.Part, "Instalar o @mariliz/ui-kit e as peers que ele pede, nas versões do plano", directory, ScaffoldKit.Install(ScaffoldKit.Runtime), null, null));
         steps.Add(new("K2", ScaffoldKit.Part, "Instalar o roteador, o resolvedor do formulário e a fonte Lato", directory, ScaffoldKit.Install(ScaffoldKit.Support), null, null));
         steps.Add(new("K3", ScaffoldKit.Part, "Instalar o axe-core, o user-event e o driver da conferência visual", directory, ScaffoldKit.Install(ScaffoldKit.Testing, dev: true), null, null));
         steps.Add(new("K4", ScaffoldKit.Part, "Remover os estilos e a tela de exemplo do template do Vite", directory, ScaffoldKit.RemoveTemplateStyles, null, null));
         IReadOnlyList<(string File, string Title, string Content)> files = layout is not null
-            ? ScaffoldLayout.Files(layout, theme)
+            ? ScaffoldLayout.Files(layout, theme, shell)
             :
             [
                 (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
@@ -369,12 +364,14 @@ public static partial class ScaffoldPlans
                 (ScaffoldKit.PageModelFile, "Gravar o modelo de página: largura, cabeçalho, linha de controles e seção", ScaffoldKit.PageModel),
                 (ScaffoldKit.ColumnsFile, "Gravar as colunas de tabela por tipo de dado", ScaffoldKit.Columns),
                 (ScaffoldKit.ThemeTestFile, "Gravar o teste do tema: contraste nos dois modos e cor numa única fonte", ScaffoldKit.ThemeTest),
-                (ScaffoldKit.AppFile, "Gravar o App com as rotas", ScaffoldKit.App),
+                (ScaffoldKit.AppFile, "Gravar o App com as rotas", shell.KeyGate ? ScaffoldKit.AppBehindKey(features: true) : ScaffoldKit.App),
+                (ScaffoldAccess.ProductFile, "Gravar o nome do produto", ScaffoldAccess.Product(shell.ProductName)),
+                .. shell.KeyGate ? ScaffoldAccess.Files(features: true) : [],
                 (ScaffoldKit.HomeFile, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
                 (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
                 (ScaffoldKit.HomeTestFile, "Gravar o teste da tela de partida, com acessibilidade", ScaffoldKit.HomeTest),
                 .. ScaffoldExperience.Files,
-                .. ScaffoldVisual.Files(null)
+                .. ScaffoldVisual.Files(null, shell.KeyGate)
             ];
         for (var index = 0; index < files.Count; index++)
             steps.Add(new($"K{index + 5}", ScaffoldKit.Part, files[index].Title, directory, null, files[index].File, files[index].Content));
@@ -480,6 +477,41 @@ public static partial class ScaffoldPlans
     }
 
     private static string Date(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// O que a stack manda criar, e em <paramref name="problems"/> o que o Spock não sabe criar. O plano e a conferência do desenho
+    /// perguntam aqui: o desenho não pode passar com o que o plano vai recusar.
+    /// </summary>
+    internal static (bool Backend, bool Frontend) Parts(IReadOnlyList<PlannedStack> stack, ProjectScope? scope, List<string> problems, List<string> notes)
+    {
+        var backend = false;
+        var frontend = false;
+        foreach (var item in stack)
+        {
+            switch (Part(item))
+            {
+                case Backend when scope is { CreatesBackend: false }:
+                    notes.Add($"{item.Area}: {item.Choice} não é criado: o escopo é só o frontend e o backend já existe.");
+                    break;
+                case Frontend when scope is { CreatesFrontend: false }:
+                    notes.Add($"{item.Area}: {item.Choice} não é criado: o escopo é só o backend.");
+                    break;
+                case Backend: backend = true; break;
+                case Frontend: frontend = true; break;
+                case null when item.StackId is not null || item.Language:
+                    problems.Add($"{item.Choice} ({item.Area}) ainda não é criado pelo Spock: esta versão cria API .NET e frontend React com Vite.");
+                    break;
+                default:
+                    notes.Add($"{item.Area}: {item.Choice} não é criado aqui; fica para o projeto seguir a arquitetura.");
+                    break;
+            }
+        }
+        if (!backend && !frontend)
+            problems.Add(scope is null
+                ? "A stack aprovada não tem .NET nem React: esta versão cria API .NET e frontend React com Vite."
+                : $"O escopo pede {ScopeText.CreateLabel(scope.Create)}, mas a stack aprovada não tem {(scope.CreatesFrontend ? "React" : ".NET")}: esta versão cria API .NET e frontend React com Vite.");
+        return (backend, frontend);
+    }
 
     // Backend .NET e frontend React criam; Node como linguagem do frontend (TypeScript) não é outra parte.
     private static string? Part(PlannedStack item) => item.StackId switch

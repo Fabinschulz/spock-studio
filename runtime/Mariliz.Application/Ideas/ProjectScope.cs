@@ -76,7 +76,7 @@ public sealed record ProjectScope(string Create, ExistingApi? ExistingApi, Scope
     private static readonly Regex ScpLike = new(@"^git@[A-Za-z0-9._-]+:[A-Za-z0-9._/~-]+$", RegexOptions.Compiled);
     private static readonly Regex Scheme = new(@"^[A-Za-z][A-Za-z0-9+.-]*://", RegexOptions.Compiled);
     private static readonly Regex Control = new(@"[\p{Cc}]", RegexOptions.Compiled);
-    private static readonly Regex HeaderName = new(@"^[A-Za-z][A-Za-z0-9-]*$", RegexOptions.Compiled);
+    internal static readonly Regex HeaderName = new(@"^[A-Za-z][A-Za-z0-9-]*$", RegexOptions.Compiled);
     // Um token no endereço vira texto de documento, de prompt e de arquivo versionado: nada de chave na query.
     private static readonly Regex SecretQuery = new(
         @"(^|[?&;])(access_?token|auth_?token|token|api_?key|apikey|key|secret|password|passwd|pwd|auth|sig|signature|x-amz-signature|x-amz-credential|x-amz-security-token)=",

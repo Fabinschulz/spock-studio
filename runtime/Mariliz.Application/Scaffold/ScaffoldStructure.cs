@@ -20,7 +20,7 @@ internal static class ScaffoldStructure
     ];
 
     /// <summary>A estrutura do desenho; num desenho gravado antes dela existir, a recomendada agora.</summary>
-    public static CodeStructure Of(InterfaceLayout layout) => layout.Structure ?? CodeStructureAnalyzer.Recommend(UiFrameworks.React, layout.Resources);
+    public static CodeStructure Of(InterfaceLayout layout) => layout.Structure ?? CodeStructureAnalyzer.Recommend(UiFrameworks.React, layout.Resources, namesFromContract: layout.Signals.ContractRead);
 
     /// <summary>O exemplo do service: o primeiro recurso do primeiro domínio, com um arquivo por responsabilidade. Serve de modelo para os demais domínios.</summary>
     public static IReadOnlyList<(string File, string Title, string Content)> ServiceExample(InterfaceLayout layout, CodeStructure structure)
