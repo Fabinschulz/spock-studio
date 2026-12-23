@@ -40,7 +40,7 @@ internal static class ReviewImpactView
         ["notVerifiable"] = Count("Quantos dependentes estão no último salto e por isso não dá para dizer se têm teste."),
         ["cut"] = Object("O que os tetos do motor cortaram.", new JsonObject
         {
-            ["omitted"] = Count("Arquivos que a travessia viu e não mostrou, os de menor força primeiro, com vagas guardadas para testes. Zero é 'nada cortado'; com corte, um teste que não apareceu pode existir.")
+            ["omitted"] = Count("Arquivos que a travessia viu e não mostrou, os de menor força primeiro. Zero é 'nada cortado'; com corte, um teste que não apareceu pode existir.")
         }),
         ["blindSpots"] = List(Object("O que o mapa não enxerga neste diff.", new JsonObject
         {
