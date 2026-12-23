@@ -1,0 +1,30 @@
+using Loja.Api.Endpoints;
+using Loja.Api.Hubs;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+builder.Services.AddSignalR();
+var app = builder.Build();
+
+app.MapGet("/health", () => Results.Ok());
+
+var orders = app.MapGroup("/api/orders");
+orders.MapGet("/", OrderHandlers.List);
+orders.MapPost("/", OrderHandlers.Create);
+orders.MapGet("/{id:guid}", OrderHandlers.Get);
+orders.MapDelete("/{id:guid}", OrderHandlers.Delete);
+
+var admin = app.MapGroup("/api/admin").RequireAuthorization();
+admin.MapPut("/settings", AdminHandlers.Save);
+
+app.MapMethods("/api/ping", new[] { "GET", "HEAD" }, () => Results.Ok());
+app.MapGet(ApiRoutes.Status, () => Results.Ok());
+
+// app.MapGet("/comentado", () => Results.Ok());
+var note = "app.MapGet(\"/dentro-de-texto\", ...)";
+
+app.MapGroup("/api/reports").MapReportEndpoints();
+app.MapHub<StockHub>("/hubs/stock");
+app.MapControllers();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Run();

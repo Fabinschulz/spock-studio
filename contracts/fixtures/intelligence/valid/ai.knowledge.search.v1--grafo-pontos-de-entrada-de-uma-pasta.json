@@ -1,0 +1,17 @@
+{
+  "schema": "ai.knowledge.search.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "query": "estrutura",
+  "knowledgeRoot": "C:/dados/spock",
+  "limit": 1,
+  "graph": {
+    "op": "entryPoints",
+    "paths": [
+      "web/src/app"
+    ],
+    "root": "C:/projetos/loja",
+    "entryPoints": {
+      "limit": 200
+    }
+  }
+}

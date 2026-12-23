@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace Loja.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CustomersController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult List() => Ok();
+
+    [HttpGet("{id:int}")]
+    public IActionResult Get(int id) => Ok(id);
+
+    [HttpPost]
+    public IActionResult Create([FromBody] CustomerInput input) => Ok(input);
+
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, [FromBody] CustomerInput input) => Ok(input);
+
+    [HttpDelete("{id:int}")]
+    public IActionResult Remove(int id) => NoContent();
+
+    [NonAction]
+    public void Audit()
+    {
+    }
+
+    private void Normalize()
+    {
+    }
+}

@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 
 from knowledge.chunking import is_test_path, language_of
 from knowledge.code_metrics import FileMetrics
+from knowledge.surface import FileSurface
 
 IMPORTS = "imports"
 USES = "uses"
@@ -115,6 +116,16 @@ _NEWLINE = re.compile(r"\n")
 _TEST_AFFIX = re.compile(r"^(?:test_)?(?P<stem>.+?)(?:_test|\.test|\.spec|Tests?|Spec)?$")
 
 
+@dataclass(frozen=True)
+class DeclaredNode:
+    """Um nó que o arquivo declara além dele mesmo e dos tipos (um ponto de entrada). A aresta do arquivo com a mesma ``key`` aponta para ele."""
+
+    kind: str
+    key: str
+    name: str
+    line: int
+
+
 @dataclass
 class Relations:
     provides: list[tuple[str, str]] = field(default_factory=list)
@@ -129,6 +140,9 @@ class Relations:
     dropped: int = field(default=0, compare=False)
     # Tamanho e complexidade do arquivo, de ``knowledge.extract.quality``. Fora da igualdade: não é relação, e o mapa é o mesmo com ou sem ela.
     metrics: FileMetrics | None = field(default=None, compare=False)
+    # Os nós declarados e o que o leitor de superfície tirou do arquivo, de ``knowledge.extract.entry_points``. Fora da igualdade: as arestas já dizem o que foi declarado.
+    nodes: list[DeclaredNode] = field(default_factory=list, compare=False)
+    surface: FileSurface | None = field(default=None, compare=False)
 
 
 def mark(relations: Relations, kind: str, target: str, start: int, end: int | None = None) -> None:

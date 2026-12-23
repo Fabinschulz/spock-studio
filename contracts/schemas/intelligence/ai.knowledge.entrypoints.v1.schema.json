@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.knowledge.entrypoints.v1.schema.json",
+  "title": "Inteligência → motor: os pontos de entrada do projeto (graph.entryPoints da resposta da busca)",
+  "description": "O que a operação entryPoints de ai.knowledge.search.v1 devolve em graph.entryPoints: as telas, as rotas e os endpoints que o código declara, lidos do índice. Cada item é uma declaração escrita (nunca uma suposição): quando só executando se sabe o caminho, resolved é falso, path é nulo e expression traz o texto escrito. blindSpots diz o que nenhum leitor de hoje lê e nunca vem vazio: lista sem item não quer dizer projeto sem ponto de entrada. Nenhum campo é probabilidade ou nota. Somente leitura.",
+  "type": "object",
+  "required": ["schema", "graphRevision", "entryPoints", "counts", "readers", "cut", "blindSpots", "stale", "limitations"],
+  "properties": {
+    "schema": { "const": "ai.knowledge.entrypoints.v1" },
+    "graphRevision": {
+      "description": "A revisão do grafo em que a lista foi lida; nulo quando o índice ainda não registrou nenhuma.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "entryPoints": {
+      "description": "Os pontos de entrada, por arquivo e linha, até cut.limit.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": { "$ref": "#/$defs/entryPoint" }
+    },
+    "counts": {
+      "description": "Contagens da lista inteira, antes do corte.",
+      "type": "object",
+      "required": ["total", "unresolved", "partial", "files", "byKind", "byFramework"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "unresolved": { "type": "integer", "minimum": 0 },
+        "partial": { "type": "integer", "minimum": 0 },
+        "files": { "type": "integer", "minimum": 0 },
+        "byKind": { "$ref": "#/$defs/tally" },
+        "byFramework": { "$ref": "#/$defs/tally" }
+      },
+      "additionalProperties": false
+    },
+    "readers": {
+      "description": "Os frameworks que algum leitor lê hoje. O que não está aqui não aparece na lista.",
+      "type": "array",
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/name" }
+    },
+    "cut": {
+      "type": "object",
+      "required": ["omitted", "limit"],
+      "properties": {
+        "omitted": { "type": "integer", "minimum": 0 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 2000 }
+      },
+      "additionalProperties": false
+    },
+    "blindSpots": {
+      "description": "O que a leitura não enxerga. Nunca vazio.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/blindSpot" }
+    },
+    "stale": {
+      "description": "checked diz se a pasta do projeto veio e o disco foi conferido; files são os arquivos cuja declaração mudou depois da indexação.",
+      "type": "object",
+      "required": ["checked", "files"],
+      "properties": {
+        "checked": { "type": "boolean" },
+        "files": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/file" } }
+      },
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "minLength": 1, "maxLength": 600 }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "file": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "tally": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "blindSpot": {
+      "type": "object",
+      "required": ["kind", "detail", "where"],
+      "properties": {
+        "kind": { "type": "string", "pattern": "^[a-z][a-z_]{0,39}$" },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "where": { "type": ["string", "null"], "maxLength": 500 }
+      },
+      "additionalProperties": false
+    },
+    "entryPoint": {
+      "type": "object",
+      "required": ["id", "kind", "framework", "method", "path", "resolved", "expression", "file", "line", "component", "module", "target", "partial", "confidence", "evidence"],
+      "properties": {
+        "id": { "description": "O id do nó entry_point no grafo.", "type": "string", "pattern": "^entry_point:.+#ep:.+$", "maxLength": 1000 },
+        "kind": { "description": "Hoje: page, redirect, layout ou endpoint.", "$ref": "#/$defs/name" },
+        "framework": { "description": "Hoje: react-router, aspnet-minimal ou aspnet-controller.", "$ref": "#/$defs/name" },
+        "method": { "description": "O verbo HTTP de um endpoint; nulo numa tela.", "type": ["string", "null"], "pattern": "^[A-Z]{1,16}$" },
+        "path": { "description": "O caminho inteiro; nulo quando não resolvido.", "type": ["string", "null"], "maxLength": 2000 },
+        "resolved": { "type": "boolean" },
+        "expression": { "description": "O texto escrito no lugar do caminho, quando não resolvido.", "type": ["string", "null"], "maxLength": 2000 },
+        "file": { "$ref": "#/$defs/file" },
+        "line": { "type": "integer", "minimum": 1 },
+        "component": { "description": "O componente da tela ou o handler do endpoint, quando o código o nomeia.", "type": ["string", "null"], "maxLength": 500 },
+        "module": { "description": "O arquivo do projeto de onde o componente vem, ou o especificador escrito quando nenhum arquivo o resolve.", "type": ["string", "null"], "maxLength": 500 },
+        "target": { "description": "O destino de um redirecionamento.", "type": ["string", "null"], "maxLength": 2000 },
+        "partial": { "description": "O leitor não achou um prefixo (grupo recebido por parâmetro, rota do controller ausente): o caminho pode estar incompleto.", "type": "boolean" },
+        "confidence": { "description": "A classe da aresta exposes no índice.", "enum": ["extracted", "inferred", "declared"] },
+        "evidence": {
+          "description": "Onde a declaração está (arquivo e linhas, nunca o trecho).",
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["file", "startLine", "endLine"],
+            "properties": {
+              "file": { "$ref": "#/$defs/file" },
+              "startLine": { "type": "integer", "minimum": 1 },
+              "endLine": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["resolved"], "properties": { "resolved": { "const": true } } },
+          "then": { "properties": { "path": { "type": "string", "minLength": 1 }, "expression": { "type": "null" } } }
+        },
+        {
+          "if": { "required": ["resolved"], "properties": { "resolved": { "const": false } } },
+          "then": { "properties": { "path": { "type": "null" } } }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -7,6 +7,14 @@ aparece como não resolvido, com a expressão escrita, em vez de sumir ou de ser
 Cobre React Router (rotas em objeto e em ``<Route>``) e ASP.NET (Minimal API com ``MapGroup`` e controllers com ``[Route]``).
 Não cobre rotas por arquivo (Next.js, Remix), nem rotas registradas por convenção ou por reflexão: isso fica fora do mapa e
 a medição contra o gabarito é quem mostra o quanto.
+
+A leitura tem duas fases, e é a mesma para quem lê os arquivos juntos (a avaliação do sistema, por ``extract``) e para o índice
+(``knowledge.extract.entry_points`` grava a primeira fase de cada arquivo e ``knowledge.analysis.entry_points`` faz a segunda na consulta):
+
+- ``read`` lê **um arquivo** e devolve o que ele declara, com cada caminho como foi escrito (``Written``: os pedaços literais e os nomes
+  de constante), e as constantes de texto que ele define. Nada aqui depende de outro arquivo.
+- ``link`` junta as constantes de todos os arquivos e resolve cada caminho. Uma constante vale pelo nome no projeto inteiro: o mesmo
+  nome com valores diferentes em arquivos diferentes não resolve, porque ninguém sabe qual é o que a rota usa.
 """
 
 from __future__ import annotations
@@ -14,6 +22,7 @@ from __future__ import annotations
 import posixpath
 import re
 from bisect import bisect_right
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 
 from knowledge.chunking import is_test_path, language_of
@@ -31,6 +40,13 @@ ASPNET_CONTROLLER = "aspnet-controller"
 
 # Um arquivo gerado ou empacotado não tem rota escrita à mão.
 MAX_FILE_BYTES = 1_000_000
+# Um pedaço de rota não tem espaço nem passa deste tamanho: uma constante assim (uma mensagem, um texto de tela) fica sem valor, e o
+# nome dela conta como desconhecido. É o que impede o índice de guardar os textos do projeto como se fossem caminhos.
+MAX_CONSTANT_CHARS = 200
+LITERAL = "literal"
+CONSTANT = "constant"
+# Uma expressão longa não vira uma chave longa: o começo dela, com o número de ordem, já separa as declarações do arquivo.
+MAX_KEY_CHARS = 240
 _JS = {"typescript", "javascript"}
 
 _JS_TOKEN = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""")
@@ -114,31 +130,208 @@ class SurfaceMap:
         }
 
 
+@dataclass(frozen=True)
+class Written:
+    """Um texto como o código o escreve. ``parts`` são os pedaços que o formam, na ordem (``LITERAL`` com o texto, ``CONSTANT`` com o
+    nome); ``None`` quando só executando se sabe o valor (interpolação, chamada, condição). ``text`` é o que mostrar se não resolver."""
+
+    text: str
+    parts: tuple[tuple[str, str], ...] | None = None
+
+
+@dataclass(frozen=True)
+class Declaration:
+    """Uma tela, rota ou endpoint como **um arquivo** o declara, antes de qualquer constante ser resolvida."""
+
+    kind: str
+    framework: str
+    line: int
+    method: str | None = None
+    # Os caminhos dos pais que têm caminho, de fora para dentro, e o próprio (ausente numa rota de índice).
+    parents: tuple[Written, ...] = ()
+    own: Written | None = None
+    # Quando um pai não resolve, a rota em objeto mostra o pedaço que falhou; a tag ``<Route>`` mostra o que ela mesma escreve.
+    blames_own: bool = False
+    component: str | None = None
+    # Os especificadores de import de onde o componente vem (o último que leva a um arquivo do projeto vale).
+    modules: tuple[str, ...] = ()
+    # O ``import()`` de uma tela carregada sob demanda: sem arquivo do projeto que o resolva, fica o texto escrito.
+    lazy: str | None = None
+    target: Written | None = None
+    partial: bool = False
+    evidence: str = ""
+
+
+@dataclass
+class FileSurface:
+    """O que ``read`` tira de um arquivo: as declarações dele e as constantes de texto que ele define (``None``: nome sem valor que sirva)."""
+
+    path: str
+    declarations: list[Declaration] = field(default_factory=list)
+    constants: dict[str, str | None] = field(default_factory=dict)
+    # Quanto o índice deixou de fora ao gravar o arquivo (``knowledge.extract.entry_points``); a leitura em si nunca corta.
+    declarations_cut: int = 0
+    constants_cut: int = 0
+
+
 def extract(files: list[dict]) -> SurfaceMap:
     """``files`` são as fontes do índice (``path`` e ``text``). Arquivos de teste e os grandes demais ficam de fora."""
     result = SurfaceMap()
-    parsed: list[_Source] = []
-    known = {file["path"] for file in files}
+    read_files: list[FileSurface] = []
     for file in files:
-        path, text = file["path"], file.get("text") or ""
-        language = language_of(path)
-        if (language not in _JS and language != "csharp") or is_test_path(path) or len(text) > MAX_FILE_BYTES:
+        found = read(file["path"], file.get("text") or "")
+        if found is None:
             result.files_skipped += 1
             continue
-        parsed.append(_Source(path, text, "csharp" if language == "csharp" else "js"))
+        read_files.append(found)
         result.files_read += 1
-
-    constants = _constants([source for source in parsed if source.flavor == "js"])
-    for source in parsed:
-        if source.flavor == "js":
-            if _ROUTER_FILE.search(source.masked):
-                _react_objects(source, constants, known, result.items)
-                _react_jsx(source, constants, known, result.items)
-        else:
-            _aspnet_minimal(source, result.items)
-            _aspnet_controllers(source, result.items)
-    result.items.sort(key=lambda item: (item.file, item.line, item.path or ""))
+    result.items = link(read_files, {file["path"] for file in files})
     return result
+
+
+def reads(path: str, text: str) -> str | None:
+    """O dialeto em que o arquivo é lido (``js`` ou ``csharp``), ou ``None`` quando ele fica de fora: outra linguagem, teste ou grande demais."""
+    language = language_of(path)
+    if (language not in _JS and language != "csharp") or is_test_path(path) or len(text) > MAX_FILE_BYTES:
+        return None
+    return "csharp" if language == "csharp" else "js"
+
+
+def read(path: str, text: str) -> FileSurface | None:
+    """A primeira fase, de um arquivo só. ``None`` quando o arquivo não é lido; um arquivo lido sem rota nem constante volta vazio."""
+    flavor = reads(path, text)
+    if flavor is None:
+        return None
+    found = FileSurface(path)
+    # O texto cru tem tudo o que o mascarado tem (mascarar só apaga comentário e troca string por número): sem o sinal nele, não há o que ler,
+    # e montar o ``_Source`` é o que custa.
+    if flavor == "js":
+        routes = _ROUTER_FILE.search(text) is not None
+        if not routes and "const" not in text:
+            return found
+        source = _Source(path, text, flavor)
+        found.constants = _file_constants(source)
+        if routes and _ROUTER_FILE.search(source.masked):
+            _react_objects(source, found.declarations)
+            _react_jsx(source, found.declarations)
+    elif ".Map" in text or "Controller" in text:
+        source = _Source(path, text, flavor)
+        _aspnet_minimal(source, found.declarations)
+        _aspnet_controllers(source, found.declarations)
+    return found
+
+
+def link(files: Iterable[FileSurface], known: set[str]) -> list[SurfaceItem]:
+    """A segunda fase: resolve cada caminho com as constantes de todos os arquivos e cada componente com os arquivos do projeto (``known``)."""
+    items = [item for _, item in linked(files, known)]
+    items.sort(key=lambda item: (item.file, item.line, item.path or ""))
+    return items
+
+
+def linked(files: Iterable[FileSurface], known: set[str]) -> list[tuple[str, SurfaceItem]]:
+    """Como ``link``, na ordem dos arquivos e com a chave de cada declaração dentro do arquivo dela (``keys``)."""
+    read_files = list(files)
+    constants = _merge_constants(found.constants for found in read_files)
+    items: list[tuple[str, SurfaceItem]] = []
+    for found in read_files:
+        folder = posixpath.dirname(found.path)
+        for key, declaration in zip(keys(found.declarations), found.declarations, strict=True):
+            items.append((key, _item(found.path, folder, declaration, constants, known)))
+    return items
+
+
+def keys(declarations: list[Declaration]) -> list[str]:
+    """
+    O nome de cada declaração dentro do arquivo, estável enquanto o que está escrito não muda: o verbo (ou o tipo) e o caminho como foi
+    escrito, com as constantes entre chaves. Não leva a linha: mover a rota de lugar no arquivo não a torna outra. Duas iguais ganham ``#2``, ``#3``.
+    """
+    found: list[str] = []
+    seen: dict[str, int] = {}
+    for declaration in declarations:
+        pieces = [*declaration.parents, *([declaration.own] if declaration.own is not None else [])]
+        if all(piece.parts is not None and all(kind == LITERAL for kind, _ in piece.parts) for piece in pieces):
+            value = "/"
+            for piece in pieces:
+                value = _join(value, "".join(text for _, text in piece.parts or ()))
+            spelled = _normalize(value)
+        else:
+            spelled = "/".join(_spelled(piece) for piece in pieces)
+        key = f"{declaration.method or declaration.kind} {spelled}"[:MAX_KEY_CHARS]
+        seen[key] = seen.get(key, 0) + 1
+        found.append(key if seen[key] == 1 else f"{key} #{seen[key]}")
+    return found
+
+
+def _spelled(written: Written) -> str:
+    if written.parts is None:
+        return "{" + " ".join(written.text.split()) + "}"
+    return "".join(text if kind == LITERAL else "{" + text + "}" for kind, text in written.parts)
+
+
+def _item(path: str, folder: str, declaration: Declaration, constants: dict[str, str | None], known: set[str]) -> SurfaceItem:
+    value, blamed = _resolve(declaration, constants)
+    module = None
+    if declaration.lazy is not None:
+        module = _module_path(folder, declaration.lazy, known) or declaration.lazy
+    else:
+        for specifier in declaration.modules:
+            module = _module_path(folder, specifier, known) or module
+    target = _value(declaration.target, constants) if declaration.target is not None else None
+    return SurfaceItem(
+        kind=declaration.kind,
+        framework=declaration.framework,
+        path=_normalize(value) if value is not None else None,
+        file=path,
+        line=declaration.line,
+        method=declaration.method,
+        resolved=value is not None,
+        expression=None if value is not None or blamed is None else blamed.text,
+        component=declaration.component,
+        module=module,
+        target=_normalize(target) if target else None,
+        partial=declaration.partial,
+        evidence=declaration.evidence,
+    )
+
+
+def _resolve(declaration: Declaration, constants: dict[str, str | None]) -> tuple[str | None, Written | None]:
+    """O caminho inteiro, ou ``None`` com o pedaço escrito que não resolveu."""
+    value = "/"
+    for parent in declaration.parents:
+        part = _value(parent, constants)
+        if part is None:
+            return None, declaration.own if declaration.blames_own else parent
+        value = _join(value, part)
+    if declaration.own is not None:
+        part = _value(declaration.own, constants)
+        if part is None:
+            return None, declaration.own
+        value = _join(value, part)
+    return value, None
+
+
+def _value(written: Written, constants: dict[str, str | None]) -> str | None:
+    if written.parts is None:
+        return None
+    value = ""
+    for kind, text in written.parts:
+        if kind == CONSTANT:
+            found = constants.get(text)
+            if found is None:
+                return None
+            value += found
+        else:
+            value += text
+    return value
+
+
+def _merge_constants(per_file: Iterable[dict[str, str | None]]) -> dict[str, str | None]:
+    """O mesmo nome com valores diferentes (ou sem valor em algum arquivo) vira ``None``: ninguém sabe qual é o que a rota usa."""
+    found: dict[str, str | None] = {}
+    for constants in per_file:
+        for name, value in constants.items():
+            found[name] = value if found.get(name, value) == value else None
+    return found
 
 
 def scan(sources: list[dict]) -> dict:
@@ -262,32 +455,32 @@ def _append(prefix: str, part: str) -> str:
     return _normalize(f"{prefix}/{part}")
 
 
-def _evaluate(expression: str, source: _Source, constants: dict[str, str | None]) -> str | None:
-    value = ""
+def _written(expression: str, source: _Source) -> Written:
+    """A expressão do código (literais somados a nomes de constante) em pedaços; o que não é isso fica sem pedaços, só com o texto."""
+    text = source.restore(expression)
+    parts: list[tuple[str, str]] = []
     for piece in (part.strip() for part in expression.split("+")):
         literal = re.fullmatch(r'"(\d+)"', piece)
         if literal:
-            text, dynamic = source.literal(literal.group(1))
+            value, dynamic = source.literal(literal.group(1))
             if dynamic:
-                return None
-            value += text
+                return Written(text)
+            parts.append((LITERAL, value))
         elif _IDENTIFIER_PATH.fullmatch(piece):
-            found = constants.get(piece)
-            if found is None:
-                return None
-            value += found
+            parts.append((CONSTANT, piece))
         else:
-            return None
-    return value
+            return Written(text)
+    return Written(text, tuple(parts))
 
 
-def _constants(sources: list[_Source]) -> dict[str, str | None]:
-    """Textos escritos uma vez (``const nome = '/x'`` e os campos de ``const nome = { campo: '/x' }``). O mesmo nome com valores
-    diferentes em arquivos diferentes vira ``None``: ninguém sabe qual é o que a rota usa."""
+def _file_constants(source: _Source) -> dict[str, str | None]:
+    """Textos escritos uma vez no arquivo (``const nome = '/x'`` e os campos de ``const nome = { campo: '/x' }``). O mesmo nome com
+    valores diferentes, ou com um valor que não serve de pedaço de rota, fica ``None``."""
     found: dict[str, str | None] = {}
 
     def keep(name: str, value: str) -> None:
-        found[name] = value if found.get(name, value) == value else None
+        usable = value if len(value) <= MAX_CONSTANT_CHARS and not any(char.isspace() for char in value) else None
+        found[name] = usable if found.get(name, usable) == usable else None
 
     def walk(source: _Source, prefix: str, opening: int) -> None:
         closing = source.pairs.get(opening)
@@ -305,37 +498,35 @@ def _constants(sources: list[_Source]) -> dict[str, str | None]:
             else:
                 walk(source, f"{prefix}.{key}", opening + 1 + match.end() - 1)
 
-    for source in sources:
-        for match in _CONST.finditer(source.masked):
-            name, position = match.group("name"), match.end()
-            if source.masked[position : position + 1] == "{":
-                walk(source, name, position)
-                continue
-            scalar = _SCALAR.match(source.masked, position)
-            if scalar:
-                value, dynamic = source.literal(scalar.group("lit"))
-                if not dynamic:
-                    keep(name, value)
+    for match in _CONST.finditer(source.masked):
+        name, position = match.group("name"), match.end()
+        if source.masked[position : position + 1] == "{":
+            walk(source, name, position)
+            continue
+        scalar = _SCALAR.match(source.masked, position)
+        if scalar:
+            value, dynamic = source.literal(scalar.group("lit"))
+            if not dynamic:
+                keep(name, value)
     return found
 
 
-def _imports(source: _Source, known: set[str]) -> dict[str, str]:
-    """Nome importado → arquivo do projeto (quando o caminho relativo ou o alias ``@/`` leva a um arquivo que existe)."""
-    folder = posixpath.dirname(source.path)
-    names: dict[str, str] = {}
+def _imports(source: _Source) -> dict[str, tuple[str, ...]]:
+    """Nome importado → os especificadores de onde ele vem, na ordem do arquivo. Qual deles leva a um arquivo do projeto é da segunda fase."""
+    names: dict[str, tuple[str, ...]] = {}
     for match in _JS_IMPORT.finditer(source.masked):
-        target = _module_path(folder, source.literal(match.group("lit"))[0], known)
-        if target is None:
+        specifier = source.literal(match.group("lit"))[0]
+        if not specifier.startswith(("./", "../", "@/", "~/")):
             continue
         clause = match.group("clause")
         default = re.match(r"\s*(\w+)", clause)
         if default and not clause.lstrip().startswith(("{", "*")):
-            names[default.group(1)] = target
+            names[default.group(1)] = (*names.get(default.group(1), ()), specifier)
         for member in re.findall(r"\{([^}]*)\}", clause):
             for piece in member.split(","):
                 alias = re.split(r"\s+as\s+", piece.strip())[-1].strip()
                 if alias:
-                    names[alias] = target
+                    names[alias] = (*names.get(alias, ()), specifier)
     return names
 
 
@@ -356,29 +547,19 @@ def _module_path(folder: str, specifier: str, known: set[str]) -> str | None:
     return None
 
 
-def _item_for_path(
-    source: _Source,
-    position: int,
-    expression: str | None,
-    value: str | None,
-    kind: str,
-    **extra: object,
-) -> SurfaceItem:
+def _route(source: _Source, position: int, kind: str, parents: list[Written], own: Written | None, **extra: object) -> Declaration:
     line = source.line_of(position)
-    return SurfaceItem(
-        kind=kind,
-        framework=REACT_ROUTER,
-        path=_normalize(value) if value is not None else None,
-        file=source.path,
-        line=line,
-        resolved=value is not None,
-        expression=None if value is not None else (source.restore(expression) if expression else None),
-        evidence=source.evidence(line),
-        **extra,
-    )
+    return Declaration(kind=kind, framework=REACT_ROUTER, line=line, parents=tuple(parents), own=own, evidence=source.evidence(line), **extra)
 
 
-def _react_objects(source: _Source, constants: dict[str, str | None], known: set[str], items: list[SurfaceItem]) -> None:
+def _redirect_target(source: _Source, navigate: re.Match) -> Written:
+    if navigate.group("lit"):
+        text = source.literal(navigate.group("lit"))[0]
+        return Written(text, ((LITERAL, text),))
+    return _written(navigate.group("expr") or "", source)
+
+
+def _react_objects(source: _Source, items: list[Declaration]) -> None:
     masked, pairs = source.masked, source.pairs
     objects = sorted(index for index, char in enumerate(masked) if char == "{" and index in pairs)
     parents: dict[int, int | None] = {}
@@ -405,33 +586,16 @@ def _react_objects(source: _Source, constants: dict[str, str | None], known: set
             "children": _CHILDREN_KEY.search(own) is not None,
             "text": _own(masked, pairs, opening, closing, "["),
         }
-    imports = _imports(source, known)
-    folder = posixpath.dirname(source.path)
+    imports = _imports(source)
+    written = {opening: _written(info["expression"], source) for opening, info in details.items() if info["expression"] is not None}
 
     for opening, info in details.items():
         chain: list[int] = []
         parent = parents[opening]
         while parent is not None:
-            if parent in details:
+            if parent in written:
                 chain.append(parent)
             parent = parents[parent]
-        full: str | None = "/"
-        unresolved: str | None = None
-        for ancestor in reversed(chain):
-            expression = details[ancestor]["expression"]
-            if expression is None:
-                continue
-            part = _evaluate(expression, source, constants)
-            if part is None:
-                full, unresolved = None, expression
-                break
-            full = _join(full, part)
-        own_value: str | None = full
-        expression = unresolved
-        if full is not None and info["expression"] is not None:
-            part = _evaluate(info["expression"], source, constants)
-            own_value = _join(full, part) if part is not None else None
-            expression = info["expression"] if part is None else None
         text = info["text"]
         navigate = _NAVIGATE.search(text)
         component = _ELEMENT_TAG.search(text) or _COMPONENT_KEY.search(text)
@@ -440,11 +604,9 @@ def _react_objects(source: _Source, constants: dict[str, str | None], known: set
         if component:
             name = component.groupdict().get("tag") or component.groupdict().get("name")
             extra["component"] = name
-            if name in imports:
-                extra["module"] = imports[name]
+            extra["modules"] = imports.get(name, ())
         if lazy:
-            target = _module_path(folder, source.literal(lazy.group("lit"))[0], known)
-            extra["module"] = target or source.literal(lazy.group("lit"))[0]
+            extra["lazy"] = source.literal(lazy.group("lit"))[0]
         if info["index"]:
             kind = PAGE
         elif navigate:
@@ -454,25 +616,24 @@ def _react_objects(source: _Source, constants: dict[str, str | None], known: set
         else:
             kind = PAGE
         if navigate:
-            raw = source.literal(navigate.group("lit"))[0] if navigate.group("lit") else None
-            target_value = raw if raw is not None else _evaluate(navigate.group("expr") or "", source, constants)
-            extra["target"] = _normalize(target_value) if target_value else None
-            extra["component"] = None
-            extra.pop("module", None)
-        items.append(_item_for_path(source, opening, expression, own_value, kind, **extra))
+            extra = {"target": _redirect_target(source, navigate)}
+        items.append(_route(source, opening, kind, [written[ancestor] for ancestor in reversed(chain)], written.get(opening), **extra))
 
 
-def _react_jsx(source: _Source, constants: dict[str, str | None], known: set[str], items: list[SurfaceItem]) -> None:
+def _react_jsx(source: _Source, items: list[Declaration]) -> None:
     masked = source.masked
-    imports = _imports(source, known)
+    imports = _imports(source)
     stack: list[dict] = []
+
+    def declare(frame: dict, kind: str) -> Declaration:
+        return _route(source, frame["position"], kind, frame["parents"], frame["own"], blames_own=True, **frame["extra"])
+
     for match in _JSX_ROUTE.finditer(masked):
         if match.group("close"):
             if not stack:
                 continue
             frame = stack.pop()
-            kind = LAYOUT if frame["children"] else frame["kind"]
-            items.append(_item_for_path(source, frame["position"], frame["expression"], frame["value"], kind, **frame["extra"]))
+            items.append(declare(frame, LAYOUT if frame["children"] else frame["kind"]))
             continue
         end, depth = match.end(), 0
         while end < len(masked):
@@ -486,51 +647,38 @@ def _react_jsx(source: _Source, constants: dict[str, str | None], known: set[str
             end += 1
         tag = masked[match.end() : end]
         self_closing = tag.rstrip().endswith("/")
-        parent_value = next((frame["value"] for frame in reversed(stack) if frame["path_given"]), "/")
-        parent_unresolved = any(frame["value"] is None and frame["path_given"] for frame in reversed(stack))
+        parents = [frame["own"] for frame in stack if frame["own"] is not None]
         path = _JSX_PATH.search(tag)
         expression = None
         if path:
             expression = f'"{path.group("lit")}"' if path.group("lit") is not None else path.group("expr")
-        part = _evaluate(expression, source, constants) if expression else None
-        if parent_unresolved or parent_value is None:
-            value = None
-        elif expression is None:
-            value = parent_value
-        else:
-            value = _join(parent_value, part) if part is not None else None
         navigate = _NAVIGATE.search(tag)
         extra: dict[str, object] = {}
         element = _JSX_ELEMENT.search(tag)
         if element:
             extra["component"] = element.group("tag")
-            if element.group("tag") in imports:
-                extra["module"] = imports[element.group("tag")]
+            extra["modules"] = imports.get(element.group("tag"), ())
         kind = REDIRECT if navigate else PAGE
         if navigate:
-            raw = source.literal(navigate.group("lit"))[0] if navigate.group("lit") else None
-            target_value = raw if raw is not None else _evaluate(navigate.group("expr") or "", source, constants)
-            extra = {"target": _normalize(target_value) if target_value else None}
+            extra = {"target": _redirect_target(source, navigate)}
         if stack:
             stack[-1]["children"] = True
+        frame = {
+            "position": match.start(),
+            "parents": parents,
+            "own": _written(expression, source) if expression else None,
+            "children": False,
+            "kind": kind,
+            "extra": extra,
+        }
         if self_closing:
             if path or _JSX_INDEX.search(tag):
-                items.append(_item_for_path(source, match.start(), expression, value, kind, **extra))
+                items.append(declare(frame, kind))
             continue
-        stack.append(
-            {
-                "position": match.start(),
-                "expression": expression,
-                "value": value,
-                "path_given": path is not None,
-                "children": False,
-                "kind": kind,
-                "extra": extra,
-            }
-        )
+        stack.append(frame)
     # Uma tag aberta que nunca fechou é um arquivo que o texto não deixa ler direito: o que se sabe dela é o que está escrito.
     for frame in stack:
-        items.append(_item_for_path(source, frame["position"], frame["expression"], frame["value"], frame["kind"], **frame["extra"]))
+        items.append(declare(frame, frame["kind"]))
 
 
 def _aspnet_endpoint(
@@ -542,20 +690,15 @@ def _aspnet_endpoint(
     expression: str | None,
     handler: str | None = None,
     partial: bool = False,
-) -> SurfaceItem:
+) -> Declaration:
     line = source.line_of(position)
-    return SurfaceItem(
-        kind=ENDPOINT,
-        framework=framework,
-        path=_normalize(path) if path is not None else None,
-        file=source.path,
-        line=line,
-        method=method,
-        resolved=path is not None,
-        expression=None if path is not None else expression,
-        component=handler,
-        partial=partial,
-        evidence=source.evidence(line),
+    if path is not None:
+        normalized = _normalize(path)
+        own = Written(normalized, ((LITERAL, normalized),))
+    else:
+        own = Written(expression or "")
+    return Declaration(
+        kind=ENDPOINT, framework=framework, line=line, method=method, own=own, component=handler, partial=partial, evidence=source.evidence(line)
     )
 
 
@@ -578,7 +721,7 @@ def _chain_prefix(source: _Source, text: str, groups: dict[str, str]) -> str:
     return prefix
 
 
-def _aspnet_minimal(source: _Source, items: list[SurfaceItem]) -> None:
+def _aspnet_minimal(source: _Source, items: list[Declaration]) -> None:
     masked = source.masked
     if ".Map" not in masked:
         return
@@ -612,7 +755,7 @@ def _aspnet_minimal(source: _Source, items: list[SurfaceItem]) -> None:
             )
 
 
-def _aspnet_controllers(source: _Source, items: list[SurfaceItem]) -> None:
+def _aspnet_controllers(source: _Source, items: list[Declaration]) -> None:
     masked, pairs = source.masked, source.pairs
     for match in _CS_CLASS.finditer(masked):
         opening = match.end() - 1
@@ -674,7 +817,7 @@ def _controller_actions(
 
 def _action_item(
     source: _Source, position: int, controller: str, action: str, method: str | None, template: str | None, class_template: str | None
-) -> SurfaceItem:
+) -> Declaration:
     action_text = source.literal(template)[0] if template is not None else None
     class_text = _tokens(class_template, controller, action) if class_template is not None else None
     if action_text is not None:
