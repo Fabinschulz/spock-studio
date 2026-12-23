@@ -1,0 +1,6 @@
+import { client } from "../shared/api/client";
+import { Button } from "../shared/ui/Button";
+
+export function HomePage() {
+  return <Button onClick={() => client.get("/resumo")}>Atualizar</Button>;
+}

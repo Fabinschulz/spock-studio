@@ -1,0 +1,5 @@
+import { ReportTable } from "./ReportTable";
+
+test("monta a tabela", () => {
+  expect(ReportTable).toBeDefined();
+});

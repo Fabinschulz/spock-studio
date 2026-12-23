@@ -71,6 +71,19 @@ internal static class EntryPointResponse
         }
     }
 
+    /// <summary>Um ponto de entrada repetido dentro de outra resposta do motor (a capacidade leva o dela inteiro). Nulo quando sai do contrato.</summary>
+    public static EntryPoint? ReadItem(JsonObject item)
+    {
+        try
+        {
+            return Item(item);
+        }
+        catch (Malformed)
+        {
+            return null;
+        }
+    }
+
     private static EntryPointMap Map(JsonObject answer)
     {
         if (Text(answer, "schema") != Schema) throw new Malformed();

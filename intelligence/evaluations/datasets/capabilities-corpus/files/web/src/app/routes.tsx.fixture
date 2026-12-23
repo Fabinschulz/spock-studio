@@ -1,0 +1,19 @@
+import { lazy } from "react";
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import { HomePage } from "../pages/HomePage";
+import { OrdersPage } from "../pages/OrdersPage";
+import { paths } from "../routing/paths";
+
+const page = (load: () => Promise<{ default: React.ComponentType }>) => {
+  const Page = lazy(load);
+  return <Page />;
+};
+
+export const router = createBrowserRouter([
+  { path: paths.home, element: <HomePage /> },
+  { path: paths.orders, element: <OrdersPage /> },
+  { path: "/compras", element: <OrdersPage /> },
+  { path: paths.order, element: page(() => import("../pages/OrderDetailPage")) },
+  { path: paths.reports, element: page(() => import("../pages/ReportsPage")) },
+  { path: paths.old, element: <Navigate to={paths.orders} replace /> },
+]);

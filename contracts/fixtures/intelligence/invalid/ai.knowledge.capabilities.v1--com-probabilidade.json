@@ -1,0 +1,319 @@
+{
+  "schema": "ai.knowledge.capabilities.v1",
+  "graphRevision": 1,
+  "capabilities": [
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/relatorios",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 17,
+        "component": null,
+        "module": "web/src/pages/ReportsPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 17,
+            "endLine": 17
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/ReportsPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 0,
+      "closure": {
+        "files": 8,
+        "depth": 3,
+        "exclusive": 2,
+        "shared": 5,
+        "core": 1,
+        "byStrength": {
+          "strong": 8,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 3,
+        "exclusive": 1,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": {
+        "members": [
+          {
+            "file": "web/src/pages/ReportsPage.tsx",
+            "distance": 0,
+            "strength": "strong",
+            "band": "exclusive",
+            "owners": 1,
+            "via": null,
+            "evidence": []
+          },
+          {
+            "file": "web/src/features/orders/index.ts",
+            "distance": 1,
+            "strength": "strong",
+            "band": "shared",
+            "owners": 3,
+            "via": "web/src/pages/ReportsPage.tsx",
+            "evidence": [
+              {
+                "file": "web/src/pages/ReportsPage.tsx",
+                "startLine": 1,
+                "endLine": 1
+              }
+            ],
+            "probability": 0.8
+          },
+          {
+            "file": "web/src/features/reports/ReportTable.tsx",
+            "distance": 1,
+            "strength": "strong",
+            "band": "exclusive",
+            "owners": 1,
+            "via": "web/src/pages/ReportsPage.tsx",
+            "evidence": [
+              {
+                "file": "web/src/pages/ReportsPage.tsx",
+                "startLine": 2,
+                "endLine": 2
+              }
+            ]
+          },
+          {
+            "file": "web/src/shared/ui/Button.tsx",
+            "distance": 1,
+            "strength": "strong",
+            "band": "core",
+            "owners": 5,
+            "via": "web/src/pages/ReportsPage.tsx",
+            "evidence": [
+              {
+                "file": "web/src/pages/ReportsPage.tsx",
+                "startLine": 3,
+                "endLine": 3
+              }
+            ]
+          },
+          {
+            "file": "web/src/features/orders/OrderList.tsx",
+            "distance": 2,
+            "strength": "strong",
+            "band": "shared",
+            "owners": 3,
+            "via": "web/src/features/orders/index.ts",
+            "evidence": [
+              {
+                "file": "web/src/features/orders/index.ts",
+                "startLine": 1,
+                "endLine": 1
+              }
+            ]
+          },
+          {
+            "file": "web/src/features/orders/OrderSummary.tsx",
+            "distance": 2,
+            "strength": "strong",
+            "band": "shared",
+            "owners": 4,
+            "via": "web/src/features/orders/index.ts",
+            "evidence": [
+              {
+                "file": "web/src/features/orders/index.ts",
+                "startLine": 2,
+                "endLine": 2
+              }
+            ]
+          },
+          {
+            "file": "web/src/shared/format.ts",
+            "distance": 2,
+            "strength": "strong",
+            "band": "shared",
+            "owners": 4,
+            "via": "web/src/features/reports/ReportTable.tsx",
+            "evidence": [
+              {
+                "file": "web/src/features/reports/ReportTable.tsx",
+                "startLine": 1,
+                "endLine": 1
+              }
+            ]
+          },
+          {
+            "file": "web/src/shared/api/client.ts",
+            "distance": 3,
+            "strength": "strong",
+            "band": "shared",
+            "owners": 4,
+            "via": "web/src/features/orders/OrderList.tsx",
+            "evidence": [
+              {
+                "file": "web/src/features/orders/OrderList.tsx",
+                "startLine": 1,
+                "endLine": 1
+              }
+            ]
+          }
+        ],
+        "membersCut": {
+          "omitted": 0,
+          "limit": 2000
+        },
+        "tests": [
+          {
+            "file": "web/src/features/reports/ReportTable.test.tsx",
+            "touches": 1,
+            "band": "exclusive"
+          },
+          {
+            "file": "web/src/features/orders/OrderList.test.tsx",
+            "touches": 1,
+            "band": "shared"
+          },
+          {
+            "file": "web/src/shared/ui/Button.test.tsx",
+            "touches": 1,
+            "band": "core"
+          }
+        ],
+        "testsCut": {
+          "omitted": 0,
+          "limit": 200
+        }
+      }
+    }
+  ],
+  "counts": {
+    "entryPoints": 6,
+    "candidates": 5,
+    "selected": 1,
+    "skipped": 1,
+    "beyondCeiling": 0,
+    "origins": 4,
+    "byBasis": {
+      "module": 5
+    },
+    "closuresCut": 0
+  },
+  "overlap": {
+    "population": 5,
+    "coreAt": 5,
+    "files": 11,
+    "exclusive": 4,
+    "shared": 6,
+    "core": 1,
+    "coreSample": [
+      "web/src/shared/ui/Button.tsx"
+    ]
+  },
+  "cut": {
+    "omitted": 0,
+    "limit": 100
+  },
+  "blindSpots": [
+    {
+      "kind": "file_closure",
+      "detail": "O fecho é por arquivo: importar um arquivo traz tudo o que ele importa, inclusive o que a tela não usa (um arquivo que só reexporta outros leva todos juntos). Não existe relação de chamada no mapa, então o fecho pode ser maior do que o que de fato executa.",
+      "where": null
+    },
+    {
+      "kind": "boundaries_not_read",
+      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "where": null
+    },
+    {
+      "kind": "readers_only",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "where": null
+    },
+    {
+      "kind": "file_routes",
+      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "where": null
+    },
+    {
+      "kind": "convention_routes",
+      "detail": "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha.",
+      "where": null
+    },
+    {
+      "kind": "background_entries",
+      "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "approximation",
+      "detail": "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
+      "where": null
+    },
+    {
+      "kind": "behavior",
+      "detail": "O mapa mede alcance estrutural, não comportamento: uma mudança de regra que não toca a assinatura chega a quem depende pelo efeito, e isso só aparece se houver dependência de arquivo.",
+      "where": null
+    },
+    {
+      "kind": "file_ceiling",
+      "detail": "Arquivo acima do teto do índice tem o texto lido só até o teto: as relações do que passou dele não aparecem.",
+      "where": null
+    },
+    {
+      "kind": "external_dependencies",
+      "detail": "O mapa liga só arquivos do projeto entre si: dependência de pacote externo, de biblioteca, de framework ou de serviço não aparece.",
+      "where": null
+    },
+    {
+      "kind": "dynamic_import",
+      "detail": "import() com expressão, require com variável e alias de empacotador que o tsconfig não declara não são ligados.",
+      "where": "typescript"
+    },
+    {
+      "kind": "redirects_skipped",
+      "detail": "1 redirecionamento(s) não viraram capacidade: um redirecionamento não renderiza nada e não tem fecho próprio.",
+      "where": null
+    },
+    {
+      "kind": "shared_origin",
+      "detail": "2 ponto(s) de entrada têm a mesma origem que outro: o fecho deles é igual e nenhum arquivo dele é exclusivo de um só.",
+      "where": null
+    },
+    {
+      "kind": "stale_unchecked",
+      "detail": "Sem a pasta do projeto a análise não conferiu o mapa com o disco: arquivos alterados depois da indexação não foram marcados.",
+      "where": null
+    }
+  ],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Toda capacidade é candidata e derivada do índice: ninguém a aprovou, e esta resposta não aprova, não renomeia e não agrupa capacidades.",
+    "As faixas (exclusive, shared, core) contam em quantos pontos de entrada o arquivo aparece; são contagens, não probabilidade nem medida de migração.",
+    "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
+    "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
+    "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco."
+  ]
+}

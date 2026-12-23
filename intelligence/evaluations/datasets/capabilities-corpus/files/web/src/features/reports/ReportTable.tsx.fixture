@@ -1,0 +1,5 @@
+import { money } from "../../shared/format";
+
+export function ReportTable() {
+  return <table>{money(1)}</table>;
+}

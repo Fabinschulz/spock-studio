@@ -17,6 +17,8 @@ from __future__ import annotations
 import posixpath
 import re
 from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from contracts.messages import ENTRY_POINTS_DEFAULT_LIMIT
 from knowledge import graph, graph_rows, surface
@@ -86,29 +88,49 @@ def entry_points(index_root: str, project_id: str, paths: tuple[str, ...] = (), 
         return _read(found, paths, limit, root)
 
 
-def _read(found: graph_slice.Slice, paths: tuple[str, ...], limit: int, root: str) -> dict:
+@dataclass(frozen=True)
+class Declared:
+    """Os pontos de entrada de um índice aberto, na ordem da resposta, com a chave de cada um, e o que a leitura não enxerga (só o que depende do índice)."""
+
+    listed: tuple[tuple[str, surface.SurfaceItem], ...]
+    spots: tuple[blind_spots.BlindSpot, ...]
+    files: frozenset[str]
+
+
+def declared(found: graph_slice.Slice, paths: tuple[str, ...] = ()) -> Declared:
+    """A lista inteira, sem teto e sem disco: é o que ``entry_points`` corta e confere, e o que ``capabilities`` compõe com o fecho de cada um."""
     stored = found.surfaces()
     inventory = found.inventory()
-    known = {path for path, _, _, _ in inventory}
-    listed = [(key, item) for key, item in surface.linked(stored, known) if _within(item.file, paths)]
+    known = frozenset(path for path, _, _, _ in inventory)
+    listed = [(key, item) for key, item in surface.linked(stored, set(known)) if within(item.file, paths)]
     listed.sort(key=lambda pair: (pair[1].file, pair[1].line, pair[1].path or "", pair[0]))
-    kept = listed[:limit]
-    exposed = found.exposed(sorted({item.file for _, item in kept}))
-    entries = [_entry(key, item, exposed.get((item.file, layer.KEY_PREFIX + key))) for key, item in kept]
-    spans = freshness.spans_of_evidence(evidence for _, evidence in exposed.values() if evidence is not None)
-    stale = freshness.stale_files(root, spans) if root else ()
-    items = [item for _, item in listed]
-    spots = [
+    spots = (
         *_fixed(),
         *_languages(inventory),
         *_frameworks(inventory),
-        *_observed(items, stored, found.pending_extraction(sorted(layer.EntryPointExtractor.languages))),
-        *blind_spots.from_disk(stale, bool(root)),
-    ]
-    return _shape(found.revision, entries, _counts(items), {"omitted": len(listed) - len(kept), "limit": limit}, spots, stale, bool(root))
+        *_observed([item for _, item in listed], stored, found.pending_extraction(sorted(layer.EntryPointExtractor.languages))),
+    )
+    return Declared(tuple(listed), spots, known)
 
 
-def _within(file: str, paths: tuple[str, ...]) -> bool:
+def described(found: graph_slice.Slice, listed: Sequence[tuple[str, surface.SurfaceItem]]) -> tuple[list[dict], list[list]]:
+    """Cada ponto de entrada de ``listed`` na forma do contrato, com a evidência da aresta ``exposes``, e o que conferir no disco para eles (``freshness``)."""
+    exposed = found.exposed(sorted({item.file for _, item in listed}))
+    entries = [_entry(key, item, exposed.get((item.file, layer.KEY_PREFIX + key))) for key, item in listed]
+    return entries, freshness.spans_of_evidence(evidence for _, evidence in exposed.values() if evidence is not None)
+
+
+def _read(found: graph_slice.Slice, paths: tuple[str, ...], limit: int, root: str) -> dict:
+    known = declared(found, paths)
+    kept = known.listed[:limit]
+    entries, spans = described(found, kept)
+    stale = freshness.stale_files(root, spans) if root else ()
+    items = [item for _, item in known.listed]
+    spots = [*known.spots, *blind_spots.from_disk(stale, bool(root))]
+    return _shape(found.revision, entries, _counts(items), {"omitted": len(known.listed) - len(kept), "limit": limit}, spots, stale, bool(root))
+
+
+def within(file: str, paths: tuple[str, ...]) -> bool:
     return not paths or any(file == path or file.startswith(path.rstrip("/") + "/") for path in paths)
 
 
