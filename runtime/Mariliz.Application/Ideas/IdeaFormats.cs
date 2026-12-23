@@ -40,6 +40,8 @@ internal static class IdeaFormats
     public const string ArchitectureRules = """
         Cite em cada componente só ids da especificação: requisitos (REQ-01) ou não funcionais (NFR-01). Todo requisito must precisa de um componente responsável.
         Prefira a solução mais simples que atende aos requisitos.
+        Com escopo declarado, o Spock cria o projeto a partir da stack, e ele cria API .NET e frontend React com Vite: não escolha outra linguagem ou
+        framework para a parte a criar. Biblioteca e ferramenta (cliente HTTP, testes, geração de tipos) são escolhas à parte, escritas pelo nome do pacote.
         Escolha a stack pelos critérios do §10 do catálogo da Organização, listados abaixo: cada fator (F1, F2...) é um fato
         do projeto, tirado da ideia ou da especificação, que cita um critério e diz a opção que ele favorece. O backend responde
         à pergunta 10.4 e o frontend à 10.1, com "question", "option" e os fatores (crie fatores próprios para a 10.1, além dos da 10.4,

@@ -8,7 +8,7 @@ namespace Mariliz.Application.Design;
 public sealed record ResolvedLayout(InterfaceLayout Layout, bool Stored)
 {
     /// <summary>A estrutura de pastas do código: a gravada com o desenho ou, em projeto aprovado antes dela existir, a que o Spock recomenda agora (ainda não gravada).</summary>
-    public CodeStructure Structure => Layout.Structure ?? CodeStructureAnalyzer.Recommend(UiFrameworks.React, Layout.Resources);
+    public CodeStructure Structure => Layout.Structure ?? CodeStructureAnalyzer.Recommend(UiFrameworks.React, Layout.Resources, namesFromContract: Layout.Signals.ContractRead);
 
     public bool StructureRecorded => Layout.Structure is not null;
 }

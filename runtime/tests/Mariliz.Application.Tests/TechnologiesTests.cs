@@ -1,3 +1,4 @@
+using Mariliz.Application.Ideas;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Engineering;
@@ -76,5 +77,33 @@ public class TechnologiesTests
         var expected = Technologies.All.Where(t => t.Area is not null).ToDictionary(t => t.Id, t => t.Area!);
 
         Assert.Equal(expected.OrderBy(p => p.Key), python.OrderBy(p => p.Key));
+    }
+
+    // "openapi-typescript" é uma ferramenta, não a linguagem da stack: o criador recusava o projeto inteiro por causa do nome do pacote.
+    [Theory]
+    [InlineData("Tipos gerados do contrato com openapi-typescript e cliente openapi-fetch")]
+    [InlineData("@mariliz/ui-kit como biblioteca de componentes")]
+    [InlineData("eslint-plugin-react-hooks")]
+    public void Nome_de_pacote_nao_declara_tecnologia(string choice) => Assert.Null(Technologies.Named(choice));
+
+    [Theory]
+    [InlineData("TypeScript no servidor", "node")]
+    [InlineData("Aplicação React-based", "react")]
+    [InlineData("React com Vite e openapi-typescript", "react")]
+    public void Fora_do_nome_de_pacote_a_tecnologia_continua_reconhecida(string choice, string expected) => Assert.Equal(expected, Technologies.Named(choice)?.Id);
+
+    [Fact]
+    public void O_desenho_nao_passa_com_uma_stack_que_o_criador_recusa()
+    {
+        var scope = new ProjectScope(ScopeCreate.Both, null, null, null);
+        static System.Text.Json.Nodes.JsonObject Stack(string area, string choice) =>
+            new() { ["stack"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["area"] = area, ["choice"] = choice }) };
+
+        var refused = ScopeChecks.Creatable(Stack("frontend", "Angular"), scope);
+        var accepted = ScopeChecks.Creatable(Stack("frontend", "React com Vite e tipos por openapi-typescript"), scope);
+
+        Assert.False(refused.Passed);
+        Assert.Contains("Angular", refused.Detail);
+        Assert.True(accepted.Passed, accepted.Detail);
     }
 }

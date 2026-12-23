@@ -200,6 +200,8 @@ internal static class ScaffoldKit
                     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
                     // Texto longo quebra em vez de ser cortado com reticências.
                     MuiDataGrid: {
+                      // Só o rótulo: o resto da tradução vem do tema do kit. A prop labelRowsPerPage do DataTable trocaria a tradução inteira.
+                      defaultProps: { localeText: { paginationRowsPerPage: 'Por página' } },
                       styleOverrides: {
                         columnHeaderTitle: { whiteSpace: 'normal', lineHeight: 1.25 },
                         cell: {
@@ -382,6 +384,56 @@ internal static class ScaffoldKit
                 {children}
               </Stack>
             </Paper>
+          )
+        }
+
+        """;
+
+    /// <summary>O App sem casca atrás da chave de acesso: sem a chave, qualquer endereço mostra a tela de acesso.</summary>
+    public static string AppBehindKey(bool features) => $$"""
+        import { EmptyState } from '@mariliz/ui-kit'
+        import { Box } from '@mui/material'
+        import { lazy, Suspense } from 'react'
+        import { Route, Routes, useLocation } from 'react-router-dom'
+        import { useApiKey } from '@/shared/auth'
+        import { PageSkeleton } from '@/shared/ui/feedback/page-skeleton'
+        import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'
+        import { PageContainer, PageHeader } from '@/shared/ui/page'
+
+        // Cada tela é uma parte separada do pacote, baixada quando a rota abre.
+        const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))
+        const AccessPage = lazy(() => import('{{ScaffoldAccess.Import(features)}}').then((module) => ({ default: module.AccessPage })))
+
+        export default function App() {
+          const { pathname } = useLocation()
+          const key = useApiKey()
+
+          // Sem chave (ainda não informada, ou recusada pela API) nenhuma tela abre.
+          if (!key) {
+            return (
+              <Suspense fallback={<PageSkeleton />}>
+                <AccessPage />
+              </Suspense>
+            )
+          }
+
+          return (
+            <Box component="main">
+              <RouteBoundary routeKey={pathname}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route
+                    path="*"
+                    element={
+                      <PageContainer>
+                        <PageHeader title="Página não encontrada" />
+                        <EmptyState title="Este endereço não existe">Confira o endereço digitado.</EmptyState>
+                      </PageContainer>
+                    }
+                  />
+                </Routes>
+              </RouteBoundary>
+            </Box>
           )
         }
 

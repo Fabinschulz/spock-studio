@@ -30,8 +30,16 @@ public static class Technologies
 
     public static RuleFamily RulesOf(string? id) => Find(id)?.Rules ?? RuleFamily.None;
 
+    // Nome de pacote (com escopo, ou minúsculo com hífen) cita uma biblioteca, não a tecnologia da linha: em "openapi-typescript" a escolha não é
+    // TypeScript. Com maiúscula ("React-based") é prosa e continua valendo.
+    private static readonly Regex PackageName = new(@"@[\w.-]+/[\w.-]+|(?<![\w.-])[a-z0-9]+(?:[.-][a-z0-9]+)*-[a-z0-9]+(?:[.-][a-z0-9]+)*(?![\w-])", RegexOptions.CultureInvariant);
+
     // A tecnologia nomeada numa linha do documento de arquitetura, na ordem de All.
-    public static Technology? Named(string text) => All.FirstOrDefault(technology => technology.Architecture?.IsMatch(text) == true);
+    public static Technology? Named(string text)
+    {
+        var prose = PackageName.Replace(text, " ");
+        return All.FirstOrDefault(technology => technology.Architecture?.IsMatch(prose) == true);
+    }
 
     private static Regex Pattern(string pattern) => new(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 }
