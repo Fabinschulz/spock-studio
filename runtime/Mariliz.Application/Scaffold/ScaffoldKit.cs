@@ -64,15 +64,19 @@ internal static class ScaffoldKit
         import App from './app/App.tsx'
         import { queryClient } from '@/shared/query/query-client'
         import { AppProvider } from '@/shared/ui/app-provider'
+        import { ErrorBoundary } from '@/shared/ui/feedback/error-boundary'
+        import { ErrorFallback } from '@/shared/ui/feedback/error-fallback'
 
         createRoot(document.getElementById('root')!).render(
           <StrictMode>
             <AppProvider>
-              <QueryClientProvider client={queryClient}>
-                <BrowserRouter>
-                  <App />
-                </BrowserRouter>
-              </QueryClientProvider>
+              <ErrorBoundary fallback={(error, retry) => <ErrorFallback error={error} onRetry={retry} />}>
+                <QueryClientProvider client={queryClient}>
+                  <BrowserRouter>
+                    <App />
+                  </BrowserRouter>
+                </QueryClientProvider>
+              </ErrorBoundary>
             </AppProvider>
           </StrictMode>,
         )
@@ -384,25 +388,32 @@ internal static class ScaffoldKit
     public const string App = """
         import { EmptyState } from '@mariliz/ui-kit'
         import { Box } from '@mui/material'
-        import { Route, Routes } from 'react-router-dom'
-        import { HomePage } from '@/features/home'
+        import { lazy } from 'react'
+        import { Route, Routes, useLocation } from 'react-router-dom'
+        import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'
         import { PageContainer, PageHeader } from '@/shared/ui/page'
 
+        // Cada tela é uma parte separada do pacote, baixada quando a rota abre.
+        const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))
+
         export default function App() {
+          const { pathname } = useLocation()
           return (
             <Box component="main">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route
-                  path="*"
-                  element={
-                    <PageContainer>
-                      <PageHeader title="Página não encontrada" />
-                      <EmptyState title="Este endereço não existe">Confira o endereço digitado.</EmptyState>
-                    </PageContainer>
-                  }
-                />
-              </Routes>
+              <RouteBoundary routeKey={pathname}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route
+                    path="*"
+                    element={
+                      <PageContainer>
+                        <PageHeader title="Página não encontrada" />
+                        <EmptyState title="Este endereço não existe">Confira o endereço digitado.</EmptyState>
+                      </PageContainer>
+                    }
+                  />
+                </Routes>
+              </RouteBoundary>
             </Box>
           )
         }

@@ -76,6 +76,13 @@ public static class ReviewRules
     public const string TestMisplaced = "QR-UI-021";
     public const string FileNamedAfterWork = "QR-UI-022";
     public const string OversizedNewFile = "QR-UI-023";
+    public const string UiIconSet = "QR-UI-024";
+    public const string UiUnnamedIconButton = "QR-UI-025";
+    public const string UiEagerRoute = "QR-UI-026";
+    public const string UiRouteWithoutBoundary = "QR-UI-027";
+    public const string UiLoadingWithoutSkeleton = "QR-UI-028";
+    public const string UiFetchInEffect = "QR-UI-029";
+    public const string UiFixedWidth = "QR-UI-030";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -176,7 +183,22 @@ public static class ReviewRules
         new(FileNamedAfterWork, "Arquivo nomeado por rodada de trabalho ou tarefa", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
             "O nome do arquivo diz o que ele é ou o que testa, não a rodada em que nasceu.", "Leve cada caso para o teste da unidade que ele confere, ou dê ao arquivo o nome do assunto."),
         new(OversizedNewFile, "Arquivo novo grande demais para uma responsabilidade só", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
-            "Cada componente, hook, serviço e teste tem uma responsabilidade.", "Divida em componentes, hooks ou funções, cada um com o próprio teste; se é uma coisa só (uma tabela de dados, um tema), diga por quê.")
+            "Cada componente, hook, serviço e teste tem uma responsabilidade.", "Divida em componentes, hooks ou funções, cada um com o próprio teste; se é uma coisa só (uma tabela de dados, um tema), diga por quê."),
+        // As sete valem com decisão de design system gravada (a de ícones, só com o kit). Heurísticas sobre as linhas novas das telas.
+        new(UiIconSet, "Ícone fora do padrão do projeto", FindingCategories.Maintainability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Um só conjunto de ícones, o do kit, usado onde ajuda a achar uma ação ou um destino.", "Use o ícone da intenção no vocabulário do projeto, ou tire o que só enfeita."),
+        new(UiUnnamedIconButton, "Botão só com ícone sem nome acessível", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Todo botão só com ícone tem nome acessível e dica.", "Acrescente aria-label com o que o botão faz e um Tooltip com o mesmo texto."),
+        new(UiEagerRoute, "Tela da rota fora do carregamento sob demanda", FindingCategories.Performance, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Cada tela de rota é carregada com React.lazy e Suspense.", "Troque o import direto por lazy(() => import(...)) e envolva as rotas num Suspense com esqueleto."),
+        new(UiRouteWithoutBoundary, "Rotas sem fronteira de erro", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Uma exceção numa tela fica contida nela, com nova tentativa; a navegação continua.", "Envolva o conteúdo da rota numa fronteira de erro, limpa ao trocar de rota."),
+        new(UiLoadingWithoutSkeleton, "Carregamento sem esqueleto", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Carregando com a forma conhecida mostra o esqueleto; sem a forma, um indicador com rótulo.", "Use o skeleton do componente do kit ou o Skeleton do MUI, ou o LoadingState do kit."),
+        new(UiFetchInEffect, "Dados do servidor buscados em useEffect", FindingCategories.Reliability, QualitySeverities.Medium, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "Estado do servidor mora no TanStack Query, com cache e invalidação.", "Crie a consulta no service da feature e use useQuery na tela."),
+        new(UiFixedWidth, "Largura fixa maior que a tela estreita", FindingCategories.Reliability, QualitySeverities.Low, FindingConfidences.Heuristic, JudgeIds.Interface,
+            "O layout se adapta por breakpoint e não rola para o lado no celular.", "Dê a largura por breakpoint, ou use maxWidth com width de 100%.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

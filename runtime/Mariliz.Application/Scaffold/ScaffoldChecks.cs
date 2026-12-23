@@ -232,6 +232,12 @@ public static partial class ScaffoldChecks
         var accessibility = files.EnumerateFiles(At("src")).Where(path => TestFile().IsMatch(path))
             .Any(path => files.ReadText(path)?.Contains("axe", StringComparison.Ordinal) == true);
         yield return Check("kit-a11y", ScaffoldKit.Part, $"Há ao menos um teste de acessibilidade com o axe-core em {At("src")}", accessibility, "nenhum teste usa o axe");
+
+        var app = files.ReadText(At(ScaffoldKit.AppFile)) ?? "";
+        var experience = files.FileExists(At(ExperienceRules.ErrorBoundaryFile)) && app.Contains("lazy(", StringComparison.Ordinal)
+                         && (app + files.ReadText(At(ScaffoldLayout.LayoutFile))).Contains("<RouteBoundary", StringComparison.Ordinal);
+        yield return Check("kit-experience", ScaffoldKit.Part, $"As telas carregam sob demanda e cada rota contém o próprio erro, em {At("src")}", experience,
+            "falta a fronteira de erro por rota ou o React.lazy das telas");
     }
 
     // O formato da interface virou casca: o layout com a navegação decidida, a rota de cada destino e os testes que provam que a casca navega.
