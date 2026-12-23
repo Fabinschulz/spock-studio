@@ -704,7 +704,7 @@ describe('Criar o projeto (MV-6)', () => {
     const checks = within(section).getByRole('list', { name: 'Conferência da criação' });
     expect(checks).toHaveTextContent('Passou: frontend/.nvmrc fixa o Node 26.13.1');
     expect(checks).toHaveTextContent('Falta: frontend/package.json fixa react e react-dom em 19.3.1, sem faixa');
-    expect(within(section).getByText('1 de 27')).toBeInTheDocument();
+    expect(within(section).getByText('1 de 28')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

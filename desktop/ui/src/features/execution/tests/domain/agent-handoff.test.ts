@@ -273,6 +273,8 @@ describe('pedido ao agente', () => {
     expect(text).toContain('Nenhum arquivo nomeado por rodada ou tarefa');
     expect(text.indexOf('Organização:')).toBeGreaterThan(text.indexOf('4. Implemente'));
     expect(text.indexOf('Organização:')).toBeLessThan(text.indexOf('5. Valide'));
+    expect(text).toContain('React.lazy, fronteira de erro por rota');
+    expect(text).toContain('Ícones do design system só onde ajudam a achar');
   });
 
   it('exige evidência real e manda registrar o que não pôde ser validado, sem simular aprovação', () => {

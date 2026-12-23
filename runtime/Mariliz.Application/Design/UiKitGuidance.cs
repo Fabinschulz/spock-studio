@@ -52,6 +52,7 @@ internal static class UiKitGuidance
         AppendPageModel(text);
         AppendNavigation(text);
         AppendScreenCheck(text);
+        text.Append(ExperienceRules.EnglishIcons).Append('\n');
         text.Append(Common(null));
         return text.ToString();
     }
@@ -149,7 +150,8 @@ internal static class UiKitGuidance
         text.Append("the error text from the API layer with a way to retry. A button that submits is disabled and `aria-busy` while it works.\n");
         text.Append("- Accessibility: one `<h1>` per page and landmarks (`<main>`, `<nav>`); a label on every field; `aria-label` on icon-only buttons; never remove the visible focus; ");
         text.Append("everything works with the keyboard; errors are announced (`role=\"alert\"`); after navigation, move focus to the new page heading.\n");
-        text.Append("- Ship a test per screen with Testing Library and an accessibility check (axe). The review flags missing ones (").Append(RuleCodes).Append(").\n");
+        text.Append("- Ship a test per screen with Testing Library and an accessibility check (axe). The review flags missing ones (").Append(RuleCodes).Append(").\n\n");
+        text.Append(ExperienceRules.EnglishSection).Append("- The review flags what is missing (").Append(ExperienceRules.RuleCodes).Append(").\n");
         return text.ToString();
     }
 
@@ -177,6 +179,8 @@ internal static class UiKitGuidance
                 lines.Add($"Interface: a decisão do projeto é outra identidade ({decision.Identity}). Siga-a e não misture outra biblioteca de componentes nem o @mariliz/ui-kit sem nova decisão.");
                 break;
         }
+        if (decision.Choice == DesignSystemChoices.Kit) lines.Add($"Ícones: {ExperienceRules.PortugueseIcons} (vocabulário em {ExperienceRules.IconsFile}).");
+        lines.Add($"Experiência: {ExperienceRules.PortugueseLine} (QR-UI-024 a QR-UI-030).");
         if (decision.Choice != DesignSystemChoices.None || decision.AccessibilityRequired)
             lines.Add("Toda tela trata carregando, vazio e erro, tem rótulo em cada campo, foco visível, operação por teclado e um teste de acessibilidade" +
                       (decision.AccessibilityRequired ? " (a especificação tem requisito não funcional de acessibilidade)" : "") +

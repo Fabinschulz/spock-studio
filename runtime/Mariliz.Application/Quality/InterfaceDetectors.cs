@@ -23,6 +23,7 @@ internal static partial class InterfaceDetectors
         var drafts = new List<FindingDraft>();
         if (decision is not null) DesignSystemRules(changes, decision, files, drafts);
         if (decision is { UsesKit: true }) UiQualityDetectors.Run(changes, decision, files, drafts, limitations);
+        if (decision is not null) ExperienceDetectors.Run(changes, decision.UsesKit, files, drafts);
         if (layout is not null) LayoutDetectors.Run(changes, layout, drafts);
         if (layout?.Structure is { } structure)
         {

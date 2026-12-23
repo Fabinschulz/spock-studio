@@ -428,7 +428,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/shared/query/query-client.ts",
-          "content": "import { QueryClient } from '@tanstack/react-query'\nimport { isAxiosError } from 'axios'\n\n// Erro 4xx não melhora ao repetir: só falha de rede ou 5xx merece nova tentativa.\nexport const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (failureCount, error) =>\n        isAxiosError(error) && error.response && error.response.status < 500 ? false : failureCount < 2,\n      staleTime: 30_000,\n      refetchOnWindowFocus: false,\n    },\n  },\n})\n"
+          "content": "import { QueryClient } from '@tanstack/react-query'\nimport { isAxiosError } from 'axios'\n\n// Erro 4xx não melhora ao repetir: só falha de rede ou 5xx merece nova tentativa.\nexport const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (failureCount, error) =>\n        isAxiosError(error) && error.response && error.response.status < 500 ? false : failureCount < 2,\n      staleTime: 30_000,\n      gcTime: 5 * 60_000,\n      refetchOnWindowFocus: false,\n    },\n  },\n})\n"
         },
         {
           "id": "H13",
@@ -437,7 +437,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/main.tsx",
-          "content": "import '@fontsource/lato/300.css'\nimport '@fontsource/lato/400.css'\nimport '@fontsource/lato/700.css'\nimport { QueryClientProvider } from '@tanstack/react-query'\nimport { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { BrowserRouter } from 'react-router-dom'\nimport App from './app/App.tsx'\nimport { queryClient } from '@/shared/query/query-client'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <AppProvider>\n      <QueryClientProvider client={queryClient}>\n        <BrowserRouter>\n          <App />\n        </BrowserRouter>\n      </QueryClientProvider>\n    </AppProvider>\n  </StrictMode>,\n)\n"
+          "content": "import '@fontsource/lato/300.css'\nimport '@fontsource/lato/400.css'\nimport '@fontsource/lato/700.css'\nimport { QueryClientProvider } from '@tanstack/react-query'\nimport { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { BrowserRouter } from 'react-router-dom'\nimport App from './app/App.tsx'\nimport { queryClient } from '@/shared/query/query-client'\nimport { AppProvider } from '@/shared/ui/app-provider'\nimport { ErrorBoundary } from '@/shared/ui/feedback/error-boundary'\nimport { ErrorFallback } from '@/shared/ui/feedback/error-fallback'\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <AppProvider>\n      <ErrorBoundary fallback={(error, retry) => <ErrorFallback error={error} onRetry={retry} />}>\n        <QueryClientProvider client={queryClient}>\n          <BrowserRouter>\n            <App />\n          </BrowserRouter>\n        </QueryClientProvider>\n      </ErrorBoundary>\n    </AppProvider>\n  </StrictMode>,\n)\n"
         },
         {
           "id": "H14",
@@ -635,7 +635,7 @@
           "directory": "frontend",
           "command": null,
           "file": "src/app/App.tsx",
-          "content": "import { EmptyState } from '@mariliz/ui-kit'\nimport { Box } from '@mui/material'\nimport { Route, Routes } from 'react-router-dom'\nimport { HomePage } from '@/features/home'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\nexport default function App() {\n  return (\n    <Box component=\"main\">\n      <Routes>\n        <Route path=\"/\" element={<HomePage />} />\n        <Route\n          path=\"*\"\n          element={\n            <PageContainer>\n              <PageHeader title=\"Página não encontrada\" />\n              <EmptyState title=\"Este endereço não existe\">Confira o endereço digitado.</EmptyState>\n            </PageContainer>\n          }\n        />\n      </Routes>\n    </Box>\n  )\n}\n"
+          "content": "import { EmptyState } from '@mariliz/ui-kit'\nimport { Box } from '@mui/material'\nimport { lazy } from 'react'\nimport { Route, Routes, useLocation } from 'react-router-dom'\nimport { RouteBoundary } from '@/shared/ui/feedback/route-boundary'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n// Cada tela é uma parte separada do pacote, baixada quando a rota abre.\nconst HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))\n\nexport default function App() {\n  const { pathname } = useLocation()\n  return (\n    <Box component=\"main\">\n      <RouteBoundary routeKey={pathname}>\n        <Routes>\n          <Route path=\"/\" element={<HomePage />} />\n          <Route\n            path=\"*\"\n            element={\n              <PageContainer>\n                <PageHeader title=\"Página não encontrada\" />\n                <EmptyState title=\"Este endereço não existe\">Confira o endereço digitado.</EmptyState>\n              </PageContainer>\n            }\n          />\n        </Routes>\n      </RouteBoundary>\n    </Box>\n  )\n}\n"
         },
         {
           "id": "K12",
@@ -663,6 +663,69 @@
           "command": null,
           "file": "src/features/home/index.test.tsx",
           "content": "import { render, screen } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport { HomePage } from './index'\nimport { AppProvider } from '@/shared/ui/app-provider'\nimport { accessibilityViolations } from '@/test/axe'\n\nfunction renderPage() {\n  return render(\n    <AppProvider>\n      <MemoryRouter>\n        <HomePage />\n      </MemoryRouter>\n    </AppProvider>,\n  )\n}\n\ndescribe('HomePage', () => {\n  it('não tem violações de acessibilidade', async () => {\n    const { container } = renderPage()\n\n    expect(await accessibilityViolations(container)).toEqual([])\n  })\n\n  it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {\n    renderPage()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()\n    expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()\n  })\n\n  it('mostra o resultado quando o nome é informado', async () => {\n    renderPage()\n\n    await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')\n    await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))\n\n    expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()\n  })\n})\n"
+        },
+        {
+          "id": "K15",
+          "part": "interface",
+          "title": "Gravar o vocabulário de ícones por intenção",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/icons.ts",
+          "content": "import {\n  AddIcon,\n  ArrowBackIcon,\n  DeleteIcon,\n  DownloadIcon,\n  EditIcon,\n  EyeShowIcon,\n  FilterIcon,\n  ReloadIcon,\n  SaveIcon,\n  SearchIcon,\n  SettingIcon,\n  UploadIcon,\n} from '@mariliz/ui-kit'\n\n// Um ícone por intenção, do kit: a mesma ação tem sempre o mesmo ícone. Use onde ajuda a achar a ação (a principal da tela ou do cartão,\n// ações de tabela, ações de risco), ao lado do texto. Botão só com ícone leva aria-label e Tooltip.\nexport const actionIcons = {\n  create: AddIcon,\n  edit: EditIcon,\n  remove: DeleteIcon,\n  save: SaveIcon,\n  back: ArrowBackIcon,\n  search: SearchIcon,\n  filter: FilterIcon,\n  refresh: ReloadIcon,\n  export: DownloadIcon,\n  upload: UploadIcon,\n  view: EyeShowIcon,\n  settings: SettingIcon,\n} as const\n"
+        },
+        {
+          "id": "K16",
+          "part": "interface",
+          "title": "Gravar a fronteira de erro",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/error-boundary.tsx",
+          "content": "import { Component, type ErrorInfo, type ReactNode } from 'react'\n\ninterface ErrorBoundaryProps {\n  children: ReactNode\n  fallback: (error: Error, retry: () => void) => ReactNode\n  /** Quando muda (outra rota), o erro anterior é esquecido. */\n  resetKey?: string\n  onReset?: () => void\n}\n\n/** Uma exceção na renderização fica contida aqui: o resto da aplicação continua de pé. */\nexport class ErrorBoundary extends Component<ErrorBoundaryProps, { error: Error | null }> {\n  state: { error: Error | null } = { error: null }\n\n  static getDerivedStateFromError(error: Error) {\n    return { error }\n  }\n\n  componentDidCatch(error: Error, info: ErrorInfo) {\n    // Ponto único de relato: ligue aqui o serviço de monitoração do projeto.\n    console.error(error, info.componentStack)\n  }\n\n  componentDidUpdate(previous: ErrorBoundaryProps) {\n    if (this.state.error && previous.resetKey !== this.props.resetKey) this.retry()\n  }\n\n  retry = () => {\n    this.props.onReset?.()\n    this.setState({ error: null })\n  }\n\n  render() {\n    return this.state.error ? this.props.fallback(this.state.error, this.retry) : this.props.children\n  }\n}\n"
+        },
+        {
+          "id": "K17",
+          "part": "interface",
+          "title": "Gravar a tela de erro, com nova tentativa",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/error-fallback.tsx",
+          "content": "import { ErrorState } from '@mariliz/ui-kit'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n// Uma parte da página que não baixa (versão nova publicada, rede caiu) fica rejeitada no React: só recarregar resolve.\nconst CHUNK_ERROR = /dynamically imported module|importing a module script failed|loading chunk/i\n\nexport function ErrorFallback({ error, onRetry }: { error: Error; onRetry: () => void }) {\n  const outdated = CHUNK_ERROR.test(error.message)\n  return (\n    <PageContainer>\n      <PageHeader title=\"Algo deu errado\" />\n      <ErrorState onRetry={outdated ? () => window.location.reload() : onRetry} retryLabel={outdated ? 'Recarregar a página' : 'Tentar de novo'}>\n        {outdated ? 'Não foi possível carregar esta parte do sistema.' : 'Esta tela falhou. Tente de novo; o restante continua disponível.'}\n      </ErrorState>\n    </PageContainer>\n  )\n}\n"
+        },
+        {
+          "id": "K18",
+          "part": "interface",
+          "title": "Gravar o esqueleto de carregamento da página",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/page-skeleton.tsx",
+          "content": "import { Box, Skeleton } from '@mui/material'\nimport { useEffect, useState } from 'react'\nimport { PageContainer } from '@/shared/ui/page'\n\n// Carga rápida não pisca: o esqueleto só aparece depois desta espera.\nconst DELAY_MS = 250\n\n/** O lugar da página enquanto ela carrega: título e blocos, anunciado a quem usa leitor de tela. */\nexport function PageSkeleton() {\n  const [visible, setVisible] = useState(false)\n  useEffect(() => {\n    const timer = setTimeout(() => setVisible(true), DELAY_MS)\n    return () => clearTimeout(timer)\n  }, [])\n\n  return (\n    <Box role=\"status\" aria-busy=\"true\">\n      <Box component=\"span\" sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>\n        Carregando a página\n      </Box>\n      {visible && (\n        <PageContainer>\n          <Skeleton variant=\"text\" width=\"40%\" height={48} />\n          <Skeleton variant=\"rounded\" height={120} />\n          <Skeleton variant=\"rounded\" height={240} />\n        </PageContainer>\n      )}\n    </Box>\n  )\n}\n"
+        },
+        {
+          "id": "K19",
+          "part": "interface",
+          "title": "Gravar a fronteira de cada rota: erro, carregamento sob demanda e consultas",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/route-boundary.tsx",
+          "content": "import { QueryErrorResetBoundary } from '@tanstack/react-query'\nimport { Suspense, type ReactNode } from 'react'\nimport { ErrorBoundary } from './error-boundary'\nimport { ErrorFallback } from './error-fallback'\nimport { PageSkeleton } from './page-skeleton'\n\n/** Cada rota carrega sob demanda e falha sozinha: a casca continua, e trocar de área ou tentar de novo limpa o erro e refaz as consultas. */\nexport function RouteBoundary({ routeKey, children }: { routeKey: string; children: ReactNode }) {\n  return (\n    <QueryErrorResetBoundary>\n      {({ reset }) => (\n        <ErrorBoundary resetKey={routeKey} onReset={reset} fallback={(error, retry) => <ErrorFallback error={error} onRetry={retry} />}>\n          <Suspense key={routeKey} fallback={<PageSkeleton />}>\n            {children}\n          </Suspense>\n        </ErrorBoundary>\n      )}\n    </QueryErrorResetBoundary>\n  )\n}\n"
+        },
+        {
+          "id": "K20",
+          "part": "interface",
+          "title": "Gravar o teste da fronteira de erro",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/error-boundary.test.tsx",
+          "content": "import { render, screen } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { afterEach, describe, expect, it, vi } from 'vitest'\nimport { ErrorBoundary } from './error-boundary'\nimport { ErrorFallback } from './error-fallback'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\nlet broken = true\n\nfunction Screen() {\n  if (broken) throw new Error('falhou ao montar')\n  return <h1>Tela</h1>\n}\n\nfunction renderBoundary() {\n  return render(\n    <AppProvider>\n      <ErrorBoundary fallback={(error, retry) => <ErrorFallback error={error} onRetry={retry} />}>\n        <Screen />\n      </ErrorBoundary>\n    </AppProvider>,\n  )\n}\n\nafterEach(() => {\n  broken = true\n  vi.restoreAllMocks()\n})\n\ndescribe('ErrorBoundary', () => {\n  it('mostra o erro com nova tentativa e volta à tela quando ela funciona', async () => {\n    vi.spyOn(console, 'error').mockImplementation(() => {})\n    renderBoundary()\n\n    expect(screen.getByRole('heading', { level: 1, name: 'Algo deu errado' })).toBeInTheDocument()\n\n    broken = false\n    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))\n\n    expect(screen.getByRole('heading', { level: 1, name: 'Tela' })).toBeInTheDocument()\n  })\n})\n"
+        },
+        {
+          "id": "K21",
+          "part": "interface",
+          "title": "Gravar o teste da rota carregada sob demanda",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/ui/feedback/route-boundary.test.tsx",
+          "content": "import { render, screen } from '@testing-library/react'\nimport { lazy } from 'react'\nimport { describe, expect, it } from 'vitest'\nimport { RouteBoundary } from './route-boundary'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\nconst Screen = lazy(async () => ({ default: () => <h1>Tela</h1> }))\n\ndescribe('RouteBoundary', () => {\n  it('avisa que está carregando e depois mostra a tela', async () => {\n    render(\n      <AppProvider>\n        <RouteBoundary routeKey=\"/\">\n          <Screen />\n        </RouteBoundary>\n      </AppProvider>,\n    )\n\n    expect(screen.getByRole('status')).toHaveTextContent('Carregando a página')\n    expect(await screen.findByRole('heading', { level: 1, name: 'Tela' })).toBeInTheDocument()\n  })\n})\n"
         },
         {
           "id": "F9",
@@ -925,6 +988,13 @@
         "label": "Há ao menos um teste de acessibilidade com o axe-core em frontend/src",
         "passed": false,
         "detail": "nenhum teste usa o axe"
+      },
+      {
+        "id": "kit-experience",
+        "part": "interface",
+        "label": "As telas carregam sob demanda e cada rota contém o próprio erro, em frontend/src",
+        "passed": false,
+        "detail": "falta a fronteira de erro por rota ou o React.lazy das telas"
       },
       {
         "id": "structure-barrels",
