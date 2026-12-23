@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_run_checks.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_run_checks.input.schema.json",
   "type": "object",
   "properties": {
     "kind": {
@@ -9,9 +9,10 @@
         "test",
         "lint",
         "build",
-        "typecheck"
+        "typecheck",
+        "visual"
       ],
-      "description": "O tipo de verificação. Só test fecha o gate de testes; as outras ficam como evidência."
+      "description": "O tipo de verificação. test fecha o gate de testes e visual o das telas (npm run check:visual, em celular e computador); as outras ficam como evidência."
     },
     "project": {
       "type": "string",

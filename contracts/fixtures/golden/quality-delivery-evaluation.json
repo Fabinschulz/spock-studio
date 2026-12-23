@@ -31,12 +31,12 @@
         "name": "Cobertura de requisitos",
         "state": "measured",
         "reason": null,
-        "method": "requirements-coverage/1: cobertura = critérios com evidência ÷ critérios identificados (sem critérios, não mensurável). Um critério tem evidência quando (1) a conferência de modelo gravada na revisão o deu como 'met' com arquivo e linha do diff (model-check); ou (2) ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas ou o nome aparece numa linha adicionada de produção (added-line) ou de teste (test-change). Sem leitura de significado: critério em prosa sem citar código só ganha evidência por (1).",
+        "method": "requirements-coverage/1: cobertura = critérios com evidência ÷ critérios identificados (sem critérios, ou sem o diff lido e sem conferência gravada com arquivo e linha, não mensurável). Um critério tem evidência quando (1) a conferência de modelo gravada na revisão o deu como 'met' com arquivo e linha do diff (model-check); ou (2) ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas ou o nome aparece numa linha adicionada de produção (added-line) ou de teste (test-change). Sem leitura de significado: critério em prosa sem citar código só ganha evidência por (1).",
         "sources": [
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-a5887cb3b602c755"
+            "hash": "tree-e202511115aeecb8"
           },
           {
             "kind": "diff",
@@ -130,7 +130,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-a5887cb3b602c755"
+            "hash": "tree-e202511115aeecb8"
           },
           {
             "kind": "diff",
@@ -142,7 +142,7 @@
         "limitations": [
           "Um arquivo de teste com o nome certo pode não exercitar o arquivo de produção: o par é uma regra de nome, não de cobertura de código.",
           "Sem execução de testes observada, nada se infere sobre a qualidade dos testes; testes que passam também não provam que são bons.",
-          "Só as verificações do projeto que a pessoa autorizou na revisão (ou o resultado informado) contam como execução observada.",
+          "Só contam como execução observada as verificações do projeto que a pessoa autorizou, rodadas pelo Spock na revisão ou por spock_run_checks para o código desta pasta; o resultado que o agente relata não conta.",
           "tests_not_observed: nenhuma execução de testes foi observada nesta avaliação."
         ]
       },
@@ -209,7 +209,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-a5887cb3b602c755"
+            "hash": "tree-e202511115aeecb8"
           },
           {
             "kind": "decisions",
@@ -286,7 +286,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-a5887cb3b602c755"
+            "hash": "tree-e202511115aeecb8"
           }
         ],
         "evidence": [],
@@ -422,6 +422,18 @@
           "observed": "0 arquivo(s) fora de qualquer passo do plano",
           "limit": "no máximo 0 arquivo(s) fora do plano",
           "why": "DG-006 (plan-adherence): 0 arquivo(s) fora de qualquer passo do plano; limite: no máximo 0 arquivo(s) fora do plano. Dentro do limite."
+        },
+        {
+          "id": "DG-007",
+          "name": "Telas conferidas em navegador",
+          "indicator": "test-quality",
+          "status": "passed",
+          "mode": "blocking",
+          "mandatory": true,
+          "source": "engine",
+          "observed": "não se aplica: o projeto não tem o script check:visual",
+          "limit": "conferência observada e aprovada",
+          "why": "DG-007 (test-quality): não se aplica: o projeto não tem o script check:visual; limite: conferência observada e aprovada. Dentro do limite."
         }
       ],
       "policyIssues": [],

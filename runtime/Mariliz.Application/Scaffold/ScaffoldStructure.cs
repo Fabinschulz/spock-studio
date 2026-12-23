@@ -15,7 +15,7 @@ internal static class ScaffoldStructure
     public static readonly IReadOnlyList<(string File, string Title, string Content)> SharedBarrels =
     [
         ("src/shared/schema/index.ts", "Gravar o índice de shared/schema", "export * from './domain-error-schema'\n"),
-        ("src/shared/utils/index.ts", "Gravar o índice de shared/utils", "export * from './parse-api-error'\n"),
+        ("src/shared/utils/index.ts", "Gravar o índice de shared/utils", "export * from './field-errors'\nexport * from './parse-api-error'\n"),
         ("src/shared/hooks/index.ts", "Gravar o índice de shared/hooks", "export * from './use-query-api-error'\n")
     ];
 

@@ -67,6 +67,7 @@ export const toolKindLabel: Record<string, string> = {
   test: 'Teste',
   lint: 'Lint',
   typecheck: 'Tipos',
+  visual: 'Telas',
   run: 'Executar'
 };
 

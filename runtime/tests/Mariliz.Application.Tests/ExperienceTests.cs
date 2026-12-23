@@ -8,7 +8,7 @@ using Mariliz.Infrastructure;
 namespace Mariliz.Application.Tests;
 
 // As melhorias de experiência que todo projeto React do Spock tem: ícones por intenção, fronteira de erro, esqueleto de carregamento, cache do
-// servidor, responsividade e tela sob demanda. Cada regra do juiz (QR-UI-024 a 030) tem o caso que ela pega e o parecido que ela deixa passar.
+// servidor, responsividade e tela sob demanda. Cada regra do juiz (QR-UI-024 a 033) tem o caso que ela pega e o parecido que ela deixa passar.
 public sealed class ExperienceTests : IDisposable
 {
     private const string Kit = """{"designSystem": {"choice": "kit", "package": "@mariliz/ui-kit", "reason": "Padrão.", "requirements": []}}""";
@@ -64,6 +64,9 @@ public sealed class ExperienceTests : IDisposable
     [InlineData(ReviewRules.UiFetchInEffect, "useEffect(() => {\n  async function load() {\n    setOrders(await listOrders())\n  }\n  load()\n}, [])")]
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ width: 640 }} />")]
     [InlineData(ReviewRules.UiFixedWidth, "<Paper sx={{\n  minWidth: '480px',\n}} />")]
+    [InlineData(ReviewRules.UiPageWithoutPreviousData, "const { data } = useQuery({\n  queryKey: keys.list({ page }),\n  queryFn: () => listOrders(page),\n})")]
+    [InlineData(ReviewRules.UiFormWithoutSchema, "<FormProvider onSubmit={save}>\n  <TextFormField name=\"name\" />\n</FormProvider>")]
+    [InlineData(ReviewRules.UiFormWithoutSchema, "const form = useForm<Order>({ defaultValues })")]
     public async Task A_regra_pega_o_caso(string rule, string content)
     {
         var finding = Assert.Single(await Review("export const Orders = () => {\n" + content + "\n}\n", rule));
@@ -81,9 +84,35 @@ public sealed class ExperienceTests : IDisposable
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ width: { xs: '100%', md: 640 } }} />")]
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ maxWidth: 1200, width: '100%' }} />")]
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ width: 240 }} />")]
+    [InlineData(ReviewRules.UiPageWithoutPreviousData, "const { data } = useQuery({\n  queryKey: keys.list({ page }),\n  queryFn: () => listOrders(page),\n  placeholderData: keepPreviousData,\n})")]
+    [InlineData(ReviewRules.UiPageWithoutPreviousData, "const { data } = useQuery(orderQuery(id))")]
+    [InlineData(ReviewRules.UiFormWithoutSchema, "<FormProvider<Order> resolver={zodResolver(schema)} onSubmit={save}>\n</FormProvider>")]
+    [InlineData(ReviewRules.UiFormWithoutSchema, "const form = useForm<Order>({\n  resolver: zodResolver(schema),\n})")]
+    [InlineData(ReviewRules.UiFormWithoutSchema, "<FormProvider {...form}>\n</FormProvider>")]
     public async Task A_regra_deixa_passar_o_parecido(string rule, string content)
     {
         Assert.Empty(await Review("export const Orders = () => {\n" + content + "\n}\n", rule));
+    }
+
+    [Theory]
+    [InlineData("export async function logout() {\n  await api.post('/logout')\n}\n", true)]
+    [InlineData("instance.interceptors.response.use(undefined, (error) => {\n  if (error.response?.status === 401) goToLogin()\n})\n", true)]
+    [InlineData("export async function logout() {\n  await api.post('/logout')\n  queryClient.clear()\n}\n", false)]
+    [InlineData("export async function logout() {\n  clearSessionCache()\n}\n", false)]
+    public async Task Sessao_encerrada_sem_limpar_o_cache_e_apontada(string content, bool found)
+    {
+        _project.Write("package.json", """{"name": "web", "dependencies": {"react": "19.0.0", "@tanstack/react-query": "5.0.0"}}""");
+        Commit("consultas");
+
+        var findings = await Review(content, ReviewRules.UiSessionCacheKept, "src/shared/auth/session.ts");
+
+        Assert.Equal(found, findings.Count == 1);
+    }
+
+    [Fact]
+    public async Task Sem_cache_de_consultas_a_saida_da_sessao_nao_e_apontada()
+    {
+        Assert.Empty(await Review("export function logout() {}\n", ReviewRules.UiSessionCacheKept, "src/shared/auth/session.ts"));
     }
 
     [Fact]
@@ -170,7 +199,7 @@ public sealed class ExperienceTests : IDisposable
     public void O_harness_e_o_brief_dizem_as_seis_melhorias()
     {
         var note = string.Join('\n', UiKitGuidance.RuleNotes(null, kitDetected: true, projectExists: true));
-        foreach (var expected in new[] { "route error boundary", "skeleton", "TanStack Query", "Responsive", "React.lazy", "`remove` is `DeleteIcon`", "QR-UI-024 to QR-UI-030" })
+        foreach (var expected in new[] { "route error boundary", "skeleton", "TanStack Query", "Responsive", "React.lazy", "`remove` is `DeleteIcon`", "QR-UI-024 to QR-UI-033" })
             Assert.Contains(expected, note);
 
         var files = new TestFilesFactory().Open(_project.Root);
@@ -178,6 +207,46 @@ public sealed class ExperienceTests : IDisposable
         var brief = string.Join('\n', UiKitGuidance.TaskConstraints(InterfaceDecision.Read(files)!));
         Assert.Contains("React.lazy", brief);
         Assert.Contains("Ícones: ícones do kit só onde ajudam a achar", brief);
+    }
+
+    private static InterfaceLayout Layout(bool paginated = true) => InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(
+        [new ResourceSignal("Pedidos", Detail: true, Create: true, Delete: true, Fields: 3, Filters: 2, Paginated: paginated, Relations: 3, ChildCollections: 1),
+         new ResourceSignal("Clientes", Create: true, Fields: 12, Filters: 0, Paginated: false)],
+        [], 1, true, false, false, true, true, false, 6));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void O_esqueleto_traz_telas_que_funcionam_e_a_conferencia_visual_sem_sobra_de_modelo(bool paginated)
+    {
+        var layout = Layout(paginated);
+        var files = ScaffoldLayout.Files(layout).ToDictionary(file => file.File, file => file.Content);
+
+        Assert.NotEmpty(ScaffoldScreens.Examples(layout));
+        foreach (var example in ScaffoldScreens.Examples(layout))
+        {
+            Assert.DoesNotContain("Tela em construção", files[example.Screen.File]);
+            Assert.Contains(example.Screen.File.Replace("index.tsx", "index.test.tsx"), files.Keys);
+        }
+        Assert.All(files.Where(file => file.Key.StartsWith("src/", StringComparison.Ordinal)), file =>
+        {
+            Assert.DoesNotContain("//#", file.Value);
+            Assert.DoesNotMatch("__(Pascal|camel|slug|label|title|createTitle|route|newRoute|service|resetPage|startUrl|firstPage)__", file.Value);
+        });
+        Assert.Contains(ScaffoldVisual.CheckFile, files.Keys);
+        Assert.Contains("390", files[ScaffoldVisual.CheckFile]);
+        Assert.Contains("1366", files[ScaffoldVisual.CheckFile]);
+    }
+
+    [Fact]
+    public async Task As_telas_do_esqueleto_passam_nos_proprios_juizes_de_experiencia()
+    {
+        Decide(Kit);
+        foreach (var (file, _, content) in ScaffoldLayout.Files(Layout())) _project.Write(file, content);
+
+        var review = await _service.ReviewWorkingTreeAsync(_projectId, CancellationToken.None);
+
+        Assert.DoesNotContain(review.Findings, finding => string.CompareOrdinal(finding.RuleId, ReviewRules.UiIconSet) >= 0 && finding.RuleId.StartsWith("QR-UI-", StringComparison.Ordinal));
     }
 
     [Fact]

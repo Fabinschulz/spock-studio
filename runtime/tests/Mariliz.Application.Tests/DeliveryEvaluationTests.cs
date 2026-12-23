@@ -523,6 +523,34 @@ public sealed class DeliveryEvaluationTests
     private const string RuleModesBlocking = "blocking";
 
     [Fact]
+    public void Tela_alterada_num_projeto_com_a_conferencia_pede_a_execucao_observada()
+    {
+        var screen = new[] { File("src/features/orders/index.tsx", FileStatuses.Modified, "export const Orders = () => null") };
+        var other = new[] { File("src/Frete.cs", FileStatuses.Modified, "a") };
+        GateOutcome Check(bool offered, ChangedFile[]? changes, string? run = null) => Gate(Evaluate(Inputs(View(), changes: changes,
+            extraGates: run is null ? null : [Gate("visual:.:npm", GateKinds.Visual, run, 0)]) with { VisualCheckOffered = offered }), DeliveryGateIds.ScreensChecked);
+
+        Assert.Equal(DeliveryGateStatuses.Passed, Check(false, screen).Status);
+        Assert.Equal(DeliveryGateStatuses.Passed, Check(true, other).Status);
+        Assert.Contains("visual_not_observed", Check(true, screen).Why);
+        Assert.Equal(DeliveryGateStatuses.NeedsInput, Check(true, screen).Status);
+        // Sem o diff não dá para saber que tela não mudou.
+        Assert.Equal(DeliveryGateStatuses.NeedsInput, Check(true, null).Status);
+        Assert.Equal(DeliveryGateStatuses.NeedsInput, Check(true, screen, GateStates.Blocked).Status);
+        Assert.Equal(DeliveryGateStatuses.Blocked, Check(true, screen, GateStates.Failed).Status);
+        Assert.Equal(DeliveryGateStatuses.Passed, Check(true, screen, GateStates.Passed).Status);
+    }
+
+    [Fact]
+    public void A_conferencia_das_telas_nao_se_afrouxa()
+    {
+        var policy = DeliveryGatePolicyResolver.Resolve(DeliveryGatePolicyReader.Parse("deliveryGates:\n  - id: DG-007\n    mode: informative\n"));
+
+        Assert.Equal(RuleModesBlocking, policy.Gates.Single(gate => gate.Definition.Id == DeliveryGateIds.ScreensChecked).Mode);
+        Assert.Contains(policy.Issues, issue => issue.Code == GatePolicyIssueCodes.MandatoryWeakened);
+    }
+
+    [Fact]
     public void A_politica_recusa_o_que_nao_vale_e_nunca_derruba_a_avaliacao()
     {
         const string yaml = """

@@ -31,7 +31,8 @@ public sealed class DeliveryEvaluationService(WorkspaceAuthorizer workspace, Git
 
         var reading = await ReadAsync(root, review, ct);
         var projectFiles = filesFactory.Open(root);
-        var inputs = new DeliveryInputs(view, reading.Freshness.State, Criteria(request, review, projectFiles), Plan(request.Plan), reading.Changes?.Files);
+        var inputs = new DeliveryInputs(view, reading.Freshness.State, Criteria(request, review, projectFiles), Plan(request.Plan), reading.Changes?.Files,
+            VisualCheckOffered: QualityGateCatalog.OffersVisualCheck(projectFiles));
         var policy = DeliveryGatePolicyResolver.Resolve(DeliveryGatePolicyReader.Read(projectFiles));
         return DeliveryEvaluator.Evaluate(inputs, policy);
     }

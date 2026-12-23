@@ -311,11 +311,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   **Só com teste automático:** a escolha do tema na tela do Spock.
 - **Falta:**
   - Ver a escolha do tema no aplicativo real e rodar a correção do painel pelo Spock.
-  - **Conferência visual pelo motor não entregue:** o navegador do motor é um executável opcional, fora do instalador, com
-    vocabulário fechado e sem medição de geometria, e o app precisa estar no ar com sessão e dados. Hoje quem confere é o
-    agente, pela regra. Próximo passo, se o dono quiser: comando de medição (altura dos controles, cortes, sobreposição).
-  - **Gate de entrega sem a conferência na tela:** a avaliação final só conhece critérios, revisão e testes observados; não há
-    evidência de tela para cobrar. Depende do comando de medição acima. Os achados QR-UI já entram pelo gate de revisão.
+  - **Conferência visual e gate de entrega:** tratados depois, em "Três lacunas para o Spock criar a interface sozinho"
+    (abaixo).
   - **Perguntas do desenho:** contexto global (tenant, conta) e tabelas principais não são perguntados; a regra só diz onde
     ficam quando existem.
   - **Teclado e leitor de tela não conferidos** no esqueleto nem no painel, além do foco no título e do atalho: lacuna aberta.
@@ -367,10 +364,39 @@ limite de gasto, ou uma pessoa na frente da tela:
     juízes.
   - **Projeto já criado:** o esqueleto não é reaplicado; o juiz só olha as linhas novas.
   - **Kit sem componente de esqueleto:** o de página usa o `Skeleton` do MUI; pedir um `PageSkeleton` na `@mariliz/ui-kit`.
-  - **Conferência na tela:** responsividade e ícones não são vistos no navegador pelo motor (mesma lacuna da conferência
-    visual acima).
+  - **Conferência na tela:** ícones continuam sem ser vistos no navegador; corte e aperto passaram a ser (seção abaixo).
 - **Limites:** os juízes são padrões de texto nas linhas adicionadas; ação que devia ter ícone e não tem, ícone repetido com
   sentidos diferentes e layout que só quebra por conteúdo passam sem aviso.
+
+### Três lacunas para o Spock criar a interface sozinho (2026-12-23)
+
+- **Origem:** no painel gerado, a revisão aprovou com 0 achados e o agente mediu "sem rolagem horizontal" enquanto, em 390px,
+  os botões de uma janela de confirmação ficavam espremidos; cada tela nascia "Tela em construção"; e faltava regra para cache
+  na saída da sessão, paginação e formulário sem validação.
+- **Feito:**
+  - *Conferência visual obrigatória:* o projeto React com o kit nasce com `npm run check:visual`
+    (`scripts/visual-check.mjs`), que sobe o app com API e sessão simuladas, abre cada tela e janela em 390x800 e 1366x820,
+    claro e escuro, e reprova rolagem horizontal, corte, texto apertado, rótulo de botão quebrado e sobreposição.
+    `spock_run_checks` ganhou `kind` `visual` (conta própria de execuções) e a entrega ganhou o `DG-007`, que não se afrouxa:
+    tela alterada num projeto com o script só passa com a execução do próprio Spock para o código da pasta.
+  - *Por que no projeto e não no navegador da avaliação (`Quality/Assessment`):* aquele é um executável opcional, fora do
+    instalador, sem medição de geometria, e exige o app no ar com sessão e dados. O script vai no repositório, roda igual na
+    máquina e no CI e usa o Chrome, o Edge ou o Chromium já instalado.
+  - *Telas que funcionam, com teste,* só quando o formato do desenho pede: lista paginada no servidor com filtro e página na
+    URL (mantém os dados ao paginar e mostra carregamento ao sair de página vazia), gaveta de detalhe sob demanda, formulário
+    com zod e erro do servidor no campo, e janela de confirmação que empilha os botões em tela estreita.
+  - *Regras:* `QR-UI-031` (sessão encerrada ou 401 sem limpar o cache), `032` (lista paginada sem manter os dados
+    anteriores) e `033` (formulário sem esquema). O esqueleto limpa o cache na saída, no 401 e na troca de chave.
+- **Conferido:** dois projetos gerados pelo esqueleto (modal e gaveta de filtro) passam em build, lint e 60 testes cada, e a
+  conferência visual abre 26 telas em cada um sem problema; um 401 repetido não refaz a consulta sem parar.
+- **Falta:**
+  - **Prova com um projeto gerado do zero pelo Spock**, do desenho à entrega, com agente real.
+  - **Projeto já criado e sem o kit:** não ganham o script, e sem o script o `DG-007` não se aplica.
+  - **Tela de edição:** o modelo cobre criação; edição é cópia do agente.
+  - **Ícones no navegador** e a escolha de quais ações mereciam ícone seguem sem conferência.
+- **Limites:** a conferência só vê as telas, janelas e respostas cadastradas em `scripts/visual-screens.mjs`; o projeto pode
+  alterar o próprio script (a revisão mostra a mudança, e a autorização da verificação cai se o comando do `package.json`
+  mudar); com API simulada, dado real maior que o exemplo pode cortar sem ser visto.
 
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
@@ -965,7 +991,7 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
 | Item | Situação | Onde |
 | --- | --- | --- |
 | Sete indicadores separados (cobertura de requisitos, aderência ao plano, qualidade dos testes, qualidade do código, risco residual, confiança da avaliação, similaridade semântica), sem modelo e sem nota única, com método versionado, fontes e limites | **Feito.** Reprodutível (mesmos insumos, mesmo resultado, qualquer ordem). Testado com git e revisão reais e com insumos sintéticos. Estimativa derivada de regras, sem precisão estatística | `runtime/Mariliz.Application/Quality/Delivery/` |
-| Gates DG-001 a DG-006 com política em `deliveryGates:` do `spock.yaml` e piso que não cede (DG-002, DG-003, DG-004) | **Feito.** Todo resultado traz o porquê. `blocked` impede só a **conclusão automática** da tarefa | mesma pasta |
+| Gates DG-001 a DG-007 com política em `deliveryGates:` do `spock.yaml` e piso que não cede (DG-002, DG-003, DG-004, DG-007) | **Feito.** Todo resultado traz o porquê. `blocked` impede só a **conclusão automática** da tarefa | mesma pasta |
 | `quality.delivery.evaluate` e o campo opcional `evaluation` de `spock_delivery_check` | **Feito**, aditivo (fixture golden, schema do cliente, contrato antigo válido) | `contracts/`, `desktop/ui/src/shared/schema/quality-delivery.ts` |
 | Similaridade semântica | **`not_implemented` de propósito**: o produto não tem vetor (decisão da PB-8) | seção 9 |
 | Bloquear PR e merge no provedor pelo resultado | **Não é desta entrega**: EP-5 e EP-12 | |

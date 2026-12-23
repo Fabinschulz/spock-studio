@@ -238,6 +238,11 @@ public static partial class ScaffoldChecks
                          && (app + files.ReadText(At(ScaffoldLayout.LayoutFile))).Contains("<RouteBoundary", StringComparison.Ordinal);
         yield return Check("kit-experience", ScaffoldKit.Part, $"As telas carregam sob demanda e cada rota contém o próprio erro, em {At("src")}", experience,
             "falta a fronteira de erro por rota ou o React.lazy das telas");
+
+        var visual = files.FileExists(At(ScaffoldVisual.CheckFile)) && files.FileExists(At(ScaffoldVisual.ScreensFile))
+                     && (package?["scripts"] as JsonObject)?[ScaffoldVisual.Script] is not null;
+        yield return Check("kit-visual", ScaffoldKit.Part, $"{At("package.json")} tem o script {ScaffoldVisual.Script}, com {At(ScaffoldVisual.CheckFile)} e {At(ScaffoldVisual.ScreensFile)}", visual,
+            "falta a conferência visual das telas");
     }
 
     // O formato da interface virou casca: o layout com a navegação decidida, a rota de cada destino e os testes que provam que a casca navega.
@@ -266,6 +271,8 @@ public static partial class ScaffoldChecks
 
     private static bool IsScreen(string file) =>
         file.StartsWith("src/features/", StringComparison.Ordinal) && file.EndsWith("/index.tsx", StringComparison.Ordinal) && !file.StartsWith("src/features/home/", StringComparison.Ordinal)
+        // A página de criação é uma rota a mais do mesmo destino.
+        && !file.EndsWith("/new/index.tsx", StringComparison.Ordinal)
         || file.StartsWith("src/pages/", StringComparison.Ordinal) && file.EndsWith("-page.tsx", StringComparison.Ordinal) && !file.StartsWith("src/pages/home/", StringComparison.Ordinal);
 
     private static string ScreenImport(string file) => file.StartsWith("src/features/", StringComparison.Ordinal)

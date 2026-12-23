@@ -8,8 +8,8 @@ namespace Mariliz.Application.Quality;
 
 /// <summary>
 /// O juiz das melhorias de experiência (<see cref="ExperienceRules"/>): ícones fora do padrão, botão só com ícone sem nome, rota sem carregamento sob
-/// demanda ou sem fronteira de erro, carregamento sem esqueleto, busca de dados em efeito e largura fixa que corta no celular. São padrões de texto nas
-/// linhas adicionadas: cada achado é um ponto a conferir.
+/// demanda ou sem fronteira de erro, carregamento sem esqueleto, busca de dados em efeito, largura fixa que corta no celular, sessão encerrada sem
+/// limpar o cache, paginação sem os dados anteriores e formulário sem esquema. São padrões de texto nas linhas adicionadas: cada achado é um ponto a conferir.
 /// </summary>
 internal static partial class ExperienceDetectors
 {
@@ -38,6 +38,62 @@ internal static partial class ExperienceDetectors
             LoadingWithoutSkeleton(file, lines, drafts);
             FetchInEffect(file, lines, drafts);
             FixedWideElement(file, path, lines, drafts);
+        }
+
+        // Sessão, consulta e formulário moram também em arquivo sem JSX (service e hooks).
+        foreach (var file in changes.Files.Where(file => file.Analyzable && IsSource(file.Path)))
+        {
+            var lines = file.AddedLines.Where(line => !InterfaceDetectors.IsComment(line.Text)).ToList();
+            if (lines.Count == 0) continue;
+            var path = file.Path.Replace('\\', '/');
+            var content = workingFiles?.ReadText(path) ?? string.Join('\n', lines.Select(line => line.Text));
+            SessionCacheKept(file, path, content, lines, workingFiles, drafts);
+            PageWithoutPreviousData(file, content, lines, drafts);
+            FormWithoutSchema(file, lines, drafts);
+        }
+    }
+
+    private static bool IsSource(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        return (InterfaceDetectors.IsScreenFile(normalized) || normalized.EndsWith(".ts", StringComparison.OrdinalIgnoreCase)) && !FileClassifier.IsTestPath(normalized)
+               && !normalized.EndsWith(".d.ts", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void SessionCacheKept(ChangedFile file, string path, string content, List<DiffLine> lines, IProjectFiles? files, List<FindingDraft> drafts)
+    {
+        if (files is null || lines.Find(line => SessionEnd().IsMatch(line.Text)) is not { } line || CacheCleanup().IsMatch(content)) return;
+        var source = path.LastIndexOf("src/", StringComparison.Ordinal);
+        var package = files.ReadText((source > 0 ? path[..source] : "") + "package.json");
+        if (package?.Contains("@tanstack/react-query", StringComparison.Ordinal) != true) return;
+        Add(drafts, ReviewRules.UiSessionCacheKept, file, line, "A sessão termina aqui e os dados guardados continuam no cache: quem entrar em seguida pode ver os da pessoa anterior. Chame clearSessionCache.", "ux-session-cache");
+    }
+
+    private static void PageWithoutPreviousData(ChangedFile file, string content, List<DiffLine> lines, List<FindingDraft> drafts)
+    {
+        if (KeepsPrevious().IsMatch(content)) return;
+        for (var index = 0; index < lines.Count; index++)
+        {
+            if (!QueryCall().IsMatch(lines[index].Text)) continue;
+            if (!PageParameter().IsMatch(string.Join('\n', lines.Skip(index).Take(6).Select(line => line.Text)))) continue;
+            Add(drafts, ReviewRules.UiPageWithoutPreviousData, file, lines[index], "Consulta paginada sem os dados anteriores: a cada página a lista some e a tela pula. Passe placeholderData: keepPreviousData.", "ux-keep-previous");
+            return;
+        }
+    }
+
+    private static void FormWithoutSchema(ChangedFile file, List<DiffLine> lines, List<FindingDraft> drafts)
+    {
+        for (var index = 0; index < lines.Count; index++)
+        {
+            string call;
+            // O tipo entre < > do componente genérico não é o fim da tag.
+            if (lines[index].Text.Contains("<FormProvider", StringComparison.Ordinal))
+                call = OpeningTag(lines.Select((line, at) => at == index ? line with { Text = GenericArgument().Replace(line.Text, "<FormProvider") } : line).ToList(), index);
+            else if (FormHook().IsMatch(lines[index].Text)) call = string.Join('\n', lines.Skip(index).Take(8).Select(line => line.Text));
+            else continue;
+            if (Schema().IsMatch(call)) continue;
+            Add(drafts, ReviewRules.UiFormWithoutSchema, file, lines[index], "Formulário sem esquema: a validação fica espalhada ou só no servidor. Valide por um schema (resolver) e mostre o erro no campo.", "ux-form-schema");
+            return;
         }
     }
 
@@ -167,6 +223,30 @@ internal static partial class ExperienceDetectors
 
     [GeneratedRegex(@"\b(sx|style)=|^\s*(min)?[wW]idth:")]
     private static partial Regex Styled();
+
+    [GeneratedRegex(@"\bfunction\s+(logout|logOut|signOut|logoff)\b|\b(const|let)\s+(logout|logOut|signOut|logoff)\s*=|\bstatus(Code)?\s*[!=]==?\s*401\b")]
+    private static partial Regex SessionEnd();
+
+    [GeneratedRegex(@"clearSessionCache|clearApiKey\(|queryClient\.(clear|removeQueries|resetQueries)\b")]
+    private static partial Regex CacheCleanup();
+
+    [GeneratedRegex(@"\buseQuery\s*(<[^(]*>)?\(")]
+    private static partial Regex QueryCall();
+
+    [GeneratedRegex(@"\b(page|pageIndex|pageNumber)\b")]
+    private static partial Regex PageParameter();
+
+    [GeneratedRegex(@"placeholderData|keepPreviousData")]
+    private static partial Regex KeepsPrevious();
+
+    [GeneratedRegex(@"\buseForm\s*(<[^(]*>)?\(")]
+    private static partial Regex FormHook();
+
+    [GeneratedRegex(@"<FormProvider\s*<(?:[^<>]|<[^<>]*>)*>")]
+    private static partial Regex GenericArgument();
+
+    [GeneratedRegex(@"\bresolver\b|\{\s*\.\.\.")]
+    private static partial Regex Schema();
 
     [GeneratedRegex(@"(?<![\w$-])(?:min)?[wW]idth:\s*['""]?(\d{3,4})(?:px)?['""]?(?![\d%\w])")]
     private static partial Regex WideWidth();

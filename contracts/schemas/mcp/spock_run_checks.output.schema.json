@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_run_checks.output.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v2/spock_run_checks.output.schema.json",
   "type": "object",
   "required": [
     "projectId",
@@ -23,7 +23,8 @@
         "test",
         "lint",
         "build",
-        "typecheck"
+        "typecheck",
+        "visual"
       ],
       "description": "O tipo pedido."
     },
@@ -36,7 +37,7 @@
         "string",
         "null"
       ],
-      "description": "O gate que esta execução alimenta (DG-004) quando o tipo é test e a execução concluiu; nulo caso contrário."
+      "description": "O gate que esta execução alimenta (DG-004 com test, DG-007 com visual) quando a execução concluiu; nulo caso contrário."
     },
     "runsLeft": {
       "type": "integer",

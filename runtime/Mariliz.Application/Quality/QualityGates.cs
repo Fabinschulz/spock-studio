@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Scaffold;
 using Mariliz.Application.TaskEnvironments;
 using Mariliz.Core.Policy;
 
@@ -20,6 +21,9 @@ public static class GateKinds
 
     /// <summary>A validação da especificação de uma funcionalidade (<c>validate_spec.py</c> da skill de especificação do projeto).</summary>
     public const string Spec = "spec";
+
+    /// <summary>A conferência das telas num navegador (script <c>check:visual</c>): o que o teste com jsdom não vê.</summary>
+    public const string Visual = "visual";
 }
 
 /// <summary>Uma verificação que o próprio projeto define. O comando é montado pelo motor a partir do que achou no projeto, nunca de um texto livre.</summary>
@@ -50,8 +54,14 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
     private static readonly (string Script, string Kind)[] NodeScripts =
     [
         ("build", GateKinds.Build), ("test", GateKinds.Test), ("lint", GateKinds.Lint),
-        ("typecheck", GateKinds.Typecheck), ("type-check", GateKinds.Typecheck), ("check-types", GateKinds.Typecheck)
+        ("typecheck", GateKinds.Typecheck), ("type-check", GateKinds.Typecheck), ("check-types", GateKinds.Typecheck),
+        (ScaffoldVisual.Script, GateKinds.Visual)
     ];
+
+    /// <summary>O projeto oferece a conferência das telas num navegador (o script <c>check:visual</c> num package.json).</summary>
+    public static bool OffersVisualCheck(IProjectFiles files) => files.EnumerateFiles("", 3)
+        .Where(path => FileName(path) == "package.json")
+        .Any(manifest => files.ReadText(manifest) is { } text && ParseScripts(text)?.Contains(ScaffoldVisual.Script) == true);
 
     public IReadOnlyList<GateCandidate> Discover(string root)
     {
@@ -419,6 +429,8 @@ public sealed partial class QualityGateRunner(IProcessRunner runner, QualityGate
     private static string? MissingEnvironment(GateCandidate gate, ProcessResult result)
     {
         var output = result.StandardError + "\n" + result.StandardOutput;
+        if (gate.Kind == GateKinds.Visual && output.Contains(ScaffoldVisual.MissingBrowser, StringComparison.Ordinal))
+            return "Nenhum navegador (Chrome, Edge ou o Chromium do Playwright) foi encontrado neste computador";
         if (gate.Tool == "cargo" && output.Contains("no such command", StringComparison.OrdinalIgnoreCase))
             return $"O comando \"{gate.Command}\" não existe nesta instalação do Rust (falta o componente)";
         if ((gate.Tool.StartsWith("mvn", StringComparison.Ordinal) || gate.Tool.StartsWith("gradle", StringComparison.Ordinal))

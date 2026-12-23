@@ -48,11 +48,14 @@ internal static class ScaffoldLayout
         var features = structure.UsesFeatureFolders;
         var home = features ? ScaffoldKit.HomeFile : ScaffoldKit.LegacyHomeFile;
         var homeTest = features ? ScaffoldKit.HomeTestFile : ScaffoldKit.LegacyHomeTestFile;
+        // As telas que o desenho decidiu (lista, formulário, gaveta e confirmação) saem funcionando no lugar da partida.
+        var examples = ScaffoldScreens.Files(layout);
+        var working = examples.Select(file => file.File).ToHashSet(StringComparer.Ordinal);
         var files = new List<(string File, string Title, string Content)>
         {
             (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens)),
             (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout) : TopBar(layout)),
-            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features)),
+            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout))),
             (home, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema escolhido no desenho, com o roteador ligado", ScaffoldKit.Theme(theme)),
@@ -64,12 +67,14 @@ internal static class ScaffoldLayout
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
             (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.HomeTest : ScaffoldKit.HomeTest.Replace("from './index'", "from './home-page'")),
             (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest()),
-            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest())
+            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0))
         };
-        files.AddRange(screens.Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
+        files.AddRange(screens.Where(screen => !working.Contains(screen.File)).Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
         files.AddRange(ScaffoldExperience.Files);
-        // O exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
-        if (features) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
+        files.AddRange(examples);
+        // Sem nenhuma lista no desenho, o exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
+        if (features && working.Count == 0) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
+        files.AddRange(ScaffoldVisual.Files(layout));
         return files;
     }
 
@@ -117,7 +122,7 @@ internal static class ScaffoldLayout
         return items.All(item => item.Route.Count(character => character == '/') >= 2) && prefixes.Count == 1 ? prefixes[0] : null;
     }
 
-    private static string App(IReadOnlyList<Screen> screens, bool features)
+    private static string App(IReadOnlyList<Screen> screens, bool features, IReadOnlyList<(string Route, string Component, string Import)> extra)
     {
         var text = new StringBuilder();
         text.Append("import { EmptyState } from '@mariliz/ui-kit'\nimport { lazy } from 'react'\nimport { Route, Routes } from 'react-router-dom'\n");
@@ -125,10 +130,12 @@ internal static class ScaffoldLayout
         text.Append("// Cada tela é uma parte separada do pacote, baixada quando a rota abre (a fronteira da rota está no layout).\n");
         text.Append(ScaffoldExperience.LazyScreen("HomePage", features ? "@/features/home" : "@/pages/home/home-page"));
         foreach (var screen in screens) text.Append(ScaffoldExperience.LazyScreen(screen.Component, screen.Import));
+        foreach (var page in extra) text.Append(ScaffoldExperience.LazyScreen(page.Component, page.Import));
         text.Append('\n');
         text.Append("export default function App() {\n  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
         text.Append("        <Route path=\"/\" element={<HomePage />} />\n");
         foreach (var screen in screens) text.Append($"        <Route path={{{Literal(screen.Route)}}} element={{<{screen.Component} />}} />\n");
+        foreach (var page in extra) text.Append($"        <Route path={{{Literal(page.Route)}}} element={{<{page.Component} />}} />\n");
         text.Append("        <Route\n          path=\"*\"\n          element={\n            <PageContainer>\n              <PageHeader title=\"Página não encontrada\" />\n              <EmptyState title=\"Este endereço não existe\">Escolha um destino no menu.</EmptyState>\n            </PageContainer>\n          }\n        />\n");
         text.Append("      </Route>\n    </Routes>\n  )\n}\n");
         return text.ToString();
@@ -245,11 +252,24 @@ internal static class ScaffoldLayout
         "    await userEvent.click(screen.getByRole('link', { name: other.label }))\n\n    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()\n  })\n\n" +
         "  it('oferece o atalho para o conteúdo', () => {\n    setViewport(true)\n    renderLayout()\n\n    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo')\n  })\n})\n";
 
-    private static string RoutesTest() =>
-        "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\nimport App from './App'\nimport { homeItem, navigation } from '@/shared/layout/navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\n" +
-        "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
-        "describe('rotas', () => {\n  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n      <AppProvider>\n        <MemoryRouter initialEntries={[href!]}>\n          <App />\n        </MemoryRouter>\n      </AppProvider>,\n    )\n\n" +
-        "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
-        "  it('avisa quando o endereço não existe, sem deixar a tela em branco', () => {\n    render(\n      <AppProvider>\n        <MemoryRouter initialEntries={['/endereco-que-nao-existe']}>\n          <App />\n        </MemoryRouter>\n      </AppProvider>,\n    )\n\n" +
-        "    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()\n  })\n})\n";
+    private static string RoutesTest(bool fetches)
+    {
+        var render = (string entry, string indent) =>
+            $"{indent}<AppProvider>\n" + (fetches ? $"{indent}  <QueryClientProvider client={{new QueryClient()}}>\n" : "") +
+            $"{indent}{(fetches ? "    " : "  ")}<MemoryRouter initialEntries={{[{entry}]}}>\n{indent}{(fetches ? "      " : "    ")}<App />\n{indent}{(fetches ? "    " : "  ")}</MemoryRouter>\n" +
+            (fetches ? $"{indent}  </QueryClientProvider>\n" : "") + $"{indent}</AppProvider>,\n";
+        return (fetches ? "import { QueryClient, QueryClientProvider } from '@tanstack/react-query'\n" : "") +
+            "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\n" +
+            $"import {{ {(fetches ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
+            (fetches ? "import { http } from '@/shared/api'\n" : "") +
+            "import { homeItem, navigation } from '@/shared/layout/navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\n" +
+            "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
+            "describe('rotas', () => {\n" +
+            // A chamada fica sem resposta: o teste é do endereço, não dos dados.
+            (fetches ? "  beforeEach(() => {\n    vi.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))\n  })\n\n" : "") +
+            "  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n" + render("href!", "      ") + "    )\n\n" +
+            "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
+            "  it('avisa quando o endereço não existe, sem deixar a tela em branco', () => {\n    render(\n" + render("'/endereco-que-nao-existe'", "      ") + "    )\n\n" +
+            "    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()\n  })\n})\n";
+    }
 }

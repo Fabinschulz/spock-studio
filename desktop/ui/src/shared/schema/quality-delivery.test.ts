@@ -40,13 +40,15 @@ describe('contrato do motor · avaliação final da entrega (fixture golden)', (
       'DG-003',
       'DG-004',
       'DG-005',
-      'DG-006'
+      'DG-006',
+      'DG-007'
     ]);
     for (const gate of evaluation.gates.results) expect(gate.why.length).toBeGreaterThan(0);
     expect(evaluation.gates.results.filter((gate) => gate.mandatory).map((gate) => gate.id)).toEqual([
       'DG-002',
       'DG-003',
-      'DG-004'
+      'DG-004',
+      'DG-007'
     ]);
   });
 });

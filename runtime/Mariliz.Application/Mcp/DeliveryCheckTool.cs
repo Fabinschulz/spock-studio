@@ -94,7 +94,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             ? await CheckEvidenceReader.ReadAsync(checks, git, project.ProjectId, copy?.Root ?? (root.Length > 0 ? root : null), call.Ct)
             : CheckEvidenceReading.None;
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
-        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, story, executed.Current);
+        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, copy?.Root, story, executed.Current);
         var limitations = Limitations(review, release, lists, freshness);
         for (var index = 0; index < executed.Notes.Count; index++) limitations.Insert(index, executed.Notes[index]);
         if (backlogNote is not null) limitations.Insert(0, backlogNote);
@@ -139,7 +139,8 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
     // (só quando ainda é o que ela leu). Não há plano nesta ferramenta: aderência ao plano fica "não mensurável".
     // Os critérios da história citada valem sobre os da revisão e vêm do backlog da pasta autorizada (como a política de gates), nunca da worktree do agente.
     // História pedida e não lida não vira critério nenhum: cai nos da revisão, e a nota diz por quê, para a cobertura não parecer medida quando não foi.
-    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? story, IReadOnlyList<GateResult> executed)
+    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? workingCopy, string? story,
+        IReadOnlyList<GateResult> executed)
     {
         var projectFiles = filesFactory is not null && root is not null ? filesFactory.Open(root) : null;
         DeliveryCriteria? criteria = null;
@@ -156,7 +157,10 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             }
         }
         criteria ??= view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
-        var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files, executed.Count == 0 ? null : executed);
+        // O script vale na pasta autorizada ou na cópia da tarefa: tirá-lo da cópia não dispensa a conferência.
+        var visual = filesFactory is not null && new[] { root, workingCopy }.Where(path => path is not null).Distinct(StringComparer.Ordinal)
+            .Any(path => QualityGateCatalog.OffersVisualCheck(filesFactory.Open(path!)));
+        var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files, executed.Count == 0 ? null : executed, visual);
         var declared = projectFiles is not null ? DeliveryGatePolicyReader.Read(projectFiles) : ProjectGateDeclarations.None;
         return (DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared)), note);
     }

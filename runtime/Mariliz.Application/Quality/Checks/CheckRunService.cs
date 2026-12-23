@@ -36,7 +36,7 @@ public sealed class CheckRunService(WorkspaceAuthorizer workspace, ICheckStore s
 
     public async Task<CheckRunOutcome> RunAsync(string projectId, string folder, string kind, string? client, CancellationToken ct)
     {
-        if (!CheckKinds.IsKnown(kind)) throw new EngineException("CHECK_KIND_UNKNOWN", "O tipo precisa ser test, lint, build ou typecheck.");
+        if (!CheckKinds.IsKnown(kind)) throw new EngineException("CHECK_KIND_UNKNOWN", "O tipo precisa ser test, lint, build, typecheck ou visual.");
         workspace.RequireRoot(projectId);
 
         var candidates = catalog.Discover(folder).Where(gate => gate.Kind == kind).ToList();
@@ -47,7 +47,9 @@ public sealed class CheckRunService(WorkspaceAuthorizer workspace, ICheckStore s
         var states = candidates.Select(gate => (Gate: gate, State: CheckAuthorizationService.StateOf(gate, authorizations))).ToList();
         var runnable = states.Where(item => item.State == CheckAuthorizationStates.Authorized).Select(item => item.Gate).ToList();
         var key = Normalize(folder);
-        var used = store.Evidence(projectId).Where(item => Normalize(item.Folder) == key).Select(item => item.RunId).Distinct(StringComparer.Ordinal).Count();
+        // A conferência das telas tem a própria conta: corrigir um layout não gasta as execuções dos testes, e o contrário também não.
+        var used = store.Evidence(projectId).Where(item => Normalize(item.Folder) == key && (item.Kind == GateKinds.Visual) == (kind == GateKinds.Visual))
+            .Select(item => item.RunId).Distinct(StringComparer.Ordinal).Count();
 
         var items = new List<CheckRunItem>();
         foreach (var (gate, state) in states.Where(item => item.State != CheckAuthorizationStates.Authorized))
@@ -120,9 +122,12 @@ public sealed class CheckRunService(WorkspaceAuthorizer workspace, ICheckStore s
             return $"A verificação de {kind} falhou: corrija o código e chame de novo. Restam {left} execuções nesta tarefa.";
         if (list.Any(result => result.State != GateStates.Passed))
             return $"A verificação de {kind} não concluiu (ferramenta ausente, prazo ou cancelamento) e isso não é aprovação. Restam {left} execuções nesta tarefa.";
-        return kind == GateKinds.Test
-            ? "Testes executados pelo Spock e aprovados. Se você mudar código depois, a execução deixa de valer: chame de novo antes de spock_delivery_check."
-            : null;
+        return kind switch
+        {
+            GateKinds.Test => "Testes executados pelo Spock e aprovados. Se você mudar código depois, a execução deixa de valer: chame de novo antes de spock_delivery_check.",
+            GateKinds.Visual => "Telas conferidas pelo Spock num navegador e aprovadas. Se você mudar tela depois, a execução deixa de valer: chame de novo antes de spock_delivery_check.",
+            _ => null
+        };
     }
 
     private static string HashOf(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16].ToLowerInvariant();

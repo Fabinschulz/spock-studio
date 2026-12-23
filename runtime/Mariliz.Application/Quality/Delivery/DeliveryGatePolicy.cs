@@ -13,6 +13,7 @@ public static class DeliveryGateIds
     public const string TestsObserved = "DG-004";
     public const string CriteriaWithEvidence = "DG-005";
     public const string ScopeWithinPlan = "DG-006";
+    public const string ScreensChecked = "DG-007";
 }
 
 /// <param name="Mode">O que acontece quando o gate falha: blocking bloqueia, warning pede entrada da pessoa, informative só registra.</param>
@@ -35,7 +36,9 @@ public static class DeliveryGateCatalog
         new(DeliveryGateIds.CriteriaWithEvidence, "Critérios com evidência", IndicatorIds.Coverage, RuleModes.Warning, false,
             "A cobertura de requisitos alcança o mínimo (padrão: todos os critérios). Abaixo disso o gate pede conferência; o projeto pode torná-lo bloqueante."),
         new(DeliveryGateIds.ScopeWithinPlan, "Alteração dentro do escopo do plano", IndicatorIds.Plan, RuleModes.Informative, false,
-            "Nenhum arquivo alterado fora dos passos do plano (padrão: só informa; o projeto pode endurecer).")
+            "Nenhum arquivo alterado fora dos passos do plano (padrão: só informa; o projeto pode endurecer)."),
+        new(DeliveryGateIds.ScreensChecked, "Telas conferidas em navegador", IndicatorIds.Tests, RuleModes.Blocking, true,
+            "Quando a alteração mexe em tela e o projeto tem o script check:visual, a conferência em celular e computador foi observada e passou. Falhou bloqueia; sem execução observada, pede entrada (visual_not_observed). Sem tela alterada ou sem o script, não se aplica.")
     ];
 
     public const double DefaultMinCoverage = 1.0;

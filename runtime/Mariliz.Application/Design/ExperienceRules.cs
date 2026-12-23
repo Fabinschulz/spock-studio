@@ -22,7 +22,7 @@ public static class ExperienceRules
     /// <summary>Espera antes de mostrar o esqueleto: carga rápida não pisca.</summary>
     public const int SkeletonDelayMs = 250;
 
-    public const string RuleCodes = "QR-UI-024 to QR-UI-030";
+    public const string RuleCodes = "QR-UI-024 to QR-UI-033";
 
     /// <summary>O ícone de cada intenção de ação, do kit: a mesma ação tem sempre o mesmo ícone.</summary>
     public static readonly IReadOnlyList<(string Intent, string Icon)> ActionIcons =
@@ -76,7 +76,9 @@ public static class ExperienceRules
         $"- Loading: a skeleton when the shape is known (the kit's `skeleton` prop on `DataTable`, fields and buttons, or MUI `Skeleton`), shown only after {SkeletonDelayMs} ms, inside `role=\"status\"` with `aria-busy`; " +
         "a labelled progress only when the shape is unknown. Never a blank screen or a loose \"loading\" text.\n" +
         "- Server state lives in TanStack Query (query key factory, `staleTime` and `gcTime` set once in the query client, no retry on 4xx, no refetch on focus), never in `useEffect` plus `useState` or copied into a global store. " +
-        "Local UI state stays local; list filters go in the URL.\n" +
+        "Local UI state stays local; list filters go in the URL. A paginated or filtered list keeps the previous data while the next page loads (`placeholderData: keepPreviousData`), " +
+        "and ending the session (logout, or a 401 with no refresh) empties the cache (`src/shared/query/session-cache.ts`).\n" +
+        "- Forms: every form validates with a zod schema (`resolver`), shows the error on the field, and puts the server's field errors on the same fields.\n" +
         "- Responsive: layouts use breakpoints (`{ xs, md }`) and flexible widths; no fixed width wider than 390px without a narrow-screen value, and no horizontal scroll.\n" +
         "- Performance: every route screen is loaded with `React.lazy` and `Suspense`; a heavy optional component (chart, editor) is lazy too.\n";
 
@@ -91,7 +93,8 @@ public static class ExperienceRules
     /// <summary>As restrições do brief e do pedido ao agente (português).</summary>
     public static readonly string PortugueseLine =
         "tela carregada por rota com React.lazy; fronteira de erro por rota, com nova tentativa; esqueleto (ou indicador com rótulo) enquanto carrega; dados do servidor no TanStack Query, " +
-        "sem useEffect para buscar; layout por breakpoint, sem largura fixa que corte no celular";
+        "sem useEffect para buscar; lista paginada mantém os dados anteriores; sair ou receber 401 limpa o cache; formulário valida por esquema; " +
+        "layout por breakpoint, sem largura fixa que corte no celular";
 
     public static readonly string PortugueseIcons =
         "ícones do kit só onde ajudam a achar (navegação, ação principal, ações de tabela e de risco, vazio e erro), o mesmo ícone para a mesma ação, " +

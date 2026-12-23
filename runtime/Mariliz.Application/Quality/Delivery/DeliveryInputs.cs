@@ -19,10 +19,12 @@ public sealed record DeliveryPlan(string Source, IReadOnlyList<DeliveryPlanStep>
 /// <param name="Freshness">fresh, stale, unknown ou not_applicable, como em spock_delivery_check.</param>
 /// <param name="Changes">As alterações que a revisão leu, quando ainda são as mesmas. Nulo quando não se leu o diff ou ele já não é o revisado.</param>
 /// <param name="ExtraGates">Resultados de build e teste que não estão na revisão (por exemplo, rodados depois dela).</param>
+/// <param name="VisualCheckOffered">O projeto tem o script check:visual, na pasta autorizada ou na cópia da tarefa.</param>
 public sealed record DeliveryInputs(
     ReviewView View,
     string Freshness,
     DeliveryCriteria? Criteria,
     DeliveryPlan? Plan,
     IReadOnlyList<ChangedFile>? Changes,
-    IReadOnlyList<GateResult>? ExtraGates = null);
+    IReadOnlyList<GateResult>? ExtraGates = null,
+    bool VisualCheckOffered = false);
