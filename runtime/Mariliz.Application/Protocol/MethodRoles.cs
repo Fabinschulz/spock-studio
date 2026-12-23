@@ -49,7 +49,7 @@ public static class MethodRoles
             ProtocolMethods.AgentRuntimeDescribe,
             ProtocolMethods.IdeConnection, ProtocolMethods.IdeDiagnostics,
             ProtocolMethods.ContextReview, ProtocolMethods.ContextPromptBrief, ProtocolMethods.ContextDeliveriesList, ProtocolMethods.ContextDeliveriesGet, ProtocolMethods.ContextDeliveriesEffect,
-            ProtocolMethods.ContextTaskContext,
+            ProtocolMethods.ContextTaskContext, ProtocolMethods.ContextFocus,
             ProtocolMethods.SearchExecutionsList, ProtocolMethods.SearchExecutionsGet, ProtocolMethods.SearchExecutionsSummary, ProtocolMethods.SearchPreferencesGet,
             ProtocolMethods.SearchEvalsDataset, ProtocolMethods.SearchEvalsRunsList, ProtocolMethods.SearchEvalsRunsGet,
             ProtocolMethods.SecurityScan, ProtocolMethods.SecurityPlan, ProtocolMethods.GitIgnorePlan, ProtocolMethods.IdeaDraft, ProtocolMethods.IdeaPlan,

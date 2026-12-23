@@ -194,6 +194,7 @@ export const ENGINE_METHODS = [
   'context.deliveries.get',
   'context.deliveries.effect',
   'context.taskContext',
+  'context.focus',
   'search.executions.list',
   'search.executions.get',
   'search.executions.summary',
