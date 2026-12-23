@@ -76,6 +76,7 @@ public sealed class ExperienceTests : IDisposable
     [InlineData(ReviewRules.UiUnnamedIconButton, "<IconButton aria-label=\"Excluir pedido\" onClick={() => remove(id)}>\n  <DeleteIcon />\n</IconButton>")]
     [InlineData(ReviewRules.UiLoadingWithoutSkeleton, "<DataTable skeleton={isLoading} rows={rows} />")]
     [InlineData(ReviewRules.UiLoadingWithoutSkeleton, "<Button disabled={isPending}>{isPending ? 'Salvando' : 'Salvar'}</Button>")]
+    [InlineData(ReviewRules.UiLoadingWithoutSkeleton, "<Button startIcon={isPending ? <CircularProgress size={16} /> : <SaveIcon />}>Salvar</Button>")]
     [InlineData(ReviewRules.UiFetchInEffect, "useEffect(() => {\n  document.title = title\n}, [title])\nconst { data } = useQuery(ordersQuery(filters))")]
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ width: { xs: '100%', md: 640 } }} />")]
     [InlineData(ReviewRules.UiFixedWidth, "<Box sx={{ maxWidth: 1200, width: '100%' }} />")]
@@ -107,6 +108,18 @@ public sealed class ExperienceTests : IDisposable
 
         Assert.Contains(review.Findings, finding => finding.RuleId == ReviewRules.UiEagerRoute && finding.Description.Contains("OrdersPage", StringComparison.Ordinal));
         Assert.Contains(review.Findings, finding => finding.RuleId == ReviewRules.UiRouteWithoutBoundary);
+    }
+
+    [Fact]
+    public async Task Tela_importada_por_padrao_para_a_rota_tambem_e_apontada()
+    {
+        var findings = await Review("""
+            import OrdersPage from '@/features/orders'
+
+            export const routes = <Route path="/pedidos" element={<OrdersPage />} />
+            """, ReviewRules.UiEagerRoute, "src/app/routes.tsx");
+
+        Assert.Single(findings);
     }
 
     [Fact]

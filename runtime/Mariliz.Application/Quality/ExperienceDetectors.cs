@@ -92,7 +92,8 @@ internal static partial class ExperienceDetectors
 
     private static void LoadingWithoutSkeleton(ChangedFile file, List<DiffLine> lines, List<FindingDraft> drafts)
     {
-        if (lines.Find(line => LooseLoading().IsMatch(line.Text)) is not { } line) return;
+        // O indicador dentro do botão que está enviando é o certo: não há forma de página para desenhar.
+        if (lines.Find(line => LooseLoading().IsMatch(line.Text) && !InButton().IsMatch(line.Text)) is not { } line) return;
         Add(drafts, ReviewRules.UiLoadingWithoutSkeleton, file, line, "Carregamento mostrado como indicador ou texto solto: quando a forma é conhecida, mostre o esqueleto (skeleton do kit ou do MUI); quando não é, o LoadingState com rótulo.", "ux-skeleton");
     }
 
@@ -146,7 +147,7 @@ internal static partial class ExperienceDetectors
     [GeneratedRegex(@"(?<![=-])>")]
     private static partial Regex TagEnd();
 
-    [GeneratedRegex(@"^\s*import\s*\{(?<names>[^}]+)\}\s*from\s*['""](?:@/|\.\.?/)(?:[^'""]*/)?(?:features|pages|screens)/")]
+    [GeneratedRegex(@"^\s*import\s+(?:\{(?<names>[^}]+)\}|(?<names>[A-Z]\w*))\s*from\s*['""](?:@/|\.\.?/)(?:[^'""]*/)?(?:features|pages|screens)/")]
     private static partial Regex ScreenImport();
 
     [GeneratedRegex(@"ErrorBoundary|RouteBoundary|errorElement|componentDidCatch")]
@@ -154,6 +155,9 @@ internal static partial class ExperienceDetectors
 
     [GeneratedRegex(@"<CircularProgress\b|>\s*Carregando[^<{]*(\.\.\.|…)?\s*<|\?\s*['""]Carregando")]
     private static partial Regex LooseLoading();
+
+    [GeneratedRegex(@"<(Loading)?(Icon)?Button\b|\b(start|end)Icon=")]
+    private static partial Regex InButton();
 
     [GeneratedRegex(@"\n\s*\}\s*,\s*\[")]
     private static partial Regex EffectEnd();
