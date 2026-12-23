@@ -5,7 +5,13 @@ namespace Mariliz.Application.Analysis;
 
 /// <param name="Origin">De onde o relatório saiu (<see cref="ArchitectureReportOrigins"/>).</param>
 /// <param name="StoreProblem">Por que o relatório não foi lido ou gravado no disco; nulo quando o disco não atrapalhou. A consulta nunca falha por isso.</param>
-public sealed record ArchitectureReportResult(ArchitectureReport Report, string Origin, string? StoreProblem);
+public sealed record ArchitectureReportResult(ArchitectureReport Report, string Origin, string? StoreProblem)
+{
+    // O que a consulta já leu para montar o relatório: quem resume o projeto a partir dele não lista o disco nem pergunta os módulos outra vez.
+    internal BoundaryMap? Modules { get; init; }
+
+    internal ArchitectureInputs? Inputs { get; init; }
+}
 
 public static class ArchitectureReportOrigins
 {
@@ -33,12 +39,12 @@ public sealed class ArchitectureReportService(ProjectStructureMap map, IArchitec
         if (modules is not { GraphRevision: { } revision })
             return new ArchitectureReportResult(
                 ArchitectureReportComposer.Compose(projectId, files, inputs, clock.UtcNow, new ArchitectureMapRead(null, reason ?? ArchitectureFallbackReasons.NoMap)),
-                ArchitectureReportOrigins.Fallback, null);
+                ArchitectureReportOrigins.Fallback, null) { Inputs = inputs };
 
         var fingerprint = ArchitectureFingerprint.Of(inputs);
         var problems = new List<string>();
         if (Stored(projectId, revision, fingerprint, problems) is { } stored)
-            return new ArchitectureReportResult(stored.Report, ArchitectureReportOrigins.Persisted, null);
+            return new ArchitectureReportResult(stored.Report, ArchitectureReportOrigins.Persisted, null) { Modules = modules, Inputs = inputs };
 
         var view = await _reader.ReadFoldersAsync(projectId, modules, FrontendLayouts.Find(inputs.All, inputs.Read), ct);
         var report = ArchitectureReportComposer.Compose(projectId, files, inputs, clock.UtcNow, new ArchitectureMapRead(view, null));
@@ -50,7 +56,10 @@ public sealed class ArchitectureReportService(ProjectStructureMap map, IArchitec
         {
             problems.Add($"Não foi possível gravar o relatório ({exception.GetType().Name}: {exception.Message})");
         }
-        return new ArchitectureReportResult(report, ArchitectureReportOrigins.Computed, problems.Count == 0 ? null : string.Join("; ", problems));
+        return new ArchitectureReportResult(report, ArchitectureReportOrigins.Computed, problems.Count == 0 ? null : string.Join("; ", problems))
+        {
+            Modules = modules, Inputs = inputs
+        };
     }
 
     private StoredArchitectureReport? Stored(string projectId, int revision, string fingerprint, List<string> problems)

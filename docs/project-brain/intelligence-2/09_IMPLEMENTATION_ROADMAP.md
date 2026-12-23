@@ -539,7 +539,10 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 
     Na pasta `desktop/ui/src`, 1.850 arquivos de código passam do teto de 100 sementes: o resumo diz isso e não afirma que ninguém depende dela.
   - **Não entregue:** o que o foco usa continua em um salto (o sentido contrário é da 6.2); a atenção não entra na seção; a ferramenta `spock_impact` não muda.
-- **Estado (2026-12-22):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); ondas 3 e 4 não iniciadas. A 4.11 (comunidades, opcional) segue aberta e independente.
+- **Entrega 6.3 feita (visão geral e revisão do grafo):** `spock_brain_overview` (sistema e módulo, sobre o relatório persistido da 4.9, com saúde, violações, ciclos e cobertura de linguagem) e `spock_brain_revision`
+  (revisão atual, saldo de arestas desde uma revisão, estado do índice e das camadas), as duas na versão 1, com o envelope comum, o tamanho publicado na resposta e só leitura; no motor, as operações
+  `composition` e `revision`. Números, decisões e o que ficou fora no documento 8, seção 13.
+- **Estado (2026-12-23):** divisão 6.1 a 6.13 aprovada pelo dono (#937); onda 1 feita (6.1, 6.5, 6.7, 6.8, 6.9 e 6.11, #938 a #943); onda 2 feita (6.2 e 6.6); na onda 3, 6.3 feita; 6.4, 6.10 e a onda 4 não iniciadas aqui. A 4.11 (comunidades, opcional) segue aberta e independente.
   Decisões novas: DD-PBI-12 (ordem da engenharia reversa) e DD-PBI-13 (juiz reprovar por impacto), ver a tabela, sem bloquear as entregas.
 
 ## Fase 7: Experiência visual 2.0

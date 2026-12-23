@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_overview.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "system",
+        "module"
+      ],
+      "description": "system (padrão): o projeto inteiro; module: um módulo, informado em 'module'."
+    },
+    "module": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "O id do módulo como a visão do sistema o escreve (Loja.App, web; '.' para a raiz) ou a pasta dele."
+    }
+  },
+  "additionalProperties": false
+}

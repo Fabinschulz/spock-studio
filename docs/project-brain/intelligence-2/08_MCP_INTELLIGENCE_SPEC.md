@@ -23,7 +23,7 @@
 
 | Ferramenta proposta | Equivalente pedido | Estado | Entrada principal | Retorno |
 | --- | --- | --- | --- | --- |
-| `spock_brain_overview` | `get_project_architecture` | nova (estende `spock_architecture_state`) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
+| `spock_brain_overview` | `get_project_architecture` | **entregue** (entrega 6.3, seção 13) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | **entregue** (entrega 6.2, seção 12) | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
 | `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | nova | `query` (linguagem natural ou nome), `scope?` | regras **aprovadas** (`@knowledge/`) com âncora e `fresh`/`stale`; candidatas **marcadas como tal** com a posição no código; nunca "a regra é X" sem evidência |
@@ -33,7 +33,7 @@
 | `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
 | `spock_brain_knowledge` | `get_project_knowledge` | nova (junta `spock_decisions` e registro) | `topic?`, `anchor?`, `states?` | decisões e conhecimento aprovado com estado e âncoras; recebe a ligação com nós do grafo |
 | `spock_brain_explain` | `explain_component_relationships` | **entregue** (entrega 6.2, seção 12) | `from`, `to` | menor caminho e **todos os caminhos curtos**, cada elo com evidência e confiança; "sem caminho conhecido" com pontos cegos |
-| `spock_brain_revision` | (novo) | nova | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
+| `spock_brain_revision` | (novo) | **entregue** (entrega 6.3, seção 13) | `since?` | revisão atual, diferenças de arestas desde uma revisão (`edge_events`), estado do índice e das camadas |
 
 Ferramentas atuais que continuam como estão: `spock_search_project`, `spock_context_bootstrap`, `spock_project_briefing`,
 `spock_decisions` (aponta para `spock_brain_knowledge` quando houver), `spock_architecture_reference`, `spock_review_changes`.
@@ -297,3 +297,40 @@ O que não coube fica contado em `cut`. **A meta de 1 s da seção 6 não vale p
 
 **Não entregue**: os caminhos por símbolo ou membro (o mapa liga arquivos), por ponto de entrada ou contrato; caminho maior que o menor mais dois saltos; a tela que usa as duas ferramentas; as demais
 ferramentas da seção 2.
+
+## 13. Estado de `spock_brain_overview` e `spock_brain_revision` (entrega 6.3)
+
+Código em `runtime/Mariliz.Application/Mcp/BrainOverviewTools.cs`, `BrainRevisionTool.cs`, `BrainSections.cs` (o orçamento de texto repartido entre listas) e `ProjectContextTools.State.cs`; o cliente do
+motor é `ProjectStructureMap.CompositionAsync` e `RevisionAsync` (`Context/BrainStateWire.cs`), com resposta fora do contrato recusada inteira. Motor: `graph.op` `composition`
+(`knowledge/analysis/composition.py`, guardada por revisão) e `revision` (`knowledge/index_state.py`), no contrato `ai.knowledge.search.v1`. Schemas MCP das duas ferramentas na versão 1.
+
+**Entregue**
+
+- **`spock_brain_overview`** (`project?`, `level?` `system` ou `module`, `module?`): parte do relatório de arquitetura gravado por revisão (4.9, o mesmo de `spock_architecture_state`), sem mudar o formato
+  gravado, e junta a composição e as fronteiras do índice e os manifestos. Traz os módulos com camada .NET, arquivos, testes e linguagens (com e sem extrator), as ligações entre módulos, as tecnologias
+  detectadas, os pacotes externos declarados em `.csproj` e `package.json`, as relações por classe de confiança, as violações e os ciclos (os do relatório e os do grafo de módulos que ele não cobre),
+  a cobertura de linguagem e o que ficou fora de cada lista. `module` aceita o id do mapa ou a pasta. Sem índice, responde com o que os manifestos dizem, com contagens "Sem dado" e
+  `indexState` `not_indexed`.
+- **`spock_brain_revision`** (`project?`, `since?`): revisão atual do grafo, camadas de extração com o que falta reprocessar e, com `since`, o saldo de relações que entraram e saíram (`edge_events`),
+  com o resumo por mês quando o intervalo passa da janela de detalhe. A linha do tempo não guarda classe nem trecho, e a resposta não afirma nenhum dos dois (`confidence` nulo).
+- **Envelope, política e limites.** Como na seção 11. As duas respondem com `result.size` (caracteres do texto e o teto de 10.000). O orçamento de texto é repartido entre as listas, uma linha de cada por
+  rodada, e os pontos cegos e os limites nunca são cortados. Arquivo, pasta de módulo ou manifesto que as regras de conhecimento barram não é citado, e `withheld` conta.
+- **Testes**: `intelligence/tests/test_brain_state.py` (motor) e `ProjectStateEndToEndTests` (motor de verdade: os dois níveis, revisões, política, índice ausente, teto de texto e só leitura).
+
+**Medido**
+
+No índice do próprio Spock (5.549 fontes, 5.531 arquivos no mapa, 58.487 relações), pelo servidor MCP, um servidor por chamada, motor Python de verdade, com a máquina quase sem memória livre
+(menos de 0,3 GB de 16) e CPU em torno de 80% por outros processos. Os tempos são o pior caso dessa máquina, não o esperado com ela parada.
+
+| Chamada | Primeira | Mediana das 3 seguintes | Texto | JSON |
+| --- | --- | --- | --- | --- |
+| `spock_brain_overview`, sistema | 97 s | 10,4 s | 8.193 caracteres | 20,8 KB |
+| `spock_brain_overview`, módulo `Mariliz.Application` | 8,4 s | 8,8 s | 3.912 caracteres | 6,5 KB |
+| `spock_brain_revision`, sem `since` | 0,17 s | 0,04 s | 1.100 caracteres | 1,5 KB |
+| `spock_brain_revision`, `since` 0 (todas as 58.487 relações) | 1,1 s | 0,63 s | 9.775 caracteres | 15,7 KB |
+
+O tempo da visão geral está no relatório da 4.9, que relê os arquivos do projeto a cada chamada para conferir a impressão digital. Numa segunda passada, sem índice e cronometrando as etapas, ele levou
+de 6 a 8 s das chamadas repetidas e as etapas novas (composição, manifestos, pacotes e texto) menos de 0,5 s. A primeira chamada com índice, que calcula e grava o relatório, não foi separada por etapa.
+
+**Não entregue**: pacotes de outros ecossistemas (Dart, Python, Go, Java), dependência transitiva e a versão instalada; o relatório continua descrevendo só .NET e React ou Next; a tela que usa as duas
+ferramentas; `spock_architecture_state` não muda.
