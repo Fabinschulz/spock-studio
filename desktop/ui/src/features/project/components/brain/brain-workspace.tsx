@@ -14,6 +14,7 @@ import {
   type LocatedHit
 } from '../../domain/brain/brain-content';
 import { activityScope } from '../../domain/brain/brain-activity';
+import { askRegion } from '../../domain/brain/brain-ask';
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
 import { inspectorShown, modeAfterSelect, type InspectorMode } from '../../domain/brain/brain-inspector';
@@ -43,6 +44,7 @@ import { BrainEvolution } from './brain-evolution';
 import { BrainImpact } from './brain-impact';
 import { BrainIndicatorsView } from './brain-indicators-view';
 import { BrainOutline } from './brain-outline';
+import { BrainAskMenu } from './brain-ask-menu';
 import { BrainPanel } from './brain-panel';
 import { BrainTable } from './brain-table';
 import { BRAIN_SEARCH_ID, BrainToolbar, type BrainViewKind } from './brain-toolbar';
@@ -288,6 +290,7 @@ export function BrainWorkspace({
     const moduleId = moduleToOpen(index, id);
     if (moduleId !== null && !sources.opening.has(moduleId)) moduleActions.open(moduleId);
   };
+  const region = selected ? askRegion(index, selected) : null;
   const panel = selected ? (
     <BrainPanel
       index={index}
@@ -310,6 +313,17 @@ export function BrainWorkspace({
             indexToken={indexToken}
             locate={(path) => locateFile(index, path)}
             onChoose={chooseHit}
+          />
+        ) : null
+      }
+      ask={
+        region ? (
+          <BrainAskMenu
+            key={selected.id}
+            client={client}
+            projectId={projectId}
+            region={region}
+            indexToken={indexToken}
           />
         ) : null
       }

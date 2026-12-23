@@ -152,6 +152,9 @@ public static class ProtocolMethods
     public const string ContextDeliveriesGet = "context.deliveries.get";
     public const string ContextDeliveriesEffect = "context.deliveries.effect";
     public const string ContextTaskContext = "context.taskContext";
+
+    // O texto que abre a pergunta sobre uma região do mapa: caminhos, contagens e o impacto; só a tela o pede, e só lê o índice.
+    public const string ContextFocus = "context.focus";
     public const string SearchExecutionsList = "search.executions.list";
     public const string SearchExecutionsGet = "search.executions.get";
     public const string SearchExecutionsSummary = "search.executions.summary";
@@ -402,7 +405,7 @@ public static class ProtocolMethods
         // Leem e conferem pelo hash todas as evidências da avaliação; o segundo ainda compacta e grava o zip.
         QualityPackagePreview, QualityPackageExport,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
-        AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext,
+        AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext, ContextFocus,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
         // Os três leem o projeto inteiro antes de responder.
@@ -508,7 +511,7 @@ public static class ProtocolMethods
     // Só a interface chama: registrar o Spock numa ferramenta é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> IdeSetup = [IdeConfigure];
 
-    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet, ContextDeliveriesEffect, ContextTaskContext];
+    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet, ContextDeliveriesEffect, ContextTaskContext, ContextFocus];
 
     public static readonly IReadOnlyList<string> Search =
         [SearchExecutionsList, SearchExecutionsGet, SearchExecutionsSummary, SearchExecutionsClear, SearchPreferencesGet, SearchPreferencesSet];

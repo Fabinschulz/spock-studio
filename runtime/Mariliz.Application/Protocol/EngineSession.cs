@@ -151,7 +151,8 @@ public sealed class EngineSession
         Mariliz.Application.PullRequestOps.PullRequestOpsService? pullRequestOps = null,
         Mariliz.Application.Integrations.AttachmentInsightService? attachmentInsights = null,
         ChannelAuthenticator? channels = null,
-        Mariliz.Application.Integrations.IAuditLog? channelAudit = null)
+        Mariliz.Application.Integrations.IAuditLog? channelAudit = null,
+        Context.ContextFocusService? contextFocus = null)
     {
         _engineVersion = engineVersion;
         _channels = channels ?? ChannelAuthenticator.InProcess();
@@ -197,9 +198,9 @@ public sealed class EngineSession
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),
-            contextReview is null && promptBrief is null && contextDeliveries is null && contextDeliveryEffect is null && taskContext is null
+            contextReview is null && promptBrief is null && contextDeliveries is null && contextDeliveryEffect is null && taskContext is null && contextFocus is null
                 ? null
-                : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries, taskContext, contextDeliveryEffect),
+                : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries, taskContext, contextDeliveryEffect, contextFocus),
             searchExecutions is null ? null : new SearchRequestHandler(searchExecutions),
             searchEvals is null ? null : new SearchEvalRequestHandler(searchEvals),
             security is null ? null : new SecurityRequestHandler(security),

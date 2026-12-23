@@ -35,6 +35,7 @@ import contextReviewFixture from '@contracts/fixtures/context/review.json';
 import ideConnectionFixture from '@contracts/fixtures/ide/connection.json';
 import ideDiagnosticsGolden from '@contracts/fixtures/golden/ide-diagnostics.json';
 import contextTaskGolden from '@contracts/fixtures/golden/context-task-context.json';
+import contextFocusGolden from '@contracts/fixtures/golden/context-focus.json';
 import ideaDraftFixture from '@contracts/fixtures/idea/draft.json';
 import scaffoldFixture from '@contracts/fixtures/engineering/scaffold.json';
 import ideaDesignFixture from '@contracts/fixtures/idea/design.json';
@@ -224,6 +225,7 @@ import {
   bootResponseSchema,
   contextReviewSchema,
   taskContextSchema,
+  contextFocusSchema,
   routineListSchema,
   securityPlanSchema,
   securityReportSchema,
@@ -2806,5 +2808,21 @@ describe('contrato do andamento do agente na tarefa (fixture do motor)', () => {
     });
 
     expect(agent.status).toBe('none');
+  });
+});
+
+describe('contrato do texto do foco (golden do motor)', () => {
+  it('a resposta que o motor gera passa pelo schema, com o tamanho dentro do teto e os pontos cegos', () => {
+    const parsed = contextFocusSchema.parse(contextFocusGolden);
+
+    expect(parsed.state).toBe('read');
+    expect(parsed.text).toHaveLength(parsed.characters);
+    expect(parsed.characters).toBeLessThanOrEqual(parsed.maxCharacters);
+    expect(parsed.blindSpots.length).toBeGreaterThan(0);
+  });
+
+  it('um texto lido ausente ou acima do teto que o motor declarou não passa', () => {
+    expect(contextFocusSchema.safeParse({ ...contextFocusGolden, text: null }).success).toBe(false);
+    expect(contextFocusSchema.safeParse({ ...contextFocusGolden, maxCharacters: 10 }).success).toBe(false);
   });
 });
