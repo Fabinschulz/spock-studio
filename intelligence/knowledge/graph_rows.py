@@ -10,6 +10,9 @@ a posição do trecho em ``edge_evidence`` (arquivo, linhas e hash do trecho, nu
 ``knowledge.activity`` e ``knowledge.releases`` leem ``graph_edges`` direto: a tabela ``edges`` e a visão ``edges_compat`` do esquema
 anterior saíram no esquema 11 (documento 4, seção 5).
 
+O que o arquivo declara além dos tipos (``Relations.nodes``, hoje os pontos de entrada) vira nó dele, e a aresta cuja chave é a de um
+desses nós já aponta para ele: os dois nascem do mesmo arquivo, então não há o que ligar na consulta.
+
 Quem passa um ``timeline.Recorder`` também grava a linha do tempo: as linhas do arquivo ganham ``first_revision`` e ``last_revision``
 reais e a diferença de arestas vira ``edge_events`` (``knowledge.timeline``). Sem ele os carimbos são ``NO_REVISION`` e nada é gravado.
 """
@@ -38,6 +41,7 @@ BROKEN = "broken"
 # registrou aqui sai ``inferred``, que é a afirmação mais fraca entre as que um extrator pode fazer.
 CONFIDENCE_BY_KIND = {
     "imports": EXTRACTED,  # a sintaxe diz o caminho ou o pacote
+    "exposes": EXTRACTED,  # a declaração da rota ou do endpoint está escrita no arquivo
     "uses": INFERRED,  # o tipo citado por nome, com o namespace à vista: o nome parece um tipo, e quem liga é a consulta
     "tests": INFERRED,  # a convenção de nome do arquivo de teste
     "touches": EXTRACTED,  # o commit lista os arquivos que mudou
@@ -59,6 +63,10 @@ LIVE = "live"
 
 def file_id(path: str) -> str:
     return f"{FILE}:{path}"
+
+
+def declared_id(kind: str, path: str, key: str) -> str:
+    return f"{kind}:{path}#{key}"
 
 
 def edge_id(kind: str, source_id: str, target_key: str) -> str:
@@ -94,8 +102,9 @@ def write(
     recorder: timeline.Recorder | None = None,
 ) -> None:
     """
-    ``relations.edges`` são arestas por chave (``target_id`` nulo, ligadas na consulta); ``path_edges`` são as que já apontam para um
-    caminho (commit para arquivo, links do motor), e o destino delas é o nó de arquivo, de id determinístico e sem consulta.
+    ``relations.edges`` são arestas por chave (``target_id`` nulo, ligadas na consulta, a não ser que a chave seja a de um nó que o
+    próprio arquivo declara); ``path_edges`` são as que já apontam para um caminho (commit para arquivo, links do motor), e o destino
+    delas é o nó de arquivo, de id determinístico e sem consulta.
     ``text`` é o mesmo texto de onde ``relations`` saiu: é dele que sai o hash do trecho da evidência.
     Chame depois de ``delete``: as linhas antigas do arquivo já saíram, e ``previous`` (de ``timeline.previous_of``, lido antes de apagar)
     diz quais eram.
@@ -109,11 +118,19 @@ def write(
         node = f"{SYMBOL}:{path}#{key}@{scope}"
         qualified = f"{scope}.{name}" if scope else name
         nodes.setdefault(node, (node, SYMBOL, qualified, path, None, None, module, language))
+    declared: dict[str, str] = {}
+    for item in relations.nodes:
+        node = declared_id(item.kind, path, item.key)
+        declared[item.key] = node
+        nodes.setdefault(node, (node, item.kind, item.name, path, item.line, item.line, module, language))
 
     # A mesma chave pode repetir no arquivo (listas de commits e de links não são deduplicadas na origem): ``weight`` conta.
     weights: dict[tuple[str, str, str | None], int] = {}
+    by_key: set[tuple[str, str, str | None]] = set()
     for kind, target in relations.edges:
-        weights[(kind, target, None)] = weights.get((kind, target, None), 0) + 1
+        key = (kind, target, declared.get(target))
+        by_key.add(key)
+        weights[key] = weights.get(key, 0) + 1
     for kind, target in path_edges:
         key = (kind, target, file_id(target))
         weights[key] = weights.get(key, 0) + 1
@@ -124,10 +141,11 @@ def write(
     for (kind, target, target_id), weight in weights.items():
         identifier = edge_id(kind, source_id, target)
         identity[identifier] = (kind, source_id, target)
-        origins = relations.origins.get((kind, target)) if target_id is None else None
-        extractor = ENGINE_EXTRACTOR if target_id is not None else ("+".join(origins) if origins else UNATTRIBUTED_EXTRACTOR)
+        extracted = (kind, target, target_id) in by_key
+        origins = relations.origins.get((kind, target)) if extracted else None
+        extractor = ("+".join(origins) if origins else UNATTRIBUTED_EXTRACTOR) if extracted else ENGINE_EXTRACTOR
         rows.append((identifier, kind, source_id, target_id, target, CONFIDENCE_BY_KIND.get(kind, DEFAULT_CONFIDENCE), extractor, weight))
-        span = relations.lines.get((kind, target)) if target_id is None else None
+        span = relations.lines.get((kind, target)) if extracted else None
         if span and 1 <= span[0] <= span[1] <= len(lines):
             evidence.append((identifier, path, span[0], span[1], snippet_hash(lines, *span)))
     # Um arquivo que não mudou o grafo (mesmas arestas e mesmos nós) guarda os carimbos de antes; um que mudou carimba tudo com a

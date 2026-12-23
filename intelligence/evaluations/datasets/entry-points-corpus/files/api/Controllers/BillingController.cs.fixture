@@ -1,0 +1,14 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace Loja.Api.Controllers;
+
+[ApiController]
+[Route("api/v1/[controller]/[action]")]
+public class BillingController : ControllerBase
+{
+    [HttpPost]
+    public IActionResult Recalculate() => Accepted();
+
+    [HttpGet]
+    public IActionResult Summary() => Ok();
+}

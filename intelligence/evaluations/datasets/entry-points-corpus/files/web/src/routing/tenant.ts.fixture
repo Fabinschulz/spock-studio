@@ -1,0 +1,3 @@
+export function tenantPath(tenant: string): string {
+  return `/lojas/${tenant}`;
+}

@@ -1,0 +1,11 @@
+namespace Loja.Api.Endpoints;
+
+public static class ReportEndpoints
+{
+    public static RouteGroupBuilder MapReportEndpoints(this RouteGroupBuilder group)
+    {
+        group.MapGet("/daily", ReportHandlers.Daily);
+        group.MapPost("/export", ReportHandlers.Export);
+        return group;
+    }
+}
