@@ -369,6 +369,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     // O recorte da tarefa para o pedido ao agente: o mesmo pacote que a IDE recebe, com o mapa de dependentes de spock_impact. As buscas do mapa não entram
     // no histórico de buscas (ProjectIndexSearch sem o registro), como na medição do gabarito.
     taskContext: taskContext,
+    contextFocus: new ContextFocusService(engine.Workspace, aiRuntime, contextEngine),
     searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),
     searchEvals: searchEvalService,
     promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,

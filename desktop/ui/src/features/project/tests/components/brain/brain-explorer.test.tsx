@@ -2,6 +2,7 @@ import decisionList from '@contracts/fixtures/management/decision-list.json';
 import catalogFixture from '@contracts/fixtures/engineering/catalog.json';
 import harnessFixture from '@contracts/fixtures/engineering/harness.json';
 import revisionsFixture from '@contracts/fixtures/engineering/revisions.json';
+import focusFixture from '@contracts/fixtures/golden/context-focus.json';
 import deliveriesFixture from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
 import graphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
@@ -62,15 +63,22 @@ const reachOf = (target?: string) =>
         }
       };
 
+/** O texto é do motor: o motor falso só o marca com a região pedida, para o teste conferir que a tela leva o que recebeu. */
+const focusOf = (kind?: string, target?: string, patch: Record<string, unknown> = {}) => {
+  const text = `Sobre ${kind} \`${target}\`.\n\nMinha pergunta: `;
+  return { ...focusFixture, projectId: project.projectId, text, characters: text.length, ...patch };
+};
+
 function fakeEngine({
   failing = [] as string[],
   search = searchFixture as unknown,
-  series = seriesFixture as unknown
+  series = seriesFixture as unknown,
+  focus = {} as Record<string, unknown>
 } = {}) {
   const request = vi.fn(
     async (
       method: string,
-      params: { module?: string; target?: string },
+      params: { module?: string; target?: string; kind?: string },
       schema: { parse(value: unknown): unknown }
     ) => {
       if (failing.includes(method)) throw new Error('falhou');
@@ -81,6 +89,8 @@ function fakeEngine({
           return schema.parse(series);
         case 'engineering.knowledge.reach':
           return schema.parse(reachOf(params.target));
+        case 'context.focus':
+          return schema.parse(focusOf(params.kind, params.target, focus));
         case 'engineering.knowledge':
           return schema.parse(knowledgeFixture);
         case 'engineering.knowledge.map':
@@ -126,10 +136,11 @@ async function openMap(
   failing: string[] = [],
   search: unknown = searchFixture,
   series: unknown = seriesFixture,
-  firstView: 'tree' | 'map' = 'tree'
+  firstView: 'tree' | 'map' = 'tree',
+  focus: Record<string, unknown> = {}
 ) {
   const user = userEvent.setup();
-  const engine = fakeEngine({ failing, search, series });
+  const engine = fakeEngine({ failing, search, series, focus });
   const view = render(
     <AppProviders>
       <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
@@ -697,40 +708,88 @@ describe('Mapa do projeto · exploração', () => {
     expect(await screen.findByText('Não foi possível ler os módulos do projeto.')).toBeVisible();
   });
 
-  it('perguntar ao Spock leva o texto da região à tela escolhida, sem enviar nada', async () => {
+  const focusCalls = (request: ReturnType<typeof fakeEngine>['request']) =>
+    request.mock.calls.filter(([method]) => method === 'context.focus').map(([, params]) => params);
+
+  const openFocus = async (failing: string[] = [], focus: Record<string, unknown> = {}) => {
+    const opened = await openMap(failing, searchFixture, seriesFixture, 'tree', focus);
+    await opened.user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
+    await opened.user.click(await screen.findByRole('button', { name: 'Perguntar ao Spock' }));
+    return { ...opened, group: screen.getByRole('group', { name: 'Levar a pergunta para' }) };
+  };
+
+  it('perguntar ao Spock leva o texto do motor à tela escolhida, sem enviar nada', async () => {
     const { user, request } = await openMap();
     await user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
     await screen.findByRole('region', { name: /Detalhe de/ });
+    // Escolher o nó não pede o texto: ele só é montado quando a pessoa abre a pergunta.
+    expect(focusCalls(request)).toEqual([]);
 
     const toggle = screen.getByRole('button', { name: 'Perguntar ao Spock' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const group = screen.getByRole('group', { name: 'Levar a pergunta para' });
-    expect(
-      within(group)
-        .getAllByRole('button')
-        .map((button) => button.textContent)
-    ).toEqual(['Pergunta sobre o código', 'Pedido de engenharia']);
+    expect(await within(group).findByRole('button', { name: 'Pergunta sobre o código' })).toBeVisible();
+    expect(focusCalls(request)).toEqual([{ projectId: project.projectId, kind: 'module', target: 'src/Loja' }]);
     expect(within(group).getByText(/nenhum conteúdo de arquivo/)).toBeVisible();
 
     await user.click(within(group).getByRole('button', { name: 'Pedido de engenharia' }));
 
     const where = screen.getByTestId('location');
     expect(where).toHaveAttribute('data-path', '/pedido');
-    expect(where.getAttribute('data-text')).toContain('Sobre o módulo `src/Loja`');
-    expect(where.getAttribute('data-text')).toMatch(/Minha pergunta:$/);
+    expect(where).toHaveAttribute('data-text', 'Sobre module `src/Loja`.\n\nMinha pergunta:');
     const sent = request.mock.calls.map(([method]) => method as string);
     expect(sent.filter((method) => /^(agent\.run|boot\.start|workflow\.start)$/.test(method))).toEqual([]);
   });
 
-  it('a pergunta sobre o código vai para a tela do agente', async () => {
-    const { user } = await openMap();
-    await user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
+  it('a pergunta sobre o código vai para a tela do agente, com o caminho do arquivo pedido', async () => {
+    const { user, request } = await openMap();
+    await user.click(await openLoja(user));
     await user.click(await screen.findByRole('button', { name: 'Perguntar ao Spock' }));
-    await user.click(screen.getByRole('button', { name: 'Pergunta sobre o código' }));
+    await user.click(await screen.findByRole('button', { name: 'Pergunta sobre o código' }));
 
+    expect(focusCalls(request)).toEqual([
+      { projectId: project.projectId, kind: 'file', target: 'src/Loja/Pedidos/Fechamento.cs' }
+    ]);
     expect(screen.getByTestId('location')).toHaveAttribute('data-path', '/agentes');
+  });
+
+  it('mostra o tamanho, o corte e os pontos cegos do texto, sem violações de acessibilidade', async () => {
+    const { user, group, container } = await openFocus([], {
+      omitted: 4,
+      tokens: 380,
+      blindSpots: ['Reflexão não liga o tipo usado.', 'O índice leu só parte do arquivo.']
+    });
+
+    expect(
+      await within(group).findByText(/^Texto de \d+ caracteres \(teto de 3\.200\), cerca de 380 tokens\.$/)
+    ).toBeVisible();
+    expect(within(group).getByText(/4 arquivos ligados ao foco não couberam/)).toBeVisible();
+    await user.click(within(group).getByText('O que o mapa não vê (2 pontos)'));
+    expect(within(group).getByText('Reflexão não liga o tipo usado.')).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('sem resposta do motor não há texto de reserva: diz a falha e deixa tentar de novo', async () => {
+    const { user, group, request } = await openFocus(['context.focus']);
+
+    expect(await within(group).findByText('O texto não pôde ser montado.')).toBeVisible();
+    expect(within(group).queryByRole('button', { name: 'Pedido de engenharia' })).toBeNull();
+
+    await user.click(within(group).getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => expect(focusCalls(request)).toHaveLength(2));
+  });
+
+  it.each([
+    ['unavailable', /A inteligência local está desligada ou não respondeu/],
+    ['notIndexed', /O índice do projeto ainda não foi montado/]
+  ])('com o estado %s diz o motivo e não oferece destino', async (state, why) => {
+    const { group } = await openFocus([], { state, text: null, characters: 0, blindSpots: [] });
+
+    expect(await within(group).findByText(why)).toBeVisible();
+    expect(within(group).queryByRole('button', { name: 'Pergunta sobre o código' })).toBeNull();
+    expect(within(group).queryByRole('button', { name: 'Pedido de engenharia' })).toBeNull();
   });
 
   it('o que não tem região não oferece a pergunta', async () => {

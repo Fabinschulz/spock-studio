@@ -14,6 +14,12 @@ public sealed partial class ContextEngine
     /// <summary>Quanto do orçamento do pacote, já limitado pelo teto do canal, a seção de relações pode tomar: o resto é de conhecimento, comandos, decisões e avisos.</summary>
     internal const double RelationsShare = 0.25;
 
+    /// <param name="Many">Diz que o foco tem mais arquivos do que o pedido leva.</param>
+    /// <param name="Of">De onde são os arquivos que foram lidos.</param>
+    private sealed record SeedWords(string Many, string Of);
+
+    private static readonly SeedWords FolderWords = new($"A pasta tem mais de {MaxFolderSeeds} arquivos de código", "da pasta");
+
     // O cabeçalho da seção é escrito depois de saber o que coube: este é o lugar que se guarda para ele.
     private const int SummaryReserveTokens = 120;
     private const int MaxFolderSeeds = ProjectStructureMap.MaxPaths;
@@ -61,7 +67,17 @@ public sealed partial class ContextEngine
         return impact is null ? Direct(path, map, reason!, complete) : Summarized(path, map, impact, budget);
     }
 
-    private async Task<(FocusImpact? Impact, string? Reason, bool Complete)> ImpactAsync(string projectId, string path, string kind, CancellationToken ct)
+    private Task<(FocusImpact? Impact, string? Reason, bool Complete)> ImpactAsync(string projectId, string path, string kind, CancellationToken ct) =>
+        kind == ContextFocusKinds.Folder
+            ? ImpactAsync(projectId, disk => FolderSeeds(disk, path), file => file.StartsWith(path + "/", StringComparison.Ordinal),
+                "não vale: a pasta não tem arquivo de código que o mapa leia", ct)
+            : ImpactAsync(projectId, _ => ([path], 0), null, "", ct);
+
+    /// <param name="seedsOf">Os arquivos por onde a travessia começa, e quantos o foco tem além do que cabe no pedido.</param>
+    /// <param name="inside">O que é do próprio foco e por isso não conta como quem depende dele; nulo quando o foco é um arquivo só.</param>
+    /// <param name="noSeeds">Por que não houve o que atravessar, quando o foco não tem semente.</param>
+    private async Task<(FocusImpact? Impact, string? Reason, bool Complete)> ImpactAsync(string projectId,
+        Func<IProjectFiles, (IReadOnlyList<string> Seeds, int Dropped)> seedsOf, Func<string, bool>? inside, string noSeeds, CancellationToken ct)
     {
         if (sources is not { Map: { } structure, Files: { } factory } || !workspace.TryGetRoot(projectId, out var root))
             return (null, "não está disponível nesta montagem do motor", true);
@@ -71,18 +87,18 @@ public sealed partial class ContextEngine
         try
         {
             var disk = factory.Open(root);
-            var (seeds, dropped) = kind == ContextFocusKinds.Folder ? FolderSeeds(disk, path) : ([path], 0);
-            if (seeds.Count == 0) return (null, "não vale: a pasta não tem arquivo de código que o mapa leia", true);
+            var (seeds, dropped) = seedsOf(disk);
+            if (seeds.Count == 0) return (null, noSeeds, true);
 
-            // O pedido traz mais do que se mostra: de uma pasta grande, os dependentes de dentro dela saem depois.
+            // O pedido traz mais do que se mostra: de um foco grande, os dependentes de dentro dele saem depois.
             var query = dropped > 0 ? RelationsQuery with { Limit = ProjectImpact.MaxLimit } : RelationsQuery;
             var travel = await ImpactTravel.ReadAsync(structure, disk, projectId, root, seeds, query, _ => null, timeout.Token);
             if (travel.Result is null) return (null, "não respondeu agora", false);
 
             var selection = travel.Selection;
-            var (dependents, inside) = Outside(selection.Dependents, path, kind);
-            var (tests, testsInside) = Outside(selection.Tests, path, kind);
-            return (new FocusImpact([.. dependents.Take(RelationsQuery.Limit)], [.. tests.Take(RelationsQuery.Limit)], selection.Total - inside,
+            var (dependents, dependentsInside) = Outside(selection.Dependents, inside);
+            var (tests, testsInside) = Outside(selection.Tests, inside);
+            return (new FocusImpact([.. dependents.Take(RelationsQuery.Limit)], [.. tests.Take(RelationsQuery.Limit)], selection.Total - dependentsInside,
                 selection.TestsTotal - testsInside, selection.Withheld, dropped, travel.ToReach(query)), null, true);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -95,11 +111,11 @@ public sealed partial class ContextEngine
         }
     }
 
-    // O caminho de uma pasta que passa do teto do pedido: o que ficou dentro dela não é "quem usa o foco".
-    private static (List<ImpactDependent> Kept, int Inside) Outside(IReadOnlyList<ImpactDependent> items, string path, string kind)
+    // O que ficou dentro do próprio foco não é "quem usa o foco".
+    private static (List<ImpactDependent> Kept, int Inside) Outside(IReadOnlyList<ImpactDependent> items, Func<string, bool>? inside)
     {
-        if (kind != ContextFocusKinds.Folder) return ([.. items], 0);
-        var kept = items.Where(item => !item.Path.StartsWith(path + "/", StringComparison.Ordinal)).ToList();
+        if (inside is null) return ([.. items], 0);
+        var kept = items.Where(item => !inside(item.Path)).ToList();
         return (kept, items.Count - kept.Count);
     }
 
@@ -116,7 +132,20 @@ public sealed partial class ContextEngine
 
     // ---------- com o resumo de impacto ----------
 
-    private RelationsResult Summarized(string path, IndexRelations map, FocusImpact impact, int budget)
+    /// <summary>Quanto cabe e como se mede: tokens da fatia no pacote, caracteres no texto do foco.</summary>
+    /// <param name="Reserve">Lugar guardado para o resumo, que é escrito depois de saber o que coube.</param>
+    /// <param name="SpotsRest">Onde os pontos cegos que não couberam podem ser lidos.</param>
+    private sealed record ImpactRoom(int Reserve, int Room, Func<string, int> Cost, int SpotChars, string SpotsRest);
+
+    /// <summary>O que coube do resumo de impacto, já separado por tipo, na ordem em que o pacote o leva.</summary>
+    private sealed record ImpactSection(ContextItem Summary, List<ContextItem> Spots, List<ContextItem> Direct, List<ContextItem> Tests,
+        ContextItem? Uses, List<ContextItem> Far, List<ContextOmission> Cut)
+    {
+        public IEnumerable<ContextItem> Items =>
+            new[] { Summary }.Concat(Spots).Concat(Direct).Concat(Tests).Concat(Uses is null ? [] : [Uses]).Concat(Far);
+    }
+
+    private ImpactSection Section(string path, IndexRelations map, FocusImpact impact, ImpactRoom room)
     {
         var freshness = map.IndexedAt is null ? ContextFreshness.Unknown : ContextFreshness.Fresh;
         var stale = impact.Reach.Stale.Files.ToHashSet(StringComparer.Ordinal);
@@ -126,25 +155,23 @@ public sealed partial class ContextEngine
         ContextItem Affected(string reference, ImpactDependent dependent) =>
             Entry($"{reference}:{Cleaned(dependent.Path, 140)}", Line(dependent), stale.Contains(dependent.Path) ? ContextFreshness.Stale : freshness);
 
-        var counter = tokenizers.For(null, null);
-        var share = (int)(budget * RelationsShare);
         // Os pontos cegos saem primeiro e têm um lugar próprio na fatia: uma lista de dependentes sem eles pareceria completa.
         var spots = ImpactRendering.BlindSpots(impact.Reach.BlindSpots.Where(spot => spot.Kind != BlindSpotKinds.Approximation).ToList(),
-                Math.Clamp(share * 2, 300, 2400), "em spock_impact")
+                room.SpotChars, room.SpotsRest)
             .Split('\n').Skip(1).Select((line, at) => Entry($"blindspot:{at + 1}", $"Ponto cego: {line[2..]}", freshness)).ToList();
         var direct = impact.Dependents.Where(item => item.Way is not { Distance: > 1 }).Select(item => Affected("dependent", item)).ToList();
         var tests = impact.Tests.Select(item => Affected("test", item)).ToList();
         var uses = Group(path, "O que o foco usa", "dependencies", map, map.Relations.Where(relation => relation.Direction == "out"));
         var far = impact.Dependents.Where(item => item.Way is { Distance: > 1 }).Select(item => Affected("dependent", item)).ToList();
 
-        var kept = new List<ContextItem>();
+        var kept = new HashSet<ContextItem>(ReferenceEqualityComparer.Instance);
         var cut = new List<ContextOmission>();
-        var used = SummaryReserveTokens;
+        var used = room.Reserve;
         var full = false;
         foreach (var item in spots.Concat(direct).Concat(tests).Concat(uses is null ? [] : [uses]).Concat(far))
         {
-            var cost = counter.Count("- " + item.Text + "\n");
-            full = full || used + cost > share;
+            var cost = room.Cost(item.Text);
+            full = full || used + cost > room.Room;
             // O que o mapa não vê não sai por falta de lugar na fatia: se o pacote inteiro não couber, o corte é dito por Fit.
             if (full && !spots.Contains(item))
             {
@@ -155,36 +182,51 @@ public sealed partial class ContextEngine
             kept.Add(item);
         }
 
-        var summary = Entry("impact", Summary(impact, kept, direct, far, tests), freshness);
+        List<ContextItem> Kept(List<ContextItem> items) => items.Where(kept.Contains).ToList();
+        var directKept = Kept(direct);
+        var farKept = Kept(far);
+        var testsKept = Kept(tests);
+        var summary = Entry("impact", Summary(impact, directKept.Count + farKept.Count, testsKept.Count, FolderWords), freshness);
+        return new ImpactSection(summary, Kept(spots), directKept, testsKept, uses is not null && kept.Contains(uses) ? uses : null, farKept, cut);
+    }
+
+    private RelationsResult Summarized(string path, IndexRelations map, FocusImpact impact, int budget)
+    {
+        var counter = tokenizers.For(null, null);
+        var share = (int)(budget * RelationsShare);
+        var section = Section(path, map, impact,
+            new ImpactRoom(SummaryReserveTokens, share, text => counter.Count("- " + text + "\n"), Math.Clamp(share * 2, 300, 2400), "em spock_impact"));
+
         var limitations = new List<string>
         {
             "O impacto segue quem depende do foco pelo mapa do índice até " +
             $"{impact.Reach.Depth} saltos e é uma aproximação, não análise de chamadas; a força (strong, probable, possible) é uma faixa, não uma probabilidade. " +
             "O que o foco usa é de um salto. As linhas de código e o que não coube estão em spock_impact."
         };
-        if (map.Withheld > 0 || impact.Withheld > 0)
-        {
-            var withheld = Math.Max(map.Withheld, impact.Withheld);
-            limitations.Add($"{withheld} {(withheld == 1 ? "relação ficou" : "relações ficaram")} de fora: o arquivo saiu das regras de conhecimento ou não existe mais.");
-        }
-        return new RelationsResult([summary, .. kept], limitations, cut, true);
+        if (Withheld(map, impact) is { } withheld) limitations.Add(withheld);
+        return new RelationsResult([.. section.Items], limitations, section.Cut, true);
     }
 
-    private static string Summary(FocusImpact impact, List<ContextItem> kept, List<ContextItem> direct, List<ContextItem> far, List<ContextItem> tests)
+    private static string? Withheld(IndexRelations map, FocusImpact? impact)
     {
-        var shown = kept.Count(item => direct.Contains(item) || far.Contains(item));
-        var shownTests = kept.Count(tests.Contains);
+        var withheld = Math.Max(map.Withheld, impact?.Withheld ?? 0);
+        return withheld == 0 ? null
+            : $"{withheld} {(withheld == 1 ? "relação ficou" : "relações ficaram")} de fora: o arquivo saiu das regras de conhecimento ou não existe mais.";
+    }
+
+    private static string Summary(FocusImpact impact, int shown, int shownTests, SeedWords words)
+    {
         var none = impact.SeedsDropped == 0
             ? "nenhum arquivo do mapa depende dele, o que não prova que ninguém usa."
-            // Lida só em parte, a pasta não permite dizer nada sobre ela inteira.
-            : "nenhum dependente de fora nos arquivos lidos da pasta, o que não diz nada sobre os que não foram lidos.";
+            // Lido só em parte, o foco não permite dizer nada sobre ele inteiro.
+            : $"nenhum dependente de fora nos arquivos lidos {words.Of}, o que não diz nada sobre os que não foram lidos.";
         var text = impact.Total + impact.TestsTotal == 0
             ? $"Impacto do foco (até {impact.Reach.Depth} saltos): {none}"
             : $"Impacto do foco (até {impact.Reach.Depth} saltos): {impact.Total} {(impact.Total == 1 ? "arquivo depende" : "arquivos dependem")} dele " +
               $"e {impact.TestsTotal} {(impact.TestsTotal == 1 ? "teste a rodar" : "testes a rodar")}; aqui: {shown} e {shownTests}.";
         if (impact.Reach.Cut.Omitted > 0) text += " " + ImpactRendering.Travel(impact.Reach.Cut);
         if (impact.SeedsDropped > 0)
-            text += $" A pasta tem mais de {MaxFolderSeeds} arquivos de código: {impact.SeedsDropped} ficaram fora da travessia.";
+            text += $" {words.Many}: {impact.SeedsDropped} ficaram fora da travessia.";
         if (!impact.Reach.Stale.Checked) return text;
         var changed = impact.Reach.Stale.Files;
         if (changed.Count == 0) return text;
