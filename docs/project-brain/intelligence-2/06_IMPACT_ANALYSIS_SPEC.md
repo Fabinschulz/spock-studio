@@ -142,7 +142,7 @@ resposta, puros e `internal`). Regras do cliente:
   alguém acrescentar um. Os vocabulários (`ImpactStrength`, `BlindSpotKinds`, `ReachSeedStates`) e os limites são escritos à mão dos dois
   lados e conferidos contra `strength.py`, `blind_spots.py`, `graph.py` e `contracts/messages.py` por `ProjectReachVocabularyTests`.
 - `tests[]` do contrato lógico não tem tipo próprio no cliente: são os itens de `Affected` com `Kind` igual a `tests` (o motor repete a lista
-  só por conveniência). `entryPoints` e `capabilities` ainda não existem no motor, e `stale` é `{ checked, files }`: `checked` falso é "não
+  só por conveniência). `entryPoints` e `capabilities` não vêm do `reach`: quem os responde é a operação `entryReach` (entrega 5.5, pelo fecho por arquivo), e `stale` é `{ checked, files }`: `checked` falso é "não
   conferido", não "nada mudou".
 - O cliente da operação `attention` (4.3) entra depois, em PR próprio, pela mesma `ProjectStructureMap` e pelo mesmo caminho de `AskAsync`
   (o objeto de opções da operação vai em `graph.<op>`).

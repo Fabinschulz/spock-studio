@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega) e 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -628,6 +628,69 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     contrato, que o Python prova serem o que a operação escreve); a origem pelo arquivo que declara (endpoint sem handler ligado a arquivo) só foi provada em teste, porque o
     Spock não tem endpoint lido; o caminho do resultado maior que 1 MiB não foi exercitado com dado real. `spock_impact` com pontos de entrada (5.5), bordas (5.3) e casamento
     (5.7) não entraram.
+- **Entrega 5.5 feita (2026-12-23): `spock_impact` com pontos de entrada e capacidades.** A ferramenta sobe para a versão 4 do contrato e deixa de recusar `include` de
+  `entryPoints` e `capabilities`. Sem os dois pedidos a resposta é a da versão 3, byte a byte.
+  - **O que foi construído (Python):** operação `entryReach` em `GRAPH_OPS` e na tabela de `lookup.py` (`analysis/entry_reach.py`): para cada arquivo pedido, os pontos de
+    entrada cujo fecho o contém, com a distância e a força, a faixa (`exclusive`, `shared`, `core`) e quantos o declaram. **Não há travessia nova nem cache novo**: é o
+    levantamento que a 5.4 guarda por revisão do índice, lido ao contrário (um teste intercepta `closure.of` e falha se a operação o chamar com o levantamento guardado). De
+    `capabilities.py` só mudou o que era privado e a operação nova reaproveita (faixa, limiar do núcleo, resumo da capacidade), sem mudar comportamento. Resposta
+    `ai.knowledge.entryreach.v1`, com 3 fixtures válidas e 8 inválidas, e 2 válidas e 3 inválidas do pedido.
+  - **O que foi construído (C#):** `ProjectStructureMap.EntryReachAsync` com leitor estrito (campo faltando, valor fora do vocabulário, lista num arquivo resumido, conta que
+    não fecha, capacidade citada que não veio ou capacidade com detalhe recusam a resposta inteira); `ImpactEntryReach` junta ao relatório do impacto, numa pergunta só pelo
+    alvo e pelos arquivos mostrados, como a atenção já faz; `ImpactEntryPointsReply` escreve o schema, o JSON e a seção de texto. Campo novo e opcional na raiz:
+    `entryPoints` (`answered`, `population`, `coreAt`, `files[]`, `listed[]`, `cut`, `blindSpots`); com `capabilities`, cada ponto de entrada listado traz a capacidade
+    candidata que origina (estado sempre `candidate`, origem, tamanho do fecho por faixa).
+  - **Honestidade da resposta:** o fecho é por arquivo e não por chamada (`file_closure`); arquivo do núcleo comum não separa capacidade (`common_core`); caminho por arquivo
+    de índice de pasta infla a contagem (`reexport_inflation`); arquivo fora de todo fecho não prova que nenhuma tela o usa (`unreached_files`). Os quatro sobem para o
+    `blindSpots` da raiz e para o texto. **Arquivo do núcleo comum cuja lista passaria do teto sai resumido**: "quantos de quantos", sem a lista. Nos demais o teto é de 5
+    pontos de entrada por arquivo e 40 distintos na resposta, e o que fica de fora conta em `omitted`. Ponto de entrada cuja declaração ou origem as regras de conhecimento
+    barram sai e conta em `cut.withheld`. Nenhum número de probabilidade, nota ou percentual de migração: um teste de cada lado varre a resposta, as fixtures válidas, o
+    schema e os registros tipados e falha se o campo existir ou se houver número fracionado.
+  - **Regressão da versão 3:** `contracts/fixtures/mcp/` guarda os dois schemas da versão 3 e a resposta inteira (texto e JSON) de oito pedidos, gravada com o código da
+    versão 3 num checkout do commit anterior. `McpImpactVersionThreeTests` compara byte a byte, valida cada resposta no schema congelado e no de agora, e confere que o schema
+    de saída da versão 4 é o da 3 mais um campo opcional e que o de entrada só muda o `include`.
+  - **Medido no próprio Spock** (motor e Python de verdade, índice de 5.744 fontes, 41 pontos de entrada com fecho, núcleo comum a partir de 37; `ImpactEntryPointsMeasurementTests`,
+    com `MARILIZ_MEASURE_IMPACT_ENTRY=1`). Tempo em ms, fria (levantamento apagado antes, o que acontece uma vez por revisão do índice) e repetida (mediana de 9); texto em
+    caracteres (teto 8.000) e JSON em bytes:
+
+    | Alvo | Pedido | Fria | Repetida | Texto | JSON | Dependentes mostrados |
+    |---|---|---|---|---|---|---|
+    | Núcleo comum (`no-project-state.tsx`) | sem os campos | 371 | 133 | 1.823 | 4.128 | 3 de 3 |
+    | | `entryPoints` | 1.108 | 150 | 3.587 | 9.270 | 3 de 3 |
+    | | `capabilities` | 988 | 150 | 3.685 | 9.388 | 3 de 3 |
+    | Próprio de uma tela (`FirstRunLayout.tsx`) | sem os campos | 93 | 71 | 1.770 | 3.393 | 2 de 2 |
+    | | `entryPoints` | 938 | 92 | 3.047 | 8.425 | 2 de 2 |
+    | | `capabilities` | 915 | 92 | 3.236 | 8.822 | 2 de 2 |
+    | Hub C# (`EngineException.cs`, 200 dependentes) | sem os campos | 211 | 151 | 6.235 | 13.535 | 15 de 200 |
+    | | `entryPoints` | 1.014 | 169 | 7.349 | 20.346 | 15 de 200 |
+    | | `capabilities` | 959 | 167 | 7.447 | 20.464 | 15 de 200 |
+    | Hub C#, `limit` 30 | sem os campos | 152 | 148 | 7.836 | 17.340 | 21 de 200 |
+    | | `entryPoints` | 944 | 169 | 7.919 | 21.918 | 17 de 200 |
+    | | `capabilities` | 964 | 170 | 7.795 | 21.256 | 16 de 200 |
+
+    Leitura: a pergunta fria custa perto de 1 s (o levantamento dos 41 fechos) e a repetida 17 a 21 ms a mais. O JSON cresce de 5 a 7 KB, dos quais cerca de 3 KB são os 13
+    pontos cegos do levantamento, iguais em toda resposta do mesmo índice. O texto cresce de 1.100 a 1.800 caracteres. **Com `limit` 30 no hub a lista perde 4 ou 5
+    dependentes para o orçamento de texto** (21 vira 17 ou 16), e `cut.byOutput` diz. Nos três alvos (limite padrão) foram 23 arquivos respondidos: **3 resumidos como
+    núcleo comum** (o alvo do núcleo e os dois dependentes dele, 41 de 41 cada), **nenhuma lista cortada pelo teto**, 1 ponto de entrada listado. Nenhum dos 16 arquivos da
+    resposta do hub C# é alcançado: o Spock não tem endpoint lido e arquivo C# não entra no fecho de tela, então para C# a resposta diz zero e os pontos cegos dizem por quê.
+    Uma primeira forma punha todos os pontos cegos do levantamento na raiz: o texto crescia 2.650 caracteres e o hub com `limit` 30 mostrava 14 dependentes em vez de 21;
+    por isso os gerais foram para `entryPoints.blindSpots`.
+  - **Mudanças de comportamento:** `include` com `entryPoints` ou `capabilities` deixa de ser erro (dois casos saíram do teste de entrada inválida e o teste da recusa virou o
+    da aceitação); a mensagem de `include` inválido lista os quatro valores; a descrição da ferramenta, o guia (`McpToolGuide`) e a fixture da conexão da IDE ganharam a frase
+    nova; `versions.json` registra a versão 4; `LIMITATIONS[1]` do `reach` deixou de dizer que pontos de entrada, capacidades e sinais de atenção "não são calculados nesta
+    versão" e passou a dizer que a travessia não os diz e qual operação os calcula (`knowledge-reach.json` acompanha); a busca aceita a operação nova. Nada mudou na extração,
+    em `surface.py`, em `knowledge/extract/`, em `REVISION`, em `ExtractorRevision` nem no esquema do índice.
+  - **Limites conhecidos:** a lista por arquivo corta os pontos de entrada mais distantes primeiro, e a resposta inteira lista no máximo 40 distintos; o levantamento é refeito
+    quando sai do cache de `analysis_results` (ele divide o orçamento com `reach` e `attention`); `stale` do `entryReach` confere a declaração dos pontos de entrada listados,
+    não o caminho até o arquivo; o texto da seção nomeia até 3 pontos de entrada por arquivo e até 12 arquivos (o JSON traz todos); a tela não mostra o campo (o
+    `ImpactReport` que ela lê não muda sem o pedido).
+  - **Verificado:** suíte Python inteira (1.420 testes, 8 ignorados) e `ruff check` limpos; do motor, os filtros de impacto, mapa, contratos MCP, Registro, conhecimento,
+    paridade e tipografia (2.385 testes: 2.368 aprovados, 16 ignorados e 1 falha em `AssessmentScreenshotEvidenceTests.Apagar_a_avaliacao_apaga_as_imagens`, de captura de
+    tela e fora desta entrega, que passou três vezes rodado sozinho); o teste de contrato da tela que lê as fixtures alteradas (196). A suíte inteira do motor fica com o CI.
+  - **Não verificado e fora desta entrega:** nenhuma IDE real chamou a ferramenta na versão 4; nada foi visto no aplicativo instalado; o par real não foi medido (em projeto
+    de rota por arquivo, como Next.js, os pontos de entrada vêm da 5.2); o caminho com endpoint ASP.NET lido e o de origem pelo arquivo que declara só foram provados em
+    teste, porque o Spock não tem endpoint lido; o teto de 40 pontos de entrada distintos e o corte por regra de conhecimento só foram exercitados com motor falso. Bordas
+    (5.3), casamento (5.7), tela, ferramenta MCP nova e relação de chamada não entraram.
 
 ## Fase 6: Integração com agentes
 
