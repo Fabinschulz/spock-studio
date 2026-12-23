@@ -8,6 +8,7 @@ import { PLAN_LIFECYCLE, planLifecycle } from '../../domain/modernization-plan';
 import styles from './modernization.module.scss';
 import { SUPPORT_ICON } from './modernization-labels';
 import { VersionsPanel } from './modernization-versions';
+import { DestinationPanel } from './modernization-destination';
 import { PlanView, RequestPlanGuide } from './modernization-plan';
 
 /**
@@ -69,6 +70,8 @@ function ModernizationView({
       </div>
 
       <VersionsPanel versions={value.versions} />
+
+      <DestinationPanel client={client} projectId={projectId} />
 
       {value.plan ? (
         <PlanView client={client} projectId={projectId} modernization={value} onChange={onChange} />

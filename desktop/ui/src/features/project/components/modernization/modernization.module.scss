@@ -401,3 +401,52 @@
     content: none;
   }
 }
+
+// Decisão do destino: uma linha por versão candidata (tecnologia, linha e remover) e as restrições lado a lado.
+.destinationRow {
+  display: grid;
+  gap: var(--space-2);
+  align-items: start;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+}
+
+.fieldGrid {
+  display: grid;
+  gap: var(--space-2);
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-1);
+    padding: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.rationale {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.entry + .entry {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}

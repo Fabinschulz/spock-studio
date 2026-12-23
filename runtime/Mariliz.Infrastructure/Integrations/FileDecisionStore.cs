@@ -32,7 +32,12 @@ public sealed class FileDecisionStore(string dataRoot) : IDecisionStore
     public void Save(ManagementDecision decision)
     {
         var path = PathOf(decision.ProjectId, decision.Id);
-        lock (_gate) AtomicFile.Write(path, JsonSerializer.Serialize(decision, IntegrationJson.Options));
+        lock (_gate)
+        {
+            // Uma decisão não se regrava: o id é novo a cada registro, e um id que já está no disco é tentativa de trocar o que foi decidido.
+            if (File.Exists(path)) throw new EngineException("DECISION_ALREADY_RECORDED", "Esta decisão já está registrada e não pode ser regravada.");
+            AtomicFile.Write(path, JsonSerializer.Serialize(decision, IntegrationJson.Options));
+        }
     }
 
     private static ManagementDecision? Read(string path)

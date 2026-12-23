@@ -21,7 +21,10 @@
         }
       ],
       "origin": "manual",
-      "factCount": 2
+      "factCount": 2,
+      "destination": null,
+      "supersedes": null,
+      "supersededBy": null
     }
   ]
 }

@@ -23,10 +23,12 @@ public sealed class DecisionMemory(WorkspaceAuthorizer workspace, IDecisionStore
     {
         if (!workspace.IsAuthorized(projectId)) return [];
         var entries = new List<DecisionEntry>();
-        foreach (var decision in store.List(projectId).OrderByDescending(item => item.RecordedAt).ThenBy(item => item.Id, StringComparer.Ordinal))
+        var all = store.List(projectId);
+        var replacedBy = Supersession.ReplacedBy(all);
+        foreach (var decision in all.OrderByDescending(item => item.RecordedAt).ThenBy(item => item.Id, StringComparer.Ordinal))
         {
             if (entries.Count >= MaxDocuments) break;
-            var text = Render(decision);
+            var text = Render(decision, replacedBy.GetValueOrDefault(decision.Id));
             // O registro já redige segredos; conferir de novo custa pouco e garante que um arquivo editado à mão não vaze.
             if (SecretScanner.ContainsSecret(text)) continue;
             entries.Add(new DecisionEntry(decision, new MemoryDocument($"{Prefix}{decision.Id}.md", Hashing.Sha256(text), text)));
@@ -34,7 +36,8 @@ public sealed class DecisionMemory(WorkspaceAuthorizer workspace, IDecisionStore
         return entries;
     }
 
-    internal static string Render(ManagementDecision decision)
+    /// <param name="supersededBy">A decisão que substituiu esta; quem lê precisa saber que ela não vale mais.</param>
+    internal static string Render(ManagementDecision decision, string? supersededBy = null)
     {
         var lines = new List<string>
         {
@@ -42,6 +45,7 @@ public sealed class DecisionMemory(WorkspaceAuthorizer workspace, IDecisionStore
             $"Decidido: {decision.Decision}"
         };
         if (!string.IsNullOrWhiteSpace(decision.Rationale)) lines.Add($"Motivo: {decision.Rationale}");
+        if (decision.Destination is { } destination) lines.AddRange(DestinationText.Lines(destination, decision.Supersedes, supersededBy));
         lines.Add($"Data: {decision.RecordedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
         lines.Add(decision.Runs.Count switch
         {

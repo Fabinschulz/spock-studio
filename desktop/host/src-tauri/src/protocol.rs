@@ -102,6 +102,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "knowledge.shared.consume",
     "modernization.plan",
     "modernization.decide",
+    "modernization.destination.get",
+    "modernization.destination.record",
     "engineering.profile",
     "engineering.analyze",
     "engineering.knowledge",

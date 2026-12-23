@@ -5,6 +5,7 @@ import { Button } from '@mariliz/ui-kit';
 import { Fragment, useState } from 'react';
 
 import { originKey, originLabel } from '../../domain/decision-filters';
+import { DestinationDetails } from '../modernization/destination-details';
 import styles from './decision-table.module.scss';
 
 /** Teto de linhas na tela; o resto entra de `ROW_STEP` em `ROW_STEP` por "Ver mais". */
@@ -62,6 +63,15 @@ export function DecisionTable({ decisions }: { decisions: readonly DecisionSumma
                       <td colSpan={4} id={detailId} className={styles.detail}>
                         <p>{decision.decision}</p>
                         {decision.rationale ? <p className={styles.muted}>Por quê: {decision.rationale}</p> : null}
+                        {decision.supersededBy ? (
+                          <p className={styles.muted}>
+                            Substituída por {decision.supersededBy}: não é mais o destino que vale.
+                          </p>
+                        ) : null}
+                        {decision.destination ? <DestinationDetails destination={decision.destination} /> : null}
+                        {decision.supersedes ? (
+                          <p className={styles.muted}>Substitui a decisão {decision.supersedes}.</p>
+                        ) : null}
                         {decision.runs.length > 0 ? (
                           <p className={styles.muted}>
                             Execuções relacionadas:{' '}

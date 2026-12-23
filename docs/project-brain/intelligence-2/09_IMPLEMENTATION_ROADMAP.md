@@ -474,6 +474,16 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - **5.10 Registro de decisão do destino.** Decisão com origem própria e campos estruturados: versão candidata, suporte e fim de suporte (do catálogo da `VersionPolicy`),
       restrições, alternativas descartadas com o motivo e o projeto de destino. Imutável como as demais. **Não entrega** mudanças de quebra cruzadas com o uso do projeto: hoje só
       existe o link do guia oficial. Independente das outras.
+      **Feita em 2026-12-23.** A decisão tem origem própria (`destination`) e é gravada por método próprio, `modernization.destination.record`, só da pessoa (o `decision.record`
+      ficou como era: nele a origem nunca vem do pedido e a justificativa é opcional). A pessoa escolhe uma linha por tecnologia e escreve a justificativa, obrigatória; canal,
+      situação do suporte, fim de suporte e a linha que a política recomendava no dia o motor lê no catálogo embutido, sem rede, e o que o pedido disser sobre suporte é ignorado.
+      Tecnologia ou linha fora do catálogo é aceita com suporte "Sem dado". Guarda restrições (banco, hospedagem, pipeline), alternativas descartadas com o motivo e o projeto de
+      destino, que precisa ser outro projeto autorizado (não cria o vínculo de par: isso é a 5.6). Registrar de novo cria outra decisão que aponta para a anterior (`supersedes`);
+      a anterior não é tocada e sai marcada como substituída na leitura. O `FileDecisionStore.Save` passou a recusar um id que já está no disco. Leitura: painel "Decisão do
+      destino" no Plano de modernização (`modernization.destination.get`), detalhe estruturado em "Decisões registradas", texto em `spock_decisions` e campos `destination`,
+      `supersedes` e `supersededBy` em `spock_brain_knowledge`, que subiu para a versão 2 do contrato. **Não entrega:** mudanças de quebra cruzadas com o uso do projeto, validação
+      do alvo por compilação de uma fatia mínima e nada de paridade, par ou plano por fatias (5.6, 5.8, 5.12). Conferida por testes do motor e de componente; **não vista no
+      aplicativo instalado**.
     - **5.11 Comportamento observado.** **Começa por um levantamento** de como um resultado de teste chega ao Spock hoje (verificações do projeto, portões de entrega, cenários da
       avaliação do sistema) e depende da DD-PBI-16. Caminho recomendado: um par MCP `prepare` e `check` em que o agente escreve o cenário de caixa-preta de uma capacidade, o Spock
       confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas.
@@ -501,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958), nenhuma entrega iniciada. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); entrega feita: 5.10 (registro de decisão do destino), as demais não iniciadas. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 
