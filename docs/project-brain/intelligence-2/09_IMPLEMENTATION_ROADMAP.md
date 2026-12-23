@@ -392,6 +392,118 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   verde; relatório com distribuição por estado e classe de evidência.
 - **Riscos:** falso casamento; falta de testes de caracterização no legado; esforço.
 - **Complexidade:** MG. **Benefício:** o diferencial de produto (documento 10).
+- **Estado real do código antes da fase (mapeado em 2026-12-23):**
+  - **O grafo é de arquivo para arquivo.** Os nós são `file` e `symbol` (`knowledge/graph_rows.py`; `symbol` só para tipos de C#, Java e Kotlin, sem linha e sem método) e as
+    arestas dos extratores são `imports`, `uses` e `tests`. **Não existe aresta `calls` nem nó de método**: a chamada solta de método é removida antes da leitura em C#. O
+    "fecho de execução por `calls`" do documento 5 não tem base pronta. A travessia já anda nos dois sentidos, por arquivo (`direction` de `in`, `out` e `both` no `reach`, entrega 6.2).
+  - **Pontos de entrada:** nenhum nó, aresta ou tabela. Existe um leitor de telas, rotas e endpoints (`knowledge/surface.py`, rota `v1/knowledge/surface`) que cobre React Router e
+    ASP.NET (Minimal API e controllers), usado só pela avaliação do sistema (`Quality/Assessment`); ele não grava no índice e não cobre rotas por arquivo (Next.js), Flutter, jobs,
+    consumidores de fila nem comandos. Por isso `spock_impact` recusa `include` de `entryPoints` e `capabilities` (`ImpactTool.cs`).
+  - **Bordas:** nenhuma extração de chamada HTTP externa, tabela, SQL, fila ou arquivo. O extrator de Dart lê só `import`, `export` e `part`.
+  - **Dois projetos:** o índice é um arquivo por projeto e toda consulta recebe um `projectId`; nada abre dois índices na mesma operação e não existe vínculo entre dois projetos
+    (par legado e moderno). A comparação que existe é de revisões do mesmo índice (`edge_events`) e de telas declaradas contra a aplicação aberta (`SurfaceComparer`), num projeto só.
+  - **Modernização:** `ModernizationService` lê o plano que o agente gravou (`.spock/modernization-plan.json`), confere e guarda a decisão da pessoa por passo; os passos se ligam a
+    divergências da avaliação ou a saltos de versão, **sem campo de capacidade**. Os saltos só valem no caminho de LTS em LTS que o Spock calcula (`upgrade-path`); a migração direta
+    do documento 5 só cabe hoje como passo `rewrite`. A caracterização existe como texto do plano (`CharacterizationItem`): o Spock não gera esse teste, não o executa e não liga o
+    resultado a nada. Mudança de quebra é só o link da página oficial, sem cruzar com o que o projeto usa.
+  - **Tarefa e teste:** a tarefa do ciclo exige uma chave de item (`PipelineInput`) e o Spock não cria tarefa para o agente; o molde que existe de "o agente grava, o Spock confere,
+    a pessoa aprova" são os pares MCP `prepare` e `check`. O que executa de fato e observa resultado são os cenários de navegador e de API da avaliação do sistema (`AssessmentPlan`).
+    A frase do documento 5 de que gerar o teste de caracterização "é uma tarefa que o Spock já sabe orquestrar" não tem apoio no código.
+  - **Registro e decisões:** o Registro tem `business-rule` com candidato e aprovado, âncora só por arquivo ou pasta, e nenhuma regra candidata vem do código. As decisões são um
+    registro genérico (título, decisão, justificativa; origens `manual` e `modernization`), sem campos de versão candidata, suporte, alternativas ou projeto de destino.
+  - **Tela e nomes:** existe "Plano de modernização" em Arquitetura; nada de paridade nem de comparação entre projetos. Dois nomes já têm outro sentido no produto: "Capacidades" é
+    o inventário de assistentes e checagens de IA, e "lacuna" (`Gap`) é a falta de dado da tarefa e do mapa.
+  - **O par da prova (DD-PBI-9) é um frontend legado em Flutter e Dart e um frontend moderno em Next.js e TypeScript:** justamente os dois casos que o leitor de superfície não cobre, e
+    um par em que um teste escrito para o legado não roda no moderno.
+- **Decisões de desenho da fase (propostas, sem bloquear a onda 1):**
+  - **Fecho por arquivo primeiro, medido; por chamada só se a medida pedir (DD-PBI-14).** O fecho de um ponto de entrada é a travessia de saída que já existe, a partir do arquivo
+    que o declara, com a menor classe de confiança do caminho, teto e `cut`. É aproximação declarada: endpoints do mesmo arquivo dividem o fecho, e a resposta diz isso. A 5.4 mede
+    quanto do fecho é exclusivo de cada ponto de entrada; se o fecho por arquivo não separar as capacidades, a fase para e a decisão da camada semântica (DD-PBI-5) volta ao dono
+    antes do casamento. Construir `calls` sem essa medida contraria a regra "sem ganho medido não se constrói".
+  - **Um leitor só de pontos de entrada.** `surface.py` vira uma camada de extração e passa a gravar no índice; a avaliação do sistema continua lendo do mesmo leitor. Nada de
+    segundo leitor de rotas.
+  - **Capacidade nasce derivada e candidata.** É ponto de entrada, fecho, bordas, testes que tocam o fecho e regras aprovadas ancoradas nele, calculada por revisão do grafo. O que a
+    pessoa aprova nesta fase é a **correspondência** entre legado e moderno; aprovar, renomear e agrupar capacidades fica para quando o uso pedir.
+  - **A comparação é um terceiro lugar.** O espaço `parity` tem armazenamento próprio por par, lê os dois índices sem gravar em nenhum e é invalidado quando a revisão de qualquer
+    um dos dois muda. Apagar a comparação não altera o conhecimento de nenhum projeto.
+  - **A evidência decide, na ordem do documento 5.** Para o par de frontends, o contrato forte é o conjunto de endpoints do backend que cada tela chama (verbo e caminho), mais a rota
+    da tela; nome parecido só abre candidato. Candidato por modelo é a última entrega, condicionada, e nunca confirma.
+  - **Comportamento observado num par de tecnologias diferentes é de caixa-preta (DD-PBI-16).** O teste do legado não roda no moderno; o que pode ser reexecutado nos dois é um
+    cenário de navegador ou de API, no molde da avaliação do sistema. Sem isso o melhor estado possível é "implementado, não validado", e o relatório diz.
+  - **Linguagem por vez, a do par primeiro.** Next.js e Flutter antes de jobs, filas, comandos e acesso a dados do .NET, que ficam condicionados a existir um par de backend.
+  - **Nomes na tela (DD-PBI-17):** "Funcionalidades" para capacidade e "Paridade" para o GAP, para não colidir com "Capacidades" e "lacuna". No código, `Capability` e `ParityState`.
+- **Padrões obrigatórios em toda entrega da fase:** os das fases 4 e 6 (Python puro com um módulo por responsabilidade; C# com serviços `sealed`, portas em `Ports/` e composição
+  manual; `zod` em `shared/schema`; envelope com `evidence[]`, `blindSpots[]`, `cut` e `stale`; contrato versionado com schema e fixture; saída sem campo numérico de probabilidade)
+  mais: nenhuma resposta traz percentual único de migração (um teste falha se o campo existir); "equivalente" nunca sai de nome, estrutura ou texto; toda correspondência guarda as
+  evidências a favor **e contra** e a menor classe entre elas; o modelo nunca confirma; a comparação nunca grava nos índices dos projetos; os dois projetos do par precisam estar
+  autorizados e a política por vínculo vale para os dois; framework sem leitor aparece em `blindSpots`, nunca como "sem pontos de entrada"; nome e dado do par real ficam fora do
+  repositório (os números são publicados pelo papel: frontend legado, frontend moderno); cada entrega de extração traz gabarito em fixtures e publica precisão e recall.
+- **Divisão em entregas (aprovada em 2026-12-23, cada uma um PR coeso com a régua verde):**
+  - **Trilha A, extração** (as três mexem em `knowledge/extract/`, em `REVISION` e em `ExtractorRevision`: **uma de cada vez, na ordem**):
+    - **5.1 Pontos de entrada no índice.** `surface.py` passa a ser uma camada de `LAYERS`: nó `entry_point` (tipo, framework, verbo, caminho, arquivo, linha, resolvido ou não) e
+      aresta `exposes` do arquivo para o ponto de entrada; expressão dinâmica sai como não resolvida, com o texto escrito. Operação nova do grafo para listar os pontos de entrada,
+      cliente em `ProjectStructureMap`, schema e fixture. Cobre o que o leitor já lê (React Router e ASP.NET), sem framework novo; a avaliação do sistema continua funcionando igual.
+      Começa decidindo, pelo número medido, se os atributos cabem em `nodes` ou pedem coluna (só então o esquema sobe para 13).
+    - **5.2 Pontos de entrada do par.** Rotas por arquivo do Next.js (`app/` e `pages/`, com segmentos dinâmicos e grupos) e rotas do Flutter. **Começa por um levantamento** de como o
+      legado declara as rotas (nomeadas, geradas, pacote de roteamento), feito no par com autorização do dono e publicado sem nomes. Gabarito em fixtures para os dois, com piso de
+      precisão e recall; no par real, uma amostra conferida à mão.
+    - **5.3 Bordas.** Chamada HTTP externa com caminho literal em TypeScript, Dart e C# (cliente HTTP e os invólucros mais comuns): nó `external_api` e aresta `calls_external`,
+      classe `inferred`; caminho montado em tempo de execução sai como não resolvido. Acesso a dados do .NET (`DbSet<>`, SQL literal), filas e arquivos **não entram**: ficam nos
+      pontos cegos até existir um par de backend.
+  - **Trilha B, capacidade:**
+    - **5.4 Fecho e capacidade candidata.** `analysis/closure.py` (travessia de saída a partir do ponto de entrada, pela `traversal` que existe) e `analysis/capabilities.py`
+      (ponto de entrada, arquivos do fecho, bordas, testes que tocam o fecho), guardados por revisão em `analysis_results`; operação nova e cliente C#, que junta as regras
+      `business-rule` aprovadas do Registro ancoradas no fecho. Publica o tamanho dos fechos, a parte exclusiva de cada um e o tempo, no Spock e no par. **É o portão da DD-PBI-14:**
+      o limiar de "o fecho separa as capacidades" é fixado antes de medir.
+    - **5.5 `spock_impact` com pontos de entrada e capacidades.** `include` de `entryPoints` e `capabilities` deixa de ser recusado (versão 4, campos opcionais): para cada arquivo
+      afetado, quais pontos de entrada o alcançam. O comportamento de hoje continua valendo sem os campos (teste de regressão) e `LIMITATIONS` do `reach` é atualizada.
+  - **Trilha C, paridade:**
+    - **5.6 Par de projetos e espaço de comparação.** No C#, o par de modernização (projeto legado e projeto moderno, criado só pela pessoa), com porta e adaptador de arquivo fora
+      das pastas dos dois índices. No Python, `knowledge/parity/`, que abre os dois índices somente para leitura e tem armazenamento próprio, com as duas revisões gravadas.
+      Contrato novo (`ai.parity.*`), rota, cliente C#, schema e fixtures. Nenhum comportamento visível muda.
+    - **5.7 Casamento determinístico.** Correspondências por contrato (rota e verbo; conjunto de chamadas externas), por dados tocados e pela impressão digital do fecho; a
+      semelhança de nome só abre candidato. Cada correspondência sai com as evidências a favor, as contrárias e a menor classe; uma capacidade pode ter mais de um par. Gabarito: um
+      par sintético em fixtures, com armadilhas (nomes iguais e contratos diferentes, uma tela que virou duas), e piso de precisão e recall. Depende da 5.3, da 5.4 e da 5.6.
+    - **5.8 Estados de paridade, declaração e relatório.** Classificador puro dos nove estados do documento 5, seção 6, a partir das evidências, das declarações e do teste; declaração
+      da pessoa (confirmar, recusar, "substituído por outra solução", "não aplicável"), imutável, com autor e data, método só da pessoa. Sem teste verde nenhum estado diz
+      "validado". O documento 5 cita "implementado, não validado" na seção 5.2 e não o lista entre os estados da seção 6: a entrega resolve (estado próprio ou
+      qualificador de validação) e corrige o documento. Relatório com a distribuição por estado e por classe de evidência. Método do protocolo, fixture e `zod`.
+    - **5.9 Tela de revisão da paridade.** Em Arquitetura, ao lado do plano de modernização: escolher o par, ver as correspondências por estado com as evidências a favor e contra,
+      decidir e ler o relatório. Tabela e texto, sem mapa: a comparação visual é da fase 7. É a tela em que a revisão humana do aceite acontece.
+  - **Trilha D, modernização:**
+    - **5.10 Registro de decisão do destino.** Decisão com origem própria e campos estruturados: versão candidata, suporte e fim de suporte (do catálogo da `VersionPolicy`),
+      restrições, alternativas descartadas com o motivo e o projeto de destino. Imutável como as demais. **Não entrega** mudanças de quebra cruzadas com o uso do projeto: hoje só
+      existe o link do guia oficial. Independente das outras.
+    - **5.11 Comportamento observado.** **Começa por um levantamento** de como um resultado de teste chega ao Spock hoje (verificações do projeto, portões de entrega, cenários da
+      avaliação do sistema) e depende da DD-PBI-16. Caminho recomendado: um par MCP `prepare` e `check` em que o agente escreve o cenário de caixa-preta de uma capacidade, o Spock
+      confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas.
+    - **5.12 Plano por fatias com portões.** O passo do plano de modernização ganha a capacidade que ele entrega e só é concluído com os portões do documento 5, seção 7 (contrato
+      compatível, comportamento observado, verificações do projeto, revisão humana de "diferente" e "necessita validação"). A entrega confere se o passo `rewrite` por capacidade
+      cobre a migração direta; se o `upgrade-path` barrar um caso legítimo, a mudança da regra vira decisão do dono. Depende da 5.8 e da 5.11.
+  - **Agentes e fechamento:**
+    - **5.13 `spock_brain_parity`.** A ferramenta do documento 8: correspondências com evidências, estado, classe mínima e pendências de validação humana; versão 1, só leitura,
+      com o envelope comum e entrada em `McpToolGuide`. Depende da 5.8.
+    - **5.14 Medição no par real.** Concordância (kappa) entre o casamento e a revisão humana numa amostra que a pessoa rotula **antes** de ver o resultado do Spock, relatório do par
+      e o que só apareceu no projeto real. **Precisa de uma pessoa e do par.** Fecha o aceite da fase.
+  - **Condicionadas (só com decisão ou medida):**
+    - **5.15 Candidatos por modelo.** Fluxo LangGraph que propõe correspondência e explica, só para o que a 5.7 deixou sem candidato; entra se a 5.14 mostrar que falta candidato,
+      e o que ele propõe não pontua como prova.
+    - **5.16 Regras candidatas extraídas do código (DD-PBI-15).** A recomendação é não fazer nesta fase: sem árvore sintática, a posição de cada condição vira ruído. O estado
+      "regra de negócio não identificada" usa as regras aprovadas do Registro.
+    - **5.17 Pontos de entrada e dados de backend.** Jobs, consumidores de fila, comandos e acesso a dados do .NET, quando houver um par de backend para medir.
+  - **Ordem:** onda 1, em paralelo: 5.1 (trilha A), 5.6 (trilha C) e 5.10 (trilha D), com conflito esperado só em `server.py`, `LoopbackAiRuntime.cs` e docs. Onda 2: 5.2 (depois da
+    5.1) e 5.4 (depois da 5.1, medida primeiro no próprio Spock, que usa React Router). Onda 3: 5.3 (que também entrega as bordas à capacidade) e 5.5 (depois da 5.4). **Antes da
+    onda 4 o dono decide a DD-PBI-14**, com a medida da 5.4 refeita no par. Onda 4: 5.7. Onda 5: 5.8. Onda 6, em paralelo: 5.9, 5.11 e 5.13. Onda 7: 5.12. Por último a 5.14. A
+    trilha A serializa a si mesma e dita o calendário; a 6.13 (engenharia reversa) fica possível depois da 5.4.
+  - **Cuidados:** o risco principal é o fecho por arquivo não separar as capacidades (por isso o portão da 5.4 vem antes de qualquer casamento); o segundo é o comportamento não
+    poder ser observado no par, o que deixa o relatório em "implementado, não validado" e precisa ser dito, não escondido; subir a versão de uma camada de extração obriga
+    `REVISION` e `ExtractorRevision` no mesmo commit e reextrai os arquivos daquela linguagem; a 5.1 muda um leitor que a avaliação do sistema usa, e os testes dela são o
+    critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
+- **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
+  além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958), nenhuma entrega iniciada. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+  código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
+  experiência visual.
 
 ## Fase 6: Integração com agentes
 
@@ -600,12 +712,16 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-5 | Camada semântica para C# (Roslyn ou SCIP) | medir na fase 2; opcional, nunca pré-requisito | Medida (Roslyn: ~70 s e SDK no projeto medido; SCIP não medido); fica opcional e fora da fase 3 |
 | DD-PBI-6 | Limiares de aceite da fase 2 | os propostos acima, ajustáveis | **Decidida (2026-12-20):** os propostos, sem ajuste |
 | DD-PBI-7 | Neo4j | adaptador opcional, só com caso medido e compliance de licença | Aberta; não bloqueia a fase 3 |
-| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | Aberta; não bloqueia a fase 3 |
+| DD-PBI-8 | Ordem das fases 5 e 7 | paridade antes da experiência visual de comparação | **Decidida (2026-12-23):** paridade antes, com a aprovação da divisão da fase 5 (#958) |
 | DD-PBI-9 | Projetos para o gabarito e a prova da fase 2 e 5 | um serviço .NET real e um par legado e moderno, escolhidos pelo dono | **Decidida (2026-12-19):** serviço .NET, frontend legado Dart e frontend moderno TypeScript |
 | DD-PBI-10 | Correções de acessibilidade do mapa atual | fazer já, independentes do resto | **Feita** (#907) |
 | DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
 | DD-PBI-12 | Engenharia reversa (6.13): antes ou depois da fase 5 | depois: sem pontos de entrada e capacidades, que a fase 5 extrai, o fluxo só repete o que as 6.3 e 6.5 já devolvem | Aberta; não bloqueia a onda 1 da fase 6 |
 | DD-PBI-13 | Algum juiz pode reprovar por impacto ("dependente sem teste", ponto cego) | não: informa, com o texto da regra, como o `DependencyImpact` desde a 4.7; reprovar pede gabarito de defeito que a frente não tem | Aberta; não bloqueia a fase 6 |
+| DD-PBI-14 | Fecho de um ponto de entrada: por arquivo (o grafo de hoje) ou por chamada (pede a camada semântica da DD-PBI-5) | por arquivo, medido na 5.4 no Spock e no par; por chamada só se o fecho por arquivo não separar as capacidades | Aberta; decide antes da 5.7, não bloqueia as ondas 1 a 3 da fase 5 |
+| DD-PBI-15 | Regras de negócio candidatas extraídas do código (5.16) | não nesta fase: sem árvore sintática a posição de cada condição vira ruído; o estado "regra não identificada" usa as regras aprovadas do Registro | Aberta; não bloqueia a fase 5 |
+| DD-PBI-16 | Como observar comportamento num par de tecnologias diferentes (o teste do legado não roda no moderno) | cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema; sem ele o melhor estado é "implementado, não validado" | Aberta; decide antes da 5.11 |
+| DD-PBI-17 | Nomes na tela: "Capacidades" e "lacuna" já têm outro sentido no produto | "Funcionalidades" para capacidade e "Paridade" para o GAP | Aberta; decide antes da 5.9 |
 
 ## Riscos transversais
 
