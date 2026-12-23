@@ -87,7 +87,8 @@ internal static class McpEntry
             new FileKnowledgeStore(dataRoot),
             stack.SharedAccess,
             composition.SearchExecutions(),
-            workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, stack.RefreshStore));
+            workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, stack.RefreshStore),
+            new FileArchitectureReportStore(dataRoot));
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: nível 0; leituras + atualização do índice (pasta de dados). Montado por chamada (BootComposition).

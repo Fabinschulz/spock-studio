@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_revision.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "since": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "A revisão a partir da qual listar o que mudou. Sem ele, só o estado."
+    }
+  },
+  "additionalProperties": false
+}

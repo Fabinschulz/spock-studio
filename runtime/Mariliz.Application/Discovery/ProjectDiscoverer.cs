@@ -61,7 +61,7 @@ public sealed class ProjectDiscoverer(IProcessRunner processRunner)
     public static TechnologyScan Scan(IProjectFiles files, List<DiscoveryWarning>? warnings = null) =>
         Scan(files, files.EnumerateFiles("", 6), warnings ?? []);
 
-    private static TechnologyScan Scan(IProjectFiles files, IReadOnlyList<string> all, List<DiscoveryWarning> warnings)
+    internal static TechnologyScan Scan(IProjectFiles files, IReadOnlyList<string> all, List<DiscoveryWarning> warnings)
     {
         var stacks = new List<StackFinding>();
         var tooling = new List<ToolingFinding>();

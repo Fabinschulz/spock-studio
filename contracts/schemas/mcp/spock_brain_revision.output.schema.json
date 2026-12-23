@@ -1,0 +1,551 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_revision.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "O estado do índice.",
+      "required": [
+        "current",
+        "indexedAt",
+        "documents",
+        "outdated",
+        "layers",
+        "changes",
+        "monthly",
+        "withheld",
+        "size"
+      ],
+      "properties": {
+        "current": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "A revisão atual; nula sem índice ou sem revisão registrada.",
+          "required": [
+            "revision",
+            "head",
+            "extractorsHash",
+            "createdAt",
+            "nodes",
+            "edges"
+          ],
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O número, para usar em 'since'."
+            },
+            "head": {
+              "type": "string",
+              "description": "O commit indexado; vazio quando o índice não o sabe."
+            },
+            "extractorsHash": {
+              "type": "string",
+              "description": "O resumo dos extratores que a gravaram."
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "Quando (ISO 8601)."
+            },
+            "nodes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Nós do grafo."
+            },
+            "edges": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Relações do grafo."
+            }
+          },
+          "additionalProperties": false
+        },
+        "indexedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A última leitura de um arquivo; nula é 'Sem dado'."
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Arquivos no índice."
+        },
+        "outdated": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Arquivos lidos por uma versão antiga do extrator da linguagem."
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma camada de extração.",
+            "required": [
+              "name",
+              "version",
+              "languages",
+              "documents",
+              "outdated"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "A camada."
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "A versão atual dela."
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "As linguagens que lê."
+              },
+              "documents": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos dessas linguagens no índice."
+              },
+              "outdated": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Quantos ainda não foram reprocessados."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Todas as camadas."
+        },
+        "changes": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "O saldo desde 'since'; nulo sem 'since' ou quando a revisão não existe.",
+          "required": [
+            "from",
+            "to",
+            "complete",
+            "addedCount",
+            "removedCount",
+            "byKind",
+            "added",
+            "removed"
+          ],
+          "properties": {
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "De qual revisão."
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Até qual."
+            },
+            "complete": {
+              "type": "boolean",
+              "description": "Falso: o intervalo é mais antigo que a janela de detalhe e a lista está incompleta."
+            },
+            "addedCount": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Relações que entraram."
+            },
+            "removedCount": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Relações que saíram."
+            },
+            "byKind": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Por tipo de relação.",
+                "required": [
+                  "kind",
+                  "added",
+                  "removed"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "O tipo."
+                  },
+                  "added": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entraram."
+                  },
+                  "removed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Saíram."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Contagem de todas, mesmo as não listadas."
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma relação.",
+                "required": [
+                  "revision",
+                  "kind",
+                  "source",
+                  "target"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "A revisão em que mudou."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "O tipo."
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "O arquivo que depende."
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "A chave que ele procura, como o extrator a gravou."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "As que entraram."
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma relação.",
+                "required": [
+                  "revision",
+                  "kind",
+                  "source",
+                  "target"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "A revisão em que mudou."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "O tipo."
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "O arquivo que depende."
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "A chave que ele procura, como o extrator a gravou."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "As que saíram."
+            }
+          },
+          "additionalProperties": false
+        },
+        "monthly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Relações que entraram e saíram num mês.",
+            "required": [
+              "month",
+              "kind",
+              "added",
+              "removed"
+            ],
+            "properties": {
+              "month": {
+                "type": "string",
+                "description": "YYYY-MM, em UTC."
+              },
+              "kind": {
+                "type": "string",
+                "description": "O tipo."
+              },
+              "added": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Entraram."
+              },
+              "removed": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Saíram."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Só quando a lista está incompleta: os meses mais recentes."
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Relações que saíram das regras de conhecimento do projeto e não podem ser mostradas."
+        },
+        "size": {
+          "type": "object",
+          "description": "O tamanho da resposta em texto e o teto dela.",
+          "required": [
+            "textChars",
+            "maxChars"
+          ],
+          "properties": {
+            "textChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Caracteres do texto."
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O teto de caracteres."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
