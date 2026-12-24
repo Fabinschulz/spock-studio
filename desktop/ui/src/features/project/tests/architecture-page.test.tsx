@@ -1,6 +1,8 @@
 import architectureFixture from '@contracts/fixtures/engineering/architecture.json';
 import modernizationFixture from '@contracts/fixtures/engineering/modernization.json';
 import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
+import pairsFixture from '@contracts/fixtures/engineering/modernization-pairs.json';
+import parityFixture from '@contracts/fixtures/engineering/modernization-parity.json';
 import upgradeFixture from '@contracts/fixtures/engineering/modernization-upgrade.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,7 +32,9 @@ function clientWith(architecture: unknown[], modernization: unknown[] = [without
     'project.architecture': [...architecture],
     'modernization.plan': [...modernization],
     'modernization.decide': [...modernization],
-    'modernization.destination.get': [noDestination]
+    'modernization.destination.get': [noDestination],
+    'modernization.pair.list': [pairsFixture],
+    'modernization.parity.get': [parityFixture]
   };
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
     const queue = queues[method];
@@ -184,6 +188,34 @@ describe('Arquitetura do projeto', () => {
     const calls = request.mock.calls.map(([method]) => method);
     expect(calls.filter((method) => method === 'project.architecture')).toHaveLength(1);
     expect(calls.filter((method) => method === 'modernization.plan')).toHaveLength(1);
+  });
+
+  it('a paridade é uma área ao lado do plano: só lê o par e os estados quando a pessoa abre', async () => {
+    const { client, request } = clientWith([architectureFixture], [modernizationFixture]);
+    const { container } = renderPage(client);
+    await screen.findByLabelText('Avaliação gravada');
+
+    const nav = screen.getByRole('navigation', { name: 'Áreas de arquitetura' });
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual([
+      expect.stringMatching(/^Avaliação do agente/),
+      expect.stringMatching(/^Análise do Spock/),
+      expect.stringMatching(/^Plano de modernização/),
+      'Paridade'
+    ]);
+    const called = () => request.mock.calls.map(([method]) => method);
+    expect(called()).not.toContain('modernization.pair.list');
+
+    await userEvent.click(within(nav).getByRole('button', { name: 'Paridade' }));
+
+    expect(await screen.findByRole('region', { name: 'Relatório da paridade' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Funcionalidades do legado' })).toBeVisible();
+    expect(called()).toContain('modernization.parity.get');
+    expect(screen.queryByLabelText('Avaliação gravada')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 
   it('a avaliação que o agente gravou aparece por classificação, com arquivos, referências e próximo passo', async () => {

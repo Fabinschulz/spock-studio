@@ -18,6 +18,9 @@ import {
   mcpInventorySchema,
   modernizationDestinationRecordSchema,
   modernizationDestinationSchema,
+  modernizationPairCreateSchema,
+  modernizationPairListSchema,
+  modernizationPairRemoveSchema,
   modernizationParityDeclareSchema,
   modernizationParitySchema,
   profileResultSchema,
@@ -42,6 +45,8 @@ import {
   type KnowledgeSeries,
   type McpInventory,
   type ModernizationDestination,
+  type ModernizationPair,
+  type ModernizationPairList,
   type ModernizationParity,
   type ParityVerdict,
   type ProjectArchitecture,
@@ -202,6 +207,31 @@ export function recordDestination(client: EngineClient, projectId: string, reque
     { projectId, ...request },
     modernizationDestinationRecordSchema
   );
+}
+
+/** Os pares de modernização e os projetos autorizados que podem entrar num par novo. */
+export function listPairs(client: EngineClient): Promise<ModernizationPairList> {
+  return client.request('modernization.pair.list', {}, modernizationPairListSchema);
+}
+
+/** Cria o par. Só a pessoa pede; os dois projetos precisam estar autorizados e não podem já formar um par. */
+export async function createPair(
+  client: EngineClient,
+  legacyProjectId: string,
+  modernProjectId: string
+): Promise<ModernizationPair> {
+  const { pair } = await client.request(
+    'modernization.pair.create',
+    { legacyProjectId, modernProjectId },
+    modernizationPairCreateSchema
+  );
+  return pair;
+}
+
+/** Remove o par e apaga o espaço de comparação e as declarações dele. Só a pessoa pede. */
+export async function removePair(client: EngineClient, pairId: string) {
+  const { removal } = await client.request('modernization.pair.remove', { pairId }, modernizationPairRemoveSchema);
+  return removal;
 }
 
 /** Os estados de paridade de um par, o relatório e as declarações guardadas. Só lê: os estados são recalculados a cada leitura. */

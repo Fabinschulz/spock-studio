@@ -67,10 +67,16 @@ describe('describePlan', () => {
 });
 
 describe('architectureAreaGroups', () => {
-  it('traz as três áreas, agrupadas em diagnóstico e evolução', () => {
+  it('traz as quatro áreas, agrupadas em diagnóstico e evolução', () => {
     expect(architectureAreaGroups(null, null).map((group) => group.items.map((item) => item.id))).toEqual([
       ['assessment', 'analysis'],
-      ['modernization']
+      ['modernization', 'parity']
     ]);
+  });
+
+  it('a paridade fica ao lado do plano e não traz resumo: só é lida quando a pessoa abre', () => {
+    const [, evolution] = architectureAreaGroups(null, modernization);
+    expect(evolution!.items.map((item) => item.label)).toEqual(['Plano de modernização', 'Paridade']);
+    expect(evolution!.items[1]!.detail).toBeUndefined();
   });
 });
