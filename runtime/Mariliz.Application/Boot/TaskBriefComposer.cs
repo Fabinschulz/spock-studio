@@ -37,7 +37,9 @@ public static class TaskBriefComposer
         var intent = kind == TaskKinds.Investigation ? "investigation" : "development";
         var context = new TaskBriefContext("spock_context_bootstrap", intent, focus, [.. (sources.Evidence ?? []).Take(MaxEvidence)]);
 
-        var plan = Plan(kind, read, multi, existing, focus, intent, sources.PendingAgentProposals, Quality.Delivery.BacklogStories.Cited(request));
+        var stories = Quality.Delivery.BacklogStories.Cited(request);
+        var asked = Quality.Delivery.BacklogStories.CitedCount(request);
+        var plan = Plan(kind, read, multi, existing, focus, intent, sources.PendingAgentProposals, stories, asked > stories.Count);
         var constraints = new List<string>(sources.Constraints);
         constraints.AddRange(RuleConstraints(kind, read));
 
@@ -46,18 +48,20 @@ public static class TaskBriefComposer
         if (kind == TaskKinds.Investigation) limitations.Add("Investigação sem alteração: o plano não tem passos de verificação. Se a tarefa virar mudança, peça um novo brief.");
 
         // Um pedido grande demais gasta a sessão antes da revisão: o aviso vai para a pessoa (limites) e a ordem de partir, para o agente.
-        var asked = Quality.Delivery.BacklogStories.CitedCount(request);
         if (kind != TaskKinds.Investigation && asked > Quality.Delivery.BacklogStories.MaxCited)
         {
             limitations.Insert(0, $"Pedido grande: cita {asked} histórias do backlog, mais do que uma sessão costuma entregar e revisar. Para gastar menos e revisar cada parte, peça até {Quality.Delivery.BacklogStories.MaxCited} por tarefa.");
-            constraints.Insert(0, $"O pedido cita {asked} histórias: entregue em partes de até {Quality.Delivery.BacklogStories.MaxCited}, na ordem do backlog. Feche cada parte (testes, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, e diga no fim quais ficaram para outra tarefa.");
+            constraints.Insert(0, $"O pedido cita {asked} histórias: entregue em partes de até {Quality.Delivery.BacklogStories.MaxCited}, na ordem do backlog. Feche cada parte (testes, conferência das telas quando o projeto tiver npm run check:visual, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, e diga no fim quais ficaram para outra tarefa.");
         }
+        // O que fica para o fim é o que a sessão sem orçamento não faz: a conferência acompanha cada história.
+        else if (kind != TaskKinds.Investigation && asked > 1)
+            constraints.Insert(0, $"O pedido cita {asked} histórias: feche uma de cada vez (testes, conferência das telas quando o projeto tiver npm run check:visual, e commit) antes de começar a próxima; não deixe a conferência para o fim.");
 
         return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
     }
 
     private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent, int? pendingProposals,
-        IReadOnlyList<string> stories)
+        IReadOnlyList<string> stories, bool moreStories)
     {
         var steps = new List<TaskBriefStep>();
         var required = new List<string>();
@@ -116,11 +120,15 @@ public static class TaskBriefComposer
                 ? "Obrigatória: área sensível. Qualquer achado QR-SEC reprova a entrega; corrija e chame de novo."
                 : "Revisa as alterações não commitadas com os juízes determinísticos antes de encerrar o turno; com a pasta limpa, revisa os commits da branch contra a base da tarefa (`base` escolhe outra). Vale antes ou depois do commit, se o conteúdo não mudar."), true);
 
-        // O pedido que nomeia uma história do backlog leva o id dela ao passo: é o que faz o juiz de cobertura receber os critérios de aceite dessa história.
+        // O pedido que nomeia histórias do backlog leva os ids delas ao passo: é o que faz o juiz de cobertura receber os critérios de aceite de todas.
+        var cited = string.Join(", ", stories);
+        var named = stories.Count == 1 ? $"a história {cited} do backlog: informe `story` para o Spock ler os critérios de aceite dela"
+            : $"as histórias {cited} do backlog: informe todas em `story`, separadas por vírgula, para o Spock ler os critérios de aceite de cada uma";
+        var next = moreStories ? " O pedido cita mais: nas partes seguintes, passe em `story` as histórias de cada uma." : "";
         Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
-            stories.Count > 0 ? $"O pedido cita a história {stories[0]} do backlog: informe `story` para o Spock ler os critérios de aceite dela e medir a cobertura (gates DG-001 e DG-005). Se a tarefa veio de um item de trabalho, informe também `item`. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou (DG-002). Testes (DG-004) só contam se o Spock os executou: o que você rodou é relato."
+            stories.Count > 0 ? $"O pedido cita {named} e medir a cobertura (gates DG-001 e DG-005).{next} Se a tarefa veio de um item de trabalho, informe também `item`. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou (DG-002). Testes (DG-004) só contam se o Spock os executou: o que você rodou é relato."
             : read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`).",
-            stories.Count > 0 ? new Dictionary<string, string> { ["story"] = stories[0] } : null), false);
+            stories.Count > 0 ? new Dictionary<string, string> { ["story"] = cited } : null), false);
 
         Add(new(KnowledgeStepId, KnowledgeProposeTool.Name, TaskBriefWhen.BeforeDone, KnowledgeReminder(kind, pendingProposals)), false);
 

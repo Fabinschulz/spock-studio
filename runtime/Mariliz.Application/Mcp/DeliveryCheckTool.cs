@@ -48,13 +48,13 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
                 ["story"] = new JsonObject
                 {
                     ["type"] = "string", ["maxLength"] = DeliveryCheckSchema.MaxStory,
-                    ["description"] = "A história do backlog do projeto (US-16) que o pedido da tarefa cita: o Spock lê os critérios de aceite dela do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só quando o pedido nomeia a história; o Spock não escolhe uma por conta própria."
+                    ["description"] = "A história do backlog do projeto (US-16) que o pedido da tarefa cita, ou até 3 separadas por vírgula (US-16, US-17): o Spock lê os critérios de aceite delas do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só as que o pedido nomeia; o Spock não escolhe uma por conta própria."
                 },
                 ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual." }
             },
             ["additionalProperties"] = false
         },
-        OutputSchema: OutputSchema(), ContractVersion: 3);
+        OutputSchema: OutputSchema(), ContractVersion: 4);
 
     public IReadOnlyList<McpTool> Tools() => [McpTool.Structured(Info, RenderAsync)];
 
@@ -66,8 +66,10 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             throw new McpToolException("'review' precisa ser um id de revisão, como rev-0123456789ab.");
         if (item is { Length: 0 }) throw new McpToolException("Informe 'item' com o id do item, como APP-123 ou #45.");
         var storyArgument = McpArguments.Text(call.Arguments, "story", DeliveryCheckSchema.MaxStory);
-        var story = BacklogStories.NormalizeId(storyArgument);
-        if (storyArgument is not null && story is null) throw new McpToolException("'story' precisa ser o id de uma história do backlog, como US-16.");
+        var stories = storyArgument is null ? [] : BacklogStories.NormalizeIds(storyArgument)
+            ?? throw new McpToolException("'story' precisa ser o id de uma história do backlog, como US-16, ou até 3 ids separados por vírgula.");
+        if (stories.Count > BacklogStories.MaxCited)
+            throw new McpToolException($"'story' aceita até {BacklogStories.MaxCited} histórias por chamada: chame uma vez para cada parte entregue.");
 
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", 200));
@@ -94,10 +96,10 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             ? await CheckEvidenceReader.ReadAsync(checks, git, project.ProjectId, copy?.Root ?? (root.Length > 0 ? root : null), call.Ct)
             : CheckEvidenceReading.None;
         // A política de gates vem sempre do projeto autorizado: o que o agente altera na worktree não afrouxa a própria entrega.
-        var (evaluation, backlogNote) = Evaluate(view, reading, root.Length > 0 ? root : null, copy?.Root, story, executed.Current);
+        var (evaluation, backlogNotes) = Evaluate(view, reading, root.Length > 0 ? root : null, copy?.Root, stories, executed.Current);
         var limitations = Limitations(review, release, lists, freshness);
         for (var index = 0; index < executed.Notes.Count; index++) limitations.Insert(index, executed.Notes[index]);
-        if (backlogNote is not null) limitations.Insert(0, backlogNote);
+        limitations.InsertRange(0, backlogNotes);
         if (copy?.Disclosure is { } disclosure) limitations.Insert(0, disclosure);
         if (selection == DeliverySelections.LatestUnlinked && item is not null)
             limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
@@ -137,24 +139,29 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 
     // A avaliação final sobre o que o Spock já gravou e leu nesta chamada: a revisão, as decisões, os critérios que a revisão recebeu e o diff
     // (só quando ainda é o que ela leu). Não há plano nesta ferramenta: aderência ao plano fica "não mensurável".
-    // Os critérios da história citada valem sobre os da revisão e vêm do backlog da pasta autorizada (como a política de gates), nunca da worktree do agente.
-    // História pedida e não lida não vira critério nenhum: cai nos da revisão, e a nota diz por quê, para a cobertura não parecer medida quando não foi.
-    private (DeliveryEvaluation Evaluation, string? BacklogNote) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? workingCopy, string? story,
-        IReadOnlyList<GateResult> executed)
+    // Os critérios das histórias citadas valem sobre os da revisão e vêm do backlog da pasta autorizada (como a política de gates), nunca da worktree do agente.
+    // História pedida e não lida não vira critério nenhum: a nota diz por quê, para a cobertura não parecer medida quando não foi; sem nenhuma lida, valem os da revisão.
+    private (DeliveryEvaluation Evaluation, IReadOnlyList<string> BacklogNotes) Evaluate(ReviewView view, DeliveryFreshnessReading reading, string? root, string? workingCopy,
+        IReadOnlyList<string> stories, IReadOnlyList<GateResult> executed)
     {
         var projectFiles = filesFactory is not null && root is not null ? filesFactory.Open(root) : null;
         DeliveryCriteria? criteria = null;
-        string? note = null;
-        if (story is not null)
+        var notes = new List<string>();
+        var read = new List<BacklogStory>();
+        if (stories.Count > 0 && projectFiles is null)
+            notes.Add($"Os critérios de {string.Join(", ", stories)} não puderam ser lidos: esta sessão não lê os arquivos do projeto.");
+        foreach (var id in projectFiles is null ? [] : stories)
         {
-            if (projectFiles is null) note = $"Os critérios de {story} não puderam ser lidos: esta sessão não lê os arquivos do projeto.";
-            else
-            {
-                var read = BacklogStories.Read(projectFiles, story);
-                note = read.Note;
-                if (read.Story is { Criteria.Count: > 0 } found)
-                    criteria = new DeliveryCriteria([.. found.Criteria.Take(DeliveryEvaluationService.MaxCriteria)], CriteriaOrigins.Backlog);
-            }
+            var backlog = BacklogStories.Read(projectFiles, id);
+            if (backlog.Note is not null) notes.Add(backlog.Note);
+            if (backlog.Story is { Criteria.Count: > 0 } found) read.Add(found);
+        }
+        if (read.Count > 0)
+        {
+            var all = read.SelectMany(item => item.Criteria).ToList();
+            if (all.Count > DeliveryEvaluationService.MaxCriteria)
+                notes.Add($"As histórias somam {all.Count} critérios: só os primeiros {DeliveryEvaluationService.MaxCriteria} entraram. Chame com menos histórias para medir os demais.");
+            criteria = new DeliveryCriteria([.. all.Take(DeliveryEvaluationService.MaxCriteria)], CriteriaOrigins.Backlog);
         }
         criteria ??= view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
         // O script vale na pasta autorizada ou na cópia da tarefa: tirá-lo da cópia não dispensa a conferência.
@@ -162,7 +169,22 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             .Any(path => QualityGateCatalog.OffersVisualCheck(filesFactory.Open(path!)));
         var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files, executed.Count == 0 ? null : executed, visual);
         var declared = projectFiles is not null ? DeliveryGatePolicyReader.Read(projectFiles) : ProjectGateDeclarations.None;
-        return (DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared)), note);
+        var evaluation = DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared));
+        if (read.Count > 1 && ByStory(read, evaluation.Indicators.Coverage) is { } summary) notes.Add(summary);
+        return (evaluation, notes);
+    }
+
+    // O resumo da avaliação não traz o texto dos critérios: com várias histórias, só a contagem por história diz qual ficou descoberta.
+    private static string? ByStory(IReadOnlyList<BacklogStory> stories, CoverageIndicator coverage)
+    {
+        if (coverage.State != IndicatorStates.Measured) return null;
+        var results = coverage.Items.ToDictionary(result => DeliveryHash.Normalize(result.Text), result => result.Covered);
+        var parts = stories.Select(story =>
+        {
+            var measured = story.Criteria.Select(text => DeliveryHash.Normalize(text.Trim())).Where(results.ContainsKey).Distinct().ToList();
+            return $"{story.Id} {measured.Count(key => results[key])} de {measured.Count}";
+        });
+        return $"Critérios com evidência por história: {string.Join(", ", parts)}.";
     }
 
     private static List<string> Limitations(ReviewRecord review, DeliveryRelease release, DeliveryLists lists, DeliveryFreshness freshness)

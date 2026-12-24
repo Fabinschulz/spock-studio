@@ -431,6 +431,33 @@ limite de gasto, ou uma pessoa na frente da tela:
   - **Projeto já criado** não recebe o esqueleto de novo.
   - **Prova com agente real** depois destas correções.
 
+### Lacunas vistas na segunda criação do zero (2026-12-24)
+
+- **Origem:** o mesmo painel, criado de novo, com as histórias US-08, US-09 e US-10 pedidas numa tarefa só.
+- **Feito:**
+  - *Abas no celular:* a regra do Harness e o brief mandam o `TabBar` sempre com `variant="scrollable"`; o padrão do kit
+    (`standard`) esconde o que não cabe, sem rolagem.
+  - *Juízes:* o brief leva todas as histórias citadas (até 3, com os intervalos abertos) e `spock_delivery_check` (versão 4)
+    aceita `story` com os ids separados por vírgula, mede os critérios de todas e diz a contagem por história.
+  - *Tela de partida:* o esqueleto abre no nome do produto com um atalho por destino (sem casca, só o nome e o lugar da
+    primeira funcionalidade), no lugar do formulário de exemplo.
+  - *Migalha:* `pageLabels` em `navigation.ts` dá nome aos endereços abaixo de um destino, um teste do `App` cobra o rótulo
+    de cada rota fixa, e sem rótulo o trecho sai em palavras.
+  - *Conferência visual durante a tarefa:* a regra e o brief pedem a conferência a cada tela e, com mais de uma história, um
+    commit por história antes da próxima.
+- **Conferido:** esqueleto gerado do desenho da prova, com `tsc`, lint e 71 testes; com três abas em `/orders` numa tela de
+  teste, o `check:visual` reprova 8 vezes com a variante padrão e passa em 34 telas com `scrollable`; o teste das rotas
+  reprova sem os rótulos.
+- **Falta:**
+  - **Padrão do `TabBar` no `@mariliz/ui-kit`** (outro repositório): `scrollable` como padrão. No celular cada aba sai larga e
+    só uma aparece por vez, entre as setas; a largura mínima também é do kit.
+  - **A ordem de conferir a cada parte é só texto:** o Spock não mede o gasto da sessão nem impede o commit sem conferência.
+    Não provado com agente.
+  - **Pedido com mais de 3 histórias:** o passo de entrega leva só a primeira parte; as seguintes dependem de o agente trocar
+    o `story`.
+  - **Rota montada de outro jeito** (relativa, aninhada ou gerada por lista) não é vista pelo teste dos rótulos.
+  - **Prova com agente real** depois destas correções.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,

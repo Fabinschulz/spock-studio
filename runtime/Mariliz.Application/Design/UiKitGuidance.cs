@@ -68,8 +68,10 @@ internal static class UiKitGuidance
         text.Append("not a hand-made MUI `List`; a confirmation or a short form is `Modal`, a side panel is `Drawer`, feedback is `ErrorState`, `EmptyState`, `LoadingState` or `Alert`. ");
         text.Append("The `Menu` paper is fixed and takes no width: offset the content by the width it reports in `drawerWidthMain` (before 0.11.4 that value differs from the paper: measure it there) ");
         text.Append("and keep its wrapper out of the layout flow (`position: 'absolute'`). Do not restyle its items, and do not put the `Menu` inside a `Drawer`: it brings its own.\n\n");
-        text.Append("Tabs are the kit's `TabBar`, never the MUI `Tabs`: `<TabBar aria-label=\"…\" pathname={location.pathname} tabs={[{ label, href }]}>` with one child per tab, in the same order ");
-        text.Append("(only the child of the active tab is rendered). Each tab is an address, so give each view its own route. `DataTable` already brings Portuguese pagination from the theme: ");
+        text.Append("Tabs are the kit's `TabBar`, never the MUI `Tabs`: `<TabBar variant=\"scrollable\" aria-label=\"…\" pathname={location.pathname} tabs={[{ label, href }]}>` with one child per tab, in the same order ");
+        text.Append("(only the child of the active tab is rendered). Always pass `variant=\"scrollable\"`: the kit's default (`standard`) hides what does not fit, so on a phone the last tabs cannot be reached. ");
+        text.Append("Each tab is an address, so give each view its own route and, when the breadcrumb is built from `src/shared/layout/navigation.ts`, register its label in `pageLabels` there, or the breadcrumb shows the address. ");
+        text.Append("`DataTable` already brings Portuguese pagination from the theme: ");
         text.Append("do not pass `labelRowsPerPage` or `localeText`, which replace the whole translation and bring the rest back in English.\n\n");
     }
 
@@ -120,6 +122,7 @@ internal static class UiKitGuidance
     private static void AppendScreenCheck(StringBuilder text)
     {
         text.Append("### Check the screen before delivering\n\n");
+        text.Append("Check each screen as soon as it is ready, before starting the next one, not once at the end: a session that runs out at the end delivers screens nobody measured. ");
         text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. When the project has `npm run check:visual`, run it: it opens every screen on a phone and ");
         text.Append("on a desktop width, in both themes, and fails on cut, squeezed or overlapping elements; register new screens, dialogs and sample API responses in `scripts/visual-screens.mjs`. ");
         text.Append("Without the script, run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
@@ -177,7 +180,8 @@ internal static class UiKitGuidance
                           "campo opcional de endereço explica quando ficar vazio.");
                 lines.Add("Campo e botão com a mesma altura, campo com até 400px; tabela com largura por tipo de coluna, sem corte nem rolagem horizontal em 1366px; menu com itens iguais, " +
                           "gaveta em tela estreita com um só cabeçalho, atalho para o conteúdo e foco no título ao trocar de área.");
-                lines.Add("Antes de entregar, rode npm run check:visual (cada tela em celular e computador, nos dois temas; reprova corte, aperto e sobreposição) e cadastre telas, janelas e " +
+                lines.Add("Abas: o TabBar do kit sempre com variant=\"scrollable\" (sem isso, no celular as últimas ficam fora de alcance).");
+                lines.Add("A cada tela pronta, antes de começar a próxima (não só no fim), rode npm run check:visual (cada tela em celular e computador, nos dois temas; reprova corte, aperto e sobreposição) e cadastre telas, janelas e " +
                           "respostas de exemplo novas em scripts/visual-screens.mjs; sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +
                           "Teclado e leitor de tela não conferidos são lacuna declarada, não pronto.");
                 break;

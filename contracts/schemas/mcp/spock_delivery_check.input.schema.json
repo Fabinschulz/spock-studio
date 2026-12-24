@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_delivery_check.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v4/spock_delivery_check.input.schema.json",
   "type": "object",
   "properties": {
     "review": {
@@ -15,8 +15,8 @@
     },
     "story": {
       "type": "string",
-      "maxLength": 20,
-      "description": "A história do backlog do projeto (US-16) que o pedido da tarefa cita: o Spock lê os critérios de aceite dela do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só quando o pedido nomeia a história; o Spock não escolhe uma por conta própria."
+      "maxLength": 60,
+      "description": "A história do backlog do projeto (US-16) que o pedido da tarefa cita, ou até 3 separadas por vírgula (US-16, US-17): o Spock lê os critérios de aceite delas do backlog versionado (.spock/arquitetura/backlog.md) e confere a cobertura. Informe só as que o pedido nomeia; o Spock não escolhe uma por conta própria."
     },
     "project": {
       "type": "string",

@@ -134,7 +134,7 @@ internal static class DeliveryEvaluationSummary
     internal static string? NextStep(string gateId) => gateId switch
     {
         DeliveryGateIds.CriteriaPresent or DeliveryGateIds.CriteriaWithEvidence =>
-            "chame spock_delivery_check com story (o id da história do backlog que o pedido cita, como US-16) para o Spock ler os critérios de aceite dela e medir a cobertura; sem história no pedido, os critérios vêm do item ou da revisão que a pessoa rodou. Escreva os testes e o código que cobrem cada critério e cite-os no PR.",
+            "chame spock_delivery_check com story (o id da história do backlog que o pedido cita, como US-16; várias, até 3, separadas por vírgula) para o Spock ler os critérios de aceite e medir a cobertura; sem história no pedido, os critérios vêm do item ou da revisão que a pessoa rodou. Escreva os testes e o código que cobrem cada critério e cite-os no PR.",
         DeliveryGateIds.ReviewFresh =>
             "chame spock_review_changes de novo (com a pasta limpa ele revisa os commits da branch contra a base) e depois spock_delivery_check. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou.",
         DeliveryGateIds.TestsObserved =>

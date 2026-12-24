@@ -474,37 +474,49 @@ internal static class ScaffoldKit
 
         """;
 
+    /// <summary>A partida do app sem casca: o nome do produto e o lugar da primeira funcionalidade.</summary>
     public const string Home = """
-        import { zodResolver } from '@hookform/resolvers/zod'
-        import { Button, EmptyState, FormProvider, SuccessState, TextFormField } from '@mariliz/ui-kit'
-        import { useState } from 'react'
-        import { z } from 'zod'
-        import { ControlRow, PageContainer, PageHeader, Section } from '@/shared/ui/page'
+        import { EmptyState } from '@mariliz/ui-kit'
+        import { PRODUCT_NAME } from '@/shared/product'
+        import { PageContainer, PageHeader } from '@/shared/ui/page'
 
-        const schema = z.object({ nome: z.string().trim().min(1, 'Informe o nome.') })
-
-        // Tela de partida: mostra o formulário com validação, o estado vazio e o resultado. Troque pelo conteúdo do produto e mantenha o teste.
+        // Tela de partida do produto: troque o conteúdo pelo da primeira funcionalidade e mantenha o teste.
         export function HomePage() {
-          const [nome, setNome] = useState<string | null>(null)
-
           return (
             <PageContainer>
-              <PageHeader title="Bem-vindo" />
-              <Section title="Cumprimento">
-                <FormProvider resolver={zodResolver(schema)} defaultValues={{ nome: '' }} onSubmit={(values: z.infer<typeof schema>) => setNome(values.nome)}>
-                  <ControlRow>
-                    <TextFormField name="nome" label="Nome" required helperText="Como você quer ser chamado." />
-                    <Button type="submit" variant="contained">
-                      Cumprimentar
-                    </Button>
-                  </ControlRow>
-                </FormProvider>
-                {nome ? (
-                  <SuccessState>Olá, {nome}.</SuccessState>
-                ) : (
-                  <EmptyState title="Nada por aqui ainda">Digite um nome e envie para ver o resultado.</EmptyState>
-                )}
-              </Section>
+              <PageHeader title={PRODUCT_NAME} />
+              <EmptyState title="Tela em construção">A primeira funcionalidade do produto entra aqui.</EmptyState>
+            </PageContainer>
+          )
+        }
+
+        """;
+
+    /// <summary>A partida do app com casca: o nome do produto e um atalho por destino do menu, lidos da própria navegação.</summary>
+    public const string ShellHome = """
+        import { Button } from '@mariliz/ui-kit'
+        import { Box } from '@mui/material'
+        import { navigation } from '@/shared/layout/navigation'
+        import { PRODUCT_NAME } from '@/shared/product'
+        import { PageContainer, PageHeader, Section } from '@/shared/ui/page'
+        import { controlHeight } from '@/shared/ui/theme'
+
+        // Tela de partida do produto: um atalho por destino do menu. Destino novo em navigation.ts aparece aqui sozinho.
+        export function HomePage() {
+          return (
+            <PageContainer>
+              <PageHeader title={PRODUCT_NAME} context="Escolha por onde começar." />
+              {navigation.map((group) => (
+                <Section key={group.title} title={group.title}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: 2 }}>
+                    {group.items.map((item) => (
+                      <Button key={item.href} href={item.href} variant="outlined" startIcon={<item.icon />} sx={{ justifyContent: 'flex-start', minHeight: controlHeight }}>
+                        {item.label}
+                      </Button>
+                    ))}
+                  </Box>
+                </Section>
+              ))}
             </PageContainer>
           )
         }
@@ -527,10 +539,10 @@ internal static class ScaffoldKit
 
     public const string HomeTest = """
         import { render, screen } from '@testing-library/react'
-        import userEvent from '@testing-library/user-event'
         import { MemoryRouter } from 'react-router-dom'
         import { describe, expect, it } from 'vitest'
         import { HomePage } from './index'
+        import { PRODUCT_NAME } from '@/shared/product'
         import { AppProvider } from '@/shared/ui/app-provider'
         import { accessibilityViolations } from '@/test/axe'
 
@@ -551,22 +563,47 @@ internal static class ScaffoldKit
             expect(await accessibilityViolations(container)).toEqual([])
           })
 
-          it('mostra o erro do campo, ligado ao campo, quando o envio vem vazio', async () => {
+          it('abre com o nome do produto no título', () => {
             renderPage()
 
-            await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))
+            expect(screen.getByRole('heading', { level: 1, name: PRODUCT_NAME })).toBeInTheDocument()
+          })
+        })
 
-            expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()
-            expect(screen.getByRole('textbox', { name: /nome/i })).toBeInvalid()
+        """;
+
+    public const string ShellHomeTest = """
+        import { render, screen } from '@testing-library/react'
+        import { MemoryRouter } from 'react-router-dom'
+        import { describe, expect, it } from 'vitest'
+        import { HomePage } from './index'
+        import { navigation } from '@/shared/layout/navigation'
+        import { PRODUCT_NAME } from '@/shared/product'
+        import { AppProvider } from '@/shared/ui/app-provider'
+        import { accessibilityViolations } from '@/test/axe'
+
+        function renderPage() {
+          return render(
+            <AppProvider>
+              <MemoryRouter>
+                <HomePage />
+              </MemoryRouter>
+            </AppProvider>,
+          )
+        }
+
+        describe('HomePage', () => {
+          it('não tem violações de acessibilidade', async () => {
+            const { container } = renderPage()
+
+            expect(await accessibilityViolations(container)).toEqual([])
           })
 
-          it('mostra o resultado quando o nome é informado', async () => {
+          it('mostra o nome do produto e um atalho para cada destino do menu', () => {
             renderPage()
 
-            await userEvent.type(screen.getByRole('textbox', { name: /nome/i }), 'Ana')
-            await userEvent.click(screen.getByRole('button', { name: 'Cumprimentar' }))
-
-            expect(await screen.findByText('Olá, Ana.')).toBeInTheDocument()
+            expect(screen.getByRole('heading', { level: 1, name: PRODUCT_NAME })).toBeInTheDocument()
+            for (const item of navigation.flatMap((group) => group.items)) expect(screen.getByRole('link', { name: item.label })).toHaveAttribute('href', item.href)
           })
         })
 
