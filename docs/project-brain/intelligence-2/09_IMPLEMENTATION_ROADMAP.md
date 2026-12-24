@@ -1270,6 +1270,67 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     ler o índice somente leitura: não muda o resultado, e fica relatado sem mexer no casador.
   - **Não verificado.** O aplicativo instalado; o caminho motor, runtime de IA e Python de ponta a ponta com o processo de verdade (os testes do motor usam as fixtures
     do contrato); a tela, que é da 5.9.
+- **Entrega 5.11, levantamento de como um resultado de teste chega ao Spock e escolha do mecanismo, fixados antes de qualquer código (2026-12-24).** Este item entra num
+  commit anterior ao de qualquer código da entrega: a escolha e a definição de "comportamento observado verde" não mudam depois de medir. Feito por leitura do código, sem
+  executar nada.
+  - **Levantamento: os três caminhos por onde um resultado de teste chega ao Spock hoje.**
+
+    | Caminho | Quem escreve | Quem executa | O que fica guardado | Serve à paridade? |
+    |---|---|---|---|---|
+    | Verificações do projeto (`QualityGateCatalog`, `QualityGateRunner`; pelo agente, `spock_run_checks` e `CheckRunService`) | ninguém: o Spock descobre o comando no projeto (scripts do `package.json`, .NET, Python e outros) e o agente só pede a categoria | o Spock, num processo filho, com autorização da pessoa presa à impressão do comando | `GateResult` na revisão e `CheckEvidence` em `checks/evidence.json`: estado pelo código de saída, preso ao commit e ao conteúdo da pasta | **Não.** Roda a suíte de **um** projeto na tecnologia dele, e o teste do legado não roda no moderno (DD-PBI-16). O resultado é um código de saída por comando, sem unidade por funcionalidade |
+    | Portões de entrega (`DeliveryGates`, DG-004 e DG-007; passo "Testes" do ciclo) | não se aplica | **nada**: leem o que as verificações gravaram | a avaliação é calculada na hora; o ciclo guarda referência e hash do artefato, com `basis` `observed` ou `declared` | **Não como fonte.** São consumidores. O que ensinam: a declaração do agente fecha o passo "Testes" mas nunca o DG-004, e as duas origens ficam marcadas. O portão da 5.12 vai consumir o que esta entrega guarda |
+    | Cenários da avaliação do sistema (`Quality/Assessment`) | o agente, no plano `quality.plan.v1` (`.spock/assessment-plan.json`), com vocabulário fechado de passos de navegador e de API | o Spock: `ScenarioExecutor` (navegador num processo à parte, API pelo próprio motor), contra o ambiente que a pessoa declarou e o motor conferiu (produção é recusada, o IP é fixado); só a pessoa manda rodar (`quality.assessment.run`), aprovando o hash do plano | `ExecutionRecord` por avaliação, com o estado de cada cenário decidido por regra (`ScenarioJudge`: `passed`, `failed`, `blocked`, `inconclusive`, `not_run`) e a evidência com hash, em `projects/<projeto>/assessments/<avaliação>/` | **Sim.** É de caixa-preta, não depende da tecnologia, é por projeto (cada lado do par é um projeto autorizado) e o resultado vem da execução, não de quem escreveu o plano |
+
+    Os pares MCP `prepare` e `check` que existem são seis (avaliação de arquitetura, plano da avaliação do sistema, plano de modernização, desenho e esqueleto de projeto
+    novo, desenho de infraestrutura). Em todos o agente grava um arquivo no projeto, o `check` lê e confere com o mesmo validador da tela, e **nenhum executa nem grava
+    no motor**: a tela lê a mesma proposta por um serviço, e aprovar ou mandar rodar é método só da pessoa. Devolvem texto e um JSON plano com esquema fechado, sem o
+    envelope das ferramentas `spock_brain_*`. Nenhuma ferramenta MCP executa cenário hoje.
+  - **Mecanismo escolhido: o par MCP confere, a pessoa manda executar, e quem executa é a avaliação do sistema de cada lado.**
+    1. **Par MCP `spock_parity_scenarios_prepare` e `spock_parity_scenarios_check`, só leitura.** O agente grava os cenários do par em
+       `.spock/parity-scenarios.json`, **no projeto moderno** (é onde a migração acontece), no contrato `parity.scenarios.v1`: cada cenário aponta uma funcionalidade do
+       legado e uma do moderno pelos ids das capacidades e traz os passos no vocabulário do `quality.plan.v1`. O `check` monta o plano de cada lado e o confere com o
+       `PlanValidator` que a avaliação do sistema usa, e confere os ids contra a leitura da paridade. Os dois projetos precisam estar no vínculo da IDE, como o par já exige.
+    2. **O `check` não executa** (o texto da entrega dizia "o Spock confere e o executa"). Executar abre conexão com um ambiente, pode escrever nele e usa credencial de
+       teste: no produto isso é ato da pessoa, que aprova o hash do que vai rodar. A execução é o método `modernization.parity.observe`, **só da pessoa**: ela indica uma
+       avaliação do sistema de cada lado (é nela que o ambiente foi declarado e conferido e que a credencial de teste mora) e o hash dos cenários que leu.
+    3. **Nenhum executor novo.** O motor grava em cada avaliação o plano daquele lado e inicia a execução pelo `AssessmentExecutionService`, com tudo o que ele já faz
+       (conferência de rede refeita, aprovação do plano, diário, auditoria, evidência, relatório, descarte da credencial). Os dois lados rodam os mesmos passos.
+    4. **Guarda do resultado.** O motor guarda o **vínculo** da observação (`parity-observations/<par>/<id>.json`, só acrescenta, com autor e data): o hash dos cenários,
+       que capacidades cada cenário liga e, de cada lado, o projeto, a avaliação e o hash do plano. O resultado de cada cenário continua onde a execução o grava, e a
+       leitura o **deriva** dos dois registros de execução: nada do que o agente escreveu vira resultado.
+    5. **Evidência na 5.8.** A leitura da paridade passa a mandar ao classificador o fato `observations` (por par de capacidades, quantos cenários concordam e quantos
+       divergem) e o leitor do motor deixa de recusar a resposta com cenário observado. Dependência e regra continuam como estão.
+  - **Caminhos descartados, com o motivo.** (a) `check` que executa: rompe a regra de que só a pessoa manda rodar contra um ambiente. (b) Chamar o `ScenarioExecutor`
+    direto, com ambiente e armazenamento próprios da paridade: repetiria a conferência de ambiente, a guarda de credencial, o diário, a auditoria e a evidência que a
+    avaliação já tem. (c) Verificações do projeto como fonte: o teste do legado não roda no moderno. (d) Resultado registrado pelo agente (o `basis=declared` do
+    ciclo): o resultado tem de vir da execução.
+  - **O que conta, fixado antes de medir.**
+    - **A unidade é o cenário de um par de capacidades**, com os **mesmos passos** nos dois lados. Só o endereço de entrada pode mudar por lado (`routes` e o marcador
+      `{{route}}`), porque a mesma funcionalidade costuma ter rota diferente no legado e no moderno. O que o cenário afirma é igual nos dois.
+    - **Por lado**, o estado é o do juiz da avaliação do sistema: `passed` é verde, `failed` é vermelho e todo o resto (`blocked`, `inconclusive`, `not_run`, execução em
+      andamento, execução ausente ou de outro plano) é **"Sem dado"**.
+    - **Desfecho do cenário:**
+
+      | Legado | Moderno | Desfecho | Entra na 5.8 como |
+      |---|---|---|---|
+      | verde | verde | concorda | 1 cenário em `passed` |
+      | verde | vermelho | diverge | 1 cenário em `failed` |
+      | vermelho | verde | diverge | 1 cenário em `failed` |
+      | vermelho | vermelho | Sem dado: o cenário não descreve o legado, então não confirma nem contradiz | nada |
+      | Sem dado em qualquer lado | | Sem dado, com o lado e o código do motivo | nada; vira ponto cego |
+
+    - **"Comportamento observado verde" de uma funcionalidade:** pelo menos um cenário verde no legado **e** no moderno, num par que sustenta o estado, e nenhum cenário
+      divergente. É a regra da tabela da 5.8 (linhas 4, 6 e 7), que não muda: sem isso nenhum estado diz "validado"; um divergente leva a "comportamento diferente", não a
+      confirmação; cenário que não rodou não reprova nem valida. O documento 5 dizia "verde no moderno" e passa a dizer "verde nos dois lados".
+    - **Cenário verde não confirma par.** Num par que só é candidato o resultado fica à vista e o estado continua "necessita validação humana": quem confirma é a pessoa.
+      O modelo nunca confirma, e quem escreve o cenário não escreve o resultado.
+    - **Validade.** Só conta a execução cujo hash de plano é o do vínculo: se a avaliação rodou outro plano depois, aquele lado volta a "Sem dado". Vale a observação
+      mais nova do par. O Spock não sabe que versão do código estava publicada em cada ambiente, e isso sai dito como ponto cego em toda leitura.
+  - **Tamanho: duas entregas.** A primeira (esta) leva o contrato dos cenários, o par MCP, o ato de observar, a guarda, a evidência chegando à 5.8 e o gabarito, sem tela.
+    Fica para a segunda: a tela (escolher as duas avaliações, ler os cenários, aprovar e ver o desfecho de cada um), passos diferentes por lado além do endereço de
+    entrada, e a prova num par real em pé.
+  - **Limite conhecido.** O par real é somente leitura e não pode ser instalado, compilado nem executado: o comportamento observado **não** será provado nele nesta
+    entrega. A prova fica no par sintético do gabarito.
 
 ## Fase 6: Integração com agentes
 
