@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) e 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) estão feitas e as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -985,6 +985,83 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       a falta de contrato com nome.
   - **Pisos no par real, conferidos contra o rótulo feito à mão:** precisão das `matched` de 0,90 e recall das `matched` de 0,50 sobre os 7 pares verdadeiros. Abaixo disso a
     nota da entrega diz que não passou, com os números por evidência, e o casador **não muda** para alcançar o piso: é o dado que o dono usa para rever a DD-PBI-14.
+
+- **Entrega 5.7 feita (2026-12-24): casamento determinístico por contrato, sem tela e sem ferramenta MCP.** O recorte, as regras e os pisos são os do item acima, que entrou
+  num commit anterior ao de qualquer código de casamento, e não mudaram depois de medir. No gabarito sintético o casador entrega exatamente o esperado; **no par real não
+  alcança os pisos**, e o motivo é o medido antes: o contrato visível pelo fecho por arquivo não distingue as telas do legado.
+  - **Casador (Python puro, `knowledge/parity/`, um módulo por responsabilidade):** `identity.py` (a identidade de uma rota e de uma chamada e as palavras de um nome),
+    `signals.py` (o que o levantamento da 5.4 dá de cada capacidade: rota, conjunto de chamadas do recorte e palavras), `evidence.py` (a comparação de um par de
+    capacidades, com o que concorda, o que contraria e o que não pôde ser comparado), `matcher.py` (as regras e os quatro tipos), `match_store.py` (leitura e gravação no
+    espaço do par), `match_report.py` (estados, pontos cegos e limitações) e `matching.py` (o fluxo de ler e de calcular). Lê os dois índices pela abertura somente leitura
+    da 5.6 e grava só no arquivo do espaço do par, numa transação que confere se o espaço ainda é o das revisões lidas. Nenhuma dependência nova, nenhum modelo, nenhum
+    texto de código na resposta.
+  - **Evidências, na ordem do documento 5:** rota e verbo (tela com tela, endpoint com endpoint de mesmo verbo; layout não tem rota própria); conjunto de chamadas externas
+    (verbo e caminho normalizados, só as de caminho resolvido e fora do núcleo comum; as sem caminho e as do núcleo ficam fora da conta, contadas na resposta); a forma do
+    conjunto de chamadas no lugar da impressão digital do fecho, que este índice não dá, como evidência fraca que só abre candidato; e o nome, que só abre candidato e nunca
+    confirma. **Dados tocados não têm leitor:** nenhuma correspondência usa essa evidência, e isso sai em `blindSpots` (`data_not_read`) em toda resposta.
+  - **Cada correspondência** traz o tipo (`matched`, `grouped`, `conflicting` ou `candidate`), as evidências que sustentam o tipo (`basis`), as evidências a favor e as
+    contrárias com a classe de cada uma, a menor classe entre elas (`confidence`), quantas capacidades rivais cobrem as mesmas chamadas em cada lado e o que não pôde ser
+    comparado (`notCompared`), para a falta de evidência contrária não passar por concordância. Uma capacidade pode ter mais de um par, e a que fica sem `matched` nem
+    `grouped` aparece como não casada no lado dela, com a contagem de candidatos e de conflitos. **Não existe** campo de probabilidade, de pontuação nem percentual de
+    migração, todo número é contagem inteira, e nenhum tipo diz "equivalente": o schema fecha os campos, e há teste em Python e em C# que falha se um campo desses aparecer
+    no schema, na resposta ou no relatório do motor. Estados de paridade, declaração humana e relatório são da 5.8 e não entraram.
+  - **Guarda e invalidação:** o casamento fica no espaço de comparação do par (`parity/<par>/space.sqlite`, esquema 2 do espaço, tabelas `match_meta`, `correspondences` e
+    `unmatched`). Mudou a revisão do grafo de um lado, o espaço fica `stale` e o casamento também: ler devolve o estado sem correspondência nenhuma, e calcular refaz o
+    espaço e o casamento. O mesmo vale para um casamento guardado por outra versão das regras (`rules`, hoje 1). Índice que muda no meio do cálculo não deixa nada guardado
+    (`MATCH_INDEX_CHANGED`).
+  - **Contrato:** `ai.parity.match.start.v1` (ações `read` e `run`, os dois ids, a raiz dos índices e o limite de itens por resposta, de 1 a 500, padrão 200) e
+    `ai.parity.match.ack.v1`, com 12 fixtures válidas escritas pelo fluxo de verdade e 23 inválidas; rota `POST /v1/parity-matches`; transporte em `LoopbackAiRuntime`,
+    porta `IParityMatchRuntime`, `ParityMatchClient` e leitor estrito `ParityMatchWire`, que recusa a resposta inteira diante de campo fora do contrato, contagem
+    fracionada, tipo ou classe fora do vocabulário, correspondência confirmada por nome ou pela forma, candidato com classe firme, conflito sem evidência contrária,
+    casamento pronto sem contagens ou sobre espaço desatualizado, e resposta sem os quatro pontos cegos fixos; toda fixture que o schema recusa o leitor também recusa.
+    `ModernizationPairService` ganhou `MatchAsync` (só lê, aceita o escopo de quem pede) e `RunMatchAsync` (só a pessoa), com a mesma exigência de dois projetos
+    autorizados. **Não há método de protocolo, tela nem ferramenta MCP:** nada no aplicativo chama o casamento ainda.
+  - **Pontos cegos da resposta:** quatro fixos em todo estado (`data_not_read`, `not_equivalence`, `calls_outside_core`, `shape_not_fingerprint`) e os observados no par:
+    `calls_not_distinguishing` (lado sem chamada fora do núcleo comum: o casamento sai só pela rota), `calls_unresolved`, `calls_without_verb`, `layouts_without_route`,
+    `route_only` (quantas casadas não tiveram chamada que confirmasse ou negasse), `groups_not_separated`, `survey_blind_spots` (os do levantamento de cada lado) e os do
+    espaço. O ponto cego `no_matching` da 5.6 mudou de texto: a resposta do espaço agora aponta para o casamento.
+  - **Gabarito** (`evaluations/parity_matching.py` e `tests/test_parity_matching_gate.py`, sobre `datasets/parity-corpus/`; toda razão é um par de inteiros, comparada sem
+    divisão): no par "fechos que separam", 8 `matched` (8 verdadeiras), 7 `grouped` (5 verdadeiras), 1 `conflicting` (a armadilha de nome e rota iguais com contratos
+    diferentes), 4 `candidate` (2 verdadeiras), 4 não casadas no legado e 6 no moderno; **precisão das `matched` 8 de 8, recall 8 de 15, cobertura 13 de 15, iguais aos
+    pisos**; por evidência, rota em 4 correspondências, chamadas em 16, forma em 1 e nome em 1. A tela que virou duas e as duas que viraram uma saem `matched`; a que virou
+    três sai `grouped` com os rivais contados (o contrato aponta as três sem separar uma da outra), como as duas telas que chegam às chamadas uma da outra por um registro
+    comum (4 pares, 2 verdadeiros); e os dois verdadeiros que ficam em candidato são o da chamada sem caminho resolvido e o de rota, nome e endereços renomeados de uma vez.
+    No par "núcleo comum", 4 `matched` pela rota (**3 de 4 verdadeiras; a falsa é a conhecida**, rota igual com contratos diferentes e nada que compare as chamadas), 2
+    `candidate` pelo nome (os dois verdadeiros), 2 verdadeiros fora do alcance e o ponto cego `calls_not_distinguishing`; **precisão 3 de 4, recall 3 de 7, cobertura 3 de
+    7, iguais aos pisos**. O portão trava os pisos, o tipo exato de cada correspondência, quem fica sem par e os pontos cegos, e um teste à parte prova que tirar todas as
+    palavras de nome não muda nenhum tipo que não seja candidato.
+  - **Par real, por papel** (leitura somente, índices em pasta temporária fora do par e do repositório, nada do par no repositório; conferido contra o rótulo feito à mão
+    antes do casador, 7 pares verdadeiros: 4 claros, 2 parciais e 1 de tela com layout):
+    - **Frontend legado:** 11 capacidades (11 telas), as 11 com rota e **nenhuma com chamada no recorte** (117 chamadas diferentes, todas no núcleo comum; 15 bordas sem
+      caminho resolvido). 2 casadas e 9 sem par, 1 delas com 3 candidatos.
+    - **Frontend moderno:** 35 capacidades (30 telas, 4 layouts, 1 endpoint), 31 com rota, 29 com chamada no recorte (50 chamadas diferentes no recorte, 4 no núcleo comum,
+      2 bordas sem caminho). 2 casadas e 33 sem par, 3 delas com 1 candidato cada.
+    - **Correspondências: 5.** Pela rota, 2 `matched` (as duas só pela rota, sem chamada que confirmasse ou negasse); pelas chamadas, 0; pela forma, 0; pelo nome, 3
+      `candidate`. Nenhuma `grouped` e nenhuma `conflicting`.
+    - **Contra o rótulo: precisão das `matched` 1 de 2 (piso 0,90) e recall 1 de 7 (piso 0,50). Não passou.** Só com os 4 pares claros o recall é 1 de 4. A casada falsa é o
+      par de telas de rota igual e função diferente que o rótulo já apontava: o legado não tem chamada no recorte e a tela do moderno também não, então nada contraria a
+      rota. Os 3 candidatos pelo nome são os 3 pares claros que faltam (uma tela do legado que virou três no moderno) e ficam candidatos, porque nome não confirma. Os 3
+      verdadeiros que não aparecem são os 2 parciais (rota e nome diferentes nos dois lados, outro backend) e o de tela com layout (layout não tem rota própria). Das outras
+      duas coincidências de nome que o rótulo marcou como não par, nenhuma virou correspondência.
+    - **Leitura para a DD-PBI-14:** neste par o conjunto de chamadas não entra no casamento porque, com o fecho por arquivo, toda chamada do legado cai no núcleo comum
+      (`calls_not_distinguishing` no legado, dito na resposta). O casador **não foi ajustado** para alcançar o piso e o nome não foi promovido, embora os 3 candidatos pelo
+      nome sejam verdadeiros aqui: no gabarito o mesmo nome igual aponta par falso. Um limite que o fecho por chamada não remove: entre os dois lados só 6 chamadas
+      coincidem por verbo e caminho e 7 só pelo caminho (medida do item acima), quase todas de uma funcionalidade, porque os backends são outros. O que falta para casar
+      este par por contrato é o que a 5.8 traz (declaração da pessoa) e o que as bordas ainda não leem (dados tocados).
+  - **Medido (Windows, Python 3.14, no processo do Python, sem o HTTP de loopback nem a subida do runtime):** as regras sozinhas levam 2 ms no par sintético maior (14 por
+    18 capacidades) e 1 ms no par real (11 por 35). Calcular pelo fluxo (abrir o espaço, levantar os dois lados, casar e gravar) leva 0,07 a 0,08 s nos pares sintéticos e
+    0,43 s no par real (1,1 s na primeira execução, com os índices de 13,9 MB e 12,2 MB frios): quase tudo é o levantamento da 5.4. Ler o casamento guardado leva 6 ms. O
+    arquivo do espaço fica com 65.536 e 45.056 bytes nos pares sintéticos e 53.248 bytes no par real, e a resposta do par real tem 19,8 KB (5 correspondências e 42
+    capacidades sem par). Teto de 5.000 correspondências guardadas por par, com o excedente contado (`MATCH_CEILING`); nenhum par medido chega perto.
+  - **Mudanças de comportamento:** o espaço de comparação passou ao esquema 2, então um arquivo de espaço criado pela 5.6 é lido como de outra versão
+    (`PARITY_STORE_UNAVAILABLE` ao ler) até ser aberto ou calculado de novo, o que o refaz; o texto do ponto cego `no_matching` da resposta do espaço mudou (o código
+    ficou); `ModernizationPairService` passou a receber o cliente do casamento; e a resposta do casamento traz o id da capacidade como está no índice, que inclui o caminho
+    relativo do arquivo que declara o ponto de entrada (fica dentro do motor: não há tela nem MCP nesta entrega). Nenhuma resposta existente mudou de forma.
+  - **Não verificado:** o aplicativo instalado e o caminho inteiro do motor ao runtime de IA de verdade (os testes do motor leem as fixtures que o fluxo em Python escreve,
+    e a rota foi exercitada pelo servidor de teste, não pelo `LoopbackAiRuntime` com o processo real); outro par além deste; o rótulo do par, feito por leitura e ainda não
+    confirmado pelo dono; `grouped`, `conflicting`, a forma e o método sem nome de verbo, que só ocorreram no gabarito sintético; pares grandes (tempo e teto); backend como
+    lado do par (endpoint com endpoint só tem teste de regra); Linux e macOS; e a suíte inteira do motor nesta máquina (sem os pacotes do Python no worktree os testes que
+    sobem o runtime de IA esperam o prazo): rodaram os testes focados da paridade, dos contratos, da tipografia, da estrutura e da composição, e a inteira fica com o CI.
 
 ## Fase 6: Integração com agentes
 

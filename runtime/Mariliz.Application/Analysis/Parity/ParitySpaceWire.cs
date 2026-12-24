@@ -12,7 +12,7 @@ internal static partial class ParitySpaceWire
     public const string AckSchema = "ai.parity.ack.v1";
     private const int MaxText = 600;
     private const int MaxItems = 40;
-    private static readonly string[] Roles = [ParityRoles.Legacy, ParityRoles.Modern];
+    internal static readonly string[] Roles = [ParityRoles.Legacy, ParityRoles.Modern];
 
     public static JsonObject Request(string parityId, ModernizationPair pair, string action, string knowledgeRoot) => new()
     {
@@ -67,12 +67,12 @@ internal static partial class ParitySpaceWire
         [new ParityBlindSpot("nothing_read", "Nada foi lido dos dois índices nem do espaço de comparação: esta resposta não diz nada sobre o par.", null)],
         [new ParityLimitation(code, message, null)]);
 
-    private static ParitySide Side(JsonObject side, string projectId) =>
+    internal static ParitySide Side(JsonObject side, string projectId) =>
         side.Text("projectId") == projectId
             ? new ParitySide(projectId, Closed(side.Text("index"), ParityIndexStates.FromRuntime), Revision(side["graphRevision"]), Revision(side["schemaVersion"]), Count(side["files"]))
             : throw EngineErrors.AiRuntimeInvalidResponse();
 
-    private static ParitySpace Space(JsonObject space)
+    internal static ParitySpace Space(JsonObject space)
     {
         var state = Closed(space.Text("state"), ParitySpaceStates.FromRuntime);
         var recorded = space["recorded"] as JsonObject;
@@ -88,35 +88,35 @@ internal static partial class ParitySpaceWire
             Strings(stale["sides"]).Select(role => Closed(role, Roles)).Distinct(StringComparer.Ordinal).ToList());
     }
 
-    private static ParityBlindSpot BlindSpot(JsonObject item) =>
+    internal static ParityBlindSpot BlindSpot(JsonObject item) =>
         new(Clip(item.Text("kind"), 40), Clip(item.Text("detail"), MaxText), Role(item["where"]));
 
-    private static ParityLimitation Limitation(JsonObject item) => new(Code(item.Text("code")), Clip(item.Text("message"), MaxText), Role(item["side"]));
+    internal static ParityLimitation Limitation(JsonObject item) => new(Code(item.Text("code")), Clip(item.Text("message"), MaxText), Role(item["side"]));
 
-    private static string? Role(JsonNode? node) => node is null ? null : Closed(node is JsonValue value && value.TryGetValue<string>(out var text) ? text : "", Roles);
+    internal static string? Role(JsonNode? node) => node is null ? null : Closed(node is JsonValue value && value.TryGetValue<string>(out var text) ? text : "", Roles);
 
-    private static JsonObject Section(JsonObject parent, string name) => parent[name] as JsonObject ?? throw EngineErrors.AiRuntimeInvalidResponse();
+    internal static JsonObject Section(JsonObject parent, string name) => parent[name] as JsonObject ?? throw EngineErrors.AiRuntimeInvalidResponse();
 
     private static IEnumerable<JsonObject> Items(JsonObject parent, string name) =>
         (parent[name] as JsonArray ?? throw EngineErrors.AiRuntimeInvalidResponse()).Select(node => node as JsonObject ?? throw EngineErrors.AiRuntimeInvalidResponse()).Take(MaxItems);
 
-    private static IEnumerable<string> Strings(JsonNode? node) =>
+    internal static IEnumerable<string> Strings(JsonNode? node) =>
         (node as JsonArray ?? throw EngineErrors.AiRuntimeInvalidResponse()).Select(item => item is JsonValue value && value.TryGetValue<string>(out var text) ? text : "");
 
-    private static string Closed(string value, string[] allowed) => allowed.Contains(value) ? value : throw EngineErrors.AiRuntimeInvalidResponse();
+    internal static string Closed(string value, string[] allowed) => allowed.Contains(value) ? value : throw EngineErrors.AiRuntimeInvalidResponse();
 
-    private static int Count(JsonNode? node) =>
+    internal static int Count(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<int>(out var number) && number >= 0 ? number : throw EngineErrors.AiRuntimeInvalidResponse();
 
-    private static int? Revision(JsonNode? node) => node is null ? null : Count(node);
+    internal static int? Revision(JsonNode? node) => node is null ? null : Count(node);
 
-    private static string Clip(string text, int max)
+    internal static string Clip(string text, int max)
     {
         var trimmed = text.Trim();
         return trimmed.Length > max ? trimmed[..max] : trimmed;
     }
 
-    private static string Code(string code) => CodePattern().IsMatch(code) ? code : "DESCONHECIDO";
+    internal static string Code(string code) => CodePattern().IsMatch(code) ? code : "DESCONHECIDO";
 
     [GeneratedRegex(@"^[A-Z][A-Z0-9_]{0,63}\z")]
     private static partial Regex CodePattern();
