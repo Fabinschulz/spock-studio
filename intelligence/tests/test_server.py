@@ -117,6 +117,26 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(self.call("/v1/parity-spaces", {"schema": "x"})[0], 200)
             self.assertEqual(self.call("/v1/parity-spaces", body, token="x" * 32)[0], 401)
 
+    def test_o_casamento_do_par_responde_em_ndjson_e_termina_no_ack(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            body = {
+                "schema": "ai.parity.match.start.v1", "parityId": "pty-aaaaaaaaaaaa", "pairId": "pair-bbbbbbbbbbbb", "action": "read", "knowledgeRoot": root,
+                "sides": {"legacy": {"projectId": "p-aaaaaaaaaaaa"}, "modern": {"projectId": "p-bbbbbbbbbbbb"}},
+            }
+            request = urllib.request.Request(self.base + "/v1/parity-matches", data=json.dumps(body).encode("utf-8"), method="POST")
+            request.add_header("Authorization", "Bearer " + TOKEN)
+            with urllib.request.urlopen(request, timeout=10) as response:
+                self.assertEqual(response.headers["Content-Type"], "application/x-ndjson; charset=utf-8")
+                lines = [json.loads(line) for line in response.read().decode("utf-8").splitlines() if line]
+
+            self.assertEqual([line["schema"] for line in lines], ["ai.parity.match.ack.v1"])
+            self.assertEqual((lines[0]["status"], lines[0]["matching"]["state"], lines[0]["correspondences"]), ("completed_with_limitations", "absent", []))
+            self.assertEqual([item["code"] for item in lines[0]["limitations"]], ["SIDE_NOT_INDEXED", "SIDE_NOT_INDEXED", "SPACE_ABSENT", "MATCH_ABSENT"])
+            self.assertEqual(self.call("/v1/parity-matches", {"schema": "x"})[0], 200)
+            self.assertEqual(self.call("/v1/parity-matches", body, token="x" * 32)[0], 401)
+
     def test_previa_de_contexto_responde_json_e_recusa_pedido_invalido(self) -> None:
         import tempfile
 

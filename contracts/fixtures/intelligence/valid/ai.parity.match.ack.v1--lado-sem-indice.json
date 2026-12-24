@@ -1,0 +1,111 @@
+{
+  "schema": "ai.parity.match.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "run",
+  "status": "completed_with_limitations",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 12
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "missing",
+      "graphRevision": null,
+      "schemaVersion": null,
+      "files": 0
+    }
+  },
+  "space": {
+    "state": "absent",
+    "change": "none",
+    "createdAt": null,
+    "recorded": null,
+    "stale": {
+      "checked": false,
+      "sides": []
+    }
+  },
+  "matching": {
+    "state": "absent",
+    "change": "none",
+    "computedAt": null,
+    "rules": 1
+  },
+  "capabilities": null,
+  "counts": null,
+  "correspondences": [],
+  "unmatched": {
+    "legacy": [],
+    "modern": []
+  },
+  "cut": {
+    "limit": 200,
+    "correspondences": 0,
+    "unmatched": {
+      "legacy": 0,
+      "modern": 0
+    },
+    "ceiling": 5000,
+    "beyondCeiling": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "data_not_read",
+      "detail": "Dados tocados (tabela, coleção, armazenamento local) não têm leitor: nenhuma correspondência usa essa evidência.",
+      "where": null
+    },
+    {
+      "kind": "not_equivalence",
+      "detail": "Uma correspondência diz que o contrato coincide (a rota, as chamadas externas), não que as duas telas fazem a mesma coisa: nenhuma sai como equivalente, e o comportamento não foi comparado.",
+      "where": null
+    },
+    {
+      "kind": "calls_outside_core",
+      "detail": "O conjunto de chamadas de uma capacidade conta só as chamadas com caminho resolvido escritas fora do núcleo comum do lado: a chamada que quase toda tela alcança não distingue nenhuma e fica fora da conta.",
+      "where": null
+    },
+    {
+      "kind": "shape_not_fingerprint",
+      "detail": "A forma do conjunto de chamadas (verbo, número de segmentos e de parâmetros) é o que este índice dá de estrutura: não é a impressão digital do fecho, que pede tipos de operação e desvios, e só abre candidato.",
+      "where": null
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    }
+  ],
+  "limitations": [
+    {
+      "code": "SIDE_NOT_INDEXED",
+      "message": "O projeto moderno ainda não tem índice: nada dele foi lido. Atualize o conhecimento do projeto.",
+      "side": "modern"
+    },
+    {
+      "code": "SPACE_NOT_OPENED",
+      "message": "O espaço de comparação não foi aberto: os dois lados precisam de um índice lido e com revisão do grafo.",
+      "side": null
+    },
+    {
+      "code": "SPACE_ABSENT",
+      "message": "O espaço de comparação deste par ainda não existe: nada foi comparado.",
+      "side": null
+    },
+    {
+      "code": "MATCH_NOT_RUN",
+      "message": "O casamento não foi calculado: os dois lados precisam de um índice lido e com revisão do grafo.",
+      "side": null
+    },
+    {
+      "code": "MATCH_ABSENT",
+      "message": "O casamento deste par ainda não foi calculado: nenhuma correspondência foi lida, e isso não quer dizer que nada foi migrado.",
+      "side": null
+    }
+  ]
+}

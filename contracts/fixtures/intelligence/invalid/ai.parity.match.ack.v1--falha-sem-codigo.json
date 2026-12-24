@@ -1,0 +1,8 @@
+{
+  "schema": "ai.parity.match.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "run",
+  "status": "failed",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00"
+}

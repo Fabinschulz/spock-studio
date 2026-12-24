@@ -34,7 +34,7 @@
   "blindSpots": [
     {
       "kind": "no_matching",
-      "detail": "Esta versão guarda o par e a revisão do grafo de cada lado: nenhuma correspondência entre legado e moderno é calculada, então nada aqui diz o que já foi migrado nem o que falta.",
+      "detail": "Esta resposta diz só o estado do espaço (o par e a revisão do grafo de cada lado): as correspondências entre legado e moderno saem pelo casamento, que é outra operação, então nada aqui diz o que já foi migrado nem o que falta.",
       "where": null
     },
     {

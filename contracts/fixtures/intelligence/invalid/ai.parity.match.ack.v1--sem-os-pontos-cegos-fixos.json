@@ -1,0 +1,467 @@
+{
+  "schema": "ai.parity.match.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "run",
+  "status": "completed",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 12
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 11
+    }
+  },
+  "space": {
+    "state": "ready",
+    "change": "created",
+    "createdAt": "2026-12-24T12:00:00.000+00:00",
+    "recorded": {
+      "legacy": 1,
+      "modern": 1
+    },
+    "stale": {
+      "checked": true,
+      "sides": []
+    }
+  },
+  "matching": {
+    "state": "ready",
+    "change": "computed",
+    "computedAt": "2026-12-24T12:00:00.000+00:00",
+    "rules": 1
+  },
+  "capabilities": {
+    "legacy": {
+      "capabilities": 4,
+      "pages": 4,
+      "layouts": 0,
+      "endpoints": 0,
+      "others": 0,
+      "routed": 4,
+      "withCalls": 4,
+      "paired": 2,
+      "unmatched": 2,
+      "calls": {
+        "cut": 6,
+        "core": 0,
+        "unresolved": 3,
+        "withoutVerb": 1
+      },
+      "surveySpots": 16,
+      "populationCut": false
+    },
+    "modern": {
+      "capabilities": 5,
+      "pages": 5,
+      "layouts": 0,
+      "endpoints": 0,
+      "others": 0,
+      "routed": 5,
+      "withCalls": 3,
+      "paired": 2,
+      "unmatched": 3,
+      "calls": {
+        "cut": 5,
+        "core": 0,
+        "unresolved": 0,
+        "withoutVerb": 0
+      },
+      "surveySpots": 15,
+      "populationCut": false
+    }
+  },
+  "counts": {
+    "correspondences": 4,
+    "byKind": {
+      "matched": 2,
+      "conflicting": 1,
+      "grouped": 0,
+      "candidate": 1
+    },
+    "byEvidence": {
+      "route": 2,
+      "calls": 2,
+      "shape": 0,
+      "name": 1
+    },
+    "routeOnly": 0
+  },
+  "correspondences": [
+    {
+      "id": "cor-ce517dd89afc",
+      "kind": "matched",
+      "confidence": "inferred",
+      "basis": [
+        "route",
+        "calls"
+      ],
+      "legacy": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+        "kind": "page",
+        "method": null,
+        "path": "/entrar",
+        "route": "/entrar"
+      },
+      "modern": {
+        "id": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+        "kind": "page",
+        "method": null,
+        "path": "/entrar",
+        "route": "/entrar"
+      },
+      "evidence": {
+        "for": [
+          {
+            "kind": "route",
+            "finding": "route_equal",
+            "confidence": "inferred",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": "/entrar",
+            "modern": "/entrar",
+            "tokens": [],
+            "calls": [],
+            "omitted": 0
+          },
+          {
+            "kind": "calls",
+            "finding": "calls_same",
+            "confidence": "inferred",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": null,
+            "modern": null,
+            "tokens": [],
+            "calls": [
+              {
+                "method": "POST",
+                "host": null,
+                "path": "/api/sessao/entrar"
+              }
+            ],
+            "omitted": 0
+          },
+          {
+            "kind": "name",
+            "finding": "name_similar",
+            "confidence": "ambiguous",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": null,
+            "modern": null,
+            "tokens": [
+              "entrar"
+            ],
+            "calls": [],
+            "omitted": 0
+          }
+        ],
+        "against": []
+      },
+      "rivals": {
+        "legacy": 0,
+        "modern": 0
+      },
+      "notCompared": []
+    },
+    {
+      "id": "cor-79da55bfe9ed",
+      "kind": "matched",
+      "confidence": "inferred",
+      "basis": [
+        "calls"
+      ],
+      "legacy": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+        "kind": "page",
+        "method": null,
+        "path": "/pedidos",
+        "route": "/pedidos"
+      },
+      "modern": {
+        "id": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+        "kind": "page",
+        "method": null,
+        "path": "/encomendas",
+        "route": "/encomendas"
+      },
+      "evidence": {
+        "for": [
+          {
+            "kind": "calls",
+            "finding": "calls_same",
+            "confidence": "inferred",
+            "count": 3,
+            "verbUnknown": 1,
+            "legacy": null,
+            "modern": null,
+            "tokens": [],
+            "calls": [
+              {
+                "method": "GET",
+                "host": null,
+                "path": "/api/pedidos"
+              },
+              {
+                "method": "POST",
+                "host": null,
+                "path": "/api/pedidos"
+              },
+              {
+                "method": "DELETE",
+                "host": null,
+                "path": "/api/pedidos/{}"
+              }
+            ],
+            "omitted": 0
+          }
+        ],
+        "against": [
+          {
+            "kind": "route",
+            "finding": "route_differs",
+            "confidence": "inferred",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": "/pedidos",
+            "modern": "/encomendas",
+            "tokens": [],
+            "calls": [],
+            "omitted": 0
+          }
+        ]
+      },
+      "rivals": {
+        "legacy": 0,
+        "modern": 0
+      },
+      "notCompared": []
+    },
+    {
+      "id": "cor-4ab243cfc405",
+      "kind": "conflicting",
+      "confidence": "inferred",
+      "basis": [
+        "route"
+      ],
+      "legacy": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+        "kind": "page",
+        "method": null,
+        "path": "/relatorios",
+        "route": "/relatorios"
+      },
+      "modern": {
+        "id": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios",
+        "kind": "page",
+        "method": null,
+        "path": "/relatorios",
+        "route": "/relatorios"
+      },
+      "evidence": {
+        "for": [
+          {
+            "kind": "route",
+            "finding": "route_equal",
+            "confidence": "inferred",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": "/relatorios",
+            "modern": "/relatorios",
+            "tokens": [],
+            "calls": [],
+            "omitted": 0
+          },
+          {
+            "kind": "name",
+            "finding": "name_similar",
+            "confidence": "ambiguous",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": null,
+            "modern": null,
+            "tokens": [
+              "relatorio"
+            ],
+            "calls": [],
+            "omitted": 0
+          }
+        ],
+        "against": [
+          {
+            "kind": "calls",
+            "finding": "calls_disjoint",
+            "confidence": "inferred",
+            "count": 0,
+            "verbUnknown": 0,
+            "legacy": null,
+            "modern": null,
+            "tokens": [],
+            "calls": [],
+            "omitted": 0
+          }
+        ]
+      },
+      "rivals": {
+        "legacy": 0,
+        "modern": 0
+      },
+      "notCompared": []
+    },
+    {
+      "id": "cor-3b11e0fe729b",
+      "kind": "candidate",
+      "confidence": "ambiguous",
+      "basis": [
+        "name"
+      ],
+      "legacy": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+        "kind": "page",
+        "method": null,
+        "path": "/clientes",
+        "route": "/clientes"
+      },
+      "modern": {
+        "id": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+        "kind": "page",
+        "method": null,
+        "path": "/clientes/novo",
+        "route": "/clientes/novo"
+      },
+      "evidence": {
+        "for": [
+          {
+            "kind": "name",
+            "finding": "name_similar",
+            "confidence": "ambiguous",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": null,
+            "modern": null,
+            "tokens": [
+              "cliente"
+            ],
+            "calls": [],
+            "omitted": 0
+          }
+        ],
+        "against": [
+          {
+            "kind": "route",
+            "finding": "route_differs",
+            "confidence": "inferred",
+            "count": 1,
+            "verbUnknown": 0,
+            "legacy": "/clientes",
+            "modern": "/clientes/novo",
+            "tokens": [],
+            "calls": [],
+            "omitted": 0
+          }
+        ]
+      },
+      "rivals": {
+        "legacy": 0,
+        "modern": 0
+      },
+      "notCompared": [
+        "calls_modern_empty"
+      ]
+    }
+  ],
+  "unmatched": {
+    "legacy": [
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+          "kind": "page",
+          "method": null,
+          "path": "/clientes",
+          "route": "/clientes"
+        },
+        "candidates": 1,
+        "conflicting": 0,
+        "calls": 1
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+          "kind": "page",
+          "method": null,
+          "path": "/relatorios",
+          "route": "/relatorios"
+        },
+        "candidates": 0,
+        "conflicting": 1,
+        "calls": 1
+      }
+    ],
+    "modern": [
+      {
+        "capability": {
+          "id": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+          "kind": "page",
+          "method": null,
+          "path": "/ajuda",
+          "route": "/ajuda"
+        },
+        "candidates": 0,
+        "conflicting": 0,
+        "calls": 0
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+          "kind": "page",
+          "method": null,
+          "path": "/clientes/novo",
+          "route": "/clientes/novo"
+        },
+        "candidates": 1,
+        "conflicting": 0,
+        "calls": 0
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios",
+          "kind": "page",
+          "method": null,
+          "path": "/relatorios",
+          "route": "/relatorios"
+        },
+        "candidates": 0,
+        "conflicting": 1,
+        "calls": 1
+      }
+    ]
+  },
+  "cut": {
+    "limit": 200,
+    "correspondences": 0,
+    "unmatched": {
+      "legacy": 0,
+      "modern": 0
+    },
+    "ceiling": 5000,
+    "beyondCeiling": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "data_not_read",
+      "detail": "Dados tocados (tabela, coleção, armazenamento local) não têm leitor: nenhuma correspondência usa essa evidência.",
+      "where": null
+    }
+  ],
+  "limitations": []
+}

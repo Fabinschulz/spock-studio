@@ -1,8 +1,8 @@
 """O que a resposta do espaço de comparação diz: o estado de cada lado, o do espaço, os pontos cegos e as limitações.
 
 Função pura sobre o que ``sides`` leu e o que ``store`` registra: não lê banco nem disco. Um lado que não pôde ser lido, um espaço que não existe
-e um espaço desatualizado saem sempre como limitação dita, e a lista de pontos cegos nunca sai vazia: nesta versão nenhuma correspondência é
-calculada, e uma resposta sem essa frase pareceria dizer que nada falta migrar. Nenhum campo é percentual ou nota de migração.
+e um espaço desatualizado saem sempre como limitação dita, e a lista de pontos cegos nunca sai vazia: esta resposta não traz correspondência
+nenhuma (o casamento é de ``match_report``), e sem essa frase ela pareceria dizer que nada falta migrar. Nenhum campo é percentual ou nota de migração.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ SPACE_UNVERIFIED = "SPACE_UNVERIFIED"
 SPACE_NOT_OPENED = "SPACE_NOT_OPENED"
 
 _GENERAL = (
-    (NO_MATCHING, "Esta versão guarda o par e a revisão do grafo de cada lado: nenhuma correspondência entre legado e moderno é calculada, então nada aqui diz o que já foi migrado nem o que falta."),
+    (NO_MATCHING, "Esta resposta diz só o estado do espaço (o par e a revisão do grafo de cada lado): as correspondências entre legado e moderno saem pelo casamento, que é outra operação, então nada aqui diz o que já foi migrado nem o que falta."),
     (REVISION_GRANULARITY, "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço."),
 )
 _NAMES = {LEGACY: "legado"}
