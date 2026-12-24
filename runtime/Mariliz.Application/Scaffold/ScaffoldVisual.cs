@@ -22,26 +22,26 @@ internal static class ScaffoldVisual
     public static readonly (string Package, string Version) Driver = ("playwright-core", "1.66.1");
 
     /// <param name="keyGate">O app pede a chave de acesso: a conferência passa pela tela de acesso antes de cada tela.</param>
-    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false) =>
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false, bool existingApi = false) =>
     [
         (CheckFile, "Gravar a conferência visual: cada tela em celular, janela intermediária e computador", Check),
         (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição, altura, travessão e rolagem", Measure),
-        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate))
+        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate, existingApi))
     ];
 
-    private static string Screens(InterfaceLayout? layout, bool keyGate)
+    private static string Screens(InterfaceLayout? layout, bool keyGate, bool existingApi)
     {
-        var examples = layout is null ? [] : ScaffoldScreens.Examples(layout);
+        var examples = layout is null ? [] : ScaffoldScreens.Examples(layout, existingApi);
         var api = new StringBuilder();
         var screens = new StringBuilder();
         foreach (var example in examples)
         {
             var slug = example.Resource.Slug;
             var route = example.Screen.Route;
-            api.Append($"  'GET /{slug}': {{ items{(example.Flags.Contains("paginated") ? ", total: 23" : "")} }},\n");
+            api.Append($"  'GET /api/{slug}': {{ items{(example.Flags.Contains("paginated") ? ", total: 23" : "")} }},\n");
             if (example.Flags.Contains("detail"))
             {
-                api.Append($"  'GET /{slug}/1': items[0],\n");
+                api.Append($"  'GET /api/{slug}/1': items[0],\n");
                 screens.Append($"  {{ name: '{slug}-detalhe', route: '{route}', open: [{{ role: 'button', name: /^Ver / }}] }},\n");
             }
             var create = "{ role: 'button', name: 'Criar' }, ";
@@ -62,7 +62,7 @@ internal static class ScaffoldVisual
             text.Append("// Nomes compridos de propósito: é o que quebra o layout.\n");
             text.Append("const items = Array.from({ length: 10 }, (_, index) => ({ id: String(index + 1), name: `Registro de exemplo com um nome bem comprido ${index + 1}` }))\n\n");
         }
-        text.Append("// A chave é \"MÉTODO /caminho\", como a chamada sai do app.\n");
+        text.Append("// A chave é \"MÉTODO /caminho\", como a chamada sai do app. Resposta que nenhuma tela pede reprova: a tela foi conferida sem o dado.\n");
         text.Append("export const api = {\n").Append(api).Append("}\n\n");
         text.Append("// \"open\" são os cliques, pelo papel e pelo nome acessível, até o estado a conferir.\n");
         // No celular o menu abre numa gaveta: confere também aberto.
@@ -74,7 +74,9 @@ internal static class ScaffoldVisual
         text.Append("// O app que passar a pedir acesso escreve os passos aqui, ou nenhuma tela além dele é conferida.\n");
         text.Append("export const access = [").Append(keyGate
             ? $"\n  {{ label: '{ScaffoldAccess.KeyLabel}', value: 'chave-de-exemplo' }},\n  {{ role: 'button', name: '{ScaffoldAccess.SubmitLabel}' }},\n"
-            : "").Append("]\n");
+            : "").Append("]\n\n");
+        text.Append("// Os passos que escolhem o contexto sem o qual a tela fica vazia (tenant, empresa, unidade), depois do acesso e no mesmo formato.\n");
+        text.Append("export const prepare = []\n");
         return text.ToString();
     }
 
@@ -86,7 +88,7 @@ internal static class ScaffoldVisual
         import { chromium } from 'playwright-core'
         import { createServer } from 'vite'
         import { measure } from './visual-measure.mjs'
-        import { access, api, screens } from './visual-screens.mjs'
+        import * as project from './visual-screens.mjs'
 
         const viewports = [
           { id: 'celular', width: 390, height: 844 },
@@ -96,6 +98,7 @@ internal static class ScaffoldVisual
         ]
         const themes = ['light', 'dark']
         const report = 'visual-report'
+        const { access, api, screens, prepare = [] } = project
         const PARALLEL = 4
 
         // O navegador do próprio computador serve: nada é baixado.
@@ -112,21 +115,26 @@ internal static class ScaffoldVisual
         }
 
         // Só as chamadas de dados são respondidas aqui: a conferência não precisa do servidor e nunca grava nada nele.
+        const used = new Set()
+
         async function answer(route, server, missing) {
           const request = route.request()
           if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue()
           // Chamada para fora do app não é dado da tela: não sai do computador.
           if (new URL(request.url()).origin !== new URL(server).origin) return route.abort()
           const key = `${request.method()} ${new URL(request.url()).pathname}`
-          if (key in api) return route.fulfill({ json: api[key] })
+          if (key in api) {
+            used.add(key)
+            return route.fulfill({ json: api[key] })
+          }
           missing.add(key)
           return route.fulfill({ status: 404, json: { message: 'Sem resposta de exemplo em scripts/visual-screens.mjs' } })
         }
 
-        // Cada aba nasce sem sessão: passa pela tela de acesso com os passos de access.
-        async function enter(page) {
+        // { label, value } preenche o campo e { role, name } clica. Devolve o último elemento usado.
+        async function run(page, steps) {
           let last
-          for (const step of access) {
+          for (const step of steps) {
             if (step.value === undefined) {
               last = page.getByRole(step.role, { name: step.name }).first()
               await last.click({ timeout: 10_000 })
@@ -135,6 +143,12 @@ internal static class ScaffoldVisual
               await last.fill(step.value, { timeout: 10_000 })
             }
           }
+          return last
+        }
+
+        // Cada aba nasce sem sessão: passa pela tela de acesso com os passos de access e só então escolhe o contexto com os de prepare.
+        async function enter(page) {
+          const last = await run(page, access)
           await last?.waitFor({ state: 'hidden', timeout: 10_000 })
         }
 
@@ -151,6 +165,10 @@ internal static class ScaffoldVisual
             await page.locator('h1').first().waitFor({ timeout: 30_000 })
           }
           await settle(page)
+          if (!screen.public && prepare.length) {
+            await run(page, prepare)
+            await settle(page)
+          }
           return { context, page, errors }
         }
 
@@ -224,6 +242,10 @@ internal static class ScaffoldVisual
 
         // Sem a resposta, a tela conferida foi a de erro: acrescente os dados de exemplo.
         for (const key of missing) failures.push(`sem resposta de exemplo para ${key}: acrescente em scripts/visual-screens.mjs`)
+        // Resposta que ninguém pediu é tela conferida vazia: o dado só aparece depois de um passo que falta (escolher o tenant, abrir a aba).
+        if (!process.argv[2])
+          for (const key of Object.keys(api))
+            if (!used.has(key)) failures.push(`${key} tem resposta de exemplo e nenhuma tela a pediu: acrescente o passo em prepare ou em screens, ou tire a resposta`)
         for (const failure of failures.sort()) console.log(`FALHOU ${failure}`)
         console.log(`${checked} telas conferidas, ${failures.length} problema(s). Capturas em ${report}/.`)
         process.exit(failures.length ? 1 : 0)

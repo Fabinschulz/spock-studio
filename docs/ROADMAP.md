@@ -521,11 +521,37 @@ limite de gasto, ou uma pessoa na frente da tela:
     setas a partir de 600px e não dar 64px de lado a cada aba. O tema do esqueleto contorna os dois.
   - **Aba selecionada com muitas abas ou rótulos longos:** quando ainda não cabe, a seta aparece, mas a aba aberta pode
     nascer cortada na borda até a pessoa rolar.
-  - **`SelectFormField` e `AutocompleteField` no `ControlRow`** encolhem até quase sumir: o modelo de página só dá largura ao
-    campo que é filho direto. A conferência acusa o rótulo cortado.
+  - ~~**`SelectFormField` e `AutocompleteField` no `ControlRow`** encolhem até quase sumir~~: resolvido na quinta criação do zero.
   - **A conferência só vê o travessão que aparece** com os dados de exemplo; o que depende de dado ausente fica por conta do
     teste que lê o `src/`.
   - **Prova com agente real** destas correções, e projeto já criado não recebe o esqueleto de novo.
+
+### Lacunas vistas na quinta criação do zero (2026-12-24)
+
+- **Origem:** o mesmo painel. Build, lint, 99 testes e `check:visual` saíram limpos, e o uso no navegador mostrou falhas do motor.
+- **Feito:**
+  - *Rota inventada:* a tela de exemplo chamava `/catalog`, que o contrato não publica, e o navegador devolvia o HTML do Vite.
+    Com contrato lido ou API que já existe, o esqueleto não traz tela nem service de exemplo. Sem nenhum dos dois, o exemplo
+    chama `/api/<recurso>`.
+  - *Erro cru:* resposta fora do formato mostrava o JSON da validação. O `parseApiError` só mostra a mensagem do domínio da API
+    ou uma frase em português.
+  - *Texto do desenho na tela:* a partida diz "Em breve" e o texto do desenho fica no comentário do arquivo.
+  - *Chave de acesso:* ficava em `sessionStorage`; agora só na memória, e recarregar pede de novo.
+  - *Menu:* grupo de um destino só com o mesmo nome perde o título (menu, partida e breadcrumb). A tela pedida que não é
+    recurso do contrato entra por `interfaceLayout.resources[].covers`, no lugar dos recursos que reúne.
+  - *Conferência visual:* resposta de exemplo que nenhuma tela pede reprova, e `prepare` em `visual-screens.mjs` escolhe o
+    contexto (tenant) depois do acesso. O `ControlRow` dá largura ao campo de seleção e ao de busca.
+  - *Pacote acima de 500 kB:* React, a base do MUI, o apoio da tabela e o Material que só algumas telas usam saem em pacotes
+    próprios, sem aumentar a carga inicial. O maior pacote caiu para menos de 400 kB, medido no app construído.
+- **Falta:**
+  - **Prova com agente real**, em especial o `covers`: depende de o redator do desenho escrevê-lo, e desenho já gravado não muda
+    sozinho.
+  - **Exemplo tirado do contrato:** com contrato o agente não recebe mais um exemplo funcionando para copiar; gerar o exemplo
+    das operações do contrato continua em aberto.
+  - **O `check:visual` usa o servidor de desenvolvimento:** erro que só aparece no app construído passa. Visto aqui: agrupar o
+    `@mui/x-data-grid` compilava e quebrava a tela ao abrir.
+  - **Teste de rota com máquina carregada:** a tela carregada sob demanda às vezes passa do limite de 1 s do `findByRole` e o
+    teste falha; sem outra carga, passa.
 
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 

@@ -52,7 +52,7 @@ internal static class ScaffoldStructure
                 $"import {{ {camel}ListResponseSchema }} from './{slug}-response-schema'\n\n" +
                 "// A chamada valida o pedido e a resposta com os schemas e não tem efeito de interface: toast, navegação e mensagens ficam na tela.\n" +
                 $"export async function list{pascal}(params: {pascal}ListRequest = {{}}) {{\n  const query = {camel}ListRequestSchema.parse(params)\n" +
-                $"  const {{ data }} = await http.get<unknown>('/{slug}', {{ params: query }})\n  return {camel}ListResponseSchema.parse(data)\n}}\n"),
+                $"  const {{ data }} = await http.get<unknown>('/api/{slug}', {{ params: query }})\n  return {camel}ListResponseSchema.parse(data)\n}}\n"),
             ($"{folder}/{slug}-keys.ts", $"Gravar as chaves de consulta do service de {label}",
                 $"import type {{ {pascal}ListRequest }} from './{slug}-request-schema'\n\n" +
                 $"export const {camel}Keys = {{\n  all: ['{slug}'] as const,\n  list: (params: {pascal}ListRequest) => [...{camel}Keys.all, 'list', params] as const,\n}}\n"),

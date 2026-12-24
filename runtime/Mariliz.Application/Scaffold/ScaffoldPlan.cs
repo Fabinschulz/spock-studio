@@ -107,7 +107,7 @@ public static partial class ScaffoldPlans
         var verification = new List<ScaffoldStep>();
         var api = backend ? FrontendApi.Created : frontend && scope?.ExistingApi is not null ? FrontendApi.Existing : FrontendApi.None;
         if (api == FrontendApi.Existing)
-            notes.Add($"O frontend chama /api no sistema existente ({scope!.ExistingApi!.Location}): em desenvolvimento, defina DEV_API_PROXY no .env; no contêiner, API_UPSTREAM com host:porta. O Spock não inventa o endereço.");
+            notes.Add($"O frontend chama /api no sistema existente ({scope!.ExistingApi!.Location}): em desenvolvimento, defina DEV_API_PROXY no .env; no contêiner, API_UPSTREAM com host:porta. O Spock não inventa o endereço nem os caminhos: o esqueleto não traz tela de exemplo com dados, e as chamadas saem do contrato.");
         var auth = Auth(backend, frontend, scope);
         var directory = frontend ? FrontendDirectoryFor(files, backend, scope, notes) : FrontendFolder;
         if (frontend) AddAuthNote(notes, auth, api);
@@ -159,7 +159,7 @@ public static partial class ScaffoldPlans
         switch (auth.Kind)
         {
             case FrontendAuthKind.ApiKeyHeader:
-                notes.Add($"Autenticação: o contrato do sistema existente usa chave no cabeçalho {auth.Header}. O frontend leva a chave nesse cabeçalho (src/shared/auth guarda a chave da sessão do navegador) e não tem renovação de sessão.");
+                notes.Add($"Autenticação: o contrato do sistema existente usa chave no cabeçalho {auth.Header}. O frontend leva a chave nesse cabeçalho (src/shared/auth guarda a chave só na memória da página) e não tem renovação de sessão.");
                 break;
             case FrontendAuthKind.Undeclared:
                 notes.Add("Autenticação: o escopo não diz como o sistema existente autentica (existingApi.auth), então o esqueleto não traz renovação de sessão nem interceptor de 401. Confira o contrato (securitySchemes do OpenAPI) e, se a API exigir autenticação, declare auth no escopo para o plano gerar a camada certa.");
@@ -310,7 +310,7 @@ public static partial class ScaffoldPlans
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
-        if (kit) AddKit(steps, directory, layout, theme, new(productName, auth.Kind == FrontendAuthKind.ApiKeyHeader));
+        if (kit) AddKit(steps, directory, layout, theme, new(productName, auth.Kind == FrontendAuthKind.ApiKeyHeader, api == FrontendApi.Existing));
         else
         {
             steps.Add(new("A1", Frontend, "Remover a tela de exemplo do template do Vite", directory, ScaffoldFrontend.RemoveTemplateApp, null, null));
@@ -417,7 +417,7 @@ public static partial class ScaffoldPlans
             case FrontendAuthKind.ApiKeyHeader:
                 files.Add(("src/shared/api/axios-auth.ts", $"Gravar o interceptor da chave no cabeçalho {auth.Header} (sem renovação)", ScaffoldFrontend.AxiosAuth(auth)));
                 files.Add(("src/shared/api/index.ts", "Gravar o índice da camada de API", ScaffoldFrontend.ApiIndex(auth)));
-                files.Add(("src/shared/auth/api-key-store.ts", "Gravar a guarda da chave na sessão do navegador", ScaffoldFrontend.ApiKeyStore));
+                files.Add(("src/shared/auth/api-key-store.ts", "Gravar a guarda da chave, só na memória", ScaffoldFrontend.ApiKeyStore));
                 files.Add(("src/shared/auth/index.ts", "Gravar o índice da autenticação", ScaffoldFrontend.ApiKeyAuthIndex));
                 break;
             default:

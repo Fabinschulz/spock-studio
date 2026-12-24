@@ -15,10 +15,16 @@ internal static partial class ScaffoldScreens
     /// <summary>Um recurso escolhido como exemplo, com os trechos do modelo que ele pede.</summary>
     public sealed record Example(ResourceLayout Resource, FeatureFolder Feature, ScaffoldLayout.Screen Screen, IReadOnlySet<string> Flags);
 
-    public static IReadOnlyList<Example> Examples(InterfaceLayout layout)
+    /// <summary>
+    /// Com contrato ou API que já existe, o exemplo chamaria um caminho que ninguém publica: nada de tela de exemplo nem de service de
+    /// exemplo. Sem nenhum dos dois, o exemplo propõe o formato da API que ainda vai nascer.
+    /// </summary>
+    public static bool Invents(InterfaceLayout layout, bool existingApi) => !existingApi && !layout.Signals.ContractRead;
+
+    public static IReadOnlyList<Example> Examples(InterfaceLayout layout, bool existingApi = false)
     {
         var structure = ScaffoldStructure.Of(layout);
-        if (!structure.UsesFeatureFolders) return [];
+        if (!structure.UsesFeatureFolders || !Invents(layout, existingApi)) return [];
         var candidates = new List<Example>();
         foreach (var screen in ScaffoldLayout.Screens(layout))
         {
@@ -72,15 +78,15 @@ internal static partial class ScaffoldScreens
     }
 
     /// <summary>A rota da tela de criação, quando o desenho pede uma página para isso.</summary>
-    public static IReadOnlyList<(string Route, string Component, string Import)> Routes(InterfaceLayout layout) =>
+    public static IReadOnlyList<(string Route, string Component, string Import)> Routes(InterfaceLayout layout, bool existingApi = false) =>
     [
-        .. Examples(layout).Where(example => example.Flags.Contains("createPage"))
+        .. Examples(layout, existingApi).Where(example => example.Flags.Contains("createPage"))
             .Select(example => ($"{example.Screen.Route}/novo", Pascal(example.Resource.Slug) + "NewPage", $"{example.Screen.Import}/new"))
     ];
 
-    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout)
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout, bool existingApi = false)
     {
-        var examples = Examples(layout);
+        var examples = Examples(layout, existingApi);
         var files = new List<(string File, string Title, string Content)>();
         if (examples.Count == 0) return files;
 

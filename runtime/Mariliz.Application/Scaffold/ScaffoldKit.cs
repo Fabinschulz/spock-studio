@@ -408,7 +408,8 @@ internal static class ScaffoldKit
                 flexWrap: 'wrap',
                 gap: 2,
                 alignItems: { xs: 'stretch', sm: 'flex-start' },
-                '& > .MuiFormControl-root': { flex: { sm: '1 1 240px' }, maxWidth: { sm: FIELD_MAX_WIDTH } },
+                // O campo de seleção e o de busca do kit vêm num invólucro: sem ele na regra, encolhem até cortar o rótulo.
+                '& > .MuiFormControl-root, & > :has(> .MuiFormControl-root)': { flex: { sm: '1 1 240px' }, maxWidth: { sm: FIELD_MAX_WIDTH } },
                 '& > .MuiButton-root': { minHeight: controlHeight },
               }}
             >
@@ -530,7 +531,7 @@ internal static class ScaffoldKit
           return (
             <PageContainer>
               <PageHeader title={PRODUCT_NAME} />
-              <EmptyState title="Tela em construção">A primeira funcionalidade do produto entra aqui.</EmptyState>
+              <EmptyState title="Em breve">As funcionalidades do produto aparecem aqui.</EmptyState>
             </PageContainer>
           )
         }
@@ -541,33 +542,41 @@ internal static class ScaffoldKit
     public const string ShellHome = """
         import { Button } from '@mariliz/ui-kit'
         import { Box } from '@mui/material'
-        import { navigation } from '@/shared/layout/navigation'
+        import { navigation, type NavigationItem } from '@/shared/layout/navigation'
         import { PRODUCT_NAME } from '@/shared/product'
         import { PageContainer, PageHeader, Section } from '@/shared/ui/page'
         import { controlHeight } from '@/shared/ui/theme'
 
+        function Shortcuts({ items }: { items: NavigationItem[] }) {
+          return (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: 2 }}>
+              {items.map((item) => (
+                <Button key={item.href} href={item.href} variant="outlined" startIcon={<item.icon />} sx={{ justifyContent: 'flex-start', minHeight: controlHeight }}>
+                  {item.label}
+                </Button>
+              ))}
+            </Box>
+          )
+        }
+
         // Tela de partida do produto: um atalho por destino do menu. Destino novo em navigation.ts aparece aqui sozinho.
         export function HomePage() {
+          // Os destinos de grupos sem título dividem a mesma grade.
+          const loose = navigation.filter((group) => !group.title).flatMap((group) => group.items)
+
           return (
             <PageContainer>
               <PageHeader title={PRODUCT_NAME} context="Escolha por onde começar." />
+              {loose.length > 0 && <Shortcuts items={loose} />}
               {navigation.map((group) => {
-                const shortcuts = (
-                  <Box key={group.items[0]?.href} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: 2 }}>
-                    {group.items.map((item) => (
-                      <Button key={item.href} href={item.href} variant="outlined" startIcon={<item.icon />} sx={{ justifyContent: 'flex-start', minHeight: controlHeight }}>
-                        {item.label}
-                      </Button>
-                    ))}
-                  </Box>
-                )
+                if (!group.title) return null
                 // Um grupo só não precisa de título: ele repetiria o que a página já diz.
                 return navigation.length > 1 && group.title ? (
                   <Section key={group.title} title={group.title}>
-                    {shortcuts}
+                    <Shortcuts items={group.items} />
                   </Section>
                 ) : (
-                  shortcuts
+                  <Shortcuts key={group.title} items={group.items} />
                 )
               })}
             </PageContainer>

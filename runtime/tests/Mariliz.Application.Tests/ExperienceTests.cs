@@ -253,7 +253,7 @@ public sealed class ExperienceTests : IDisposable
     private static InterfaceLayout Layout(bool paginated = true) => InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(
         [new ResourceSignal("Pedidos", Detail: true, Create: true, Delete: true, Fields: 3, Filters: 2, Paginated: paginated, Relations: 3, ChildCollections: 1),
          new ResourceSignal("Clientes", Create: true, Fields: 12, Filters: 0, Paginated: false)],
-        [], 1, true, false, false, true, true, false, 6));
+        [], 1, true, false, false, false, false, false, 6));
 
     [Theory]
     [InlineData(true)]
@@ -270,7 +270,7 @@ public sealed class ExperienceTests : IDisposable
         Assert.All(tables, content => Assert.Contains("columnVisibilityModel={visibleColumns}", content));
         foreach (var example in ScaffoldScreens.Examples(layout))
         {
-            Assert.DoesNotContain("Tela em construção", files[example.Screen.File]);
+            Assert.DoesNotContain("Em breve", files[example.Screen.File]);
             Assert.Contains(example.Screen.File.Replace("index.tsx", "index.test.tsx"), files.Keys);
         }
         Assert.All(files.Where(file => file.Key.StartsWith("src/", StringComparison.Ordinal)), file =>
