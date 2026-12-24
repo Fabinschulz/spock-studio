@@ -1,0 +1,32 @@
+{
+  "pairs": [
+    {
+      "id": "pair-000000000001",
+      "legacy": {
+        "projectId": "p-000000000001",
+        "displayName": "Loja Legada",
+        "authorized": true
+      },
+      "modern": {
+        "projectId": "p-000000000002",
+        "displayName": "Loja Web",
+        "authorized": true
+      },
+      "createdAt": "2026-12-23T10:00:00+00:00"
+    }
+  ],
+  "projects": [
+    {
+      "projectId": "p-000000000001",
+      "displayName": "Loja Legada"
+    },
+    {
+      "projectId": "p-000000000002",
+      "displayName": "Loja Web"
+    },
+    {
+      "projectId": "p-000000000003",
+      "displayName": "Portal"
+    }
+  ]
+}

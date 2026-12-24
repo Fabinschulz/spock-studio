@@ -193,11 +193,51 @@ export const modernizationParityDeclareSchema = modernizationParitySchema.extend
   redacted: z.boolean()
 });
 
+const pairProjectSchema = z.object({
+  projectId: z.string(),
+  displayName: z.string(),
+  /** Falso quando o projeto saiu das pastas autorizadas depois de o par existir: o par continua listado, mas nada dele é lido. */
+  authorized: z.boolean()
+});
+
+/** O par de modernização: um projeto legado e o projeto moderno que o substitui. Só a pessoa cria e remove. */
+const modernizationPairSchema = z.object({
+  id: z.string(),
+  legacy: pairProjectSchema,
+  modern: pairProjectSchema,
+  createdAt: z.string()
+});
+
+/** Resposta de modernization.pair.list: os pares e os projetos autorizados, de onde a pessoa escolhe os dois lados de um par novo. */
+export const modernizationPairListSchema = z.object({
+  pairs: z.array(modernizationPairSchema),
+  projects: z.array(z.object({ projectId: z.string(), displayName: z.string() }))
+});
+
+/** Resposta de modernization.pair.create. */
+export const modernizationPairCreateSchema = z.object({ pair: modernizationPairSchema });
+
+/** Resposta de modernization.pair.remove: o par sai mesmo quando o espaço de comparação não pôde ser apagado, e o motivo vem dito. */
+export const modernizationPairRemoveSchema = z.object({
+  removal: z.object({
+    pairId: z.string(),
+    spaceDropped: z.boolean(),
+    limitations: z.array(z.object({ code: z.string(), message: z.string(), side: z.string().nullable() }))
+  })
+});
+
 export type ParityState = z.infer<typeof parityStateSchema>;
 export type ParityValidation = z.infer<typeof parityValidationSchema>;
 export type ParitySustainedBy = z.infer<typeof paritySustainedBySchema>;
 export type ParityVerdict = z.infer<typeof parityVerdictSchema>;
 export type ParityStateItem = z.infer<typeof parityStateItemSchema>;
+export type ParityCapability = z.infer<typeof parityCapabilitySchema>;
+export type ParityCounterpart = z.infer<typeof parityCounterpartSchema>;
+export type ParityEvidence = z.infer<typeof parityEvidenceSchema>;
+export type ParityReport = z.infer<typeof parityReportSchema>;
+export type ParitySummary = z.infer<typeof paritySummarySchema>;
 export type ParityDeclaration = z.infer<typeof parityDeclarationSchema>;
 export type ModernizationParity = z.infer<typeof modernizationParitySchema>;
 export type ModernizationParityDeclared = z.infer<typeof modernizationParityDeclareSchema>;
+export type ModernizationPair = z.infer<typeof modernizationPairSchema>;
+export type ModernizationPairList = z.infer<typeof modernizationPairListSchema>;

@@ -124,6 +124,9 @@ import managementPortfolio from '@contracts/fixtures/management/portfolio.json';
 import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
 import destinationDecisions from '@contracts/fixtures/engineering/modernization-destination-decisions.json';
 import destinationRecord from '@contracts/fixtures/engineering/modernization-destination-record.json';
+import pairCreateFixture from '@contracts/fixtures/engineering/modernization-pair-create.json';
+import pairRemoveFixture from '@contracts/fixtures/engineering/modernization-pair-remove.json';
+import pairsFixture from '@contracts/fixtures/engineering/modernization-pairs.json';
 import parityDeclareFixture from '@contracts/fixtures/engineering/modernization-parity-declare.json';
 import parityFixture from '@contracts/fixtures/engineering/modernization-parity.json';
 import decisionGet from '@contracts/fixtures/management/decision-get.json';
@@ -208,6 +211,9 @@ import {
   decisionGetSchema,
   modernizationDestinationRecordSchema,
   modernizationDestinationSchema,
+  modernizationPairCreateSchema,
+  modernizationPairListSchema,
+  modernizationPairRemoveSchema,
   modernizationParityDeclareSchema,
   modernizationParitySchema,
   PARITY_STATES,
@@ -1371,6 +1377,29 @@ describe('contrato dos estados de paridade do par (fixtures do motor)', () => {
     verdict.declarations[0]!.verdict = 'validated';
     expect(modernizationParitySchema.safeParse(tenth).success).toBe(false);
     expect(modernizationParityDeclareSchema.safeParse(verdict).success).toBe(false);
+  });
+});
+
+describe('contrato do par de modernização (fixtures do motor)', () => {
+  it('a lista traz os pares com o papel de cada projeto e os projetos autorizados só com id e nome', () => {
+    const { pairs, projects } = modernizationPairListSchema.parse(pairsFixture);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0]).toMatchObject({
+      id: 'pair-000000000001',
+      legacy: { projectId: 'p-000000000001', displayName: 'Loja Legada', authorized: true },
+      modern: { projectId: 'p-000000000002', displayName: 'Loja Web', authorized: true }
+    });
+    expect(projects.map((project) => Object.keys(project))).toEqual(projects.map(() => ['projectId', 'displayName']));
+    expect(projects.map((project) => project.displayName)).toEqual(['Loja Legada', 'Loja Web', 'Portal']);
+  });
+
+  it('criar devolve o par e remover diz se o espaço de comparação foi apagado', () => {
+    expect(modernizationPairCreateSchema.parse(pairCreateFixture).pair.id).toBe('pair-000000000001');
+    expect(modernizationPairRemoveSchema.parse(pairRemoveFixture).removal).toEqual({
+      pairId: 'pair-000000000001',
+      spaceDropped: true,
+      limitations: []
+    });
   });
 });
 
