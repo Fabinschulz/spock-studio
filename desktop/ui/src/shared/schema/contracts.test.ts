@@ -2103,6 +2103,7 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_brain_revision',
       'spock_brain_find_rule',
       'spock_brain_knowledge',
+      'spock_brain_parity',
       'spock_prompt_brief',
       'spock_architecture_reference',
       'spock_version_check',
