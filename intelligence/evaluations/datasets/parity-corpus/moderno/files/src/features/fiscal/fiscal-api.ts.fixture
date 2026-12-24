@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function notas() {
+  return api.get('/api/fiscal/notas');
+}
+
+export async function emitirNota(corpo: unknown) {
+  return api.post('/api/fiscal/notas', corpo);
+}

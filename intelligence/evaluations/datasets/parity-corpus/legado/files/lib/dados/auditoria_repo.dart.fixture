@@ -1,0 +1,13 @@
+import '../nucleo/api.dart';
+
+class AuditoriaRepo {
+  final Api _api;
+
+  AuditoriaRepo(this._api);
+
+  Future<Response> eventos() => _api.get(url: "/api/auditoria/eventos");
+
+  Future<Response> evento(String id) => _api.get(url: "/api/auditoria/eventos/$id");
+
+  Future<Response> exportar(Map<String, dynamic> filtro) => _api.post(url: "/api/auditoria/exportacao", data: filtro);
+}

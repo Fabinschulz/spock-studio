@@ -1,0 +1,5 @@
+import { Moldura } from '../../../shared/ui/moldura';
+
+export default function AjudaPage() {
+  return <Moldura>AjudaPage</Moldura>;
+}

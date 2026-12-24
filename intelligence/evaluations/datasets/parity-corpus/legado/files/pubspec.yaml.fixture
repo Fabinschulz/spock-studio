@@ -1,0 +1,9 @@
+name: loja_legada
+description: Lado legado do gabarito de paridade: cada tela importa o repositório dela.
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  auto_route: ^9.0.0
+  dio: ^5.0.0

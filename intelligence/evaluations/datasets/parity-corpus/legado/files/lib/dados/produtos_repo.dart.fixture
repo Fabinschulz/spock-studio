@@ -1,0 +1,17 @@
+import '../nucleo/api.dart';
+
+class ProdutosRepo {
+  final Api _api;
+
+  ProdutosRepo(this._api);
+
+  Future<Response> listar() => _api.get(url: "/api/produtos");
+
+  Future<Response> detalhe(String id) => _api.get(url: "/api/produtos/$id");
+
+  Future<Response> criar(Map<String, dynamic> corpo) => _api.post(url: "/api/produtos", data: corpo);
+
+  Future<Response> gravar(String id, Map<String, dynamic> corpo) => _api.put(url: "/api/produtos/$id", data: corpo);
+
+  Future<Response> apagar(String id) => _api.remove(url: "/api/produtos/$id");
+}

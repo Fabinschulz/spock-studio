@@ -1,0 +1,7 @@
+import { posicao, posicoes } from '../../features/relatorios/relatorios-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function RelatoriosPage() {
+  void [posicao, posicoes];
+  return <Moldura>RelatoriosPage</Moldura>;
+}

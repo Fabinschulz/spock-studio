@@ -1,0 +1,8 @@
+import { criarPedido, listarPedidos } from '../../features/pedidos/lista-api';
+import { parametrosPadrao } from '../../features/parametros/parametros-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function PedidosPage() {
+  void [criarPedido, listarPedidos, parametrosPadrao];
+  return <Moldura>PedidosPage</Moldura>;
+}

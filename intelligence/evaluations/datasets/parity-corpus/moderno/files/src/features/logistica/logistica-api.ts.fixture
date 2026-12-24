@@ -1,0 +1,13 @@
+import { api } from '../../shared/api/http';
+
+export async function entregas() {
+  return api.get('/api/entregas');
+}
+
+export async function rotasDeEntrega() {
+  return api.get('/api/rotas-entrega');
+}
+
+export async function criarRota(corpo: unknown) {
+  return api.post('/api/rotas-entrega', corpo);
+}

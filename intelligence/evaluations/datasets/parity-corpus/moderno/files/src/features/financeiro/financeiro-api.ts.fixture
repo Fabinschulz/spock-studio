@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function titulos() {
+  return api.get('/api/financeiro/titulos');
+}
+
+export async function baixarTitulo(id: string, corpo: unknown) {
+  return api.put(`/api/financeiro/titulos/${id}`, corpo);
+}

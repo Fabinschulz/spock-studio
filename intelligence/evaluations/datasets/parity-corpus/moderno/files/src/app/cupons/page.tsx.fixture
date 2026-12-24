@@ -1,0 +1,7 @@
+import { criarCupom, listarCupons } from '../../features/cupons/cupons-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function CuponsPage() {
+  void [criarCupom, listarCupons];
+  return <Moldura>CuponsPage</Moldura>;
+}

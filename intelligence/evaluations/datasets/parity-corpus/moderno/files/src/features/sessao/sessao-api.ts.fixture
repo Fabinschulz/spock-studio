@@ -1,0 +1,5 @@
+import { api } from '../../shared/api/http';
+
+export async function entrar(corpo: unknown) {
+  return api.post('/api/sessao/entrar', corpo);
+}

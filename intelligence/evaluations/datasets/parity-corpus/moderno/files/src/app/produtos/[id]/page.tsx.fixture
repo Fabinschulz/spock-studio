@@ -1,0 +1,6 @@
+import { ProdutoDetalhe } from '../../../features/produtos';
+import { Moldura } from '../../../shared/ui/moldura';
+
+export default function ProdutoPage() {
+  return <Moldura>ProdutoPage</Moldura>;
+}

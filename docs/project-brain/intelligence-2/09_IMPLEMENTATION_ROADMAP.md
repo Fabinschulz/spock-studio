@@ -921,6 +921,70 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     os números que servem a essa revisão (quantas correspondências saem por cada evidência e quantas capacidades ficam sem par de cada lado).
   - **O que não muda:** a régua da 5.4 (`evaluations/closures.py`) e o limiar continuam como estão e medem qualquer fecho novo sem alteração; a regra do desenho "se o fecho
     por arquivo não separar, a decisão volta ao dono antes do casamento" foi cumprida: a decisão voltou, e é esta.
+- **Entrega 5.7, medida do contrato no par, recorte e pisos fixados antes do casador (2026-12-24).** Este item entra num commit anterior ao de qualquer código de casamento;
+  o recorte, as regras e os pisos não mudam depois de medir.
+  - **Medida no par real, por papel** (leitura somente, índices em pasta temporária fora do par e do repositório, nada do par no repositório; a pergunta é quanto cada
+    evidência distingue uma tela da outra **dentro de cada lado**, antes de comparar os lados):
+    - **Frontend legado:** 11 capacidades, todas telas. **A rota distingue as 11** (11 rotas diferentes, nenhuma sem caminho). São 146 bordas (15 sem caminho resolvido, 23 de
+      método sem nome de verbo, 5 com base de execução) e 117 chamadas resolvidas diferentes. **O conjunto de chamadas não distingue nenhuma:** no fecho inteiro as 11 têm o
+      mesmo conjunto (1 conjunto, 55 pares de telas iguais em 55). Restrito à faixa exclusiva ou à faixa exclusiva mais a compartilhada (fora do núcleo comum), **nenhuma tela
+      fica com chamada alguma**. Pela distância do arquivo da tela: até 2 passos, nada; a 3 passos, 10 das 11 recebem de uma vez o mesmo conjunto de 114 chamadas (a tela
+      importa o arquivo de injeção, que importa o registro gerado, que importa todos os repositórios); a 5 passos, 117. Em nenhum corte por arquivo uma tela tem um conjunto
+      só dela.
+    - **Frontend moderno:** 35 capacidades (30 telas, 4 layouts, 1 endpoint). **A rota distingue as telas** (31 rotas diferentes em 35; as 4 repetidas são os layouts, que
+      não têm rota própria, e a tela da raiz). São 56 bordas (2 sem caminho, 2 sem verbo, 1 com base de execução) e 54 chamadas resolvidas diferentes. No fecho inteiro, 34
+      de 35 têm conjunto, em **9 conjuntos diferentes, só 1 de uma tela só** (66 pares iguais; tamanho mediano 12, máximo 38). Fora do núcleo comum: 29 de 35 com conjunto,
+      8 diferentes, 1 de uma tela só (mediana 8, máximo 34). Pela distância: até 3 passos, 16 de 35 e 6 conjuntos; até 4 passos, 30 de 35, 10 conjuntos, 2 de uma tela só
+      (mediana 5); mais longe não melhora. Em qualquer corte o conjunto separa **cerca de um grupo por funcionalidade** (8 a 10 grupos para 30 telas), não uma tela da outra.
+    - **Leitura:** a rota é a única evidência que distingue tela de tela nos dois lados. O conjunto de chamadas distingue funcionalidades no moderno e nada no legado.
+      Restringir pela distância não acrescenta nada que a faixa já não dê (no legado as chamadas chegam todas no mesmo passo), então a distância não entra no recorte.
+  - **O que já tinha sido visto do par quando os pisos foram escritos, para ficar dito:** a lista de rotas e a de chamadas de cada lado; a interseção das chamadas entre os
+    lados (117 no legado, 54 no moderno, **6 iguais por verbo e caminho e 7 só por caminho**, quase todas de uma funcionalidade); e o rótulo feito à mão, tela a tela, com as
+    telas dos dois lados abertas (7 pares verdadeiros: 4 claros, 2 parciais e 1 de tela com layout; 3 coincidências que não são par, entre elas **duas telas de rota igual e
+    função diferente**). Nenhum casador existia. Os pisos do par abaixo foram escritos sabendo disso, e a expectativa honesta é que o par **não os alcance**.
+  - **Recorte (o conjunto de chamadas de uma capacidade):** as chamadas com caminho resolvido escritas nos arquivos do fecho que estão **fora do núcleo comum** do lado (faixa
+    exclusiva ou compartilhada, a regra da 5.5). Chamada do núcleo comum e chamada sem caminho ficam fora da conta, e a resposta diz quantas. Lado em que nenhuma capacidade
+    tem chamada fora do núcleo: a evidência de chamadas **não existe** para o lado, dito em `blindSpots` (`calls_not_distinguishing`), e o casamento desse par sai só pela
+    rota.
+  - **Identidade de uma chamada:** verbo em maiúsculas, caminho em minúsculas com barra inicial e sem barra final, e todo parâmetro de caminho como `{}` (o nome do
+    parâmetro não é contrato); o servidor entra quando escrito; a query não entra. Chamada de método sem nome de verbo casa **só pelo caminho**, uma com uma, depois das
+    iguais por verbo, e a evidência diz que o verbo não foi comparado. Identidade de uma rota: minúsculas, `:id`, `[id]` e `{id}` como `{}`, resto de caminho como `{*}`.
+  - **Regras do casamento, na ordem do documento 5:**
+    - **Rota e verbo:** tela com tela (rota igual) e endpoint com endpoint (rota e verbo iguais). Layout não tem rota própria e não casa por rota.
+    - **Conjunto de chamadas** (tela e layout comparam entre si; endpoint só com endpoint): com as chamadas em comum, o par sai **igual**, **contido** (um conjunto dentro do
+      outro) ou **sobreposto** (em comum pelo menos a metade do menor conjunto, pela conta inteira `2 x comuns >= menor`). Em comum abaixo disso só abre candidato. Nada em
+      comum, com os dois conjuntos preenchidos, é evidência contrária. As chamadas que sobram de cada lado entram sempre como evidência contrária, contadas.
+    - **Rival:** outra capacidade do mesmo lado cujas chamadas em comum com a contraparte cobrem as mesmas chamadas do par. Havendo rival, as chamadas apontam um grupo.
+    - **Forma do conjunto** (o que este índice consegue dar de impressão digital, e fica dito que **não é** a do documento 5, que pede tipos de operação e desvios): o
+      multiconjunto de (verbo, número de segmentos, número de parâmetros) das chamadas do recorte. Só vale quando tem duas chamadas ou mais e é única nos dois lados; é
+      evidência fraca e só abre candidato.
+    - **Nome:** palavras da rota e do arquivo da tela, sem acento, sem plural simples e sem palavras de moldura (`page`, `screen`, `tela`, `novo`, `id` e afins); palavra
+      presente em metade ou mais das capacidades do lado não conta. **Só abre candidato e nunca confirma.**
+    - **Dados tocados:** não há leitor. Ponto cego (`data_not_read`), em toda resposta.
+  - **Tipos de correspondência** (sem probabilidade, sem pontuação e sem percentual de migração; todo número da resposta é uma contagem inteira):
+    - **`matched`:** o contrato aponta este par e nenhum outro. Rota igual (com as chamadas concordando, ou sem o que comparar, e aí `notCompared` diz); ou rota diferente e
+      chamadas iguais, contidas ou sobrepostas **sem rival**, com a rota diferente como evidência contrária.
+    - **`grouped`:** as chamadas concordam e há rival em algum dos lados, sem rota igual. Classe `ambiguous`. A resposta lista os rivais.
+    - **`conflicting`:** rota igual e chamadas sem nada em comum.
+    - **`candidate`:** só nome, só forma, ou chamadas em comum abaixo da metade. Classe `ambiguous`.
+    - **Não casada:** capacidade sem correspondência `matched` nem `grouped`, listada em cada lado com a contagem de candidatos e de conflitos.
+    - Cada correspondência guarda as evidências a favor, as contrárias e a menor classe entre as que a sustentam e as que a contrariam. Uma capacidade pode ter mais de um par.
+  - **Gabarito** (`evaluations/datasets/parity-corpus/`, três lados sintéticos e a verdade em `manifest.json`, escritos antes do casador; os leitores de pontos de entrada,
+    de fecho e de bordas já foram conferidos neles e veem o que o desenho pede):
+    - **Par "fechos que separam"** (legado Flutter com `auto_route`, 14 telas, cada uma importando o repositório dela; moderno Next.js, 16 telas, 1 layout e 1 endpoint): 15
+      pares verdadeiros. Armadilhas: nome e rota iguais com contratos diferentes; uma tela que virou duas e uma que virou três (com índice de pasta que reexporta); duas
+      telas que viraram uma; rota e nome renomeados com chamadas iguais; tela sem chamada externa; chamadas sem caminho resolvido; método sem nome de verbo; duas telas que
+      chegam às chamadas uma da outra por um registro comum; duas telas que dividem só uma chamada de parâmetros; rota, nome e endereços renomeados de uma vez.
+      **Esperado, exato:** 8 `matched` (os 8 verdadeiros), 7 `grouped` (5 verdadeiros), 1 `conflicting` (falso, a armadilha do nome igual), 4 `candidate` (2 verdadeiros), 4
+      não casadas no legado e 6 no moderno. **Pisos:** precisão das `matched` 1,0 (8 de 8); recall das `matched` 8 de 15; cobertura (par verdadeiro em `matched` ou
+      `grouped`) 13 de 15.
+    - **Par "núcleo comum"** (o mesmo produto com toda tela chegando às chamadas por um registro de injeção, como no legado medido; 7 telas, contra o mesmo moderno): 7 pares
+      verdadeiros. **Esperado, exato:** 4 `matched` pela rota, sendo **1 falso conhecido e declarado** (rota igual, contratos diferentes, e nada que compare as chamadas); 2
+      `candidate` pelo nome (verdadeiros); 2 pares verdadeiros fora do alcance (sem rota, sem chamada comparável e sem nome); o ponto cego `calls_not_distinguishing` na
+      resposta. **Pisos:** precisão das `matched` 3 de 4; recall das `matched` 3 de 7; cobertura 3 de 7. Este par existe para o portão provar que o casador **não compensa**
+      a falta de contrato com nome.
+  - **Pisos no par real, conferidos contra o rótulo feito à mão:** precisão das `matched` de 0,90 e recall das `matched` de 0,50 sobre os 7 pares verdadeiros. Abaixo disso a
+    nota da entrega diz que não passou, com os números por evidência, e o casador **não muda** para alcançar o piso: é o dado que o dono usa para rever a DD-PBI-14.
 
 ## Fase 6: Integração com agentes
 

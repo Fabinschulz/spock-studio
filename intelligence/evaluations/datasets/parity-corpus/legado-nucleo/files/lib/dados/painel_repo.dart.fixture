@@ -1,0 +1,9 @@
+import '../nucleo/api.dart';
+
+class PainelRepo {
+  final Api _api;
+
+  PainelRepo(this._api);
+
+  Future<Response> resumo() => _api.get(url: "/api/painel/resumo");
+}

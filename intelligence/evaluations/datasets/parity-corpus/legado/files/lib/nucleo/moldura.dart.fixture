@@ -1,0 +1,13 @@
+import 'package:flutter/widgets.dart';
+
+import 'api.dart';
+
+class Moldura extends StatelessWidget {
+  final Widget filho;
+  final Api? api;
+
+  const Moldura({super.key, required this.filho, this.api});
+
+  @override
+  Widget build(BuildContext context) => filho;
+}

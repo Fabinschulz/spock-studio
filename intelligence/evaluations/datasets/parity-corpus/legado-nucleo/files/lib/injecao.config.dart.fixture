@@ -1,0 +1,17 @@
+import 'dados/sessao_repo.dart';
+import 'dados/painel_repo.dart';
+import 'dados/pedidos_repo.dart';
+import 'dados/clientes_repo.dart';
+import 'dados/estoque_repo.dart';
+import 'dados/relatorios_repo.dart';
+import 'nucleo/api.dart';
+
+void registrar(Map<Type, Object> registro) {
+  final api = Api('');
+  registro[SessaoRepo] = SessaoRepo(api);
+  registro[PainelRepo] = PainelRepo(api);
+  registro[PedidosRepo] = PedidosRepo(api);
+  registro[ClientesRepo] = ClientesRepo(api);
+  registro[EstoqueRepo] = EstoqueRepo(api);
+  registro[RelatoriosRepo] = RelatoriosRepo(api);
+}

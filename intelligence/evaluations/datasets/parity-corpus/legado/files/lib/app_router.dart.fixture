@@ -1,0 +1,29 @@
+import 'package:auto_route/auto_route.dart';
+
+part 'app_router.gr.dart';
+
+@AutoRouterConfig()
+class AppRouter extends RootStackRouter {
+  @override
+  List<AutoRoute> get routes => [
+        AutoRoute(path: '/entrar', page: EntrarRoute.page, initial: true),
+        AutoRoute(
+          path: '/painel',
+          page: PainelRoute.page,
+          children: [
+            AutoRoute(path: 'pedidos', page: PedidosRoute.page),
+            AutoRoute(path: 'clientes', page: ClientesRoute.page),
+            AutoRoute(path: 'estoque', page: EstoqueRoute.page),
+            AutoRoute(path: 'ajuda', page: AjudaRoute.page),
+            AutoRoute(path: 'cupons', page: CuponsRoute.page),
+            AutoRoute(path: 'fiscal', page: FiscalRoute.page),
+            AutoRoute(path: 'financeiro', page: FinanceiroRoute.page),
+            AutoRoute(path: 'produtos', page: ProdutosRoute.page),
+            AutoRoute(path: 'entregas', page: EntregasRoute.page),
+            AutoRoute(path: 'rotas', page: RotasRoute.page),
+            AutoRoute(path: 'auditoria', page: AuditoriaRoute.page),
+          ],
+        ),
+        AutoRoute(path: '/relatorios', page: RelatoriosRoute.page),
+      ];
+}

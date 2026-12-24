@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function listarPedidos() {
+  return api.get('/api/pedidos');
+}
+
+export async function criarPedido(corpo: unknown) {
+  return api.post('/api/pedidos', corpo);
+}

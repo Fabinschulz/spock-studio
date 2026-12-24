@@ -1,0 +1,7 @@
+import { criarAssinatura, listarAssinaturas } from '../../features/assinaturas/assinaturas-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function AssinaturasPage() {
+  void [criarAssinatura, listarAssinaturas];
+  return <Moldura>AssinaturasPage</Moldura>;
+}

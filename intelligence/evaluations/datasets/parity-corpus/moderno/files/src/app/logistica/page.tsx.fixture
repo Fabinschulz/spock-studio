@@ -1,0 +1,7 @@
+import { criarRota, entregas, rotasDeEntrega } from '../../features/logistica/logistica-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function LogisticaPage() {
+  void [criarRota, entregas, rotasDeEntrega];
+  return <Moldura>LogisticaPage</Moldura>;
+}

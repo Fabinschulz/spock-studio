@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function saldo() {
+  return api.get('/api/inventario');
+}
+
+export async function ajustar(corpo: unknown) {
+  return api.post('/api/inventario/ajuste', corpo);
+}

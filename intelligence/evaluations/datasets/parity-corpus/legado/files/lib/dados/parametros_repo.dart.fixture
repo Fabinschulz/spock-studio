@@ -1,0 +1,9 @@
+import '../nucleo/api.dart';
+
+class ParametrosRepo {
+  final Api _api;
+
+  ParametrosRepo(this._api);
+
+  Future<Response> padrao() => _api.get(url: "/api/parametros");
+}

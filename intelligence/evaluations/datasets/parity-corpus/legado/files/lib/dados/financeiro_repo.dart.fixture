@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class FinanceiroRepo {
+  final Api _api;
+
+  FinanceiroRepo(this._api);
+
+  Future<Response> titulos() => _api.get(url: "/api/financeiro/titulos");
+
+  Future<Response> baixar(String id, Map<String, dynamic> corpo) => _api.put(url: "/api/financeiro/titulos/$id", data: corpo);
+}

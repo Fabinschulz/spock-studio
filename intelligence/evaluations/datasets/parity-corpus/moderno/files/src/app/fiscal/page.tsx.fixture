@@ -1,0 +1,7 @@
+import { emitirNota, notas } from '../../features/fiscal/fiscal-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function FiscalPage() {
+  void [emitirNota, notas];
+  return <Moldura>FiscalPage</Moldura>;
+}

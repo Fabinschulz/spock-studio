@@ -1,0 +1,21 @@
+import { api } from '../../shared/api/http';
+
+export async function listarProdutos() {
+  return api.get('/api/produtos');
+}
+
+export async function obterProduto(id: string) {
+  return api.get(`/api/produtos/${id}`);
+}
+
+export async function criarProduto(corpo: unknown) {
+  return api.post('/api/produtos', corpo);
+}
+
+export async function gravarProduto(id: string, corpo: unknown) {
+  return api.put(`/api/produtos/${id}`, corpo);
+}
+
+export async function apagarProduto(id: string) {
+  return api.delete(`/api/produtos/${id}`);
+}

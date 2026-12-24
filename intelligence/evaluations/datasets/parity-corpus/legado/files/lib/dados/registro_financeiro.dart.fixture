@@ -1,0 +1,10 @@
+import 'financeiro_repo.dart';
+import 'fiscal_repo.dart';
+
+// As duas telas pedem os repositórios a este registro: nenhuma importa o seu direto.
+class RegistroFinanceiro {
+  final FiscalRepo fiscal;
+  final FinanceiroRepo financeiro;
+
+  RegistroFinanceiro(this.fiscal, this.financeiro);
+}

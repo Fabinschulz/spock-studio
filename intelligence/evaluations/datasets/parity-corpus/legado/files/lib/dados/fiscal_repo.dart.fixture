@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class FiscalRepo {
+  final Api _api;
+
+  FiscalRepo(this._api);
+
+  Future<Response> notas() => _api.get(url: "/api/fiscal/notas");
+
+  Future<Response> emitir(Map<String, dynamic> corpo) => _api.post(url: "/api/fiscal/notas", data: corpo);
+}
