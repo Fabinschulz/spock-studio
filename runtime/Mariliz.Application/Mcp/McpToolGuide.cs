@@ -34,7 +34,7 @@ public static class McpToolGuide
         new("spock_knowledge_propose", McpGuideTier.Core,
             "ao descobrir algo que vale guardar: fica candidato até a pessoa aprovar na tela e não entra em contexto antes. Não toca na tarefa nem no projeto."),
         new("spock_impact", McpGuideTier.Core,
-            "antes de mudar ou apagar um arquivo ou nome de código (`target`): quem depende, com linha, testes e declaração. `depth` (até 6) segue as indiretas e diz a força; `include` aceita `tests` e `attention`. Diz o que não cobre."),
+            "antes de mudar ou apagar um arquivo ou nome de código (`target`): quem depende, com linha, testes e declaração. `depth` (até 6) segue as indiretas e diz a força; `include` aceita `tests`, `attention`, `entryPoints` (as telas, rotas e endpoints que alcançam cada arquivo) e `capabilities`. Diz o que não cobre."),
 
         new("spock_task_status", McpGuideTier.Situational,
             "pedido com id de tarefa (tsk-...): passo atual, o que falta e o que você registra. Só lê."),

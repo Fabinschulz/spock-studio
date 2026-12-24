@@ -1,0 +1,674 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.knowledge.entryreach.v1.schema.json",
+  "title": "Inteligência → motor: os pontos de entrada que alcançam cada arquivo (graph.entryReach da resposta da busca)",
+  "description": "O que a operação entryReach de ai.knowledge.search.v1 devolve em graph.entryReach: para cada arquivo pedido, em quantos fechos de ponto de entrada ele está (reachedBy, de population), a faixa dele (exclusive, shared ou core) e os pontos de entrada que o alcançam, cada um pela capacidade candidata, com o salto desde a origem do fecho e a força do caminho. É o fecho da operação capabilities lido ao contrário, sem travessia nova. O fecho é por arquivo: um arquivo do núcleo comum é alcançado por quase todos os pontos de entrada, e quando a lista dele passaria do teto ela não vem (summarized), só a contagem. blindSpots nunca vem vazio. Nenhum campo é probabilidade, nota ou percentual de migração. Somente leitura.",
+  "type": "object",
+  "required": [
+    "schema",
+    "graphRevision",
+    "population",
+    "coreAt",
+    "files",
+    "capabilities",
+    "counts",
+    "cut",
+    "blindSpots",
+    "stale",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.knowledge.entryreach.v1"
+    },
+    "graphRevision": {
+      "description": "A revisão do grafo em que o levantamento foi feito; nulo quando o índice ainda não registrou nenhuma.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "population": {
+      "description": "Quantos pontos de entrada têm fecho (os que viraram capacidade candidata): é o total contra o qual reachedBy se lê.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "coreAt": {
+      "description": "Em quantos pontos de entrada um arquivo precisa estar para ser do núcleo comum.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "files": {
+      "description": "Um item por arquivo pedido, na ordem do pedido.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/reached"
+      }
+    },
+    "capabilities": {
+      "description": "As capacidades candidatas citadas em files[].entryPoints, uma vez cada, com o ponto de entrada inteiro e as contagens do fecho. As de um arquivo resumido não vêm.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "counts": {
+      "description": "Contagens dos arquivos pedidos: reached tem pelo menos um ponto de entrada, unreached nenhum, summarized saiu só com a contagem (núcleo comum acima do teto) e listsCut teve a lista cortada pelo teto.",
+      "type": "object",
+      "required": [
+        "asked",
+        "reached",
+        "unreached",
+        "summarized",
+        "listsCut"
+      ],
+      "properties": {
+        "asked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summarized": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "listsCut": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "cut": {
+      "description": "omitted soma os pontos de entrada que alcançam algum arquivo pedido e não foram listados (por resumo ou pelo teto); limit é o teto por arquivo.",
+      "$ref": "#/$defs/cut"
+    },
+    "blindSpots": {
+      "description": "O que a resposta não enxerga. Nunca vazio.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 400,
+      "items": {
+        "$ref": "#/$defs/blindSpot"
+      }
+    },
+    "stale": {
+      "description": "checked diz se a pasta do projeto veio e o disco foi conferido; files são os arquivos em que a declaração de um ponto de entrada listado mudou depois da indexação.",
+      "type": "object",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 4000,
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 600
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "band": {
+      "description": "exclusive: só no fecho deste ponto de entrada; core: no fecho de nove em cada dez, ou mais; shared: o resto.",
+      "enum": [
+        "exclusive",
+        "shared",
+        "core"
+      ]
+    },
+    "strength": {
+      "enum": [
+        "strong",
+        "probable",
+        "possible"
+      ]
+    },
+    "cut": {
+      "type": "object",
+      "required": [
+        "omitted",
+        "limit"
+      ],
+      "properties": {
+        "omitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "listCut": {
+      "type": "object",
+      "required": [
+        "omitted",
+        "limit"
+      ],
+      "properties": {
+        "omitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "file",
+        "startLine",
+        "endLine"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/file"
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "blindSpot": {
+      "type": "object",
+      "required": [
+        "kind",
+        "detail",
+        "where"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z_]{0,39}$"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "where": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "entryPoint": {
+      "description": "O ponto de entrada, com os mesmos campos de ai.knowledge.entrypoints.v1.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "framework",
+        "method",
+        "path",
+        "resolved",
+        "expression",
+        "file",
+        "line",
+        "component",
+        "module",
+        "target",
+        "partial",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^entry_point:.+#ep:.+$",
+          "maxLength": 1000
+        },
+        "kind": {
+          "$ref": "#/$defs/name"
+        },
+        "framework": {
+          "$ref": "#/$defs/name"
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{1,16}$"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "expression": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "file": {
+          "$ref": "#/$defs/file"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "component": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "module": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "confidence": {
+          "enum": [
+            "extracted",
+            "inferred",
+            "declared"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/span"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reached": {
+      "description": "Um arquivo pedido. state é o estado de leitura do arquivo no índice. declares é quantos pontos de entrada com capacidade o arquivo declara. reachedBy é em quantos fechos ele está; band é a faixa dessa contagem, nula quando é zero. entryPoints lista os que o alcançam, do menor salto para o maior; com summarized a lista vem vazia de propósito, e cut.omitted diz sempre quantos não foram listados.",
+      "type": "object",
+      "required": [
+        "file",
+        "state",
+        "declares",
+        "reachedBy",
+        "band",
+        "summarized",
+        "entryPoints",
+        "cut"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/file"
+        },
+        "state": {
+          "enum": [
+            "read",
+            "unmapped",
+            "noExtractor",
+            "notIndexed"
+          ]
+        },
+        "declares": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reachedBy": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "band": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/band"
+            }
+          ]
+        },
+        "summarized": {
+          "type": "boolean"
+        },
+        "entryPoints": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": [
+              "capability",
+              "distance",
+              "strength"
+            ],
+            "properties": {
+              "capability": {
+                "description": "O id da capacidade candidata (capability: seguido do id do ponto de entrada), presente em capabilities.",
+                "type": "string",
+                "pattern": "^capability:entry_point:.+#ep:.+$",
+                "maxLength": 1020
+              },
+              "distance": {
+                "description": "Quantos saltos separam a origem do fecho deste arquivo; zero é o próprio arquivo da tela.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32
+              },
+              "strength": {
+                "$ref": "#/$defs/strength"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "cut": {
+          "$ref": "#/$defs/listCut"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "summarized"
+            ],
+            "properties": {
+              "summarized": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "entryPoints": {
+                "maxItems": 0
+              },
+              "band": {
+                "const": "core"
+              },
+              "reachedBy": {
+                "minimum": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reachedBy"
+            ],
+            "properties": {
+              "reachedBy": {
+                "const": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "band": {
+                "type": "null"
+              },
+              "entryPoints": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reachedBy"
+            ],
+            "properties": {
+              "reachedBy": {
+                "minimum": 1
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "band": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "id",
+        "state",
+        "entryPoint",
+        "origin",
+        "sharedOrigin",
+        "closure",
+        "boundaries",
+        "tests",
+        "detail"
+      ],
+      "properties": {
+        "id": {
+          "description": "capability: seguido do id do ponto de entrada. Vale enquanto a declaração escrita não muda.",
+          "type": "string",
+          "pattern": "^capability:entry_point:.+#ep:.+$",
+          "maxLength": 1020
+        },
+        "state": {
+          "description": "Sempre candidate: a capacidade é derivada e ninguém a aprovou.",
+          "const": "candidate"
+        },
+        "entryPoint": {
+          "$ref": "#/$defs/entryPoint"
+        },
+        "origin": {
+          "description": "De onde o fecho parte. basis module: o arquivo da tela; declaring-file: o arquivo que declara o ponto de entrada, e aí os declarados no mesmo arquivo dividem o fecho.",
+          "type": "object",
+          "required": [
+            "file",
+            "basis"
+          ],
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/file"
+            },
+            "basis": {
+              "enum": [
+                "module",
+                "declaring-file"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "sharedOrigin": {
+          "description": "Quantos outros pontos de entrada têm a mesma origem (e, por isso, o mesmo fecho).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "closure": {
+          "description": "O fecho em contagens: files conta a origem; depth é o salto mais distante; exclusive, shared e core somam files; cut.omitted é o que a travessia viu e o teto não deixou entrar.",
+          "type": "object",
+          "required": [
+            "files",
+            "depth",
+            "exclusive",
+            "shared",
+            "core",
+            "byStrength",
+            "cut"
+          ],
+          "properties": {
+            "files": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32
+            },
+            "exclusive": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shared": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "core": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "byStrength": {
+              "type": "object",
+              "required": [
+                "strong",
+                "probable",
+                "possible"
+              ],
+              "properties": {
+                "strong": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "probable": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "possible": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "cut": {
+              "$ref": "#/$defs/cut"
+            }
+          },
+          "additionalProperties": false
+        },
+        "boundaries": {
+          "description": "As bordas da capacidade (chamadas externas). Nesta versão nenhuma é extraída: read é falso e items vem vazio, o que não quer dizer capacidade sem borda.",
+          "type": "object",
+          "required": [
+            "read",
+            "items"
+          ],
+          "properties": {
+            "read": {
+              "const": false
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "tests": {
+          "description": "Quantos testes dependem diretamente de arquivo do fecho, no total e pela faixa mais própria que cada um toca. exclusive são os testes desta capacidade.",
+          "type": "object",
+          "required": [
+            "total",
+            "exclusive",
+            "shared",
+            "core"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "exclusive": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shared": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "core": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "detail": {
+          "description": "Sempre nulo aqui: os arquivos do fecho vêm da operação capabilities, com capabilities.entryPoint.",
+          "type": "null"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

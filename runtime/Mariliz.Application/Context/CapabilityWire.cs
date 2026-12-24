@@ -157,6 +157,19 @@ internal static class CapabilityResponse
         }
     }
 
+    /// <summary>Uma capacidade repetida dentro de outra resposta do motor (o alcance por ponto de entrada cita as dele inteiras). Nulo quando sai do contrato.</summary>
+    public static CapabilityCandidate? ReadItem(JsonObject item)
+    {
+        try
+        {
+            return Item(item);
+        }
+        catch (Malformed)
+        {
+            return null;
+        }
+    }
+
     private static CapabilityMap Map(JsonObject answer)
     {
         if (Text(answer, "schema") != Schema) throw new Malformed();

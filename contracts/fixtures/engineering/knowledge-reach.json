@@ -47,7 +47,7 @@
       "O mapa liga arquivos por importação, uso do nome (using, namespace, módulo) e convenção de nome de teste, lido do índice: é uma aproximação, não análise de chamadas. Não vê chamada por reflexão, injeção configurada fora do código, nome montado em texto nem uso entre projetos ou serviços diferentes.",
       "Como o alvo é um arquivo, as linhas são onde o nome dele ('Tabela') aparece como palavra inteira; quem o usa por outro nome declarado nele sai sem linha.",
       "As sementes são arquivos: símbolo, contrato e diff ainda não são sementes.",
-      "Pontos de entrada, capacidades, testes por histórico e sinais de atenção (ciclo, centralidade, mudança recente) não são calculados nesta versão.",
+      "Esta travessia não diz pontos de entrada, capacidades nem sinais de atenção: quem os calcula são outras operações do mapa (entryReach, pelo fecho por arquivo e sem relação de chamada, e attention). Testes por histórico não são calculados.",
       "A força (strong, probable, possible) vem da menor classe de confiança do caminho; não é probabilidade.",
       "Os tetos por salto e total cortam primeiro os de menor força, com vagas guardadas para testes; cut diz quantos arquivos a travessia viu e não mostrou."
     ],

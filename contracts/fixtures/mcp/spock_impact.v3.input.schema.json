@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_impact.input.schema.json",
+  "type": "object",
+  "properties": {
+    "target": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Um arquivo do projeto (src/Loja/Frete.cs) ou um nome de código (Frete, Loja.Frete.Tabela)."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Quantos arquivos dependentes trazer (padrão 15)."
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Quantos saltos seguir para trás: 1 são os dependentes diretos (padrão); 2 acrescenta os dependentes deles, e assim até 6. Mais fundo traz mais arquivos e menos certeza por arquivo: leia a força de cada um."
+    },
+    "include": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "tests",
+          "attention"
+        ]
+      },
+      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou; 'attention' traz a faixa de atenção e os sinais do alvo e dos arquivos listados (a primeira pergunta de um conjunto novo de arquivos mede o projeto inteiro e leva alguns segundos num projeto grande). Pontos de entrada e capacidades ainda não existem no motor e o pedido deles é recusado."
+    },
+    "minConfidence": {
+      "type": "string",
+      "enum": [
+        "extracted",
+        "inferred"
+      ],
+      "description": "Só atravessa relações desta classe para cima: 'extracted' (explícitas no código) ou 'inferred' (também as inferidas, sem as ambíguas). Sem ele, todas menos as quebradas."
+    }
+  },
+  "required": [
+    "target"
+  ],
+  "additionalProperties": false
+}

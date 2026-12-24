@@ -291,6 +291,23 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
             : null;
     }
 
+    /// <summary>
+    /// Para cada arquivo de <paramref name="files"/>, os pontos de entrada cujo fecho o contém (até <paramref name="limit"/> por arquivo) e a capacidade candidata
+    /// de cada um: o fecho de <see cref="CapabilitiesAsync"/> lido ao contrário, sem travessia nova. Um arquivo do núcleo comum cuja lista passaria do teto vem só
+    /// com a contagem. Nulo sem índice, sem runtime, fora do ar ou com uma resposta que não é a do contrato; sem arquivos não pergunta. Caminho fora do formato
+    /// lança <see cref="ArgumentException"/>: é erro de quem chama.
+    /// </summary>
+    /// <param name="projectRoot">A pasta do projeto: com ela a declaração de cada ponto de entrada listado é conferida com o arquivo de hoje.</param>
+    public async Task<EntryReachMap?> EntryReachAsync(
+        string projectId, IEnumerable<string> files, CancellationToken ct, int limit = EntryReachLimits.DefaultLimit, string? projectRoot = null)
+    {
+        var wanted = ReachRequest.Seeds(files);
+        var options = new JsonObject { ["limit"] = Math.Clamp(limit, 1, EntryReachLimits.MaxLimit) };
+        return await AskAsync(projectId, "entryReach", wanted, ct, projectRoot, options) is { } graph && graph["entryReach"] is JsonObject answer
+            ? EntryReachResponse.Read(answer)
+            : null;
+    }
+
     public async Task<MapSummary?> SummaryAsync(string projectId, CancellationToken ct)
     {
         if (await AskAsync(projectId, "summary", [], ct) is not { } graph || graph["relations"] is not JsonObject relations) return null;
@@ -371,7 +388,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         if (op is not ("summary" or "snapshot" or "series" or "boundaries" or "attention" or "composition" or "revision" or "entryPoints" or "capabilities") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
-        if (op is "neighbors" or "reach" or "between" or "entryPoints" or "capabilities" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
+        if (op is "neighbors" or "reach" or "between" or "entryPoints" or "capabilities" or "entryReach" && projectRoot is { Length: > 0 and <= 1000 }) graph["root"] = projectRoot;
         if (options is not null) graph[op] = options;
         try
         {

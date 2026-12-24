@@ -88,9 +88,13 @@ public sealed class McpStructuredOutputTests
         ["spock_architecture_state"] = ["confidence", "source", "origin", "fallbackReason", "graphRevision", "storeProblem", "cycles", "attention", "limitations"],
         // Versão 2 de spock_impact (a travessia): tudo é enviado sempre. Só blindSpots é obrigatório, de propósito: é a garantia da versão, e por isso o
         // JSON da versão 1 (que não o tem) deixa de valer; os demais campos são opcionais. Versão 3: attention e attentionRules só vêm quando o pedido traz
-        // include "attention"; sem ele o JSON é o da versão 2.
+        // include "attention"; sem ele o JSON é o da versão 2. Versão 4: entryPoints só vem com include "entryPoints" ou "capabilities", e a capability de cada
+        // ponto de entrada listado só com "capabilities"; sem eles o JSON é o da versão 3.
         ["spock_impact"] =
-            ["depth", "graphRevision", "tests", "testsTotal", "cut", "stale", "distance", "strength", "pathConfidence", "route", "evidence", "candidates", "candidatesTotal", "attention", "attentionRules"]
+        [
+            "depth", "graphRevision", "tests", "testsTotal", "cut", "stale", "distance", "strength", "pathConfidence", "route", "evidence", "candidates", "candidatesTotal", "attention",
+            "attentionRules", "entryPoints", "capability"
+        ]
     };
 
     // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e

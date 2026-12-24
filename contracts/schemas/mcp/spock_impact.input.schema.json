@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mariliz.dev/schemas/mcp/v3/spock_impact.input.schema.json",
+  "$id": "https://mariliz.dev/schemas/mcp/v4/spock_impact.input.schema.json",
   "type": "object",
   "properties": {
     "target": {
@@ -31,10 +31,12 @@
         "type": "string",
         "enum": [
           "tests",
-          "attention"
+          "attention",
+          "entryPoints",
+          "capabilities"
         ]
       },
-      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou; 'attention' traz a faixa de atenção e os sinais do alvo e dos arquivos listados (a primeira pergunta de um conjunto novo de arquivos mede o projeto inteiro e leva alguns segundos num projeto grande). Pontos de entrada e capacidades ainda não existem no motor e o pedido deles é recusado."
+      "description": "O que acrescentar: 'tests' traz numa lista própria os testes que a travessia alcançou; 'attention' traz a faixa de atenção e os sinais do alvo e dos arquivos listados (a primeira pergunta de um conjunto novo de arquivos mede o projeto inteiro e leva alguns segundos num projeto grande). 'entryPoints' traz, para o alvo e cada arquivo listado, os pontos de entrada cujo fecho o contém (alcance por arquivo, não por chamada; a primeira pergunta de uma revisão do índice calcula o fecho de todos e leva alguns segundos); 'capabilities' traz também a capacidade candidata de cada um, que ninguém aprovou, e já inclui 'entryPoints'."
     },
     "minConfidence": {
       "type": "string",
