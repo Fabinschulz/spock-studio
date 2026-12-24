@@ -125,18 +125,9 @@ internal static class McpEntry
             var systemQuality = new SystemQualityTools(workspaces, assessmentStore, assessmentStore, new LocalProjectFilesFactory(), clock, workingDirectory, options.Scope);
             var assessment =new ArchitectureAssessmentTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var assessmentPlan = new AssessmentPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
-            // Os cenários de comportamento de um par: a leitura da paridade usa os mesmos armazenamentos do motor, e o par só aparece com os dois projetos no escopo.
-            var parityDeclarations = new FileParityDeclarationStore(dataRoot);
-            var parityObservations = new FileParityObservationStore(dataRoot);
-            var parityScenarios = new ParityScenarioTools(workspaces, new LocalProjectFilesFactory(), workspace =>
-            {
-                var pairs = new Mariliz.Application.Analysis.Parity.ModernizationPairService(workspace, new FileModernizationPairStore(dataRoot), clock,
-                    new Mariliz.Application.Analysis.Parity.ParitySpaceClient(runtime, dataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(runtime, dataRoot),
-                    parityDeclarations, parityObservations);
-                return new ParityReading(pairs, new Mariliz.Application.Analysis.Parity.ModernizationParityService(pairs, parityDeclarations,
-                    new Mariliz.Application.Analysis.Parity.ParityStateClient(runtime, dataRoot), clock,
-                    new Mariliz.Application.Analysis.Parity.ParityObservationReader(parityObservations, assessmentStore)));
-            }, workingDirectory, options.Scope, audit);
+            // Os cenários de comportamento de um par leem a paridade como o spock_brain_parity: o mesmo leitor, que só lê.
+            var parityScenarios = new ParityScenarioTools(workspaces, new LocalProjectFilesFactory(), workspace => ParityReader(workspace, dataRoot, clock, runtime),
+                workingDirectory, options.Scope, audit);
             var modernization = new ModernizationPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope,
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
@@ -235,9 +226,12 @@ internal static class McpEntry
     private static ModernizationParityReader ParityReader(WorkspaceAuthorizer workspace, string dataRoot, IClock clock, LoopbackAiRuntime runtime)
     {
         var declarations = new FileParityDeclarationStore(dataRoot);
+        var observations = new FileParityObservationStore(dataRoot);
         var pairs = new ModernizationPairService(workspace, new FileModernizationPairStore(dataRoot), clock, new ParitySpaceClient(runtime, dataRoot),
-            new ParityMatchClient(runtime, dataRoot), declarations);
-        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, declarations, new ParityStateClient(runtime, dataRoot), clock));
+            new ParityMatchClient(runtime, dataRoot), declarations, observations);
+        // O comportamento observado entra na leitura do agente como entra na da tela: sem ele a ferramenta diria "não validado" do que a pessoa já viu validado.
+        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, declarations, new ParityStateClient(runtime, dataRoot), clock,
+            new ParityObservationReader(observations, new FileAssessmentStore(dataRoot))));
     }
 
     internal static string? DeclarationIn(string directory)

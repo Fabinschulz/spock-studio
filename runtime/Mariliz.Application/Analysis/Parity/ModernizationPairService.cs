@@ -12,7 +12,7 @@ namespace Mariliz.Application.Analysis.Parity;
 /// </summary>
 public sealed class ModernizationPairService(
     WorkspaceAuthorizer workspace, IModernizationPairStore store, IClock clock, ParitySpaceClient spaces, ParityMatchClient matches, IParityDeclarationStore declarations,
-    IParityObservationStore? observations = null)
+    IParityObservationStore observations)
 {
     public const string Invalid = "MODERNIZATION_PAIR_INVALID";
     public const string ProjectNotAuthorized = "MODERNIZATION_PAIR_PROJECT_NOT_AUTHORIZED";
@@ -51,7 +51,7 @@ public sealed class ModernizationPairService(
         var dropped = await spaces.DropAsync(pair, ct);
         lock (_gate) store.Remove(pair.Id);
         declarations.RemoveAll(pair.Id);
-        observations?.RemoveAll(pair.Id);
+        observations.RemoveAll(pair.Id);
         var gone = dropped.Answered && dropped.Space.State == ParitySpaceStates.Absent;
         return new PairRemoval(pair.Id, gone, gone ? [] : dropped.Limitations);
     }

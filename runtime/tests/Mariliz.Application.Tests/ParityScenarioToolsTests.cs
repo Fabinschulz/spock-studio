@@ -72,7 +72,7 @@ public sealed class ParityScenarioToolsTests : IDisposable
     }
 
     private ParityScenarioTools Tools(string? workingDirectory = null, params string[] scope) => new(
-        () => _workspace, new LocalProjectFilesFactory(), _ => new ParityReading(_pairs, _parity), workingDirectory ?? _modern.Root,
+        () => _workspace, new LocalProjectFilesFactory(), _ => new ModernizationParityReader(_pairs, _parity), workingDirectory ?? _modern.Root,
         McpScope.Of(scope.Length == 0 ? new[] { _pair.LegacyProjectId, _pair.ModernProjectId } : scope), _audit);
 
     private static Task<McpReply> Call(ParityScenarioTools tools, string name, JsonObject? arguments = null) =>

@@ -10,13 +10,10 @@ using static Mariliz.Application.Mcp.McpSchema;
 
 namespace Mariliz.Application.Mcp;
 
-/// <summary>O par e a leitura da paridade dele, montados sobre as pastas autorizadas de agora.</summary>
-public sealed record ParityReading(ModernizationPairService Pairs, ModernizationParityService Parity);
-
 // O comportamento observado no modo Sessão: o agente escreve os cenários de caixa-preta de um par e confere aqui. Nada chama modelo, nada abre
 // aplicação e nada executa: só a pessoa manda rodar, no Spock, e o resultado que conta é o da execução, nunca o que o agente escreveu. O par só
 // aparece quando os dois projetos estão no escopo da conexão.
-public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, Func<WorkspaceAuthorizer, ParityReading> reading,
+public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, Func<WorkspaceAuthorizer, ModernizationParityReader> reading,
     string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null)
 {
     public const string PrepareTool = "spock_parity_scenarios_prepare";
@@ -63,7 +60,7 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
     {
         var target = Open(call);
         var existing = ParityScenarioProposals.Read(target.Files, target.Pair.Id);
-        var report = (await target.Reading.Parity.ReadAsync(target.Pair.Id, call.Ct, ParityMatchWire.MaxLimit, target.InBinding)).Parity;
+        var report = await ReportAsync(target, call.Ct);
         var sustained = Sustained(report);
         var listed = sustained.Take(MaxListed).ToList();
         var guide = Guide(target.Path, target.Pair.Id);
@@ -137,7 +134,7 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
             return new McpReply(failed.ToString(), Body(true, CapabilityChecks.NotChecked, []));
         }
 
-        var report = (await target.Reading.Parity.ReadAsync(target.Pair.Id, call.Ct, ParityMatchWire.MaxLimit, target.InBinding)).Parity;
+        var report = await ReportAsync(target, call.Ct);
         var (capabilities, notes) = Notes(proposal.Set!.Scenarios, report);
         var scenarios = proposal.Set.Scenarios;
         var text = new StringBuilder($"Os cenários passam na conferência: {scenarios.Count} cenário(s), {scenarios.Sum(scenario => scenario.Steps.Count)} passo(s), os mesmos nos dois lados.");
@@ -257,43 +254,54 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
         - Você não executa nada e não declara resultado. A pessoa escolhe a avaliação do sistema de cada aplicação e manda executar no Spock; o resultado gravado vem da execução.
         """;
 
-    private sealed record Target(AuthorizedProject Project, ModernizationPair Pair, ParityReading Reading, IProjectFiles Files, string Path, Func<string, bool> InBinding);
+    private sealed record Target(AuthorizedProject Project, ModernizationPair Pair, ModernizationParityReader Reader, IProjectFiles Files, string Path, Func<string, bool> InBinding);
 
     private Target Open(McpCall call)
     {
         var authorizer = workspaces();
         var resolver = new McpProjectResolver(authorizer, workingDirectory, scope);
+        var asked = resolver.Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
         var inScope = resolver.Projects();
         bool InBinding(string projectId) => inScope.Any(project => project.ProjectId == projectId);
-        var found = reading(authorizer);
-        ModernizationPair pair;
-        try
-        {
-            pair = found.Pairs.Require(McpArguments.Text(call.Arguments, "pair", MaxArgument) ?? Only(found.Pairs, resolver.Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument))), InBinding);
-        }
-        catch (EngineException ex) when (ex.Code is ModernizationPairService.NotFound or ModernizationPairService.ProjectNotAuthorized)
-        {
-            throw new McpToolException("O par de modernização não existe ou não está disponível para esta conexão: os dois projetos do par precisam estar no escopo dela.", McpErrorCodes.ItemNotFound);
-        }
+        var reader = reading(authorizer);
+        var pair = Choose(asked, reader.PairsOf(asked.ProjectId, InBinding), McpArguments.Text(call.Arguments, "pair", MaxArgument));
         var project = inScope.First(item => item.ProjectId == pair.ModernProjectId);
         if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         call.ProjectId = project.ProjectId;
         var projectFiles = files.Open(root);
         // Caminho completo: a sessão do agente pode estar aberta em outra pasta, e um caminho relativo iria parar lá.
         var path = Path.Combine(root, ParityScenarioProposals.PathIn(projectFiles).Replace('/', Path.DirectorySeparatorChar));
-        return new Target(project, pair, found, projectFiles, path, InBinding);
+        return new Target(project, pair, reader, projectFiles, path, InBinding);
+    }
 
-        string Only(ModernizationPairService pairs, AuthorizedProject modern)
+    // O par pedido em 'pair', ou o único em que o projeto é o moderno. Só entram os pares que a conexão lê: os dois projetos no escopo dela.
+    private static ModernizationPair Choose(AuthorizedProject asked, IReadOnlyList<ModernizationPair> readable, string? wanted)
+    {
+        if (wanted is not null) return readable.FirstOrDefault(pair => pair.Id == wanted) ?? throw Unavailable();
+        var mine = readable.Where(pair => pair.ModernProjectId == asked.ProjectId).ToList();
+        return mine.Count switch
         {
-            var mine = pairs.List().Where(view => view.Modern.ProjectId == modern.ProjectId && InBinding(view.Legacy.ProjectId)).ToList();
-            return mine.Count switch
-            {
-                1 => mine[0].Id,
-                0 => throw new McpToolException($"{modern.DisplayName} não é o projeto moderno de nenhum par de modernização disponível para esta conexão. A pessoa cria o par no Spock, e os dois projetos precisam estar no escopo da conexão.", McpErrorCodes.ItemNotFound),
-                _ => throw new McpToolException($"{modern.DisplayName} é o projeto moderno de mais de um par. Informe 'pair' com um destes ids: {string.Join(", ", mine.Select(view => view.Id))}.")
-            };
+            1 => mine[0],
+            0 => throw new McpToolException($"{asked.DisplayName} não é o projeto moderno de nenhum par de modernização disponível para esta conexão. A pessoa cria o par no Spock, e os dois projetos precisam estar no escopo da conexão.", McpErrorCodes.ItemNotFound),
+            _ => throw new McpToolException($"{asked.DisplayName} é o projeto moderno de mais de um par. Informe 'pair' com um destes ids: {string.Join(", ", mine.Select(pair => pair.Id))}.")
+        };
+    }
+
+    private static async Task<ParityStateReport> ReportAsync(Target target, CancellationToken ct)
+    {
+        try
+        {
+            return (await target.Reader.ReadAsync(target.Pair.Id, target.InBinding, ct, ParityMatchWire.MaxLimit)).Parity;
+        }
+        // O par pode ser removido, ou um projeto dele sair das pastas autorizadas, entre a escolha e a leitura.
+        catch (EngineException ex) when (ex.Code is ModernizationPairService.NotFound or ModernizationPairService.ProjectNotAuthorized)
+        {
+            throw Unavailable();
         }
     }
+
+    private static McpToolException Unavailable() => new(
+        "O par de modernização não existe ou não está disponível para esta conexão: os dois projetos do par precisam estar no escopo dela.", McpErrorCodes.ItemNotFound);
 
     private void Audit(string projectId, string tool, string? client, int items)
     {
