@@ -26,7 +26,10 @@ internal static class ScaffoldAccess
 
     public static string Product(string name) =>
         "// O nome do produto, do jeito que a especificação o escreve: a casca, a tela de acesso e o título da aba usam este.\n" +
-        $"export const PRODUCT_NAME = {JsonSerializer.Serialize(name, Relaxed)}\n";
+        $"export const PRODUCT_NAME = {JsonSerializer.Serialize(WithoutDashes(name), Relaxed)}\n";
+
+    // O teste do esqueleto reprova travessão e meia-risca em src/: o nome que os traz entra com hífen.
+    private static string WithoutDashes(string name) => string.Concat(name.Select(character => character is >= '\u2012' and <= '\u2015' ? '-' : character));
 
     private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

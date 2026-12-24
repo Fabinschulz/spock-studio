@@ -102,7 +102,8 @@ public static class ExperienceRules
         "and ending the session (logout, or a 401 with no refresh) empties the cache (`src/shared/query/session-cache.ts`).\n" +
         "- Forms: every form validates with a zod schema (`resolver`), shows the error on the field, and puts the server's field errors on the same fields.\n" +
         "- Responsive: layouts use breakpoints (`{ xs, md }`) and flexible widths; no fixed width wider than 390px without a narrow-screen value, and no horizontal scroll.\n" +
-        "- Performance: every route screen is loaded with `React.lazy` and `Suspense`; a heavy optional component (chart, editor) is lazy too.\n";
+        "- Performance: every route screen is loaded with `React.lazy` and `Suspense`; a heavy optional component (chart, editor) is lazy too.\n" +
+        "- Missing data: screens, formatters and tests write \"Sem dado\" (`NO_DATA` in the page model, when the project has one). Never an em dash or an en dash, alone or as a separator.\n";
 
     /// <summary>A parte da regra do Harness (inglês) sobre ícones, quando o design system é o kit.</summary>
     public static readonly string EnglishIcons =
@@ -116,7 +117,7 @@ public static class ExperienceRules
     public static readonly string PortugueseLine =
         "tela carregada por rota com React.lazy; fronteira de erro por rota, com nova tentativa; esqueleto (ou indicador com rótulo) enquanto carrega; dados do servidor no TanStack Query, " +
         "sem useEffect para buscar; lista paginada mantém os dados anteriores; sair ou receber 401 limpa o cache; formulário valida por esquema; " +
-        "layout por breakpoint, sem largura fixa que corte no celular";
+        "layout por breakpoint, sem largura fixa que corte no celular; dado ausente é \"Sem dado\", na tela, no formatador e no teste, nunca travessão nem meia-risca";
 
     public static readonly string PortugueseIcons =
         "ícones do kit só onde ajudam a achar (navegação, ação principal, ações de tabela e de risco, vazio e erro), o mesmo ícone para a mesma ação, " +

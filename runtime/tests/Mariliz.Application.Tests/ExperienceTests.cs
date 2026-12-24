@@ -209,6 +209,47 @@ public sealed class ExperienceTests : IDisposable
         Assert.Contains("Ícones: ícones do kit só onde ajudam a achar", brief);
     }
 
+    // Lacunas vistas no app gerado: seleção de 56px ao lado de campo de 40px, e a última aba cortada sem seta numa janela estreita.
+    [Theory]
+    [InlineData(ThemeDensities.Compact)]
+    [InlineData(ThemeDensities.Comfortable)]
+    public void O_tema_do_esqueleto_iguala_a_selecao_ao_campo_e_nao_corta_abas(string density)
+    {
+        var theme = InterfaceTheme.From(new() { ["proposal"] = InterfaceThemes.Proposals[0].Id, ["density"] = density })!;
+        var written = ScaffoldKit.Theme(theme);
+
+        Assert.Contains(".MuiSelect-select.MuiInputBase-input': { height: `${controlHeight}px !important`", written);
+        Assert.Contains("MuiAutocomplete", written);
+        Assert.Contains("'&.MuiTab-root': { paddingLeft: 24, paddingRight: 24 }", written);
+        Assert.Contains(".MuiTabs-scrollButtons.MuiTabScrollButton-root': { display: 'inline-flex' }", written);
+        // O tamanho pequeno é só da densidade compacta, no campo de texto e no controle.
+        Assert.Equal(density == ThemeDensities.Compact ? 2 : 0, written.Split("defaultProps: { size: 'small' }").Length - 1);
+    }
+
+    [Fact]
+    public void Dado_ausente_e_Sem_dado_nas_regras_e_no_esqueleto()
+    {
+        var files = ScaffoldLayout.Files(Layout()).ToDictionary(file => file.File, file => file.Content);
+
+        Assert.Contains("export const NO_DATA = 'Sem dado'", files[ScaffoldKit.PageModelFile]);
+        Assert.Contains(@"/[\u2012-\u2015]/.test(source)", files[ScaffoldKit.ThemeTestFile]);
+        Assert.Contains("\"Sem dado\"", ExperienceRules.PortugueseLine);
+        Assert.Contains("\"Sem dado\"", string.Join('\n', UiKitGuidance.RuleNotes(null, kitDetected: true, projectExists: true)));
+        // O nome que a especificação escreve com traço longo não reprova o teste logo no esqueleto.
+        Assert.Contains("\"Loja - Painel\"", ScaffoldAccess.Product("Loja \u2013 Painel"));
+    }
+
+    [Fact]
+    public void A_conferencia_visual_mede_altura_aba_cortada_e_traco_numa_largura_intermediaria()
+    {
+        var files = ScaffoldVisual.Files(null).ToDictionary(file => file.File, file => file.Content);
+
+        Assert.Contains("width: 1000", files[ScaffoldVisual.CheckFile]);
+        Assert.Contains("na mesma linha", files[ScaffoldVisual.MeasureFile]);
+        Assert.Contains("aba cortada, sem seta", files[ScaffoldVisual.MeasureFile]);
+        Assert.Contains("só um traço no lugar do dado", files[ScaffoldVisual.MeasureFile]);
+    }
+
     private static InterfaceLayout Layout(bool paginated = true) => InterfaceLayoutAnalyzer.Analyze(new InterfaceSignals(
         [new ResourceSignal("Pedidos", Detail: true, Create: true, Delete: true, Fields: 3, Filters: 2, Paginated: paginated, Relations: 3, ChildCollections: 1),
          new ResourceSignal("Clientes", Create: true, Fields: 12, Filters: 0, Paginated: false)],

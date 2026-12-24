@@ -324,7 +324,7 @@ public static partial class ScaffoldPlans
         verification.Add(new("V3", Frontend, "Compilar o frontend", directory, "npm run build", null, null));
         verification.Add(new("V4", Frontend, "Rodar o lint do frontend", directory, "npm run lint", null, null));
         verification.Add(new("V5", ScaffoldFrontend.TestPart, "Rodar os testes do frontend", directory, "npm run test", null, null));
-        if (kit) verification.Add(new("V6", ScaffoldKit.Part, "Conferir as telas num navegador, em largura de celular e de computador, nos dois temas", directory, $"npm run {ScaffoldVisual.Script}", null, null));
+        if (kit) verification.Add(new("V6", ScaffoldKit.Part, "Conferir as telas num navegador, em largura de celular, intermediária e de computador", directory, $"npm run {ScaffoldVisual.Script}", null, null));
     }
 
     // O template do Vite não traz teste algum: Vitest com jsdom e Testing Library, versões exatas, o script test e dois testes
