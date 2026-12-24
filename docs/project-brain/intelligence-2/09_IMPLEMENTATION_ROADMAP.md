@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -830,6 +830,86 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **Pisos no par real, conferido à mão** (a verdade é toda chamada HTTP escrita em arquivo de produção, fora de teste e de arquivo gerado, contada a partir do levantamento
     por busca de texto e lida linha a linha): em cada lado, precisão de 0,95, recall de 0,90 e caminho certo em 0,90 das chamadas cujo caminho o código permite saber.
     Abaixo disso a nota diz que não passou e por quê.
+- **Entrega 5.3 feita (2026-12-24): bordas (chamada HTTP externa) no índice e na capacidade candidata.** Os pisos são os do item acima, que entrou num commit anterior
+  (`5ccf50651`).
+  - **O que foi construído (Python):** leitor em Python puro (`knowledge/external/`, um módulo por responsabilidade: expressão escrita, sinal de cliente, lugar da
+    chamada, um leitor por linguagem e a ligação) e a camada `external-calls` (versão 1) em `knowledge/extract/`, no molde da `entry-points`. Cada chamada vira o nó
+    `external_api` (chave `xa:` mais o verbo, ou o nome chamado, e a URL como foi escrita) e a aresta `calls_external` do arquivo para o nó, classe `inferred`, com arquivo
+    e linha na evidência. A leitura tem duas fases: por arquivo, na extração, e a ligação na consulta, que resolve a URL com as constantes de texto do projeto (as que o
+    leitor de superfície já guarda e as `const string` de C# dos arquivos que têm chamada). Lê `fetch`, `axios` e instâncias, e invólucro com método de nome de verbo
+    (TypeScript e JavaScript); `dio`, pacote `http`, anotações do Retrofit e invólucro com `url:` nomeado ou `path:` literal (Dart); `HttpClient` e `HttpRequestMessage`
+    (C#). Teto de 100 chamadas por arquivo. Os dois leitores (superfície e bordas) passam a dividir a leitura mascarada do mesmo arquivo.
+  - **Esquema do índice: continua 12, decidido pelo número.** O que o leitor tira de cada arquivo fica em linhas do `index_meta` (`external:<arquivo>`), como as do leitor
+    de superfície: 16 linhas e 16,8 KB no frontend legado, 13 linhas e 5,2 KB no moderno, 33 linhas e 5,9 KB no próprio Spock. Não há tabela nova.
+  - **Como a borda chega a quem consome:** pela capacidade candidata da 5.4, sem operação de grafo nova, sem ferramenta MCP e sem tela. `capabilities` junta a cada fecho
+    as chamadas escritas nos arquivos dele, com a faixa do arquivo que as escreve: o resumo traz as contagens (`total`, `exclusive`, `shared`, `core`, `unresolved`), o
+    detalhe a lista (até 200, as dos arquivos próprios primeiro, com `band` e `distance`, e `boundariesCut`), e `counts` ganha `boundaries` (as que o índice lê no projeto)
+    e `boundariesReached` (as que caem em algum fecho). `stale` do detalhe passa a conferir o trecho de cada borda listada. O cliente C# (`CapabilityWire`) lê a forma nova
+    em registros tipados e recusa a resposta inteira se a borda vier de outro tipo, de outra classe ou com caminho e texto escrito ao mesmo tempo. A lista inteira das
+    bordas (`analysis/external_calls.py`) existe para a régua e não é operação.
+  - **Honestidade da resposta:** o que fica de fora vem sempre em `blindSpots`, inclusive sem índice, e nunca como "sem bordas": `boundary_readers_only` (o que é lido;
+    acesso a dados com `DbSet` e SQL, filas, arquivos, GraphQL, gRPC, WebSocket e chamada remota por nome de operação não são), `boundary_client_sign` (a chamada só entra
+    com sinal de cliente HTTP no arquivo; função de invólucro com nome próprio, hook de dados, cliente gerado, Refit e RestSharp ficam de fora), `boundary_server_unknown`
+    (o caminho relativo não diz o servidor), `boundaries_by_file` (a borda é do arquivo do fecho, não da tela) e, quando há, `boundary_unresolved_paths`,
+    `boundary_partial_paths`, `boundary_without_verb`, `boundary_language_without_reader`, `boundary_calls_cut` e `boundaries_unreached` (chamada em arquivo que nenhum
+    fecho alcança). Nenhum campo é probabilidade, nota ou percentual.
+  - **Gabarito sintético** (`python intelligence/evaluations/external_calls.py`, travado por `tests/test_external_calls_gate.py`). Primeira medida, com o corpus do commit
+    dos pisos e antes de qualquer ajuste: TypeScript recall 1,0, precisão 1,0, recall com lacunas 0,92, caminho certo 20 de 21 (0,95); Dart recall 1,0, precisão 1,0,
+    recall com lacunas 0,96, caminho certo 20 de 20; C# recall 1,0, precisão 1,0, recall com lacunas 0,91, caminho certo 8 de 8. Todos os pisos atingidos na primeira
+    medida. **O gabarito cresceu depois de ver o par e o Spock, e isso é dito:** entraram 4 chamadas esperadas em Dart e 1 em TypeScript e 2 arquivos de armadilha (hoje 63
+    esperadas, 4 lacunas e 22 armadilhas), com os pisos como estavam. Medida final: TypeScript 24 de 24, precisão 1,0, recall com lacunas 0,92, caminho 21 de 22 (0,95);
+    Dart 29 de 29, precisão 1,0, recall com lacunas 0,97, caminho 23 de 23; C# 10 de 10, precisão 1,0, recall com lacunas 0,91, caminho 8 de 8. A leitura pelo índice e a
+    dos arquivos juntos dão a mesma lista.
+  - **No par real, conferido à mão** (leitura somente; a verdade é a chamada HTTP escrita ao cliente ou ao invólucro do projeto, em arquivo de produção, contada pelo
+    levantamento por busca de texto e lida linha a linha; recall por lugar de chamada, precisão por item):
+
+    | Lado | Medida | Itens listados | Precisão | Recall | Caminho certo (do que o código permite saber) |
+    |---|---|---|---|---|---|
+    | Frontend moderno | primeira e final (iguais) | 56 | 1,0 (56 de 56) | 1,0 (56 de 56) | 1,0 (54 de 54) |
+    | Frontend legado | primeira | 140 | 1,0 (140 de 140) | 0,94 (143 de 152) | 0,94 (123 de 131) |
+    | Frontend legado | final | 146 | 1,0 (146 de 146) | 0,98 (149 de 152) | 1,0 (131 de 131) |
+
+    Os pisos (0,95, 0,90 e 0,90) foram atingidos na primeira medida nos dois lados. **A medida final do legado veio depois de ajustar o leitor com o que a primeira
+    mostrou, e por isso não é uma medida cega:** `Uri.parse` em várias linhas com vírgula final, duas strings vizinhas formando a URL, `path:` com literal que começa por
+    barra num método sem nome de verbo (o `upload` do invólucro) e o veto a repositório e caso de uso como receptor (num repositório de clientes, o cliente é o freguês).
+    Uma regra tentada (argumento sem nome chamado `url`) deu um falso positivo no legado e foi retirada. No legado ficam 3 chamadas sem listar (delegação interna do
+    invólucro: método sem nome de verbo com o endereço passado sem nome) e 2 num arquivo com nome de teste dentro da pasta de código, que a regra de arquivo de teste não
+    lê (contando essas, o recall é 0,97, 149 de 154). No moderno, 3 chamadas numa pasta de testes ficam de fora pela mesma regra. Das 146 do legado, 15 saem sem caminho,
+    5 parciais, 23 sem verbo e 1 com servidor.
+  - **A borda não separa as capacidades onde o fecho não separa.** Com o fecho por arquivo (DD-PBI-14, medida acima): no frontend legado as 146 bordas caem no núcleo
+    comum das 11 capacidades (toda capacidade tem as 146, nenhuma própria); no moderno, as 56 estão em algum fecho, 34 das 35 capacidades têm borda (mediana de 14, máximo
+    de 40) e só 1 tem borda própria; no próprio Spock, 3 das 48 estão em algum fecho (as outras 45 são do motor em C#, que nenhuma tela alcança por importação) e nenhuma
+    capacidade tem borda própria. A faixa diz isso em cada resposta; a lista de bordas de uma capacidade, hoje, não é o contrato dela com o backend.
+  - **No próprio Spock, lido à mão e sem gabarito:** a primeira leitura listou 398 itens, dos quais 350 eram a chamada da interface ao motor por nome de operação
+    (`cliente.request('nome.da.operacao')`), com o nome tratado como caminho. **Era falso positivo e foi corrigido:** método sem nome de verbo (`request`, `download`) só
+    entra com endereço escrito (literal que começa por barra ou por esquema) ou recebido de fora; o gabarito ganhou a armadilha e a leitura do par não mudou em nenhum
+    item. Ficam 48 itens em 33 arquivos: 45 são chamadas HTTP do motor e de fixtures de avaliação (39 sem caminho, porque o motor monta o endereço em execução) e 3 são a
+    mesma chamada ao motor com o nome numa variável, que o leitor não distingue de HTTP. Recall no Spock não foi medido.
+  - **Custo, antes e depois intercalados na mesma máquina** (mediana de 5 rodadas no par e de 3 no Spock, duas vezes cada; a máquina tinha outra sessão em uso e a
+    variação entre rodadas iguais chega a 0,5 s no par). Medido antes da regra do método sem nome de verbo, que só tira itens:
+
+    | Onde | Fontes | Sync inteiro antes (s) | Sync inteiro depois (s) | Leitor de bordas sozinho (s) |
+    |---|---|---|---|---|
+    | Frontend legado | 669 | 1,34 e 1,82 | 1,35 e 1,32 | 0,10 a 0,11 (637 arquivos) |
+    | Frontend moderno | 622 | 0,91 e 1,01 | 1,01 e 1,15 | 0,08 (431 arquivos) |
+    | Spock | 5.987 | 20,40 e 19,32 | 20,51 e 19,19 | 0,57 a 0,62 (3.954 arquivos) |
+
+    Leitura: no moderno o sync sobe de 0,10 a 0,14 s (11% a 14%); no legado e no Spock a diferença fica dentro da variação da máquina. `capabilities` com as bordas,
+    medida só depois: fria 0,50 s e repetida 13 ms no legado, 0,38 s e 11 ms no moderno, 0,9 a 1,6 s e 26 a 39 ms no Spock.
+  - **Mudanças de comportamento:** (1) a camada nova muda a revisão dos extratores (`REVISION` e `ExtractorRevision`, `5eee8d349706`, no mesmo commit): todo índice é
+    reextraído na próxima atualização. (2) `ai.knowledge.capabilities.v1` muda de forma no lugar: `boundaries` deixa de ser `{read, items}` e vira as contagens, o detalhe
+    ganha `boundaries` e `boundariesCut` e `counts` ganha dois campos; a capacidade citada em `ai.knowledge.entryreach.v1` muda igual. Motor e inteligência sobem juntos, e
+    o cliente C# antigo recusaria a resposta nova. (3) O ponto cego `boundaries_not_read` deixa de existir; no `spock_impact`, os pontos cegos do levantamento dentro de
+    `entryPoints` passam a trazer os tipos novos, e o contrato da ferramenta (versão 4) não muda. (4) O levantamento guardado das capacidades é refeito uma vez (a pergunta do
+    cache ganhou `boundaries`). (5) A aresta `calls_external` não vira dependência de arquivo: fecho, alcance e ciclos não mudam.
+  - **Fixtures regravadas:** as 3 válidas de `capabilities`, as 2 de `entryReach` que a operação escreve e as inválidas derivadas delas; `com-borda-lida` deu lugar a
+    `bordas-no-formato-antigo`, `borda-como-fato-extraido` e `borda-sem-caminho-dita-resolvida`. O corpus das capacidades ganhou uma chamada própria de uma tela.
+  - **Não verificado:** no aplicativo instalado e com IDE real; o cliente C# com o índice de verdade do par (só com as fixtures do contrato e com os dois testes que
+    sobem o runtime Python); o leitor de C# num backend real (não há par de backend: só o gabarito sintético e a leitura à mão do Spock); recall no Spock; a conferência
+    do par foi feita pela mesma sessão que escreveu o leitor, a partir de busca de texto, e não por uma segunda pessoa; os tempos têm a variação dita acima; as suítes
+    inteiras do motor e da interface ficaram para o CI (rodados os testes do motor que a entrega toca).
+  - **Lacunas conhecidas, para uma próxima rodada:** `new Uri(base, "/caminho")` em C# sai sem caminho (3 no Spock); invólucro que delega com o endereço sem nome;
+    arquivo com nome de teste dentro da pasta de código; "client" como freguês só é tratado pelo veto a repositório.
 
 ## Fase 6: Integração com agentes
 
