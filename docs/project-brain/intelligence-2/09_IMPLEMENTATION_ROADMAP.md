@@ -1331,6 +1331,37 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     entrada, e a prova num par real em pé.
   - **Limite conhecido.** O par real é somente leitura e não pode ser instalado, compilado nem executado: o comportamento observado **não** será provado nele nesta
     entrega. A prova fica no par sintético do gabarito.
+- **Entrega 5.11, gabarito do comportamento observado fixado antes do código (2026-12-24).** Este item e o arquivo `evaluations/datasets/parity-corpus/observed.json`
+  entram num commit anterior ao do código que deriva o desfecho e ao do motor que manda o cenário observado: a tabela não muda depois de medir. O par é o sintético
+  "fechos que separam" da 5.7, sem declaração nenhuma (o ponto de partida é o cenário "como está" da 5.8: 7 implementadas e não validadas, 6 em necessita validação
+  humana, 1 não implementada).
+  - **Duas metades que se encontram no fato `observations`.** A do motor: cada cenário roda de verdade nos dois lados (duas aplicações de mentira, uma por lado, pelo
+    executor da avaliação do sistema), e o desfecho derivado tem de ser o da tabela. A do classificador: com os `observations` da tabela no pedido dos estados, sobre o
+    par indexado e casado de verdade, cada capacidade tem de sair com o estado, a validação e a classe de evidência escritos.
+
+    | Cenário | Par de capacidades (legado e moderno) | Legado | Moderno | Desfecho esperado | Estado esperado da capacidade do legado |
+    |---|---|---|---|---|---|
+    | `entrar` | `/entrar` e `/entrar` | verde | verde | concorda | implementado, **validado**, por comportamento |
+    | `painel` | `/painel` e `/painel` | verde | vermelho | diverge | **comportamento diferente** |
+    | `ajuda` | `/painel/ajuda` e `/painel/ajuda` | verde | não roda (`blocked`) | Sem dado, moderno não observado | implementado, não validado, por contrato |
+    | `entregas` | `/painel/entregas` e `/logistica` | vermelho | vermelho | Sem dado, vermelho nos dois | implementado, não validado, por contrato |
+    | `rotas-lista` e `rotas-mapa` | `/painel/rotas` e `/logistica` | vermelho e verde | verde e verde | um diverge e um concorda | **comportamento diferente**: o verde não apaga o divergente |
+    | `pedidos-lista` | `/painel/pedidos` e `/pedidos` | verde | verde | concorda | implementado, **validado**, por comportamento |
+    | `pedidos-detalhe` | `/painel/pedidos` e `/pedidos/[id]` | não roda (`blocked`) | verde | Sem dado, legado não observado | (a mesma capacidade de cima: o "Sem dado" não derruba a validação que a lista deu) |
+    | `cupons` | `/painel/cupons` e `/cupons`, par só candidato pelo nome | verde | verde | concorda | **necessita validação humana**: o cenário não confirma o par |
+    | `auditoria` | `/painel/auditoria` e `/painel/ajuda`, par que ninguém propôs | verde | verde | concorda | **não implementado**: o cenário não cria correspondência, e o fato sai contado como sem uso |
+    | (nenhum) | `/painel/clientes` | | | funcionalidade sem cenário | implementado, não validado, por contrato |
+
+    As outras cinco capacidades (`/painel/fiscal`, `/painel/financeiro`, `/painel/produtos`, `/painel/estoque` e `/relatorios`) não têm cenário e ficam como na 5.8, em
+    necessita validação humana.
+  - **Pisos, exatos.** (1) O desfecho e o motivo de cada um dos 10 cenários saem como escritos. (2) Os `observations` que o motor monta são os 6 do arquivo, com as
+    mesmas contagens: os 3 cenários "Sem dado" não entram em nenhuma. (3) O estado, a validação e a classe de evidência das 14 capacidades saem como escritos: 2
+    implementadas e validadas, 3 implementadas e não validadas, 2 com comportamento diferente, 6 em necessita validação humana e 1 não implementada. (4) Nenhuma
+    capacidade sai validada sem um cenário verde nos dois lados num par que sustenta. (5) A resposta dos estados deixa de dizer `behavior_not_observed`, passa a dizer
+    `behavior_by_scenario` e traz a limitação do fato sem uso.
+  - **O que o gabarito não cobre.** Os estados `inconclusive` e `not_run` do juiz e a execução ausente, em andamento ou de outro plano são conferidos em teste de
+    unidade da derivação, não aqui: uma aplicação de mentira não os produz de forma estável. O gabarito roda cenários de API; o de navegador usa o mesmo executor e o
+    navegador de mentira dos testes da avaliação.
 
 ## Fase 6: Integração com agentes
 

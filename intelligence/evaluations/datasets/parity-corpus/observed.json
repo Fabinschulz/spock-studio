@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "about": "Gabarito do comportamento observado (entrega 5.11), sobre o par sintético 'fechos-que-separam' do casamento ('manifest.json', que não muda) e sem declaração nenhuma. Escrito antes de existir o código que deriva o desfecho e antes de o motor mandar cenário observado ao classificador. Tem duas metades que se encontram em 'observations'. A primeira é do motor: cada cenário roda nos dois lados, 'sides' diz o estado que o juiz da avaliação do sistema dá em cada lado, e 'outcome' e 'reason' dizem o desfecho que o motor tem de derivar. A segunda é do classificador: com 'observations' no pedido dos estados, cada capacidade do legado tem de sair com o estado, a validação e a classe de evidência de 'expected'. Uma capacidade é nomeada pelo tipo e pela rota, como no gabarito do casamento.",
+  "pair": "fechos-que-separam",
+  "scenarios": [
+    {
+      "id": "entrar",
+      "legacy": "page /entrar",
+      "modern": "page /entrar",
+      "sides": { "legacy": "passed", "modern": "passed" },
+      "outcome": "agree",
+      "reason": null,
+      "note": "Verde nos dois lados: é o único caso que valida."
+    },
+    {
+      "id": "painel",
+      "legacy": "page /painel",
+      "modern": "page /painel",
+      "sides": { "legacy": "passed", "modern": "failed" },
+      "outcome": "diverge",
+      "reason": null,
+      "note": "Verde no legado e vermelho no moderno: evidência contrária."
+    },
+    {
+      "id": "ajuda",
+      "legacy": "page /painel/ajuda",
+      "modern": "page /painel/ajuda",
+      "sides": { "legacy": "passed", "modern": "blocked" },
+      "outcome": "no_data",
+      "reason": "modern_not_observed",
+      "note": "O cenário não roda no moderno: é 'Sem dado' e ponto cego, não reprovação."
+    },
+    {
+      "id": "entregas",
+      "legacy": "page /painel/entregas",
+      "modern": "page /logistica",
+      "sides": { "legacy": "failed", "modern": "failed" },
+      "outcome": "no_data",
+      "reason": "both_failed",
+      "note": "Vermelho nos dois lados: o cenário não descreve o legado, então não confirma nem contradiz."
+    },
+    {
+      "id": "rotas-lista",
+      "legacy": "page /painel/rotas",
+      "modern": "page /logistica",
+      "sides": { "legacy": "failed", "modern": "passed" },
+      "outcome": "diverge",
+      "reason": null,
+      "note": "Vermelho no legado e verde no moderno também diverge: a ordem dos lados não muda o desfecho."
+    },
+    {
+      "id": "rotas-mapa",
+      "legacy": "page /painel/rotas",
+      "modern": "page /logistica",
+      "sides": { "legacy": "passed", "modern": "passed" },
+      "outcome": "agree",
+      "reason": null,
+      "note": "Armadilha: um cenário verde não apaga o divergente do mesmo par."
+    },
+    {
+      "id": "pedidos-lista",
+      "legacy": "page /painel/pedidos",
+      "modern": "page /pedidos",
+      "sides": { "legacy": "passed", "modern": "passed" },
+      "outcome": "agree",
+      "reason": null,
+      "note": "A tela que virou duas: a lista foi observada."
+    },
+    {
+      "id": "pedidos-detalhe",
+      "legacy": "page /painel/pedidos",
+      "modern": "page /pedidos/[id]",
+      "sides": { "legacy": "blocked", "modern": "passed" },
+      "outcome": "no_data",
+      "reason": "legacy_not_observed",
+      "note": "Armadilha: o detalhe não rodou no legado. Verde só no moderno não é observação, e 'Sem dado' não derruba a validação que a lista deu."
+    },
+    {
+      "id": "cupons",
+      "legacy": "page /painel/cupons",
+      "modern": "page /cupons",
+      "sides": { "legacy": "passed", "modern": "passed" },
+      "outcome": "agree",
+      "reason": null,
+      "note": "Armadilha: verde nos dois lados num par que é só candidato pelo nome. O cenário não confirma o par: quem confirma é a pessoa."
+    },
+    {
+      "id": "auditoria",
+      "legacy": "page /painel/auditoria",
+      "modern": "page /painel/ajuda",
+      "sides": { "legacy": "passed", "modern": "passed" },
+      "outcome": "agree",
+      "reason": null,
+      "note": "Armadilha: verde nos dois lados num par que o casamento não propõe e a pessoa não confirmou. O cenário não cria correspondência: o fato fica sem uso e a resposta diz."
+    }
+  ],
+  "observations": [
+    { "legacy": "page /entrar", "modern": "page /entrar", "passed": 1, "failed": 0 },
+    { "legacy": "page /painel", "modern": "page /painel", "passed": 0, "failed": 1 },
+    { "legacy": "page /painel/rotas", "modern": "page /logistica", "passed": 1, "failed": 1 },
+    { "legacy": "page /painel/pedidos", "modern": "page /pedidos", "passed": 1, "failed": 0 },
+    { "legacy": "page /painel/cupons", "modern": "page /cupons", "passed": 1, "failed": 0 },
+    { "legacy": "page /painel/auditoria", "modern": "page /painel/ajuda", "passed": 1, "failed": 0 }
+  ],
+  "expected": {
+    "page /entrar": ["implemented", "validated", "behavior"],
+    "page /painel": ["different_behavior", null, "behavior"],
+    "page /painel/ajuda": ["implemented", "not_validated", "contract"],
+    "page /painel/pedidos": ["implemented", "validated", "behavior"],
+    "page /painel/clientes": ["implemented", "not_validated", "contract"],
+    "page /painel/entregas": ["implemented", "not_validated", "contract"],
+    "page /painel/rotas": ["different_behavior", null, "behavior"],
+    "page /painel/fiscal": ["needs_human_validation", null, "contract"],
+    "page /painel/financeiro": ["needs_human_validation", null, "contract"],
+    "page /painel/produtos": ["needs_human_validation", null, "contract"],
+    "page /painel/cupons": ["needs_human_validation", null, "text"],
+    "page /painel/estoque": ["needs_human_validation", null, "structure"],
+    "page /relatorios": ["needs_human_validation", null, "contract"],
+    "page /painel/auditoria": ["not_implemented", null, "none"]
+  },
+  "observed": {
+    "page /entrar": [1, 0],
+    "page /painel": [0, 1],
+    "page /painel/rotas": [1, 1],
+    "page /painel/pedidos": [1, 0]
+  },
+  "unusedFacts": 1,
+  "blindSpots": { "present": ["behavior_by_scenario"], "absent": ["behavior_not_observed"] }
+}
