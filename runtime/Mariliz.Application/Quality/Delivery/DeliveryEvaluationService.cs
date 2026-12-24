@@ -83,7 +83,8 @@ public sealed class DeliveryEvaluationService(WorkspaceAuthorizer workspace, Git
         if (request.Criteria is { Count: > 0 } given) return new(Clean(given), CriteriaOrigins.Informed);
         // O backlog é lido da pasta autorizada do projeto, nunca da cópia da tarefa: o que o agente edita lá não afrouxa os critérios da própria entrega.
         if (request.Story is { } story && BacklogStories.Read(projectFiles, story).Story is { Criteria.Count: > 0 } found)
-            return new(Clean(found.Criteria), CriteriaOrigins.Backlog);
+            return new(Clean(found.Criteria), CriteriaOrigins.Backlog,
+                [.. BacklogStories.Marks([found]).SelectMany(mark => Clean([mark.Text]).Select(text => mark with { Text = text }))]);
         if (request.ItemKey is { } key && request.IntegrationId is { } integrationId && items is not null)
         {
             var read = items.Criteria(request.ProjectId, integrationId, key);

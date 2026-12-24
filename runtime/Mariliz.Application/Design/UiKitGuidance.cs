@@ -105,6 +105,9 @@ internal static class UiKitGuidance
         text.Append("- Field and button have the same height; a single field and its button share one line and stack on a narrow screen; a field is at most 400px wide. ");
         text.Append("A filter or short select is not stretched across the page (`fullWidth={false}`).\n");
         text.Append("- Tables: width by column type (`flex` with `minWidth`, not fixed widths), text left and numbers right, long text wraps instead of being cut, no horizontal scroll at 1366px.\n");
+        text.Append("- Rows take the height of their content (`getRowHeight={() => 'auto'}`, set once in the theme's `MuiDataGrid` defaultProps): with the kit's fixed row height, wrapped text is cut and overlaps the next row. ");
+        text.Append("On a phone the table shows the column that identifies the record, at most one more short column and the actions (`columnVisibilityModel`), never more, or the actions end up off screen; every other field goes to the row's detail. ");
+        text.Append("Without a row detail, show cards on a phone. Test the lists with texts as long as the API returns them.\n");
         text.Append("- Empty, loading and error use the kit's feedback components, never a loose line of text; an error says what to do next.\n");
         text.Append("- An optional setting (server address, base URL, host) says in `helperText` when to leave it empty and validates its format; a connection error names the address that was tried.\n\n");
     }
@@ -180,6 +183,8 @@ internal static class UiKitGuidance
                           "campo opcional de endereço explica quando ficar vazio.");
                 lines.Add("Campo e botão com a mesma altura, campo com até 400px; tabela com largura por tipo de coluna, sem corte nem rolagem horizontal em 1366px; menu com itens iguais, " +
                           "gaveta em tela estreita com um só cabeçalho, atalho para o conteúdo e foco no título ao trocar de área.");
+                lines.Add("Tabela: linha com a altura do conteúdo (getRowHeight 'auto', nunca a altura fixa, que sobrepõe o texto que quebra); no celular ficam a coluna que identifica, no máximo mais uma curta e as ações " +
+                          "(columnVisibilityModel), o resto no detalhe da linha; sem detalhe, cartões no celular.");
                 lines.Add("Abas: o TabBar do kit sempre com variant=\"scrollable\" (sem isso, no celular as últimas ficam fora de alcance).");
                 lines.Add("A cada tela pronta, antes de começar a próxima (não só no fim), rode npm run check:visual (cada tela em celular e computador, nos dois temas; reprova corte, aperto e sobreposição) e cadastre telas, janelas e " +
                           "respostas de exemplo novas em scripts/visual-screens.mjs; sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +

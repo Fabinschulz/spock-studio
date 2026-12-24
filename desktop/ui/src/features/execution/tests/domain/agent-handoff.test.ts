@@ -150,6 +150,50 @@ describe('pedido ao agente', () => {
     expect(text).toContain('spock_review_changes e depois spock_delivery_check (informe story: "US-16"');
   });
 
+  function promptFor(goal: string): string {
+    return buildAgentPrompt({
+      runId: 'run-9',
+      goal,
+      task: taskOf(goal),
+      branch: 'spock/us',
+      summary: null,
+      impact: null
+    });
+  }
+
+  it('leva todas as histórias citadas, até três, separadas por vírgula e sem repetir', () => {
+    const text = promptFor('Implementar as histórias US-08, US-09 e US-10 (a US-8 primeiro)');
+
+    expect(text).toContain('(informe story: "US-8, US-9, US-10", as histórias do backlog que o pedido cita');
+    expect(text).not.toContain('PEDIDO GRANDE');
+  });
+
+  it('com mais de três histórias, manda entregar em partes e informar as de cada parte', () => {
+    const text = promptFor('Implementar as histórias US-01 a US-10');
+
+    expect(text).toContain('PEDIDO GRANDE:');
+    expect(text).toContain('O pedido cita 10 histórias: entregue em partes de até 3');
+    expect(text).toContain('na primeira parte, story: "US-1, US-2, US-3"');
+  });
+
+  it('manda o agente rodar a conferência das telas ele mesmo, como relato, antes do commit', () => {
+    const text = promptFor('Atuar na tarefa APP-123: Corrigir o timeout');
+    const body = text.split('\n');
+    const step5 = body.findIndex((line) => line.startsWith('5. Valide'));
+    const step6 = body.findIndex((line) => line.startsWith('6. Revise'));
+    const validation = body.slice(step5, step6).join('\n');
+
+    expect(validation).toContain('rode você mesmo npm run check:visual');
+    expect(validation).toContain('antes do commit');
+    expect(validation).toContain('não vale como o gate DG-007');
+    expect(text).toContain('a recusa não dispensa a conferência que você roda');
+  });
+
+  it('diz ao agente como ligar um teste a um critério de história', () => {
+    expect(promptFor('Implementar a US-16: filtro')).toContain("como em it('US-16 CA2: ...')");
+    expect(promptFor('Atuar na tarefa APP-123: Corrigir o timeout')).not.toContain('CA2');
+  });
+
   it('não inventa história quando o pedido não cita nenhuma', () => {
     const goal = 'Atuar na tarefa APP-123: Corrigir o timeout';
     const text = buildAgentPrompt({

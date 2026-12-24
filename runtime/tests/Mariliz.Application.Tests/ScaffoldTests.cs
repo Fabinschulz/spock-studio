@@ -1064,6 +1064,35 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("export const access = []", files["scripts/visual-screens.mjs"]);
     }
 
+    // Com um nome de 31 caracteres o título quebrava em duas linhas e espremia o botão do menu no celular.
+    [Fact]
+    public void Nome_de_produto_longo_nao_espreme_o_botao_do_menu()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+        Write(".spock/arquitetura/especificacao.md", "# Console do Integrador de Marketplaces\n\nTexto.\n");
+
+        var files = Written(Read().Plan);
+        var layout = files["src/shared/layout/app-layout.tsx"];
+        var button = layout.Split('\n').Single(line => line.Contains("aria-label=\"Abrir menu de navegação\"", StringComparison.Ordinal));
+
+        Assert.Contains("flexShrink: 0", button);
+        Assert.Contains("minWidth: 0", layout);
+    }
+
+    // Texto longo da API: na linha de altura fixa ele se sobrepunha, e no celular as ações ficavam fora da tela.
+    [Fact]
+    public void A_tabela_tem_linha_da_altura_do_conteudo_e_no_celular_so_as_colunas_que_cabem()
+    {
+        FullStack();
+        Decide(KitWithLayout(Many()));
+
+        var files = Written(Read().Plan);
+
+        Assert.Contains("getRowHeight: () => 'auto'", files["src/shared/ui/theme.ts"]);
+        Assert.Contains("export function usePhoneColumns", files[ScaffoldKit.ColumnsFile]);
+    }
+
     // O DataTable com labelRowsPerPage troca a tradução inteira da tabela e o resto volta em inglês.
     [Fact]
     public void A_paginacao_fica_em_portugues_pelo_tema()

@@ -39,6 +39,8 @@ public static class DeliveryEvaluator
         {
             review.Id, review.TreeId ?? "", inputs.Freshness,
             "criteria:" + (inputs.Criteria is null ? "" : inputs.Criteria.Origin + "|" + string.Join('\n', inputs.Criteria.Items.Select(DeliveryHash.Normalize).Order(StringComparer.Ordinal))),
+            // A posição do critério na história muda o que um teste cita, mesmo com o mesmo texto.
+            "marks:" + string.Join('\n', (inputs.Criteria?.Marks ?? []).Select(mark => $"{mark.Label}|{DeliveryHash.Normalize(mark.Text)}").Order(StringComparer.Ordinal)),
             "plan:" + (inputs.Plan is null ? "" : string.Join('\n', inputs.Plan.Steps.Select(step => $"{step.Id}|{step.Title}|{string.Join(',', step.Paths.Order(StringComparer.Ordinal))}").Order(StringComparer.Ordinal))),
             "diff:" + (inputs.Changes is null ? "" : DeliveryHash.OfChanges(inputs.Changes)),
             "extra-gates:" + string.Join('\n', (inputs.ExtraGates ?? []).Select(gate => $"{gate.Id}|{gate.Kind}|{gate.State}|{gate.ExitCode}").Order(StringComparer.Ordinal)),

@@ -87,6 +87,10 @@ public static partial class BacklogStories
         return new(story, null);
     }
 
+    /// <summary>A marca de cada critério das histórias lidas, pela posição dele na história.</summary>
+    public static IReadOnlyList<CriterionMark> Marks(IReadOnlyList<BacklogStory> stories) =>
+        [.. stories.SelectMany(story => story.Criteria.Select((text, index) => new CriterionMark(text, Number(ExactId().Match(story.Id).Groups["n"]), index + 1)))];
+
     public static BacklogStory? Parse(string markdown, string storyId)
     {
         var wanted = NormalizeId(storyId);

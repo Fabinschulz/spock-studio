@@ -115,6 +115,42 @@ public sealed class DeliveryEvaluationTests
         Assert.Equal(EvidenceBases.AddedLine, coverage.Items.Single(item => item.Text.StartsWith("Imposto")).Basis);
     }
 
+    private static DeliveryCriteria Story(params string[] items) =>
+        new(items, CriteriaOrigins.Backlog, [.. items.Select((text, index) => new CriterionMark(text, 8, index + 1))]);
+
+    [Theory]
+    [InlineData("src/orders/index.test.tsx", "it('US-8 CA2: mostra o motivo', () => {})")]
+    [InlineData("src/orders/index.test.tsx", "describe(\"us-008 ca02\", () => {})")]
+    [InlineData("tests/OrdersTests.cs", "public void US8_CA2_mostra_o_motivo()")]
+    [InlineData("tests/test_orders.py", "def test_us8_ca2_mostra_o_motivo():")]
+    public void Teste_que_cita_a_marca_do_criterio_e_evidencia(string path, string line)
+    {
+        var coverage = Evaluate(Inputs(View(), criteria: Story("Vejo a lista", "Vejo o motivo"), changes: [File(path, FileStatuses.Modified, line)])).Indicators.Coverage;
+
+        var covered = Assert.Single(coverage.Items, item => item.Covered);
+        Assert.Equal(("Vejo o motivo", EvidenceBases.TestChange), (covered.Text, covered.Basis));
+        Assert.Contains("US-8 CA2", covered.Reason);
+        Assert.Contains("US-8 CA1", coverage.Items.Single(item => !item.Covered).Reason);
+    }
+
+    [Theory]
+    [InlineData("src/orders/index.tsx", "const titulo = 'US-8 CA1'")]
+    [InlineData("src/orders/index.test.tsx", "// US-8 CA1 fica para depois")]
+    [InlineData("src/orders/index.test.tsx", " * US-8 CA1")]
+    [InlineData("src/orders/index.test.tsx", "it.todo('US-8 CA1: lista')")]
+    [InlineData("src/orders/index.test.tsx", "it.skip('US-8 CA1: lista', () => {})")]
+    [InlineData("src/orders/index.test.tsx", "xit('US-8 CA1: lista', () => {})")]
+    [InlineData("tests/OrdersTests.cs", "[Fact(Skip = \"depois\", DisplayName = \"US-8 CA1\")]")]
+    [InlineData("src/orders/index.test.tsx", "it('US-8 CA11: outro critério', () => {})")]
+    [InlineData("src/orders/index.test.tsx", "it('US-18 CA1: outra história', () => {})")]
+    [InlineData("src/orders/index.test.tsx", "it('US-8: lista os pedidos', () => {})")]
+    public void Marca_fora_de_teste_que_roda_ou_de_outro_criterio_nao_conta(string path, string line)
+    {
+        var coverage = Evaluate(Inputs(View(), criteria: Story("Vejo a lista"), changes: [File(path, FileStatuses.Modified, line)])).Indicators.Coverage;
+
+        Assert.Equal((1, 0), (coverage.Total, coverage.Covered));
+    }
+
     [Fact]
     public void Criterio_em_prosa_sem_citar_codigo_fica_sem_evidencia_e_diz_por_que()
     {

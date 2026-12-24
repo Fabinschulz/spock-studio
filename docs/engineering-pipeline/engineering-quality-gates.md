@@ -61,21 +61,26 @@ informada em `base`, ou a registrada no ambiente da tarefa (`environment.json` a
 ## 3. Os sete indicadores
 
 Todo indicador carrega **valor, método (texto estável, começa com `id/versão:`), fontes (ids e hashes), evidência e limites**.
-A versão dos métodos (`delivery-eval/1`) vai na resposta: resultados só se comparam com a mesma versão.
+A versão dos métodos (`delivery-eval/2`) vai na resposta: resultados só se comparam com a mesma versão.
 
-### 3.1 Cobertura de requisitos (`requirements-coverage/1`)
+### 3.1 Cobertura de requisitos (`requirements-coverage/2`)
 
 Critérios com evidência ÷ critérios identificados. Um critério tem evidência quando:
 
 1. a conferência de modelo **gravada na revisão** o deu como `met` com arquivo e linha do diff (`model-check`); ou
-2. ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas, ou o nome aparece
+2. ele é de uma história do backlog e uma linha adicionada de um arquivo de teste cita a história e a posição dele, como
+   `US-8 CA2` para a segunda caixa de aceite da US-8 (`test-change`). Comentário, `it.todo`, teste pulado e arquivo que não é de
+   teste não contam. A resposta do `spock_delivery_check` diz, por história, quais posições faltam; ou
+3. ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas, ou o nome aparece
    numa linha adicionada de produção (`added-line`) ou de teste (`test-change`).
 
 Critérios repetidos (texto normalizado) contam uma vez. **Não mensurável** quando não há critérios, ou quando não há o diff
 que a revisão leu e nenhuma conferência gravada serve de evidência (revisão velha, por exemplo): "0% coberto" seria um número
 inventado.
 
-Limite: achar o nome numa linha adicionada mostra que o código foi tocado, não que o critério foi atendido; a pessoa confere.
+Limites: achar o nome numa linha adicionada mostra que o código foi tocado, não que o critério foi atendido; a marca no nome do
+teste é declaração de quem o escreveu (diz qual teste cobre o critério, não que ele o verifica). A pessoa confere, e o resultado
+do teste é do gate de testes.
 
 ### 3.2 Aderência ao plano (`plan-adherence/1`)
 

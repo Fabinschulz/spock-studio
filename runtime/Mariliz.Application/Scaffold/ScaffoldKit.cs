@@ -201,11 +201,12 @@ internal static class ScaffoldKit
                     // Texto longo quebra em vez de ser cortado com reticências.
                     MuiDataGrid: {
                       // Só o rótulo: o resto da tradução vem do tema do kit. A prop labelRowsPerPage do DataTable trocaria a tradução inteira.
-                      defaultProps: { localeText: { paginationRowsPerPage: 'Por página' } },
+                      // A linha tem a altura do conteúdo: na altura fixa do kit, o texto que quebra passa por cima da linha seguinte.
+                      defaultProps: { localeText: { paginationRowsPerPage: 'Por página' }, getRowHeight: () => 'auto' },
                       styleOverrides: {
                         columnHeaderTitle: { whiteSpace: 'normal', lineHeight: 1.25 },
                         cell: {
-                          '&.MuiDataGrid-cell': { display: 'flex', alignItems: 'center', whiteSpace: 'normal', lineHeight: 1.4, overflowWrap: 'anywhere' },
+                          '&.MuiDataGrid-cell': { display: 'flex', alignItems: 'center', whiteSpace: 'normal', lineHeight: 1.4, overflowWrap: 'anywhere', paddingTop: 6, paddingBottom: 6 },
                         },
                       },
                     },
@@ -269,7 +270,8 @@ internal static class ScaffoldKit
         """;
 
     public const string Columns = """
-        import type { GridColDef, GridValidRowModel } from '@mui/x-data-grid'
+        import { useMediaQuery, useTheme } from '@mui/material'
+        import type { GridColDef, GridColumnVisibilityModel, GridValidRowModel } from '@mui/x-data-grid'
 
         // Colunas do DataTable: o kit centraliza a que não diz o alinhamento. Texto à esquerda, número à direita, e flex em vez de largura fixa,
         // para a tabela caber na tela sem rolagem horizontal.
@@ -285,6 +287,17 @@ internal static class ScaffoldKit
         export const numberColumn = <R extends GridValidRowModel>(field: string, headerName: string, minWidth = 100): GridColDef<R> => ({
           ...textColumn<R>(field, headerName, minWidth), type: 'number', align: 'right', headerAlign: 'right',
         })
+
+        /**
+         * No celular a tabela não cabe inteira, e o que sobra fica fora da tela, inclusive as ações. Ali ficam só as colunas nomeadas (a que
+         * identifica o registro e no máximo mais uma curta) e a coluna "actions": o resto vai no detalhe da linha. Vai em columnVisibilityModel.
+         */
+        export function usePhoneColumns<R extends GridValidRowModel>(columns: GridColDef<R>[], keep: string[]): GridColumnVisibilityModel {
+          const theme = useTheme()
+          const phone = useMediaQuery(theme.breakpoints.down('sm'))
+          if (!phone) return {}
+          return Object.fromEntries(columns.map((column) => [column.field, column.field === 'actions' || keep.includes(column.field)]))
+        }
 
         """;
 

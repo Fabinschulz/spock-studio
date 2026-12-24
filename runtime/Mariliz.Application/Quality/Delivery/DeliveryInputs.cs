@@ -4,7 +4,15 @@ namespace Mariliz.Application.Quality.Delivery;
 
 /// <param name="Items">Os critérios, um por entrada.</param>
 /// <param name="Origin">Ver <see cref="CriteriaOrigins"/>.</param>
-public sealed record DeliveryCriteria(IReadOnlyList<string> Items, string Origin);
+/// <param name="Marks">Como um teste cita cada critério; só os de história do backlog têm.</param>
+public sealed record DeliveryCriteria(IReadOnlyList<string> Items, string Origin, IReadOnlyList<CriterionMark>? Marks = null);
+
+/// <summary>A marca de um critério de história: <c>US-8 CA2</c> é a segunda caixa de aceite da US-8 no backlog.</summary>
+/// <param name="Text">O texto do critério, como entrou em <see cref="DeliveryCriteria.Items"/>.</param>
+public sealed record CriterionMark(string Text, int Story, int Position)
+{
+    public string Label => $"US-{Story} CA{Position}";
+}
 
 /// <param name="Paths">Arquivos ou áreas que o passo toca: caminho exato, pasta (termina em /) ou padrão com * e **. Vazio: o passo não é conferível contra o diff.</param>
 public sealed record DeliveryPlanStep(string Id, string Title, IReadOnlyList<string> Paths);

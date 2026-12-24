@@ -126,7 +126,7 @@ public static class TaskBriefComposer
             : $"as histórias {cited} do backlog: informe todas em `story`, separadas por vírgula, para o Spock ler os critérios de aceite de cada uma";
         var next = moreStories ? " O pedido cita mais: nas partes seguintes, passe em `story` as histórias de cada uma." : "";
         Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
-            stories.Count > 0 ? $"O pedido cita {named} e medir a cobertura (gates DG-001 e DG-005).{next} Se a tarefa veio de um item de trabalho, informe também `item`. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou (DG-002). Testes (DG-004) só contam se o Spock os executou: o que você rodou é relato."
+            stories.Count > 0 ? $"O pedido cita {named} e medir a cobertura (gates DG-001 e DG-005).{next} {DeliveryEvaluationSummary.CriterionMarkGuide} Se a tarefa veio de um item de trabalho, informe também `item`. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou (DG-002). Testes (DG-004) só contam se o Spock os executou: o que você rodou é relato."
             : read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`).",
             stories.Count > 0 ? new Dictionary<string, string> { ["story"] = cited } : null), false);
 
