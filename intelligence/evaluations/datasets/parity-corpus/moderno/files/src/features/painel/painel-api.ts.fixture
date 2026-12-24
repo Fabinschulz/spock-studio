@@ -1,0 +1,5 @@
+import { api } from '../../shared/api/http';
+
+export async function resumo() {
+  return api.get('/api/painel/resumo');
+}

@@ -2,10 +2,11 @@
 
 O arquivo é ``<raiz>/parity/<pairId>/space.sqlite``, fora de ``<raiz>/projects``, onde ficam os índices: apagar a pasta do par não toca em índice
 nenhum. Guarda o projeto e a revisão do grafo de cada lado no momento em que o espaço foi aberto; é contra isso que ``report`` diz se a comparação
-ainda vale. Não conhece índice, fatia nem resposta.
+ainda vale. Não conhece índice, fatia nem resposta. As tabelas do casamento nascem vazias aqui e quem as lê e grava é ``match_store``.
 
 Gravar é sempre refazer: o arquivo novo nasce ao lado e entra no lugar do antigo de uma vez, de modo que quem lê nunca encontra um espaço pela
-metade e um espaço desatualizado não deixa resto. Um arquivo de outra versão do esquema, ou que o SQLite não abre, sai como ``ParityError``.
+metade e um espaço desatualizado não deixa resto: o casamento guardado sai junto. Um arquivo de outra versão do esquema, ou que o SQLite não
+abre, sai como ``ParityError``, e abrir o espaço de novo o refaz.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from pathlib import Path
 from contracts.parity import LEGACY, MODERN
 from knowledge import store as index_store
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _PAIR_ID = re.compile(r"^pair-[0-9a-f]{12}$")
 _FOLDER = "parity"
 _FILE = "space.sqlite"
@@ -34,6 +35,25 @@ _SCHEMA = f"""
     CREATE TABLE space_meta (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
+    ) WITHOUT ROWID;
+    CREATE TABLE match_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    ) WITHOUT ROWID;
+    CREATE TABLE correspondences (
+        position INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL,
+        legacy_capability TEXT NOT NULL,
+        modern_capability TEXT NOT NULL,
+        body TEXT NOT NULL
+    );
+    CREATE TABLE unmatched (
+        role TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        capability TEXT NOT NULL,
+        body TEXT NOT NULL,
+        PRIMARY KEY (role, position)
     ) WITHOUT ROWID;
     PRAGMA user_version = {SCHEMA_VERSION};
 """

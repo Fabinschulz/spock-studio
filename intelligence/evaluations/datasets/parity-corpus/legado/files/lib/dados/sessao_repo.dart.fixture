@@ -1,0 +1,9 @@
+import '../nucleo/api.dart';
+
+class SessaoRepo {
+  final Api _api;
+
+  SessaoRepo(this._api);
+
+  Future<Response> entrar(Map<String, String> corpo) => _api.post(url: "/api/sessao/entrar", data: corpo);
+}

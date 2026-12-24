@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function listarAssinaturas() {
+  return api.get('/api/assinaturas');
+}
+
+export async function criarAssinatura(corpo: unknown) {
+  return api.post('/api/assinaturas', corpo);
+}

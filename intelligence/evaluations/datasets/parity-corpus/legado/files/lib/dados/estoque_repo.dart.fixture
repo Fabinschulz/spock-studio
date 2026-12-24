@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class EstoqueRepo {
+  final Api _api;
+
+  EstoqueRepo(this._api);
+
+  Future<Response> saldo() => _api.get(url: "/api/estoque");
+
+  Future<Response> ajustar(Map<String, dynamic> corpo) => _api.post(url: "/api/estoque/ajuste", data: corpo);
+}

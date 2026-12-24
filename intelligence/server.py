@@ -35,6 +35,7 @@ from workflows.engineering.graph import run_cancel, run_resume, run_start  # noq
 from workflows.engineering.preview import preview  # noqa: E402
 from workflows.impact.graph import run_impact  # noqa: E402
 from workflows.investigation.graph import run_investigation  # noqa: E402
+from workflows.parity.match import run_parity_match  # noqa: E402
 from workflows.parity.run import run_parity  # noqa: E402
 
 # O maior pedido é a sincronização do índice de um projeto grande: a lista inteira das fontes (até 10.000 arquivos, mais os documentos
@@ -149,6 +150,9 @@ def make_handler(token: str):
                     return
                 if path == "/v1/parity-spaces":
                     self._stream(run_parity(payload))
+                    return
+                if path == "/v1/parity-matches":
+                    self._stream(run_parity_match(payload))
                     return
                 action = _ACTION_ROUTE.match(path)
                 if action and action.group(1) == "resume":

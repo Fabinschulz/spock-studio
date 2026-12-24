@@ -14,7 +14,7 @@ public class ParitySpaceClientTests
 
     private static readonly string[] Completed = ["sem-espaco", "aberto", "pronto", "desatualizado", "refeito", "esquema-diferente", "apagado", "lado-sem-indice"];
 
-    internal sealed class FakeRuntime : IParitySpaceRuntime
+    internal sealed class FakeRuntime : IParitySpaceRuntime, IParityMatchRuntime
     {
         public Func<JsonObject, JsonObject>? Reply { get; set; }
         public TimeSpan Delay { get; set; }
@@ -26,6 +26,8 @@ public class ParitySpaceClientTests
             if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
             return Reply!(request);
         }
+
+        public Task<JsonObject> ParityMatchAsync(JsonObject request, CancellationToken ct) => ParitySpaceAsync(request, ct);
     }
 
     internal static JsonObject Ack(string name) => (JsonObject)ContractFiles.ReadFixture(Path.Combine("intelligence", "valid"), $"ai.parity.ack.v1--{name}.json")!;

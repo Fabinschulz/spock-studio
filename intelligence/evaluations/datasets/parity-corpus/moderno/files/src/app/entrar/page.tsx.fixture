@@ -1,0 +1,7 @@
+import { entrar } from '../../features/sessao/sessao-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function EntrarPage() {
+  void [entrar];
+  return <Moldura>EntrarPage</Moldura>;
+}

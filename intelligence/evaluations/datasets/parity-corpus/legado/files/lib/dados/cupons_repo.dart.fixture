@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class CuponsRepo {
+  final Api _api;
+
+  CuponsRepo(this._api);
+
+  Future<Response> listar(String endereco) => _api.get(url: endereco);
+
+  Future<Response> criar(String tipo, Map<String, dynamic> corpo) => _api.post(url: montar(tipo), data: corpo);
+}

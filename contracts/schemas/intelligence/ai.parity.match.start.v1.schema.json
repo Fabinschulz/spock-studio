@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.parity.match.start.v1.schema.json",
+  "title": "Motor → inteligência: o casamento determinístico de um par de projetos",
+  "description": "O par (o projeto legado e o moderno, que o motor já conferiu como autorizados), o que fazer e a raiz onde o motor guarda os índices. 'read' só lê o casamento guardado no espaço de comparação do par; 'run' abre o espaço (ou o refaz, se a revisão do grafo de um lado mudou), calcula o casamento e o guarda. Nenhuma ação grava no índice de um projeto. O pedido nunca traz pasta de projeto nem texto de arquivo.",
+  "type": "object",
+  "required": [
+    "schema",
+    "parityId",
+    "pairId",
+    "action",
+    "knowledgeRoot",
+    "sides"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.parity.match.start.v1"
+    },
+    "parityId": {
+      "description": "O id deste pedido; a resposta o repete.",
+      "type": "string",
+      "pattern": "^pty-[0-9a-f]{12}$"
+    },
+    "pairId": {
+      "description": "O par de modernização que a pessoa criou no motor. O espaço de comparação é guardado por par.",
+      "type": "string",
+      "pattern": "^pair-[0-9a-f]{12}$"
+    },
+    "action": {
+      "enum": [
+        "read",
+        "run"
+      ]
+    },
+    "knowledgeRoot": {
+      "description": "A raiz dos índices, mantida pelo motor. O espaço de comparação fica nela, fora da pasta de qualquer projeto.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "sides": {
+      "description": "Os dois lados do par. Os dois projetos precisam ser diferentes: quem lê o pedido recusa um projeto comparado com ele mesmo.",
+      "type": "object",
+      "required": [
+        "legacy",
+        "modern"
+      ],
+      "properties": {
+        "legacy": {
+          "$ref": "#/$defs/side"
+        },
+        "modern": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limit": {
+      "description": "Quantos itens a resposta lista em cada lista (correspondências e capacidades sem par de cada lado). Sem ele, 200.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": [
+        "projectId"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "pattern": "^p-[0-9a-f]{12}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

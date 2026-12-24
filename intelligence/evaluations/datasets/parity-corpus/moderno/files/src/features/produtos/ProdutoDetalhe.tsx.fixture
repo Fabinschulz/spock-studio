@@ -1,0 +1,6 @@
+import { gravarProduto, obterProduto } from './produtos-api';
+
+export function ProdutoDetalhe() {
+  void [gravarProduto, obterProduto];
+  return <section>ProdutoDetalhe</section>;
+}

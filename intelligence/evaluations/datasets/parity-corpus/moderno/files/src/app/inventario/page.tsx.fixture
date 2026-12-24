@@ -1,0 +1,7 @@
+import { ajustar, saldo } from '../../features/inventario/inventario-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function InventarioPage() {
+  void [ajustar, saldo];
+  return <Moldura>InventarioPage</Moldura>;
+}

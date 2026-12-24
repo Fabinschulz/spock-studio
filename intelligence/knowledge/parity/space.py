@@ -20,14 +20,20 @@ def run(request: ParityRequest, at: str) -> dict:
 
 
 def _open(request: ParityRequest, read: list[sides.Side], at: str) -> dict:
+    recorded, change, refused = ensure(request, read, at)
+    return report.build(read, recorded, change, refused)
+
+
+def ensure(request: ParityRequest, read: list[sides.Side], at: str) -> tuple[store.Recorded | None, str, bool]:
+    """Deixa o espaço do par aberto nas revisões lidas e diz o que ele guarda, o que mudou e se abrir foi recusado (um lado sem índice comparável)."""
     recorded, legible = _recorded(request)
     if not all(side.comparable for side in read):
-        return report.build(read, recorded, refused=True)
+        return recorded, report.NONE, True
     if recorded is not None and legible and not report.stale_sides(read, recorded):
-        return report.build(read, recorded)
+        return recorded, report.NONE, False
     legacy, modern = (store.RecordedSide(side.project_id, side.graph_revision) for side in read)
     fresh = store.create(request.knowledge_root, request.pair_id, legacy, modern, at)
-    return report.build(read, fresh, report.CREATED if recorded is None and legible else report.REBUILT)
+    return fresh, report.CREATED if recorded is None and legible else report.REBUILT, False
 
 
 def _recorded(request: ParityRequest) -> tuple[store.Recorded | None, bool]:

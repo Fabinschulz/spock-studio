@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function obterPedido(id: string) {
+  return api.get(`/api/pedidos/${id}`);
+}
+
+export async function apagarPedido(id: string) {
+  return api.delete(`/api/pedidos/${id}`);
+}

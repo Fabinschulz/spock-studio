@@ -1,0 +1,6 @@
+import { ProdutoNovo } from '../../../features/produtos';
+import { Moldura } from '../../../shared/ui/moldura';
+
+export default function ProdutoNovoPage() {
+  return <Moldura>ProdutoNovoPage</Moldura>;
+}

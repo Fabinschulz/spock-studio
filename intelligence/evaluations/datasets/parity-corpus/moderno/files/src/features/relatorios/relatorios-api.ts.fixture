@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function posicoes() {
+  return api.get('/api/relatorios/estoque');
+}
+
+export async function posicao(id: string) {
+  return api.get(`/api/relatorios/estoque/${id}`);
+}

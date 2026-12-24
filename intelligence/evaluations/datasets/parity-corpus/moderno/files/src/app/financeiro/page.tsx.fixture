@@ -1,0 +1,7 @@
+import { baixarTitulo, titulos } from '../../features/financeiro/financeiro-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function FinanceiroPage() {
+  void [baixarTitulo, titulos];
+  return <Moldura>FinanceiroPage</Moldura>;
+}

@@ -1,0 +1,8 @@
+import 'injecao.config.dart';
+
+final registro = <Type, Object>{};
+
+// A tela pede a dependência pelo tipo: quem conhece a implementação é o registro.
+T localizar<T extends Object>() => registro[T] as T;
+
+void configurar() => registrar(registro);

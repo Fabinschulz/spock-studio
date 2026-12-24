@@ -1,0 +1,7 @@
+import { resumo } from '../../features/painel/painel-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function PainelPage() {
+  void [resumo];
+  return <Moldura>PainelPage</Moldura>;
+}

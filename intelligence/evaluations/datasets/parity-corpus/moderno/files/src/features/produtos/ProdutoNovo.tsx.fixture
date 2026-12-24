@@ -1,0 +1,6 @@
+import { criarProduto } from './produtos-api';
+
+export function ProdutoNovo() {
+  void [criarProduto];
+  return <section>ProdutoNovo</section>;
+}

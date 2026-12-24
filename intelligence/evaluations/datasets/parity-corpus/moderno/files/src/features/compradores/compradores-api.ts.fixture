@@ -1,0 +1,9 @@
+import { api } from '../../shared/api/http';
+
+export async function listarCompradores() {
+  return api.get('/api/clientes');
+}
+
+export async function gravarComprador(codigo: string, corpo: unknown) {
+  return api.put(`/api/clientes/${codigo}`, corpo);
+}

@@ -1,0 +1,8 @@
+import { gravarComprador, listarCompradores } from '../../features/compradores/compradores-api';
+import { parametrosPadrao } from '../../features/parametros/parametros-api';
+import { Moldura } from '../../shared/ui/moldura';
+
+export default function CompradoresPage() {
+  void [gravarComprador, listarCompradores, parametrosPadrao];
+  return <Moldura>CompradoresPage</Moldura>;
+}

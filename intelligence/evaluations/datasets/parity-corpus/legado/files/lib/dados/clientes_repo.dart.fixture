@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class ClientesRepo {
+  final Api _api;
+
+  ClientesRepo(this._api);
+
+  Future<Response> listar() => _api.get(url: "/api/clientes");
+
+  Future<Response> gravar(String id, Map<String, dynamic> corpo) => _api.put(url: "/api/clientes/$id", data: corpo);
+}

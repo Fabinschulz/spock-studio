@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "about": "Gabarito do casamento determinístico da paridade (entrega 5.7). Três lados sintéticos: 'legado' (Flutter com auto_route, cada tela importa o repositório dela), 'legado-nucleo' (o mesmo produto, com toda tela chegando às chamadas pelo registro de injeção) e 'moderno' (Next.js, rota por arquivo). A verdade e os tipos esperados foram escritos antes de existir casador. Uma capacidade é nomeada pelo tipo e pela rota que o índice dá a ela.",
+  "kinds": {
+    "matched": "o contrato aponta este par e nenhum outro: rota igual, ou chamadas que concordam sem rival",
+    "grouped": "as chamadas concordam, mas outra capacidade de um dos lados concorda do mesmo jeito: o contrato aponta um grupo, não um par",
+    "conflicting": "rota igual e chamadas sem nada em comum",
+    "candidate": "só nome, só a forma do conjunto de chamadas, ou chamadas em comum abaixo da metade do menor conjunto: abre candidato e não confirma"
+  },
+  "pairs": [
+    {
+      "name": "fechos-que-separam",
+      "legacy": "legado",
+      "modern": "moderno",
+      "truth": [
+        { "legacy": "page /entrar", "modern": "page /entrar", "note": "rota e chamada iguais" },
+        { "legacy": "page /painel", "modern": "page /painel", "note": "rota e chamada iguais" },
+        { "legacy": "page /painel/ajuda", "modern": "page /painel/ajuda", "note": "tela sem chamada externa: só a rota" },
+        { "legacy": "page /painel/pedidos", "modern": "page /pedidos", "note": "uma tela virou duas (lista)" },
+        { "legacy": "page /painel/pedidos", "modern": "page /pedidos/[id]", "note": "uma tela virou duas (detalhe); o legado apaga por método sem nome de verbo" },
+        { "legacy": "page /painel/clientes", "modern": "page /compradores", "note": "rota e nome renomeados, chamadas iguais" },
+        { "legacy": "page /painel/entregas", "modern": "page /logistica", "note": "duas telas viraram uma" },
+        { "legacy": "page /painel/rotas", "modern": "page /logistica", "note": "duas telas viraram uma" },
+        { "legacy": "page /painel/fiscal", "modern": "page /fiscal", "note": "no legado as duas telas chegam às chamadas uma da outra por um registro comum" },
+        { "legacy": "page /painel/financeiro", "modern": "page /financeiro", "note": "idem" },
+        { "legacy": "page /painel/produtos", "modern": "page /produtos", "note": "uma tela virou três; no moderno o índice da pasta reexporta as três" },
+        { "legacy": "page /painel/produtos", "modern": "page /produtos/novo", "note": "idem" },
+        { "legacy": "page /painel/produtos", "modern": "page /produtos/[id]", "note": "idem" },
+        { "legacy": "page /painel/cupons", "modern": "page /cupons", "note": "as chamadas do legado não têm caminho resolvido" },
+        { "legacy": "page /painel/estoque", "modern": "page /inventario", "note": "rota, nome e endereços renomeados: sobra a forma do conjunto" }
+      ],
+      "traps": [
+        { "legacy": "page /relatorios", "modern": "page /relatorios", "note": "nome e rota iguais, contratos diferentes: não é par" },
+        { "legacy": "page /painel/clientes", "modern": "page /pedidos", "note": "só a chamada de parâmetros em comum: não é par" },
+        { "legacy": "page /painel/pedidos", "modern": "page /compradores", "note": "só a chamada de parâmetros em comum: não é par" },
+        { "legacy": "page /painel/fiscal", "modern": "page /financeiro", "note": "o registro comum faz as chamadas concordarem: não é par" },
+        { "legacy": "page /painel/financeiro", "modern": "page /fiscal", "note": "idem" }
+      ],
+      "expected": {
+        "matched": [
+          ["page /entrar", "page /entrar"],
+          ["page /painel", "page /painel"],
+          ["page /painel/ajuda", "page /painel/ajuda"],
+          ["page /painel/pedidos", "page /pedidos"],
+          ["page /painel/pedidos", "page /pedidos/[id]"],
+          ["page /painel/clientes", "page /compradores"],
+          ["page /painel/entregas", "page /logistica"],
+          ["page /painel/rotas", "page /logistica"]
+        ],
+        "grouped": [
+          ["page /painel/fiscal", "page /fiscal"],
+          ["page /painel/fiscal", "page /financeiro"],
+          ["page /painel/financeiro", "page /fiscal"],
+          ["page /painel/financeiro", "page /financeiro"],
+          ["page /painel/produtos", "page /produtos"],
+          ["page /painel/produtos", "page /produtos/novo"],
+          ["page /painel/produtos", "page /produtos/[id]"]
+        ],
+        "conflicting": [["page /relatorios", "page /relatorios"]],
+        "candidate": [
+          ["page /painel/cupons", "page /cupons"],
+          ["page /painel/estoque", "page /inventario"],
+          ["page /painel/clientes", "page /pedidos"],
+          ["page /painel/pedidos", "page /compradores"]
+        ],
+        "unmatchedLegacy": ["page /painel/auditoria", "page /painel/cupons", "page /painel/estoque", "page /relatorios"],
+        "unmatchedModern": [
+          "endpoint /api/saude",
+          "layout /",
+          "page /assinaturas",
+          "page /cupons",
+          "page /inventario",
+          "page /relatorios"
+        ],
+        "blindSpots": ["data_not_read", "calls_unresolved"]
+      },
+      "floors": {
+        "matchedPrecision": [8, 8],
+        "matchedRecall": [8, 15],
+        "coverage": [13, 15]
+      }
+    },
+    {
+      "name": "nucleo-comum",
+      "legacy": "legado-nucleo",
+      "modern": "moderno",
+      "truth": [
+        { "legacy": "page /entrar", "modern": "page /entrar", "note": "rota igual" },
+        { "legacy": "page /painel", "modern": "page /painel", "note": "rota igual" },
+        { "legacy": "page /painel/ajuda", "modern": "page /painel/ajuda", "note": "rota igual" },
+        { "legacy": "page /painel/pedidos", "modern": "page /pedidos", "note": "só o nome liga: sai como candidato" },
+        { "legacy": "page /painel/pedidos", "modern": "page /pedidos/[id]", "note": "só o nome liga: sai como candidato" },
+        { "legacy": "page /painel/clientes", "modern": "page /compradores", "note": "fora do alcance: sem rota, sem chamada comparável e sem nome" },
+        { "legacy": "page /painel/estoque", "modern": "page /inventario", "note": "fora do alcance: idem" }
+      ],
+      "traps": [
+        {
+          "legacy": "page /relatorios",
+          "modern": "page /relatorios",
+          "note": "falso conhecido e declarado: a rota é igual e as chamadas do legado estão todas no núcleo comum, então não há o que compare"
+        }
+      ],
+      "expected": {
+        "matched": [
+          ["page /entrar", "page /entrar"],
+          ["page /painel", "page /painel"],
+          ["page /painel/ajuda", "page /painel/ajuda"],
+          ["page /relatorios", "page /relatorios"]
+        ],
+        "grouped": [],
+        "conflicting": [],
+        "candidate": [
+          ["page /painel/pedidos", "page /pedidos"],
+          ["page /painel/pedidos", "page /pedidos/[id]"]
+        ],
+        "unmatchedLegacy": ["page /painel/clientes", "page /painel/estoque", "page /painel/pedidos"],
+        "unmatchedModern": [
+          "endpoint /api/saude",
+          "layout /",
+          "page /assinaturas",
+          "page /compradores",
+          "page /cupons",
+          "page /financeiro",
+          "page /fiscal",
+          "page /inventario",
+          "page /logistica",
+          "page /pedidos",
+          "page /pedidos/[id]",
+          "page /produtos",
+          "page /produtos/[id]",
+          "page /produtos/novo"
+        ],
+        "blindSpots": ["data_not_read", "calls_not_distinguishing"]
+      },
+      "floors": {
+        "matchedPrecision": [3, 4],
+        "matchedRecall": [3, 7],
+        "coverage": [3, 7]
+      }
+    }
+  ]
+}

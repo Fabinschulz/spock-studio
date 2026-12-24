@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class RotasRepo {
+  final Api _api;
+
+  RotasRepo(this._api);
+
+  Future<Response> listar() => _api.get(url: "/api/rotas-entrega");
+
+  Future<Response> criar(Map<String, dynamic> corpo) => _api.post(url: "/api/rotas-entrega", data: corpo);
+}

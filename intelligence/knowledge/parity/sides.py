@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from knowledge import store
+from knowledge.analysis import capabilities
 from knowledge.analysis import slice as graph_slice
 
 READ = "read"
@@ -56,3 +57,17 @@ def read(root: str, role: str, project_id: str) -> Side:
 
 def skipped(role: str, project_id: str) -> Side:
     return Side(role, project_id, SKIPPED)
+
+
+def survey(root: str, side: Side) -> dict | None:
+    """
+    O levantamento das capacidades do lado (o mesmo de ``spock_capabilities``), na revisão em que ``side`` foi lido. ``None`` quando o índice mudou
+    ou deixou de abrir entre uma leitura e outra: comparar revisões diferentes das que o espaço guarda daria um casamento que não vale.
+    """
+    try:
+        with graph_slice.open_readonly_slice(root, side.project_id) as found:
+            if found is None or found.revision != side.graph_revision:
+                return None
+            return capabilities.surveyed(found)
+    except store.KnowledgeError:
+        return None

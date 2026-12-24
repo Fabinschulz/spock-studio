@@ -1,0 +1,13 @@
+import type { ReactNode } from 'react';
+
+import { Moldura } from '../shared/ui/moldura';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="pt-BR">
+      <body>
+        <Moldura>{children}</Moldura>
+      </body>
+    </html>
+  );
+}

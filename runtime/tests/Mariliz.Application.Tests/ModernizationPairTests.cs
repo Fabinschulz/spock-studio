@@ -33,13 +33,15 @@ public sealed class ModernizationPairTests : IDisposable
         _modernId = _workspace.Authorize(_modern.Root).Project!.ProjectId;
         _otherId = _workspace.Authorize(_other.Root).Project!.ProjectId;
         _store = new FileModernizationPairStore(DataDir);
-        _runtime.Reply = request => Reply(request, request.Text("action") switch
-        {
-            ParityActions.Open => "aberto",
-            ParityActions.Drop => "apagado",
-            _ => "pronto"
-        });
-        _service = new ModernizationPairService(_workspace, _store, _clock, new ParitySpaceClient(_runtime, DataDir));
+        _runtime.Reply = request => request.Text("schema") == "ai.parity.match.start.v1"
+            ? With(request, ParityMatchClientTests.Ack(request.Text("action") == ParityMatchActions.Run ? "calculado" : "lido"))
+            : Reply(request, request.Text("action") switch
+            {
+                ParityActions.Open => "aberto",
+                ParityActions.Drop => "apagado",
+                _ => "pronto"
+            });
+        _service = new ModernizationPairService(_workspace, _store, _clock, new ParitySpaceClient(_runtime, DataDir), new ParityMatchClient(_runtime, DataDir));
         _session = new EngineSession("test", workspace: _workspace, modernizationPairs: _service);
     }
 
@@ -53,9 +55,10 @@ public sealed class ModernizationPairTests : IDisposable
     }
 
     // A fixture do contrato com os ids do pedido: é o que o runtime de IA devolveria para este par.
-    private static JsonObject Reply(JsonObject request, string fixture)
+    private static JsonObject Reply(JsonObject request, string fixture) => With(request, ParitySpaceClientTests.Ack(fixture));
+
+    private static JsonObject With(JsonObject request, JsonObject ack)
     {
-        var ack = ParitySpaceClientTests.Ack(fixture);
         ack["parityId"] = request.Text("parityId");
         ack["pairId"] = request.Text("pairId");
         foreach (var role in new[] { ParityRoles.Legacy, ParityRoles.Modern })
@@ -205,6 +208,44 @@ public sealed class ModernizationPairTests : IDisposable
             Assert.Equal(_legacyId, request["sides"]!["legacy"]!["projectId"]!.GetValue<string>());
             Assert.DoesNotContain(_legacy.Root, request.ToJsonString().Replace(@"\\", @"\"));
         });
+    }
+
+    [Fact]
+    public async Task O_casamento_do_par_so_le_calcular_e_um_pedido_proprio_e_so_vao_os_ids_e_a_raiz()
+    {
+        var pair = _service.Create(_legacyId, _modernId);
+
+        var read = await _service.MatchAsync(pair.Id, CancellationToken.None, limit: 200);
+        var computed = await _service.RunMatchAsync(pair.Id, CancellationToken.None);
+
+        Assert.Equal([ParityMatchActions.Read, ParityMatchActions.Run], Actions());
+        Assert.Equal((ParityMatchChanges.None, ParityMatchChanges.Computed), (read.Matching.Change, computed.Matching.Change));
+        Assert.Equal(4, computed.Correspondences.Count);
+        Assert.All(_runtime.Seen, request =>
+        {
+            Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.parity.match.start.v1.schema.json"), request));
+            Assert.Equal(DataDir, request.Text("knowledgeRoot"));
+            Assert.Equal(_modernId, request["sides"]!["modern"]!["projectId"]!.GetValue<string>());
+            Assert.DoesNotContain(_modern.Root, request.ToJsonString().Replace(@"\\", @"\"));
+        });
+    }
+
+    [Fact]
+    public async Task O_casamento_nao_e_lido_com_projeto_sem_autorizacao_nem_fora_do_vinculo()
+    {
+        var pair = _service.Create(_legacyId, _modernId);
+
+        var scoped = await Assert.ThrowsAsync<EngineException>(() => _service.MatchAsync(pair.Id, CancellationToken.None, projectId => projectId == _legacyId));
+        _workspace.Forget(_modernId);
+        var read = await Assert.ThrowsAsync<EngineException>(() => _service.MatchAsync(pair.Id, CancellationToken.None));
+        var run = await Assert.ThrowsAsync<EngineException>(() => _service.RunMatchAsync(pair.Id, CancellationToken.None));
+        var missing = await Assert.ThrowsAsync<EngineException>(() => _service.RunMatchAsync("pair-ffffffffffff", CancellationToken.None));
+
+        Assert.Equal(ModernizationPairService.NotFound, scoped.Code);
+        Assert.Equal((ModernizationPairService.ProjectNotAuthorized, ModernizationPairService.ProjectNotAuthorized), (read.Code, run.Code));
+        Assert.Contains("projeto moderno", read.Message);
+        Assert.Equal(ModernizationPairService.NotFound, missing.Code);
+        Assert.Empty(_runtime.Seen);
     }
 
     [Fact]

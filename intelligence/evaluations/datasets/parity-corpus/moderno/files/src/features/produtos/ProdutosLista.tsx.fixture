@@ -1,0 +1,6 @@
+import { apagarProduto, listarProdutos } from './produtos-api';
+
+export function ProdutosLista() {
+  void [apagarProduto, listarProdutos];
+  return <section>ProdutosLista</section>;
+}

@@ -10,7 +10,7 @@ namespace Mariliz.Application.Analysis.Parity;
 /// par é lido se um dos dois projetos não estiver autorizado, e uma conexão com escopo (o vínculo de uma IDE) só enxerga o par quando os dois
 /// projetos estão no escopo dela: fora dele o par responde como inexistente.
 /// </summary>
-public sealed class ModernizationPairService(WorkspaceAuthorizer workspace, IModernizationPairStore store, IClock clock, ParitySpaceClient spaces)
+public sealed class ModernizationPairService(WorkspaceAuthorizer workspace, IModernizationPairStore store, IClock clock, ParitySpaceClient spaces, ParityMatchClient matches)
 {
     public const string Invalid = "MODERNIZATION_PAIR_INVALID";
     public const string ProjectNotAuthorized = "MODERNIZATION_PAIR_PROJECT_NOT_AUTHORIZED";
@@ -67,6 +67,13 @@ public sealed class ModernizationPairService(WorkspaceAuthorizer workspace, IMod
 
     /// <summary>Abre o espaço de comparação do par, ou o refaz se a revisão de um dos lados mudou. Grava só no arquivo do par.</summary>
     public Task<ParitySpaceReport> OpenSpaceAsync(string pairId, CancellationToken ct) => spaces.OpenAsync(Require(pairId), ct);
+
+    /// <summary>O casamento guardado do par: só lê, dos dois índices e do arquivo do par. Vale o mesmo escopo do estado do espaço.</summary>
+    public Task<ParityMatchReport> MatchAsync(string pairId, CancellationToken ct, Func<string, bool>? inBinding = null, int limit = ParityMatchWire.DefaultLimit) =>
+        matches.ReadAsync(Require(pairId, inBinding), ct, limit);
+
+    /// <summary>Calcula o casamento do par (abre ou refaz o espaço se preciso). Grava só no arquivo do par, e só a pessoa pede.</summary>
+    public Task<ParityMatchReport> RunMatchAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit) => matches.RunAsync(Require(pairId), ct, limit);
 
     public ModernizationPairView View(ModernizationPair pair) =>
         new(pair.Id, Project(pair.LegacyProjectId), Project(pair.ModernProjectId), pair.CreatedAt);

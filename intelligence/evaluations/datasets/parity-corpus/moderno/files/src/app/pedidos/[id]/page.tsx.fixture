@@ -1,0 +1,7 @@
+import { apagarPedido, obterPedido } from '../../../features/pedidos/detalhe-api';
+import { Moldura } from '../../../shared/ui/moldura';
+
+export default function PedidoPage() {
+  void [apagarPedido, obterPedido];
+  return <Moldura>PedidoPage</Moldura>;
+}

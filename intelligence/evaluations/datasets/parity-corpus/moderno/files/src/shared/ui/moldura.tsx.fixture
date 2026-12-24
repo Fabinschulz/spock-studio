@@ -1,0 +1,7 @@
+import type { ReactNode } from 'react';
+
+import { renovarSessao } from '../api/http';
+
+export function Moldura({ children }: { children: ReactNode }) {
+  return <main onFocus={() => void renovarSessao()}>{children}</main>;
+}

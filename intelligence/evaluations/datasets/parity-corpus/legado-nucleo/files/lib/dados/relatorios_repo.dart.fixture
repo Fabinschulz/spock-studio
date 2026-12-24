@@ -1,0 +1,11 @@
+import '../nucleo/api.dart';
+
+class RelatoriosRepo {
+  final Api _api;
+
+  RelatoriosRepo(this._api);
+
+  Future<Response> vendas() => _api.get(url: "/api/relatorios/vendas");
+
+  Future<Response> venda(String id) => _api.get(url: "/api/relatorios/vendas/$id");
+}

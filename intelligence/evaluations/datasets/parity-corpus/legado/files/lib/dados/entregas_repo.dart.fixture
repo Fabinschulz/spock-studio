@@ -1,0 +1,9 @@
+import '../nucleo/api.dart';
+
+class EntregasRepo {
+  final Api _api;
+
+  EntregasRepo(this._api);
+
+  Future<Response> listar() => _api.get(url: "/api/entregas");
+}

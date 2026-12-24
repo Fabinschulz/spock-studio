@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mariliz.dev/schemas/intelligence/ai.parity.ack.v1.schema.json",
   "title": "Inteligência → motor: o estado do espaço de comparação de um par (última linha NDJSON)",
-  "description": "O que cada lado do par tem no índice (estado da leitura, revisão do grafo, versão do esquema), o estado do espaço de comparação (se existe, as revisões que ele guardou, se ficou desatualizado), os pontos cegos (sempre pelo menos um) e as limitações. Esta versão não traz correspondência nenhuma entre legado e moderno. Nenhum campo é percentual, probabilidade ou nota de migração. Lado sem índice, índice de outra versão do esquema, espaço inexistente e espaço desatualizado saem como limitação dita, nunca como lista vazia.",
+  "description": "O que cada lado do par tem no índice (estado da leitura, revisão do grafo, versão do esquema), o estado do espaço de comparação (se existe, as revisões que ele guardou, se ficou desatualizado), os pontos cegos (sempre pelo menos um) e as limitações. Esta resposta não traz correspondência nenhuma entre legado e moderno: o casamento sai pelo 'ai.parity.match.ack.v1'. Nenhum campo é percentual, probabilidade ou nota de migração. Lado sem índice, índice de outra versão do esquema, espaço inexistente e espaço desatualizado saem como limitação dita, nunca como lista vazia.",
   "type": "object",
   "required": [
     "schema",
@@ -209,7 +209,7 @@
       ]
     },
     "blindSpots": {
-      "description": "O que a comparação não enxerga. Nunca vazia: nesta versão nenhuma correspondência é calculada, e isso é dito sempre.",
+      "description": "O que a comparação não enxerga. Nunca vazia: esta resposta não traz correspondência nenhuma (o casamento é do 'ai.parity.match.ack.v1'), e isso é dito sempre.",
       "type": "array",
       "minItems": 1,
       "maxItems": 40,
